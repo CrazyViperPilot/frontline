@@ -76,7 +76,7 @@ export function drawMapPreview(canvas, map) {
 }
 
 /** Leitungen zwischen Strommasten derselben Linie (Kartenreihenfolge) als dünne Linien; lw = Linienbreite in Weltpixeln. */
-export function drawPowerLines(ctx, buildings, lw) {
+function drawPowerLines(ctx, buildings, lw) {
   const lines = new Map();
   for (const b of buildings) if (b.kind === 'pylon') (lines.get(b.line ?? 0) ?? lines.set(b.line ?? 0, []).get(b.line ?? 0)).push(b);
   ctx.strokeStyle = 'rgba(30,32,36,0.8)';

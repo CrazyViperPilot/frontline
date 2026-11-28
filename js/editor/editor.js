@@ -1,30 +1,29 @@
 // Karteneditor (editor.html): alle Kartenelemente frei platzieren, ohne Spiegelung. Zeichnet mit denselben Funktionen wie das Spiel,
-// 2D selbst, isometrisch über den Spiel-Renderer mit einem leeren Hilfsspiel (nur Karte).
+// immer isometrisch über den Spiel-Renderer mit einem leeren Hilfsspiel (nur Karte); Ansicht „3D“ (V) über render3d/renderer3d.js
+// wie im Spiel (Gelände formen live, freie Kamera: , und . gehalten drehen, Umschalt + Mausrad neigt, zwei Finger drehen).
+// Die Draufsicht 2D gibt es nicht mehr (Paket „Editor in 3D“, Plan docs/plan-3d.md).
 // URL: ?new=1 (leere Karte) · ?map=ID (gespeicherte Karte) · ?seed=N (Zufallskarte als Ausgangspunkt)
 import { BALANCE } from '../data/balance.js';
 import { makeRng } from '../core/rng.js';
 import { generateMap } from '../game/map.js';
 import { drawMapObjects, invalidateTerrain } from '../render/terrain.js';
-import { Camera } from '../render/camera.js';
+import { Camera, ISO_K } from '../render/camera.js';
 import { Renderer } from '../render/renderer.js';
 import { setIsoGround, TOWN_H } from '../render/iso.js';
-import { ISO_K } from '../render/camera.js';
+import { readShadows } from '../ui/menu/prefs.js';
 import { Game } from '../game/game.js';
 import { createEmptyMap, normalizeMap, checkMap, accessRoutes, describeMap, loadMap, saveMap, isFixedMap, MAX_SPAWNS, MAX_FLAGS, PYLON_LINES, MAX_CRATES, MAX_FIELDS, FIELD_CROPS, MAX_FORDS, MAX_BRIDGES, BRIDGE_LEN, MAX_PAVING, PLAZA_SIZE, WALK_W, MAX_PROPS } from '../game/mapdata.js';
 import { drawMapIso } from '../render/maptown.js';
-import { spriteFrame, spriteMissed } from '../render/spritecache.js';
+import { spriteMissed } from '../render/spritecache.js';
 import { RIVER_SIZE, riverHeight } from '../game/landscape.js';
 import { bridgeShape } from '../game/river.js';
 import { createRoads } from '../game/roads.js';
 import { invalidateWays } from '../render/ways.js';
-import { drawBridgeTop, fordPosts, drawFordPostTop } from '../render/bridge.js';
 import { drawCrate } from '../render/sprites.js';
-import { drawPowerLines } from '../render/mappreview.js';
 import { PROPS } from '../data/props.js';
 import { GATE } from '../game/props.js';
-import { propLooksOf, forgetPropLooks, drawPropsTop } from '../render/mapprops.js';
+import { forgetPropLooks } from '../render/mapprops.js';
 import { Relief, RELIEF, COARSE_N, reliefOf, setRelief } from '../game/relief.js';
-import { reliefTiles, updateReliefTiles, drawReliefTiles } from '../render/reliefimg.js';
 import { footprint, overlaps, blockerOf, stackTarget, blockerName } from './space.js';
 
 const W = BALANCE.map.width;
@@ -106,6 +105,12 @@ const BRUSH_POWER = [
   ['stark', 2],
 ];
 const RAISE_RATE = 150;
+// Freie Kamera der Ansicht 3D wie im Spiel (ui/input.js): Drehen mit gehaltenem , oder . (Bogenmaß je Sekunde), Neigen mit Umschalt + Mausrad
+const TURN_SPEED = Math.PI / 2;
+const TILT_WHEEL = 0.0009;
+// Ansicht 3D: gemerkt wie im Spiel (main.js), ?three=1 startet in 3D, ?three=0 nie
+const THREE_KEY = 'frontline-3d';
+const THREE_OFF = new URLSearchParams(location.search).get('three') === '0';
 const H_MAX = RELIEF.min + 255 * RELIEF.q;
 
 const $ = (s) => document.querySelector(s);
@@ -130,6 +135,7 @@ const st = {
   gesture: null, // laufende Einzelgeste
   touches: new Map(),
   pinch: null,
+  keys: new Set(), // gehaltene Tasten , und . (Ansicht 3D: stufenlos drehen)
   carVertical: false,
   propKind: 'fence_wood', // Art für das Werkzeug „Deko“ (js/data/props.js)
   propSig: '', // Prüfsumme der Props: ändert sie sich, werden Zellindex und Aussehen neu berechnet (propSync)
@@ -138,7 +144,7 @@ const st = {
   propRot: 0, // Drehung des nächsten Einzelstücks in Achteln (45°)
   fieldCrop: 'wheat', // Frucht für das nächste neue Feld (wheat, green, soil, rape oder pasture)
   brush: { size: 2, power: 1 }, // Indizes in BRUSH_SIZES und BRUSH_POWER
-  reliefImg: null, // { relief, canvas }: Geländebild der 2D-Ansicht
+  viewBusy: false, // three.js lädt (Wechsel nach 3D): weitere Klicks auf „Ansicht“ zählen nicht
 };
 
 // ---- Kleinkram -------------------------------------------------------------------
@@ -189,7 +195,7 @@ function placePropLine(a, b) {
   return last;
 }
 
-/** Hat sich die Prop-Liste geändert, Zellindex und Aussehen verwerfen (Spiel-Renderer und 2D zeichnen sonst den alten Stand). */
+/** Hat sich die Prop-Liste geändert, Zellindex und Aussehen verwerfen (der Spiel-Renderer zeichnet sonst den alten Stand). */
 function propSync() {
   const list = st.map.props ?? [];
   let h = list.length;
@@ -226,8 +232,7 @@ function resize() {
 function minZoom() {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  if (st.cam.iso) return Math.min(vw / (2 * W * ISO_K * 1.05), vh / (W * ISO_K * 1.05));
-  return Math.min(vw / (W * 1.05), vh / (H * 1.05));
+  return Math.min(vw / (2 * W * ISO_K * 1.05), vh / (H * ISO_K * 1.05));
 }
 
 const toWorld = (sx, sy) => st.cam.screenToWorld(sx, sy);
@@ -250,20 +255,65 @@ function fit() {
   st.needDraw = true;
 }
 
-function toggleView() {
+/** Ansicht 3D erlaubt und gewünscht (URL vor gemerkter Wahl). */
+function wants3D() {
+  if (THREE_OFF) return false;
+  if (params.has('three')) return params.get('three') === '1';
+  try {
+    return localStorage.getItem(THREE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+let R3D = null; // Modul render3d/renderer3d.js, sobald geladen (three.js lädt erst, wenn 3D gebraucht wird)
+async function load3D() {
+  if (THREE_OFF) return null;
+  R3D ??= await import('../render3d/renderer3d.js').catch((e) => (console.warn('3D nicht geladen:', e?.message ?? e), null));
+  return R3D;
+}
+
+/**
+ * Ansicht weiterschalten: Iso ↔ 3D (wie V im Spiel). Beim ersten Wechsel nach 3D lädt three.js und der Editor wechselt auf den
+ * 3D-Renderer; ohne three.js oder WebGL bleibt Iso. Die Wahl wird gemerkt (gilt auch für das Spiel).
+ */
+async function toggleView() {
+  if (st.viewBusy) return;
   const cam = st.cam;
+  if (!cam.three) {
+    st.viewBusy = true;
+    const ok = await use3D();
+    st.viewBusy = false;
+    if (!ok) {
+      say('3D nicht verfügbar (kein WebGL)', true);
+      return;
+    }
+  }
   const c = toWorld(window.innerWidth / 2, window.innerHeight / 2);
-  cam.iso = !cam.iso;
-  cam.zoomMin = minZoom();
-  cam.zoom = clamp(cam.zoom, cam.zoomMin, cam.zoomMax);
+  cam.three = !cam.three;
   cam.centerOn(c.x, c.y);
+  try {
+    localStorage.setItem(THREE_KEY, cam.three ? '1' : '0');
+  } catch {
+    // ohne Speicher: Wahl gilt nur bis zum Neuladen
+  }
   st.groundDirty = true;
   syncButtons();
   st.needDraw = true;
 }
 
+/** Auf den 3D-Renderer wechseln (einmal); false, wenn three.js oder WebGL fehlt. */
+async function use3D() {
+  if (st.renderer?.three) return true;
+  if (!(await load3D())) return false;
+  const r = makeRenderer();
+  if (!r.three) return false;
+  st.renderer = r;
+  st.groundDirty = true;
+  return true;
+}
+
 function rotateView(dir) {
-  if (!st.cam.iso) return;
   st.cam.rotate(dir);
   st.needDraw = true;
 }
@@ -312,8 +362,7 @@ function redo() {
 function syncButtons() {
   $('[data-act=undo]').disabled = !st.hist.length;
   $('[data-act=redo]').disabled = !st.redo.length;
-  $('[data-act=view]').textContent = st.cam.iso ? 'Iso' : '2D';
-  document.querySelectorAll('[data-rot]').forEach((b) => (b.hidden = !st.cam.iso));
+  $('[data-act=view]').textContent = st.cam.three ? '3D' : 'Iso';
 }
 
 // ---- Objekte ---------------------------------------------------------------------
@@ -411,9 +460,9 @@ function pickAt(wx, wy, sx = null, sy = null) {
       return Math.abs(lx) <= b.w / 2 + pad && Math.abs(ly) <= b.h / 2 + pad;
     };
     if (inside(wx, wy, tol * 0.4)) return { k: 'building', o: b };
-    if (st.cam.iso && sx !== null) {
-      // Isometrisch: ein Klick aufs Dach liegt auf dem Boden hinter dem Fußabdruck
-      const roof = st.cam.screenToWorld(sx, sy + (b.kind === 'train' ? 30 : TOWN_H[b.kind] ?? 40) * st.cam.zoom);
+    if (sx !== null) {
+      // Ein Klick aufs Dach liegt auf dem Boden hinter dem Fußabdruck (Höhe mit der Neigung der freien Kamera)
+      const roof = st.cam.screenToWorld(sx, sy + st.cam.heightPx(b.kind === 'train' ? 30 : TOWN_H[b.kind] ?? 40));
       if (inside(roof.x, roof.y, 0)) return { k: 'building', o: b };
     }
   }
@@ -756,7 +805,10 @@ function placeCopy(k, copy) {
 
 // ---- Zeichnen --------------------------------------------------------------------
 
-/** Hilfsspiel nur mit Karte: der Spiel-Renderer zeichnet damit die isometrische Ansicht (ohne Einheiten und Gebäude des Spiels). */
+/**
+ * Hilfsspiel nur mit Karte: der Spiel-Renderer zeichnet damit die isometrische Ansicht bzw. 3D (ohne Einheiten und Gebäude des Spiels).
+ * Mit geladenem three.js der 3D-Renderer (zeichnet Iso wie Renderer und 3D mit three), sonst der klassische.
+ */
 function makeRenderer() {
   const game = new Game({ seed: 1, map: st.map });
   game.units.length = 0;
@@ -764,7 +816,7 @@ function makeRenderer() {
   game.crates = []; // Kisten zeichnet der Editor selbst (sie ändern sich beim Bearbeiten)
   game.animals = []; // Tiere gibt es erst im Spiel
   game.entities.clear();
-  const r = new Renderer(canvas, game, st.cam, 0);
+  const r = R3D?.make3D(canvas, game, st.cam, 0, { shadows: readShadows() }) ?? new Renderer(canvas, game, st.cam, 0);
   r.revealAll = true;
   return r;
 }
@@ -804,56 +856,16 @@ function draw() {
   st.needDraw = false;
   const cam = st.cam;
   const m = st.map;
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
   const z = cam.zoom;
-  const iso = cam.iso;
   const d = st.renderer.dpr;
-  if (iso) {
-    syncGhost();
-    st.renderer.render({}); // setzt das Zeitbudget der Bilder selbst zurück
-  } else {
-    spriteFrame(d);
-    ctx.setTransform(d, 0, 0, d, 0, 0);
-    ctx.fillStyle = '#2a2f27';
-    ctx.fillRect(0, 0, vw, vh);
-    ctx.save();
-    ctx.translate(vw / 2 - cam.x * z, vh / 2 - cam.y * z);
-    ctx.fillStyle = '#56603f';
-    ctx.fillRect(0, 0, W * z, H * z);
-    // Gelände wie im Spiel: Fels, Ufer und Seen unter Straßen und Stadt, die Schummerung über alles
-    const tiles = reliefImage();
-    const relief2d = (layer) => {
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.imageSmoothingEnabled = true;
-      drawReliefTiles(ctx, tiles, layer, d * (vw / 2 - cam.x * z), d * (vh / 2 - cam.y * z), d * z, vw * d, vh * d);
-      ctx.setTransform(d, 0, 0, d, d * (vw / 2 - cam.x * z), d * (vh / 2 - cam.y * z));
-    };
-    if (tiles) relief2d('mat');
-    drawMapObjects(ctx, m, z, false, makeRng(77));
-    propSync();
-    const vx0 = cam.x - vw / 2 / z;
-    const vy0 = cam.y - vh / 2 / z;
-    const inView = (x, y, r) => x + r > vx0 && y + r > vy0 && x - r < vx0 + vw / z && y - r < vy0 + vh / z;
-    ctx.save();
-    ctx.scale(z, z);
-    drawPropsTop(ctx, propLooksOf(m.props, null, st.propVer), inView, z); // Zäune, Mauern (mapprops.js)
-    ctx.restore();
-    if (tiles) {
-      ctx.globalCompositeOperation = 'soft-light';
-      relief2d('shade');
-      ctx.globalCompositeOperation = 'source-over';
-    }
-    ctx.restore();
-  }
-  // Überlagerungen in Weltkoordinaten (2D: Zoom, Iso: Bodenebene), Linienstärken in Bildschirm-Pixeln
-  // ax, ay: Bodenpunkt, auf dessen Geländehöhe die Zeichnung liegt (isometrisch mit Gelände)
+  syncGhost();
+  st.renderer.render({}); // setzt das Zeitbudget der Bilder selbst zurück
+  // Überlagerungen in Weltkoordinaten auf der Bodenebene, Linienstärken in Bildschirm-Pixeln
+  // ax, ay: Bodenpunkt, auf dessen Geländehöhe die Zeichnung liegt
   const world = (ax = null, ay = null) => {
-    if (iso) {
-      if (ax !== null) cam.pinAt(ax, ay);
-      setIsoGround(ctx, cam, d);
-      cam.unpin();
-    } else ctx.setTransform(d * z, 0, 0, d * z, d * (vw / 2 - cam.x * z), d * (vh / 2 - cam.y * z));
+    if (ax !== null) cam.pinAt(ax, ay);
+    setIsoGround(ctx, cam, d);
+    cam.unpin();
   };
   const px = 1 / z;
   world();
@@ -895,27 +907,17 @@ function draw() {
     world(c.x, c.y);
     drawCrate(ctx, c.x, c.y, Math.max(12 * px, 18), z, 1);
   }
-  if (!iso) {
-    world();
-    drawPowerLines(ctx, m.town.buildings, Math.max(1.2, 1.2 * px)); // Leitungen zwischen den Strommasten
-  }
   drawConquestMarks(m, px);
-  if (!iso) {
-    // Brücken und Furten (isometrisch zeichnet sie der Spiel-Renderer)
-    world();
-    const relief = reliefOf(m);
-    (m.bridges ?? []).forEach((src, k) => drawBridgeTop(ctx, bridgeShape(src, relief, -10000 - k)));
-    for (const p of fordPosts(m, relief)) drawFordPostTop(ctx, p);
-    ctx.strokeStyle = 'rgba(200,235,255,0.55)';
-    ctx.lineWidth = 1.5 * px;
-    ctx.setLineDash([8 * px, 6 * px]);
-    for (const f of m.fords ?? []) {
-      ctx.beginPath();
-      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
+  // Furten: Umriss des seichten Kreises (die Stangen zeichnet der Spiel-Renderer)
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  ctx.strokeStyle = 'rgba(200,235,255,0.55)';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([8, 6]);
+  for (const f of m.fords ?? []) {
+    groundCircle(f.x, f.y, f.r);
+    ctx.stroke();
   }
+  ctx.setLineDash([]);
   if (st.sel) {
     const o = st.sel.o;
     if (o.x1 !== undefined) world((o.x1 + o.x2) / 2, (o.y1 + o.y2) / 2);
@@ -1002,13 +1004,12 @@ function draw() {
 
 /**
  * Vorschau unter dem Mauszeiger (Paket „Pflaster“): das Objekt, das ein Klick setzen würde, halb durchsichtig an genau der Stelle,
- * an der es landet (Raster, Gleise). 2D wie im Editor gezeichnet, isometrisch mit dem gemalten Gebäude; Ziehwerkzeuge zeigen den
+ * an der es landet (Raster, Gleise), mit dem gemalten Gebäude; Ziehwerkzeuge zeigen den
  * eingerasteten Startpunkt. Nur mit Maus (Finger haben keinen Zeiger ohne Druck) und ohne laufende Geste.
  */
 function drawGhost(world, px) {
   if (!st.hover || st.gesture || !st.pointer) return;
   const cam = st.cam;
-  const z = cam.zoom;
   const d = st.renderer.dpr;
   const t = st.tool;
   const { x, y } = st.pointer;
@@ -1031,28 +1032,17 @@ function drawGhost(world, px) {
   ({ building: tmp.town.buildings, plaza: tmp.town.plazas, park: tmp.town.parks, field: tmp.town.fields, car: tmp.town.cars, obstacle: tmp.obstacles, tree: tmp.trees })[gh.k]?.push(o);
   ctx.save();
   ctx.globalAlpha = 0.6;
-  if (!cam.iso) {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    ctx.setTransform(d, 0, 0, d, d * (vw / 2 - cam.x * z), d * (vh / 2 - cam.y * z));
-    drawMapObjects(ctx, tmp, z, false, makeRng(77));
-    if (gh.k === 'crate') {
-      world(o.x, o.y);
-      drawCrate(ctx, o.x, o.y, Math.max(12 * px, 18), z, 1);
-    }
-  } else {
-    world(o.x, o.y);
-    drawMapObjects(ctx, tmp, 1, true, makeRng(77)); // Bodenteil (Plätze, Felder, Parks, Wald- und Felsfläche)
-    if (gh.k === 'building') {
-      ctx.setTransform(d, 0, 0, d, 0, 0);
-      cam.pinAt(o.x, o.y);
-      drawMapIso(ctx, cam, o);
-      cam.unpin();
-      const key = `${o.kind}|${o.x}|${o.y}|${o.w}|${o.h}|${cam.rot}`;
-      if (st.ghostKey !== key) {
-        st.ghostKey = key;
-        st.needDraw = true; // ein Bild später nochmal: neue Gebäudebilder entstehen erst im nächsten Bild (spritecache)
-      }
+  world(o.x, o.y);
+  drawMapObjects(ctx, tmp, 1, true, makeRng(77)); // Bodenteil (Plätze, Felder, Parks, Wald- und Felsfläche)
+  if (gh.k === 'building') {
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    cam.pinAt(o.x, o.y);
+    drawMapIso(ctx, cam, o);
+    cam.unpin();
+    const key = `${o.kind}|${o.x}|${o.y}|${o.w}|${o.h}|${cam.rot}`;
+    if (st.ghostKey !== key) {
+      st.ghostKey = key;
+      st.needDraw = true; // ein Bild später nochmal: neue Gebäudebilder entstehen erst im nächsten Bild (spritecache)
     }
   }
   // Fußabdruck gestrichelt: genau die Fläche, die das Objekt belegt; rot, wenn dort kein Platz ist (Stapeln: Umriss des Stapels)
@@ -1167,15 +1157,7 @@ function ensureRelief() {
   return relief;
 }
 
-/** Geländebild der 2D-Ansicht (Schummerung, Fels, Seen; Kacheln) oder null für eine flache Karte. */
-function reliefImage() {
-  const relief = reliefOf(st.map);
-  if (!relief) return null;
-  if (!st.reliefImg || st.reliefImg.relief !== relief) st.reliefImg = { relief, tiles: reliefTiles(relief, W, H) };
-  return st.reliefImg.tiles;
-}
-
-/** Einen Pinselschritt (dt Sekunden) am Gestenpunkt anwenden: Grobraster ändern, Feinraster und 2D-Bild nachziehen. */
+/** Einen Pinselschritt (dt Sekunden) am Gestenpunkt anwenden: Grobraster ändern, Feinraster nachziehen (3D lädt nur die geänderten Zeilen). */
 function applyBrush(g, dt) {
   const relief = reliefOf(st.map);
   if (!relief || dt <= 0) return;
@@ -1209,15 +1191,11 @@ function applyBrush(g, dt) {
     }
   }
   relief.refine(i0, j0, i1, j1);
-  if (st.reliefImg && st.reliefImg.relief === relief) {
-    const m = 2 * res; // das Feinraster reicht zwei Grobpunkte weiter
-    updateReliefTiles(st.reliefImg.tiles, relief, i0 * res - m, j0 * res - m, i1 * res + m, j1 * res + m);
-  }
   st.dirty = true;
   st.needDraw = true;
 }
 
-/** Grobpunkte im Rechteck um (x0, y0)–(x1, y1) plus pad mit f(i, j, x, y, h) → neue Höhe ändern, Feinraster und Bild nachziehen. */
+/** Grobpunkte im Rechteck um (x0, y0)–(x1, y1) plus pad mit f(i, j, x, y, h) → neue Höhe ändern, Feinraster nachziehen. */
 function editCoarse(x0, y0, x1, y1, pad, f) {
   const relief = ensureRelief();
   const res = RELIEF.res;
@@ -1231,10 +1209,6 @@ function editCoarse(x0, y0, x1, y1, pad, f) {
     for (let i = i0; i <= i1; i++) C[j * n + i] = clamp(f(i * res, j * res, C[j * n + i]), RELIEF.min, H_MAX);
   }
   relief.refine(i0, j0, i1, j1);
-  if (st.reliefImg && st.reliefImg.relief === relief) {
-    const m = 2 * res;
-    updateReliefTiles(st.reliefImg.tiles, relief, i0 * res - m, j0 * res - m, i1 * res + m, j1 * res + m);
-  }
   finishTerrain();
 }
 
@@ -1349,7 +1323,14 @@ function drawSelection(sel, px) {
   ctx.setLineDash([]);
 }
 
-function tick() {
+function tick(now = performance.now()) {
+  const dt = Math.min(0.1, (now - (st.lastTick ?? now)) / 1000);
+  st.lastTick = now;
+  const turn = (st.keys.has('.') ? 1 : 0) - (st.keys.has(',') ? 1 : 0);
+  if (turn && st.cam.three) {
+    st.cam.turnBy(turn * TURN_SPEED * dt); // freie Kamera: stufenlos um die Bildmitte
+    st.needDraw = true;
+  }
   const g = st.gesture;
   if (g && g.type === 'terrain') {
     const now = performance.now();
@@ -1437,11 +1418,18 @@ function pinchStep() {
   const cx = (a.x + b.x) / 2;
   const cy = (a.y + b.y) / 2;
   const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+  const ang = Math.atan2(b.y - a.y, b.x - a.x); // Ansicht 3D: Drehen der Finger dreht die Karte mit (wie im Spiel)
   const last = st.pinch;
-  st.pinch = { dist, cx, cy };
+  st.pinch = { dist, cx, cy, ang };
   if (!last) return;
   panBy(cx - last.cx, cy - last.cy);
   zoomAt(dist / last.dist, cx, cy);
+  if (st.cam.three) {
+    let da = ang - last.ang;
+    if (da > Math.PI) da -= 2 * Math.PI;
+    else if (da < -Math.PI) da += 2 * Math.PI;
+    st.cam.turnBy(da, cx, cy);
+  }
 }
 
 canvas.addEventListener('pointerdown', (e) => {
@@ -1728,6 +1716,12 @@ canvas.addEventListener(
   'wheel',
   (e) => {
     e.preventDefault();
+    if (e.shiftKey && st.cam.three) {
+      // freie Kamera: Umschalt + Mausrad neigt (nach oben steiler); manche Browser melden Umschalt + Rad als deltaX
+      st.cam.setTilt(st.cam.tilt - (e.deltaY || e.deltaX) * TILT_WHEEL);
+      st.needDraw = true;
+      return;
+    }
     const p = pos(e);
     zoomAt(clamp(Math.exp(-e.deltaY * 0.0015), 0.8, 1.25), p.x, p.y);
   },
@@ -1748,12 +1742,17 @@ window.addEventListener('keydown', (e) => {
     const s = 120 * st.cam.zoom;
     panBy(k === 'ArrowLeft' ? s : k === 'ArrowRight' ? -s : 0, k === 'ArrowUp' ? s : k === 'ArrowDown' ? -s : 0);
   } else if (k === 'v' || k === 'V') toggleView();
-  else if (k === ',') rotateView(-1);
-  else if (k === '.') rotateView(1);
+  else if (k === ',' || k === '.') {
+    if (st.cam.three) st.keys.add(k); // 3D: gehalten stufenlos drehen (tick)
+    else if (!e.repeat) rotateView(k === ',' ? -1 : 1);
+  }
   else if ((k === '[' || k === ']') && TERRAIN_TOOLS.has(st.tool)) brushAction(k === ']' ? 'size+' : 'size-');
   else if (k === '+' || k === '=') zoomAt(1.2, window.innerWidth / 2, window.innerHeight / 2);
   else if (k === '-') zoomAt(1 / 1.2, window.innerWidth / 2, window.innerHeight / 2);
 });
+
+window.addEventListener('keyup', (e) => st.keys.delete(e.key));
+window.addEventListener('blur', () => st.keys.clear());
 
 // ---- Werkzeugleiste und Inspektor ---------------------------------------------------
 
@@ -2261,7 +2260,11 @@ setTool('select');
   if (params.has('map') && isFixedMap(params.get('map')) && map) say('Feste Karte geöffnet: Speichern legt eine eigene Kopie an.');
   else if (params.has('map') && !st.id) say('Karte nicht gefunden, neue Karte begonnen.', true);
 })();
+st.cam.iso = true; // der Editor zeigt die Karte immer isometrisch (Iso oder 3D)
+if (wants3D() && (await load3D())) st.cam.three = true;
 st.renderer = makeRenderer();
+if (st.cam.three && !st.renderer.three) st.cam.three = false; // kein WebGL: Iso
+syncButtons();
 resize();
 fit();
 requestAnimationFrame(tick);

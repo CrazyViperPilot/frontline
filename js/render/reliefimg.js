@@ -1,4 +1,4 @@
-// Höhengelände als Bild für die 2D-Ansicht, die Minimap, den Karteneditor und die Iso-Ansicht ohne WebGL:
+// Höhengelände als Bild für die Minimap und die Iso-Ansicht ohne WebGL:
 // Schummerung (Licht aus Nordwest), Fels an steilen Hängen, Ufer und Seen. Farben wie im WebGL-Boden (ground.js).
 import { RELIEF } from '../game/relief.js';
 import { clamp } from './color.js';
@@ -147,61 +147,3 @@ export function reliefLayers(relief, width, height) {
   return layers;
 }
 
-const TILE = 128; // Kachelgröße des Editor-Bodens in Bildpunkten (= 1024 px Karte)
-
-/**
- * Geländebild für den Karteneditor in Kacheln (mat und shade wie reliefLayers), damit der Pinsel nur kleine Bilder neu
- * schreibt. Jede Kachel hat 1 Bildpunkt Rand (für glatte Übergänge beim Skalieren). Zeichnen mit drawReliefTiles.
- */
-export function reliefTiles(relief, width, height) {
-  const w = Math.round(width * RELIEF_SCALE);
-  const h = Math.round(height * RELIEF_SCALE);
-  const t = { tiles: [] };
-  for (let r0 = 0; r0 < h; r0 += TILE) {
-    for (let c0 = 0; c0 < w; c0 += TILE) {
-      const tw = Math.min(TILE, w - c0);
-      const th = Math.min(TILE, h - r0);
-      const tile = { c0, r0, w: tw, h: th, mat: makeCanvas(tw + 2, th + 2), shade: makeCanvas(tw + 2, th + 2) };
-      t.tiles.push(tile);
-      paintTile(relief, tile, c0 - 1, r0 - 1, c0 + tw + 1, r0 + th + 1);
-    }
-  }
-  return t;
-}
-
-function paintTile(relief, tile, c0, r0, c1, r1) {
-  const a0 = Math.max(c0, tile.c0 - 1);
-  const b0 = Math.max(r0, tile.r0 - 1);
-  const a1 = Math.min(c1, tile.c0 + tile.w + 1);
-  const b1 = Math.min(r1, tile.r0 + tile.h + 1);
-  paint(relief, tile, a0, b0, a1, b1, tile.c0 - 1, tile.r0 - 1);
-}
-
-/** Weltrechteck [x0, x1] × [y0, y1] des Editor-Geländebilds neu zeichnen (nach Heben, Senken, Glätten, Ebnen). */
-export function updateReliefTiles(t, relief, x0, y0, x1, y1) {
-  const c0 = Math.floor(x0 * RELIEF_SCALE) - 1;
-  const r0 = Math.floor(y0 * RELIEF_SCALE) - 1;
-  const c1 = Math.ceil(x1 * RELIEF_SCALE) + 1;
-  const r1 = Math.ceil(y1 * RELIEF_SCALE) + 1;
-  for (const tile of t.tiles) {
-    if (tile.c0 - 1 >= c1 || tile.r0 - 1 >= r1 || tile.c0 + tile.w + 1 <= c0 || tile.r0 + tile.h + 1 <= r0) continue;
-    paintTile(relief, tile, c0, r0, c1, r1);
-  }
-}
-
-/**
- * Sichtbare Kacheln einer Ebene ('mat' oder 'shade') zeichnen. ctx steht auf Bildschirm-Pixeln (Transformation 1:1),
- * (ox, oy) = Bildschirmlage des Kartenursprungs, s = Bildschirm-Pixel je Weltpixel. Kanten auf ganze Pixel, damit keine
- * Fugen entstehen.
- */
-export function drawReliefTiles(ctx, t, layer, ox, oy, s, vw, vh) {
-  const k = s / RELIEF_SCALE;
-  for (const tile of t.tiles) {
-    const x0 = Math.round(ox + tile.c0 * k);
-    const y0 = Math.round(oy + tile.r0 * k);
-    const x1 = Math.round(ox + (tile.c0 + tile.w) * k);
-    const y1 = Math.round(oy + (tile.r0 + tile.h) * k);
-    if (x1 <= 0 || y1 <= 0 || x0 >= vw || y0 >= vh) continue;
-    ctx.drawImage(tile[layer], 1, 1, tile.w, tile.h, x0, y0, x1 - x0, y1 - y0);
-  }
-}

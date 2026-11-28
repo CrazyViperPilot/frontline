@@ -550,6 +550,11 @@ Schattenstufen); fremde Modelle bleiben nach dem MVP zu entscheiden.
   **Messung nachher** (`--only kacheln`, Seed 3 und 7, Dreiecke je Nutzer vorher → nachher): Boden, Schattenfänger, Nebel und Nachtmaske sinken je Nutzer von `1 / 239 432` auf `9 / 4 032` bis `14 / 6 400` (Zoom 1,6, −97,3 bis −98,3 %), `11 / 5 056` bis `20 / 9 280` (Zoom 1, −96,1 bis −97,9 %) und `30 / 14 342` bis `51 / 24 576` (Zoom 0,35, −89,7 bis −94,0 %); Wege-Kacheln blenden zudem Randkacheln außerhalb des Frustums aus (z. B. `10 / 4 544 → 9 / 4 032`). `FS_GROUND3D` ohne `discard`, `--only vergleich` höchstens 2,04 % (Grenze 3 %).
 - 2D aus dem Wechsel: gebaut statt „2D-Ansicht in 3D“ (Entscheidung Daniel 2026-11-28: 2D wird nicht gebraucht, Iso läuft auf Tablet und Telefon besser).
   V und „Ansicht“ wechseln Iso ↔ 3D (`main.js` `toggleView`), jede Partie startet isometrisch (auch Stände mit `view.iso` false); danach ausgebaut: „2D-Durchläufe entfernen“ (`TOP_PASSES`, `renderTop`, `?iso=0` gelöscht; `layers/top.js` behält nur die gemeinsamen Methoden) und „2D-Maler entfernen“ (tote `…Top`-Maler und Bauteile, gut 4 000 Zeilen; was Editor, Minimap und Werkzeuge nutzen, bleibt bis „Editor in 3D“) und „2D-Zweige im Spiel entfernen“ (Weichen auf `camera.iso` false in Ebenen, Markierungen, Minimap, HUD, `main.js`). Rest für „Alte Maler entfernen“ nach „Editor in 3D“: 2D des Editors, 2D-Zweig in `camera.js` und `controller.js` (7 Tests klicken mit 2D-Kamera), `drawPropsTop` samt Delegaten, `drawUnitTop` (`tools/propspreview.mjs`).
+- Editor in 3D: gebaut. `js/editor/editor.js` zeigt immer isometrisch; V bzw. „Iso/3D“ wechselt wie im Spiel auf den 3D-Renderer (`make3D` mit dem
+  Hilfsspiel, three.js lädt erst beim Wechsel, gemerkt unter `frontline-3d`, `?three=0|1`). Freie Kamera wie `ui/input.js` (`,` `.` gehalten, Umschalt + Rad,
+  zwei Finger). Pinsel: `relief.refine` setzt `relief.rows`, `Ground3D.uploadRelief` lädt nur diese Zeilen. Klicks und Vorschau über `camera.screenToWorld`
+  (in 3D Strahl gegen das Gelände), Dachklick mit `camera.heightPx`. Entfernt: 2D-Zweig in `draw`/`drawGhost`, Geländebild `reliefImage`.
+  Bleibt für „Alte Maler entfernen“: 2D-Zweig in `camera.js`/`controller.js`, nun ungenutzte 2D-Maler (siehe dort).
   **Gemessen vor der Entscheidung** (Seed 3, Neigung von Hand 90°, Drehung −45°): die Draufsicht fiele fast ohne Umbau aus der Iso-Rechnung (`worldToScreen` gegen 2D
   gleich bis 1e-13 px, `screenToWorld` exakt, `squash` 1, `heightK` 7e-17, `syncIsoCamera` achsenparallel; Lebensbalken sitzen wie in `topBars`). Nachzubessern wären
   `rayToGround` (senkrechter Strahl), `clamp` mit HUD-Rändern, Besatzungsschild und Brückenbalken (Höhe 0), und falsch von oben: gemalte Billboards (Ausstellungsstücke und
@@ -614,7 +619,7 @@ Familie; bis dahin bleiben die Billboards.
 | Freie Kamera | Drehen stufenlos (Q/E, zwei Finger), Neigung 30° bis 60° (Mausrad mit Taste), Zoom; `Camera` bekommt Drehwinkel und Neigung, `screenToWorld` über Strahl gegen das Gelände; Billboards dürfen dann keine mehr übrig sein; Speicherstand merkt die Ansicht | Opus | Stufen 2 bis 4 | Auswahl, Befehle und Ziehrahmen funktionieren in jeder Neigung; Smoke-Rundgang grün |
 | Balken und Schilder | Lebensbalken, Sterne, Stadtschilder, Besatzungsschild bleiben 2D über der three-Leinwand, Lage aus `Vector3.project`; Verdeckung durch Gebäude optional | Sonnet | Freie Kamera | Balken sitzen in jeder Neigung über den Einheiten |
 | ~~2D-Ansicht in 3D~~ | **Entfällt** (Daniel, 2026-11-28): statt einer 3D-Draufsicht ist „2D von oben“ nicht mehr im Wechsel (Paket „2D aus dem Wechsel“, siehe Stand); `top.js` und die `…Top`-Maler löscht „Alte Maler entfernen“ | – | – | – |
-| Editor in 3D | `editor.html` nutzt `Renderer3D` (Gelände formen live, Props setzen per Strahl) | Sonnet | Freie Kamera | Editor-Rundgang (Gelände, Props, Speichern) |
+| Editor in 3D | **Gebaut** (siehe Stand): `editor.html` nutzt `Renderer3D` (Gelände formen live, Props setzen per Strahl), 2D des Editors entfernt | Sonnet | Freie Kamera | Editor-Rundgang (Gelände, Props, Speichern) |
 
 ## Stufe 6 – Umstellen und Aufräumen
 | Paket | Inhalt | Modell | braucht | fertig, wenn |

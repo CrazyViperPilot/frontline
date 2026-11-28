@@ -257,7 +257,8 @@
   9024 px) setzt das Normalisieren beim Laden mittig in die heutige Karte (alle Punkte um 1024 px verschoben, Zone und Startpunkte behalten ihren Abstand, außen freies Land;
   Gleise und Wege, die am alten Rand endeten, laufen bis zum neuen Rand, das Gelände setzt den alten Rand fort).
   Erneut gespeichert hat die Karte die neue Größe.
-- **Editor** (`editor.html`, 2D, Maus und Touch): Werkzeuge Hand, Wählen, Löschen; Haus, Fabrik, Halle, Wachturm; Lok, Waggon, Kesselwagen, Bahnsteig, Bahnhof, Gleis (ziehen wie eine Straße);
+- **Editor** (`editor.html`, Maus und Touch; Ansicht isometrisch oder 3D wie im Spiel, V bzw. „Iso/3D“, gemerkt; ⟲ ⟳ bzw. `,` `.` drehen,
+  in 3D gehalten stufenlos, Umschalt + Mausrad neigt, zwei Finger drehen; die Draufsicht 2D gibt es nicht mehr): Werkzeuge Hand, Wählen, Löschen; Haus, Fabrik, Halle, Wachturm; Lok, Waggon, Kesselwagen, Bahnsteig, Bahnhof, Gleis (ziehen wie eine Straße);
   Straße und Feldweg (ziehen), **Bürgersteig** (ziehen; rastet an der Kante von Straßen und an anderen Bürgersteigen ein, Inspektor: Breite),
   **Platz** (graue Pflasterfläche 64 × 64 px = ein Feld, im 32-px-Raster; Ziehen malt lückenlos weitere; Inspektor: Breite, Höhe in halben Feldern, Drehen in 15°-Schritten),
   Park, **Feld** (Acker oder Weide; Inspektor: Breite, Höhe, Drehen in 15°-Schritten,
@@ -266,7 +267,7 @@
   **Furt** (auf den Fluss tippen, hebt das Bett auf seichtes Wasser), **Brücke** (von Ufer zu Ufer ziehen, Enden rasten an Straßen ein; Inspektor zeigt Länge);
   Startpunkt Blau/Rot und Konfliktzone verschieben; **Kiste** (Versorgungskiste setzen, der Inspektor zeigt den Abstand zu beiden Starts).
   **Vorschau:** Mit der Maus zeigt der Editor vor dem Klick halb durchsichtig, was das Werkzeug setzen würde, genau dort, wo es landet
-  (Raster, an Gleisen ausgerichtet), mit gestricheltem Fußabdruck; isometrisch als gemaltes Gebäude. Ziehwerkzeuge zeigen den eingerasteten Startpunkt.
+  (Raster, an Gleisen ausgerichtet), mit gestricheltem Fußabdruck, Gebäude als gemaltes Bild. Ziehwerkzeuge zeigen den eingerasteten Startpunkt.
   Bürgersteige und Plätze sind nur Boden (`town.walks`, `town.plazas`, je höchstens 2000; ältere Karten haben keine): Einheiten fahren darüber, die Stadt baut darüber.
   **Platz:** Gebäude, Zugteile, Deko, Autos, Bäume, Wald, Felsen und Kisten gehen nur auf freien Platz (kein Überlappen); die Vorschau
   zeigt belegten Platz rot, Setzen, Verschieben, Drehen, Vergrößern und Kopieren dorthin unterbleibt („Kein Platz: … im Weg“). Boden

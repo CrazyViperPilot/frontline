@@ -32,7 +32,7 @@
 | Strg+0–9 / 0–9 | Gruppe speichern / wählen (2× = Kamera hin) |
 | Rechte Maustaste/Finger ziehen, Pfeiltasten, Bildschirmrand (10 px am Fensterrand, auch über Statusleiste und Bedienfeldern), mittlere Maustaste ziehen | Kamera bewegen |
 | Mausrad | Zoom |
-| V / Schaltfläche „Ansicht“ | Ansicht wechseln: isometrisch ↔ 3D (three.js, Test); ohne three.js oder WebGL bleibt es isometrisch (3D wird gemerkt, `?three=1` startet in 3D, `?three=0` ohne 3D). Die Ansicht „2D von oben“ ist nicht mehr im Wechsel, jede Partie startet isometrisch (auch ältere Spielstände); nur `?iso=0` zeigt sie noch (Prüfhilfe für Tests) |
+| V / Schaltfläche „Ansicht“ | Isometrisch ↔ 3D (three.js, Test; gemerkt; ohne WebGL bleibt Iso; `?three=1` / `?three=0`). „2D von oben“ ist nicht mehr im Wechsel: jede Partie startet isometrisch (`?iso=0` nur für Tests) |
 | `,` / `.` / Knöpfe ⟲ ⟳ | Isometrische Ansicht in 90°-Schritten nach links / rechts drehen; **in 3D** (Test) `,` / `.` gedrückt halten = stufenlos drehen (90° je Sekunde), zwei Finger drehen die Karte mit, die Knöpfe drehen um 90° |
 | Umschalt + Mausrad | **Nur in 3D** (Test): Blick neigen von 30° (wie isometrisch) bis 60° (steiler); Drehung und Neigung merkt der Spielstand |
 | Leertaste / H | Kamera auf Auswahl / Hauptstadt |

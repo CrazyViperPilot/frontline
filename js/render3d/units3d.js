@@ -6,7 +6,7 @@
 // unitpaint.js (drawUnitIso mit body = false). Licht wie painter.js: 0,56 + 0,44 · max(0, n · L), am Boden etwas dunkler. Fahrzeuge
 // und Luftfahrzeuge werfen Schatten (Ebene CAST); Soldaten behalten den gemalten Fußschatten (show liefert 'painted').
 import * as THREE from '../vendor/three/three.module.min.js';
-import { unitModel, unitLook, paintOf, SHOWROOM } from '../render/unitpaint.js';
+import { unitModel, unitLook, paintOf, SHOWROOM, FLAME, unitBurn } from '../render/unitpaint.js';
 import { rgbOf } from '../render/color.js';
 import { MATS } from '../render/materials.js';
 import { modelTeamGeometry, UNIT_MATS, UNIT_ROLES } from './solids3d.js';
@@ -149,27 +149,171 @@ function wrapGeo(baseGeo, teamAttr) {
   return g;
 }
 
-/** Schreibt Drehung um z (yaw), einheitlichen Maßstab k und Lage (x, y, z) in die Instanzmatrix-Liste. */
-function writeMatrix(arr, index, x, y, z, yaw, k) {
+/** Schreibt Drehung um z (yaw), Maßstab (sx, sy, sz) und Lage (x, y, z) in die Instanzmatrix-Liste. */
+function writeMatrix3(arr, index, x, y, z, yaw, sx, sy, sz) {
   const o = index * 16;
-  const c = Math.cos(yaw) * k;
-  const s = Math.sin(yaw) * k;
-  arr[o] = c;
-  arr[o + 1] = s;
+  const c = Math.cos(yaw);
+  const s = Math.sin(yaw);
+  arr[o] = c * sx;
+  arr[o + 1] = s * sx;
   arr[o + 2] = 0;
   arr[o + 3] = 0;
-  arr[o + 4] = -s;
-  arr[o + 5] = c;
+  arr[o + 4] = -s * sy;
+  arr[o + 5] = c * sy;
   arr[o + 6] = 0;
   arr[o + 7] = 0;
   arr[o + 8] = 0;
   arr[o + 9] = 0;
-  arr[o + 10] = k;
+  arr[o + 10] = sz;
   arr[o + 11] = 0;
   arr[o + 12] = x;
   arr[o + 13] = y;
   arr[o + 14] = z;
   arr[o + 15] = 1;
+}
+
+/** Schreibt Drehung um z (yaw), einheitlichen Maßstab k und Lage (x, y, z) in die Instanzmatrix-Liste. */
+function writeMatrix(arr, index, x, y, z, yaw, k) {
+  writeMatrix3(arr, index, x, y, z, yaw, k, k, k);
+}
+
+// ---------- Rotoren und Nachbrenner als 3D-Meshes (Paket „Restliche Billboards“) ----------
+
+const FX_VS = `
+attribute float aAlpha;
+varying vec3 vCol;
+varying float vAlpha;
+void main() {
+  vCol = color;
+  vAlpha = aAlpha;
+  gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0);
+}`;
+
+const FX_FS = `
+varying vec3 vCol;
+varying float vAlpha;
+void main() {
+  gl_FragColor = vec4(vCol, vAlpha);
+}`;
+
+const TAU = Math.PI * 2;
+const rotorCache = new Map();
+let tailGeoCache = null;
+const flameCache = new Map();
+
+function buildFxGeo(pos, col, alp) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('aAlpha', new THREE.Float32BufferAttribute(alp, 1));
+  g.computeBoundingBox();
+  return g;
+}
+
+function pushTri(pos, col, alp, a, b, c, r, g, bl, al) {
+  pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+  for (let i = 0; i < 3; i++) {
+    col.push(r, g, bl);
+    alp.push(al);
+  }
+}
+
+/** Hauptrotor (Einheitsradius 1 in der xy-Ebene): durchscheinende Unschärfe-Scheibe und n Blätter. */
+export function rotorGeometry(n = 4) {
+  const k = Math.max(2, n | 0);
+  let g = rotorCache.get(k);
+  if (g) return g;
+  const pos = [];
+  const col = [];
+  const alp = [];
+  const segs = 18;
+  const dr = 28 / 255;
+  const dg = 30 / 255;
+  const db = 32 / 255;
+  for (let i = 0; i < segs; i++) {
+    const a0 = (i / segs) * TAU;
+    const a1 = ((i + 1) / segs) * TAU;
+    pushTri(pos, col, alp, [0, 0, 0], [Math.cos(a0), Math.sin(a0), 0], [Math.cos(a1), Math.sin(a1), 0], dr, dg, db, 0.18);
+  }
+  const hw = 0.055;
+  const br = 30 / 255;
+  const bg = 32 / 255;
+  const bb = 34 / 255;
+  for (let i = 0; i < k; i++) {
+    const a = (i / k) * TAU;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const px = -sa * hw;
+    const py = ca * hw;
+    const p0 = [ca * 0.04 + px, sa * 0.04 + py, 0.02];
+    const p1 = [ca * 0.04 - px, sa * 0.04 - py, 0.02];
+    const p2 = [ca - px, sa - py, 0.02];
+    const p3 = [ca + px, sa + py, 0.02];
+    pushTri(pos, col, alp, p0, p1, p2, br, bg, bb, 0.78);
+    pushTri(pos, col, alp, p0, p2, p3, br, bg, bb, 0.78);
+  }
+  g = buildFxGeo(pos, col, alp);
+  rotorCache.set(k, g);
+  return g;
+}
+
+/** Heckrotor (Einheitsradius 1 in der xz-Ebene, parallel zum Heckausleger): Unschärfe-Scheibe und vier Blätter. */
+export function tailRotorGeometry() {
+  if (tailGeoCache) return tailGeoCache;
+  const pos = [];
+  const col = [];
+  const alp = [];
+  const segs = 14;
+  const dr = 28 / 255;
+  const dg = 30 / 255;
+  const db = 32 / 255;
+  for (let i = 0; i < segs; i++) {
+    const a0 = (i / segs) * TAU;
+    const a1 = ((i + 1) / segs) * TAU;
+    pushTri(pos, col, alp, [0, 0, 0], [Math.cos(a0), 0, Math.sin(a0)], [Math.cos(a1), 0, Math.sin(a1)], dr, dg, db, 0.28);
+  }
+  const hw = 0.08;
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * TAU;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const px = -sa * hw;
+    const pz = ca * hw;
+    const p0 = [px, 0.02, pz];
+    const p1 = [-px, 0.02, -pz];
+    const p2 = [ca - px, 0.02, sa - pz];
+    const p3 = [ca + px, 0.02, sa + pz];
+    pushTri(pos, col, alp, p0, p1, p2, dr, dg, db, 0.65);
+    pushTri(pos, col, alp, p0, p2, p3, dr, dg, db, 0.65);
+  }
+  tailGeoCache = buildFxGeo(pos, col, alp);
+  return tailGeoCache;
+}
+
+function parseRgba(s) {
+  const m = /rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/.exec(s);
+  if (m) return [+m[1] / 255, +m[2] / 255, +m[3] / 255, m[4] === undefined ? 1 : +m[4]];
+  const [r, g, b] = rgbOf(s);
+  return [r / 255, g / 255, b / 255, 1];
+}
+
+/** Nachbrenner-Flamme (Einheitslänge 1 entlang −x, Einheitsbreite 1 in y und z): gekreuzte Dreiecke wie unitpaint.drawFlameIso. */
+export function flameGeometry(flameSpec = FLAME) {
+  const key = flameSpec.map((f) => f.join(',')).join('|');
+  let g = flameCache.get(key);
+  if (g) return g;
+  const pos = [];
+  const col = [];
+  const alp = [];
+  for (const [w, l, c] of flameSpec) {
+    const [r, gr, b, a] = parseRgba(c);
+    const tip = [-l, 0, 0];
+    pushTri(pos, col, alp, [0, -w, 0], [0, w, 0], tip, r, gr, b, a);
+    pushTri(pos, col, alp, [0, 0, -w], [0, 0, w], tip, r, gr, b, a);
+  }
+  g = buildFxGeo(pos, col, alp);
+  flameCache.set(key, g);
+  return g;
 }
 
 export class Units3D {
@@ -194,9 +338,18 @@ export class Units3D {
     });
     this.material.shadowSide = THREE.DoubleSide; // auch dünne, einseitige Teile (Bleche, Flügel) werfen Schatten
     unitMats.add(this.material);
+    this.fxMaterial = new THREE.ShaderMaterial({
+      vertexShader: FX_VS,
+      fragmentShader: FX_FS,
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
     this.group = new THREE.Group();
     this.group.name = 'einheiten';
     this.sets = new Map(); // Schlüssel ('h|…' oder 't|…') → { mesh, baseGeo, teamAttr, n, cap, shadow }
+    this.fxSets = new Map(); // Rotoren und Nachbrenner: Schlüssel ('r|…', 'tail', 'f|…') → { mesh, baseGeo, n, cap }
     this.count = 0; // Einheiten in 3D in diesem Bild
   }
 
@@ -204,6 +357,7 @@ export class Units3D {
   begin(light) {
     this.uLight.value.set(light[0], light[1], light[2]).normalize();
     for (const s of this.sets.values()) s.n = 0;
+    for (const s of this.fxSets.values()) s.n = 0;
     this.count = 0;
   }
 
@@ -260,6 +414,45 @@ export class Units3D {
     s.n++;
   }
 
+  /** InstancedMesh für durchscheinende Teile (Rotoren, Nachbrenner) holen oder anlegen. */
+  fxSetOf(key, baseGeo) {
+    let s = this.fxSets.get(key);
+    if (s) return s;
+    const cap = INIT_CAP;
+    const mesh = new THREE.InstancedMesh(baseGeo, this.fxMaterial, cap);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.frustumCulled = false;
+    mesh.count = 0;
+    mesh.visible = false;
+    mesh.renderOrder = 3;
+    this.group.add(mesh);
+    s = { mesh, baseGeo, n: 0, cap };
+    this.fxSets.set(key, s);
+    return s;
+  }
+
+  growFx(s) {
+    const cap = s.cap * 2;
+    const mesh = new THREE.InstancedMesh(s.baseGeo, this.fxMaterial, cap);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.instanceMatrix.array.set(s.mesh.instanceMatrix.array);
+    mesh.frustumCulled = false;
+    mesh.count = s.n;
+    mesh.visible = s.n > 0;
+    mesh.renderOrder = 3;
+    this.group.remove(s.mesh);
+    s.mesh.dispose();
+    this.group.add(mesh);
+    s.mesh = mesh;
+    s.cap = cap;
+  }
+
+  pushFx(s, x, y, z, yaw, sx, sy, sz) {
+    if (s.n >= s.cap) this.growFx(s);
+    writeMatrix3(s.mesh.instanceMatrix.array, s.n, x, y, z, yaw, sx, sy, sz);
+    s.n++;
+  }
+
   /** Gemeinsame Team-Geometrie für Wanne oder Turm (alle 4 Teams einmal zerlegt, gecacht). */
   geoOf(partKey, type, look, turret) {
     const solidsByTeam = [0, 1, 2, 3].map((tm) => {
@@ -271,9 +464,10 @@ export class Units3D {
 
   /**
    * Einheit u in die Szene: Bodenhöhe h (Welt-px), lift über dem Boden, aim = Weltwinkel zum Ziel oder null, now (ms) für die Haltung.
+   * fxOn: Rotoren und Nachbrenner als 3D-Meshes anhängen (true in 3D, false für Vergleich mit 2D-Zwischenleinwand).
    * false = kein Modell (dann malt der Renderer wie bisher), 'painted' = Mesh ohne eigenen Schatten (Soldaten), sonst true.
    */
-  show(u, h, lift, aim, now) {
+  show(u, h, lift, aim, now, fxOn = true) {
     const look = unitLook(u, now);
     const m = unitModel(u.type, 0, look);
     if (!m) return false;
@@ -293,6 +487,39 @@ export class Units3D {
       const ty = u.y + Math.sin(face) * m.turret.x * ISO_SCALE;
       this.push(tSet, tx, ty, z, aim ?? face, slot);
     }
+    if (fxOn) {
+      const cf = Math.cos(face);
+      const sf = Math.sin(face);
+      if (m.rotors) {
+        const spin = u.parked ? (u.id || 0) * 1.7 : (now / 45 + (u.id || 0) * 1.7) % TAU;
+        for (const [i, r] of m.rotors.entries()) {
+          const ry = r.y ?? 0;
+          const rx = u.x + (r.x * cf - ry * sf) * ISO_SCALE;
+          const ryy = u.y + (r.x * sf + ry * cf) * ISO_SCALE;
+          const s = this.fxSetOf(`r|${r.n}`, rotorGeometry(r.n));
+          const rad = r.r * ISO_SCALE;
+          this.pushFx(s, rx, ryy, z + r.z * ISO_SCALE, face + spin * (i % 2 ? -1 : 1), rad, rad, ISO_SCALE);
+        }
+      }
+      if (m.tail) {
+        const tx = u.x + m.tail.x * cf * ISO_SCALE;
+        const ty = u.y + m.tail.x * sf * ISO_SCALE;
+        const s = this.fxSetOf('tail', tailRotorGeometry());
+        const rad = m.tail.r * ISO_SCALE;
+        this.pushFx(s, tx, ty, z + m.tail.z * ISO_SCALE, face, rad, ISO_SCALE, rad);
+      }
+      if (unitBurn(m, u)) {
+        const { x: nx, z: nz, ys = [0], sy = 1, sz = 1, len: lk = 1, flame = FLAME } = m.nozzle;
+        const fKey = `f|${flame === FLAME ? 'ab' : 'glow'}`;
+        const s = this.fxSetOf(fKey, flameGeometry(flame));
+        const len = (6.5 + Math.sin(now / 40 + (u.id || 0)) * 0.9) * lk;
+        for (const oy of ys) {
+          const fx = u.x + (nx * cf - oy * sf) * ISO_SCALE;
+          const fy = u.y + (nx * sf + oy * cf) * ISO_SCALE;
+          this.pushFx(s, fx, fy, z + nz * ISO_SCALE, face, len * ISO_SCALE, sy * ISO_SCALE, sz * ISO_SCALE);
+        }
+      }
+    }
     this.count++;
     return m.inf ? 'painted' : true;
   }
@@ -311,6 +538,15 @@ export class Units3D {
       s.teamAttr.addUpdateRange(0, s.n);
       s.teamAttr.needsUpdate = true;
     }
+    for (const s of this.fxSets.values()) {
+      const m = s.mesh;
+      m.count = s.n;
+      m.visible = s.n > 0;
+      if (!s.n) continue;
+      m.instanceMatrix.clearUpdateRanges();
+      m.instanceMatrix.addUpdateRange(0, s.n * 16);
+      m.instanceMatrix.needsUpdate = true;
+    }
   }
 
   /** Kennzahlen dieses Bildes: gezeigte Einheiten, aktive InstancedMesh-Sätze (= Draw-Calls ohne Schattenkarte), Dreiecke. */
@@ -319,6 +555,12 @@ export class Units3D {
     let tris = 0;
     let instances = 0;
     for (const s of this.sets.values()) {
+      if (!s.n) continue;
+      calls++;
+      instances += s.n;
+      tris += (s.baseGeo.getAttribute('position').count / 3) * s.n;
+    }
+    for (const s of this.fxSets.values()) {
       if (!s.n) continue;
       calls++;
       instances += s.n;
@@ -334,7 +576,10 @@ export class Units3D {
       s.mesh.geometry.dispose();
       s.mesh.dispose();
     }
+    for (const s of this.fxSets.values()) s.mesh.dispose();
     this.sets.clear();
+    this.fxSets.clear();
     this.material.dispose();
+    this.fxMaterial.dispose();
   }
 }

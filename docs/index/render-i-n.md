@@ -3,6 +3,9 @@
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render/`. Pfade relativ zu `js/render/`.
 
 ## isokit.js (Fortsetzung)
+- vanTop(c, x, y, along, color, band, light)
+- tankTop(c, x, y, r, color)
+- heapTop(c, x, y, r, color)
 - logsTop(c, x0, y0, x1, y1, rows) – Holzstapel von oben: Stämme entlang x mit hellen Enden rechts
 - planksTop(c, x0, y0, x1, y1)
 - yellowTop(c, x0, y0, x1, y1)
@@ -183,4 +186,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - drawAnimalIso(ctx, cam, a, p, now) – Tier in Iso an Bildpunkt p (Boden), Blick nach a.angle (8 Richtungen)
 - animalLook3d(a, now) – Tier für die Ansicht 3D: Haltung wie drawAnimalIso (Gehbild, Galopp, Äsen), Sch…
 - drawAnimalTopP(ctx, a, zoom, now) – Tier von oben (2D), gedreht nach a.angle, mit Schatten
-- natureModels() – Für Tests: alle Felsen- und Tiermodelle (Körper) bauen, ohne zu malen

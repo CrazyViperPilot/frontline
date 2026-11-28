@@ -3,6 +3,7 @@
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render/`. Pfade relativ zu `js/render/`.
 
 ## fx.js (Fortsetzung)
+- drawFire(ctx, x, y, s, t, seed) – Feuer am Fußpunkt (x, y): Lichtschein, vier flackernde Flammenzungen (rot, oran…
 - drawCrater(ctx, c, a) – Krater bzw. Brandfleck am Boden (Weltkoordinaten, auch Iso-Bodenebene)
 - drawWreck(ctx, w, zoom, a) – Fahrzeugwrack von oben ohne Modell (Ersatz für drawWreckTop in unitpaint.js): R…
 - drawWreckRubble(ctx, w, a) – Gebäudetrümmer von oben (Weltkoordinaten): verkohlter Boden, Schutthügel mit he…
@@ -174,6 +175,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - fenceTop(c, x0, y0, x1, y1)
 - dishTop(c, x, y, r)
 - latticeTop(c, x, y, s, len, color) – Gitterturm von oben: Quadrat mit Kreuz, langer Schatten nach rechts unten, Lich…
-- vanTop(c, x, y, along, color, band, light)
-- tankTop(c, x, y, r, color)
-- heapTop(c, x, y, r, color)

@@ -1,1 +1,0 @@
-**Editor in 3D** (§9a „Editor“, Ansicht): Der Karteneditor zeigt die Karte wie das Spiel isometrisch oder in 3D (V bzw. Schaltfläche „Iso/3D“, gemerkt); in 3D formt der Geländepinsel das Höhennetz live, `,` `.` gehalten drehen stufenlos, Umschalt + Mausrad neigt, zwei Finger drehen. Die Draufsicht 2D des Editors ist entfernt; Furten zeigen im Editor ihren Kreis.

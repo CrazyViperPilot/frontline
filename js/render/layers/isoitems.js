@@ -20,6 +20,7 @@ import { drawUnitShadowIso } from '../unitpaint.js';
 import { cityBuildings } from '../citylayer.js';
 import { townLift } from '../townhouses.js';
 import { drawWorksSteam, WORKS_KINDS } from '../works.js';
+import { showUnit } from '../bigbuild.js';
 import { ISO_PAD, SC } from './consts.js';
 
 export const isoItemMethods = {
@@ -218,19 +219,23 @@ export const isoItemMethods = {
     setRoofSnow(this.season === 'winter'); // Winter: Schnee auf den Dächern der Stadt
     const fort = hs && this.fortShown(hs, known) ? hs : null; // besetztes oder ausgebautes Haus (seit v5.48, stronghold.js)
     const body = fort ? houseYardIso(o, cam.rot | 0) : null; // Altbau mit Hof: Säcke vor der Hofmauer, Fahne an ihrer Ecke
-    const fort3d = !!(fort && !body && this.fort3d?.(fort)); // Ausbauten als Mesh (render3d/mil3d.js, nur Ansicht 3D; Altbau mit Hof bleibt gemalt)
+    const fort3d = !!(fort && (this.restbilder3dOn ? this.fort3d?.(fort) : !body && this.fort3d?.(fort))); // Ausbauten als Mesh (render3d/mil3d.js, inkl. Altbau-Hof in 3D)
     if (fort && !fort3d) drawHouseWorksIso(ctx, cam, fort, 'back', body); // Draht hinter dem Haus
     // 3D (render3d/town3d.js house3d, nur im Durchlauf „Objekte“ der Ansicht 3D): Stadthaus 1 × 1, Werk oder Großbau (bigpart, uni) als Mesh, sonst gemalt
     const mesh = this.house3d?.(o) ?? false;
-    if (mesh && WORKS_KINDS.includes(o.kind)) drawWorksSteam(ctx, cam, o); // Dampf der Kühltürme bleibt gemalt (Effekt)
-    if (!mesh && (o.part?.t !== 'tree' || !(this.tree3d?.(o.part) || drawTreeIso(ctx, cam, o.part, this.season)))) drawTownBuilding(ctx, cam, o, this.season); // Bäume der Großbauten gemalt (nature.js)
+    if (mesh && WORKS_KINDS.includes(o.kind) && !this.steam3d?.(o)) drawWorksSteam(ctx, cam, o); // Dampf der Kühltürme: 3D-Teilchen (fx3d.js) oder gemalt
+    const show3d = !mesh && this.restbilder3dOn && o.part?.t === 'unit' && !!this.unit3d?.(f, showUnit(o.part), null, 0); // Ausstellungsstück als 3D-Einheit
+    if (!mesh && !show3d && (o.part?.t !== 'tree' || !(this.tree3d?.(o.part) || drawTreeIso(ctx, cam, o.part, this.season)))) drawTownBuilding(ctx, cam, o, this.season); // Bäume der Großbauten: trees3d oder gemalt
     if (fort) {
       if (!fort3d) drawHouseWorksIso(ctx, cam, fort, 'front', body); // Sandsäcke, MG-Nest, Draht davor
-      if (fort.occupants.length && fort.team >= 0) drawHouseFlagIso(ctx, cam, fort, g.teams[fort.team]?.color ?? '#888', f.now / 1000, body);
+      if (fort.occupants.length && fort.team >= 0) {
+        const fc = g.teams[fort.team]?.color ?? '#888';
+        if (!this.flag3d?.(fort, fc, f.now / 1000)) drawHouseFlagIso(ctx, cam, fort, fc, f.now / 1000, body);
+      }
     }
     setRoofSnow(false);
-    if (o.damage > 0.25) {
-      // beschädigtes Stadtgebäude (Stadt-Teil): Rauch über dem Dach
+    if (o.damage > 0.25 && !this.citySmoke3d?.(o)) {
+      // beschädigtes Stadtgebäude (Stadt-Teil): Rauch über dem Dach (in 3D über fx3d.js)
       const p = cam.worldToScreen(o.x, o.y);
       const k = cam.zoom;
       const up = o.kind === 'town' ? townLift(o.ck, o.level) - 52 : 0; // 1 × 1: Rauch ab dem Dach (seit v5.14)
@@ -268,7 +273,7 @@ export const isoItemMethods = {
       return;
     }
     const aim = this.aimOf(u);
-    // 3D (render3d/renderer3d.js unit3d): Körper als Mesh in der Szene, hier nur noch Rotoren und Nachbrenner
+    // 3D (render3d/renderer3d.js unit3d): Körper (sowie Rotoren und Nachbrenner bei restbilder3dOn) als Mesh in der Szene
     const shown = this.unit3d?.(f, u, aim, lift) ?? false; // false | true | 'painted' (Mesh, Schatten aber gemalt: Soldaten)
     const mesh = !!shown;
     // Schatten am Boden: Umriss des Modells (seit v5.27, unitpaint.js), sonst Ellipse; 3D mit Schattenkarte: das Mesh wirft ihn selbst
@@ -279,7 +284,7 @@ export const isoItemMethods = {
       ctx.ellipse(p.x, p.y + 1, u.def.radius * z * (u.def.air ? 1.5 : 1.2), u.def.radius * z * (u.def.air ? 0.7 : 0.5), 0, 0, Math.PI * 2);
       ctx.fill();
     }
-    if (drawUnitSprite(ctx, cam, u, { x: p.x, y: p.y }, aim, lift, now, !mesh) || mesh) return;
+    if ((mesh && this.restbilder3dOn) || drawUnitSprite(ctx, cam, u, { x: p.x, y: p.y }, aim, lift, now, !mesh) || mesh) return;
     setIsoAt(ctx, cam, dpr, p.x, p.y - cam.heightPx(lift), u.x, u.y, sc);
     drawUnit(ctx, u, g.teams[u.team].color, z * sc, aim, now, true);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

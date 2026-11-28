@@ -685,3 +685,56 @@ export function fortGeometry(W, D, mask) {
   fortCache.set(key, g);
   return g;
 }
+
+const flagCache = new Map();
+
+/**
+ * Fahne eines besetzten Hauses als 3D-Körper (Mast am Ursprung, Höhe poleH, goldene Spitze, Tuch 13 × 8 in Teamfarbe mit zwei
+ * Knicken / drei Streifen, beidseitig beleuchtet; die Instanz dreht leicht im Wind um den Mast).
+ */
+export function houseFlagGeometry(poleH = 44) {
+  const H = Math.round(poleH);
+  let g = flagCache.get(H);
+  if (g) return g;
+  const k = new Kit3D();
+  k.rod([0, 0, 0], [0, 0, H + 1.5], 0.85, '#d8d8d2');
+  k.box(-1.1, 1.1, -1.1, 1.1, H + 1.0, H + 3.2, '#e8c547', '#f5d96b', { mat: null, snow: false });
+  // Tuch in drei Abschnitten (zwei Knicke) entlang −u, leicht seitlich und in der Höhe gewellt (wie stronghold.flag)
+  const pts = [
+    [0, 0, 0],
+    [-4.35, 1.6, 0.45],
+    [-8.7, -1.4, -0.35],
+    [-13, 1.1, 0.3],
+  ];
+  const was = k.team;
+  k.team = true;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, y0, z0] = pts[i];
+    const [x1, y1, z1] = pts[i + 1];
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+    const quad = [
+      [x0, y0, H + z0],
+      [x1, y1, H + z1],
+      [x1, y1, H - 8 + z1],
+      [x0, y0, H - 8 + z0],
+    ];
+    k.poly(quad, TEAM0, { mat: null, snow: false, n: [nx, ny, 0] });
+    k.poly([quad[3], quad[2], quad[1], quad[0]], TEAM0, { mat: null, snow: false, n: [-nx, -ny, 0] });
+  }
+  k.team = was;
+  g = k.geometry();
+  flagCache.set(H, g);
+  return g;
+}
+
+/** Weltlage und Masthöhe der Fahne eines besetzten Hauses (linke vordere Ecke wie stronghold.drawHouseFlagIso, Altbau = Hofmauer). */
+export function houseFlagPole(h) {
+  const U = FORT_DIM.q8(h.pw) / 2;
+  const V = FORT_DIM.q8(h.ph) / 2;
+  return { x: h.x - U - 4, y: h.y + V + 4, poleH: FORT_DIM.POLE[h.type] ?? 44 };
+}
+

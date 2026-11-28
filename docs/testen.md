@@ -120,6 +120,7 @@ npm run econ -- --seeds 3,7,11 --min 25   # Wirtschaft je Team alle 5 Spielminut
   Prüfschritte: Teilchen und Nebellagen gezeichnet (Zähler > 0), Netze mit Tiefentest ohne Tiefenschreiben, Bild weicht vom Bild ohne Wetter ab (≥ 2 % der Pixel), Messung gemalt gegen 3D
   (Zeit „Wetter“, „Objekte“, Bild, Draw-Calls des Wetters; `renderer.weather3dOn`, Schatten Aus/Hoch). Node-Test: `test/weather3d.test.js`.
 - `node tools/smoke-3d.mjs --only balken` (Paket „Balken und Schilder“): Lebensbalken, Stern, Versorgung bei Neigung 30°/45°/60° in zwei Drehungen, Fotos `.smoke/3d/balken/` zum Ansehen.
+- `node tools/smoke-3d.mjs --only restbilder` (Paket „Restliche Billboards“): zählt Billboards je Familie (Großbau, Besatzung, Flieger, Rauch/Dampf; Ziel 0 bei `restbilder3dOn = true`), Fotos bei Neigung 30°/45°/60° in zwei Drehungen (`.smoke/3d/restbilder/`), Messung Draw-Calls und Bildzeit vorher/nachher (Schatten Aus und Hoch). Node-Test: `test/restbilder3d.test.js`.
 - `node tools/smoke-3d.mjs --only mvp` (Paket „MVP-Messung“, nur ausdrücklich, gut 10 min): Rundgang je Gerät desktop, tablet, phone
   (Ansicht umschalten, Drehungen, Zoom, Wald, Hang, Winter; Fotos alt/neu nebeneinander nach `.smoke/3d/mvp/`), Auswahl per Klick/Tippen
   und Befehl in 3D (Fehler, wenn nicht), Bildrate Iso und 3D Aus/Mittel/Hoch nach `--gametime` Spielminuten Zeitraffer; Zahlen auch in

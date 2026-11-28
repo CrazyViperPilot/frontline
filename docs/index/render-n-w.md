@@ -1,6 +1,9 @@
-# Symbol-Index render (Teil 4 von 5, paving.js bis works.js)
+# Symbol-Index render (Teil 4 von 5, nature.js bis works.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render/`. Pfade relativ zu `js/render/`.
+
+## nature.js (Fortsetzung)
+- natureModels() – Für Tests: alle Felsen- und Tiermodelle (Körper) bauen, ohne zu malen
 
 ## paving.js (3.0 KB)
 - drawPlaza(ctx, p, S) – Platz p (Rechteck, evtl. gedreht) mit Plattenfugen und dunklerer Kante
@@ -118,6 +121,8 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 
 ## unitpaint.js (21 KB)
 - drawUnitIso(ctx, cam, u, p, aim, lift, now, body) – Einheit in Iso an Bildpunkt p (Boden), lift = Höhe über dem Boden
+- FLAME
+- unitBurn(m, u) – Zeigt eine Einheit ihren Nachbrenner bzw. Abgasschein (wie drawUnitIso)?
 - drawUnitShadowIso(ctx, cam, u, p, dpr, now) – Schatten in Iso: Umriss des Modells von oben, flach auf den Boden gelegt (Boden…
 - drawUnitTop(ctx, u, zoom, aim, now) – Einheit von oben (2D), Weltkoordinaten (Transform des Renderers)
 - drawWreckIso(ctx, cam, w, p) – Wrack in Iso: verkohltes Modell (Wanne und Turm) am Boden
@@ -171,6 +176,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - pipe(g, pts, d, col) – Rohr als Linienzug durch Punkte [u, v, h] mit Glanzlinie (d = Durchmesser)
 - lorry(g, u, v, along, cabCol, load, o) – LKW entlang u oder v (Fahrerhaus vorn bei +u bzw. +v); load: 'bricks', 'tank',…
 - pallet(g, u, v, s, h, col) – Palette mit Ziegeln (oder anderer Ware), Kantenlänge 2s, Höhe h
-- forklift(g, u, v, col) – Gabelstapler (orange) mit Palette auf der Gabel nach +u.
-- ringTop(c, x, y, r, color, w)
-- roundShadow(c, x, y, r, h, a) – Schatten eines runden Baus der Höhe h: Scheibe r, nach rechts unten gezogen

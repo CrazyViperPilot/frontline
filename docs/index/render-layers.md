@@ -2,13 +2,14 @@
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render/layers/`. Pfade relativ zu `js/render/layers/`.
 
-## consts.js (1.1 KB)
+## consts.js (1.4 KB)
 - TILE
 - W
 - H
 - BG
 - MAX_DPR_SHARP – Bildauflösung (Einstellung im Start- und Pausenmenü, nur Darstellung): höchste…
 - MAX_DPR_FAST
+- PIXEL_BUDGET_3D – Ansicht 3D: höchstens so viele Gerätepixel je Bild (Breite × Höhe)
 - SMALL_FX – Leuchtspur und Mündungsfeuer: unter der Schwelle weg (Granaten, Explosionen ble…
 - HP_OFFSET – Abstand Lebensbalken-Oberkante zum Einheitenrand (Bildschirm-px); darunter Vorr…
 - STAR_UP – Stern des Kommandeurs: so weit über dem Lebensbalken (Bildschirm-px)
@@ -16,11 +17,12 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - ISO_PAD – Iso: Rand um den Ausschnitt, hohe Objekte ragen nach oben ins Bild (Welt-px)
 - SC
 
-## core.js (6.8 KB)
+## core.js (7.0 KB)
 - class Renderer
   - constructor(canvas, game, camera, team)
   - setMaxDpr(max) – Obergrenze der Pixeldichte setzen (Bildauflösung, nur Darstellung) und das Bild…
-  - resize() – Canvas an die CSS-Größe anpassen (DPR höchstens maxDpr) und Kamera-Ansicht setz…
+  - dprLimit(_cssW, _cssH) – Weitere Obergrenze der Pixeldichte für eine Bildgröße in CSS-Pixeln (hier keine…
+  - resize() – Canvas an die CSS-Größe anpassen (DPR höchstens maxDpr und dprLimit) und Kamera…
   - render(view) – Ein Bild
   - frameOf(v, now) – Gemeinsame Werte eines Bildes für alle Durchläufe (Review-Paket P11): Ansicht v…
 

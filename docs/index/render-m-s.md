@@ -174,6 +174,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - Renderer (aus core.js) – Haupt-Renderer (docs/archiv/verlauf.md §5 render/renderer.js)
 - MAX_DPR_SHARP (aus consts.js)
 - MAX_DPR_FAST (aus consts.js)
+- PIXEL_BUDGET_3D (aus consts.js)
 - makeFogLayer (aus fog.js)
 - fogTone (aus fog.js)
 - blur121 (aus fog.js)

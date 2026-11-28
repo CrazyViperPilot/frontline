@@ -6,7 +6,7 @@
 // der WebGL-Boden aus ground.js), so bleiben Bodenmarken, Nebel, Wetter, Lichtstimmung und Balken in ihrer Reihenfolge unverändert.
 // In 2D und Iso zeichnet er genau wie Renderer.
 import * as THREE from '../vendor/three/three.module.min.js';
-import { Renderer } from '../render/renderer.js';
+import { Renderer, PIXEL_BUDGET_3D } from '../render/renderer.js';
 import { buildTerrain } from '../render/terrain.js';
 import { seasonal } from '../render/season.js';
 import { setBlitSink } from '../render/spritecache.js';
@@ -311,6 +311,16 @@ export class Renderer3D extends Renderer {
     return this.sun.level;
   }
 
+  /**
+   * Ansicht 3D: Pixeldichte so, dass das Bild höchstens PIXEL_BUDGET_3D Gerätepixel hat (mindestens 1×), in Schritten von 0,05.
+   * 2D und Iso: keine weitere Grenze.
+   */
+  dprLimit(cssW, cssH) {
+    if (!(this.camera.iso && this.camera.three)) return Infinity;
+    const fit = Math.sqrt(PIXEL_BUDGET_3D / Math.max(1, cssW * cssH));
+    return Math.max(1, Math.floor(fit * 20) / 20);
+  }
+
   /** Wie Renderer.resize, dazu die three-Leinwand (gleiche CSS-Größe und Pixeldichte wie die 2D-Leinwand). */
   resize() {
     super.resize();
@@ -334,6 +344,10 @@ export class Renderer3D extends Renderer {
   /** Ein Bild: 2D und Iso wie Renderer; Ansicht 3D mit den Ersatz-Durchläufen (swaps). */
   render(view = null) {
     const on = this.camera.iso && this.camera.three;
+    if (on !== this.budgetOn) {
+      this.budgetOn = on; // Wechsel 2D/Iso ↔ 3D: Pixelbudget (dprLimit) neu anwenden
+      this.resize();
+    }
     this.isoSwap = on ? this.swaps : null;
     this.treeShadow3d = on && this.trees3dOn && this.sun.on && !this.cubes;
     this.natureShadow3d = on && this.nature3dOn && this.sun.on && !this.cubes;

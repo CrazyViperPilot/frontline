@@ -17,5 +17,5 @@
 //   Nebel als Canvas-Ebene (Minimap, Geräte ohne WebGL)         fog.js
 //   Gemeinsame Konstanten                                       consts.js
 export { Renderer } from './layers/core.js';
-export { MAX_DPR_SHARP, MAX_DPR_FAST } from './layers/consts.js';
+export { MAX_DPR_SHARP, MAX_DPR_FAST, PIXEL_BUDGET_3D } from './layers/consts.js';
 export { makeFogLayer, fogTone, blur121, updateFogLayer } from './layers/fog.js';

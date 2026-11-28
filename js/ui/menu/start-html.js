@@ -110,7 +110,7 @@ export function startHtml() {
         <div class="seg"><button type="button" data-river="1">An</button><button type="button" data-river="0">Aus</button></div>
       </div>
       <div class="field">
-        <span class="flabel" title="Scharf: Bild mit der vollen Pixeldichte des Geräts (höchstens 2×). Leistung: 1× Pixel, schont schwache Geräte; Schärfe nimmt ab. Im Spiel: ` +
+        <span class="flabel" title="Scharf: Bild mit der vollen Pixeldichte des Geräts (höchstens 2×, in 3D höchstens 2 Mio. Pixel). Leistung: 1× Pixel, schont schwache Geräte; Schärfe nimmt ab. Im Spiel: ` +
         `Pausenmenü">Bildauflösung</span>
         <div class="seg"><button type="button" data-lowres="0">Scharf</button><button type="button" data-lowres="1">Leistung</button></div>
       </div>

@@ -9,6 +9,9 @@ export const BG = '#0d110d';
 // Bildauflösung (Einstellung im Start- und Pausenmenü, nur Darstellung): höchste Pixeldichte je Stufe. „Scharf“ 2 (Standard), „Leistung“ 1.
 export const MAX_DPR_SHARP = 2;
 export const MAX_DPR_FAST = 1;
+// Ansicht 3D: höchstens so viele Gerätepixel je Bild (Breite × Höhe). Große Bildschirme mit 2× (iPad: ~3,9 Mio.) zeichnen dann mit
+// geringerer Pixeldichte; kleine (Handys, ~1,5 Mio.) bleiben unverändert. Untergrenze der Pixeldichte 1.
+export const PIXEL_BUDGET_3D = 2_000_000;
 export const SMALL_FX = new Set(['tracer', 'muzzle']); // Leuchtspur und Mündungsfeuer: unter der Schwelle weg (Granaten, Explosionen bleiben)
 export const HP_OFFSET = 14; // Abstand Lebensbalken-Oberkante zum Einheitenrand (Bildschirm-px); darunter Vorrat
 export const STAR_UP = 8; // Stern des Kommandeurs: so weit über dem Lebensbalken (Bildschirm-px)

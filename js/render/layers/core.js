@@ -58,11 +58,17 @@ export class Renderer {
     this.resize();
   }
 
-  /** Canvas an die CSS-Größe anpassen (DPR höchstens maxDpr) und Kamera-Ansicht setzen. */
+  /** Weitere Obergrenze der Pixeldichte für eine Bildgröße in CSS-Pixeln (hier keine; der 3D-Renderer setzt ein Pixelbudget). */
+  dprLimit(_cssW, _cssH) {
+    return Infinity;
+  }
+
+  /** Canvas an die CSS-Größe anpassen (DPR höchstens maxDpr und dprLimit) und Kamera-Ansicht setzen. */
   resize() {
     const cssW = this.canvas.clientWidth || (typeof window !== 'undefined' ? window.innerWidth : 800);
     const cssH = this.canvas.clientHeight || (typeof window !== 'undefined' ? window.innerHeight : 600);
-    const dpr = Math.min(this.maxDpr, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+    const dev = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+    const dpr = Math.min(this.maxDpr, this.dprLimit(cssW, cssH), dev);
     const pw = Math.max(1, Math.round(cssW * dpr));
     const ph = Math.max(1, Math.round(cssH * dpr));
     if (this.canvas.width !== pw) this.canvas.width = pw;

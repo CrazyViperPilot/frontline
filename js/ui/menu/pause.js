@@ -23,7 +23,7 @@ function pauseHtml(saveAs, account, display, audio) {
         <p class="bad small" data-copyerr></p>
       </div>` : ''}
       ${account ? '<section class="account" data-account aria-label="Konto"></section>' : ''}
-      ${display ? `<div class="field"><span class="flabel" title="Scharf: volle Pixeldichte (höchstens 2×). Leistung: 1× Pixel, schont schwache Geräte; wirkt sofort">Bildauflösung</span>
+      ${display ? `<div class="field"><span class="flabel" title="Scharf: volle Pixeldichte (höchstens 2×, in 3D höchstens 2 Mio. Pixel). Leistung: 1× Pixel, schont schwache Geräte; wirkt sofort">Bildauflösung</span>
         <div class="seg"><button type="button" data-lowres="0">Scharf</button><button type="button" data-lowres="1">Leistung</button></div>
       </div>` : ''}
       ${display?.shadows ? `<div class="field"><span class="flabel" title="Nur Ansicht 3D (V): Fahrzeuge und Bäume werfen echte Schatten aufs Gelände. Mittel schont Handys, Aus malt die Schatten wie in Iso; wirkt sofort">Schatten (3D)</span>

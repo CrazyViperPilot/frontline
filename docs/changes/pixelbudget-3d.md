@@ -1,0 +1,1 @@
+**Pixelbudget in der Ansicht 3D** (§ Bildauflösung, nur Bild): In 3D hat ein Bild höchstens 2 Mio. Gerätepixel; Tablets mit großem, scharfem Bildschirm (iPad: ~3,9 Mio.) laufen damit flüssiger, Handys sehen unverändert aus.

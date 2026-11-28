@@ -141,6 +141,27 @@ test('Kartenstadt 3D: Leitung (Wires3D) folgt den Masten, ohne NaN, mit Durchhan
     zmax = Math.max(zmax, w.pos[i]);
   }
   assert.ok(zmax - zmin > 100, 'Seile hängen nicht am Mast');
+  // Nur der belegte Bereich wird hochgeladen
+  assert.deepEqual(w.attr.updateRanges, [{ start: 0, count: n * 3 }]);
+  const v1 = w.attr.version;
+  // Unverändert (auch wenn mesh.visible wie in objects3d zuvor geleert wurde): keine Hochladung, sichtbar bleibt an
+  w.mesh.visible = false;
+  assert.equal(w.update(net, (x, y) => 5 + x * 0.01, () => true), fields);
+  assert.equal(w.attr.version, v1, 'unnötige Hochladung bei unveränderten Masten');
+  assert.equal(w.mesh.visible, true, 'Leitung trotz unverändertem Puffer unsichtbar');
+  // Geänderte Geländehöhe lädt neu hoch
+  assert.equal(w.update(net, (x, y) => 15 + x * 0.01, () => true), fields);
+  assert.equal(w.attr.version, v1 + 1, 'keine Hochladung bei geänderter Höhe');
+  // Explizite Reliefversion lädt bei Änderung neu hoch, sonst nicht
+  assert.equal(w.update(net, (x, y) => 15 + x * 0.01, () => true, 1), fields);
+  const v2 = w.attr.version;
+  assert.equal(w.update(net, (x, y) => 15 + x * 0.01, () => true, 1), fields);
+  assert.equal(w.attr.version, v2);
+  assert.equal(w.update(net, (x, y) => 15 + x * 0.01, () => true, 2), fields);
+  assert.equal(w.attr.version, v2 + 1);
+  // Keine Masten im Bild: unsichtbar, keine Hochladung
+  const v3 = w.attr.version;
   assert.equal(w.update(net, () => 0, () => false), 0);
   assert.equal(w.mesh.visible, false);
+  assert.equal(w.attr.version, v3);
 });

@@ -4621,6 +4621,173 @@ async function restbilderPart() {
   }
 }
 
+/**
+ * 18. Puffer 3D (Paket „Puffer 3D“, --only puffer):
+ * - Start in 3D legt nur einen WebGL-Kontext an (kein klassischer ground.js-Kontext), erst nach V auf 2D/Iso entsteht der zweite,
+ *   und das Iso-Bild gleicht dem 3D-Bild wie vorher.
+ * - Leitungen (Wires3D) auf fester Karte mit Masten: bei stehender Kamera 0 Hochladungen je Bild, beim Schwenk neu, danach wieder 0.
+ * - Rückfall ohne WebGL (?gl=0) unverändert: 0 WebGL-Kontexte, kein Relief.
+ */
+async function pufferPart() {
+  const g = await openGame({ seed: 3, query: 'iso=1&three=1&weather=summer&wx=clear', scale: 1, out, start: false });
+  try {
+    await g.page.addInitScript(() => {
+      const orig = HTMLCanvasElement.prototype.getContext;
+      const seen = new Set();
+      window.__glContexts = () => seen.size;
+      HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+        const ctx = orig.call(this, type, ...args);
+        if (ctx && /webgl/i.test(type)) seen.add(ctx);
+        return ctx;
+      };
+    });
+    await g.page.evaluate(() => localStorage.setItem('frontline-kartenwahl', 'fest:east-europe-railway'));
+    await g.page.reload();
+    await g.page.waitForTimeout(1000);
+    await g.press('button.primary');
+    await g.page.waitForFunction(() => window.__frontline?.session()?.game);
+    await g.page.waitForTimeout(1500);
+
+    // 1. Start in 3D: genau ein WebGL-Kontext, kein klassischer ground.js-Kontext
+    const start3d = await g.run(() => {
+      const s = window.__frontline.session();
+      s.loop.paused = true;
+      s.renderer.revealAll = true;
+      s.renderer.render(s.controller.view);
+      return {
+        glCount: window.__glContexts(),
+        iso: s.camera.iso,
+        three: s.camera.three,
+        groundNull: s.renderer.ground === null,
+        hasRelief: !!s.camera.relief,
+      };
+    });
+    const okStart = start3d.glCount === 1 && start3d.iso && start3d.three && start3d.groundNull && start3d.hasRelief;
+    if (!okStart) fail++;
+    console.log(
+      `Puffer 3D Start: WebGL-Kontexte ${start3d.glCount} (erwartet 1), ground=${start3d.groundNull ? 'null' : 'gesetzt'}, Relief=${start3d.hasRelief}${okStart ? '' : '  FEHLER'}`,
+    );
+
+    // 2. Leitungen (Wires3D) auf fester Karte mit Masten: stehende Kamera = 0 Hochladungen je Bild
+    const wires = await g.run(() => {
+      const s = window.__frontline.session();
+      const r = s.renderer;
+      const py = s.game.map.town.buildings.filter((o) => o.kind === 'pylon');
+      const mid = py[Math.floor(py.length / 2)];
+      const first = py[0];
+      s.camera.rot = 0;
+      s.camera.zoom = 1;
+      s.camera.centerOn(mid.x, mid.y);
+      r.render(s.controller.view);
+      const fieldsMid = r.wires3d.count;
+      const visMid = r.wires3d.mesh.visible;
+      const v0 = r.wires3d.attr.version;
+      for (let i = 0; i < 8; i++) r.render(s.controller.view);
+      const v1 = r.wires3d.attr.version;
+      const visAfter = r.wires3d.mesh.visible;
+      // Schwenk auf anderen Mast: muss neu hochladen, danach stehend wieder 0
+      s.camera.centerOn(first.x, first.y);
+      r.render(s.controller.view);
+      const v2 = r.wires3d.attr.version;
+      for (let i = 0; i < 4; i++) r.render(s.controller.view);
+      const v3 = r.wires3d.attr.version;
+      // Zurück zur Mitte und 3D-Bild für den Iso-Vergleich nach V merken (ohne 3D-Körper, damit Boden/Nebel gegen Iso vergleichbar sind)
+      s.camera.centerOn(mid.x, mid.y);
+      r.trees3dOn = r.ways3dOn = r.maptown3dOn = r.nature3dOn = r.props3dOn = r.big3dOn = r.mil3dOn = r.weather3dOn = false;
+      for (let i = 0; i < 4; i++) r.render(s.controller.view);
+      const c = r.canvas;
+      window.__pufferImg3d = new Uint8ClampedArray(c.getContext('2d').getImageData(0, 0, c.width, c.height).data);
+      return {
+        pylons: py.length,
+        fieldsMid,
+        visMid,
+        visAfter,
+        stationaryUploads: v1 - v0,
+        panUploads: v2 - v1,
+        stationaryAfterPan: v3 - v2,
+        glCount: window.__glContexts(),
+      };
+    });
+    const okWires =
+      wires.fieldsMid > 0 &&
+      wires.visMid &&
+      wires.visAfter &&
+      wires.stationaryUploads === 0 &&
+      wires.panUploads >= 1 &&
+      wires.stationaryAfterPan === 0 &&
+      wires.glCount === 1;
+    if (!okWires) fail++;
+    console.log(
+      `Puffer 3D Leitungen: ${wires.fieldsMid} Felder sichtbar (${wires.pylons} Masten), stehend ${wires.stationaryUploads} Hochladungen (8 Bilder), Schwenk ${wires.panUploads}, danach stehend ${wires.stationaryAfterPan}, WebGL-Kontexte ${wires.glCount}${okWires ? '' : '  FEHLER'}`,
+    );
+
+    // 3. Per V auf 2D und Iso umschalten: zweiter WebGL-Kontext entsteht erst jetzt, Iso-Bild wie vorher
+    await g.page.keyboard.press('v');
+    await g.page.waitForTimeout(150);
+    await g.page.keyboard.press('v');
+    await g.page.waitForTimeout(150);
+    const isoRes = await g.run(() => {
+      const s = window.__frontline.session();
+      const r = s.renderer;
+      for (let i = 0; i < 4; i++) r.render(s.controller.view);
+      const c = r.canvas;
+      const b = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      const a = window.__pufferImg3d;
+      let n = 0;
+      for (let i = 0; i < a.length; i += 4) {
+        if (Math.abs(a[i] - b[i]) > 40 || Math.abs(a[i + 1] - b[i + 1]) > 40 || Math.abs(a[i + 2] - b[i + 2]) > 40) n++;
+      }
+      return {
+        glCount: window.__glContexts(),
+        iso: s.camera.iso,
+        three: s.camera.three,
+        hasGround: !!r.ground,
+        hasRelief: !!s.camera.relief,
+        diff: (100 * n) / (a.length / 4),
+      };
+    });
+    const okIso = isoRes.glCount === 2 && isoRes.iso && !isoRes.three && isoRes.hasGround && isoRes.hasRelief && isoRes.diff <= MAX_DIFF;
+    if (!okIso) fail++;
+    console.log(
+      `Puffer 3D nach V→Iso: WebGL-Kontexte ${isoRes.glCount} (erwartet 2), ground=${isoRes.hasGround}, Relief=${isoRes.hasRelief}, Abweichung 3D/Iso ${isoRes.diff.toFixed(2)} %${okIso ? '' : '  FEHLER'}`,
+    );
+  } finally {
+    errors.push(...g.errors);
+    await g.close();
+  }
+
+  // 4. Rückfall ohne WebGL (?gl=0): unverändert 0 WebGL-Kontexte, kein Relief
+  const g0 = await openGame({ seed: 3, query: 'iso=1&gl=0&weather=summer&wx=clear', scale: 1, out, start: false });
+  try {
+    await g0.page.addInitScript(() => {
+      const orig = HTMLCanvasElement.prototype.getContext;
+      const seen = new Set();
+      window.__glContexts = () => seen.size;
+      HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+        const ctx = orig.call(this, type, ...args);
+        if (ctx && /webgl/i.test(type)) seen.add(ctx);
+        return ctx;
+      };
+    });
+    await g0.page.reload();
+    await g0.page.waitForTimeout(1000);
+    await g0.press('button.primary');
+    await g0.page.waitForFunction(() => window.__frontline?.session()?.game);
+    await g0.page.waitForTimeout(1000);
+    const gl0 = await g0.run(() => {
+      const s = window.__frontline.session();
+      s.renderer.render(s.controller.view);
+      return { glCount: window.__glContexts(), groundNull: s.renderer.ground === null, reliefNull: s.camera.relief === null };
+    });
+    const okGl0 = gl0.glCount === 0 && gl0.groundNull && gl0.reliefNull;
+    if (!okGl0) fail++;
+    console.log(`Puffer 3D Rückfall (?gl=0): WebGL-Kontexte ${gl0.glCount} (erwartet 0), ground=null=${gl0.groundNull}, relief=null=${gl0.reliefNull}${okGl0 ? '' : '  FEHLER'}`);
+  } finally {
+    errors.push(...g0.errors);
+    await g0.close();
+  }
+}
+
 try {
   if (!only || only === 'kamera') await camera();
   if (!only || only === 'vergleich') await compare();
@@ -4644,6 +4811,7 @@ try {
   if (!only || only === 'balken') await barsPart();
   if (!only || only === 'wracks') await wracksPart();
   if (!only || only === 'restbilder') await restbilderPart();
+  if (!only || only === 'puffer') await pufferPart();
 } catch (e) {
   console.error(`Abbruch: ${e.message}`);
   fail++;

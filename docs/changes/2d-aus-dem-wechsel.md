@@ -1,1 +1,0 @@
-**2D ausgebaut** (Steuerung, Ansicht): „2D von oben“ gibt es im Spiel nicht mehr; V und die Schaltfläche „Ansicht“ wechseln zwischen isometrisch und 3D (Test), jede Partie startet isometrisch, auch ältere Spielstände. Der Karteneditor behält vorerst seine 2D-Ansicht.

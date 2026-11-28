@@ -11,9 +11,8 @@ import {
   drawBenchShadowIso,
   drawBenchTop,
   drawCrateIso,
-  drawCrateTop,
 } from '../js/render/props.js';
-import { drawMapIso, drawMapTop } from '../js/render/maptown.js';
+import { drawMapIso } from '../js/render/maptown.js';
 import { setRoofSnow } from '../js/render/season.js';
 import { BALANCE } from '../js/data/balance.js';
 
@@ -85,7 +84,7 @@ test('Parkbänke: 32 Richtungen am Rundweg, alle Drehungen (Iso und 2D)', () => 
   }
 });
 
-test('Versorgungskisten: am Boden mit Schimmer, gelagert und auf dem Rücken eines Trägers (Iso und 2D)', () => {
+test('Versorgungskisten: am Boden mit Schimmer, gelagert und auf dem Rücken eines Trägers (Iso)', () => {
   for (const [s, base, glow] of [[16, 0, 1], [13, 0, 0], [10, 24, 0], [16, 0, 0.4]]) {
     for (const rot of [0, 1, 2, 3]) {
       const { ctx, calls } = fakeCtx();
@@ -93,14 +92,10 @@ test('Versorgungskisten: am Boden mit Schimmer, gelagert und auf dem Rücken ein
       assert.ok(calls.length > 20, `Kiste ${s} Drehung ${rot}`);
       assert.equal(calls.includes('ellipse'), glow > 0, 'Schimmer nur am Boden');
     }
-    const { ctx, calls } = fakeCtx();
-    assert.equal(drawCrateTop(ctx, 500, 700, s, 1.1, glow), true);
-    assert.ok(calls.length > 10, `Kiste ${s} 2D`);
-    assert.equal(calls.includes('arc'), glow > 0, 'Schimmer nur am Boden (2D)');
   }
 });
 
-test('Wachturm: jede Seite der Karte, jede Drehung, mit und ohne Schnee, auch kleiner (Iso und 2D)', () => {
+test('Wachturm: jede Seite der Karte, jede Drehung, mit und ohne Schnee, auch kleiner (Iso)', () => {
   const W = BALANCE.map.width;
   const H = BALANCE.map.height;
   const spots = [
@@ -120,9 +115,6 @@ test('Wachturm: jede Seite der Karte, jede Drehung, mit und ohne Schnee, auch kl
             assert.equal(drawMapIso(ctx, camOf(rot), b), true);
             assert.ok(calls.length > 200, `Turm ${x},${y} Drehung ${rot}: ${calls.length} Aufrufe`);
           }
-          const { ctx, calls } = fakeCtx();
-          assert.equal(drawMapTop(ctx, b, 1.2), true);
-          assert.ok(calls.length > 50, `Turm ${x},${y} 2D`);
         }
       }
     }

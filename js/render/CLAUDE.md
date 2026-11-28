@@ -7,17 +7,17 @@ Gemalte Bilder laufen über `spritecache.js`, Bauteile aus `isokit.js`. Ebenen d
 - `color.js` – Farb- und Rechenhilfen aller Malmodule. `rgbOf`, `mix`, `clamp`, `hashXY`
 - `spritecache.js` – malt jede Bildvariante je Maßstab einmal, danach nur `drawImage`. `sprite`, `peek`, `blit`
 - `materials.js` – Materialfotos (Ziegel, Putz, Dach …) über Flächen. `texWall`, `wallMat`, `withMat`
-- `isokit.js` – gemeinsame Bauteile gemalter Gebäude (Wände, Dächer, Zylinder, Bäume, Fahrzeuge), Iso `G` und 2D `…Top`
-- `sprites.js` – einfache Formen von oben für Einheiten, Gebäude, Kisten, Tiere; Farbhilfen `shade`, `tint`, `hexA`
+- `isokit.js` – gemeinsame Bauteile gemalter Gebäude (Wände, Dächer, Zylinder, Bäume, Fahrzeuge), Iso `G`
+- `sprites.js` – einfache Formen von oben für Einheiten, Tiere (Karteneditor: Kisten); Farbhilfen `shade`, `tint`, `hexA`
 - `iso.js`, `isobuild.js`, `isosprites.js` – Iso-Grundkörper, Höhen (`buildingHeight`), Ersatzgebäude, Schutt; Hülle um `unitpaint.js`
 - `unitpaint.js` – Einheiten und Wracks als 3D-Modelle (Familien in `units/`). `drawUnitIso`, `drawUnitTop`, `drawWreckIso`
 - `fx.js` – Explosion, Leuchtspur, Geschoss, Rauch, Feuer, Krater, Trümmer. `drawEffect`, `drawShell`, `drawWreckRubble`
 - `marks.js` – Auswahlring, Balken, Stern, Befehlsmarken, Sammelpunkt-Fahne. `drawSelectMark`, `drawGauge`, `drawMoveRing`
-- `milbuild.js` – alle Militärgebäude samt Baustellen in 2D und Iso. `drawMilTop`, `drawMilIso`
+- `milbuild.js` – alle Militärgebäude samt Baustellen. `drawMilIso`
 - `townhouses.js`, `works.js`, `university.js`, `cityhall.js` – 1 × 1-Stadthäuser, Werke und Kraftwerk, Universität, Regierungsgebäude
 - `bigbuild.js`, `airbase.js`, `citysite.js` – Großbauten (Kaserne, Fabrikhalle), Fliegerhorst, Baustellen der Stadt
 - `govquarter.js` – Regierungsviertel um die Hauptstadt als Bodenbild und Iso-Gruppen. `quarterRect`, `quarterItems`
-- `citylayer.js` – Stadt auf der Karte: Straßen, Zonen, Gebäudeliste, Schilder. `cityBuildings`, `drawCityGround`, `drawCityTop`
+- `citylayer.js` – Stadt auf der Karte: Straßen, Zonen, Gebäudeliste, Schilder. `cityBuildings`, `drawCityGround`
 - `landmarks.js`, `mappreview.js` – Fabrikhalle, Strommasten fester Karten; Kartenvorschau. `pylonNet`, `drawMapPreview`
 - `paving.js` – Pflaster der Karte: graue Plätze und Bürgersteige (nur Boden). `drawPaving`, `drawPlaza`, `drawWalk`
 - `maptown.js`, `props.js`, `stronghold.js` – Kartenstadt, Kleinkram (Autos, Bänke, Kisten, Ballen), Besatzungsfahnen, Ausbauten

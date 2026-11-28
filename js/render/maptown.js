@@ -9,20 +9,14 @@
 // nächstkleinere Maß im 8-px-Raster (weniger Bilder), Hallen, Fabriken, Mauern und Zug ihr genaues Maß.
 // Örtliche Koordinaten: Weltpixel ab der Mitte des Grundrisses; a = Längsachse, b = Querachse (iso u oder v, siehe frameOf).
 // Nur Zeichnen: liest die Gebäude der Karte ({x, y, w, h, kind, part, angle}), die Felder (Gehöft) und die Gleise (Parks).
-import { drawTreeTop } from './nature.js';
 import { BALANCE } from '../data/balance.js';
 import { ISO_K } from './camera.js';
 import { sprite, blit, spriteDpr } from './spritecache.js';
-import { parkDeco, railList } from './terrain.js';
-import {
-  acTop, acUnit, archWins, band, box, bush, cap, circle, cyl, disc, door, FACE, flat, frustum, G, gable, gableTop, GLASS, hip,
-  hipTop, ledge, lit, OUTLINE, onFace, parapet, plinth, poly, rectF, rectS, ribs, roofSnowOn, shade, shadow, shadowTop, snowy,
-  stroke, tint, carTop, LEAF, LEAF_SNOW, vault, vaultTop, wallBand, winsAt, balcony, crate, fan, flatTop, k3, lineT, polyF, rnd,
-} from './isokit.js';
-import { gate, lorry, lorryTop, pipe } from './works.js';
-import { drawBenchTop, drawMapCarTop } from './props.js';
+import { parkDeco } from './terrain.js';
+import { acUnit, archWins, band, box, bush, cap, circle, cyl, disc, door, FACE, flat, frustum, G, gable, GLASS, hip, ledge, lit, OUTLINE, onFace, parapet, plinth, poly, rectF, ribs, roofSnowOn, shade, shadow, snowy, stroke, tint, vault, wallBand, winsAt, balcony, crate, fan, k3, polyF, rnd } from './isokit.js';
+import { gate, lorry, pipe } from './works.js';
 import { hashXY } from './color.js';
-import { paintPlant, plantTop, PLANT_TALL, paintPylon, pylonTop, PYLON_TALL, pylonNet } from './landmarks.js';
+import { paintPlant, PLANT_TALL, paintPylon, PYLON_TALL, pylonNet } from './landmarks.js';
 
 const K = ISO_K;
 
@@ -643,67 +637,6 @@ const HOUSE_TALL = { alt: 52, klinker: 53, fach: 46, neu: 46, farm: 48 };
 
 // ---------- Häuser von oben ----------
 
-/** Haus von oben (2D): Grundriss x0…x1 × y0…y1, Längsachse entlang x ('u') oder y ('v'). */
-function houseTop(c, o) {
-  const { x0, x1, y0, y1 } = o;
-  const L = o.long === 'u';
-  const cx = (x0 + x1) / 2;
-  const cy = (y0 + y1) / 2;
-  const chim = (x, y) => rectS(c, x - 1.8, y - 1.8, x + 1.8, y + 1.8, '#8e5444', 'rgba(0,0,0,0.5)', 0.4);
-  if (o.style === 'farm') {
-    const split = L ? x0 + (x1 - x0) * 0.44 : y0 + (y1 - y0) * 0.44;
-    const deep = (L ? y1 - y0 : x1 - x0) >= 50;
-    shadowTop(c, x0, y0, x1, y1, 30);
-    const roof = snowy(TILES[o.c % 3]);
-    const barnRoof = snowy(TILES[o.c % 3] === TILES[0] ? '#6b6560' : '#7a4234');
-    if (L) {
-      gableTop(c, x0, y0, split, y1, 'v', roof);
-      gableTop(c, split + 0.5, deep ? y0 + 16 : y0, x1, y1, 'u', barnRoof);
-      chim((x0 + split) / 2 - 1, y0 + (y1 - y0) * 0.4);
-    } else {
-      gableTop(c, x0, y0, x1, split, 'u', roof);
-      gableTop(c, deep ? x0 + 16 : x0, split + 0.5, x1, y1, 'v', barnRoof);
-      chim(x0 + (x1 - x0) * 0.4, (y0 + split) / 2 - 1);
-    }
-    const [sx, sy] = L ? [x1 - 8, deep ? y0 + 8 : cy] : [deep ? x0 + 8 : cx, y1 - 8];
-    circle(c, sx + 3, sy + 3, 7.4, 'rgba(0,0,0,0.25)');
-    circle(c, sx, sy, 7, snowy('#b9c1c4'));
-    circle(c, sx - 1.5, sy - 1.5, 3.2, snowy('#d3d9db'));
-    return;
-  }
-  const H = HOUSE_TALL[o.style];
-  shadowTop(c, x0, y0, x1, y1, H);
-  if (o.style === 'alt') {
-    const roof = snowy(o.c % 2 ? SLATE : TILES[o.c % 3]);
-    hipTop(c, x0, y0, x1, y1, roof);
-    // Zwerchgiebel zur Straße (unten bzw. rechts)
-    if (L) gableTop(c, cx - 7, y1 - 9, cx + 7, y1 + 0.5, 'v', roof, 0.6);
-    else gableTop(c, x1 - 9, cy - 7, x1 + 0.5, cy + 7, 'u', roof, 0.6);
-    for (const t of [0.26, 0.74]) (L ? chim(x0 + (x1 - x0) * t, cy - 3) : chim(cx - 3, y0 + (y1 - y0) * t));
-  } else if (o.style === 'klinker' || o.style === 'fach') {
-    const roof = snowy(o.style === 'klinker' ? TILES[(o.c + 1) % 3] : TILES[o.c % 3]);
-    gableTop(c, x0, y0, x1, y1, L ? 'u' : 'v', roof);
-    if (o.style === 'klinker') {
-      for (const t of [0.3, 0.7]) {
-        if (L) rectS(c, x0 + (x1 - x0) * t - 2.5, cy + 4, x0 + (x1 - x0) * t + 2.5, cy + 9, '#3d566d', 'rgba(230,230,225,0.7)', 0.4);
-        else rectS(c, cx + 4, y0 + (y1 - y0) * t - 2.5, cx + 9, y0 + (y1 - y0) * t + 2.5, '#3d566d', 'rgba(230,230,225,0.7)', 0.4);
-      }
-      L ? chim(x0 + (x1 - x0) * 0.3, cy - 2) : chim(cx - 2, y0 + (y1 - y0) * 0.3);
-    } else L ? chim(x0 + (x1 - x0) * 0.68, cy - 2) : chim(cx - 2, y0 + (y1 - y0) * 0.68);
-  } else {
-    flatTop(c, x0 - 0.5, y0 - 0.5, x1 + 0.5, y1 + 0.5, NEU_WALL[o.c % 3]);
-    if (o.c === 0) {
-      for (let k = (L ? y0 : x0) + 5; k < (L ? y1 : x1) - 8; k += 8) {
-        if (L) rectS(c, x0 + 6, k, x1 - 14, k + 5, '#2b4a78', 'rgba(170,190,215,0.8)', 0.4);
-        else rectS(c, k, y0 + 6, k + 5, y1 - 14, '#2b4a78', 'rgba(170,190,215,0.8)', 0.4);
-      }
-    } else if (o.c === 1) rectF(c, x0 + 3, y0 + 3, x1 - 3, y1 - 3, snowy('#7aa556'));
-    else for (const t of [0.25, 0.5]) (L ? acTop(c, x0 + (x1 - x0) * t, cy - 4, 5) : acTop(c, cx - 4, y0 + (y1 - y0) * t, 5));
-    if (L) rectS(c, x1 - 12, cy - 5, x1 - 3, cy + 5, '#a29f97');
-    else rectS(c, cx - 5, y1 - 12, cx + 5, y1 - 3, '#a29f97');
-  }
-}
-
 // ---------- Halle ----------
 
 /** Rolltor (fein mit Lamellen) an der Längsseite bei a; dock = erhöht über einer Laderampe mit Torabdichtung. */
@@ -777,41 +710,6 @@ function paintHall(g, o) {
   for (const t of [0.2, 0.45, 0.7]) {
     const [u, v] = f.at(a0 + (a1 - a0) * t, bm);
     cyl(g, u, v, 1.9, H + rh - 0.6, H + rh + 2.6, '#8d9398');
-  }
-}
-
-function hallTop(c, o) {
-  const L = o.long === 'u';
-  const { x0, x1, y0, y1 } = o;
-  // Vorfeld an der +y- bzw. +x-Seite, Halle davor
-  const [hx1, hy1] = L ? [x1, y1 - 6] : [x1 - 6, y1];
-  shadowTop(c, x0, y0, hx1, hy1, 30);
-  if (L) rectF(c, x0, y1 - 6, x1, y1, '#a9a79f');
-  else rectF(c, x1 - 6, y0, x1, y1, '#a9a79f');
-  const roof = snowy(METAL_ROOF);
-  if (o.vault) vaultTop(c, x0, y0, hx1, hy1, L ? 'u' : 'v', roof, false);
-  else gableTop(c, x0, y0, hx1, hy1, L ? 'u' : 'v', roof);
-  const ext = L ? hy1 - y0 : hx1 - x0;
-  const office = (L ? x1 : y1) - 32;
-  for (let a = (L ? x0 : y0) + 8; a + 16 <= office - 6; a += 26) {
-    const e = a + 16;
-    for (const k of [0.25, 0.6]) {
-      const b0 = (L ? y0 : x0) + ext * k;
-      if (L) rectS(c, a, b0, e, b0 + ext * 0.15, snowy(SKY), 'rgba(60,80,90,0.45)', 0.35);
-      else rectS(c, b0, a, b0 + ext * 0.15, e, snowy(SKY), 'rgba(60,80,90,0.45)', 0.35);
-    }
-  }
-  for (const t of [0.2, 0.45, 0.7]) {
-    const a = (L ? x0 : y0) + ((L ? x1 : y1) - (L ? x0 : y0)) * t;
-    const m = L ? (y0 + hy1) / 2 : (x0 + hx1) / 2;
-    if (L) circle(c, a, m, 2, '#7d8388');
-    else circle(c, m, a, 2, '#7d8388');
-  }
-  // Laderampen
-  for (let a = (L ? x0 : y0) + 17, i = 0; a < office - 9; a += 29, i++) {
-    if (i % 2 !== 1) continue;
-    if (L) rectS(c, a - 9.5, y1 - 6, a + 9.5, y1 - 1.4, '#b9b5aa');
-    else rectS(c, x1 - 6, a - 9.5, x1 - 1.4, a + 9.5, '#b9b5aa');
   }
 }
 
@@ -916,66 +814,6 @@ function paintFactory(g, o) {
   lorry(sub(g, lu, lv, 3), 0, 0, f.axis, HALL_BAND[(o.c2 + 1) % HALL_BAND.length], 'tarp');
 }
 
-function factoryTop(c, o) {
-  const L = o.long === 'u';
-  const { x0, x1, y0, y1 } = o;
-  // in (a, b): a entlang der Längsachse, b quer; T bildet auf (x, y) ab
-  const T = (a, b) => (L ? [a, b] : [b, a]);
-  const RT = (a0, a1, b0, b1, fill, line) => {
-    const [p, q] = [T(a0, b0), T(a1, b1)];
-    if (line === undefined) rectF(c, Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1]), fill);
-    else rectS(c, Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1]), fill, line, 0.5);
-  };
-  const [a0, a1, b0, b1] = L ? [x0, x1, y0, y1] : [y0, y1, x0, x1];
-  const yard = b1 - 34;
-  RT(a0, a1, yard, b1, YARD);
-  const aE = a1 - 66;
-  const bE = yard - 2;
-  const [sx0, sy0] = T(a0, b0);
-  const [sx1, sy1] = T(aE, bE);
-  shadowTop(c, Math.min(sx0, sx1), Math.min(sy0, sy1), Math.max(sx0, sx1), Math.max(sy0, sy1), 34);
-  // Sheddach: abwechselnd Dach und Glas quer zur Längsachse
-  const n = Math.max(2, Math.round((aE - a0) / 21));
-  const len = (aE - a0) / n;
-  for (let k = 0; k < n; k++) {
-    const t0 = a0 + k * len;
-    RT(t0, t0 + len * 0.72, b0, bE, snowy(FACT_ROOF));
-    RT(t0 + len * 0.72, t0 + len, b0, bE, SKY);
-  }
-  RT(a0, aE, b0, bE, 'rgba(0,0,0,0)', 'rgba(0,0,0,0.45)');
-  // Bürobau
-  const o0 = aE + 4;
-  const ob0 = b0 + 10;
-  const ob1 = yard - 3;
-  const [ox0, oy0] = T(o0, ob0);
-  const [ox1, oy1] = T(a1, ob1);
-  shadowTop(c, Math.min(ox0, ox1), Math.min(oy0, oy1), Math.max(ox0, ox1), Math.max(oy0, oy1), 33);
-  const ow = o.c === 1 ? '#c9c4b8' : '#b5654b';
-  flatTop(c, Math.min(ox0, ox1), Math.min(oy0, oy1), Math.max(ox0, ox1), Math.max(oy0, oy1), ow);
-  const am = (o0 + a1) / 2;
-  const [ax, ay] = T(am - 12, (ob0 + ob1) / 2 - 4);
-  acTop(c, ax, ay, 5);
-  RT(am - 15, am + 15, ob1 - 2.6, ob1 - 1.4, '#f2efe6', 'rgba(0,0,0,0.4)');
-  // Schornstein, Silos, Lkw
-  const [cx, cy] = T(a0 + 15, b0 + 15);
-  circle(c, cx + 9, cy + 9, 7, 'rgba(0,0,0,0.22)');
-  circle(c, cx, cy, 7, '#9a4a38');
-  circle(c, cx, cy, 5.6, '#4f5154');
-  circle(c, cx, cy, 3.6, '#1f2022');
-  for (const a of [a0 + 13, a0 + 31]) {
-    const [x, y] = T(a, b1 - 15);
-    circle(c, x + 4, y + 4, 8, 'rgba(0,0,0,0.25)');
-    circle(c, x, y, 8, snowy('#c9ced0'));
-    circle(c, x - 2, y - 2, 3.8, snowy('#e2e6e7'));
-  }
-  const [lx, ly] = T(a0 + 104, b1 - 15);
-  c.save();
-  c.translate(lx, ly);
-  c.scale(3, 3);
-  lorryTop(c, 0, 0, L ? 'u' : 'v', HALL_BAND[(o.c2 + 1) % HALL_BAND.length], 'tarp');
-  c.restore();
-}
-
 // ---------- Mauer ----------
 
 /** Mauer ums Fabrikgelände: Betonfelder zwischen Pfeilern, Abdeckung, Stacheldraht; von hinten nach vorn gemalt. */
@@ -1003,26 +841,6 @@ function paintWall(g, o) {
       }
     }
     pier(Math.min(a1 - 1.8, Math.max(a0 + 1.8, a)));
-  }
-}
-
-function wallTop(c, o) {
-  const L = o.long === 'u';
-  const { x0, x1, y0, y1 } = o;
-  const [t0, t1] = L ? [y0 + (y1 - y0) * 0.25, y1 - (y1 - y0) * 0.25] : [x0 + (x1 - x0) * 0.25, x1 - (x1 - x0) * 0.25];
-  if (L) {
-    rectF(c, x0 + 4, t0 + 4, x1 + 4, t1 + 4, 'rgba(0,0,0,0.25)');
-    rectS(c, x0, t0, x1, t1, shade(CONC, 0.08), 'rgba(0,0,0,0.45)', 0.5);
-  } else {
-    rectF(c, t0 + 4, y0 + 4, t1 + 4, y1 + 4, 'rgba(0,0,0,0.25)');
-    rectS(c, t0, y0, t1, y1, shade(CONC, 0.08), 'rgba(0,0,0,0.45)', 0.5);
-  }
-  const [s0, s1] = L ? [x0, x1] : [y0, y1];
-  const n = Math.max(1, Math.round((s1 - s0) / 26));
-  for (let k = 0; k <= n; k++) {
-    const a = Math.min(s1 - 1.8, Math.max(s0 + 1.8, s0 + ((s1 - s0) * k) / n));
-    if (L) rectS(c, a - 1.8, y0 + 1.4, a + 1.8, y1 - 1.4, CONC, 'rgba(0,0,0,0.5)', 0.4);
-    else rectS(c, x0 + 1.4, a - 1.8, x1 - 1.4, a + 1.8, CONC, 'rgba(0,0,0,0.5)', 0.4);
   }
 }
 
@@ -1120,55 +938,6 @@ function zugteil(g, o) {
       for (const b of [-5.2, 0, 5.2]) stroke(g, [ep(b, 9.6), ep(b, 29.4)], 'rgba(0,0,0,0.25)', 0.5);
     }
   });
-}
-
-function trainTop(c, o) {
-  const L = o.long === 'u';
-  const RT = (a0, a1, b0, b1, fill, line = 'rgba(0,0,0,0.45)') => (L ? rectS(c, a0, b0, a1, b1, fill, line, 0.5) : rectS(c, b0, a0, b1, a1, fill, line, 0.5));
-  const H = 46;
-  if (L) rectF(c, -H + 3, -11 + 3, H + 3, 11 + 3, 'rgba(0,0,0,0.25)');
-  else rectF(c, -11 + 3, -H + 3, 11 + 3, H + 3, 'rgba(0,0,0,0.25)');
-  if (o.part === 'loco') {
-    RT(-H + 2, H - 2, -11.5, 11.5, '#b8443a');
-    RT(-H + 8, H - 8, -9, 9, '#8d9296');
-    for (const a of [-14, 0, 14]) {
-      const [x, y] = L ? [a, 0] : [0, a];
-      circle(c, x, y, 3.6, '#5f6468');
-      circle(c, x, y, 2.4, '#2b2f33');
-    }
-    RT(H - 8, H - 2, -9, 9, '#2c3a47');
-    RT(-H + 2, -H + 8, -9, 9, '#2c3a47');
-    return;
-  }
-  RT(-H + 0.5, H - 0.5, -11, 11, '#34373b');
-  if (o.part === 'tank') {
-    const col = ['#3d4146', '#d8d6d0', '#5f6b74'][o.c % 3];
-    const g = L ? c.createLinearGradient(0, -10.5, 0, 10.5) : c.createLinearGradient(-10.5, 0, 10.5, 0);
-    g.addColorStop(0, tint(col, 0.3));
-    g.addColorStop(0.5, col);
-    g.addColorStop(1, shade(col, 0.35));
-    RT(-H + 4, H - 4, -10.5, 10.5, g);
-    RT(-6, 6, -10.5, 10.5, '#5c5f63');
-    circle(c, 0, 0, 3.2, tint(col, 0.1));
-    return;
-  }
-  const cs = [CONTAINER[o.c % CONTAINER.length], CONTAINER[(o.c + 3) % CONTAINER.length]];
-  RT(-H + 1, -0.8, -10.5, 10.5, cs[0]);
-  RT(0.8, H - 1, -10.5, 10.5, cs[1]);
-  c.strokeStyle = 'rgba(0,0,0,0.14)';
-  c.lineWidth = 0.4;
-  c.beginPath();
-  for (let a = -H + 3; a < H - 1; a += 2.4) {
-    if (Math.abs(a) < 1.2) continue;
-    if (L) {
-      c.moveTo(a, -10.5);
-      c.lineTo(a, 10.5);
-    } else {
-      c.moveTo(-10.5, a);
-      c.lineTo(10.5, a);
-    }
-  }
-  c.stroke();
 }
 
 // ---------- Bahnhof und Bahnsteig (Karteneditor) ----------
@@ -1487,72 +1256,6 @@ function wachturm(g, o) {
   if (front) twStairs(g, face, dir);
 }
 
-/** Wachturm von oben (2D, Welt-Einheiten ab der Mitte): Schatten, Treppe, Plattform mit Geländer, Dach mit Aufbauten. */
-function towerTop(c, side) {
-  const { D, RO } = TW;
-  const [nx, ny] = TW_SIDE[side];
-  const W = (a, b) => [a * ny + b * nx, -a * nx + b * ny]; // a entlang der Seite (Richtung der Treppe), b nach außen
-  shadowTop(c, -D, -D, D, D, 80);
-  for (const [x, y, top] of TW_ANT) lineT(c, [[x, y], [x + (top - TW.RT) * 0.5, y + (top - TW.RT) * 0.5]], 'rgba(0,0,0,0.22)', 0.9);
-  // Treppe und Podest außen
-  const { SI, SO, S0, S1, LD } = TW;
-  polyF(c, [W(S0, SI), W(S1, SI), W(S1, SO), W(S0, SO)], '#5d666b');
-  for (let i = 1; i <= 14; i++) {
-    const a = S0 + ((S1 - S0) * i) / 15;
-    polyF(c, [W(a - 1.55, SI + 0.2), W(a + 1.55, SI + 0.2), W(a + 1.55, SO - 0.2), W(a - 1.55, SO - 0.2)], '#9aa1a5');
-  }
-  polyF(c, [W(S1 - 0.5, D - 1), W(S1 + LD + 0.5, D - 1), W(S1 + LD + 0.5, SO), W(S1 - 0.5, SO)], snowy(TW_GRATE));
-  lineT(c, [W(S0, SI), W(S1, SI)], TW_RAIL, 0.5);
-  lineT(c, [W(S0, SO), W(S1 + LD + 0.5, SO), W(S1 + LD + 0.5, D)], TW_RAIL, 0.6);
-  // Plattform mit Gitterrost und Geländer
-  rectF(c, -D, -D, D, D, snowy(TW_GRATE));
-  c.strokeStyle = 'rgba(40,46,50,0.18)';
-  c.lineWidth = 0.25;
-  c.beginPath();
-  for (let a = -D + 3; a < D; a += 3) {
-    c.moveTo(a, -D);
-    c.lineTo(a, D);
-    c.moveTo(-D, a);
-    c.lineTo(D, a);
-  }
-  c.stroke();
-  c.strokeStyle = TW_RAIL;
-  c.lineWidth = 0.6;
-  c.strokeRect(-D + 0.6, -D + 0.6, 2 * D - 1.2, 2 * D - 1.2);
-  polyF(c, [W(S1 - 0.5, D - 1.4), W(S1 + LD + 0.5, D - 1.4), W(S1 + LD + 0.5, SI), W(S1 - 0.5, SI)], snowy(TW_GRATE)); // Durchgang zum Podest
-  // Dach: Schatten auf dem Laufsteg, grüner Rand, helle Dachhaut mit Bahnen, Eckpfosten
-  rectF(c, -RO + 2.5, -RO + 2.5, RO + 2.5, RO + 2.5, 'rgba(0,0,0,0.22)');
-  rectS(c, -RO, -RO, RO, RO, TW_RIM, 'rgba(0,0,0,0.45)', 0.6);
-  rectF(c, -RO + 1.2, -RO + 1.2, RO - 1.2, RO - 1.2, snowy(TW_ROOF));
-  c.strokeStyle = 'rgba(0,0,0,0.08)';
-  c.lineWidth = 0.4;
-  c.beginPath();
-  for (let a = -RO + 9; a < RO - 2; a += 9) {
-    c.moveTo(a, -RO + 1.2);
-    c.lineTo(a, RO - 1.2);
-  }
-  c.stroke();
-  for (const [su, sv] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) rectF(c, su * (RO - 1.2) - 1.2, sv * (RO - 1.2) - 1.2, su * (RO - 1.2) + 1.2, sv * (RO - 1.2) + 1.2, shade(TW_RIM, 0.25));
-  // Gerätehaus mit Lüftung, Radar
-  const [x0, x1, y0, y1] = TW_HUT;
-  rectF(c, x0 + 3, y0 + 3, x1 + 3, y1 + 3, 'rgba(0,0,0,0.25)');
-  rectS(c, x0, y0, x1, y1, snowy(TW_ROOF), 'rgba(0,0,0,0.4)', 0.5);
-  rectF(c, x0 + 1, y0 + 1, x1 - 1, y0 + 2, 'rgba(255,255,255,0.18)');
-  const [rx, ry] = TW_RADAR;
-  rectF(c, rx - 7, ry + 0.4, rx + 9, ry + 2.4, 'rgba(0,0,0,0.25)');
-  rectS(c, rx - 8, ry - 0.8, rx + 8, ry + 0.8, snowy('#dfe2dc'), 'rgba(0,0,0,0.4)', 0.4);
-  circle(c, rx, ry, 1.4, '#5d6458');
-  // Antennen mit rotem Licht, Scheinwerfer
-  for (const [x, y] of TW_ANT) {
-    circle(c, x, y, 1.3, '#3a4044');
-    circle(c, x, y, 0.7, '#d8352b');
-  }
-  const [lx, ly] = TW_LAMP;
-  circle(c, lx + 1.5, ly + 1.5, 2.6, 'rgba(0,0,0,0.25)');
-  circle(c, lx, ly, 2.4, '#59616a');
-  circle(c, lx + 0.4, ly + 0.4, 1.3, '#f4ecc8');
-}
-
 
 // ---------- Auswahl ----------
 
@@ -1819,87 +1522,6 @@ export function drawMapIso(ctx, cam, b) {
   return put(ctx, cam, b, key, bounds, (g) => paint(turned(g, th), o));
 }
 
-/** 2D: Gebäude b der Karte von oben (Weltkoordinaten, Kamera-Transformation gesetzt); false = nicht hier (schräg). */
-export function drawMapTop(ctx, b, zoom) {
-  const info = infoOf(b);
-  const snow = roofSnowOn() ? 1 : 0;
-  let W = b.w;
-  let D = b.h;
-  let paint;
-  if (b.kind === 'tower') {
-    const k = Math.round(((b.w || 80) / 80) * 20) / 20 || 1;
-    const side = towerSide(b);
-    return putTop(ctx, b.x, b.y, zoom, `mttw|${side}|${k}|${snow}`, [-45 * k, -45 * k, 60 * k, 60 * k], (c) => {
-      if (k !== 1) c.scale(k, k);
-      towerTop(c, side);
-    });
-  }
-  if (b.kind === 'pylon') {
-    const ang = pylonAng(b);
-    return putTop(ctx, b.x, b.y, zoom, `mtpy|${ang.toFixed(3)}`, [-48, -48, 60, 60], (c) => pylonTop(c, ang));
-  }
-  if (b.kind === 'house') {
-    W = q8(b.w);
-    D = q8(b.h);
-    paint = (c, o) => houseTop(c, o);
-  } else if (b.kind === 'train') paint = (c, o) => trainTop(c, { ...o, part: b.part, long: 'u' });
-  else paint = { hall: hallTop, factory: factoryTop, wall: wallTop, station: stationTop, platform: platformTop, plant: plantTop }[b.kind];
-  if (!paint) return false;
-  const m = b.kind === 'hall' || b.kind === 'factory' || b.kind === 'station' || b.kind === 'plant' ? 2 : 0;
-  const o = { ...info, long: W >= D ? 'u' : 'v', x0: -W / 2 + m, x1: W / 2 - m, y0: -D / 2 + m, y1: D / 2 - m };
-  const key = `mt${b.kind}|${b.part ?? ''}|${info.style ?? ''}|${info.c}|${info.c2}|${info.vault ? 1 : 0}|${W}|${D}|${snow}`;
-  const bounds = [-W / 2 - 3, -D / 2 - 3, W / 2 + 18, D / 2 + 18];
-  if (!b.angle) return putTop(ctx, b.x, b.y, zoom, key, bounds, (c) => paint(c, o));
-  // schräger Zug oder Bahnsteig (Editor): dasselbe Bild, gedreht
-  ctx.save();
-  ctx.translate(b.x, b.y);
-  ctx.rotate(b.angle);
-  putTop(ctx, 0, 0, zoom, key, bounds, (c) => paint(c, o));
-  ctx.restore();
-  return true;
-}
-
-function stationTop(c, o) {
-  const L = o.long === 'u';
-  const { x0, x1, y0, y1 } = o;
-  shadowTop(c, x0, y0, x1, y1, 40);
-  const roof = snowy('#7d4b3d');
-  const [a0, a1] = L ? [x0, x1] : [y0, y1];
-  const am = (a0 + a1) / 2;
-  const hw = Math.min(40, (a1 - a0) * 0.16);
-  if (L) {
-    hipTop(c, x0, y0 + 8, am - hw, y1 - 8, roof);
-    hipTop(c, am + hw, y0 + 8, x1, y1 - 8, roof);
-    gableTop(c, am - hw, y0, am + hw, y1, 'v', roof);
-    rectS(c, am - hw + 4, y1, am + hw - 4, y1 + 7, '#7d878d');
-  } else {
-    hipTop(c, x0 + 8, y0, x1 - 8, am - hw, roof);
-    hipTop(c, x0 + 8, am + hw, x1 - 8, y1, roof);
-    gableTop(c, x0, am - hw, x1, am + hw, 'u', roof);
-    rectS(c, x1, am - hw + 4, x1 + 7, am + hw - 4, '#7d878d');
-  }
-}
-
-function platformTop(c, o) {
-  const L = o.long === 'u';
-  const { x0, x1, y0, y1 } = o;
-  rectS(c, x0, y0, x1, y1, '#a7a8a2');
-  const e = 1.4;
-  if (L) {
-    rectF(c, x0, y0 + 1.5, x1, y0 + 1.5 + e, '#d9b73a');
-    rectF(c, x0, y1 - 1.5 - e, x1, y1 - 1.5, '#d9b73a');
-    const r = (x1 - x0) * 0.15;
-    rectF(c, x0 + r + 3, y0 + 5, x1 - r + 3, y1 - 1, 'rgba(0,0,0,0.2)');
-    rectS(c, x0 + r, y0 + 2, x1 - r, y1 - 2, snowy('#8fa29b'));
-  } else {
-    rectF(c, x0 + 1.5, y0, x0 + 1.5 + e, y1, '#d9b73a');
-    rectF(c, x1 - 1.5 - e, y0, x1 - 1.5, y1, '#d9b73a');
-    const r = (y1 - y0) * 0.15;
-    rectF(c, x0 + 5, y0 + r + 3, x1 - 1, y1 - r + 3, 'rgba(0,0,0,0.2)');
-    rectS(c, x0 + 2, y0 + r, x1 - 2, y1 - r, snowy('#8fa29b'));
-  }
-}
-
 // ---------- Parks ----------
 
 const decoCache = new WeakMap();
@@ -2061,65 +1683,6 @@ export function drawPark(ctx, p, zoom, season, rails) {
 }
 
 // ---------- 2D: Kartenstadt über dem Gelände ----------
-
-function benchTop(c, b) {
-  c.save();
-  c.translate(b.x, b.y);
-  c.rotate(b.a);
-  rectF(c, -9 + 1.5, -3 + 1.5, 9 + 1.5, 3 + 1.5, 'rgba(0,0,0,0.22)');
-  rectS(c, -9, -3, 9, 3, '#8a6a45', 'rgba(0,0,0,0.5)', 0.5);
-  rectF(c, -9, -3, 9, -1.4, '#5e4630');
-  c.restore();
-}
-
-/**
- * 2D (seit v5.23): Parks, Gebäude, Bänke, Stadtbäume und geparkte Autos der Karte über dem Geländebild (das sie nicht mehr enthält).
- * Weltkoordinaten, Kamera-Transformation gesetzt; gone(x, y) = Baum gefällt (Räumen), ruined(b) = Haus ist Trümmer (die malt der
- * Renderer).
- */
-export function drawMapTown2D(ctx, town, inRect, zoom, season, gone, ruined) {
-  if (!town) return;
-  const rails = railList(town);
-  for (const p of town.parks ?? []) if (inRect(p.x, p.y, p.r)) drawPark(ctx, p, zoom, season, rails);
-  for (const b of town.buildings ?? []) {
-    if (!inRect(b.x, b.y, Math.max(b.w, b.h) / 2 + 20) || ruined(b)) continue;
-    drawMapTop(ctx, b, zoom);
-  }
-  for (const p of town.parks ?? []) {
-    if (!inRect(p.x, p.y, p.r)) continue;
-    const d = parkDecoOf(p);
-    for (const b of d.benches) if (!drawBenchTop(ctx, b, zoom, season)) benchTop(ctx, b); // gemalt (props.js, seit v5.43)
-    for (const t of d.trees) if (!drawTreeTop(ctx, t, season, zoom)) townTree(ctx, t, season); // gemalt (nature.js, seit v5.28)
-  }
-  for (const t of town.trees ?? []) if (inRect(t.x, t.y, t.r) && !gone(t.x, t.y) && !drawTreeTop(ctx, t, season, zoom)) townTree(ctx, t, season);
-}
-
-/** 2D: parkende Autos der Karte, nach den Straßen der Stadt (sonst lägen sie darunter, wie bis v5.22); gemalt seit v5.43 (props.js). */
-export function drawMapCars2D(ctx, town, inRect, zoom = 1, season = 'summer') {
-  for (const c of town?.cars ?? []) {
-    if (!inRect(c.x, c.y, 30) || drawMapCarTop(ctx, c, zoom, season)) continue;
-    ctx.save();
-    ctx.translate(c.x, c.y);
-    ctx.scale(4.2, 4.2);
-    carTop(ctx, 0, 0, c.vertical ? 'v' : 'u', c.color);
-    ctx.restore();
-  }
-}
-
-// Kronen von oben je Jahreszeit (2D): Herbst wie die Iso-Bäume (iso.js), Winter mit Schnee (LEAF_SNOW)
-const LEAF_AUTUMN = [['#d0a24e', '#a8652b', '#5e3418'], ['#dcb650', '#b38a2e', '#6a4a1c'], ['#bd7a3c', '#8d4c1e', '#55301a']];
-
-function townTree(c, t, season) {
-  const k = hashXY(t.x, t.y) % 3;
-  const L = season === 'winter' ? LEAF_SNOW : season === 'autumn' ? LEAF_AUTUMN[k] : LEAF[k];
-  const { x, y, r } = t;
-  circle(c, x + r * 0.45, y + r * 0.45, r, 'rgba(0,0,0,0.25)');
-  const grad = c.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
-  grad.addColorStop(0, L[0]);
-  grad.addColorStop(0.6, L[1]);
-  grad.addColorStop(1, L[2]);
-  circle(c, x, y, r, grad);
-}
 
 // ---------- Minimap ----------
 

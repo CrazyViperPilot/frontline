@@ -8,8 +8,8 @@ import { Game } from '../js/game/game.js';
 import { CITY } from '../js/data/city.js';
 import { nearMain } from '../js/game/city/cells.js';
 import { Camera } from '../js/render/camera.js';
-import { quarterRect, quarterItems, quarterMask, isCapital, drawQuarterGround, drawQuarterIso, drawQuarterTop, FOOT, INNER, _quarter } from '../js/render/govquarter.js';
-import { drawCityHallIso, drawCityHallTop, DOME_TOP } from '../js/render/cityhall.js';
+import { quarterRect, quarterItems, quarterMask, isCapital, drawQuarterGround, drawQuarterIso, FOOT, INNER, _quarter } from '../js/render/govquarter.js';
+import { drawCityHallIso, DOME_TOP } from '../js/render/cityhall.js';
 import { CAPITAL_H } from '../js/render/iso.js';
 
 /** Zeichenfläche, die jeden Aufruf annimmt und prüft, dass alle Zahlen endlich und alle Farben lesbar sind. */
@@ -137,10 +137,6 @@ test('alles zeichnet ohne Canvas: Boden, Gruppen, 2D, Regierungsgebäude (beide 
             drawCityHallIso(ctx, cam, b, '#3d8bfd');
             assert.ok(calls.length > 50, 'Regierungsgebäude Iso');
           }
-          const { ctx, calls } = fakeCtx();
-          drawQuarterTop(ctx, game.grid, b, '#3d8bfd', zoom, season);
-          drawCityHallTop(ctx, b, '#3d8bfd', zoom, season);
-          assert.ok(calls.length > 50, '2D');
         }
       }
     }

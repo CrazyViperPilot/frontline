@@ -9,13 +9,11 @@ import {
   forestSpecies,
   SPECIES,
   drawTreeIso,
-  drawTreeTop,
   drawBushIso,
   drawBushTop,
   drawRockIso,
   drawRockTop,
   drawAnimalIso,
-  drawAnimalTopP,
 } from '../js/render/nature.js';
 
 test('Felsen und Tiere: alle Modelle gültig', () => {
@@ -46,7 +44,6 @@ test('ohne Canvas zeichnen die Funktionen nichts und melden false', () => {
   const t = { x: 10, y: 20, r: 16, sp: 'spruce' };
   for (const season of ['summer', 'autumn', 'winter']) {
     assert.equal(drawTreeIso({}, cam, t, season), false);
-    assert.equal(drawTreeTop({}, { x: 5, y: 7, r: 14 }, season, 1), false);
     assert.equal(drawBushIso({}, cam, { x: 1, y: 2, r: 9, k: 'fern' }, season), false);
     assert.equal(drawBushTop({}, { x: 1, y: 2, r: 9 }, season, 1), false);
     assert.equal(drawRockIso({}, cam, { x: 3, y: 4, r: 15 }, season), false);
@@ -54,5 +51,4 @@ test('ohne Canvas zeichnen die Funktionen nichts und melden false', () => {
   }
   const a = { id: 3, kind: 'deer', x: 0, y: 0, angle: 1, speed: 30, step: 12, state: 'walk' };
   assert.equal(drawAnimalIso({}, cam, a, { x: 0, y: 0 }, 0), false);
-  assert.equal(drawAnimalTopP({}, { ...a, kind: 'boar' }, 1, 0), false);
 });

@@ -1,58 +1,8 @@
-# Symbol-Index render (Teil 4 von 5, paving.js bis works.js)
+# Symbol-Index render (Teil 4 von 4, spritecache.js bis works.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render/`. Pfade relativ zu `js/render/`.
 
-## paving.js (3.0 KB)
-- drawPlaza(ctx, p, S) – Platz p (Rechteck, evtl. gedreht) mit Plattenfugen und dunklerer Kante
-- drawWalk(ctx, r, S) – Bürgersteig r (Strecke x1/y1 → x2/y2, Breite w) mit Bordstein an beiden Kanten…
-- drawPaving(ctx, town, S, inRect, at) – Alle Plätze und Bürgersteige einer Kartenstadt
-
-## props.js (31 KB)
-- drawMapCarIso(ctx, cam, c, season) – Geparktes Auto der Karte in Iso (Fuß am Weltpunkt)
-- drawMapCarShadowIso(ctx, cam, c, dpr) – Iso: Schatten eines Autos (Umriss von oben am Boden)
-- drawMapCarTop(ctx, c, zoom, season) – Geparktes Auto von oben (2D, Weltkoordinaten, Kamera-Transformation gesetzt)
-- drawBenchIso(ctx, cam, b, season) – Parkbank in Iso (Fuß am Weltpunkt), in 16 Richtungen
-- drawBenchShadowIso(ctx, cam, b, dpr) – Iso: Schatten einer Bank (Umriss von oben am Boden)
-- drawBenchTop(ctx, b, zoom, season) – Parkbank von oben (2D, Weltkoordinaten)
-- drawBaleIso(ctx, cam, b, season) – Ballen in Iso (Fuß am Weltpunkt) in 8 Richtungen
-- drawBaleShadowIso(ctx, cam, b, dpr) – Iso: Schatten eines Ballens (Umriss von oben am Boden)
-- drawBaleTop(ctx, b, zoom, season) – Ballen von oben (2D, Weltkoordinaten)
-- drawCrateIso(ctx, cam, x, y, s, base, glow) – Versorgungskiste in Iso: Kantenlänge s (Welt-Pixel), base = Höhe über dem Boden…
-- drawCrateTop(ctx, x, y, s, zoom, glow) – Versorgungskiste von oben (2D, Weltkoordinaten): Kantenlänge s, glow = liegt am…
-- carLook3d(c, season) – Auto: { key, S, yaw, k, charred } aus dem Modell „top“ (beide Seiten, beide End…
-- benchLook3d(b, season) – Parkbank: { key, S, yaw, k }
-- baleLook3d(b, season) – Ballen: beide Stirnseiten mit Ringen (gemalt nur die vordere)
-- crateSolids3d() – Versorgungskiste als Körper in Einheiten einer Kiste mit 16 Welt-Pixeln Kantenl…
-- drawCrateGlow(ctx, cam, x, y, s, glow) – Schimmer unter einer Kiste am Boden (glow 0 … 1): bleibt gemalt, auch wenn die…
-
-## refprops.js (30 KB)
-- isRefSingle(kind) – Gibt es ein Modell dieser Art hier?
-- refModel(kind, v, d, w, rubble) – Körper eines Einzelstücks der Raffinerie (Modellrichtung)
-
-## reliefimg.js (7.5 KB)
-- reliefLayers(relief, width, height) – Ebenen für das Geländebild der Karte (Größe = Karte × RELIEF_SCALE): mat = Mate…
-- reliefTiles(relief, width, height) – Geländebild für den Karteneditor in Kacheln (mat und shade wie reliefLayers), d…
-- updateReliefTiles(t, relief, x0, y0, x1, y1) – Weltrechteck [x0, x1] × [y0, y1] des Editor-Geländebilds neu zeichnen (nach Heb…
-- drawReliefTiles(ctx, t, layer, ox, oy, s, vw, vh) – Sichtbare Kacheln einer Ebene ('mat' oder 'shade') zeichnen
-
-## renderer.js (1.8 KB)
-- Renderer (aus core.js) – Haupt-Renderer (docs/archiv/verlauf.md §5 render/renderer.js)
-- MAX_DPR_SHARP (aus consts.js)
-- MAX_DPR_FAST (aus consts.js)
-- makeFogLayer (aus fog.js)
-- fogTone (aus fog.js)
-- blur121 (aus fog.js)
-- updateFogLayer (aus fog.js)
-
-## season.js (6.1 KB)
-- seasonal(img, season, kind, f, variant) – Bild in der Jahreszeit (Sommer: das Bild selbst)
-- setRoofSnow(on)
-- roofSnowOn() – Liegt gerade Schnee (Iso-Stadt im Winter)? Für Rasen und Laub der Stadtgebäude…
-- snowy(color) – Dachfarbe unter Schnee (Hex-Farbe); ohne Schnee unverändert
-
-## spritecache.js (7.6 KB)
-- spriteDpr() – Gerätepixel je CSS-Pixel des laufenden Bilds (für den Maßstab der Bilder)
-- spriteMissed() – Fehlte in diesem Bild ein Bild (Budget)? Wer nur bei Bedarf neu zeichnet (Edito…
+## spritecache.js (Fortsetzung)
 - clearSprites() – Alle Bilder verwerfen (z. B. wenn die Materialfotos geladen sind, materials.js)…
 - spriteFrame(r) – Zu Beginn jedes Bilds aufrufen (Renderer): merkt die Gerätepixel, setzt das Zei…
 - sprite(key, scale, bounds, paint) – Bild der Variante `key` für `scale` Gerätepixel je Einheit
@@ -61,7 +11,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - blit(ctx, e, x, y, f) – Eintrag e so zeichnen, dass sein Ankerpunkt bei (x, y) liegt; f = Zeichenkoordi…
 - spriteStats() – Für Tests und Fehlersuche: Zahl der Bilder und Bildpunkte im Speicher
 
-## sprites.js (25 KB)
+## sprites.js (19 KB)
 - shade(hex, f) – Farbe abdunkeln (f = 0 unverändert, 1 schwarz)
 - tint(hex, f) – Farbe aufhellen (f = 0 unverändert, 1 weiß)
 - hexA(hex, a) – Hex-Farbe mit Alpha als rgba-String
@@ -70,19 +20,15 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - drawBar(ctx, x, y, w, h, frac, color, px, ticks) – Lebensbalken (Welt-Maße)
 - drawUnit(ctx, u, color, zoom, aim, now, iso) – Einheit von oben
 - drawUnitSymbol(ctx, x, y, a, color, k, air)
-- drawBuilding(ctx, b, color, zoom, pic)
 - CRATE_MARK – Markierung (Gurtschloss, Minimap)
 - drawCrate(ctx, x, y, s, zoom, glow) – Versorgungskiste von oben: olivgrüne Kiste (Kantenlänge s) mit zwei Gurten und…
 - drawStar(ctx, x, y, r, zoom) – Goldener Stern (Kommandeur) mit Mittelpunkt (x, y), Radius r (Welt-Maße); gemal…
-- drawAnimalTop(ctx, a, zoom) – Tier von oben (Weltkoordinaten, gedreht nach Laufrichtung): Reh mit hellem Spie…
 - drawAnimalSide(ctx, a, x, y, k, right) – Tier in der Seitenansicht (isometrisch, Bildschirmkoordinaten): Fußpunkt (x, y)…
 
-## stronghold.js (16 KB)
+## stronghold.js (11 KB)
 - worksMask(h) – Ausbauten eines Hauses als Bitmaske: 1 Sandsäcke, 2 MG-Nest, 4 Stacheldraht
 - drawHouseWorksIso(ctx, cam, h, part, body) – Ausbauten eines Hauses isometrisch (Ankerpunkt = Hausmitte am Boden, Kamera mit…
 - drawHouseFlagIso(ctx, cam, h, color, t, body) – Fahne am besetzten Haus (Iso): Mast an der linken Ecke des Hauses (außen; Altba…
-- drawHouseWorksTop(ctx, h, zoom) – Ausbauten von oben (2D, Weltkoordinaten, Kamera-Transformation gesetzt)
-- drawHouseFlagTop(ctx, h, color, t) – Fahne von oben (2D, Weltkoordinaten): Mast an der linken unteren Ecke, Tuch nac…
 - FORT_DIM – Maße und Farben der Ausbauten für render3d/mil3d.js (dieselben Werte wie das ge…
 
 ## terrain.js (23 KB)
@@ -93,7 +39,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - roadJunctions(roads) – Schnittpunkte und Stoßstellen der Straßen (Kreuzungen, T- und L-Einmündungen):…
 - railList(town) – Gleise einer Karte: neue Form `rails` (freie Strecken) oder die ältere `rail` (…
 
-## townhouses.js (55 KB)
+## townhouses.js (40 KB)
 - TALL – Höhe des höchsten Punkts über der Zellmitte im Iso-Bild (Weltpixel, hinten steh…
 - TEAM_SHOWN – Arten und Stufen, deren Bild die Teamfarbe zeigt (Fahnen, Bänder); nur diese be…
 - RES_WALL
@@ -114,14 +60,12 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - beginTownFrame(ratio) – Zu Beginn jedes Bilds (Renderer): Gerätepixel je CSS-Pixel merken und das Zeitb…
 - townLift(ck, level) – Höhe (Weltpixel) über dem höchsten Teil, für das Schild darüber
 - drawTownIso(ctx, cam, b, season) – Isometrisch: Gebäude b als Bild aus dem Zwischenspeicher (für jede Drehung dass…
-- drawTownTop(ctx, b, zoom) – 2D von oben: Gebäude b als Bild aus dem Zwischenspeicher (Weltkoordinaten, Kame…
 
-## unitpaint.js (21 KB)
+## unitpaint.js (20 KB)
 - drawUnitIso(ctx, cam, u, p, aim, lift, now, body) – Einheit in Iso an Bildpunkt p (Boden), lift = Höhe über dem Boden
 - drawUnitShadowIso(ctx, cam, u, p, dpr, now) – Schatten in Iso: Umriss des Modells von oben, flach auf den Boden gelegt (Boden…
 - drawUnitTop(ctx, u, zoom, aim, now) – Einheit von oben (2D), Weltkoordinaten (Transform des Renderers)
 - drawWreckIso(ctx, cam, w, p) – Wrack in Iso: verkohltes Modell (Wanne und Turm) am Boden
-- drawWreckTop(ctx, w, zoom, a) – Wrack von oben (2D): dasselbe verkohlte Modell wie in Iso, gedreht wie das Fahr…
 - unitModelTypes() – Für Tests: alle Modelle bauen lassen (Körper, Maße), ohne zu malen
 - unitModel (= modelOf)
 - unitLook (= lookOf)
@@ -130,7 +74,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - teamKey (= keyOf)
 - SHOWROOM
 
-## university.js (21 KB)
+## university.js (16 KB)
 - OUTLINE
 - DETAIL – darunter keine Fenster, Säulen und Rippen (Leistung, zu klein zum Sehen)
 - lit(color, nu, nv, nh)
@@ -141,7 +85,6 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - pyramid(g, cu, cv, s, h, rh, color) – Pyramidendach (Turm) über dem Quadrat ±s um (cu, cv) ab Höhe h, Spitze rh höher…
 - tree(g, u, v, s)
 - drawUniversityIso(ctx, cam, b) – Isometrisch: ganze Anlage in einem Zug (hinten nach vorne)
-- drawUniversityTop(ctx, b) – 2D von oben (Weltkoordinaten, Kontext skaliert): Kreuzbau mit Kuppel, Portalen,…
 - UNI_LAWNS – Rasen und Wege des Hofs (Weltkoordinaten relativ zur Mitte): vier Rasenflächen…
 - UNI_DIM – Maße und Farben für die 3D-Ansicht (render3d/bigbuild3d.js): Stufen, Turm, Farb…
 
@@ -159,7 +102,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - windDrift(t) – Weg des Windes bis zur Zeit t (px, Integral von 14 + 22 · Böe): Flocken treiben…
 - drawWeather(ctx, weather, cssW, cssH, now, cam) – Wetter über die Welt zeichnen (ctx in CSS-Pixeln, Transform = dpr)
 
-## works.js (84 KB)
+## works.js (56 KB)
 - WORKS_KINDS
 - WORKS_GROUND – Boden unter dem fertigen Werk (sichtbar am Rand des Grundstücks)
 - shadowRound(g, u, v, r, h, a) – Schatten eines runden Bauteils nach links unten (wie shadow() für Quader, nach…
@@ -172,5 +115,10 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - lorry(g, u, v, along, cabCol, load, o) – LKW entlang u oder v (Fahrerhaus vorn bei +u bzw. +v); load: 'bricks', 'tank',…
 - pallet(g, u, v, s, h, col) – Palette mit Ziegeln (oder anderer Ware), Kantenlänge 2s, Höhe h
 - forklift(g, u, v, col) – Gabelstapler (orange) mit Palette auf der Gabel nach +u.
-- ringTop(c, x, y, r, color, w)
-- roundShadow(c, x, y, r, h, a) – Schatten eines runden Baus der Höhe h: Scheibe r, nach rechts unten gezogen
+- worksLift(kind, level) – Höhe (Weltpixel) über dem höchsten Teil, für das Schild darüber
+- worksBox(kind, level) – Bildmaße des gemalten Werks bei Maßstab 1 [x0, y0, x1, y1] über dem Ankerpunkt…
+- worksTall(kind, level) – Höhe des höchsten Punkts im gemalten Bild (Weltpixel) je Art und Stufe 1 bis 3.
+- WORKS_PAL – Farben der Anlagen für die 3D-Werke (render3d/works3d.js), damit beide Darstell…
+- worksSteam(kind, level) – Dampffahnen eines Werks: [u, v, Höhe, Größe] ab der Mitte (Kühltürme des Kraftw…
+- drawWorksSteam(ctx, cam, b) – Nur die Dampffahnen eines Werks malen (Ansicht 3D: Werk als Mesh, Dampf als gem…
+- drawWorksIso(ctx, cam, b, season) – Isometrisch: das ganze Werk als Bild aus dem Zwischenspeicher (für jede Drehung…

@@ -2,11 +2,9 @@
 // Methoden der Klasse Renderer (layers/core.js), eingehängt über Object.assign (worldMethods).
 import { CITY } from '../../data/city.js';
 import { unitLift, buildingHeight, TOWN_H } from '../iso.js';
-import { scarAlpha } from '../../game/scars.js';
-import { drawWreckTop } from '../unitpaint.js';
-import { drawCrater, drawWreck, drawWreckRubble } from '../fx.js';
+import { drawCrater } from '../fx.js';
 import { mineVisible } from '../../game/mines.js';
-import { TILE, W, H, SC } from './consts.js';
+import { TILE } from './consts.js';
 import { mapPylons } from '../maptown.js';
 import { drawWires } from '../landmarks.js';
 
@@ -79,21 +77,6 @@ export const worldMethods = {
       ctx.restore();
       drawCrater(ctx, { id: 900000 + i, x, y, r: S * 0.36 }, 1);
       drawCrater(ctx, { id: 950000 + i, x: x + S * 0.2, y: y - S * 0.18, r: S * 0.18 }, 0.9);
-    }
-  },
-
-  /** Draufsicht: Krater und Brandflecken, darauf Trümmer und Fahrzeugwracks (unter Gebäuden und Einheiten). */
-  drawScars(ctx, inRect, z) {
-    const g = this.game;
-    for (const c of g.craters ?? []) {
-      if (this.scarShown(c) && inRect(c.x, c.y, c.r + 10)) drawCrater(ctx, c, scarAlpha(c, g.time, SC.craterLife, SC.craterFade));
-    }
-    this.drawRubble(ctx, inRect, null);
-    for (const w of g.wrecks ?? []) {
-      if (!this.scarShown(w) || !inRect(w.x, w.y, 60)) continue;
-      const a = scarAlpha(w, g.time, SC.wreckLife, SC.wreckFade);
-      if (w.kind === 'building') drawWreckRubble(ctx, w, a);
-      else if (!drawWreckTop(ctx, w, z, a)) drawWreck(ctx, w, z, a); // verkohltes Modell (seit v5.34), sonst einfache Form
     }
   },
 
@@ -179,15 +162,5 @@ export const worldMethods = {
     } else if (it.t === 5) return this.game.groundHeight(o); // Einheiten: auf Brücken die Fahrbahn
     else return relief.displayAt(o.x, o.y);
     return Math.min(relief.displayAt(x0, y0), relief.displayAt(x1, y0), relief.displayAt(x0, y1), relief.displayAt(x1, y1));
-  },
-
-  drawTerrain(ctx, R) {
-    const S = this.terrain.width / W;
-    const x0 = Math.max(0, R.x0);
-    const y0 = Math.max(0, R.y0);
-    const x1 = Math.min(W, R.x1);
-    const y1 = Math.min(H, R.y1);
-    if (x1 <= x0 || y1 <= y0) return;
-    ctx.drawImage(this.terrain, x0 * S, y0 * S, (x1 - x0) * S, (y1 - y0) * S, x0, y0, x1 - x0, y1 - y0);
   },
 };

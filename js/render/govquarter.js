@@ -17,10 +17,7 @@ import { CITY } from '../data/city.js';
 import { ROT } from './camera.js';
 import { sprite, blit, spriteDpr } from './spritecache.js';
 import { setRoofSnow, roofSnowOn } from './season.js';
-import {
-  G, poly, box, lit, FACE, DETAIL, snowy, pyramid, flat, shadow, plinth, ledge, wallBand, wins, door, hip, parapet, tree, car, lamp,
-  flagpole, acUnit, cyl, stroke, circle, rectF, rectS, polyF, shadowTop, hipTop, flatTop, carTop, lineT, LEAF, LEAF_SNOW, k3, DECK, HEDGE,
-} from './isokit.js';
+import { G, poly, box, lit, FACE, DETAIL, pyramid, flat, shadow, plinth, ledge, wallBand, wins, door, hip, parapet, tree, car, lamp, flagpole, acUnit, cyl, stroke, circle, rectF, polyF, DECK, HEDGE } from './isokit.js';
 
 const TILE = 32;
 export const FOOT = 48; // halber Fußabdruck der Hauptstadt (3 × 3 Kacheln)
@@ -624,132 +621,6 @@ export function drawQuarterIso(ctx, cam, o, color, season = 'summer') {
 }
 
 // ---------- 2D von oben (Weltkoordinaten ab der Mitte, Schatten nach rechts unten) ----------
-
-function treeTop2(c, x, y, r, t, winter) {
-  circle(c, x + r * 0.5, y + r * 0.5, r, 'rgba(0,0,0,0.25)');
-  const L = winter ? LEAF_SNOW : LEAF[k3(t)];
-  const grad = c.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
-  grad.addColorStop(0, L[0]);
-  grad.addColorStop(0.6, L[1]);
-  grad.addColorStop(1, L[2]);
-  circle(c, x, y, r, grad);
-}
-
-function partTop(c, p, r, color, winter, fine) {
-  const pt = (x, y) => tv(r, x, y);
-  const rc = () => tRect(r, p.x0, p.x1, p.y0, p.y1);
-  const [x, y] = pt(p.x, p.y);
-  switch (p.k) {
-    case 'minA': {
-      const [x0, x1, y0, y1] = rc();
-      shadowTop(c, x0, y0, x1, y1, 30);
-      hipTop(c, x0, y0, x1, y1, snowy(RED));
-      rectF(c, (x0 + x1) / 2 - 0.6, (y0 + y1) / 2 - 7, (x0 + x1) / 2 + 6, (y0 + y1) / 2 - 3, color); // Fahne
-      return;
-    }
-    case 'minB': {
-      const [x0, x1, y0, y1] = rc();
-      shadowTop(c, x0, y0, x1, y1, 30);
-      flatTop(c, x0, y0, x1, y1, MOD, snowy(DECK));
-      c.strokeStyle = color;
-      c.lineWidth = 1.4;
-      c.strokeRect(x0 + 0.7, y0 + 0.7, x1 - x0 - 1.4, y1 - y0 - 1.4);
-      if (fine) {
-        rectS(c, x0 + 6, y0 + 6, x0 + 12, y0 + 10, '#c4c8cb');
-        rectS(c, x1 - 13, y1 - 12, x1 - 5, y1 - 5, '#cfd2d0');
-      }
-      return;
-    }
-    case 'guard': {
-      const [x0, x1, y0, y1] = rc();
-      shadowTop(c, x0, y0, x1, y1, 10);
-      flatTop(c, x0, y0, x1, y1, GUARD, snowy(DECK));
-      c.strokeStyle = color;
-      c.lineWidth = 1;
-      c.strokeRect(x0 + 0.5, y0 + 0.5, x1 - x0 - 1, y1 - y0 - 1);
-      return;
-    }
-    case 'booth': {
-      const [x0, x1, y0, y1] = rc();
-      shadowTop(c, x0, y0, x1, y1, 10);
-      rectS(c, x0, y0, x1, y1, snowy('#5c6670'));
-      return;
-    }
-    case 'barrier': {
-      const [x2, y2] = pt(p.x2, p.y2);
-      lineT(c, [[x + 1, y + 1], [x2 + 1, y2 + 1]], 'rgba(0,0,0,0.25)', 1);
-      lineT(c, [[x, y], [x2, y2]], '#d33a2c', 1.1);
-      circle(c, x, y, 1.3, '#d9d6cc');
-      return;
-    }
-    case 'obelisk':
-      lineT(c, [[x, y], [x + 16, y + 16]], 'rgba(0,0,0,0.28)', 3);
-      rectS(c, x - 4, y - 4, x + 4, y + 4, STONE);
-      rectS(c, x - 2.3, y - 2.3, x + 2.3, y + 2.3, '#e9e3d4');
-      circle(c, x, y, 1.2, GOLD);
-      return;
-    case 'flag':
-      lineT(c, [[x, y], [x + 7, y + 7]], 'rgba(0,0,0,0.25)', 0.8);
-      rectS(c, x, y - 4.5, x + 7, y - 0.5, color, 'rgba(0,0,0,0.35)', 0.4);
-      circle(c, x, y, 1.1, '#6a6d6c');
-      return;
-    case 'fountain': {
-      circle(c, x, y, 12.5, STONE);
-      const R = 11;
-      const gr = c.createRadialGradient(x - 3, y - 3, 1, x, y, R);
-      gr.addColorStop(0, winter ? '#eef5f8' : '#8fd0ea');
-      gr.addColorStop(1, winter ? '#b3c9d3' : '#3b86ad');
-      circle(c, x, y, R, gr);
-      circle(c, x, y, 4.4, STONE);
-      if (!winter) circle(c, x, y, 2.2, 'rgba(240,250,255,0.9)');
-      return;
-    }
-    case 'bench': {
-      if (!fine) return;
-      const [hx, hy] = (r % 2 === 1) === (p.ax === 'x') ? [0.9, 3] : [3, 0.9];
-      rectS(c, x - hx, y - hy, x + hx, y + hy, '#8a6a46', 'rgba(0,0,0,0.4)', 0.3);
-      return;
-    }
-    case 'tree':
-      return treeTop2(c, x, y, 8.5 * p.s, p.t, winter);
-    case 'car':
-      return carTop(c, x, y, (r % 2 === 1) === (p.ax === 'x') ? 'v' : 'u', p.c);
-    case 'lamp':
-      if (!fine) return;
-      circle(c, x + 1.5, y + 1.5, 1.1, 'rgba(0,0,0,0.25)');
-      rectF(c, x - 1.2, y - 3.2, x + 1.2, y + 0.4, color);
-      circle(c, x, y, 1, '#3e4246');
-      return;
-  }
-}
-
-/** 2D: alle Teile des Viertels (ohne Boden und ohne das Regierungsgebäude) in einem Bild. Kontext in Weltkoordinaten. */
-export function drawQuarterTop(ctx, grid, b, color, zoom = 1, season = 'summer') {
-  const t = turnOf(b);
-  const mask = quarterMask(grid, b);
-  const winter = season === 'winter';
-  const key = `gqt|${t}|${mask}|${color}|${winter ? 1 : 0}`;
-  const paint = (c, s) => {
-    c.scale(s, s);
-    const fine = s >= DETAIL;
-    const parts = [];
-    for (let gi = 0; gi < 9; gi++) if (mask & (1 << gi)) parts.push(...GROUPS[t][gi]);
-    // Schatten liegen unten: erst Autos, Bänke, Laternen, dann Bäume und Bauten (größere Schatten über kleinen Teilen)
-    const rank = { car: 0, bench: 0, lamp: 1, flag: 1, barrier: 1, fountain: 0, obelisk: 2, booth: 2, guard: 3, minA: 3, minB: 3, tree: 4 };
-    parts.sort((a, bb) => rank[a.k] - rank[bb.k]);
-    for (const p of parts) partTop(c, p, t, color, winter, fine);
-  };
-  const e = sprite(key, zoom * spriteDpr(), [-INNER - 4, -INNER - 4, INNER + 22, INNER + 22], paint);
-  if (e === false) return;
-  if (e) {
-    blit(ctx, e, b.x, b.y, 1);
-    return;
-  }
-  ctx.save();
-  ctx.translate(b.x, b.y);
-  paint(ctx, 1);
-  ctx.restore();
-}
 
 /** Für Tests: Plan, Gruppen und Hilfen. */
 export const _quarter = { PLAN, GROUPS, groupAt, groupRect, tv, tRect, tAxis, extOf, turnOf };

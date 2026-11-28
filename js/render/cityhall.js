@@ -6,7 +6,7 @@
 // Der Bau ist vierfach symmetrisch: Iso zeichnet für jede Drehung der Karte dasselbe Bild. Bilder je Maßstab über spritecache.js,
 // unter Zoom 0,42 ohne Fenster, Säulen und Rippen.
 // Nur Zeichnen (liest b.x, b.y, b.hp, b.maxHp und die Teamfarbe), keine Spielregeln; Fußabdruck bleibt die FOB (3 × 3 Kacheln = ±48).
-import { G, poly, box, lit, FACE, DETAIL, OUTLINE, shade, tint, snowy, roofSnowOn, cyl, flagpole, parapet, circle, rectF, rectS, polyF, lineT } from './isokit.js';
+import { G, poly, box, lit, FACE, DETAIL, OUTLINE, shade, snowy, roofSnowOn, cyl, flagpole, parapet, circle } from './isokit.js';
 import { sprite, blit, spriteDpr } from './spritecache.js';
 import { setRoofSnow } from './season.js';
 
@@ -368,117 +368,6 @@ export function drawCityHallIso(ctx, cam, b, color) {
 }
 
 // ---------- 2D von oben ----------
-
-/** Satteldach eines Portikus von oben (First entlang der Achse), Giebel außen. */
-function porticoTop(c, ax, ay, winter) {
-  const W = M.portW;
-  const roof = winter ? '#e8edf1' : LEAD;
-  const [x0, x1, y0, y1] = ax ? [Math.min(ax * M.body, ax * M.port), Math.max(ax * M.body, ax * M.port), -W, W] : [-W, W, Math.min(ay * M.body, ay * M.port), Math.max(ay * M.body, ay * M.port)];
-  // Treppe
-  const st = ax ? [Math.min(ax * M.pod, ax * (M.pod + 9)), Math.max(ax * M.pod, ax * (M.pod + 9)), -W - 6, W + 6] : [-W - 6, W + 6, Math.min(ay * M.pod, ay * (M.pod + 9)), Math.max(ay * M.pod, ay * (M.pod + 9))];
-  rectF(c, st[0], st[2], st[1], st[3], TRIM);
-  c.strokeStyle = 'rgba(120,110,90,0.4)';
-  c.lineWidth = 0.4;
-  c.beginPath();
-  for (const d of [3, 6]) {
-    if (ax) {
-      c.moveTo(ax * (M.pod + d), -W - 6);
-      c.lineTo(ax * (M.pod + d), W + 6);
-    } else {
-      c.moveTo(-W - 6, ay * (M.pod + d));
-      c.lineTo(W + 6, ay * (M.pod + d));
-    }
-  }
-  c.stroke();
-  if (ax) {
-    rectF(c, x0, y0, x1, 0, tint(roof, 0.1));
-    rectF(c, x0, 0, x1, y1, shade(roof, 0.16));
-  } else {
-    rectF(c, x0, y0, 0, y1, tint(roof, 0.1));
-    rectF(c, 0, y0, x1, y1, shade(roof, 0.16));
-  }
-  c.strokeStyle = 'rgba(0,0,0,0.35)';
-  c.lineWidth = 0.5;
-  c.strokeRect(x0, y0, x1 - x0, y1 - y0);
-}
-
-function paintTop(c, color, winter, dmg, fine, big) {
-  const p = M.pod;
-  // Schatten nach rechts unten: Hauptbau kurz, Kuppel lang
-  polyF(c, [[-M.body, -M.body], [M.body, -M.body], [M.body + 9, -M.body + 9], [M.body + 9, M.body + 9], [-M.body + 9, M.body + 9], [-M.body, M.body]], 'rgba(0,0,0,0.22)');
-  c.fillStyle = 'rgba(0,0,0,0.2)';
-  c.beginPath();
-  c.arc(20, 20, M.drum, 0, Math.PI * 2);
-  c.fill();
-  lineT(c, [[0, 0], [34, 34]], 'rgba(0,0,0,0.25)', 3);
-  // Terrasse, Portiken mit Treppen
-  rectS(c, -p, -p, p, p, TERRACE, 'rgba(0,0,0,0.3)', 0.5);
-  for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) porticoTop(c, ax, ay, winter);
-  // Dach des Hauptbaus: Balustrade als Rand, Dachfläche
-  rectS(c, -M.corn, -M.corn, M.corn, M.corn, TRIM, 'rgba(0,0,0,0.4)', 0.6);
-  rectF(c, -M.body + 2, -M.body + 2, M.body - 2, M.body - 2, winter ? '#e9edf0' : ROOF);
-  rectF(c, -M.body + 2, -M.body + 2, M.body - 2, -M.body + 3, 'rgba(0,0,0,0.15)');
-  rectF(c, -M.body + 2, -M.body + 3, -M.body + 3, M.body - 2, 'rgba(0,0,0,0.15)');
-  // Eckfahnen
-  const F = M.body - 3;
-  for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-    rectS(c, sx * F, sy * F - 4.5, sx * F + 7, sy * F - 0.5, color, 'rgba(0,0,0,0.35)', 0.4);
-    circle(c, sx * F, sy * F, 1.2, '#6a6d6c');
-  }
-  // Tambour mit Säulenkranz, Kuppel, Laterne
-  circle(c, 0, 0, M.ring, TRIM);
-  if (fine) {
-    for (let i = 0; i < 16; i++) {
-      const a = ((i + 0.5) / 16) * Math.PI * 2;
-      circle(c, Math.cos(a) * (M.drum - 0.4), Math.sin(a) * (M.drum - 0.4), 0.9, '#d6d2c8');
-    }
-  }
-  const R = M.dome;
-  const gr = c.createRadialGradient(-R * 0.35, -R * 0.35, R * 0.1, 0, 0, R);
-  gr.addColorStop(0, winter ? '#ffffff' : DOME[0]);
-  gr.addColorStop(0.55, DOME[1]);
-  gr.addColorStop(1, DOME[2]);
-  circle(c, 0, 0, R, gr);
-  if (fine) {
-    c.strokeStyle = 'rgba(196,150,52,0.8)';
-    c.lineWidth = 0.6;
-    c.beginPath();
-    for (let k = 0; k < 12; k++) {
-      const a = (k / 12) * Math.PI * 2;
-      c.moveTo(Math.cos(a) * M.lantern, Math.sin(a) * M.lantern);
-      c.lineTo(Math.cos(a) * R, Math.sin(a) * R);
-    }
-    c.stroke();
-  }
-  circle(c, 0, 0, M.lantern + 0.8, TRIM);
-  circle(c, 0, 0, M.lantern, GOLD);
-  // Mast mit großer Fahne
-  lineT(c, [[0, 0], [26, 26]], 'rgba(0,0,0,0.28)', 1);
-  rectS(c, 1, -2 - 9 * big, 1 + 15 * big, -2, color, 'rgba(0,0,0,0.4)', 0.7);
-  circle(c, 0, 0, 1.4, GOLD);
-  if (dmg > 0) rectF(c, -p, -p, p, p, `rgba(0,0,0,${(dmg * 0.45).toFixed(2)})`);
-}
-
-/** 2D von oben (Weltkoordinaten, Kontext skaliert). Platz und Boden zeichnet govquarter.js darunter. */
-export function drawCityHallTop(ctx, b, color, zoom = 1, season = 'summer') {
-  const winter = season === 'winter';
-  const dmg = dmgOf(b);
-  const key = `cht|${color}|${winter ? 1 : 0}|${dmg}`;
-  const paint = (c, s) => {
-    c.scale(s, s);
-    paintTop(c, color, winter, dmg, s >= DETAIL, Math.min(1.8, Math.max(1, 0.7 / (s / spriteDpr())))); // Fahne weit herausgezoomt größer
-  };
-  const e = sprite(key, zoom * spriteDpr(), [-50, -50, 62, 62], paint);
-  if (e === false) return;
-  if (e) {
-    blit(ctx, e, b.x, b.y, 1);
-    return;
-  }
-  ctx.save();
-  ctx.translate(b.x, b.y);
-  paint(ctx, 1);
-  ctx.restore();
-}
 
 /** Farben für die 3D-Ansicht (render3d/gov3d.js); Maße: M und DOME_TOP. */
 export const HALL_PAL = { MARBLE, TRIM, TERRACE, LEAD, ROOF, WINDOW, GOLD, DOME, LANTERN_H, DOME_C };

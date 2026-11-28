@@ -6,7 +6,7 @@
 // bleiben, wenn die Besatzung geht, und verschwinden mit dem Einsturz. Iso je Drehung zwei Bilder (hinter und vor dem Haus) über
 // spritecache.js, 2D ein Bild von oben; die Fahne wird jedes Bild neu gezeichnet. Nur Bild.
 import { sprite, blit, spriteDpr } from './spritecache.js';
-import { G, box, poly, OUTLINE, stroke, snowy, roofSnowOn, shade, tint, rectF, rectS, lineT, circle } from './isokit.js';
+import { G, box, poly, stroke, snowy, roofSnowOn, shade, tint } from './isokit.js';
 import { ISO_K } from './camera.js';
 
 const BAG = '#b9a477'; // Sandsack (Jute)
@@ -266,140 +266,6 @@ export function drawHouseFlagIso(ctx, cam, h, color, t, body = null) {
 }
 
 // ---------- 2D von oben ----------
-
-function paintTop(c, s, w, hh, mask) {
-  c.scale(s, s);
-  const U = w / 2;
-  const V = hh / 2;
-  if (mask & 4) {
-    // Draht: Schlingen um das Haus, Pfähle, Durchgang unten in der Mitte
-    const o = OFF;
-    const loops = (x0, y0, x1, y1, gap = 0) => {
-      const len = Math.hypot(x1 - x0, y1 - y0);
-      const dx = (x1 - x0) / len;
-      const dy = (y1 - y0) / len;
-      c.beginPath();
-      for (let t = 0; t <= len; t += 2.1) {
-        if (gap && Math.abs(t - len / 2) < gap) continue;
-        const x = x0 + dx * t;
-        const y = y0 + dy * t;
-        c.moveTo(x + 1.7, y);
-        c.arc(x, y, 1.7, 0, Math.PI * 2);
-      }
-      c.save();
-      c.translate(0.9, 0.9);
-      c.strokeStyle = 'rgba(0,0,0,0.25)';
-      c.lineWidth = 0.7;
-      c.stroke();
-      c.restore();
-      c.strokeStyle = WIRE_DARK;
-      c.lineWidth = 0.75;
-      c.stroke();
-      c.strokeStyle = WIRE;
-      c.lineWidth = 0.42;
-      c.stroke();
-      const posts = Math.max(2, Math.round(len / 12));
-      for (let k = 0; k <= posts; k++) {
-        const t = (k / posts) * len;
-        if (gap && Math.abs(t - len / 2) < gap) continue;
-        circle(c, x0 + dx * t, y0 + dy * t, 0.75, POST);
-      }
-    };
-    loops(-U - o, -V - o, U + o, -V - o);
-    loops(U + o, -V - o, U + o, V + o);
-    loops(-U - o, V + o, U + o, V + o, 6);
-    loops(-U - o, -V - o, -U - o, V + o);
-  }
-  if (mask & 1) {
-    // Säcke ringsum (von oben eine Lage sichtbar, obere versetzt als Naht), Schatten nach rechts unten
-    const row = (x0, y0, x1, y1, vertical) => {
-      const len = vertical ? y1 - y0 : x1 - x0;
-      for (let a = 0; a < len - 0.6; a += BAG_L) {
-        const s0 = a + 0.12;
-        const s1 = Math.min(len, a + BAG_L - 0.12);
-        const mid = (vertical ? y0 : x0) + (s0 + s1) / 2;
-        if (Math.abs(mid) < GAP) continue;
-        const r = vertical ? [x0, y0 + s0, x1, y0 + s1] : [x0 + s0, y0, x0 + s1, y1];
-        rectF(c, r[0] + 0.7, r[1] + 0.7, r[2] + 0.7, r[3] + 0.7, 'rgba(0,0,0,0.22)');
-        rectS(c, r[0], r[1], r[2], r[3], BAG, 'rgba(70,56,34,0.7)', 0.3);
-        const cx = (r[0] + r[2]) / 2;
-        const cy = (r[1] + r[3]) / 2;
-        lineT(c, vertical ? [[r[0] + 0.4, cy], [r[2] - 0.4, cy]] : [[cx, r[1] + 0.4], [cx, r[3] - 0.4]], 'rgba(90,72,44,0.45)', 0.25);
-      }
-    };
-    const d = BAG_D;
-    row(-U - d - 0.1, -V - d - 0.1, U + d + 0.1, -V - 0.1, false);
-    row(-U - d - 0.1, V + 0.1, U + d + 0.1, V + d + 0.1, false);
-    row(-U - d - 0.1, -V, -U - 0.1, V, true);
-    row(U + 0.1, -V, U + d + 0.1, V, true);
-  }
-  if (mask & 2) {
-    // MG-Nest unten rechts: Ring aus Säcken, Kiste, MG nach rechts
-    const x = U + 8;
-    const y = V + 8;
-    circle(c, x + 0.8, y + 0.8, 6.2, 'rgba(0,0,0,0.2)');
-    for (let k = 0; k < 10; k++) {
-      const a = (k / 10) * Math.PI * 2 + 0.31;
-      if (Math.cos(a - Math.PI * 1.25) > 0.82) continue;
-      const bx = x + Math.cos(a) * 4.8;
-      const by = y + Math.sin(a) * 4.8;
-      rectS(c, bx - 1.4, by - 1.4, bx + 1.4, by + 1.4, BAG, 'rgba(70,56,34,0.7)', 0.3);
-    }
-    rectS(c, x - 2.6, y + 0.6, x - 0.8, y + 1.8, BOX, 'rgba(0,0,0,0.4)', 0.25);
-    lineT(c, [[x - 0.9, y], [x + 6.4, y]], MG, 0.55);
-    rectF(c, x - 0.9, y - 0.45, x + 1.2, y + 0.45, MG);
-  }
-}
-
-/** Ausbauten von oben (2D, Weltkoordinaten, Kamera-Transformation gesetzt). */
-export function drawHouseWorksTop(ctx, h, zoom) {
-  const mask = worksMask(h);
-  if (!mask) return false;
-  const w = Math.round(h.pw);
-  const hh = Math.round(h.ph);
-  const m = OFF + 4;
-  const e = sprite(`hwt|${w}|${hh}|${mask}`, zoom * spriteDpr(), [-w / 2 - m, -hh / 2 - m, w / 2 + m + 2, hh / 2 + m + 2], (c, s) => paintTop(c, s, w, hh, mask));
-  if (e === false) return false;
-  if (e) {
-    blit(ctx, e, h.x, h.y, 1);
-    return true;
-  }
-  ctx.save();
-  ctx.translate(h.x, h.y);
-  paintTop(ctx, 1, w, hh, mask);
-  ctx.restore();
-  return true;
-}
-
-/** Fahne von oben (2D, Weltkoordinaten): Mast an der linken unteren Ecke, Tuch nach links, flattert. */
-export function drawHouseFlagTop(ctx, h, color, t) {
-  const x = h.x - h.pw / 2 - 4;
-  const y = h.y + h.ph / 2 + 4;
-  ctx.save();
-  // Schatten des Tuchs am Boden, dann Tuch (leicht gewellt), Mast als Punkt
-  const L = 12;
-  const H = 6;
-  const wave = (i) => Math.sin(t * 5.2 - h.id * 0.7 - i * 1.15) * 0.9 * (i / 4);
-  ctx.fillStyle = 'rgba(0,0,0,0.2)';
-  ctx.fillRect(x - L + 3, y - H / 2 + 3, L, H);
-  for (let i = 0; i < 4; i++) {
-    ctx.fillStyle = i % 2 ? shade(color, 0.12) : color;
-    ctx.beginPath();
-    ctx.moveTo(x - (L * i) / 4, y - H / 2 + wave(i));
-    ctx.lineTo(x - (L * (i + 1)) / 4, y - H / 2 + wave(i + 1));
-    ctx.lineTo(x - (L * (i + 1)) / 4, y + H / 2 + wave(i + 1));
-    ctx.lineTo(x - (L * i) / 4, y + H / 2 + wave(i));
-    ctx.closePath();
-    ctx.fill();
-  }
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 0.5;
-  ctx.strokeRect(x - L, y - H / 2, L, H);
-  circle(ctx, x, y, 1.5, '#d8d8d2');
-  circle(ctx, x, y, 0.7, '#e8c547');
-  ctx.restore();
-  return true;
-}
 
 
 // ---------- Für die Ansicht 3D (render3d/mil3d.js fortGeometry) ----------

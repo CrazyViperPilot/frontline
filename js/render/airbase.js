@@ -13,17 +13,10 @@
 // x nach Osten, y nach Süden. Nur Zeichnen, keine Spielregeln.
 import { ISO_K } from './camera.js';
 import { CITY } from '../data/city.js';
-import {
-  CAR_COLORS, DECK, FACE, G, OUTLINE, acTop, acUnit, band, box, car, carTop, circle, cyl, dish, dishTop, door, fence, flagpole,
-  flat, flatTop, frustum, lamp, latticeTop, lineT, lit, mast, onFace, parapet, poly, polyF, rectF, rectS, shade, shadow, shadowTop,
-  snowy, stroke, tint, wins,
-} from './isokit.js';
+import { CAR_COLORS, DECK, FACE, G, OUTLINE, acUnit, band, box, car, cyl, dish, door, fence, flagpole, flat, frustum, lamp, lit, mast, onFace, parapet, poly, shade, shadow, snowy, stroke, tint, wins } from './isokit.js';
 import { roofSnowOn } from './season.js';
 import { sprite, blit, spriteDpr } from './spritecache.js';
-import {
-  blockTop, bund, discTop, forklift, forkliftTop, lorry, lorryTop, pallet, palletTop, pipe, pipeTop, ringTop, roundShadow,
-  shadowRound, strip, tank, walls,
-} from './works.js';
+import { bund, forklift, lorry, pallet, pipe, shadowRound, strip, tank, walls } from './works.js';
 
 const TAU = Math.PI * 2;
 const K = ISO_K;
@@ -973,220 +966,7 @@ function sock(g) {
   }
 }
 
-function towerTop(c, team) {
-  shadowTop(c, -24, -24, 24, 24, 14);
-  flatTop(c, -24, -24, 24, 24, CONCW);
-  rectF(c, -24, 22.6, 24, 24, team);
-  acTop(c, -14, -14, 2.4);
-  acTop(c, 14, -12, 2.4);
-  dishTop(c, -15, 12, 3.2);
-  roundShadow(c, 4, 2, 15.6, 94, 0.26);
-  discTop(c, 4, 2, 15.6, '#4a4f53');
-  ringTop(c, 4, 2, 13.9, '#4d7591', 1.6);
-  dishTop(c, 6, -4, 2.6);
-  circle(c, -2, 0, 1, '#ff4a3a');
-  rectF(c, 20, 30, 28, 34, team);
-}
-
-function radarTop(c) {
-  rectS(c, -16, -16, 16, 16, '#a39d90', 'rgba(66,72,78,0.8)', 0.6);
-  blockTop(c, 4, 2, 14, 14, 7, '#d3d0c6');
-  latticeTop(c, -5, -5, 4, 38, '#c9cdd0');
-}
-
-function floodTop(c) {
-  lineT(c, [[0, 0], [8, 8]], 'rgba(0,0,0,0.25)', 1.4);
-  rectS(c, -3.2, -1.2, 3.2, 1.2, '#d4d6d2', 'rgba(0,0,0,0.4)', 0.3);
-}
-
-function sockTop(c) {
-  lineT(c, [[0, 0], [3, 3]], 'rgba(0,0,0,0.25)', 0.8);
-  for (let k = 0; k < 4; k++) rectF(c, 1 + k * 2.6, -1.2 + k * 0.15, 3.6 + k * 2.6, 1.2 - k * 0.15, k % 2 ? '#f2efe6' : '#e2572f');
-  circle(c, 0, 0, 0.9, '#d9d6cc');
-}
-
 // ---------- Bauteile von oben (2D) ----------
-
-/** Überdachung von oben: Stützen, Windschutz und Binder unter dem halb durchsichtigen Satteldach (Wellen, First, Rinnen). */
-function canopyTop(c) {
-  const { CX, CY, RN, RS, RW } = CAN;
-  for (const sx of [-1, 1]) {
-    const a = sx * (CX + 1.8);
-    const b = sx * (CX + 3);
-    rectS(c, Math.min(a, b), CY[0], Math.max(a, b), CY[2], PANEL, 'rgba(0,0,0,0.35)', 0.3);
-    for (const y of CY) rectS(c, sx * CX - 1.8, y - 1.8, sx * CX + 1.8, y + 1.8, COL, 'rgba(0,0,0,0.4)', 0.3);
-    lineT(c, [[sx * CX, RN + 3], [sx * CX, RS - 3]], COL, 1.6);
-  }
-  for (const y of CY) lineT(c, [[-CX, y], [CX, y]], shade(COL, 0.1), 1);
-  seeThrough(c, SEE2, (d) => {
-    const roof = snowy(ROOF);
-    const grad = d.createLinearGradient(-RW, 0, RW, 0);
-    grad.addColorStop(0, tint(roof, 0.14));
-    grad.addColorStop(0.499, tint(roof, 0.04));
-    grad.addColorStop(0.501, shade(roof, 0.1));
-    grad.addColorStop(1, shade(roof, 0.2));
-    rectS(d, -RW, RN, RW, RS, grad, 'rgba(0,0,0,0.45)', 0.5);
-    d.strokeStyle = 'rgba(40,46,50,0.2)';
-    d.lineWidth = 0.45;
-    d.beginPath();
-    for (let y = RN + 3.4; y < RS - 1; y += 3.4) {
-      d.moveTo(-RW, y);
-      d.lineTo(RW, y);
-    }
-    d.stroke();
-    lineT(d, [[0, RN], [0, RS]], tint(roof, 0.3), 1.3);
-    for (const x of [-RW, RW]) lineT(d, [[x, RN], [x, RS]], 'rgba(36,40,44,0.6)', 1);
-  });
-}
-
-/** Shelter von oben: Anschüttung, Torflügel mit Band in Teamfarbe, Stirnwand; Röhre und Rückwand halb durchsichtig über dem Jet. */
-function hasTop(c, team) {
-  const { W: Wd, H, N, S, D, B, WO, DW, E, F } = HS;
-  const xi = Wd * Math.sqrt(1 - (E / H) ** 2);
-  rectF(c, F, N + 6, F + 6, S + D + 6, 'rgba(0,0,0,0.22)'); // Schatten rechts und unten neben dem Bau
-  rectF(c, -F + 6, S + D, F, S + D + 6, 'rgba(0,0,0,0.22)');
-  for (const sx of [-1, 1]) {
-    const grad = c.createLinearGradient(sx * xi, 0, sx * F, 0);
-    grad.addColorStop(0, tint(snowy(GRASS), 0.12));
-    grad.addColorStop(0.3, snowy(GRASS));
-    grad.addColorStop(1, shade(snowy(GRASS2), sx > 0 ? 0.25 : 0.04));
-    rectS(c, Math.min(sx * xi, sx * F), N, Math.max(sx * xi, sx * F), S + D, grad, 'rgba(0,0,0,0.3)', 0.4); // Anschüttung
-    const lo = Math.min(sx * (WO - 2), sx * (WO - 2 + DW));
-    const hi = Math.max(sx * (WO - 2), sx * (WO - 2 + DW));
-    rectS(c, lo, N - D - 4, hi, N - D, '#78806c', 'rgba(0,0,0,0.4)', 0.35); // Torflügel
-    rectF(c, lo, N - D - 4, hi, N - D - 2.9, team);
-    const xf = sx * (WO - 2 + DW + 1.5);
-    rectS(c, Math.min(xf, xf + sx * 3.5), N - D - 5.5, Math.max(xf, xf + sx * 3.5), N - D + 2, '#a29f95', 'rgba(0,0,0,0.4)', 0.35); // Rahmen
-  }
-  rectS(c, -Wd - B, N - D, Wd + B, N, snowy(HEAD), 'rgba(0,0,0,0.4)', 0.4); // Stirnwand
-  seeThrough(c, SEE3, (d) => {
-    const grad = d.createLinearGradient(-xi, 0, xi, 0);
-    grad.addColorStop(0, tint(snowy(SHELL), 0.22));
-    grad.addColorStop(0.5, snowy(SHELL));
-    grad.addColorStop(1, shade(snowy(SHELL), 0.28));
-    rectS(d, -xi, N, xi, S, grad, 'rgba(0,0,0,0.4)', 0.5);
-    if (!roofSnowOn()) {
-      for (const [yc, tc, ry, rt, ci] of CAMO) {
-        // unregelmäßige Flecken wie in der Iso-Ansicht (Lage quer aus dem Winkel im Querschnitt)
-        const xc = Math.max(-xi + 6, Math.min(xi - 6, -Wd * Math.cos(tc)));
-        const pts = [];
-        for (let k = 0; k < 14; k++) {
-          const f = (k / 14) * TAU;
-          const wob = 1 + 0.22 * Math.sin(3 * f + yc);
-          pts.push([Math.max(-xi, Math.min(xi, xc + Wd * rt * 0.8 * Math.sin(f) * wob)), Math.max(N, Math.min(S, yc + ry * Math.cos(f) * wob))]);
-        }
-        polyF(d, pts, CAMO_COL[ci]);
-      }
-    }
-    d.strokeStyle = 'rgba(0,0,0,0.12)';
-    d.lineWidth = 0.5;
-    d.beginPath();
-    for (let y = N + 12; y < S - 2; y += 12) {
-      d.moveTo(-xi, y);
-      d.lineTo(xi, y);
-    }
-    d.stroke();
-    circle(d, 0, -22, 2.2, '#8d9296');
-    circle(d, 0, 16, 2.2, '#8d9296');
-    rectS(d, -Wd - 1, S, Wd + 1, S + D, snowy(HEAD), 'rgba(0,0,0,0.4)', 0.4); // Rückwand
-    rectS(d, -13, S + D, 13, S + D + 4, '#a3a7aa', 'rgba(0,0,0,0.4)', 0.35); // Haube über der Abgasöffnung
-  });
-}
-
-function gpuTop(c) {
-  rectF(c, -5, -2, 7.5, 4.5, 'rgba(0,0,0,0.25)');
-  rectS(c, -6, -3, 6, 3, '#e3b02c', 'rgba(0,0,0,0.45)', 0.35);
-  circle(c, 2.5, 0, 1.9, '#3e4246');
-  lineT(c, [[-6, 0], [-8.6, 0]], '#3a3d40', 0.7);
-}
-
-function extTop(c) {
-  circle(c, 0.8, 0.8, 1.6, 'rgba(0,0,0,0.25)');
-  circle(c, 0, 0, 1.5, RED);
-}
-
-function coneTop(c) {
-  rectF(c, -1.7, -1.7, 1.7, 1.7, '#d0601e');
-  circle(c, 0, 0, 1.1, '#ea7a2e');
-  circle(c, 0, 0, 0.45, WHITE);
-}
-
-function lotTop(c, lv) {
-  const n = lv >= 3 ? 4 : lv >= 2 ? 3 : 2;
-  const spots = [-18, -6, 6, 18];
-  for (let i = 0; i < n; i++) carTop(c, spots[i], 0, 'v', i === 3 ? OLIVE : CAR_COLORS[(i * 3 + 1) % CAR_COLORS.length]);
-  for (const x of [-24, 24]) circle(c, x, -8, 1.1, '#f1df9a');
-}
-
-function radomeTop(c, team) {
-  blockTop(c, -9, -9, 9, 9, 12, '#d3d0c6');
-  roundShadow(c, 0, 0, 12, 36, 0.24);
-  discTop(c, 0, 0, 12, '#eef0f2');
-  ringTop(c, 0, 0, 12.6, team, 0.8);
-}
-
-function kfarmTop(c, team, lv) {
-  const T = lv >= 3
-    ? [[-27, -40, 15], [27, -40, 15], [-27, -4, 15], [27, -4, 15]]
-    : lv >= 2
-      ? [[-36, -24, 15], [0, -24, 15], [36, -24, 15]]
-      : [[-25, -24, 18], [25, -24, 18]];
-  c.strokeStyle = '#bab5a9';
-  c.lineWidth = 1.6;
-  c.strokeRect(-56, -60, 112, 78);
-  for (const [x, y, r] of T) {
-    roundShadow(c, x, y, r, 28);
-    discTop(c, x, y, r, TANKC);
-    ringTop(c, x, y, r - 1.4, team, 1.4);
-    circle(c, x, y, 2, shade(TANKC, 0.2));
-  }
-  pipeTop(c, [[Math.min(...T.map((t) => t[0])), 23], [30, 23], [30, 31]], 1.4);
-  blockTop(c, 28, 30, 52, 46, 10, '#cfc9bb');
-  rectF(c, -44, 30, -8, 35, '#a7a69d');
-  if (lv >= 3) lorryTop(c, -26, 54, 'u', OLIVE, 'tank', { tank: '#8c9466', band: team });
-  lorryTop(c, -26, 42, 'u', OLIVE, 'tank', { tank: '#8c9466', band: team });
-  rectF(c, -46, 28, -6, 39, 'rgba(185,191,196,0.55)');
-  c.strokeStyle = 'rgba(0,0,0,0.3)';
-  c.lineWidth = 0.4;
-  c.strokeRect(-46, 28, 40, 11);
-}
-
-function depotTop(c, team, lv) {
-  c.save();
-  c.setLineDash([1.6, 0.9]);
-  c.strokeStyle = 'rgba(55,60,66,0.75)';
-  c.lineWidth = 0.5;
-  c.beginPath();
-  c.moveTo(-12, 60);
-  c.lineTo(-60, 60);
-  c.lineTo(-60, -60);
-  c.lineTo(60, -60);
-  c.lineTo(60, 60);
-  c.lineTo(12, 60);
-  c.stroke();
-  c.restore();
-  const xs = lv >= 3 ? [-40, 0, 40] : lv >= 2 ? [-24, 24] : [0];
-  for (const x of xs) {
-    shadowTop(c, x - 17, -56, x + 17, 0, 15);
-    const grad = c.createLinearGradient(x - 17, 0, x + 17, 0);
-    grad.addColorStop(0, tint(snowy(GRASS), 0.2));
-    grad.addColorStop(0.5, snowy(GRASS));
-    grad.addColorStop(1, shade(snowy(GRASS), 0.3));
-    rectS(c, x - 17, -56, x + 17, 0, grad, 'rgba(0,0,0,0.3)', 0.4);
-    rectS(c, x - 19, -1.5, x + 19, 1.5, '#cbc7bb', 'rgba(0,0,0,0.4)', 0.35);
-    rectF(c, x - 4, 1.5, x + 4, 2.6, team);
-    circle(c, x, -32, 1.6, '#8d9296');
-  }
-  for (const [x, y] of [[-50, 21], [-42, 21], [-34, 21], [-50, 13]]) palletTop(c, x, y, 2.6, OLIVE);
-  if (lv >= 2) for (const [x, y] of [[36, 16], [44, 16]]) palletTop(c, x, y, 2.6, '#6b5a3a');
-  forkliftTop(c, -20, 20, OLIVE);
-  blockTop(c, 16, 38, 26, 48, 8, '#d5cfbf');
-  lineT(c, [[13, 51], [-11, 51]], '#d23a3a', 1);
-  if (lv >= 3) {
-    shadowTop(c, -55.6, -55.6, -44.4, -44.4, 26);
-    rectS(c, -55.6, -55.6, -44.4, -44.4, '#646e44', 'rgba(0,0,0,0.4)', 0.4);
-  }
-}
 
 /**
  * Maße, Farben und Deckkraft für die 3D-Ansicht (render3d/airbase3d.js): dieselben Zahlen wie das gemalte Bild, damit beide gleich aussehen.
@@ -1236,25 +1016,6 @@ function paintIso(ctx, s, p, color, rot) {
   }
 }
 
-function paintTop(ctx, s, p, color) {
-  ctx.scale(s, s);
-  switch (p.id) {
-    case 'canopy': return canopyTop(ctx);
-    case 'has': return hasTop(ctx, color);
-    case 'gpu': return gpuTop(ctx);
-    case 'ext': return extTop(ctx);
-    case 'cone': return coneTop(ctx);
-    case 'flood': return floodTop(ctx);
-    case 'tower': return towerTop(ctx, color);
-    case 'sock': return sockTop(ctx);
-    case 'lot': return lotTop(ctx, p.lv);
-    case 'radar': return radarTop(ctx);
-    case 'radome': return radomeTop(ctx, color);
-    case 'kfarm': return kfarmTop(ctx, color, p.lv);
-    case 'depot': return depotTop(ctx, color, p.lv);
-  }
-}
-
 const now = () => (typeof performance !== 'undefined' ? performance.now() : 0);
 
 /** Ein Teil isometrisch (Ankerpunkt = Mitte, Höhe vom Renderer gesetzt). */
@@ -1289,27 +1050,5 @@ export function drawAirbaseIso(ctx, cam, p, color) {
     grad.addColorStop(1, 'rgba(255,60,40,0)');
     ctx.fillStyle = grad;
     ctx.fillRect(x - 5 * z, y - 5 * z, 10 * z, 10 * z);
-  }
-}
-
-/** Ein Teil von oben (Weltkoordinaten, Kamera-Transformation gesetzt). */
-export function drawAirbaseTop(ctx, p, color, zoom = 1) {
-  const key = `abt|${p.id}|${p.lv}|${color}|${roofSnowOn() ? 1 : 0}`;
-  const [x0, x1, y0, y1] = EXT[p.id];
-  const e = sprite(key, zoom * spriteDpr(), [x0 - 3, y0 - 3, x1 + 18, y1 + 18], (c, s) => paintTop(c, s, p, color));
-  const ox = p.x;
-  const oy = p.y;
-  if (e) blit(ctx, e, ox, oy, 1);
-  else if (e === null) {
-    ctx.save();
-    ctx.translate(ox, oy);
-    paintTop(ctx, 1, p, color);
-    ctx.restore();
-  }
-  if (p.id === 'radar') {
-    const t = now() / 1100;
-    const cc = Math.cos(t) * 9;
-    const ss = Math.sin(t) * 9;
-    lineT(ctx, [[p.x - 5 - cc, p.y - 5 - ss], [p.x - 5 + cc, p.y - 5 + ss]], '#eef0f1', 2.2);
   }
 }

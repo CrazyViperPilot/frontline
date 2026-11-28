@@ -1,13 +1,10 @@
 // Renderer, Boden und Relief: Höhenbild nachführen, Zeichnen auf dem Boden (Bogen, Linie, Vieleck), Welt ↔ Bildschirm,
 // Lichtrichtung, Nebel-Bytes für den WebGL-Nebel, aufrechte Zeichnung, Bäume und Felsen (2D und Deko für Iso).
 // Methoden der Klasse Renderer (layers/core.js), eingehängt über Object.assign (reliefMethods).
-import { treeGone } from '../../game/city/clearing.js';
 import { hashXY } from '../color.js';
 import { makeRng } from '../../core/rng.js';
 import { setIsoGround, setUprightAt } from '../iso.js';
-import { drawBaleTop } from '../props.js';
-import { fieldBales } from '../fields.js';
-import { drawTreeTop, drawBushTop, drawRockTop, forestKind, forestSpecies } from '../nature.js';
+import { forestKind, forestSpecies } from '../nature.js';
 import { reliefOf, RELIEF } from '../../game/relief.js';
 import { getGround, LIGHT_ELEV } from '../ground.js';
 import { bridgeUnder } from '../../game/river.js';
@@ -150,28 +147,6 @@ export const reliefMethods = {
   },
 
   /** Bäume und Felsen für Wald- und Felshindernisse (deterministisch aus der Karte). */
-  /** 2D: Felsen, Büsche und Bäume von oben (gemalt, nature.js); fehlt ein Bild noch, eine einfache Krone. Gefällte Zellen frei. */
-  drawNatureTop(ctx, inRect, z) {
-    const g = this.game;
-    const season = this.season;
-    const gone = (x, y) => treeGone(g, x, y);
-    for (const f of g.map.town?.fields ?? []) {
-      if (!inRect(f.x, f.y, Math.max(f.w, f.h) / 2 + 20)) continue;
-      for (const b of fieldBales(f)) if ((!b.only || b.only === season) && inRect(b.x, b.y, 20) && !gone(b.x, b.y)) drawBaleTop(ctx, b, z, season); // Ballen (seit v5.44)
-    }
-    for (const o of this.deco.rocks) if (inRect(o.x, o.y, o.r + 30)) drawRockTop(ctx, o, season, z);
-    for (const b of this.deco.bushes) if (inRect(b.x, b.y, 24) && !gone(b.x, b.y)) drawBushTop(ctx, b, season, z);
-    for (const list of [g.map.trees ?? [], this.deco.trees]) {
-      for (const t of list) {
-        if (!inRect(t.x, t.y, 40) || gone(t.x, t.y) || drawTreeTop(ctx, t, season, z)) continue;
-        ctx.fillStyle = season === 'winter' ? '#6d6259' : '#355a2c';
-        ctx.beginPath();
-        ctx.arc(t.x, t.y, t.r * 1.1, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-  },
-
   buildDeco() {
     const trees = [];
     const rocks = [];

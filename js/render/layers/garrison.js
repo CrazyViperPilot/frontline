@@ -2,23 +2,11 @@
 // Methoden der Klasse Renderer (layers/core.js), eingehängt über Object.assign (garrisonMethods).
 import { drawBar, hpColor } from '../sprites.js';
 import { worksMask } from '../stronghold.js';
-import { drawWreckRubble } from '../fx.js';
 
 const WIN_OFF = 4; // Feuerbereich (seit v5.67): Strich vor der Hauswand (Welt-px)
 const WIN_HALF = 0.3; // halbe Länge des Strichs, Anteil der Seitenlänge
 
 export const garrisonMethods = {
-  /** 2D: Ruinen eingestürzter Stadthäuser über dem Bodenbild (das die Häuser fest enthält): Schutthügel, Mauerecke, Balken (fx.js). */
-  drawRuins(ctx, R, known) {
-    for (const h of this.game.houses ?? []) {
-      if (!h.ruined || !known(h.x, h.y)) continue;
-      const x0 = h.x - h.pw / 2;
-      const y0 = h.y - h.ph / 2;
-      if (x0 > R.x1 || y0 > R.y1 || x0 + h.pw < R.x0 || y0 + h.ph < R.y0) continue;
-      drawWreckRubble(ctx, { id: h.id, x: h.x, y: h.y, w: h.pw, h: h.ph, small: false, ruin: true, wall: '#c9bfae' });
-    }
-  },
-
   /**
    * Besetztes oder ausgebautes Haus sichtbar machen (seit v5.48)? Eigene immer; ein besetztes fremdes, wenn ein Besatzer erkannt ist (wie
    * das Schild, ein getarnter Scharfschütze verrät sein Haus nicht); ein leeres mit Ausbauten, wenn die Stelle erkundet ist.

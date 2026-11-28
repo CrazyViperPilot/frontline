@@ -4,11 +4,8 @@
 //   Schornsteine mit rot-weißen Ringen, Silos mit Förderband, Laderampen. Strommast: Gittermast (Donaumast) mit zwei Traversen,
 //   Isolatoren und Erdseilspitze; die Leiterseile hängen durch und verbinden die Masten einer Linie (`line`) in Kartenreihenfolge.
 // Örtliche Koordinaten wie maptown.js: a = Längsachse, b = Querachse, Höhen in Bildschirm-px bei Zoom 1.
-import {
-  box, cap, cyl, band, frustum, FACE, flat, lit, OUTLINE, plinth, poly, ledge, shadow, snowy, stroke, wallBand, winsAt, circle, rectF,
-  rectS, shadowTop, flatTop, onFace, lineT,
-} from './isokit.js';
-import { gate, pipe, pipeTop } from './works.js';
+import { box, cap, cyl, band, frustum, FACE, flat, lit, OUTLINE, plinth, poly, ledge, shadow, snowy, stroke, wallBand, winsAt, onFace } from './isokit.js';
+import { gate, pipe } from './works.js';
 
 const BRICK = '#9c4e3a';
 const CLAD = '#b7bcbd';
@@ -111,54 +108,6 @@ export function paintPlant(g, o) {
   box(g, ...R(a0 + 140, a0 + 240, bE, bE + 8), 0, 5, '#a29e93', '#b9b5aa');
 }
 
-/** 2D: große Fabrikhalle von oben im Rahmen o = { long, x0, x1, y0, y1 }. */
-export function plantTop(c, o) {
-  const L = o.long === 'u';
-  const T = (a, b) => (L ? [a, b] : [b, a]);
-  const RT = (a0, a1, b0, b1, fill, line) => {
-    const [p, q] = [T(a0, b0), T(a1, b1)];
-    const r = [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])];
-    if (line === undefined) rectF(c, ...r, fill);
-    else rectS(c, ...r, fill, line, 0.6);
-  };
-  const [a0, a1, b0, b1] = L ? [o.x0, o.x1, o.y0, o.y1] : [o.y0, o.y1, o.x0, o.x1];
-  const yard = b1 - 44;
-  RT(a0, a1, yard, b1, '#9d9b93');
-  const aE = a1 - 96;
-  const bE = yard - 2;
-  const [s0, s1] = [T(a0, b0), T(aE, bE)];
-  shadowTop(c, Math.min(s0[0], s1[0]), Math.min(s0[1], s1[1]), Math.max(s0[0], s1[0]), Math.max(s0[1], s1[1]), 46);
-  const n = Math.max(3, Math.round((aE - a0) / 26));
-  const len = (aE - a0) / n;
-  for (let k = 0; k < n; k++) {
-    const t0 = a0 + k * len;
-    RT(t0, t0 + len * 0.74, b0, bE, snowy(ROOF));
-    RT(t0 + len * 0.74, t0 + len, b0, bE, SKY);
-  }
-  RT(a0, aE, b0, bE, 'rgba(0,0,0,0)', 'rgba(0,0,0,0.5)');
-  const [k0, k1] = [T(aE + 4, b0 + 10), T(a1, bE)];
-  shadowTop(c, Math.min(k0[0], k1[0]), Math.min(k0[1], k1[1]), Math.max(k0[0], k1[0]), Math.max(k0[1], k1[1]), 66);
-  flatTop(c, Math.min(k0[0], k1[0]), Math.min(k0[1], k1[1]), Math.max(k0[0], k1[0]), Math.max(k0[1], k1[1]), BRICK);
-  const [tx, ty] = T((aE + 4 + a1) / 2, (b0 + bE) / 2);
-  circle(c, tx + 6, ty + 6, 13, 'rgba(0,0,0,0.25)');
-  circle(c, tx, ty, 13, '#6d767c');
-  circle(c, tx - 3, ty - 3, 6, '#8d969c');
-  for (const a of [a0 + 40, a0 + 92]) {
-    const [x, y] = T(a, b0 + 22);
-    circle(c, x + 16, y + 16, 9, 'rgba(0,0,0,0.22)');
-    circle(c, x, y, 10, '#8f4636');
-    circle(c, x, y, 7, '#c23b30');
-    circle(c, x, y, 4.6, '#1f2022');
-  }
-  for (const a of [a0 + 24, a0 + 52, a0 + 80]) {
-    const [x, y] = T(a, b1 - 20);
-    circle(c, x + 5, y + 5, 12, 'rgba(0,0,0,0.25)');
-    circle(c, x, y, 12, snowy('#c9ced0'));
-    circle(c, x - 3, y - 3, 5, snowy('#e2e6e7'));
-  }
-  pipeTop(c, [T(a0 + 52, b1 - 20), T(a0 + 120, bE)], 3, '#7f878c');
-}
-
 // ---------- Strommast und Leitung ----------
 
 // Maße des Gittermasts (Weltpx bzw. Höhen-px): Fuß halbe Breite, Taille bei waist, Spitze; Traversen [Höhe, halbe Länge]
@@ -217,22 +166,6 @@ export function paintPylon(g, o) {
   // Erdseilspitze
   stroke(g, [L(-1, -1, PY.top - 6), P(0, 0, PY.top), L(1, 1, PY.top - 6)], '#555e65', 0.9);
   stroke(g, [L(1, -1, PY.top - 6), P(0, 0, PY.top), L(-1, 1, PY.top - 6)], '#555e65', 0.9);
-}
-
-/** 2D: Mast von oben (Weltkoordinaten ab der Mastmitte); ang = Richtung der Traversen (Bogenmaß). */
-export function pylonTop(c, ang) {
-  const s = PY.foot;
-  c.save();
-  c.fillStyle = 'rgba(0,0,0,0.22)';
-  c.fillRect(-s + 8, -s + 8, 2 * s, 2 * s);
-  rectS(c, -s, -s, s, s, 'rgba(0,0,0,0)', '#3d454b', 3);
-  lineT(c, [[-s, -s], [s, s]], '#4f585f', 2);
-  lineT(c, [[s, -s], [-s, s]], '#4f585f', 2);
-  rectS(c, -6, -6, 6, 6, '#5b646b', '#2f363b', 1);
-  c.rotate(ang);
-  for (const [, w] of PY.arms) lineT(c, [[-w, 0], [w, 0]], '#2f363b', 4);
-  for (const [, w] of PY.arms) for (const x of [-w, w]) circle(c, x, 0, 2.6, '#e6e8e2');
-  c.restore();
 }
 
 /**

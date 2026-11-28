@@ -9,7 +9,7 @@
 import { PAINT } from './unitpaint.js';
 import { sprite, blit, spriteDpr } from './spritecache.js';
 import { setIsoAt } from './iso.js';
-import { box as kbox, FACE, flat, G, lit, onFace, OUTLINE, poly, rectF, stroke } from './isokit.js';
+import { box as kbox, FACE, flat, G, lit, onFace, OUTLINE, poly, stroke } from './isokit.js';
 import { hashXY } from './color.js';
 
 const TAU = Math.PI * 2;
@@ -544,59 +544,6 @@ export function drawCrateIso(ctx, cam, x, y, s = 16, base = 0, glow = 0) {
     crateIso(G(ctx, f), odd, sh);
     ctx.restore();
   }
-  return true;
-}
-
-/** Kiste von oben in Einheiten (Mitte im Ursprung): Schatten, Rahmen, Deckel mit Fugen, Gurte entlang y, Plombe. */
-function crateTop(c) {
-  const A = CA;
-  const i = A - 1.35;
-  rectF(c, -A + 1.6, -A + 2, A + 1.6, A + 2, 'rgba(0,0,0,0.3)');
-  rectF(c, -A, -A, A, A, BATTEN);
-  rectF(c, -i, -i, i, i, CRATE_LID);
-  c.strokeStyle = 'rgba(30,36,14,0.35)';
-  c.lineWidth = 0.25;
-  c.beginPath();
-  for (const a of [-2.2, 2.2]) {
-    c.moveTo(-i, a);
-    c.lineTo(i, a);
-  }
-  c.stroke();
-  rectF(c, -i, -i, i, -i + 0.6, 'rgba(255,255,255,0.12)'); // Licht von links oben
-  rectF(c, -i, -i, -i + 0.6, i, 'rgba(255,255,255,0.12)');
-  for (const [a0, a1] of [[-3.7, -2.35], [2.35, 3.7]]) rectF(c, a0, -A, a1, A, STRAP);
-  rectF(c, -1.1, -1.1, 1.1, 1.1, SEAL);
-  c.strokeStyle = 'rgba(60,44,0,0.6)';
-  c.lineWidth = 0.3;
-  c.strokeRect(-1.1, -1.1, 2.2, 2.2);
-  c.strokeStyle = OUTLINE;
-  c.lineWidth = 0.5;
-  c.strokeRect(-A, -A, 2 * A, 2 * A);
-}
-
-/**
- * Versorgungskiste von oben (2D, Weltkoordinaten): Kantenlänge s, glow = liegt am Boden (Schimmer). Ersetzt die einfache Kiste aus
- * sprites.js, die nur noch der Karteneditor nutzt. false = noch kein Bild.
- */
-export function drawCrateTop(ctx, x, y, s = 16, zoom = 1, glow = 0) {
-  const k = s / 16;
-  const e = sprite('crt', zoom * spriteDpr() * k, [-CA - 1, -CA - 1, CA + 2.6, CA + 3], (c, sc) => {
-    c.scale(sc, sc);
-    crateTop(c);
-  });
-  if (e === false) return false;
-  if (glow > 0) {
-    ctx.fillStyle = `rgba(232,184,48,${(0.18 * glow).toFixed(3)})`;
-    ctx.beginPath();
-    ctx.arc(x, y, s * 1.25, 0, TAU);
-    ctx.fill();
-  }
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(k, k);
-  if (e) blit(ctx, e, 0, 0, 1);
-  else crateTop(ctx);
-  ctx.restore();
   return true;
 }
 

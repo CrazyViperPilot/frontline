@@ -2,7 +2,7 @@
 // Zahlen (Iso und 2D, auch ohne Canvas), Überdachung und Shelter liegen als ein Teil über dem Jet (over mit Grundriss).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { airbaseBodies, airbaseGround, drawAirbaseIso, drawAirbaseTop } from '../js/render/airbase.js';
+import { airbaseBodies, airbaseGround, drawAirbaseIso } from '../js/render/airbase.js';
 import { bigPlan } from '../js/render/bigbuild.js';
 
 /** Zeichenfläche, die jeden Aufruf annimmt und prüft, dass alle Zahlen endlich sind. */
@@ -43,9 +43,6 @@ test('alle Bausteine zeichnen in jeder Stufe und Drehung (Iso und 2D)', () => {
           drawAirbaseIso(ctx, cam, p, '#3d7bd9');
           assert.ok(calls.length > 0, `${k} ${lv} ${p.id} Drehung ${rot}`);
         }
-        const { ctx, calls } = fakeCtx();
-        drawAirbaseTop(ctx, p, '#3d7bd9', 1.3);
-        assert.ok(calls.length > 0, `${k} ${lv} ${p.id} 2D`);
       }
       for (const g of airbaseGround(k, lv, 64)) {
         const nums = g.t === 'poly' ? g.pts.flat() : [g.x0, g.y0, g.x1, g.y1];

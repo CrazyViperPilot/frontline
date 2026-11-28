@@ -2,7 +2,7 @@
 // nur mit endlichen Zahlen, auch ohne Canvas (Node: weiche Flecken als einfache Kreise), Narben sind je id gleich.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { drawEffect, drawEffectUp, drawShell, drawShellIso, drawSmoke, drawDust, drawFire, drawCrater, drawWreck, drawWreckRubble, drawMine, scarRng } from '../js/render/fx.js';
+import { drawEffect, drawEffectUp, drawShell, drawShellIso, drawSmoke, drawDust, drawFire, drawCrater, drawWreckRubble, drawMine, scarRng } from '../js/render/fx.js';
 
 /** Zeichenfläche, die jeden Aufruf annimmt und prüft, dass alle Zahlen endlich sind. */
 function fakeCtx() {
@@ -70,7 +70,6 @@ test('Krater, Brandflecken, Wracks und Trümmer zeichnen und sehen je id gleich 
     drawCrater(b.ctx, { id: 7, x: 50, y: 50, r }, 0.8);
     assert.deepEqual(a.calls, b.calls);
   }
-  for (const type of ['tank', 'ifv', 'truck', 'engineer', 'gunship', 'transporter']) drawWreck(fakeCtx().ctx, { id: 3, type, x: 0, y: 0, angle: 1, air: type === 'gunship' || type === 'transporter' }, 1, 0.7);
   for (const [w, h, small] of [[64, 64, false], [192, 128, false], [32, 32, true], [16, 96, true]]) drawWreckRubble(fakeCtx().ctx, { id: 9, x: 100, y: 100, w, h, small }, 0.9);
   const r1 = scarRng(42);
   const r2 = scarRng(42);

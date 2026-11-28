@@ -3,7 +3,7 @@
 // lesbaren Farben (Iso und 2D, ohne Canvas direkt auf die Zeichenfläche). Der Fortschrittsbalken steht über eigenen Baustellen.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { drawSiteIso, drawSiteTop, siteStep, siteTall, siteWall } from '../js/render/citysite.js';
+import { drawSiteIso, siteStep, siteTall, siteWall } from '../js/render/citysite.js';
 import { cityBuildings, drawCityBadges } from '../js/render/citylayer.js';
 import { drawTownBuilding } from '../js/render/isobuild.js';
 import { drawWreckRubble } from '../js/render/fx.js';
@@ -53,7 +53,7 @@ test('Bauabschnitt aus dem Fortschritt: fünf Stufen, Ränder und kaputte Werte'
   for (const n of [1, 2, 3, 4, 5]) for (let s = 0; s < 5; s++) assert.ok(siteTall(n, s) > 0 && siteTall(n, s) < 90, `${n} ${s}`);
 });
 
-test('Baustellen zeichnen in jeder Größe, jedem Abschnitt, jeder Variante und Jahreszeit (Iso und 2D)', () => {
+test('Baustellen zeichnen in jeder Größe, jedem Abschnitt, jeder Variante und Jahreszeit (Iso)', () => {
   for (const [ck, n] of [['res', 1], ['com', 1], ['market', 1], ['power', 2], ['uni', 3], ['barracks', 4], ['factory', 5]]) {
     for (let step = 0; step < 5; step++) {
       for (let variant = 0; variant < 3; variant++) {
@@ -63,9 +63,6 @@ test('Baustellen zeichnen in jeder Größe, jedem Abschnitt, jeder Variante und 
           assert.equal(drawSiteIso(ctx, cam(), b, season), true);
           assert.ok(calls.length > 40, `${ck} Abschnitt ${step}: ${calls.length} Aufrufe`);
         }
-        const { ctx, calls } = fakeCtx();
-        assert.equal(drawSiteTop(ctx, b, 1.2), true);
-        assert.ok(calls.length > 20, `${ck} Abschnitt ${step} 2D`);
       }
     }
   }

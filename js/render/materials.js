@@ -209,8 +209,3 @@ export function texSlope(g, pts, mat, a, b, c) {
   const C = P(...c);
   texture(g, pts, mat, O, [O[0] + (B[0] - O[0]) / la, O[1] + (B[1] - O[1]) / la], [O[0] + (C[0] - O[0]) / lc, O[1] + (C[1] - O[1]) / lc]);
 }
-
-/** Foto auf eine Fläche der 2D-Ansicht (Kontext schon in Welteinheiten skaliert). */
-export function texTop(ctx, pts, mat) {
-  texture({ ctx }, pts, mat, [0, 0], [1, 0], [0, 1]);
-}

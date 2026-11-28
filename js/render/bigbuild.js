@@ -7,21 +7,16 @@
 // Boden (Flächen, Linien, Vielecke) und Körper (Quader, Zylinder, Fahnen, gemalte Teile des Fliegerhorsts). Die 2D-Ansicht zeichnet sie
 // von oben, die Iso-Ansicht jeden Körper einzeln in der Tiefenordnung (so stehen Einheiten richtig davor oder dahinter) und für jede
 // Drehung der Karte richtig. Nur Zeichnen, keine Spielregeln.
-import { airbaseGround, airbaseBodies, drawAirbaseIso, drawAirbaseTop } from './airbase.js';
+import { airbaseGround, airbaseBodies, drawAirbaseIso } from './airbase.js';
 import { drawBox } from './iso.js';
-import { roofMat, flatMat, texture } from './materials.js';
+import { roofMat } from './materials.js';
 import { shade, tint } from './sprites.js';
-import { drawUnitTop, drawUnitIso, SHOWROOM } from './unitpaint.js';
+import { drawUnitIso, SHOWROOM } from './unitpaint.js';
 import { UNITS } from '../data/units.js';
 import { CITY } from '../data/city.js';
 
 /** Ausstellungsstück (seit v5.40): echtes Einheitenmodell in Ausstellungslackierung, als Scheineinheit für unitpaint.js. */
 const showUnit = (p) => ({ id: 0, type: p.unit, team: SHOWROOM, x: p.x, y: p.y, angle: p.angle, def: UNITS[p.unit], weapons: [], parked: true });
-
-/** Ausstellungsstück von oben (2D). */
-function drawShowTop(ctx, p, zoom) {
-  drawUnitTop(ctx, showUnit(p), zoom);
-}
 
 /** Ausstellungsstück isometrisch (Bildschirmpunkt aus der Kamera). */
 export function drawShowIso(ctx, cam, p) {
@@ -363,167 +358,10 @@ export function drawBigGround(g, plan, detail = true, winter = false) {
 
 // ---- 2D von oben ----
 
-/**
- * Körper von oben: Schatten nach rechts unten (länger, je höher), Dach, Lichtseite; Zylinder als Kreis. Team = Fahne und Streifen.
- * Gemalte Teile des Fliegerhorsts (t 'ab') bringen ihren Schatten mit (airbase.js, zoom für die Bildgröße).
- */
-export function drawBigTop(ctx, plan, color, damage = 0, zoom = 1, over = false) {
-  const bodies = plan.bodies.filter((p) => !!p.over === over); // over: Dächer über abgestellten Flugzeugen (eigener Durchgang)
-  if (!bodies.length) return;
-  for (const p of bodies) {
-    if (p.t === 'ab') continue;
-    const s = Math.min(40, ((p.base ?? 0) + (p.h ?? 0) + (p.gable ?? 0)) * 0.22);
-    ctx.fillStyle = 'rgba(0,0,0,0.26)';
-    if (p.t === 'box') ctx.fillRect(p.x0 + s, p.y0 + s, p.x1 - p.x0, p.y1 - p.y0);
-    else if (p.t === 'cyl' || p.t === 'tree') {
-      ctx.beginPath();
-      ctx.arc(p.x + s, p.y + s, p.r, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (p.t === 'veh') {
-      const [hx, hy] = vehHalf(p);
-      ctx.fillRect(p.x - hx + 3, p.y - hy + 3, hx * 2, hy * 2);
-    }
-  }
-  for (const p of bodies) {
-    if (p.alpha) ctx.globalAlpha = p.alpha;
-    if (p.t === 'ab') drawAirbaseTop(ctx, p, color, zoom);
-    else if (p.t === 'box') boxTop(ctx, p, color);
-    else if (p.t === 'cyl') {
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = p.c;
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(30,30,30,0.4)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r1 * 0.7, 0, Math.PI * 2);
-      ctx.fillStyle = p.band ?? shade(p.c, 0.35);
-      ctx.fill();
-    } else if (p.t === 'flag') {
-      ctx.fillStyle = '#d8d8d0';
-      ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
-      ctx.fillStyle = color;
-      ctx.fillRect(p.x + 1.5, p.y - 1.5, 14, 9);
-    } else if (p.t === 'veh') vehTop(ctx, p);
-    else if (p.t === 'unit') drawShowTop(ctx, p, zoom);
-    else if (p.t === 'tree') {
-      ctx.fillStyle = '#2f5a2a';
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#4f8a3c';
-      ctx.beginPath();
-      ctx.arc(p.x - p.r * 0.25, p.y - p.r * 0.25, p.r * 0.6, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  }
-  if (damage > 0.05) {
-    ctx.fillStyle = `rgba(20,10,5,${(0.5 * damage).toFixed(2)})`;
-    for (const p of bodies) {
-      if (p.t === 'box') ctx.fillRect(p.x0, p.y0, p.x1 - p.x0, p.y1 - p.y0);
-      else if (p.t === 'ab' && p.fw > 20) ctx.fillRect(p.x - p.fw / 2, p.y - p.fh / 2, p.fw, p.fh);
-    }
-  }
-}
-
-/** Dach eines Quaders von oben: flach, Satteldach (zwei Hälften mit First) oder Sheddach (Streifen mit Glas). */
-function boxTop(ctx, p, color) {
-  const w = p.x1 - p.x0;
-  const h = p.y1 - p.y0;
-  const roof = p.roof;
-  ctx.lineWidth = 1;
-  if (p.gable) {
-    const alongX = w >= h;
-    ctx.fillStyle = tint(roof, 0.12);
-    if (alongX) ctx.fillRect(p.x0, p.y0, w, h / 2);
-    else ctx.fillRect(p.x0, p.y0, w / 2, h);
-    ctx.fillStyle = shade(roof, 0.18);
-    if (alongX) ctx.fillRect(p.x0, p.y0 + h / 2, w, h / 2);
-    else ctx.fillRect(p.x0 + w / 2, p.y0, w / 2, h);
-    ctx.strokeStyle = shade(roof, 0.45);
-    ctx.beginPath();
-    if (alongX) {
-      ctx.moveTo(p.x0, p.y0 + h / 2);
-      ctx.lineTo(p.x1, p.y0 + h / 2);
-    } else {
-      ctx.moveTo(p.x0 + w / 2, p.y0);
-      ctx.lineTo(p.x0 + w / 2, p.y1);
-    }
-    ctx.stroke();
-  } else if (p.saw) {
-    const step = w / p.saw.n;
-    for (let i = 0; i < p.saw.n; i++) {
-      const a = p.x0 + i * step;
-      const gr = ctx.createLinearGradient(a, 0, a + step, 0);
-      gr.addColorStop(0, shade(roof, 0.2));
-      gr.addColorStop(1, tint(roof, 0.15));
-      ctx.fillStyle = gr;
-      ctx.fillRect(a, p.y0, step, h);
-      ctx.fillStyle = '#6f93ad';
-      ctx.fillRect(a + step - 4, p.y0, 4, h);
-    }
-  } else {
-    ctx.fillStyle = roof;
-    ctx.fillRect(p.x0, p.y0, w, h);
-    ctx.fillStyle = 'rgba(255,255,255,0.16)';
-    ctx.fillRect(p.x0, p.y0, w, h / 2);
-  }
-  // Materialfoto von oben (Kontext in Welteinheiten): Ziegelreihen entlang des Firsts
-  const mat = p.roofMat ?? (p.gable ? roofMat(roof) : p.saw ? roofMat(roof, 'metal') : flatMat(roof));
-  const turn = p.gable && w < h;
-  texture({ ctx }, [[p.x0, p.y0], [p.x1, p.y0], [p.x1, p.y1], [p.x0, p.y1]], mat, [0, 0], turn ? [0, 1] : [1, 0], turn ? [1, 0] : [0, 1]);
-  if (p.stripe) {
-    ctx.fillStyle = color;
-    ctx.fillRect(p.x0, p.y1 - 3, w, 3);
-  }
-  ctx.strokeStyle = 'rgba(30,30,30,0.35)';
-  ctx.strokeRect(p.x0, p.y0, w, h);
-}
-
 /** Halbe Ausdehnung eines Fahrzeugs in x und y. */
 function vehHalf(p) {
   const d = VEH[p.v];
   return p.ax === 'x' ? [d.l / 2, d.w / 2] : [d.w / 2, d.l / 2];
-}
-
-/** Fahrzeug von oben: Wanne, Ketten oder Kabine, Turm mit Rohr. */
-function vehTop(ctx, p) {
-  const [hx, hy] = vehHalf(p);
-  const ax = p.ax === 'x';
-  const d = VEH[p.v];
-  ctx.fillStyle = shade(VEH_COLOR, 0.3);
-  ctx.fillRect(p.x - hx, p.y - hy, hx * 2, hy * 2);
-  ctx.fillStyle = VEH_COLOR;
-  ctx.fillRect(p.x - hx + (ax ? 1 : 2.5), p.y - hy + (ax ? 2.5 : 1), hx * 2 - (ax ? 2 : 5), hy * 2 - (ax ? 5 : 2));
-  const f = d.l / 2; // Front nach +x bzw. +y
-  const at = (u, v) => (ax ? [p.x + u, p.y + v] : [p.x + v, p.y + u]);
-  if (p.v === 'truck') {
-    const [cx, cy] = at(f - 5, 0);
-    ctx.fillStyle = '#4f5a33';
-    ctx.fillRect(cx - (ax ? 5 : hx), cy - (ax ? hy : 5), ax ? 10 : hx * 2, ax ? hy * 2 : 10);
-    const [tx, ty] = at(-4, 0);
-    ctx.fillStyle = '#7a8150'; // Plane
-    ctx.fillRect(tx - (ax ? 11 : hx - 1), ty - (ax ? hy - 1 : 11), ax ? 22 : hx * 2 - 2, ax ? hy * 2 - 2 : 22);
-  } else if (p.v !== 'jeep') {
-    const [tx, ty] = at(-2, 0);
-    ctx.fillStyle = tint(VEH_COLOR, 0.12);
-    ctx.beginPath();
-    ctx.arc(tx, ty, p.v === 'tank' ? 6 : 4.5, 0, Math.PI * 2);
-    ctx.fill();
-    const [bx, by] = at(f + (p.v === 'tank' ? 10 : 2), 0);
-    ctx.strokeStyle = '#3d4528';
-    ctx.lineWidth = p.v === 'tank' ? 2.4 : 1.6;
-    ctx.beginPath();
-    ctx.moveTo(tx, ty);
-    ctx.lineTo(bx, by);
-    ctx.stroke();
-  } else {
-    const [wx, wy] = at(2, 0);
-    ctx.fillStyle = '#34495e'; // Frontscheibe
-    ctx.fillRect(wx - (ax ? 1.5 : hx - 1), wy - (ax ? hy - 1 : 1.5), ax ? 3 : hx * 2 - 2, ax ? hy * 2 - 2 : 3);
-  }
 }
 
 // ---- Isometrisch ----

@@ -7,34 +7,7 @@
 // 2D von oben, je Maßstab zwischengespeichert (spritecache.js). Den Boden (Erde, Rand in der Farbe der Zellenart) malt citylayer.js,
 // den Fortschrittsbalken drawCityBadges. Nur Zeichnen.
 import { sprite, blit, spriteDpr } from './spritecache.js';
-import {
-  G,
-  box,
-  poly,
-  lit,
-  FACE,
-  OUTLINE,
-  stroke,
-  shadow,
-  wallBand,
-  fence,
-  heap,
-  excavator,
-  truck,
-  mast,
-  frustum,
-  snowy,
-  tint,
-  shade,
-  rectF,
-  rectS,
-  shadowTop,
-  lineT,
-  heapTop,
-  fenceTop,
-  planksTop,
-  circle,
-} from './isokit.js';
+import { G, box, poly, lit, FACE, OUTLINE, stroke, shadow, wallBand, fence, heap, excavator, truck, mast, frustum, snowy, tint, shade } from './isokit.js';
 import { withMat } from './materials.js';
 
 const STEPS = 5;
@@ -372,140 +345,6 @@ function paintIso(ctx, s, b) {
 
 // ---------- Baustelle (2D von oben) ----------
 
-/** Muldenkipper von oben. */
-function truckTop(c, x, y) {
-  rectF(c, x - 5 + 0.8, y - 2.2 + 0.8, x + 5 + 0.8, y + 2.2 + 0.8, 'rgba(0,0,0,0.25)');
-  rectS(c, x - 5, y - 2.2, x + 1.6, y + 2.2, '#e2b021');
-  rectF(c, x - 4.4, y - 1.6, x + 1, y + 1.6, '#bdb6a8');
-  rectS(c, x + 1.8, y - 2, x + 5, y + 2, '#d4d0c6');
-}
-
-function paintTop(c, s, b) {
-  c.scale(s, s);
-  const d = dims(b.n);
-  const { U0, U1, V0, V1, Hf } = d;
-  const step = b.step;
-  const zone = b.zone;
-  const flip = b.variant === 2;
-  const big = b.n > 1;
-  const at = layout(d, flip);
-  const [bx, by] = at.back;
-  if (step <= 1) heapTop(c, bx, by, big ? 9 : 6.5, SOIL);
-  else rectS(c, bx - 2.5, by - 1.9, bx + 2.5, by + 1.9, b.wall === wallOf('res', 2) ? BRICK : BLOCK);
-  if (step === 0) {
-    rectS(c, U0, V0, U1, V1, PIT, 'rgba(50,38,26,0.6)', 0.6);
-    rectF(c, U0, V0, U1, V0 + 2, 'rgba(0,0,0,0.25)');
-    rectF(c, U0, V0, U0 + 2, V1, 'rgba(0,0,0,0.18)');
-    c.save();
-    c.setLineDash([1.2, 0.8]);
-    c.strokeStyle = 'rgba(246,244,236,0.8)';
-    c.lineWidth = 0.3;
-    c.strokeRect(U0 - 1, V0 - 1, U1 - U0 + 2, V1 - V0 + 2);
-    c.restore();
-    for (const [u, v] of [[U0 - 1, V0 - 1], [U1 + 1, V0 - 1], [U1 + 1, V1 + 1], [U0 - 1, V1 + 1]]) circle(c, u, v, 0.8, '#d0412f');
-    // Bagger: Ketten, Oberwagen, Arm in die Grube
-    const [x, y] = at.digger;
-    rectF(c, x - 3.5 + 0.8, y - 2.6 + 0.8, x + 3.5 + 0.8, y + 2.6 + 0.8, 'rgba(0,0,0,0.25)');
-    rectF(c, x - 3.5, y - 2.6, x + 3.5, y - 1.4, '#3b3b3b');
-    rectF(c, x - 3.5, y + 1.4, x + 3.5, y + 2.6, '#3b3b3b');
-    rectS(c, x - 3, y - 2.2, x + 2.2, y + 2.2, '#e2b021');
-    rectF(c, x - 0.2, y - 2.2, x + 2.2, y - 0.2, '#9fb8c8');
-    lineT(c, [[x + 1.6, y + 0.6], [x + 9, y + 0.6]], '#d39d14', 1.3);
-    rectF(c, x + 8.4, y - 0.8, x + 10.6, y + 2, '#5d6064');
-  } else {
-    const H = [0, 1.6, Hf * 0.42, Hf * 0.8, Hf][step];
-    shadowTop(c, U0, V0, U1, V1, H);
-    rectS(c, U0, V0, U1, V1, SLAB);
-    if (step === 1) {
-      c.fillStyle = REBAR;
-      const st = big ? 4 : 3;
-      for (let u = U0 + 1; u <= U1 - 0.9; u += st) {
-        c.fillRect(u - 0.3, V0 + 0.7, 0.6, 0.6);
-        c.fillRect(u - 0.3, V1 - 1.3, 0.6, 0.6);
-      }
-      for (let v = V0 + 1 + st; v <= V1 - 1 - st + 0.1; v += st) {
-        c.fillRect(U0 + 0.7, v - 0.3, 0.6, 0.6);
-        c.fillRect(U1 - 1.3, v - 0.3, 0.6, 0.6);
-      }
-    } else {
-      rectF(c, U0 + 1.2, V0 + 1.2, U1 - 1.2, V1 - 1.2, INSIDE);
-      if (big) {
-        // Stützen und Treppenkern mit Treppenlauf
-        const { cols, core } = insideLayout(U0, U1, V0, V1);
-        c.fillStyle = '#6f6b63';
-        for (const [u, v] of cols) c.fillRect(u - 0.8, v - 0.8, 1.6, 1.6);
-        const [c0, c1, d0, d1] = core;
-        rectF(c, c0 + 1, d0 + 1, c1 + 1.6, d1 + 1.6, 'rgba(0,0,0,0.2)');
-        rectS(c, c0, d0, c1, d1, '#b7b3a9', 'rgba(60,56,50,0.6)', 0.4);
-        for (let k = 1; k < 6; k++) lineT(c, [[c0 + 1.5, d0 + k * 2], [c0 + 6, d0 + k * 2]], 'rgba(60,56,50,0.45)', 0.3);
-      }
-      c.strokeStyle = tint(b.wall, 0.08);
-      c.lineWidth = 1.2;
-      c.strokeRect(U0 + 0.6, V0 + 0.6, U1 - U0 - 1.2, V1 - V0 - 1.2);
-      c.strokeStyle = 'rgba(40,30,20,0.4)';
-      c.lineWidth = 0.35;
-      c.strokeRect(U0, V0, U1 - U0, V1 - V0);
-      if (step === 4) {
-        const vm = (V0 + V1) / 2;
-        const n = Math.max(3, Math.round((U1 - U0) / 3.3));
-        for (let k = 0; k <= n; k++) {
-          const u = U0 + ((U1 - U0) * k) / n;
-          lineT(c, [[u, V0], [u, V1]], TIMBER, 0.6);
-        }
-        lineT(c, [[U0, vm], [U1, vm]], shade(TIMBER, 0.1), 0.9);
-        if (!big) circle(c, (U0 + U1) / 2, vm, 1.5, '#3d7a35');
-      }
-      // Gerüst rechts und unten (vor den sichtbaren Wänden)
-      planksTop(c, U0 - 1, V1 + 0.4, U1 + 2.6, V1 + 2.6);
-      planksTop(c, U1 + 0.4, V0 - 1, U1 + 2.6, V1 + 2.6);
-      rectS(c, U0 + 1, V1 + 2.2, U0 + 1 + Math.min(10, (U1 - U0) * 0.4), V1 + 3, zone, 'rgba(30,30,30,0.35)', 0.3);
-    }
-  }
-  if (step === 1) truckTop(c, ...at.truck);
-  if (d.yard) {
-    // Lagerplatz: Steine, Lkw, Stahlträger
-    const [sx, sy] = at.stock;
-    for (const dy of [0, 6]) rectS(c, sx - 2.5, sy + dy - 1.9, sx + 2.5, sy + dy + 1.9, BLOCK);
-    if (step >= 2) truckTop(c, ...at.lorry);
-    const [bx2, by2] = at.beams;
-    rectF(c, bx2 - 13 + 0.8, by2 - 3.6 + 0.8, bx2 + 13 + 0.8, by2 + 3.6 + 0.8, 'rgba(0,0,0,0.22)');
-    for (let k = 0; k < 3; k++) rectS(c, bx2 - 13, by2 - 3.6 + k * 2.4, bx2 + 13, by2 - 1.8 + k * 2.4, '#8a9096', 'rgba(40,44,48,0.5)', 0.3);
-  }
-  if (big && step >= 1) {
-    // Kran von oben: Mast, Ausleger mit Laufkatze, Ballast
-    const [u, v] = at.crane;
-    const reach = U1 - U0 + 8;
-    lineT(c, [[u - reach * 0.32 + 3, v + 3], [u + reach + 3, v + 3]], 'rgba(0,0,0,0.22)', 1.6);
-    lineT(c, [[u - reach * 0.32, v], [u + reach, v]], CRANE, 1.1);
-    rectS(c, u - 1.8, v - 1.8, u + 1.8, v + 1.8, CRANE);
-    rectS(c, u - reach * 0.32, v - 1.4, u - reach * 0.32 + 3.2, v + 1.4, '#8d9194');
-    rectF(c, u + reach * 0.62 - 0.7, v - 0.7, u + reach * 0.62 + 0.7, v + 0.7, '#d0412f');
-  }
-  // Dixi, Baustoffe, Container
-  const [dx, dy] = at.dixi;
-  rectF(c, dx - 1.6 + 0.9, dy - 1.6 + 0.9, dx + 1.6 + 1.6, dy + 1.6 + 1.6, 'rgba(0,0,0,0.22)');
-  rectS(c, dx - 1.6, dy - 1.6, dx + 1.6, dy + 1.6, '#e9ece8', DIXI, 0.8);
-  if (big) {
-    const [ox, oy] = at.office;
-    rectF(c, ox - 4 + 1, oy - 1.7 + 1, ox + 4 + 1.4, oy + 1.7 + 1.4, 'rgba(0,0,0,0.22)');
-    rectS(c, ox - 4, oy - 1.7, ox + 4, oy + 1.7, BOX_OFFICE);
-  }
-  const [px, py] = at.pallet;
-  rectS(c, px - 2.5, py - 1.9, px + 2.5, py + 1.9, BRICK);
-  heapTop(c, ...at.sand, 4.4, SAND);
-  if (d.e) {
-    fenceTop(c, -d.e, -d.e, d.e, d.e);
-    const n = Math.max(2, Math.floor((2 * d.e - 4) / 9));
-    const len = (2 * d.e - 4) / n;
-    for (let k = 0; k < n; k++) {
-      if (k % 3 === 2) continue;
-      const a0 = -d.e + 2 + k * len + 0.6;
-      rectF(c, a0, d.e - 0.5, a0 + len - 1.2, d.e + 0.5, zone);
-      rectF(c, d.e - 0.5, a0, d.e + 0.5, a0 + len - 1.2, zone);
-    }
-  }
-}
-
 // ---------- Schnittstelle ----------
 
 /** Bildausmaße (Einheiten um den Ankerpunkt) einer Baustelle mit n × n Zellen. */
@@ -538,23 +377,6 @@ export function drawSiteIso(ctx, cam, b, season = 'summer') {
   ctx.translate(p.x, p.y);
   ctx.scale(1 / r, 1 / r);
   paintIso(ctx, z * r, b);
-  ctx.restore();
-  return true;
-}
-
-/** Baustelle von oben (2D, Weltkoordinaten, Kamera-Transformation gesetzt). */
-export function drawSiteTop(ctx, b, zoom) {
-  const d = dims(b.n);
-  const half = Math.max(d.e, d.L) + 6;
-  const e = sprite(`cst|${keyOf(b)}`, zoom * spriteDpr(), [-half, -half, half + 4, half + 4], (c, s) => paintTop(c, s, b));
-  if (e === false) return false;
-  if (e) {
-    blit(ctx, e, b.x, b.y, 1);
-    return true;
-  }
-  ctx.save();
-  ctx.translate(b.x, b.y);
-  paintTop(ctx, 1, b);
   ctx.restore();
   return true;
 }

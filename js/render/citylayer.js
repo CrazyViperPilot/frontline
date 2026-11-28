@@ -2,18 +2,18 @@
 // Liest nur game.city (und ren.cityUi, die Stadtleiste). 2D: flach von oben; isometrisch: Boden hier, Gebäude als Stadthäuser
 // über drawTownBuilding (render/layers/isoitems.js).
 import { cellRect, buildAllowed, growLinked, sizeOf, fitBig, bigCenter, bigSpan, cellsOf } from '../game/city/cells.js';
-import { BIG_KINDS, bigPlan, drawBigGround, drawBigTop, partFoot, bigTop, stationBit } from './bigbuild.js';
-import { drawWorksTop, worksLift, WORKS_GROUND, WORKS_KINDS } from './works.js';
+import { BIG_KINDS, bigPlan, drawBigGround, partFoot, bigTop, stationBit } from './bigbuild.js';
+import { worksLift, WORKS_GROUND, WORKS_KINDS } from './works.js';
 import { CITY } from '../data/city.js';
 import { KIND_COLOR as CITY_COLORS, KIND_ICON as CITY_ICON, FLAT_KINDS as FLAT_LIST, SUPPLIER_KINDS as SUPPLIERS, KINDS, KIND_ID } from '../data/citykinds.js'; // Register (seit v5.59), nicht mehr aus der UI
-import { drawUniversityTop, UNI_LAWNS } from './university.js';
-import { drawTownTop, townLift } from './townhouses.js';
+import { UNI_LAWNS } from './university.js';
+import { townLift } from './townhouses.js';
 import { transportOf } from '../game/transport.js';
 import { runwaysOf } from '../game/aircraft.js';
 import { laneGrid } from '../game/roads.js';
 import { groundPattern, patternMatrix, drawCityRails } from './ways.js';
 import { railList } from './terrain.js';
-import { drawSiteTop, siteStep, siteTall, siteWall } from './citysite.js';
+import { siteStep, siteTall, siteWall } from './citysite.js';
 import { drawWreckRubble } from './fx.js';
 import { mix, hashXY } from './color.js';
 
@@ -1302,50 +1302,6 @@ function drawTerritory(ren, ctx, team) {
     ctx.strokeStyle = CITY_COLORS[ui.tool];
     ctx.lineWidth = 3 * z;
     ctx.stroke();
-  }
-}
-
-/** 2D von oben, nach den Bodeneinheiten (seit v5.39): Dächer der ausgebauten Stellplätze halb durchsichtig über den Flugzeugen. */
-export function drawCityRoofs(ren, ctx, team, known, inRect) {
-  const g = ren.game;
-  for (const { c, k, lv, i, big, ctr } of cells(g, team, known)) {
-    if (k !== 'stand' || lv < 2 || big !== 'anchor' || !inRect(ctr.x, ctr.y, c.cell + 32)) continue;
-    const e = c.ents.get(i);
-    const color = g.teams[c.team]?.color ?? '#888';
-    drawBigTop(ctx, bigPlan(k, lv, ctr.x, ctr.y, sizeOf(k) * c.cell, openOf(c, k, i)), color, e ? 1 - e.hp / e.def.hp : 0, ren.camera.zoom, true);
-  }
-}
-
-/** 2D von oben: Gebäude als Dachflächen mit Schatten (1 × 1 seit v5.14 aus townhouses.js). */
-export function drawCityTop(ren, ctx, team, known, inRect) {
-  const g = ren.game;
-  for (const { c, k, lv, r, i, big, ctr, ruin } of cells(g, team, known)) {
-    if (FLAT_KINDS.has(k) || big === 'part' || !inRect(ctr.x, ctr.y, big ? (sizeOf(k) * c.cell) / 2 + 32 : 64)) continue;
-    if (!lv) {
-      // noch nicht fertig (seit v5.45): Ruine als Schutt, sonst Baustelle
-      const n = big ? sizeOf(k) : 1;
-      if (ruin) drawWreckRubble(ctx, ruinObj(c, k, i, ctr, n));
-      else drawSiteTop(ctx, siteObj(c, k, i, ctr, n), ren.camera.zoom);
-      continue;
-    }
-    const e = c.ents.get(i);
-    const color = g.teams[c.team]?.color ?? '#888';
-    if (big && BIG_KINDS.has(k)) {
-      drawBigTop(ctx, bigPlan(k, lv, ctr.x, ctr.y, sizeOf(k) * c.cell, openOf(c, k, i)), color, e ? 1 - e.hp / e.def.hp : 0, ren.camera.zoom);
-      continue;
-    }
-    if (big) {
-      const b = { x: ctr.x, y: ctr.y, kind: k, level: lv, color, damage: e ? 1 - e.hp / e.def.hp : 0 };
-      if (WORKS_KINDS.includes(k)) drawWorksTop(ctx, b, ren.camera.zoom); // 2 × 2-Werke und Kraftwerk (works.js)
-      else drawUniversityTop(ctx, b);
-      continue;
-    }
-    const damage = e ? 1 - e.hp / e.def.hp : 0;
-    drawTownTop(ctx, townObj(c, k, lv, r, i, color, damage), ren.camera.zoom); // 1 × 1 (seit v5.14): eigenes Bild je Art und Stufe
-    if (damage > 0) {
-      ctx.fillStyle = `rgba(20,10,5,${(0.55 * damage).toFixed(2)})`; // beschädigt: dunkler
-      ctx.fillRect(r.x - 23, r.y - 23, 46, 46);
-    }
   }
 }
 

@@ -1,19 +1,10 @@
 // Prozedurale Zeichnung von oben (docs/archiv/verlauf.md §5 render/sprites.js). Alle Funktionen zeichnen in Weltkoordinaten;
 // der Renderer setzt die Kamera-Transformation. `zoom` dient nur dazu, Linien und Schrift bildschirmstabil zu halten.
 import { drawGauge, drawStarMark } from './marks.js';
-import { BALANCE } from '../data/balance.js';
-import { UNITS } from '../data/units.js';
-import { BUILDINGS } from '../data/buildings.js';
 import { jetAlt } from '../game/aircraft.js';
-import { rgbOf, clamp } from './color.js';
-
-const TILE = BALANCE.map.tile;
+import { rgbOf } from './color.js';
 const OUTLINE = 'rgba(0,0,0,0.65)';
 const GOLD = '#f2c94c';
-/** Kürzel auf der Karte (kürzer und in Großbuchstaben, daher nicht `short` aus buildings.js, das die Befehlskarte nutzt). */
-const BUILD_ABBR = { fob: 'FOB', mortar: 'MÖR', aa: 'FLA', tower: 'TURM', drill: 'BOHR', phalanx: 'PHALANX' };
-const WALL_GREY = '#8c9089';
-
 
 
 /** Farbe abdunkeln (f = 0 unverändert, 1 schwarz). */
@@ -418,127 +409,6 @@ export function drawUnitSymbol(ctx, x, y, a, color, k, air = false) {
   ctx.restore();
 }
 
-export function drawBuilding(ctx, b, color, zoom = 1, pic = false) {
-  const z = zoom || 1;
-  const x0 = b.cx * TILE;
-  const y0 = b.cy * TILE;
-  const w = b.w * TILE;
-  const h = b.h * TILE;
-  const isWall = b.type === 'wall' || b.type === 'gate';
-  ctx.save();
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 1.5 / z;
-
-  if (!b.built && pic) {
-    // Baustelle als Bild: nur Fortschritt und Kürzel
-    const bh = Math.max(3, 4 / z);
-    const by = y0 + h - bh - 2 / z;
-    ctx.fillStyle = 'rgba(0,0,0,0.6)';
-    ctx.fillRect(x0 + 2, by, w - 4, bh);
-    ctx.fillStyle = color;
-    ctx.fillRect(x0 + 2, by, (w - 4) * clamp(b.progress || 0, 0, 1), bh);
-    if (!isWall) {
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      fitText(ctx, BUILD_ABBR[b.type] || '', x0 + w / 2, y0 + 8, 9, z, w * 0.9);
-    }
-  } else if (!b.built) {
-    // Baustelle: gestrichelter Rahmen, Gerüst, Fortschritt
-    const base = isWall ? WALL_GREY : color;
-    ctx.fillStyle = hexA(base, 0.22);
-    ctx.fillRect(x0, y0, w, h);
-    ctx.setLineDash([5 / z, 4 / z]);
-    ctx.strokeStyle = hexA(base, 0.95);
-    ctx.lineWidth = 2 / z;
-    ctx.strokeRect(x0 + 1, y0 + 1, w - 2, h - 2);
-    ctx.setLineDash([]);
-    ctx.strokeStyle = hexA(base, 0.5);
-    ctx.lineWidth = 1 / z;
-    ctx.beginPath();
-    ctx.moveTo(x0, y0);
-    ctx.lineTo(x0 + w, y0 + h);
-    ctx.moveTo(x0 + w, y0);
-    ctx.lineTo(x0, y0 + h);
-    ctx.stroke();
-    const bh = Math.max(3, 4 / z);
-    const by = y0 + h - bh - 2 / z;
-    ctx.fillStyle = 'rgba(0,0,0,0.6)';
-    ctx.fillRect(x0 + 2, by, w - 4, bh);
-    ctx.fillStyle = base;
-    ctx.fillRect(x0 + 2, by, (w - 4) * clamp(b.progress || 0, 0, 1), bh);
-    if (!isWall) {
-      ctx.fillStyle = 'rgba(255,255,255,0.75)';
-      fitText(ctx, (b.main ? 'HAUPTSTADT' : BUILD_ABBR[b.type]) || '', x0 + w / 2, y0 + h / 2 - bh, 10, z, w * 0.9);
-    }
-  } else if (pic) {
-    drawOverlays(ctx, b, x0, y0, w, h, z, true);
-  } else {
-    ctx.fillStyle = shade(color, 0.5);
-    ctx.fillRect(x0 + 1, y0 + 1, w - 2, h - 2);
-    ctx.fillStyle = shade(color, 0.3);
-    ctx.fillRect(x0 + 4, y0 + 4, w - 8, h - 8);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2 / z;
-    ctx.strokeRect(x0 + 1, y0 + 1, w - 2, h - 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.92)';
-    fitText(ctx, (b.main ? 'HAUPTSTADT' : BUILD_ABBR[b.type]) || b.def.name, x0 + w / 2, y0 + h / 2, 11, z, w * 0.88);
-    if (b.hp < b.maxHp) {
-      ctx.fillStyle = `rgba(0,0,0,${(1 - b.hp / b.maxHp) * 0.45})`;
-      ctx.fillRect(x0 + 1, y0 + 1, w - 2, h - 2);
-    }
-    drawOverlays(ctx, b, x0, y0, w, h, z, false);
-  }
-  ctx.restore();
-}
-
-/** Anzeigen über einem fertigen Gebäude: Besatzung und Dachaufbau des Turms, Phase des Bohrers, Fertigungsbalken. */
-function drawOverlays(ctx, b, x0, y0, w, h, z, pic) {
-  if (b.type === 'tower') {
-    // Gefechtsturm: Besatzung als Punkte, Dachaufbau als Kürzel (mit Bild nur, solange er gebaut wird)
-    const cap = b.def.cap;
-    for (let i = 0; i < cap; i++) {
-      ctx.fillStyle = i < b.occupants.length ? '#f4f1d0' : 'rgba(0,0,0,0.55)';
-      ctx.beginPath();
-      ctx.arc(x0 + w / 2 + (i - (cap - 1) / 2) * 12, y0 + h - 9, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-      if (pic) {
-        ctx.strokeStyle = 'rgba(0,0,0,0.55)';
-        ctx.lineWidth = 1 / z;
-        ctx.stroke();
-      }
-    }
-    const roof = pic ? (b.roof ? null : b.roofJob?.kind) : (b.roof ?? b.roofJob?.kind);
-    if (roof) {
-      ctx.fillStyle = b.roof ? '#ffd45a' : 'rgba(255,255,255,0.6)';
-      fitText(ctx, BUILDINGS.tower.roofs[roof].short, x0 + w / 2, y0 + 11, 9, z, w * 0.8);
-    }
-  }
-  if (b.drill) {
-    // Bohrer: Phase als Balken über dem Gebäude (aktiv grün und leerlaufend, bereit gelb, sonst grau und füllend)
-    const d = b.drill;
-    const frac = d.frac;
-    const col = d.state === 'active' ? '#7fd36a' : d.state === 'ready' ? '#e8c43a' : '#8a8f88';
-    const bh = Math.max(3, 4 / z);
-    ctx.fillStyle = 'rgba(0,0,0,0.7)';
-    ctx.fillRect(x0, y0 - bh - 3 / z, w, bh);
-    ctx.fillStyle = col;
-    ctx.fillRect(x0, y0 - bh - 3 / z, w * clamp(frac, 0, 1), bh);
-  }
-  // Fertigungsfortschritt der laufenden Aufträge (je Ausbildungsplatz eine Leiste)
-  if (b.queue && b.queue.length) {
-    const bh = Math.max(3, 4 / z);
-    const slots = Math.min(BALANCE.trainSlots, b.queue.length);
-    for (let i = 0; i < slots; i++) {
-      const bt = UNITS[b.queue[i].unit].buildTime;
-      const frac = clamp(b.queueTimes[i] / bt, 0, 1);
-      const by = y0 + h + 3 / z + i * (bh + 1 / z);
-      ctx.fillStyle = 'rgba(0,0,0,0.7)';
-      ctx.fillRect(x0, by, w, bh);
-      ctx.fillStyle = '#7fd36a';
-      ctx.fillRect(x0, by, w * frac, bh);
-    }
-  }
-}
-
 const CRATE_COLOR = '#66713c'; // Versorgungskiste: olivgrünes Holz
 export const CRATE_MARK = '#e8b830'; // Markierung (Gurtschloss, Minimap)
 
@@ -588,57 +458,6 @@ export function drawStar(ctx, x, y, r, zoom = 1) {
 // ---- Tiere -------------------------------------------------------------------------------
 const DEER = { body: '#8b5e34', dark: '#6e4827', belly: '#c9a77a', rump: '#efe5d2' };
 const BOAR = { body: '#4b3c30', dark: '#33281f', snout: '#7a6152' };
-
-/** Tier von oben (Weltkoordinaten, gedreht nach Laufrichtung): Reh mit hellem Spiegel, Wildschwein gedrungen mit Rüssel. */
-export function drawAnimalTop(ctx, a, zoom = 1) {
-  const z = zoom || 1;
-  const deer = a.kind === 'deer';
-  const bob = a.speed > 0 ? Math.sin(a.step * 0.35) * 0.5 : 0;
-  ctx.save();
-  ctx.translate(a.x, a.y);
-  ctx.rotate(a.angle);
-  ctx.fillStyle = 'rgba(0,0,0,0.25)';
-  ctx.beginPath();
-  ctx.ellipse(1.5, 2, deer ? 8 : 7, deer ? 3.6 : 4.2, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 0.8 / z;
-  if (deer) {
-    ctx.fillStyle = DEER.body;
-    ctx.beginPath();
-    ctx.ellipse(bob, 0, 7.5, 3.2, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = DEER.dark;
-    ctx.beginPath();
-    ctx.ellipse(8.5 + bob, 0, 2.6, 1.9, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillRect(9 + bob, -2.6, 1.2, 1.2); // Ohren
-    ctx.fillRect(9 + bob, 1.4, 1.2, 1.2);
-    ctx.fillStyle = DEER.rump;
-    ctx.beginPath();
-    ctx.arc(-6.5 + bob, 0, 1.6, 0, Math.PI * 2);
-    ctx.fill();
-  } else {
-    ctx.fillStyle = BOAR.body;
-    ctx.beginPath();
-    ctx.ellipse(bob, 0, 6.5, 4, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = BOAR.dark;
-    ctx.fillRect(-5 + bob, -0.6, 9, 1.2); // Borstenkamm
-    ctx.beginPath();
-    ctx.moveTo(4.5 + bob, -3);
-    ctx.lineTo(9.5 + bob, -1.2);
-    ctx.lineTo(9.5 + bob, 1.2);
-    ctx.lineTo(4.5 + bob, 3);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = BOAR.snout;
-    ctx.fillRect(9.2 + bob, -1, 1.4, 2);
-  }
-  ctx.restore();
-}
 
 /**
  * Tier in der Seitenansicht (isometrisch, Bildschirmkoordinaten): Fußpunkt (x, y), k = Maßstab (Zoom), right = Blick nach rechts.

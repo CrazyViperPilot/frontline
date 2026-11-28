@@ -1,9 +1,9 @@
 // Besetzte Häuser gemalt (stronghold.js, seit v5.48): Ausbauten (Sandsäcke, MG-Nest, Stacheldraht) zeichnen in jeder Kombination,
-// Größe, Drehung und Jahreszeit nur mit endlichen Zahlen und lesbaren Farben (Iso hinter und vor dem Haus, 2D), die Fahne flattert ohne
+// Größe, Drehung und Jahreszeit nur mit endlichen Zahlen und lesbaren Farben (Iso hinter und vor dem Haus), die Fahne flattert ohne
 // kaputte Werte; der Renderer zeigt ein Haus nur, wenn man es sehen darf (eigenes, erkannte Besatzung, erkundetes leeres mit Ausbau).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { worksMask, drawHouseWorksIso, drawHouseWorksTop, drawHouseFlagIso, drawHouseFlagTop } from '../js/render/stronghold.js';
+import { worksMask, drawHouseWorksIso, drawHouseFlagIso } from '../js/render/stronghold.js';
 import { setRoofSnow } from '../js/render/season.js';
 import { Renderer } from '../js/render/renderer.js';
 
@@ -62,12 +62,7 @@ test('Iso: jede Kombination, Größe, Drehung und Jahreszeit; hinter dem Haus nu
   setRoofSnow(false);
 });
 
-test('2D: jede Kombination; Fahne in Iso und 2D zu jeder Zeit', () => {
-  for (const [n, w] of WORKS.entries()) {
-    const { ctx, calls } = fakeCtx();
-    assert.equal(drawHouseWorksTop(ctx, house(w), 1.3), n > 0);
-    if (n) assert.ok(calls.length > 10, `${n}: ${calls.length} Aufrufe`);
-  }
+test('Fahne in Iso zu jeder Zeit', () => {
   for (const t of [0, 1.7, 12345.6]) {
     for (const type of ['house', 'hall', 'factory', 'station']) {
       for (let rot = 0; rot < 4; rot++) {
@@ -76,9 +71,6 @@ test('2D: jede Kombination; Fahne in Iso und 2D zu jeder Zeit', () => {
         assert.ok(calls.length > 8);
       }
     }
-    const { ctx, calls } = fakeCtx();
-    assert.equal(drawHouseFlagTop(ctx, house({}), '#e0553a', t), true);
-    assert.ok(calls.length > 5);
   }
 });
 

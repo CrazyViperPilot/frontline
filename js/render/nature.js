@@ -824,8 +824,6 @@ function pineClumpTop(c, r, k, P, snow, fine, Rc) {
 }
 
 const TOP_TREE = { broad: broadTop, birch: birchTop, spruce: spruceTop, pine: pineTop };
-const TOP_BOUNDS = [-27, -27, 37, 37];
-
 function paintTree(c, s, sp, shape, season, pv, iso) {
   const r = rng(1000 + SP_SEED[sp] * 97 + shape * 7919);
   c.scale(s, s);
@@ -841,16 +839,6 @@ export function drawTreeIso(ctx, cam, t, season = 'summer') {
   if (!e) return false;
   const p = cam.worldToScreen(t.x, t.y);
   blit(ctx, e, p.x, p.y, f);
-  return true;
-}
-
-/** Baum von oben (2D, Welt-Transformation gesetzt), mit Schatten. false = noch kein Bild. */
-export function drawTreeTop(ctx, t, season = 'summer', zoom = 1) {
-  const L = treeLook(t);
-  const pv = palIndex(L.sp, season, L.h);
-  const e = sprite(`ntt|${L.sp}|${L.shape}|${season}|${pv}`, zoom * spriteDpr() * L.size, TOP_BOUNDS, (c, s) => paintTree(c, s, L.sp, L.shape, season, pv, false));
-  if (!e) return false;
-  blit(ctx, e, t.x, t.y, L.size);
   return true;
 }
 
@@ -1382,32 +1370,6 @@ export function drawAnimalIso(ctx, cam, a, p, now = 0) {
 export function animalLook3d(a, now = 0) {
   const look = animalLook(a, now);
   return { key: `${a.kind}|${look.key}`, S: animalModel(a.kind, look).S, scale: ANIMAL_ISO };
-}
-
-/** Tier von oben (2D), gedreht nach a.angle, mit Schatten. false = noch kein Bild. */
-export function drawAnimalTopP(ctx, a, zoom = 1, now = 0) {
-  const look = animalLook(a, now);
-  const m = animalModel(a.kind, look);
-  const key = `ano|${a.kind}|${look.key}`;
-  const sc = zoom * spriteDpr();
-  const b = PAINT.boundsOf(m, m.S, 0, false);
-  const e = sprite(key, sc, b, (c, s) => PAINT.paintSolids(c, m.S, 0, { iso: false, s }));
-  if (!e) return false;
-  const sh = sprite(`${key}|sh`, sc, b, (c, s) => PAINT.paintSolids(c, m.S, 0, { iso: false, s, shadow: true }));
-  ctx.save();
-  ctx.translate(a.x, a.y);
-  if (sh) {
-    ctx.save();
-    ctx.translate(1.4, 1.8);
-    ctx.rotate(a.angle ?? 0);
-    ctx.globalAlpha = 0.26;
-    blit(ctx, sh, 0, 0, 1);
-    ctx.restore();
-  }
-  ctx.rotate(a.angle ?? 0);
-  blit(ctx, e, 0, 0, 1);
-  ctx.restore();
-  return true;
 }
 
 

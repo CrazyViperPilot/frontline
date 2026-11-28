@@ -8,10 +8,10 @@
 - `passes.js` – Durchläufe als Liste `ISO_PASSES` ({ name wie in der Messanzeige, run, when? }); `runPasses` misst je Eintrag
 - `isoitems.js` – Iso-Objekte nach Tiefe sortiert. `isoItems`, `isoShadows`, `isoObjects`, `drawUnitIsoAt`
 - `relief.js` – Boden und Relief: `syncRelief`, `groundAt`, `groundLine`, `fogData`, `lightVec`, `buildDeco`
-- `world.js` – gemeinsames Welt-Zeug: Kisten `crateMarks`, Narben `drawScars`, Trümmer `drawRubble`, `smokeSources`
+- `world.js` – gemeinsames Welt-Zeug: Kisten `crateMarks`, Trümmer `drawRubble`, `smokeSources`
 - `zones.js` – Zonen und Eroberung. `drawZone`, `drawConquest`, `drawHot`
 - `radii.js` – Radien gewählter Einheiten und Gebäude. `drawRadii`, `drawAirRadius`, `drawMortarRange`
-- `garrison.js` – Ruinen, Feuerbereich und Besatzungsschild der Häuser. `drawRuins`, `drawWindows`, `fortShown`
+- `garrison.js` – Feuerbereich und Besatzungsschild der Häuser. `drawWindows`, `fortShown`
 - `overlays.js` – Marker und Überlagerungen. `drawSelectRing`, `drawRoutes`, `drawPlacement`, `drawHp`, `drawDragBox`
 - `fog.js`, `consts.js` – Nebel als Canvas-Ebene (`makeFogLayer`, `updateFogLayer`, `blur121`); gemeinsame Konstanten (`TILE`, `W`, `H`, `MAX_DPR_*`)
 

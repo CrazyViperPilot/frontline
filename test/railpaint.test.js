@@ -7,7 +7,7 @@ import { Game } from '../js/game/game.js';
 import { rebuildList } from '../js/game/city/state.js';
 import { KIND_ID } from '../js/data/citykinds.js';
 import { cityRailPieces, stationLinks } from '../js/render/citylayer.js';
-import { bigPlan, drawBigGround, drawBigTop, stationBit } from '../js/render/bigbuild.js';
+import { bigPlan, drawBigGround, stationBit } from '../js/render/bigbuild.js';
 import { drawCityRails } from '../js/render/ways.js';
 
 const RL = KIND_ID.rail;
@@ -125,34 +125,16 @@ test('Güterbahnhof: Bild für jede Stufe und jede Seitenkombination, mit endlic
   assert.equal(hasStub(0), false, 'ohne Gleis: kein Stichgleis');
 });
 
-test('Güterbahnhof malt auf jeder Zeichenfläche ohne Fehler (Boden, Dach, Winter)', () => {
+test('Güterbahnhof malt den Boden ohne Fehler (Winter und Sommer)', () => {
   const calls = [];
-  const ctx = new Proxy(
-    {},
-    {
-      get(target, k) {
-        if (k in target) return target[k];
-        if (k === 'createLinearGradient' || k === 'createRadialGradient') return () => ({ addColorStop() {} });
-        return (...args) => {
-          for (const a of args) if (typeof a === 'number') assert.ok(Number.isFinite(a), `${String(k)}(${args.join(', ')})`);
-          calls.push(k);
-        };
-      },
-      set(target, k, v) {
-        target[k] = v;
-        return true;
-      },
-    },
-  );
   const geo = { begin: () => calls.push('begin'), rect: () => calls.push('rect'), line: () => calls.push('line'), poly: () => calls.push('poly'), fill: () => calls.push('fill'), stroke: () => calls.push('stroke') };
   for (const winter of [false, true]) {
     for (let lv = 1; lv <= 3; lv++) {
       const plan = bigPlan('station', lv, 0, 0, 192, 5);
       drawBigGround(geo, plan, true, winter);
-      drawBigTop(ctx, plan, '#3366cc', 0.3, 1.2, false);
     }
   }
-  assert.ok(calls.includes('stroke') && calls.includes('fill'), 'Boden und Körper gezeichnet');
+  assert.ok(calls.includes('stroke') && calls.includes('fill'), 'Boden gezeichnet');
 });
 
 test('ohne Canvas zeichnen die Gleisfunktionen nichts', () => {

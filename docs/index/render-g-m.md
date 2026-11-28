@@ -1,23 +1,11 @@
-# Symbol-Index render (Teil 2 von 5, fx.js bis isokit.js)
+# Symbol-Index render (Teil 2 von 4, govquarter.js bis mapprops.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render/`. Pfade relativ zu `js/render/`.
 
-## fx.js (Fortsetzung)
-- drawCrater(ctx, c, a) – Krater bzw. Brandfleck am Boden (Weltkoordinaten, auch Iso-Bodenebene)
-- drawWreck(ctx, w, zoom, a) – Fahrzeugwrack von oben ohne Modell (Ersatz für drawWreckTop in unitpaint.js): R…
-- drawWreckRubble(ctx, w, a) – Gebäudetrümmer von oben (Weltkoordinaten): verkohlter Boden, Schutthügel mit he…
-- drawMine(ctx, x, y, z) – Eigene Mine: Panzermine (olivgrüne Scheibe mit Rand, Druckplatte, Zünderkappe m…
-
-## govquarter.js (30 KB)
-- FOOT – halber Fußabdruck der Hauptstadt (3 × 3 Kacheln)
-- INNER – inneres Quadrat: Fußabdruck + CITY.fobMargin; nur hier stehen Teile mit Höhe
-- isCapital(b) – Hauptstadt mit Regierungsviertel? (erste FOB, fertig, lebt)
-- quarterRect(b) – Fläche des Viertels in Weltpixeln ab der Mitte der Hauptstadt: genau die Stadtz…
-- drawQuarterGround(ctx, cam, b, color, season, dpr, iso) – Boden des Viertels zeichnen
+## govquarter.js (Fortsetzung)
 - quarterMask(grid, b) – Bitmaske der Gruppen, die gezeichnet werden (Bit gi gesetzt = frei)
 - quarterItems(grid, b) – Iso: die Gruppen der Hauptstadt b als Objekte für die Tiefensortierung { x, y,…
 - drawQuarterIso(ctx, cam, o, color, season) – Iso: eine Gruppe des Viertels (Objekt aus quarterItems) als Bild aus dem Zwisch…
-- drawQuarterTop(ctx, grid, b, color, zoom, season) – 2D: alle Teile des Viertels (ohne Boden und ohne das Regierungsgebäude) in eine…
 - _quarter – Für Tests: Plan, Gruppen und Hilfen
 - QUARTER_PAL – Farben für die 3D-Ansicht (render3d/gov3d.js)
 
@@ -71,7 +59,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - drawRubble(ctx, cam, b, burnt, v) – Trümmer isometrisch: unregelmäßiger Schuttboden, Schutthügel mit Licht von link…
 - drawWreckBox(ctx, cam, w) – Fahrzeugwrack isometrisch ohne Modellbild: flache, verkohlte Wanne; Panzer und…
 
-## isokit.js (49 KB)
+## isokit.js (38 KB)
 - poly
 - box
 - lit
@@ -157,23 +145,33 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - wheel(g, face, plane, a, h, r, color) – Speichenrad (Seilscheibe) in einer Wandebene
 - rails(g, u0, u1, v) – Schienen entlang u mit Schwellen
 - rectF(c, x0, y0, x1, y1, fill)
-- rectS(c, x0, y0, x1, y1, fill, line, w)
 - polyF(c, pts, fill)
-- shadowTop(c, x0, y0, x1, y1, h) – Schatten nach rechts unten (wie die Großbauten in 2D), länger je höher
-- gableTop(c, x0, y0, x1, y1, axis, roof, o) – Satteldach von oben: First entlang x ('u') oder y ('v'); Licht von links oben
-- hipTop(c, x0, y0, x1, y1, roof, o) – Walmdach von oben: vier Flächen, Nord und West hell, Süd und Ost dunkel
-- flatTop(c, x0, y0, x1, y1, rim, deck) – Flachdach von oben: Attika als Rand, Dachfläche, Schattenkante innen oben links
-- treeTop(c, x, y, r, t)
-- carTop(c, x, y, along, color)
-- awningTop(c, x0, x1, y0, y1, cols, n) – Markise von oben: Streifen entlang x von x0 bis x1, Tiefe y0…y1.
-- acTop(c, x, y, s)
-- lineT(c, pts, color, w)
-- cobbleTop(c, color)
-- vaultTop(c, x0, y0, x1, y1, axis, roof, skylight) – Tonnendach von oben (First entlang axis): Verlauf quer zur Achse, Licht von lin…
-- pyramidTop(c, x0, y0, x1, y1, roof) – Zeltdach (Pyramide) von oben
-- fenceTop(c, x0, y0, x1, y1)
-- dishTop(c, x, y, r)
-- latticeTop(c, x, y, s, len, color) – Gitterturm von oben: Quadrat mit Kreuz, langer Schatten nach rechts unten, Lich…
-- vanTop(c, x, y, along, color, band, light)
-- tankTop(c, x, y, r, color)
-- heapTop(c, x, y, r, color)
+
+## isosprites.js (1.0 KB)
+- drawUnitSprite(ctx, cam, u, p, aim, lift, now, body) – Einheit in Iso (gemalt, unitpaint.js): Soldaten blicken zum Ziel, Türme folgen…
+- drawWreckSprite(ctx, cam, w, p) – Wrack als verkohltes Fahrzeugmodell am Boden (auch abgeschossene Hubschrauber)
+
+## landmarks.js (11 KB)
+- PLANT_TALL
+- paintPlant(g, o) – Iso: große Fabrikhalle im Rahmen o = { long, a0, a1, b0, b1, seed }
+- PYLON_TALL
+- PYLON_WIRES – Aufhängepunkte der Leiterseile eines Masts: [quer (Weltpx entlang der Traverse)…
+- paintPylon(g, o) – Iso: Gittermast; o.arm = Richtung der Traversen im Bildrahmen (Einheitsvektor […
+- pylonNet(buildings) – Masten einer Karte nach Linie in Kartenreihenfolge, je Mast die Richtung der Li…
+- drawWires(ctx, net, pt, lw, inView) – Leiterseile zwischen den Masten (über allen Objekten gezeichnet)
+- PLANT_BRICK (= BRICK) – Für render3d/maptown3d.js (Ansicht 3D): Farben der Fabrikhalle und Maße des Mas…
+- PLANT_CLAD (= CLAD) – Für render3d/maptown3d.js (Ansicht 3D): Farben der Fabrikhalle und Maße des Mas…
+- PLANT_ROOF (= ROOF) – Für render3d/maptown3d.js (Ansicht 3D): Farben der Fabrikhalle und Maße des Mas…
+- PLANT_SKY (= SKY) – Für render3d/maptown3d.js (Ansicht 3D): Farben der Fabrikhalle und Maße des Mas…
+- PLANT_STEEL (= STEEL) – Für render3d/maptown3d.js (Ansicht 3D): Farben der Fabrikhalle und Maße des Mas…
+- PY – Für render3d/maptown3d.js (Ansicht 3D): Farben der Fabrikhalle und Maße des Mas…
+
+## mappreview.js (3.3 KB)
+- drawMapPreview(canvas, map) – Zeichnet die Karte `map` in das Canvas `canvas` (ganze Fläche)
+- drawPowerLines(ctx, buildings, lw) – Leitungen zwischen Strommasten derselben Linie (Kartenreihenfolge) als dünne Li…
+
+## mapprops.js (16 KB)
+- propLooksOf(props, st, version) – Aussehen aller sichtbaren Props: [{ i, x, y, kind, mask, along, gate, rubble, v…
+- forgetPropLooks(props) – Zwischengespeichertes Aussehen und Zellindex einer Prop-Liste verwerfen (Editor…
+- propLooks(g, team, all) – Aussehen der Props einer Partie für `team`: der Zustand, den das Team zuletzt g…
+- FLAG_MARK – Farbe des Fahnentuchs in den Körpern für die Ansicht 3D: render3d/props3d.js er…

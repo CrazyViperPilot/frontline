@@ -5023,6 +5023,149 @@ async function objektePart() {
   );
 }
 
+/**
+ * Paket „Gelände-Kacheln 3D“ (--only kacheln): Draw-Calls und Dreiecke je Nutzer (Boden, Schattenfänger, Nebel, Nachtmaske, Wege-Kacheln)
+ * vorher (ganzes Netz, frustumCulled = false) gegen nachher (Kacheln mit frustumCulled = true, Boden trocken ohne discard).
+ * Seed 3 und 7, Zoom 0,35 / 1 / 1,6, Neigung 30° und 60°, zwei Drehungen (0° und 45°).
+ */
+async function tilesPart() {
+  const SEEDS = [3, 7];
+  const TILTS = [30, 60];
+  const YAWS = [0, 45];
+  for (const seed of SEEDS) {
+    const g = await openGame({ seed, query: 'three=1&iso=1&river=1', scale: 1, out });
+    try {
+      const check = await g.run(() => {
+        const s = window.__frontline.session();
+        const r = s.renderer;
+        s.loop.paused = true;
+        r.setShadows('high');
+        r.mood = 'night';
+        r.revealAll = false;
+        r.render(s.controller.view);
+        const noDiscard = !/\bdiscard\b/.test(r.ground3d.groundMat.fragmentShader);
+        const allCulled = [r.ground3d.tilesGroup, r.sun.catcher, r.fog3d.group, r.lights3d.mask].every(
+          (grp) => grp.children.length === r.ground3d.tiles.length && grp.children.every((m) => m.frustumCulled === true),
+        );
+        const allTris = r.ground3d.tiles.reduce((a, t) => a + t.allCount / 3, 0);
+        const dryTris = r.ground3d.tiles.reduce((a, t) => a + t.dryCount / 3, 0);
+        return { noDiscard, allCulled, tiles: r.ground3d.tiles.length, allTris, dryTris, waterTris: r.ground3d.waterTris, skirtTris: r.ground3d.skirt.geometry.index.count / 3 };
+      });
+      if (!check.noDiscard || !check.allCulled) fail++;
+      console.log(
+        `Gelände-Kacheln Seed ${seed}: ${check.tiles} Kacheln (${check.allTris} Dreiecke, trocken ${check.dryTris}, Wasser ${check.waterTris}, Erdschnitt ${check.skirtTris}), `
+          + `kein discard: ${check.noDiscard ? 'ja' : 'FEHLER'}, frustumCulled: ${check.allCulled ? 'ja' : 'FEHLER'}`,
+      );
+      console.log('  Zoom  Neig Dreh | Boden (vor→nach)      Fänger (vor→nach)     Nebel (vor→nach)      Maske (vor→nach)      Wege (vor→nach)');
+      for (const zoom of ZOOMS) {
+        for (const tilt of TILTS) {
+          for (const yaw of YAWS) {
+            const m = await g.run(
+              ({ zoom, tilt, yaw }) => {
+                const s = window.__frontline.session();
+                const r = s.renderer;
+                const cam = s.camera;
+                cam.rot = 0;
+                cam.turn = 0;
+                cam.turnBy((yaw * Math.PI) / 180);
+                cam.setTilt((tilt * Math.PI) / 180);
+                cam.zoom = zoom;
+                const hq = s.game.buildings.find((b) => b.main && b.team === 0);
+                cam.centerOn(hq?.x ?? cam.mapW / 2, hq?.y ?? cam.mapH / 2);
+                for (let i = 0; i < 4; i++) r.render(s.controller.view);
+                const gl = r.gl;
+                const measure = () => {
+                  const sv = {
+                    skirt: r.ground3d.skirt.visible,
+                    water: r.ground3d.water.visible,
+                    ground: r.ground3d.group.visible,
+                    ways: r.ways3d.group.visible,
+                    mr: r.ways3d.mapRails.visible,
+                    cr: r.ways3d.cityRails.visible,
+                    fn: r.ways3d.fences.visible,
+                    lm: r.lights3d.mesh.visible,
+                    mk: r.lights3d.mask.visible,
+                    auto: gl.shadowMap.autoUpdate,
+                    need: gl.shadowMap.needsUpdate,
+                  };
+                  try {
+                    // 1. Boden-Kacheln
+                    r.ground3d.group.visible = true;
+                    r.ground3d.skirt.visible = false;
+                    r.ground3d.water.visible = false;
+                    r.ways3d.group.visible = false;
+                    gl.render(r.groundScene, r.cam3);
+                    const boden = { c: gl.info.render.calls, t: gl.info.render.triangles };
+                    // 2. Wege-Kacheln
+                    r.ground3d.group.visible = false;
+                    r.ways3d.group.visible = true;
+                    r.ways3d.mapRails.visible = false;
+                    r.ways3d.cityRails.visible = false;
+                    r.ways3d.fences.visible = false;
+                    gl.render(r.groundScene, r.cam3);
+                    const wege = { c: gl.info.render.calls, t: gl.info.render.triangles };
+                    // 3. Schattenfänger (Ebene CATCH ohne Schattenkarte neu)
+                    gl.shadowMap.autoUpdate = false;
+                    gl.shadowMap.needsUpdate = false;
+                    r.cam3.layers.set(1);
+                    gl.render(r.objScene, r.cam3);
+                    const catcher = { c: gl.info.render.calls, t: gl.info.render.triangles };
+                    r.cam3.layers.set(0);
+                    // 4. Nebel
+                    gl.render(r.fogScene, r.cam3);
+                    const fog = { c: gl.info.render.calls, t: gl.info.render.triangles };
+                    // 5. Nachtmaske
+                    r.lights3d.mesh.visible = false;
+                    r.lights3d.mask.visible = true;
+                    gl.render(r.lightsScene, r.cam3);
+                    const mask = { c: gl.info.render.calls, t: gl.info.render.triangles };
+                    return { boden, catcher, fog, mask, wege };
+                  } finally {
+                    r.ground3d.skirt.visible = sv.skirt;
+                    r.ground3d.water.visible = sv.water;
+                    r.ground3d.group.visible = sv.ground;
+                    r.ways3d.group.visible = sv.ways;
+                    r.ways3d.mapRails.visible = sv.mr;
+                    r.ways3d.cityRails.visible = sv.cr;
+                    r.ways3d.fences.visible = sv.fn;
+                    r.lights3d.mesh.visible = sv.lm;
+                    r.lights3d.mask.visible = sv.mk;
+                    gl.shadowMap.autoUpdate = sv.auto;
+                    gl.shadowMap.needsUpdate = sv.need;
+                    r.cam3.layers.set(0);
+                  }
+                };
+                const after = measure();
+                // Vorher-Vergleich: Wege ohne Frustum-Culling (Boden/Fänger/Nebel/Maske waren je 1 Draw-Call mit dem ganzen Netz)
+                const allTris = r.ground3d.tiles.reduce((a, t) => a + t.allCount / 3, 0);
+                for (const t of r.ways3d.tiles.values()) t.mesh.frustumCulled = false;
+                const wegeBefore = measure().wege;
+                for (const t of r.ways3d.tiles.values()) t.mesh.frustumCulled = true;
+                const full = { c: 1, t: allTris };
+                return { before: { boden: full, catcher: full, fog: full, mask: full, wege: wegeBefore }, after };
+              },
+              { zoom, tilt, yaw },
+            );
+            const b = m.before;
+            const a = m.after;
+            const lim = zoom < 0.5 ? 0.16 : 0.08;
+            const ok = a.boden.t < b.boden.t * lim && a.catcher.t < b.catcher.t * lim && a.fog.t < b.fog.t * lim && a.mask.t < b.mask.t * lim && a.wege.t <= b.wege.t;
+            if (!ok) fail++;
+            const pair = (x, y) => `${x.c}/${x.t}→${y.c}/${y.t}`;
+            console.log(
+              `  ${zoom.toFixed(2)}  ${String(tilt).padStart(3)}° ${String(yaw).padStart(3)}° | `
+                + `${pair(b.boden, a.boden).padEnd(21)} ${pair(b.catcher, a.catcher).padEnd(21)} ${pair(b.fog, a.fog).padEnd(21)} ${pair(b.mask, a.mask).padEnd(21)} ${pair(b.wege, a.wege)}${ok ? '' : '  FEHLER'}`,
+            );
+          }
+        }
+      }
+    } finally {
+      errors.push(...g.errors);
+      await g.close();
+    }
+  }
+}
+
 try {
   if (!only || only === 'kamera') await camera();
   if (!only || only === 'vergleich') await compare();
@@ -5048,6 +5191,7 @@ try {
   if (!only || only === 'restbilder') await restbilderPart();
   if (!only || only === 'puffer') await pufferPart();
   if (!only || only === 'objekte') await objektePart();
+  if (!only || only === 'kacheln') await tilesPart();
 } catch (e) {
   console.error(`Abbruch: ${e.message}`);
   fail++;

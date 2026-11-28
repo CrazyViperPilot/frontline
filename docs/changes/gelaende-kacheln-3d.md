@@ -1,0 +1,1 @@
+**Gelände-Kacheln 3D** (Test, `?three=1`): Das Bodennetz (347 × 347 Punkte) wird in 512-px-Kacheln mit eigenem Hüllkörper gezeichnet, sodass Boden, Schattenfänger, Kriegsnebel, Nachtmaske und Wege nur noch die sichtbaren Kacheln rendern (90–98 % weniger Dreiecke); tiefe Wasser-Dreiecke entfallen über eine Trocken-Indexliste ohne `discard` im Boden-Shader.

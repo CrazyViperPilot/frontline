@@ -74,7 +74,7 @@ export class Renderer3D extends Renderer {
     this.objRoot = makeWorldRoot();
     this.objScene.add(this.objRoot);
     // Sonne mit Schattenkarte und Schattenfänger auf dem Höhennetz des Bodens (sun3d.js); Stufe setzt main.js (setShadows)
-    this.sun = new Sun3D(gl, this.objScene, this.objRoot, this.ground3d.mesh.geometry);
+    this.sun = new Sun3D(gl, this.objScene, this.objRoot, this.ground3d);
     this.shadow3d = false; // drawUnitIsoAt: gemalte Einheitenschatten weglassen (nur während „Objekte“ mit Schattenkarte)
     this.setShadows(opts.shadows ?? 'off');
     this.billboards = new Billboards(gl);

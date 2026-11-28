@@ -95,7 +95,7 @@ export const isoViewMethods = {
     }
     setIsoGround(ctx, cam, dpr);
     if (!this.ways3dShown) drawWays(this, ctx, this.season); // Feldwege, Gleise und Felder scharf auf dem Boden (seit v5.31, ways.js); Ansicht 3D: Bodenschicht
-    this.drawQuarterGrounds(f, true); // Regierungsviertel: Rasen, Wege, Platz (govquarter.js), unter Kratern und Einheiten
+    this.drawQuarterGrounds(f); // Regierungsviertel: Rasen, Wege, Platz (govquarter.js), unter Kratern und Einheiten
     setIsoGround(ctx, cam, dpr);
     for (const c of g.craters ?? []) {
       if (!this.scarShown(c) || !inRect(c.x, c.y, c.r + 10)) continue;

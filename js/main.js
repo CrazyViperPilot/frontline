@@ -376,7 +376,7 @@ function perfInfo() {
   for (const u of s.game.units) if (u.alive) units++;
   for (const b of s.game.buildings) if (b.alive) buildings++;
   const c = s.renderer.canvas;
-  return { view: s.camera.three ? '3D' : s.camera.iso ? 'Iso' : '2D', units, buildings, dpr: s.renderer.dpr, canvas: `${c.width}×${c.height}` };
+  return { view: s.camera.three ? '3D' : 'Iso', units, buildings, dpr: s.renderer.dpr, canvas: `${c.width}×${c.height}` };
 }
 
 /** Messung in einer Partie anschalten oder abschalten: Renderer (Ebenen) und Schleife (Simulation, Bildzeit). */
@@ -463,10 +463,6 @@ const app = {
   rotateView(dir) {
     const s = session;
     if (!s) return;
-    if (!s.camera.iso) {
-      s.hud.pushMessage('Drehen geht nur in der isometrischen Ansicht (V)');
-      return;
-    }
     s.camera.rotate(dir);
     s.hud.pushMessage(`Ansicht gedreht (${Math.round((s.camera.yaw() * 180) / Math.PI) % 360}°)`);
   },
@@ -674,7 +670,7 @@ function buildSession(game, ai, opts, view) {
     if (Number.isFinite(view.tilt)) camera.tilt = Math.min(TILT_MAX, Math.max(TILT_MIN, view.tilt));
     camera.zoom = view.zoom ?? 1;
   }
-  camera.three = camera.iso && loadThree() && !!R3D;
+  camera.three = loadThree() && !!R3D;
   const renderer = makeRenderer(game, camera);
   const moodSetting = DEBUG && MOOD_SETTINGS.includes(params.get('mood')) ? params.get('mood') : opts.mood ?? 'off';
   renderer.mood = pickMood(moodSetting, seed, game.weather.season); // nur Optik, ?debug=1&mood=night

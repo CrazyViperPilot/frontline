@@ -34,7 +34,7 @@ const SLOT_LIFE = 1.6; // s, so lange zeigen Punkte die Formationsplätze
 export const overlayMethods = {
   /** Auswahl (dashed = nur überfahren): gemalter Ring bzw. Rahmen am Boden (seit v5.50, marks.js). */
   drawSelectRing(ctx, e, z, dashed) {
-    drawSelectMark(ctx, e, z, dashed, this.camera.iso, z * this.dpr);
+    drawSelectMark(ctx, e, z, dashed, z * this.dpr);
   },
 
   /** Route gewählter LKW von Start-FOB nach Ziel-FOB: gestrichelte Goldlinie mit dunklem Saum und Pfeilspitze am Ziel (seit v5.54, marks.js). */
@@ -131,12 +131,10 @@ export const overlayMethods = {
       strokeTrail(ctx, color, 1.5 / z, [5 / z, 4 / z]);
     }
     drawFootRing(ctx, px, py, 5 / z, GOLD_RALLY, 1 / z);
-    if (this.camera.iso) {
-      // Fahne aufrecht über dem Fußpunkt (Bildschirm)
-      const p = this.draping() ? this.screenAt(px, py) : this.camera.worldToScreen(px, py);
-      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-      drawRallyFlag(ctx, p.x, p.y, 1);
-    } else drawRallyFlag(ctx, px, py, 1 / z);
+    // Fahne aufrecht über dem Fußpunkt (Bildschirm)
+    const p = this.draping() ? this.screenAt(px, py) : this.camera.worldToScreen(px, py);
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    drawRallyFlag(ctx, p.x, p.y, 1);
     ctx.restore();
   },
 
@@ -153,7 +151,7 @@ export const overlayMethods = {
       }
       at?.(m.x, m.y);
     }
-    if (age < MARKER_LIFE) drawMoveRing(ctx, m.x, m.y, age / MARKER_LIFE, z, this.camera.iso);
+    if (age < MARKER_LIFE) drawMoveRing(ctx, m.x, m.y, age / MARKER_LIFE, z);
   },
 
   /** Platzierungsvorschau: grün gültig, rot ungültig; bei Mauerzug jede Zelle einzeln. */

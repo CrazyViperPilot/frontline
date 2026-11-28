@@ -129,7 +129,7 @@ export class Hud {
       </header>
       <div class="msgs" data-msgs></div>
       <div class="bottom">
-        <div class="panel mm"><canvas aria-label="Übersicht"></canvas></div>
+        <div class="panel mm iso"><canvas aria-label="Übersicht"></canvas></div>
         <button type="button" class="fold" data-act="fold" title="Auswahl und Befehle ein-/ausklappen" aria-label="Auswahl und Befehle ein-/ausklappen">▾</button>
         <div class="panel sel" data-sel></div>
         <div class="cmd-wrap"><div class="panel cmd" data-cmd></div></div>

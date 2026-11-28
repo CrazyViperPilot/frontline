@@ -275,8 +275,8 @@ function paintGround(c, ext, color, season, fine) {
   c.strokeRect(-FOOT + 1.5, -FOOT + 1.5, FOOT * 2 - 3, FOOT * 2 - 3);
 }
 
-/** Boden des Viertels zeichnen. 2D: Kontext in Weltkoordinaten. Iso: dpr gesetzt, das Bild wird mit drei Ecken aufs Gelände gelegt. */
-export function drawQuarterGround(ctx, cam, b, color, season = 'summer', dpr = 1, iso = false) {
+/** Boden des Viertels zeichnen: dpr gesetzt, das Bild wird mit drei Ecken aufs Gelände gelegt. */
+export function drawQuarterGround(ctx, cam, b, color, season = 'summer', dpr = 1) {
   const q = quarterRect(b);
   const ext = extOf(b);
   const t = turnOf(b);
@@ -289,16 +289,14 @@ export function drawQuarterGround(ctx, cam, b, color, season = 'summer', dpr = 1
   const e = sprite(key, cam.zoom * spriteDpr(), [q.x0, q.y0, q.x1, q.y1], paint);
   if (e === false) return;
   ctx.save();
-  if (iso) {
-    // wie die Straßen (citylayer.js): drei Ecken mit Gelände bestimmen die Lage, passt zu jeder Drehung
-    const A = cam.worldToScreen(b.x + q.x0, b.y + q.y0);
-    const B = cam.worldToScreen(b.x + q.x1, b.y + q.y0);
-    const C = cam.worldToScreen(b.x + q.x0, b.y + q.y1);
-    const w = q.x1 - q.x0;
-    const h = q.y1 - q.y0;
-    ctx.setTransform((dpr * (B.x - A.x)) / w, (dpr * (B.y - A.y)) / w, (dpr * (C.x - A.x)) / h, (dpr * (C.y - A.y)) / h, dpr * A.x, dpr * A.y);
-    ctx.translate(-q.x0, -q.y0);
-  } else ctx.translate(b.x, b.y);
+  // wie die Straßen (citylayer.js): drei Ecken mit Gelände bestimmen die Lage, passt zu jeder Drehung
+  const A = cam.worldToScreen(b.x + q.x0, b.y + q.y0);
+  const B = cam.worldToScreen(b.x + q.x1, b.y + q.y0);
+  const C = cam.worldToScreen(b.x + q.x0, b.y + q.y1);
+  const w = q.x1 - q.x0;
+  const h = q.y1 - q.y0;
+  ctx.setTransform((dpr * (B.x - A.x)) / w, (dpr * (B.y - A.y)) / w, (dpr * (C.x - A.x)) / h, (dpr * (C.y - A.y)) / h, dpr * A.x, dpr * A.y);
+  ctx.translate(-q.x0, -q.y0);
   if (e) blit(ctx, e, 0, 0, 1);
   else paint(ctx, 1); // ohne Canvas (Tests): direkt
   ctx.restore();

@@ -16,7 +16,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - ISO_PAD – Iso: Rand um den Ausschnitt, hohe Objekte ragen nach oben ins Bild (Welt-px)
 - SC
 
-## core.js (6.9 KB)
+## core.js (6.8 KB)
 - class Renderer
   - constructor(canvas, game, camera, team)
   - setMaxDpr(max) – Obergrenze der Pixeldichte setzen (Bildauflösung, nur Darstellung) und das Bild…
@@ -61,7 +61,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - isoBars(f) – Iso, Balken und Warnzeichen aufrecht über den Objekten
   - isoScreen(f) – Iso, Bildschirmkoordinaten: Brückenbalken, Besatzung der Häuser, Platzierung (i…
 
-## overlays.js (8.1 KB)
+## overlays.js (8.0 KB)
 - overlayMethods
   - drawSelectRing(ctx, e, z, dashed) – Auswahl (dashed = nur überfahren): gemalter Ring bzw. Rahmen am Boden (marks.js)
   - drawRoutes(ctx, sel, z) – Route gewählter LKW von Start-FOB nach Ziel-FOB: gestrichelte Goldlinie mit dun…
@@ -105,7 +105,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 
 ## top.js (4.7 KB)
 - topMethods
-  - drawQuarterGrounds(f, iso) – Boden der Regierungsviertel um die Hauptstädte (govquarter.js), mit drei Ecken…
+  - drawQuarterGrounds(f) – Boden der Regierungsviertel um die Hauptstädte (govquarter.js), mit drei Ecken…
   - drawRallies(f) – Sammelpunkte gewählter eigener Gebäude
   - aimOf(u) – Gezeichnete Blickrichtung von Turm bzw. Waffe (Bogenmaß) oder null (= wie der R…
   - visibleEffects(f) – Effekte, die das eigene Team sieht (im Ausschnitt, eigene oder in Sicht)
@@ -114,7 +114,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - barShown(f, e, lod) – Lebensbalken bei Auswahl, Hover oder Schaden
   - drawScreenNotes(f) – Bildschirmkoordinaten (Iso und 3D): Auswahlrahmen und Hinweistext zur Platzieru…
 
-## world.js (8.2 KB)
+## world.js (8.1 KB)
 - worldMethods
   - drawPowerWires(f) – Hochspannungsleitungen zwischen den Strommasten der Karte (über allen Objekten;…
   - crateMarks(seen, known) – Kisten zum Zeichnen: am Boden, wie das Team sie zuletzt gesehen hat (nur in erk…
@@ -123,7 +123,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - smokeSources(seen, shown, inRect, pad) – Rauch und Feuer in Sicht: beschädigte Teamgebäude und Häuser (unter SMOKE_AT),…
   - baseHeight(it) – Geländehöhe, auf der ein Objekt der Tiefenliste steht: Gebäude auf ihrer tiefst…
 
-## zones.js (11 KB)
+## zones.js (10 KB)
 - zoneMethods
   - drawZone(ctx, z)
   - drawConquest(ctx, z) – Eroberung: Rand der quadratischen Konfliktzone, die 16 Flaggengebiete, je Flagg…

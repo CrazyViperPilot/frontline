@@ -126,7 +126,7 @@ export const topMethods = {
     this.pauseBtn.textContent = st.paused ? 'Weiter' : 'Pause';
     this.soundBtn.textContent = st.sound === false ? '🔇' : '🔊';
     const cam = this.controller.camera;
-    this.viewBtn.textContent = cam.three ? '3D' : cam.iso ? 'Iso' : '2D';
+    this.viewBtn.textContent = cam.three ? '3D' : 'Iso';
   },
 
 

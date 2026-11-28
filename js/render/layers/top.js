@@ -11,11 +11,11 @@ const AIM_HOLD = 1500;
 
 export const topMethods = {
   /** Boden der Regierungsviertel um die Hauptstädte (govquarter.js), mit drei Ecken aufs Gelände gelegt. */
-  drawQuarterGrounds(f, iso) {
+  drawQuarterGrounds(f) {
     const { ctx, g, cam, team, dpr, inRect, known } = f;
     for (const b of g.buildings) {
       if (!isCapital(b) || !inRect(b.x, b.y, 200) || (!g.alwaysVisible(team, b) && !known(b.x, b.y))) continue;
-      drawQuarterGround(ctx, cam, b, g.teams[b.team].color, this.season, dpr, iso);
+      drawQuarterGround(ctx, cam, b, g.teams[b.team].color, this.season, dpr);
     }
   },
 

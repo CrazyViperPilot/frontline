@@ -1,5 +1,5 @@
 // Renderer, Boden und Relief: Höhenbild nachführen, Zeichnen auf dem Boden (Bogen, Linie, Vieleck), Welt ↔ Bildschirm,
-// Lichtrichtung, Nebel-Bytes für den WebGL-Nebel, aufrechte Zeichnung, Bäume und Felsen (2D und Deko für Iso).
+// Lichtrichtung, Nebel-Bytes für den WebGL-Nebel, aufrechte Zeichnung, Bäume und Felsen (Deko für Iso).
 // Methoden der Klasse Renderer (layers/core.js), eingehängt über Object.assign (reliefMethods).
 import { hashXY } from '../color.js';
 import { makeRng } from '../../core/rng.js';
@@ -24,7 +24,7 @@ export const reliefMethods = {
 
   /** Bodenmarkierungen folgen dem Gelände (isometrisch mit WebGL-Boden): dann Pfade in Bildschirmkoordinaten. */
   draping() {
-    return this.camera.iso && !!this.camera.relief;
+    return !!this.camera.relief;
   },
 
   /** Kreis auf dem Boden als Pfad: flach per arc, mit Gelände als Linienzug in Bildschirmkoordinaten (Transformation dpr). */

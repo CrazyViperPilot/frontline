@@ -37,19 +37,17 @@ function fakeCtx() {
 const ZOOMS = [0.25, 0.6, 1, 1.6];
 const unit = (radius) => ({ kind: 'unit', x: 5000, y: 4000, def: { radius } });
 
-test('Auswahlring und Hover: Einheiten, Kisten, Gebäude, Häuser in 2D und Iso bei jedem Zoom', () => {
+test('Auswahlring und Hover: Einheiten, Kisten, Gebäude, Häuser bei jedem Zoom', () => {
   const things = [unit(7), unit(16), unit(30), { kind: 'crate', x: 10, y: 20 }, { kind: 'building', x: 800, y: 900, w: 2, h: 2 }, { kind: 'building', x: 800, y: 900, w: 5, h: 5 }, { kind: 'house', x: 300, y: 200, pw: 92, ph: 68 }];
   for (const e of things) {
     for (const z of ZOOMS) {
-      for (const iso of [false, true]) {
-        for (const hover of [false, true]) {
-          const f = fakeCtx();
-          drawSelectMark(f.ctx, e, z, hover, iso, z * 2.625);
-          assert.ok(f.calls.includes('stroke') || f.calls.includes('strokeRect'), `${e.kind} z=${z}`);
-          // dunkler Saum und heller Kern: lesbar auf Schnee und auf dunklem Gras
-          assert.ok(f.colors.some((c) => /rgba\(8,12,10/.test(c)), 'Saum');
-          assert.ok(f.colors.some((c) => /#f4f7f2|244,247,242/.test(c)), 'heller Kern');
-        }
+      for (const hover of [false, true]) {
+        const f = fakeCtx();
+        drawSelectMark(f.ctx, e, z, hover, z * 2.625);
+        assert.ok(f.calls.includes('stroke') || f.calls.includes('strokeRect'), `${e.kind} z=${z}`);
+        // dunkler Saum und heller Kern: lesbar auf Schnee und auf dunklem Gras
+        assert.ok(f.colors.some((c) => /rgba\(8,12,10/.test(c)), 'Saum');
+        assert.ok(f.colors.some((c) => /#f4f7f2|244,247,242/.test(c)), 'heller Kern');
       }
     }
   }
@@ -90,13 +88,11 @@ test('Stern, Heilkreuz und Warnzeichen: jede Größe und jeder Zoom endlich und 
 
 test('Befehle: Wegziel über die ganze Lebensdauer, Formationspunkte, Linien mit Saum, Pfeil, Sammelpunkt-Fahne', () => {
   for (const z of ZOOMS) {
-    for (const iso of [false, true]) {
-      for (const k of [0, 0.3, 0.99, 1, 1.5]) {
-        const f = fakeCtx();
-        drawMoveRing(f.ctx, 100, 200, k, z, iso);
-        if (k < 1) assert.ok(f.calls.includes('stroke'), `Ring k=${k}`);
-        else assert.equal(f.calls.length, 0, 'verblasst: nichts');
-      }
+    for (const k of [0, 0.3, 0.99, 1, 1.5]) {
+      const f = fakeCtx();
+      drawMoveRing(f.ctx, 100, 200, k, z);
+      if (k < 1) assert.ok(f.calls.includes('stroke'), `Ring k=${k}`);
+      else assert.equal(f.calls.length, 0, 'verblasst: nichts');
     }
     for (const a of [0.9, 0.2, 0, -1]) {
       const f = fakeCtx();

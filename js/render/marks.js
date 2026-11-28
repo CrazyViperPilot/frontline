@@ -24,8 +24,8 @@ const ISO_THICK = 1.45; // Iso: der Boden ist gestaucht, Linien darum etwas dick
 const pxOf = (s) => spriteDpr() / s;
 
 /** Ring mit dunklem Saum, hellem Kern und vier Eckbögen (gewählt) bzw. zwölf Strichen (überfahren). r in Welt-px. */
-function paintRing(c, s, r, hover, iso) {
-  const p = pxOf(s) * (iso ? ISO_THICK : 1);
+function paintRing(c, s, r, hover) {
+  const p = pxOf(s) * ISO_THICK;
   if (!hover) {
     c.fillStyle = SEL_FILL;
     c.beginPath();
@@ -71,8 +71,8 @@ function paintRing(c, s, r, hover, iso) {
 }
 
 /** Rahmen um Gebäude und Häuser: Eckwinkel mit Saum, dazwischen eine feine Linie (gewählt) bzw. nur dünnere Eckwinkel (überfahren). */
-function paintFrame(c, s, hw, hh, hover, iso) {
-  const p = pxOf(s) * (iso ? ISO_THICK : 1);
+function paintFrame(c, s, hw, hh, hover) {
+  const p = pxOf(s) * ISO_THICK;
   const L = Math.min(16 * p, hw * 0.55, hh * 0.55);
   const corners = () => {
     c.beginPath();
@@ -105,30 +105,30 @@ const q = (x) => Math.round(x * 2) / 2; // Größen auf halbe Pixel: wenige Bild
 
 /**
  * Auswahl- bzw. Hover-Markierung eines Objekts am Boden (seit v5.50). ctx steht auf der Bodenebene in Weltkoordinaten,
- * z = Zoom, scale = Gerätepixel je Welteinheit, iso = isometrische Ansicht. Einheiten und Kisten: Ring, Gebäude und Häuser: Rahmen.
+ * z = Zoom, scale = Gerätepixel je Welteinheit. Einheiten und Kisten: Ring, Gebäude und Häuser: Rahmen.
  */
-export function drawSelectMark(ctx, e, z, hover, iso, scale) {
+export function drawSelectMark(ctx, e, z, hover, scale) {
   let key;
   let b;
   let paint;
   const m = 8 / z; // Rand fürs Bild (Saum und Linien)
   if (e.kind === 'unit' || e.kind === 'crate') {
     const r = q(e.kind === 'unit' ? e.def.radius + 4 : 15);
-    key = `selR|${r}|${hover ? 1 : 0}|${iso ? 1 : 0}`;
+    key = `selR|${r}|${hover ? 1 : 0}`;
     b = [-r - m, -r - m, r + m, r + m];
     paint = (c, s) => {
       c.scale(s, s);
-      paintRing(c, s, r, hover, iso);
+      paintRing(c, s, r, hover);
     };
   } else {
     const house = e.kind === 'house';
     const hw = q(house ? e.pw / 2 + 3 : (Math.max(e.w, e.h) * TILE) / 2 + 3);
     const hh = q(house ? e.ph / 2 + 3 : hw);
-    key = `selF|${hw}|${hh}|${hover ? 1 : 0}|${iso ? 1 : 0}`;
+    key = `selF|${hw}|${hh}|${hover ? 1 : 0}`;
     b = [-hw - m, -hh - m, hw + m, hh + m];
     paint = (c, s) => {
       c.scale(s, s);
-      paintFrame(c, s, hw, hh, hover, iso);
+      paintFrame(c, s, hw, hh, hover);
     };
   }
   const img = sprite(key, scale, b, paint);
@@ -377,10 +377,10 @@ const MOVE = [150, 255, 180]; // Wegziel: hellgrün wie bisher
  * Wegziel am Boden (Weltkoordinaten auf der Bodenebene): Ring mit dunklem Saum wächst und verblasst, vier Winkel laufen dabei zur
  * Mitte zusammen, in der Mitte ein Punkt. k = Alter 0..1 (MARKER_LIFE), z = Zoom.
  */
-export function drawMoveRing(ctx, x, y, k, z, iso = false) {
+export function drawMoveRing(ctx, x, y, k, z) {
   const a = 1 - k;
   if (!(a > 0)) return;
-  const p = (iso ? ISO_THICK : 1) / z;
+  const p = ISO_THICK / z;
   const r = (6 + 10 * k) / z;
   const [R, Gc, B] = MOVE;
   ctx.save();

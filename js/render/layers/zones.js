@@ -27,7 +27,7 @@ export const zoneMethods = {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = '700 56px system-ui, sans-serif';
-    if (this.camera.iso) this.uprightAtWorld(ctx, zn.x, zn.y - zn.r + 110, 0);
+    this.uprightAtWorld(ctx, zn.x, zn.y - zn.r + 110, 0);
     ctx.fillText('KONFLIKTZONE', zn.x, zn.y - zn.r + 110);
     ctx.restore();
   },
@@ -211,8 +211,7 @@ export const zoneMethods = {
     for (const f of cq.flags) {
       const col = colOf(f.owner);
       ctx.save();
-      if (this.camera.iso) this.uprightAtWorld(ctx, f.x, f.y, 0);
-      else if (drape) ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      this.uprightAtWorld(ctx, f.x, f.y, 0);
       ctx.strokeStyle = '#e8ece8';
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -257,7 +256,7 @@ export const zoneMethods = {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = '700 34px system-ui, sans-serif';
-    if (this.camera.iso) this.uprightAtWorld(ctx, hz.x, hz.y - hz.r + 40, 0);
+    this.uprightAtWorld(ctx, hz.x, hz.y - hz.r + 40, 0);
     ctx.fillText('HOT ZONE', hz.x, hz.y - hz.r + 40);
     ctx.restore();
   },

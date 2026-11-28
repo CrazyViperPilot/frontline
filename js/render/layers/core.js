@@ -20,9 +20,9 @@ import { setCamoWorld } from '../units/camo.js';
 
 // Detailstufen beim Herauszoomen (nur Darstellung, Simulation unberührt): unter diesem Zoom zeichnet der Renderer Einheiten als
 // Symbol statt als Modell, lässt kleine Effekte weg und zeigt Lebensbalken nur für gewählte oder beschädigte Einheiten.
-// Maßstab: Infanterie (Radius LOD_REF_R, units.js) ist 2D unter 0,8 und in Iso unter 0,6 kleiner als ~10 Bildschirmpixel.
-// Größere Einheiten wechseln nach ihrem Radius (Radius × Zoom unter LOD_ZOOM × LOD_REF_R), Iso-Modelle sind 1,35× größer.
-const LOD_ZOOM = { top: 0.8, iso: 0.6 };
+// Maßstab: Infanterie (Radius LOD_REF_R, units.js) ist unter Zoom 0,6 kleiner als ~10 Bildschirmpixel.
+// Größere Einheiten wechseln nach ihrem Radius (Radius × Zoom unter LOD_ZOOM × LOD_REF_R).
+const LOD_ZOOM = 0.6;
 const LOD_REF_R = 6;
 
 export class Renderer {
@@ -123,8 +123,8 @@ export class Renderer {
       sel: v.selection instanceof Set ? v.selection : new Set(v.selection || []),
       hover: v.hoverId ? g.getEntity(v.hoverId) : null,
       inRect: (x, y, pad = 0) => x >= R.x0 - pad && x <= R.x1 + pad && y >= R.y0 - pad && y <= R.y1 + pad,
-      lodFx: cam.zoom < (cam.iso ? LOD_ZOOM.iso : LOD_ZOOM.top), // kleine Effekte weglassen (Detailstufe)
-      lodUnit: (u) => (u.def.radius ?? LOD_REF_R) * cam.zoom < (cam.iso ? LOD_ZOOM.iso : LOD_ZOOM.top) * LOD_REF_R, // Einheit als Symbol
+      lodFx: cam.zoom < LOD_ZOOM, // kleine Effekte weglassen (Detailstufe)
+      lodUnit: (u) => (u.def.radius ?? LOD_REF_R) * cam.zoom < LOD_ZOOM * LOD_REF_R, // Einheit als Symbol
       seen,
       known: (x, y) => reveal || g.isExplored(team, x, y),
       shown: (e) => e.team === team || reveal || (seen(e.x, e.y) && g.sees(team, e)),

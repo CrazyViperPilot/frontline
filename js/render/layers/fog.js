@@ -14,7 +14,7 @@ export function makeFogLayer(fog, clouds = true) {
 // Kriegsnebel (seit v5.49 gemalt, Daniels Wunsch „schaue welche Assets noch nicht verbessert wurden“): Unerforschtes liegt unter einer
 // dunklen Wolkendecke mit weichen hellen und dunklen Flecken statt flach schwarz, Erkundetes ist kühl abgedunkelt, am Übergang ein
 // heller Wolkensaum; der Rand ist weichgezeichnet, damit keine Treppen aus 64-px-Zellen bleiben. Mit WebGL zeichnet ground.js (FS_FOG)
-// den Nebel in Iso und 2D (ziehende Wolken); hier der Canvas-Weg für die Minimap und Geräte ohne WebGL (feste Wolkenflecken).
+// den Nebel in Iso (ziehende Wolken); hier der Canvas-Weg für die Minimap und Geräte ohne WebGL (feste Wolkenflecken).
 const FOG_DIM = [8, 12, 20]; // erkundet
 const FOG_DEEP = [5, 7, 9]; // Wolken dunkel …
 const FOG_LIGHT = [24, 27, 33]; // … und hell

@@ -1,4 +1,4 @@
-// Renderer, gemeinsames Welt-Zeug für 2D und Iso: Kisten, Narben, Trümmer, Rauchquellen, Bodenhöhe, Gelände.
+// Renderer, gemeinsames Welt-Zeug für Iso und 3D: Kisten, Narben, Trümmer, Rauchquellen, Bodenhöhe, Gelände.
 // Methoden der Klasse Renderer (layers/core.js), eingehängt über Object.assign (worldMethods).
 import { CITY } from '../../data/city.js';
 import { unitLift, buildingHeight, TOWN_H } from '../iso.js';
@@ -24,13 +24,11 @@ export const worldMethods = {
     const z = cam.zoom;
     const inView = (x, y) => inRect(x, y, 700);
     ctx.save();
-    if (cam.iso) {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawWires(ctx, net, (x, y, h) => {
-        const p = cam.worldToScreen(x, y);
-        return { x: p.x, y: p.y - h * z };
-      }, Math.max(0.5, 0.9 * z), inView);
-    } else drawWires(ctx, net, (x, y) => ({ x, y }), Math.max(1.2, 1 / z), inView);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawWires(ctx, net, (x, y, h) => {
+      const p = cam.worldToScreen(x, y);
+      return { x: p.x, y: p.y - h * z };
+    }, Math.max(0.5, 0.9 * z), inView);
     ctx.restore();
   },
 

@@ -120,12 +120,10 @@ test('alles zeichnet ohne Canvas: Boden, Gruppen, 2D, Regierungsgebäude (beide 
       for (const hp of [b0.maxHp, b0.maxHp * 0.4, 0]) {
         const b = { ...b0, hp };
         for (const zoom of [1.6, 0.35]) {
-          for (const iso of [false, true]) {
-            const { ctx, calls } = fakeCtx();
-            const cam = { rot: 0, zoom, worldToScreen: (x, y) => ({ x: (x - y) * 0.7 * zoom, y: (x + y) * 0.35 * zoom }) };
-            drawQuarterGround(ctx, cam, b, '#3d8bfd', season, 2, iso);
-            assert.ok(calls.includes('fillRect') && calls.includes('fill'), 'Boden');
-          }
+          const { ctx, calls } = fakeCtx();
+          const cam0 = { rot: 0, zoom, worldToScreen: (x, y) => ({ x: (x - y) * 0.7 * zoom, y: (x + y) * 0.35 * zoom }) };
+          drawQuarterGround(ctx, cam0, b, '#3d8bfd', season, 2);
+          assert.ok(calls.includes('fillRect') && calls.includes('fill'), 'Boden');
           for (let rot = 0; rot < 4; rot++) {
             const cam = { rot, zoom, worldToScreen: (x, y) => ({ x: (x - y) * 0.7 * zoom, y: (x + y) * 0.35 * zoom }) };
             for (const o of quarterItems(game.grid, b)) {

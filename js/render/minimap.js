@@ -56,11 +56,10 @@ export class Minimap {
   }
 
   /**
-   * Abbildung Welt → Minimap (CSS-Pixel) als [a, b, c, d, e, f] wie ctx.setTransform: 2D genordet über die ganze Box; isometrisch wie die
+   * Abbildung Welt → Minimap (CSS-Pixel) als [a, b, c, d, e, f] wie ctx.setTransform: isometrisch wie die
    * Kamera (isoMatrix mit Drehung, ohne Zoom), die Raute der Karte mittig in die Box eingepasst.
    */
   view() {
-    if (!this.camera.iso) return [this.cssW / W, 0, 0, this.cssH / H, 0, 0];
     const [a, b, c, d] = this.camera.isoMatrix(1);
     const xs = [];
     const ys = [];
@@ -84,8 +83,7 @@ export class Minimap {
   }
 
   render() {
-    // Iso-Ansicht: Box 2 : 1 (CSS .mm.iso); die neue Größe übernimmt resize() im selben Bild
-    this.canvas.parentElement?.classList.toggle('iso', !!this.camera.iso);
+    // Box 2 : 1 (CSS .mm.iso, Klasse fest im HUD); eine neue Größe übernimmt resize() im selben Bild
     if (this.canvas.clientWidth && (this.canvas.clientWidth !== this.cssW || this.canvas.clientHeight !== this.cssH)) {
       this.resize();
     }

@@ -17,16 +17,6 @@ function mini(camera, w, h) {
 
 const apply = ([a, b, c, d, e, f], x, y) => ({ x: a * x + c * y + e, y: b * x + d * y + f });
 
-test('Minimap 2D: genordet über die ganze Box, toWorld ist die Umkehrung', () => {
-  const cam = new Camera(W, H);
-  cam.iso = false;
-  const m = mini(cam, 178, 178);
-  const p = apply(m.view(), W / 4, H / 2);
-  assert.ok(Math.abs(p.x - 178 / 4) < 1e-9 && Math.abs(p.y - 89) < 1e-9);
-  const w = m.toWorld(p.x, p.y);
-  assert.ok(Math.abs(w.x - W / 4) < 1e-6 && Math.abs(w.y - H / 2) < 1e-6);
-});
-
 test('Minimap isometrisch: in allen vier Drehungen zeigen Bildschirm und Minimap gleich (rechts = rechts, unten = unten), Raute in der Box', () => {
   for (let rot = 0; rot < 4; rot++) {
     const cam = new Camera(W, H);

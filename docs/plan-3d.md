@@ -47,6 +47,7 @@ Schattenstufen); fremde Modelle bleiben nach dem MVP zu entscheiden.
 | Fremde Modelle (CC0, z. B. Kenney, Quaternius)? | Erst nach dem MVP und nur für Natur und Kleinkram; Lizenz je Modell in `textures/LIZENZEN.md` |
 
 ## Stand
+- Daniel, 2026-11-28: Die Ansicht von oben (2D) wird Schritt für Schritt entfernt; klassisches Iso und 3D bleiben. „2D-Ansicht in 3D“ entfällt, dafür „2D-Ansicht entfernen 1 bis 3“ (Stufe 5). Der Editor behält 2D bis „Editor in 3D“; die Minimap bleibt.
 - three.js einbinden: gebaut (Regel 5 in `CLAUDE.md` angepasst).
 - 3D-Gerüst: gebaut (`js/render3d/`, `?three=1`, Prüfwürfel `&cubes=1`, `tools/smoke-3d.mjs`: Abweichung 0,0000 px in allen
   4 Drehungen bei Zoom 0,35, 1, 1,6). three übernimmt Iso-Durchläufe über `Renderer3D.takes` (Namen aus `ISO_PASSES`).
@@ -588,7 +589,10 @@ Familie; bis dahin bleiben die Billboards.
 |---|---|---|---|---|
 | Freie Kamera | Drehen stufenlos (Q/E, zwei Finger), Neigung 30° bis 60° (Mausrad mit Taste), Zoom; `Camera` bekommt Drehwinkel und Neigung, `screenToWorld` über Strahl gegen das Gelände; Billboards dürfen dann keine mehr übrig sein; Speicherstand merkt die Ansicht | Opus | Stufen 2 bis 4 | Auswahl, Befehle und Ziehrahmen funktionieren in jeder Neigung; Smoke-Rundgang grün |
 | Balken und Schilder | Lebensbalken, Sterne, Stadtschilder, Besatzungsschild bleiben 2D über der three-Leinwand, Lage aus `Vector3.project`; Verdeckung durch Gebäude optional | Sonnet | Freie Kamera | Balken sitzen in jeder Neigung über den Einheiten |
-| 2D-Ansicht in 3D | Ansicht „von oben“ als three-Kamera senkrecht nach unten (gleiche Szene); bisherige `top.js`-Malerei entfällt; Minimap bleibt Canvas | Sonnet | Freie Kamera | Taste V wechselt ohne Ruckeln; Smoke-Rundgang grün |
+| ~~2D-Ansicht in 3D~~ | entfällt (Daniel, 2026-11-28: Ansicht von oben wird entfernt, keine Draufsicht in 3D) | – | – | – |
+| 2D-Ansicht entfernen 1 | Spiel: Taste V und Schaltfläche „Ansicht“ wechseln nur Iso ↔ 3D; gemerkte Ansicht „2D“ und Spielstände mit `view.iso = false` öffnen isometrisch; Hilfe, PRD, Änderungseintrag | Sonnet | – | `npm test`, Smoke grün; keine Spielstelle schaltet auf von oben |
+| 2D-Ansicht entfernen 2 | Code der Ansicht von oben im Spiel löschen: `layers/top.js`, `TOP_PASSES`, 2D-Zweige in Renderer, Controller, HUD; Maler `…Top` nur, wo weder Editor noch Minimap sie brauchen | Sonnet | 2D-Ansicht entfernen 1 | keine toten Exporte (`npm run index`), `npm test` grün |
+| 2D-Ansicht entfernen 3 | Restliche Maler `…Top` und 2D-Zweige der Kamera, sobald der Editor ohne 2D auskommt (nach „Editor in 3D“, Daniel entscheidet über 2D im Editor) | Sonnet | Editor in 3D | wie oben |
 | Editor in 3D | `editor.html` nutzt `Renderer3D` (Gelände formen live, Props setzen per Strahl) | Sonnet | 2D-Ansicht in 3D | Editor-Rundgang (Gelände, Props, Speichern) |
 
 ## Stufe 6 – Umstellen und Aufräumen

@@ -182,7 +182,7 @@ export function drawUnitIso(ctx, cam, u, p, aim = null, lift = 0, now = 0, body 
   const e = !body || getSprite(make(sec), f * dpr, boundsOf(m, m.S, yaw(sec), true), (c, s) => paintSolids(c, m.S, yaw(sec), { iso: true, s }), nearKeys(make, sec, n));
   if (!e) return false;
   const y = p.y - cam.heightPx(lift);
-  const burn = m.nozzle && !u.parked && (u.jet?.phase === 'roll' || jetAlt(u) > 0.05);
+  const burn = unitBurn(m, u);
   const away = Math.cos(yaw(sec)) + Math.sin(yaw(sec)) > 0; // Düse zeigt vom Betrachter weg: Flamme liegt hinter dem Rumpf
   if (burn && away) drawFlameIso(ctx, m, p.x, y, f, yaw(sec), now);
   if (body) blit(ctx, e, p.x, y, f);
@@ -248,10 +248,12 @@ function drawRotorsIso(ctx, m, u, x, y, f, hy, now) {
 // der Düsen (F-16 eine in der Mitte, F-22 zwei), sy/sz = Breite/Höhe der Flamme (rechteckige Düsen der F-22 flacher), len = Anteil der
 // Länge und flame = eigene Farben (U-2: schwacher Abgasschein statt Nachbrenner).
 const NOZZLE_YS = [0];
-const FLAME = [
+export const FLAME = [
   [1.5, 1, 'rgba(255,140,40,0.6)'],
   [0.8, 0.6, 'rgba(255,228,160,0.9)'],
 ];
+/** Zeigt eine Einheit ihren Nachbrenner bzw. Abgasschein (wie drawUnitIso)? */
+export const unitBurn = (m, u) => !!(m?.nozzle && !u.parked && (u.jet?.phase === 'roll' || jetAlt(u) > 0.05));
 
 /** Nachbrenner in Iso als Kegel (zwei gekreuzte Dreiecke) hinter der Düse. */
 function drawFlameIso(ctx, m, x, y, f, hy, now) {

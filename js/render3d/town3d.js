@@ -20,7 +20,7 @@ import { mix, rgbOf } from '../render/color.js';
 import { hasWorks3d, worksGeometry, worksKey } from './works3d.js';
 import { hasBig3d, bigGeometry, bigKey, uniGeometry, uniKey, isBig3dPart } from './bigbuild3d.js';
 import { hallGeometry, quarterGeometry, quarterKey } from './gov3d.js';
-import { milGeometryOf, milKey, fortGeometry } from './mil3d.js';
+import { milGeometryOf, milKey, fortGeometry, houseFlagGeometry } from './mil3d.js';
 import { airbaseKey, airbaseGeometry, airbaseGlass, airbaseAlpha } from './airbase3d.js';
 import { siteKey, siteGeometry } from './site3d.js';
 import { rubbleKey, rubbleGeometry, ruinSrc } from './rubble3d.js';
@@ -863,13 +863,22 @@ export const FAMILIES = [
     geometry: (b) => milGeometryOf(b.b),
     team: true,
   },
-  // Ausbauten besetzter Häuser (stronghold.js): { kind: 'fort', x, y, W, D, mask }, ohne Teamfarbe (die Fahne bleibt gemalt)
+  // Ausbauten besetzter Häuser (stronghold.js): { kind: 'fort', x, y, W, D, mask }, ohne Teamfarbe
   {
     name: 'mil',
     has: (b) => b.kind === 'fort',
     key: (b) => `fort|${b.W}|${b.D}|${b.mask}`,
     geometry: (b) => fortGeometry(b.W, b.D, b.mask),
     team: false,
+  },
+  // Fahne besetzter Häuser (Paket „Restliche Billboards“, mil3d.js): { kind: 'flag', x, y, poleH, yaw, color }, Teamfarbe je Instanz
+  {
+    name: 'mil',
+    has: (b) => b.kind === 'flag',
+    key: (b) => `flag|${b.poleH}`,
+    geometry: (b) => houseFlagGeometry(b.poleH),
+    yaw: (b) => b.yaw,
+    team: true,
   },
   // Baustellen der Stadt (Paket „Baustellen und Ruinen 3D“, site3d.js): { kind: 'site', ck, n, step, variant, zone, wall } aus cityBuildings, Zonenfarbe in der Geometrie
   {

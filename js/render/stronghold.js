@@ -271,4 +271,4 @@ export function drawHouseFlagIso(ctx, cam, h, color, t, body = null) {
 // ---------- Für die Ansicht 3D (render3d/mil3d.js fortGeometry) ----------
 
 /** Maße und Farben der Ausbauten für render3d/mil3d.js (dieselben Werte wie das gemalte Bild). */
-export const FORT_DIM = { BAG, BAG_TOP, WIRE, POST, MG, BOX, OFF, BAG_H, BAG_D, wallBags, q8 };
+export const FORT_DIM = { BAG, BAG_TOP, WIRE, POST, MG, BOX, OFF, BAG_H, BAG_D, wallBags, q8, POLE };

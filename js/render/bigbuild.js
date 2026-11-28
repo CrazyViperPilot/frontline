@@ -16,7 +16,7 @@ import { UNITS } from '../data/units.js';
 import { CITY } from '../data/city.js';
 
 /** Ausstellungsstück (seit v5.40): echtes Einheitenmodell in Ausstellungslackierung, als Scheineinheit für unitpaint.js. */
-const showUnit = (p) => ({ id: 0, type: p.unit, team: SHOWROOM, x: p.x, y: p.y, angle: p.angle, def: UNITS[p.unit], weapons: [], parked: true });
+export const showUnit = (p) => ({ id: 0, type: p.unit, team: SHOWROOM, x: p.x, y: p.y, angle: p.angle, def: UNITS[p.unit], weapons: [], parked: true });
 
 /** Ausstellungsstück isometrisch (Bildschirmpunkt aus der Kamera). */
 export function drawShowIso(ctx, cam, p) {

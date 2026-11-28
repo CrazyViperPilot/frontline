@@ -171,8 +171,9 @@ test('Militärgebäude 3D: Tore, Torhälften, beschädigt und Baustellen', () =>
 
 test('Gebäudefamilie „mil“: Militärgebäude und Ausbauten teilen sich Town3D, eine Geometrie für alle Teams', () => {
   const fams = FAMILIES.filter((f) => f.name === 'mil');
-  assert.equal(fams.length, 2);
-  const [mil, fort] = fams;
+  assert.equal(fams.length, 3);
+  const [mil, fort, flag] = fams;
+  assert.ok(flag.has({ kind: 'flag' }) && flag.team);
   const b = { type: 'tower', team: 0, cx: 5, cy: 5, w: 2, h: 2, x: 100, y: 100, built: true, hp: 50, maxHp: 100, roof: 'flak' };
   const red = { kind: 'mil', x: 100, y: 100, b, color: '#c8423a' };
   const blue = { kind: 'mil', x: 100, y: 100, b: { ...b, team: 1 }, color: '#3a6fb3' };

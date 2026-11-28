@@ -20,7 +20,7 @@ import { Weather3D, weatherShares } from './weather3d.js';
 import { setKitWet, setKitGlow } from './kit3d.js';
 import { Lights3D, GLOW, glowOf, nightOf, elevOf, lightSources } from './lights3d.js';
 import { drawMood } from '../render/mood.js';
-import { Fx3D, effect3d, shell3d, smoke3d } from './fx3d.js';
+import { Fx3D, effect3d, shell3d, smoke3d, steam3d, citySmoke3d } from './fx3d.js';
 import { drawMine } from '../render/fx.js';
 import { bridgeUnder } from '../game/river.js';
 import { Sun3D, CATCH } from './sun3d.js';
@@ -29,6 +29,9 @@ import { Town3D } from './town3d.js';
 import { quarterMask, INNER, _quarter } from '../render/govquarter.js';
 import { isMilBuilding } from '../render/milbuild.js';
 import { FORT_DIM, worksMask } from '../render/stronghold.js';
+import { houseFlagPole } from './mil3d.js';
+import { worksSteam } from '../render/works.js';
+import { townLift } from '../render/townhouses.js';
 import { Wires3D, hasMapTown3d } from './maptown3d.js';
 import { mapPylons } from '../render/maptown.js';
 import { Nature3D } from './nature3d.js';
@@ -100,6 +103,9 @@ export class Renderer3D extends Renderer {
     this.mil3dOn = true; // false: Militärgebäude (FOB, Mauer, Tor, Mörser, Flugabwehr, Phalanx, Turm, Bohrer, Baustellen) gemalt
     this.mil3d = null; // nur während des Durchlaufs „Objekte“ gesetzt (mil3d.js)
     this.fort3d = null; // ebenso: Ausbauten besetzter Häuser (Sandsäcke, MG-Nest, Draht; stronghold.js), schaltet auch mil3dOn
+    this.restbilder3dOn = true; // false: Ausstellungsstücke, Altbau-Hof, Fahne, Rotoren/Nachbrenner, Kühlturm-Dampf und Stadtrauch wie vorher gemalt
+    this.flag3d = this.steam3d = this.citySmoke3d = null; // nur während des Durchlaufs „Objekte“ gesetzt
+    this.fxExtra = []; // Dampf der Kühltürme und Rauch beschädigter Stadtgebäude für fx3dPass
     this.site3dOn = true; // false: Baustellen der Stadt (site3d.js, alle Größen und Bauabschnitte) gemalt
     this.ruin3dOn = true; // false: Schutt (zerstörte Stadtzellen, eingestürzte Häuser der Kartenstadt, Wracks zerstörter Militärgebäude; rubble3d.js) gemalt
     this.ruin3d = null; // nur während des Durchlaufs „Objekte“ gesetzt: Schutt der Kartenstadt und der Wracks (isoitems.js)
@@ -294,7 +300,8 @@ export class Renderer3D extends Renderer {
     this.trees3d.begin(light, this.season, cam.zoom);
     const season = this.season;
     this.tree3d = !this.trees3dOn ? null : (t) => this.trees3d.add(treeLook3d(t, season), t.x, t.y, cam.pinned ?? (relief ? relief.displayAt(t.x, t.y) : 0));
-    this.unit3d = (f, u, aim, lift) => this.units3d.show(u, cam.pinned ?? (relief ? relief.displayAt(u.x, u.y) : 0), lift, aim, f.now);
+    this.fxExtra.length = 0;
+    this.unit3d = (f, u, aim, lift) => this.units3d.show(u, cam.pinned ?? (relief ? relief.displayAt(u.x, u.y) : 0), lift, aim, f.now, this.restbilder3dOn);
     this.wreck3d = !this.wrecks3dOn ? null : (w, fade) => this.wrecks3d.show(w, cam.pinned ?? (relief ? relief.displayAt(w.x, w.y) : 0), fade);
     // Stadthäuser: Sonne, Schnee, Nacht und Schattenstärke wie Boden und Schattenfänger; Höhe wie das Billboard (cam.pin)
     this.towns3d.begin({ light, snow: season === 'winter' ? 1 : 0, night: this.night3d, shade: BALANCE.shadows3d.opacity[this.mood ?? 'none'] ?? BALANCE.shadows3d.opacity.none });
@@ -312,6 +319,21 @@ export class Renderer3D extends Renderer {
     this.fort3d = !this.mil3dOn ? null : (h) => {
       const mask = worksMask(h);
       return !mask || this.towns3d.add({ kind: 'fort', x: h.x, y: h.y, W: FORT_DIM.q8(h.pw), D: FORT_DIM.q8(h.ph), mask }, cam.pinned ?? (relief ? relief.displayAt(h.x, h.y) : 0));
+    };
+    this.flag3d = !this.mil3dOn || !this.restbilder3dOn ? null : (h, color, t) => {
+      const p = houseFlagPole(h);
+      return this.towns3d.add({ kind: 'flag', x: p.x, y: p.y, poleH: p.poleH, yaw: Math.sin(t * 2.6 + (h.id || 0) * 0.7) * 0.18, color }, cam.pinned ?? (relief ? relief.displayAt(h.x, h.y) : 0));
+    };
+    this.steam3d = !this.fx3dOn || !this.restbilder3dOn || !relief ? null : (o) => {
+      const base = cam.pinned ?? relief.displayAt(o.x, o.y);
+      for (const [u, v, h, s] of worksSteam(o.kind, o.level)) this.fxExtra.push({ kind: 'steam', x: o.x + u, y: o.y + v, h: base + h, s, seed: (o.x * 13 + o.y * 7 + u) | 0 });
+      return true;
+    };
+    this.citySmoke3d = !this.fx3dOn || !this.restbilder3dOn || !relief ? null : (o) => {
+      const base = cam.pinned ?? relief.displayAt(o.x, o.y);
+      const lift = o.kind === 'town' ? townLift(o.ck, o.level) - 6 : 46;
+      this.fxExtra.push({ kind: 'citysmoke', x: o.x, y: o.y, h: base + lift, damage: o.damage, seed: (o.x * 17 + o.y * 31) | 0 });
+      return true;
     };
     this.quarter3d = !this.big3dOn ? null : (o) => {
       const b = o.b;
@@ -377,6 +399,7 @@ export class Renderer3D extends Renderer {
       this.wreck3d = null;
       this.tree3d = null;
       this.house3d = this.hall3d = this.quarter3d = this.mil3d = this.fort3d = this.ruin3d = null;
+      this.flag3d = this.steam3d = this.citySmoke3d = null;
       this.bush3d = this.rock3d = this.animal3d = null;
       this.prop3d = this.crate3d = null;
       this.bridge3d = this.ford3d = null;
@@ -529,6 +552,7 @@ export class Renderer3D extends Renderer {
     for (const e of ups) effect3d(fx, e, ground);
     const t = f.now / 1000;
     for (const q of smokes) smoke3d(fx, q, t, ground);
+    for (const q of this.fxExtra) (q.kind === 'steam' ? steam3d : citySmoke3d)(fx, q, t);
     fx.end();
     const box = fx.rect(this.camera.viewW, this.camera.viewH, f.dpr);
     if (box) {

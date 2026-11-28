@@ -600,3 +600,28 @@ export function smoke3d(fx, q, t, ground) {
   if (q.fire) fire3d(fx, q.s * 0.7, t, q.seed);
   column3d(fx, q.s, q.k, t, q.seed);
 }
+
+/** Dampffahne eines Kühlturms (Paket „Restliche Billboards“, ersetzt works.drawWorksSteam): helle beleuchtete Schwaden steigen auf. */
+export function steam3d(fx, q, t) {
+  const s = q.s;
+  const n = 9;
+  const off = (Math.abs(q.seed || 0) % 997) / 997;
+  fx.group(q.x, q.y, q.h, s * BIAS.column);
+  const list = [];
+  for (let i = 0; i < n; i++) list.push((t * 0.16 + i / n + off) % 1);
+  list.sort((a, b) => b - a);
+  for (const ph of list) {
+    const r = s * (0.72 + 1.05 * ph);
+    const a = 0.52 * Math.pow(1 - ph, 0.95) * Math.min(1, ph * 6);
+    const col = ph < 0.35 ? '#eef2f5' : ph < 0.7 ? '#dde3e9' : '#cfd7df';
+    fx.blob(col, -s * (2.2 * ph + 0.35 * Math.sin(ph * 5 + off * 31)), s * (0.3 + 3.4 * ph), r * 1.15, a, LIT);
+  }
+}
+
+/** Rauch über einem beschädigten Stadtgebäude (o.damage > 0.25, ersetzt die drei Kreise in isoitems.drawTownItemIso). */
+export function citySmoke3d(fx, q, t) {
+  const k = Math.min(1, q.damage);
+  fx.group(q.x, q.y, q.h, 10 * BIAS.column);
+  column3d(fx, 9.5, k, t, q.seed || 1);
+}
+

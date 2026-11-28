@@ -9,6 +9,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - drawAirbaseIso(ctx, cam, p, color) – Ein Teil isometrisch (Ankerpunkt = Mitte, Höhe vom Renderer gesetzt)
 
 ## bigbuild.js (25 KB)
+- showUnit(p) – Ausstellungsstück: echtes Einheitenmodell in Ausstellungslackierung, als Schein…
 - drawShowIso(ctx, cam, p) – Ausstellungsstück isometrisch (Bildschirmpunkt aus der Kamera)
 - BIG_KINDS – Großbauten, die hier gezeichnet werden (die Universität hat ihr eigenes Bild, u…
 - VEH – Fahrzeuge auf Höfen: Länge, Breite, Höhe der Wanne (Weltpixel)
@@ -161,4 +162,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - INNER – inneres Quadrat: Fußabdruck + CITY.fobMargin; nur hier stehen Teile mit Höhe
 - isCapital(b) – Hauptstadt mit Regierungsviertel? (erste FOB, fertig, lebt)
 - quarterRect(b) – Fläche des Viertels in Weltpixeln ab der Mitte der Hauptstadt: genau die Stadtz…
-- drawQuarterGround(ctx, cam, b, color, season, dpr, iso) – Boden des Viertels zeichnen

@@ -4416,6 +4416,211 @@ async function wracksPart() {
   }
 }
 
+/**
+ * Paket „Restliche Billboards“ (--only restbilder):
+ * 1) Prüfszene mit allen vier Familien: Großbau (Kaserne mit Ausstellungsstücken & Bäumen), besetztes Altbau-Haus mit Hofausbau
+ *    und Fahne, Hubschrauber (Rotoren) und Jets (Nachbrenner), Kraftwerk (Kühlturm-Dampf) und beschädigtes Stadtgebäude (Rauch).
+ * 2) Zählt Billboards (billboards.take) und 2D-Restbilder je Familie vorher (restbilder3dOn = false) und nachher (true; Ziel 0).
+ * 3) Fotos bei Neigung 30°, 45° und 60° in zwei Drehungen (0°, 45°) in <out>/restbilder/.
+ * 4) Messung Draw-Calls und Bildzeit (Objekte + Effekte) vorher / nachher bei Schatten Aus und Hoch.
+ */
+async function restbilderPart() {
+  const dir = `${out}/restbilder`;
+  await mkdir(dir, { recursive: true });
+  const g = await openGame({ seed: 3, query: 'iso=1&three=1&shadows=high&weather=summer&wx=clear', scale: 1, out });
+  try {
+    const spot = await g.run(async () => {
+      const s = window.__frontline.session();
+      const game = s.game;
+      const r = s.renderer;
+      s.loop.paused = true;
+      s.camera.three = true;
+      r.revealAll = true;
+      const { mapInfo } = await import('/js/render/maptown.js');
+      const { placeBuilt, placeBuiltBig, rebuildList } = await import('/js/game/city/state.js');
+      const { bigCells, sizeOf } = await import('/js/game/city/cells.js');
+      // Altbau der Kartenstadt finden und besetzen + voll ausbauen
+      const alt = (game.map.town?.buildings ?? []).find((b) => b.kind === 'house' && mapInfo(b).style === 'alt')
+        ?? (game.map.town?.buildings ?? []).find((b) => b.kind === 'house');
+      const cx = alt ? alt.x : game.map.width * 0.5;
+      const cy = alt ? alt.y : game.map.height * 0.5;
+      if (alt) {
+        const hs = game.houseBySrc?.get(alt);
+        if (hs) {
+          hs.ruined = false;
+          hs.team = 0;
+          hs.occupants = [game.spawnUnit('rifleman', 0, alt.x, alt.y)];
+          hs.occupants[0].house = hs;
+          hs.works = { bags: 1, mg: 1, wire: 1 };
+        }
+      }
+      // Stadt von Team 0: Kaserne Stufe 3, Kraftwerk Stufe 3 und beschädigtes Wohnhaus nahe des Altbaus anlegen
+      const city = game.city[0];
+      const gx = Math.max(8, Math.min(city.cols - 8, Math.round(cx / city.cell)));
+      const gy = Math.max(8, Math.min(city.rows - 8, Math.round(cy / city.cell)));
+      const aBar = (gy - 2) * city.cols + (gx - 6);
+      placeBuiltBig(game, city, aBar, 'barracks');
+      for (const j of bigCells(city, aBar, sizeOf('barracks'))) city.level[j] = 3;
+      const aPow = (gy - 1) * city.cols + (gx + 2);
+      placeBuiltBig(game, city, aPow, 'power');
+      for (const j of bigCells(city, aPow, sizeOf('power'))) city.level[j] = 3;
+      const aRes = (gy + 2) * city.cols + (gx + 1);
+      placeBuilt(game, city, aRes, 'res');
+      city.level[aRes] = 2;
+      const eRes = city.ents.get(aRes);
+      if (eRes) eRes.hp = eRes.def.hp * 0.25;
+      rebuildList(city);
+      // Flieger (Hubschrauber mit Rotoren, Jets mit Nachbrenner) über der Szene
+      const flyers = [
+        ['littlebird', 0, cx - 70, cy + 40, 0.3],
+        ['gunship', 1, cx + 10, cy + 60, 2.2],
+        ['transporter', 0, cx + 80, cy + 50, -0.8],
+        ['f16', 0, cx - 40, cy - 50, 0.6],
+        ['f22', 1, cx + 50, cy - 40, 2.5],
+      ];
+      for (const [type, tm, x, y, a] of flyers) {
+        const u = game.spawnUnit(type, tm, x, y);
+        u.angle = a;
+        u.parked = false;
+        if (u.jet) { u.jet.phase = 'fly'; u.jet.alt = 1; }
+      }
+      s.camera.zoom = 1.05;
+      s.camera.centerOn(cx - 20, cy + 10);
+      return { cx: cx - 20, cy: cy + 10, hasAlt: !!alt };
+    });
+
+    // 1. Billboards je Familie zählen: vorher (restbilder3dOn = false) vs nachher (restbilder3dOn = true)
+    const countByFamily = async (on) => g.run((on) => {
+      const s = window.__frontline.session();
+      const r = s.renderer;
+      r.restbilder3dOn = on;
+      const fam = { grossbau: 0, besatzung: 0, flieger: 0, rauch: 0, sonstige: 0 };
+      let cur = 'sonstige';
+      const origTake = r.billboards.take.bind(r.billboards);
+      const origDrawTown = r.drawTownItemIso.bind(r);
+      const origDrawUnit = r.drawUnitIsoAt.bind(r);
+      r.billboards.take = (c, img, x, y, w, h) => {
+        const ok = origTake(c, img, x, y, w, h);
+        if (ok) fam[cur]++;
+        return ok;
+      };
+      r.drawTownItemIso = (f, o) => {
+        const prev = cur;
+        if (o.kind === 'bigpart' && (o.part?.t === 'unit' || o.part?.t === 'tree')) cur = 'grossbau';
+        else if (o.kind === 'power') cur = 'rauch';
+        else if (s.game.houseBySrc?.get(o)) cur = 'besatzung';
+        else cur = 'sonstige';
+        origDrawTown(f, o);
+        cur = prev;
+      };
+      r.drawUnitIsoAt = (f, u) => {
+        const prev = cur;
+        cur = u.def?.air ? 'flieger' : 'sonstige';
+        origDrawUnit(f, u);
+        cur = prev;
+      };
+      // 8 Bilder, damit der Sprite-Cache (BUDGET_MS) alle Restbilder einmal gemalt hat
+      for (let i = 0; i < 8; i++) {
+        for (const k of Object.keys(fam)) fam[k] = 0;
+        r.render(s.controller.view);
+      }
+      r.billboards.take = origTake;
+      r.drawTownItemIso = origDrawTown;
+      r.drawUnitIsoAt = origDrawUnit;
+      return { fam, quads: r.billboards.stats().quads, fxExtra: r.fxExtra.length, fxCount: r.fx3d.count, units: r.units3d.stats() };
+    }, on);
+
+    const before = await countByFamily(false);
+    const after = await countByFamily(true);
+    const sum4 = after.fam.grossbau + after.fam.besatzung + after.fam.flieger + after.fam.rauch;
+    const okZero = sum4 === 0 && before.fam.grossbau > 0 && before.fam.rauch > 0 && after.fxExtra >= 3 && after.fxCount >= 20;
+    if (!okZero) fail++;
+    console.log(
+      `Restliche Billboards vorher (aus): Großbau ${before.fam.grossbau}, Besatzung ${before.fam.besatzung}, Flieger ${before.fam.flieger}, Rauch/Dampf ${before.fam.rauch} (gesamt ${before.quads} Quads)`,
+    );
+    console.log(
+      `Restliche Billboards nachher (an): Großbau ${after.fam.grossbau}, Besatzung ${after.fam.besatzung}, Flieger ${after.fam.flieger}, Rauch/Dampf ${after.fam.rauch} (gesamt ${after.quads} Quads; fxExtra ${after.fxExtra}, fx3d ${after.fxCount} Teilchen)${okZero ? '' : '  FEHLER'}`,
+    );
+
+    // 2. Fotos bei Neigung 30°, 45° und 60° in zwei Drehungen (0°, 45°)
+    for (const tilt of [30, 45, 60]) {
+      for (const deg of [0, 45]) {
+        await g.run(({ cx, cy, tilt, deg }) => {
+          const s = window.__frontline.session();
+          s.renderer.restbilder3dOn = true;
+          s.camera.rot = 0;
+          s.camera.turn = (deg * Math.PI) / 180;
+          s.camera.setTilt((tilt * Math.PI) / 180);
+          s.camera.centerOn(cx, cy);
+          for (let i = 0; i < 2; i++) s.renderer.render(s.controller.view);
+        }, { cx: spot.cx, cy: spot.cy, tilt, deg });
+        const tag = `neigung${tilt}-dreh${String(deg).padStart(3, '0')}`;
+        await g.shot(`restbilder/${tag}`);
+      }
+    }
+
+    // 3. Messung Draw-Calls und Bildzeit vorher (aus) / nachher (an) bei Schatten Aus und Hoch (Neigung 45°, Drehung 45°)
+    await g.run(({ cx, cy }) => {
+      const s = window.__frontline.session();
+      s.camera.rot = 0;
+      s.camera.turn = Math.PI / 4;
+      s.camera.setTilt(Math.PI / 4);
+      s.camera.centerOn(cx, cy);
+    }, spot);
+    for (const level of ['off', 'high']) {
+      for (const on of [false, true]) {
+        const m = await g.run(({ level, on }) => {
+          const s = window.__frontline.session();
+          const r = s.renderer;
+          r.setShadows(level);
+          r.restbilder3dOn = on;
+          r.render(s.controller.view); // Aufwärmen
+          const gl = r.gl;
+          const origObj = r.objects3d.bind(r);
+          const origFx = r.fx3dPass.bind(r);
+          let objMs = 0;
+          let fxMs = 0;
+          let calls = 0;
+          let tris = 0;
+          const N = 6;
+          r.objects3d = (f) => {
+            const t0 = performance.now();
+            gl.info.reset();
+            origObj(f);
+            objMs += performance.now() - t0;
+            calls += gl.info.render.calls;
+            tris += gl.info.render.triangles;
+          };
+          r.fx3dPass = (f) => {
+            const t0 = performance.now();
+            origFx(f);
+            fxMs += performance.now() - t0;
+          };
+          const tAll0 = performance.now();
+          for (let i = 0; i < N; i++) r.render(s.controller.view);
+          const bildMs = (performance.now() - tAll0) / N;
+          r.objects3d = origObj;
+          r.fx3dPass = origFx;
+          return {
+            objMs: +(objMs / N).toFixed(1),
+            fxMs: +(fxMs / N).toFixed(1),
+            bildMs: +bildMs.toFixed(1),
+            calls: Math.round(calls / N),
+            tris: Math.round(tris / N),
+            quads: r.billboards.stats().quads,
+          };
+        }, { level, on });
+        console.log(
+          `  Messung Schatten ${level.padEnd(4)} ${on ? 'nachher (3D) ' : 'vorher (alt) '}: Objekte ${m.objMs} ms, Effekte ${m.fxMs} ms, Bild ${m.bildMs} ms, ${m.calls} Draw-Calls, ${m.tris} Dreiecke, ${m.quads} Billboards`,
+        );
+      }
+    }
+  } finally {
+    errors.push(...g.errors);
+    await g.close();
+  }
+}
+
 try {
   if (!only || only === 'kamera') await camera();
   if (!only || only === 'vergleich') await compare();
@@ -4438,6 +4643,7 @@ try {
   if (!only || only === 'tagnacht') await dayNightPart();
   if (!only || only === 'balken') await barsPart();
   if (!only || only === 'wracks') await wracksPart();
+  if (!only || only === 'restbilder') await restbilderPart();
 } catch (e) {
   console.error(`Abbruch: ${e.message}`);
   fail++;

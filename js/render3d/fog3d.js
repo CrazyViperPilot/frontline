@@ -40,12 +40,22 @@ export class Fog3D {
       depthWrite: false,
       side: THREE.DoubleSide,
     });
-    this.mesh = new THREE.Mesh(ground3d.mesh.geometry, this.material);
-    this.mesh.frustumCulled = false;
-    this.mesh.matrixAutoUpdate = false;
+    this.tiles = ground3d.tiles ?? null;
     this.group = new THREE.Group();
     this.group.name = 'nebel';
-    this.group.add(this.mesh);
+    if (this.tiles) {
+      for (const tile of this.tiles) {
+        const m = new THREE.Mesh(tile.geo, this.material);
+        m.frustumCulled = true;
+        m.matrixAutoUpdate = false;
+        this.group.add(m);
+      }
+    } else {
+      this.mesh = new THREE.Mesh(ground3d.mesh.geometry, this.material);
+      this.mesh.frustumCulled = false;
+      this.mesh.matrixAutoUpdate = false;
+      this.group.add(this.mesh);
+    }
     this.tex = null;
     this.size = '';
     this.stamp = undefined;

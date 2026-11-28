@@ -1099,43 +1099,108 @@ export class Wires3D {
     this.mesh.visible = false;
     this.group.add(this.mesh);
     this.count = 0; // Felder im Bild
+    // feste Arbeitsfelder (keine neuen Arrays je Teilstück) und Stand der letzten Hochladung
+    this.p0 = [0, 0, 0];
+    this.p1 = [0, 0, 0];
+    this.q = [0, 0, 0];
+    this.lastNet = null;
+    this.lastReliefVer = undefined;
+    this.lastCount = -1;
+    this.lastA = [];
+    this.lastB = [];
+    this.lastZa = [];
+    this.lastZb = [];
+    this.curA = [];
+    this.curInfo = [];
+    this.curZa = [];
+    this.curZb = [];
   }
 
-  /** Bildanfang: net = mapPylons(map) (Mast → { ang, next }), groundAt(x, y) = Bodenhöhe, inView(x, y) = Mast im Bild. Felder im Bild. */
-  update(net, groundAt, inView) {
-    let n = 0;
-    let fields = 0;
+  /** Bildanfang: net = mapPylons(map) (Mast → { ang, next }), groundAt(x, y) = Bodenhöhe, inView(x, y) = Mast im Bild, reliefVer optional. Felder im Bild. */
+  update(net, groundAt, inView, reliefVer) {
     const pos = this.pos;
-    const put = (p) => {
-      pos[n++] = p[0];
-      pos[n++] = p[1];
-      pos[n++] = p[2];
-    };
+    const perField = PYLON_WIRES.length * WIRE_STEPS * 6;
+    const maxFields = Math.floor(pos.length / perField);
+    let fields = 0;
+    let same = this.lastCount >= 0 && net === this.lastNet && (reliefVer === undefined || reliefVer === this.lastReliefVer);
+    const curA = this.curA;
+    const curInfo = this.curInfo;
+    const curZa = this.curZa;
+    const curZb = this.curZb;
     for (const [a, info] of net) {
       const b = info.next;
       if (!b || (!inView(a.x, a.y) && !inView(b.x, b.y))) continue;
-      const ib = net.get(b);
-      if (n + PYLON_WIRES.length * WIRE_STEPS * 6 > pos.length) break;
+      if (fields >= maxFields) break;
       const za = groundAt(a.x, a.y);
       const zb = groundAt(b.x, b.y);
+      if (same && (fields >= this.lastCount || this.lastA[fields] !== a || this.lastB[fields] !== b || this.lastZa[fields] !== za || this.lastZb[fields] !== zb)) {
+        same = false;
+      }
+      curA[fields] = a;
+      curInfo[fields] = info;
+      curZa[fields] = za;
+      curZb[fields] = zb;
       fields++;
+    }
+    if (same && fields === this.lastCount) {
+      this.count = fields;
+      this.mesh.visible = fields > 0;
+      return fields;
+    }
+    this.lastNet = net;
+    this.lastReliefVer = reliefVer;
+    this.lastCount = fields;
+    const p0 = this.p0;
+    const p1 = this.p1;
+    const q = this.q;
+    let n = 0;
+    for (let k = 0; k < fields; k++) {
+      const a = curA[k];
+      const info = curInfo[k];
+      const b = info.next;
+      const ib = net.get(b);
+      const za = curZa[k];
+      const zb = curZb[k];
+      this.lastA[k] = a;
+      this.lastB[k] = b;
+      this.lastZa[k] = za;
+      this.lastZb[k] = zb;
+      const ca = Math.cos(info.ang);
+      const sa = Math.sin(info.ang);
+      const cb = Math.cos(ib.ang);
+      const sb = Math.sin(ib.ang);
       for (const [s, h] of PYLON_WIRES) {
-        const p0 = [a.x + Math.cos(info.ang) * s, a.y + Math.sin(info.ang) * s, za + h];
-        const p1 = [b.x + Math.cos(ib.ang) * s, b.y + Math.sin(ib.ang) * s, zb + h];
-        let prev = p0;
+        p0[0] = a.x + ca * s;
+        p0[1] = a.y + sa * s;
+        p0[2] = za + h;
+        p1[0] = b.x + cb * s;
+        p1[1] = b.y + sb * s;
+        p1[2] = zb + h;
+        let px = p0[0];
+        let py = p0[1];
+        let pz = p0[2];
         for (let i = 1; i <= WIRE_STEPS; i++) {
           const t = i / WIRE_STEPS;
-          const q = [p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t, p0[2] + (p1[2] - p0[2]) * t - 4 * PY.sag * t * (1 - t)];
-          put(prev);
-          put(q);
-          prev = q;
+          q[0] = p0[0] + (p1[0] - p0[0]) * t;
+          q[1] = p0[1] + (p1[1] - p0[1]) * t;
+          q[2] = p0[2] + (p1[2] - p0[2]) * t - 4 * PY.sag * t * (1 - t);
+          pos[n++] = px;
+          pos[n++] = py;
+          pos[n++] = pz;
+          pos[n++] = px = q[0];
+          pos[n++] = py = q[1];
+          pos[n++] = pz = q[2];
         }
       }
     }
     this.count = fields;
-    this.attr.needsUpdate = true;
     this.mesh.geometry.setDrawRange(0, n / 3);
     this.mesh.visible = n > 0;
+    if (n > 0) {
+      this.attr.clearUpdateRanges();
+      this.attr.addUpdateRange(0, n);
+      this.attr.needsUpdate = true;
+    }
     return fields;
   }
 

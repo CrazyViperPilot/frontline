@@ -38,7 +38,7 @@ import { Nature3D } from './nature3d.js';
 import { Props3D } from './props3d.js';
 import { Bridge3D } from './bridge3d.js';
 import { Ways3D } from './ways3d.js';
-import { RELIEF } from '../game/relief.js';
+import { RELIEF, reliefOf } from '../game/relief.js';
 import { propSolids3d, propFlagColor } from '../render/mapprops.js';
 import { carLook3d, benchLook3d, baleLook3d } from '../render/props.js';
 import { bushLook3d, rockLook3d, animalLook3d } from '../render/nature.js';
@@ -193,6 +193,18 @@ export class Renderer3D extends Renderer {
     if (!this.gl) return; // Aufruf aus dem Konstruktor von Renderer, bevor gl gesetzt ist
     this.gl.setPixelRatio(this.dpr);
     this.gl.setSize(this.cssW, this.cssH, false);
+  }
+
+  /**
+   * Gelände der Karte: in der Ansicht 3D reicht das Relief ohne den klassischen WebGL-Boden (getGround legt sonst einen zweiten
+   * WebGL-Kontext samt eigenem Bodennetz an, den 3D nicht nutzt). In 2D und Iso wie Renderer (Kontext entsteht dort erst beim Wechsel).
+   */
+  syncRelief() {
+    if (this.camera.iso && this.camera.three) {
+      this.camera.relief = reliefOf(this.game.map);
+      return;
+    }
+    super.syncRelief();
   }
 
   /** Ein Bild: 2D und Iso wie Renderer; Ansicht 3D mit den Ersatz-Durchläufen (swaps). */

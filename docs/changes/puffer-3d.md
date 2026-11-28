@@ -1,0 +1,1 @@
+**Puffer 3D** (Leistung, nur Bild): Die Ansicht 3D legt beim Start keinen zweiten WebGL-Kontext für den klassischen Boden mehr an (entsteht erst beim Wechsel per V auf 2D oder Iso), und Hochspannungsleitungen laden nur noch ihren belegten Pufferbereich und nur bei geänderten Masten oder Geländehöhen hoch (Test, `?three=1`).

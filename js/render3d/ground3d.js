@@ -15,6 +15,83 @@ import { wetGround } from './weather3d.js';
 
 const W = BALANCE.map.width;
 const STEP = RELIEF.step;
+export const TILE = 512; // Weltpixel je Kachel (Vielfaches von RELIEF.step, wie ways3d.js)
+const PER = TILE / STEP; // Netzzellen je Kachel und Seite
+export const TILE_N = Math.ceil(W / TILE); // Kacheln je Seite
+export const WATER_CUT = 0.6; // Tiefe (px), ab der FS_WATER deckend übermalt (smoothstep 0 … 0,6)
+
+/** Nummer einer Kachel. */
+export const tileKey = (tx, ty) => ty * TILE_N + tx;
+
+/**
+ * Netz einer Kachel: die Dreiecke des Bodennetzes im Quadrat (tx, ty) als Indexliste; Lage und Höhen kommen vom Bodennetz
+ * (geteilte Attribute). Ohne fine: alle Dreiecke; mit fine und cut: nur Dreiecke, die nicht ganz unter cut liegen („trocken“).
+ * Rückgabe { index (Uint32Array), ni, nj, i0, j0, count }.
+ */
+export function tileIndex(tx, ty, fine = null, cut = -Infinity) {
+  const i0 = tx * PER;
+  const j0 = ty * PER;
+  const ni = Math.max(0, Math.min(PER, FINE_N - 1 - i0));
+  const nj = Math.max(0, Math.min(PER, FINE_N - 1 - j0));
+  const idx = new Uint32Array(ni * nj * 6);
+  const count = fillTileIndex(idx, i0, j0, ni, nj, fine, cut);
+  return { index: count === idx.length ? idx : idx.subarray(0, count), ni, nj, i0, j0, count };
+}
+
+/** Schreibt die Dreiecksindizes einer Kachel in out (ohne Allokation); Rückgabe: Anzahl Indizes. */
+function fillTileIndex(out, i0, j0, ni, nj, fine, cut) {
+  let k = 0;
+  for (let j = 0; j < nj; j++) {
+    const row = (j0 + j) * FINE_N + i0;
+    for (let i = 0; i < ni; i++) {
+      const a = row + i;
+      const b = a + 1;
+      const c = a + FINE_N;
+      const d = c + 1;
+      if (!fine || fine[a] >= cut || fine[b] >= cut || fine[c] >= cut) {
+        out[k] = a;
+        out[k + 1] = b;
+        out[k + 2] = c;
+        k += 3;
+      }
+      if (!fine || fine[b] >= cut || fine[d] >= cut || fine[c] >= cut) {
+        out[k] = b;
+        out[k + 1] = d;
+        out[k + 2] = c;
+        k += 3;
+      }
+    }
+  }
+  return k;
+}
+
+/** Hüllkörper (Box und Kugel) einer Kachel von Hand aus aH.x (fine) und Wasserspiegel (nie computeBoundingBox: Attribute sind geteilt). */
+function updateTileBounds(tile, fine, water) {
+  const { i0, j0, ni, nj } = tile;
+  let lo = Infinity;
+  let hi = -Infinity;
+  if (fine) {
+    for (let j = j0; j <= j0 + nj; j++) {
+      const row = j * FINE_N;
+      for (let i = i0; i <= i0 + ni; i++) {
+        const h = Math.max(fine[row + i], water);
+        if (h < lo) lo = h;
+        if (h > hi) hi = h;
+      }
+    }
+  }
+  if (!Number.isFinite(lo)) {
+    lo = water;
+    hi = water;
+  }
+  const box = tile.geo.boundingBox ?? (tile.geo.boundingBox = new THREE.Box3());
+  box.min.set(i0 * STEP, j0 * STEP, lo);
+  box.max.set((i0 + ni) * STEP, (j0 + nj) * STEP, hi);
+  const sph = tile.geo.boundingSphere ?? (tile.geo.boundingSphere = new THREE.Sphere());
+  box.getBoundingSphere(sph);
+  tile.groundGeo.boundingBox = box;
+  tile.groundGeo.boundingSphere = sph;
+}
 
 // Lage kommt als position (x, y, sichtbare Höhe), aH = (Höhe für die Farbe, Neigung x, Neigung y) wie in ground.js
 const VS = `
@@ -33,7 +110,8 @@ void main() {
 // hat aber nur die Dreiecke mit einer Ecke unter dem Wasserspiegel (wenige Prozent des Netzes). Gleiche Ecken wie der Boden: die
 // Uferlinie liegt genau dort, wo FS_GROUND sein Wasser malt (vH < uWater), ohne Spalt; der Tiefentest gegen das Bodennetz (mit
 // polygonOffset zum Betrachter hin) verdeckt Wasser hinter Hügeln, ohne an gleich hohen Flächen zu flimmern. FS_GROUND bleibt unverändert;
-// der 3D-Boden verwirft nur Punkte unter tiefem Wasser (FS_GROUND3D), am Rand blendet das Wasser über 0,6 px Tiefe weich über sein Ufer.
+// Dreiecke ganz unter tiefem Wasser (< uWater − 0,6) fehlen in der Trocken-Indexliste des Bodens, am Rand blendet das Wasser über 0,6 px
+// Tiefe weich über sein Ufer.
 // Eigener Shader, weil das Wasser Blickrichtung (Spiegelung des Himmels, Fresnel) und Sonnenglanz braucht, die der Boden nicht kennt.
 // Grund = Geländehöhe unter dem Spiegel (vH): tiefer ist dunkler. Schatten fallen über den Schattenfänger (sun3d.js, dasselbe Netz) auch
 // aufs Wasser; Kriegsnebel und Lichtstimmung (drawMood, also auch Nacht) liegen wie auf dem Boden darüber.
@@ -105,14 +183,9 @@ void main() {
   gl_FragColor = vec4(col, smoothstep(0.0, 0.6, dpt));
 }`;
 
-// Boden-Shader für die Ansicht 3D: FS_GROUND unverändert, nur vorn eine Zeile: mit 3D-Wasser (uWater3d = 1) verwirft er Punkte, die das
-// Wasser ohnehin deckend übermalt (tiefer als 0,6 px unter dem Spiegel), statt dort Gras, Fels und Wasser umsonst zu rechnen.
-const FS_GROUND3D = wetGround( // nasser Boden bei Regen (weather3d.js)
-  FS_GROUND.replace('uniform float uSkirt;', 'uniform float uSkirt;\nuniform float uWater3d;').replace(
-    'void main() {',
-    'void main() {\n  if (uWater3d > 0.5 && uSkirt < 0.5 && vH < uWater - 0.6) discard;',
-  ),
-);
+// Boden-Shader für die Ansicht 3D: FS_GROUND + nasser Boden (weather3d.js), ohne discard (Early-Z/HSR auf Kachel-GPUs).
+// Dreiecke ganz unter tiefem Wasser (< uWater − 0,6) werden stattdessen aus der Trocken-Indexliste weggelassen.
+export const FS_GROUND3D = wetGround(FS_GROUND);
 
 /** Himmel und Sonnenglanz je Lichtstimmung (render/mood.js; ohne Stimmung wie „day“); Nacht: dunkel wie der Boden, kein Glanz. */
 const SKY = {
@@ -148,7 +221,6 @@ export class Ground3D {
       uTime: { value: 0 },
       uWater: { value: RELIEF.water },
       uSnow: { value: 0 },
-      uWater3d: { value: 1 }, // 1 = 3D-Wasser deckt, Boden darunter verwerfen (FS_GROUND3D)
       uWet: { value: 0 }, // Nässe 0 … 1 (weather3d.js wetGround); Blick, Himmel und Sonne teilt das Wasser (uEye, uSky, uSun)
       uEye: { value: new THREE.Vector3(0, 0, 1) },
       uSky: { value: new THREE.Vector3() },
@@ -157,24 +229,39 @@ export class Ground3D {
     const mat = (skirt) =>
       new THREE.ShaderMaterial({ uniforms: { ...shared, uSkirt: { value: skirt } }, vertexShader: VS, fragmentShader: FS_GROUND3D, side: THREE.DoubleSide }); // wie ground.js: ohne Weglassen von Rückseiten
     this.uniforms = shared; // gemeinsame Objekte: Werte gelten für Netz und Rand
+    this.groundMat = mat(0);
     this.group = new THREE.Group();
     this.group.name = 'boden';
-    this.mesh = new THREE.Mesh(this.buildGrid(), mat(0));
+    this.tilesGroup = new THREE.Group();
+    this.tilesGroup.name = 'boden-kacheln';
+    this.tilesGroup.matrixAutoUpdate = false;
+    this.buildGrid(); // legt posAttr, aHAttr und this.tiles an
     this.skirt = new THREE.Mesh(this.buildSkirt(), mat(1));
     this.water = new THREE.Mesh(this.buildWater(), this.waterMaterial(shared));
     this.water.name = 'wasser';
     this.water.renderOrder = 1; // nach dem Boden (durchsichtig am Rand)
-    for (const m of [this.mesh, this.skirt, this.water]) {
-      m.frustumCulled = false; // Lage ändert sich mit dem Gelände; der Ausschnitt ist ohnehin fast immer auf der Karte
+    this.group.add(this.tilesGroup);
+    for (const m of [this.skirt, this.water]) {
+      m.frustumCulled = false; // klein (Erdschnitt 2 768, Wasser ~8 500 Dreiecke), Kacheln lohnt nicht
       m.matrixAutoUpdate = false;
       this.group.add(m);
     }
     this.relief = null;
     this.version = -1;
     this.texSrc = null;
+    this.waterLevel = RELIEF.water;
+    this.useDry = true;
   }
 
-  /** Gitter FINE_N × FINE_N (Abstand STEP) mit Dreiecken wie ground.js; Höhen setzt uploadRelief. */
+  /** Kachel (tx, ty) aus dem Gitter (für ways3d.js). */
+  tileAt(tx, ty) {
+    return this.tiles[tileKey(tx, ty)];
+  }
+
+  /**
+   * Gitter FINE_N × FINE_N (Abstand STEP) als geteilte Attribute (position, aH) und TILE_N × TILE_N Kacheln (jeweils eigene
+   * Indexliste, frustumCulled = true, Hüllkörper von Hand). Höhen setzt uploadRelief.
+   */
   buildGrid() {
     const n = FINE_N;
     const pos = new Float32Array(n * n * 3);
@@ -184,28 +271,40 @@ export class Ground3D {
         pos[(j * n + i) * 3 + 1] = j * STEP;
       }
     }
-    const idx = new Uint32Array((n - 1) * (n - 1) * 6);
-    let k = 0;
-    for (let j = 0; j < n - 1; j++) {
-      for (let i = 0; i < n - 1; i++) {
-        const a = j * n + i;
-        idx.set([a, a + 1, a + n, a + 1, a + n + 1, a + n], k);
-        k += 6;
+    this.posAttr = new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage);
+    this.aHAttr = new THREE.BufferAttribute(new Float32Array(n * n * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    this.tiles = [];
+    for (let ty = 0; ty < TILE_N; ty++) {
+      for (let tx = 0; tx < TILE_N; tx++) {
+        const { index, ni, nj, i0, j0, count } = tileIndex(tx, ty);
+        const allIndex = new THREE.BufferAttribute(index, 1);
+        // geo: vollständige Kachel (teilen Schattenfänger, Nebel, Nachtmaske und Wege-Kacheln)
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', this.posAttr);
+        geo.setAttribute('aH', this.aHAttr);
+        geo.setIndex(allIndex);
+        // groundGeo: Boden-Kachel (wechselt zwischen trocken und alle, teilt Attribute und Hüllkörper)
+        const groundGeo = new THREE.BufferGeometry();
+        groundGeo.setAttribute('position', this.posAttr);
+        groundGeo.setAttribute('aH', this.aHAttr);
+        groundGeo.setIndex(allIndex);
+        const mesh = new THREE.Mesh(groundGeo, this.groundMat);
+        mesh.name = `boden-${tx}-${ty}`;
+        mesh.frustumCulled = true;
+        mesh.matrixAutoUpdate = false;
+        this.tilesGroup.add(mesh);
+        const tile = { key: tileKey(tx, ty), tx, ty, i0, j0, ni, nj, allIndex, allCount: count, dryIndex: null, dryCount: count, geo, groundGeo, mesh };
+        updateTileBounds(tile, null, RELIEF.water);
+        this.tiles.push(tile);
       }
     }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
-    geo.setAttribute('aH', new THREE.BufferAttribute(new Float32Array(n * n * 3), 3).setUsage(THREE.DynamicDrawUsage));
-    geo.setIndex(new THREE.BufferAttribute(idx, 1));
-    return geo;
   }
 
   /** Wassernetz: dieselben Ecken wie das Bodennetz (geteilte Attribute), eigene Dreiecksliste (waterIndex). */
   buildWater() {
-    const g = this.mesh.geometry;
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', g.attributes.position);
-    geo.setAttribute('aH', g.attributes.aH);
+    geo.setAttribute('position', this.posAttr);
+    geo.setAttribute('aH', this.aHAttr);
     this.waterCap = 0;
     geo.setDrawRange(0, 0);
     return geo;
@@ -291,20 +390,47 @@ export class Ground3D {
     return geo;
   }
 
+  /** Trocken-Indexliste einer Kachel neu bauen (Dreiecke ganz unter water − WATER_CUT weglassen). */
+  updateTileDry(tile, F, water) {
+    const scratch = (this._dryScratch ??= new Uint32Array(PER * PER * 6));
+    const count = fillTileIndex(scratch, tile.i0, tile.j0, tile.ni, tile.nj, F, Math.fround(water - WATER_CUT));
+    tile.dryCount = count;
+    if (count > 0 && count < tile.allCount) {
+      if (!tile.dryIndex) tile.dryIndex = new THREE.BufferAttribute(new Uint32Array(tile.allCount), 1);
+      tile.dryIndex.array.set(scratch.subarray(0, count), 0);
+      tile.dryIndex.clearUpdateRanges();
+      tile.dryIndex.addUpdateRange(0, count);
+      tile.dryIndex.needsUpdate = true;
+    }
+  }
+
+  /** Kachel-Indexliste umschalten: trocken (3D-Wasser an) oder alle (3D-Wasser aus). */
+  applyTileMode(tile, useDry) {
+    if (useDry) {
+      tile.mesh.visible = tile.dryCount > 0;
+      tile.groundGeo.setIndex(tile.dryCount < tile.allCount && tile.dryIndex ? tile.dryIndex : tile.allIndex);
+      tile.groundGeo.setDrawRange(0, tile.dryCount);
+    } else {
+      tile.mesh.visible = tile.allCount > 0;
+      tile.groundGeo.setIndex(tile.allIndex);
+      tile.groundGeo.setDrawRange(0, tile.allCount);
+    }
+  }
+
   /**
    * Höhen und Neigungen aus relief.fine übernehmen. Dasselbe Gelände mit relief.rows (Editor): nur diese Zeilen samt Rand.
    * relief.rows teilt sich der 3D-Boden mit ground.js (Nebel); wer es zuerst liest, löscht es, der andere lädt dann alles.
+   * Hüllkörper und Trocken-Indexlisten werden nur für die betroffenen Kachelzeilen nachgeführt.
    */
   uploadRelief(relief) {
     const n = FINE_N;
     const F = relief.fine;
-    const geo = this.mesh.geometry;
-    const P = geo.attributes.position;
-    const A = geo.attributes.aH;
+    const P = this.posAttr;
+    const A = this.aHAttr;
     const part = relief === this.relief && relief.rows;
     const r0 = part ? Math.max(0, relief.rows[0] - 1) : 0;
     const r1 = part ? Math.min(n - 1, relief.rows[1] + 1) : n - 1;
-    const water = RELIEF.water;
+    const water = this.uniforms.uWater.value;
     for (let j = r0; j <= r1; j++) {
       const jm = Math.max(0, j - 1) * n;
       const jp = Math.min(n - 1, j + 1) * n;
@@ -324,6 +450,20 @@ export class Ground3D {
       a.needsUpdate = true;
     }
     relief.rows = null;
+    // Betroffene Kachelzeilen: Grenzzeile ty * PER gehört zu ty − 1 und ty
+    const ty0 = Math.max(0, Math.floor((r0 - 1) / PER));
+    const ty1 = Math.min(TILE_N - 1, Math.floor(r1 / PER));
+    const useDry = this.water.visible;
+    this.useDry = useDry;
+    this.waterLevel = water;
+    for (let ty = ty0; ty <= ty1; ty++) {
+      for (let tx = 0; tx < TILE_N; tx++) {
+        const tile = this.tiles[tileKey(tx, ty)];
+        updateTileBounds(tile, F, water);
+        this.updateTileDry(tile, F, water);
+        this.applyTileMode(tile, useDry);
+      }
+    }
     this.waterIndex(F);
     const SP = this.skirt.geometry.attributes.position;
     const SA = this.skirt.geometry.attributes.aH;
@@ -362,14 +502,27 @@ export class Ground3D {
    * die three-Kamera (Blickrichtung) und die Lichtstimmung (render/mood.js, null = ohne).
    */
   update(relief, tex, light, time, snow, cam3 = null, mood = null, wet = 0) {
-    if (relief !== this.relief || relief.version !== this.version) this.uploadRelief(relief);
-    if (tex !== this.texSrc) this.setTexture(tex);
     const u = this.uniforms;
+    if (relief !== this.relief || relief.version !== this.version) this.uploadRelief(relief);
+    else if (u.uWater.value !== this.waterLevel) {
+      const water = u.uWater.value;
+      this.waterLevel = water;
+      for (const tile of this.tiles) {
+        updateTileBounds(tile, relief.fine, water);
+        this.updateTileDry(tile, relief.fine, water);
+        this.applyTileMode(tile, this.water.visible);
+      }
+      this.useDry = this.water.visible;
+    }
+    if (this.water.visible !== this.useDry) {
+      this.useDry = this.water.visible;
+      for (const tile of this.tiles) this.applyTileMode(tile, this.useDry);
+    }
+    if (tex !== this.texSrc) this.setTexture(tex);
     u.uLight.value.set(light[0], light[1], light[2]);
     u.uTime.value = time;
     u.uSnow.value = snow;
     u.uWet.value = wet;
-    u.uWater3d.value = this.water.visible ? 1 : 0; // ausgeblendet (Prüfskript „vorher“): Boden malt sein Wasser selbst
     if (cam3) {
       // zum Betrachter: z-Achse der Kamera, aus three (X = x, Y = Höhe · HEIGHT_SCALE, Z = y) zurück in Weltachsen
       const e = cam3.matrixWorld.elements;
@@ -387,7 +540,12 @@ export class Ground3D {
   }
 
   dispose() {
-    for (const m of [this.mesh, this.skirt, this.water]) { // geteilte Attribute gibt three nur einmal frei
+    for (const tile of this.tiles) { // geteilte Attribute (posAttr, aHAttr) gibt three nur einmal frei
+      tile.groundGeo.dispose();
+      tile.geo.dispose();
+    }
+    this.groundMat.dispose();
+    for (const m of [this.skirt, this.water]) {
       m.geometry.dispose();
       m.material.dispose();
     }

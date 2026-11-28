@@ -4788,6 +4788,378 @@ async function pufferPart() {
   }
 }
 
+/**
+ * Paket „Objekte-Schleife 3D“ (--only objekte): prüft die Zwischenleinwand (Merker aus => leer, sonst alle Pixel im Rechteck)
+ * samt Rückfall-Schaltern (restbilder3dOn, trees3dOn) und misst vorher/nachher auf dem iPad-Air-Profil (2360 × 1640, DPR 2):
+ * Zeit objects3d (Mittel über 100 Bilder), Aufrufzahlen (isoObjects, clipDepth, baseHeight, pin/unpin), Bilder mit benutzter
+ * Zwischenleinwand und kopierte Fläche (px²).
+ */
+async function objektePart() {
+  const SEEDS = [3, 7];
+  const ZOOMS = [0.5, 1, 1.6];
+  const N = 100;
+  let usedFrames = 0;
+  let totalFrames = 0;
+  let sumAreaBefore = 0;
+  let sumAreaAfter = 0;
+  let sumMsBefore = 0;
+  let sumMsAfter = 0;
+  console.log('Objekte-Schleife 3D (iPad Air 2360×1640, DPR 2, 10 Spielminuten):');
+  for (const seed of SEEDS) {
+    const g = await openGame({ seed, query: 'iso=1&three=1&shadows=off&weather=summer&wx=clear', width: 1180, height: 820, scale: 2, start: false, out });
+    try {
+      await g.page.click('button.primary', { timeout: 60000 });
+      await g.page.waitForFunction(() => window.__frontline?.session()?.game, { timeout: 60000 });
+      await g.page.waitForTimeout(500);
+      await g.run(async () => {
+        const { AI } = await import('/js/ai/ai.js');
+        const s = window.__frontline.session();
+        s.loop.paused = true;
+        s.renderer.revealAll = true;
+        window.__ais = s.game.teams.map((_, t) => new AI(s.game, t, 'normal'));
+      });
+      for (let m = 0; m < 10; m++) {
+        await g.run((m) => {
+          const s = window.__frontline.session();
+          while (s.game.time < (m + 1) * 60) {
+            for (const a of window.__ais) a.update(0.05);
+            s.game.update(0.05);
+          }
+        }, m);
+      }
+      const spots = await g.run(async () => {
+        const { cityBuildings } = await import('/js/render/citylayer.js');
+        const s = window.__frontline.session();
+        const hq = s.game.buildings.find((b) => b.main && b.team === 0);
+        const near = cityBuildings(s.game, 0, () => true, () => true).filter((b) => b.kind === 'town' && Math.hypot(b.x - hq.x, b.y - hq.y) < 900);
+        const city = near.length
+          ? { x: near.reduce((a, b) => a + b.x, 0) / near.length, y: near.reduce((a, b) => a + b.y, 0) / near.length }
+          : { x: hq.x, y: hq.y };
+        const trees = [...(s.game.map.trees ?? []), ...(s.renderer.deco?.trees ?? [])];
+        let best = { x: s.camera.mapW / 2, y: s.camera.mapH / 2, n: 0 };
+        for (let x = 800; x < s.camera.mapW - 800; x += 600) {
+          for (let y = 800; y < s.camera.mapH - 800; y += 600) {
+            let n = 0;
+            for (const t of trees) if (Math.abs(t.x - x) < 700 && Math.abs(t.y - y) < 700) n++;
+            if (n > best.n) best = { x, y, n };
+          }
+        }
+        return { city, forest: { x: best.x, y: best.y } };
+      });
+      for (const [place, pos] of [['Stadt', spots.city], ['Wald', spots.forest]]) {
+        for (const zoom of ZOOMS) {
+          const res = await g.run(({ pos, zoom, N }) => {
+            const s = window.__frontline.session();
+            const r = s.renderer;
+            const cam = s.camera;
+            cam.rot = 0;
+            cam.zoom = zoom;
+            cam.centerOn(pos.x, pos.y);
+            r.setShadows('high');
+            for (let i = 0; i < 2; i++) r.render(s.controller.view);
+
+            // 1. Nachher zählen + getImageData prüfen
+            const after = { items: 0, air: 0, isoObj: 0, clipD: 0, baseH: 0, pin: 0, unpin: 0, bbTake: 0, dirty: false, area: 0, nz: 0, outside: 0 };
+            const origIso = r.isoObjects;
+            const origBaseH = r.baseHeight;
+            const origPin = cam.pin;
+            const origUnpin = cam.unpin;
+            const origBbItem = r.billboards.item;
+            const origBbTake = r.billboards.take;
+            const origObj = r.objects3d;
+            let inObj = false;
+            let savedF = null;
+            r.isoObjects = function (f, items) { if (inObj) after.isoObj++; return origIso.call(this, f, items); };
+            r.baseHeight = function (it) { if (inObj) after.baseH++; return origBaseH.call(this, it); };
+            cam.pin = function (h) { if (inObj) after.pin++; return origPin.call(this, h); };
+            cam.unpin = function () { if (inObj) after.unpin++; return origUnpin.call(this); };
+            r.billboards.item = function (d) { if (inObj) after.clipD++; return origBbItem.call(this, d); };
+            r.billboards.take = function (c, img, x, y, w, h) { if (inObj) after.bbTake++; return origBbTake.call(this, c, img, x, y, w, h); };
+            r.objects3d = function (f) {
+              savedF = { ...f };
+              after.items = f.items.length;
+              after.air = (f.air ?? []).length;
+              inObj = true;
+              try { return origObj.call(this, f); } finally { inObj = false; }
+            };
+            r.render(s.controller.view);
+            after.dirty = r.scratchDirty;
+            after.area = r.scratchBox ? r.scratchBox.area : 0;
+
+            const checkScratch = () => {
+              const sctx = r.scratch.getContext('2d');
+              const W = r.scratch.width;
+              const H = r.scratch.height;
+              const d = sctx.getImageData(0, 0, W, H).data;
+              const b = r.scratchBox;
+              let nz = 0;
+              let outPx = 0;
+              for (let y = 0; y < H; y++) {
+                for (let x = 0; x < W; x++) {
+                  if (d[(y * W + x) * 4 + 3] > 0) {
+                    nz++;
+                    if (!b || x < b.x || x >= b.x + b.w || y < b.y || y >= b.y + b.h) outPx++;
+                  }
+                }
+              }
+              return { nz, outPx };
+            };
+            const chk = checkScratch();
+            after.nz = chk.nz;
+            after.outside = chk.outPx;
+
+            r.isoObjects = origIso;
+            r.baseHeight = origBaseH;
+            cam.pin = origPin;
+            cam.unpin = origUnpin;
+            r.billboards.item = origBbItem;
+            r.billboards.take = origBbTake;
+            r.objects3d = origObj;
+
+            // Rückfall-Stichprobe: abgeschaltete Schalter müssen ebenfalls sauber melden (Merker aus => leer, sonst alles im Rechteck)
+            let fallbackBad = 0;
+            if (zoom === 1) {
+              for (const sw of ['restbilder3dOn', 'trees3dOn']) {
+                r[sw] = false;
+                r.render(s.controller.view);
+                const c2 = checkScratch();
+                if ((!r.scratchDirty && c2.nz > 0) || c2.outPx > 0) fallbackBad++;
+                r[sw] = true;
+              }
+              r.render(s.controller.view);
+            }
+
+            // 2. CPU+Zwischenleinwand-Zeit (100 Bilder, ohne gl.render/copy3d) nachher vs. altes Muster (vorher)
+            r.setShadows('off');
+            r.frame3d = true;
+            const origGl = r.gl.render;
+            const origCopy = r.copy3d;
+            r.gl.render = () => {};
+            r.copy3d = () => {};
+
+            const t1 = performance.now();
+            for (let i = 0; i < N; i++) r.objects3d(savedF);
+            const msAfter = (performance.now() - t1) / N;
+
+            // Vorher-Vergleich (exakt mit aktiven 3D-Hooks): volle Zwischenleinwand (clearRect + drawImage) + isoObjects je Objekt + clipDepth/baseHeight doppelt
+            const cw = r.canvas.width;
+            const ch = r.canvas.height;
+            const sc = r.scratch;
+            const sctx = r.sctx;
+            const one = [null];
+            const prevIso = r.isoObjects;
+            r.isoObjects = function (f, items) {
+              const rel = f.relief;
+              for (const it of items) {
+                if (rel) this.baseHeight(it);
+                one[0] = it;
+                prevIso.call(this, f, one);
+              }
+            };
+            const t0 = performance.now();
+            for (let i = 0; i < N; i++) {
+              sctx.setTransform(1, 0, 0, 1, 0, 0);
+              sctx.clearRect(0, 0, cw, ch);
+              r.objects3d(savedF);
+              savedF.ctx.setTransform(1, 0, 0, 1, 0, 0);
+              savedF.ctx.drawImage(sc, 0, 0);
+            }
+            const msBefore = (performance.now() - t0) / N;
+            r.isoObjects = prevIso;
+
+            r.gl.render = origGl;
+            r.copy3d = origCopy;
+
+            return {
+              cw,
+              ch,
+              msBefore: +msBefore.toFixed(2),
+              msAfter: +msAfter.toFixed(2),
+              after,
+              before: {
+                isoObj: after.items,
+                clipD: after.items + after.air,
+                baseH: after.items * 2,
+                pin: after.items,
+                area: cw * ch,
+              },
+              fallbackBad,
+            };
+          }, { pos, zoom, N });
+
+          totalFrames++;
+          if (res.after.dirty) usedFrames++;
+          sumAreaBefore += res.before.area;
+          sumAreaAfter += res.after.area;
+          sumMsBefore += res.msBefore;
+          sumMsAfter += res.msAfter;
+
+          const bad =
+            (!res.after.dirty && res.after.nz > 0) ||
+            res.after.outside > 0 ||
+            res.fallbackBad > 0 ||
+            res.after.isoObj !== 1 ||
+            res.after.baseH > res.after.items ||
+            res.after.clipD > res.after.bbTake;
+          if (bad) fail++;
+          console.log(
+            `  Seed ${seed} ${place.padEnd(5)} Zoom ${String(zoom).padEnd(3)}: ${res.msBefore} → ${res.msAfter} ms | isoObj ${res.before.isoObj}→${res.after.isoObj}, clipD ${res.before.clipD}→${res.after.clipD}, baseH ${res.before.baseH}→${res.after.baseH}, pin ${res.before.pin}→${res.after.pin} | scratch ${res.after.dirty ? `${res.after.area} px²` : 'leer (0 px²)'}${bad ? '  FEHLER' : ''}`,
+          );
+        }
+      }
+    } finally {
+      errors.push(...g.errors);
+      await g.close();
+    }
+  }
+  console.log(
+    `Objekte-Schleife gesamt (${totalFrames} Bilder): Mittel ${(sumMsBefore / totalFrames).toFixed(2)} → ${(sumMsAfter / totalFrames).toFixed(2)} ms | Zwischenleinwand genutzt: ${usedFrames}/${totalFrames} Bilder | kopierte Fläche: ${Math.round(sumAreaBefore / totalFrames)} → ${Math.round(sumAreaAfter / totalFrames)} px²/Bild`,
+  );
+}
+
+/**
+ * Paket „Gelände-Kacheln 3D“ (--only kacheln): Draw-Calls und Dreiecke je Nutzer (Boden, Schattenfänger, Nebel, Nachtmaske, Wege-Kacheln)
+ * vorher (ganzes Netz, frustumCulled = false) gegen nachher (Kacheln mit frustumCulled = true, Boden trocken ohne discard).
+ * Seed 3 und 7, Zoom 0,35 / 1 / 1,6, Neigung 30° und 60°, zwei Drehungen (0° und 45°).
+ */
+async function tilesPart() {
+  const SEEDS = [3, 7];
+  const TILTS = [30, 60];
+  const YAWS = [0, 45];
+  for (const seed of SEEDS) {
+    const g = await openGame({ seed, query: 'three=1&iso=1&river=1', scale: 1, out });
+    try {
+      const check = await g.run(() => {
+        const s = window.__frontline.session();
+        const r = s.renderer;
+        s.loop.paused = true;
+        r.setShadows('high');
+        r.mood = 'night';
+        r.revealAll = false;
+        r.render(s.controller.view);
+        const noDiscard = !/\bdiscard\b/.test(r.ground3d.groundMat.fragmentShader);
+        const allCulled = [r.ground3d.tilesGroup, r.sun.catcher, r.fog3d.group, r.lights3d.mask].every(
+          (grp) => grp.children.length === r.ground3d.tiles.length && grp.children.every((m) => m.frustumCulled === true),
+        );
+        const allTris = r.ground3d.tiles.reduce((a, t) => a + t.allCount / 3, 0);
+        const dryTris = r.ground3d.tiles.reduce((a, t) => a + t.dryCount / 3, 0);
+        return { noDiscard, allCulled, tiles: r.ground3d.tiles.length, allTris, dryTris, waterTris: r.ground3d.waterTris, skirtTris: r.ground3d.skirt.geometry.index.count / 3 };
+      });
+      if (!check.noDiscard || !check.allCulled) fail++;
+      console.log(
+        `Gelände-Kacheln Seed ${seed}: ${check.tiles} Kacheln (${check.allTris} Dreiecke, trocken ${check.dryTris}, Wasser ${check.waterTris}, Erdschnitt ${check.skirtTris}), `
+          + `kein discard: ${check.noDiscard ? 'ja' : 'FEHLER'}, frustumCulled: ${check.allCulled ? 'ja' : 'FEHLER'}`,
+      );
+      console.log('  Zoom  Neig Dreh | Boden (vor→nach)      Fänger (vor→nach)     Nebel (vor→nach)      Maske (vor→nach)      Wege (vor→nach)');
+      for (const zoom of ZOOMS) {
+        for (const tilt of TILTS) {
+          for (const yaw of YAWS) {
+            const m = await g.run(
+              ({ zoom, tilt, yaw }) => {
+                const s = window.__frontline.session();
+                const r = s.renderer;
+                const cam = s.camera;
+                cam.rot = 0;
+                cam.turn = 0;
+                cam.turnBy((yaw * Math.PI) / 180);
+                cam.setTilt((tilt * Math.PI) / 180);
+                cam.zoom = zoom;
+                const hq = s.game.buildings.find((b) => b.main && b.team === 0);
+                cam.centerOn(hq?.x ?? cam.mapW / 2, hq?.y ?? cam.mapH / 2);
+                for (let i = 0; i < 4; i++) r.render(s.controller.view);
+                const gl = r.gl;
+                const measure = () => {
+                  const sv = {
+                    skirt: r.ground3d.skirt.visible,
+                    water: r.ground3d.water.visible,
+                    ground: r.ground3d.group.visible,
+                    ways: r.ways3d.group.visible,
+                    mr: r.ways3d.mapRails.visible,
+                    cr: r.ways3d.cityRails.visible,
+                    fn: r.ways3d.fences.visible,
+                    lm: r.lights3d.mesh.visible,
+                    mk: r.lights3d.mask.visible,
+                    auto: gl.shadowMap.autoUpdate,
+                    need: gl.shadowMap.needsUpdate,
+                  };
+                  try {
+                    // 1. Boden-Kacheln
+                    r.ground3d.group.visible = true;
+                    r.ground3d.skirt.visible = false;
+                    r.ground3d.water.visible = false;
+                    r.ways3d.group.visible = false;
+                    gl.render(r.groundScene, r.cam3);
+                    const boden = { c: gl.info.render.calls, t: gl.info.render.triangles };
+                    // 2. Wege-Kacheln
+                    r.ground3d.group.visible = false;
+                    r.ways3d.group.visible = true;
+                    r.ways3d.mapRails.visible = false;
+                    r.ways3d.cityRails.visible = false;
+                    r.ways3d.fences.visible = false;
+                    gl.render(r.groundScene, r.cam3);
+                    const wege = { c: gl.info.render.calls, t: gl.info.render.triangles };
+                    // 3. Schattenfänger (Ebene CATCH ohne Schattenkarte neu)
+                    gl.shadowMap.autoUpdate = false;
+                    gl.shadowMap.needsUpdate = false;
+                    r.cam3.layers.set(1);
+                    gl.render(r.objScene, r.cam3);
+                    const catcher = { c: gl.info.render.calls, t: gl.info.render.triangles };
+                    r.cam3.layers.set(0);
+                    // 4. Nebel
+                    gl.render(r.fogScene, r.cam3);
+                    const fog = { c: gl.info.render.calls, t: gl.info.render.triangles };
+                    // 5. Nachtmaske
+                    r.lights3d.mesh.visible = false;
+                    r.lights3d.mask.visible = true;
+                    gl.render(r.lightsScene, r.cam3);
+                    const mask = { c: gl.info.render.calls, t: gl.info.render.triangles };
+                    return { boden, catcher, fog, mask, wege };
+                  } finally {
+                    r.ground3d.skirt.visible = sv.skirt;
+                    r.ground3d.water.visible = sv.water;
+                    r.ground3d.group.visible = sv.ground;
+                    r.ways3d.group.visible = sv.ways;
+                    r.ways3d.mapRails.visible = sv.mr;
+                    r.ways3d.cityRails.visible = sv.cr;
+                    r.ways3d.fences.visible = sv.fn;
+                    r.lights3d.mesh.visible = sv.lm;
+                    r.lights3d.mask.visible = sv.mk;
+                    gl.shadowMap.autoUpdate = sv.auto;
+                    gl.shadowMap.needsUpdate = sv.need;
+                    r.cam3.layers.set(0);
+                  }
+                };
+                const after = measure();
+                // Vorher-Vergleich: Wege ohne Frustum-Culling (Boden/Fänger/Nebel/Maske waren je 1 Draw-Call mit dem ganzen Netz)
+                const allTris = r.ground3d.tiles.reduce((a, t) => a + t.allCount / 3, 0);
+                for (const t of r.ways3d.tiles.values()) t.mesh.frustumCulled = false;
+                const wegeBefore = measure().wege;
+                for (const t of r.ways3d.tiles.values()) t.mesh.frustumCulled = true;
+                const full = { c: 1, t: allTris };
+                return { before: { boden: full, catcher: full, fog: full, mask: full, wege: wegeBefore }, after };
+              },
+              { zoom, tilt, yaw },
+            );
+            const b = m.before;
+            const a = m.after;
+            const lim = zoom < 0.5 ? 0.16 : 0.08;
+            const ok = a.boden.t < b.boden.t * lim && a.catcher.t < b.catcher.t * lim && a.fog.t < b.fog.t * lim && a.mask.t < b.mask.t * lim && a.wege.t <= b.wege.t;
+            if (!ok) fail++;
+            const pair = (x, y) => `${x.c}/${x.t}→${y.c}/${y.t}`;
+            console.log(
+              `  ${zoom.toFixed(2)}  ${String(tilt).padStart(3)}° ${String(yaw).padStart(3)}° | `
+                + `${pair(b.boden, a.boden).padEnd(21)} ${pair(b.catcher, a.catcher).padEnd(21)} ${pair(b.fog, a.fog).padEnd(21)} ${pair(b.mask, a.mask).padEnd(21)} ${pair(b.wege, a.wege)}${ok ? '' : '  FEHLER'}`,
+            );
+          }
+        }
+      }
+    } finally {
+      errors.push(...g.errors);
+      await g.close();
+    }
+  }
+}
+
 try {
   if (!only || only === 'kamera') await camera();
   if (!only || only === 'vergleich') await compare();
@@ -4812,6 +5184,8 @@ try {
   if (!only || only === 'wracks') await wracksPart();
   if (!only || only === 'restbilder') await restbilderPart();
   if (!only || only === 'puffer') await pufferPart();
+  if (!only || only === 'objekte') await objektePart();
+  if (!only || only === 'kacheln') await tilesPart();
 } catch (e) {
   console.error(`Abbruch: ${e.message}`);
   fail++;

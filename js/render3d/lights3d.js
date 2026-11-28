@@ -121,10 +121,23 @@ export class Lights3D {
       blendSrcAlpha: THREE.ZeroFactor,
       blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
     });
-    this.mask = new THREE.Mesh(fog3d.mesh.geometry, this.maskMaterial);
-    this.mask.frustumCulled = false;
-    this.mask.matrixAutoUpdate = false;
-    this.mask.renderOrder = 2;
+    if (fog3d.tiles) {
+      this.mask = new THREE.Group();
+      this.mask.name = 'lichter-maske';
+      this.mask.matrixAutoUpdate = false;
+      for (const tile of fog3d.tiles) {
+        const m = new THREE.Mesh(tile.geo, this.maskMaterial);
+        m.frustumCulled = true;
+        m.matrixAutoUpdate = false;
+        m.renderOrder = 2;
+        this.mask.add(m);
+      }
+    } else {
+      this.mask = new THREE.Mesh(fog3d.mesh.geometry, this.maskMaterial);
+      this.mask.frustumCulled = false;
+      this.mask.matrixAutoUpdate = false;
+      this.mask.renderOrder = 2;
+    }
     this.group = new THREE.Group();
     this.group.name = 'lichter';
     this.group.add(this.mesh, this.mask);

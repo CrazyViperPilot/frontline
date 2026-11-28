@@ -9,28 +9,21 @@
 // Gemalt wird nur bei Änderung (Stand je Kachel: Stufe d, Jahreszeit, Stand der Muster und Wege, Straßenzellen im Umkreis), nie jedes Bild,
 // höchstens `budgetMs` je Bild; bis dahin zeigt die Kachel ihr altes Bild. Die Schicht liegt nach dem Wasser (Straßen führen durch Furten).
 import * as THREE from '../vendor/three/three.module.min.js';
-import { BALANCE } from '../data/balance.js';
-import { RELIEF, FINE_N } from '../game/relief.js';
 import { drawPaving } from '../render/paving.js';
 import { drawWays, waysStamp, RAIL } from '../render/ways.js';
 import { drawCityStreets, cityStreetStamp, mapStreetCells, cityRailPieces } from '../render/citylayer.js';
 import { railList } from '../render/terrain.js';
 import { fieldFences, FENCE } from '../render/fields.js';
+import { TILE, TILE_N as NT, tileKey, tileIndex } from './ground3d.js';
 
-export const TILE = 512; // Weltpixel je Kachel (Vielfaches des Netzes RELIEF.step)
+export { TILE, tileKey, tileIndex };
 export const PAD = 8; // Randtexel je Seite (Nähte, Filter)
 export const LODS = [0.5, 1, 2]; // Texel je Weltpixel (Stufe d), nach der Bildschirmdichte gewählt
 const MARGIN = 160; // Rand um das Bild, in dem Kacheln schon gemalt werden (Schwenken)
-const STEP = RELIEF.step;
-const PER = TILE / STEP; // Netzzellen je Kachel und Seite
-const NT = Math.ceil(BALANCE.map.width / TILE); // Kacheln je Seite
 const REACH = 448; // so weit wirkt eine Straßenzelle auf ihre Nachbarn (Spurbänder bis 6 Zellen, laneGrid)
 const SKIP = new Set(['rail', 'railTop', 'gate', 'post', 'cap']); // Schienen (railGeometry) und Zäune der Weiden (fenceGeometry) bauen wir als Körper, nicht in die Textur
 const RAIL_H = 2.0; // Höhe des Schienenkopfes über dem Boden (Weltpixel)
 const RAIL_STEP = 10; // Abtastung der Schienen entlang des Gleises (Gelände)
-
-/** Nummer einer Kachel. */
-export const tileKey = (tx, ty) => ty * NT + tx;
 
 /**
  * Stufe d für die Bildschirmdichte s (Gerätepixel je Weltpixel): kleinste Stufe, die 0,75 · s deckt (eine leicht vergrößerte Textur sieht
@@ -47,27 +40,6 @@ export function lodFor(s, prev = 0) {
 
 /** Texturspeicher einer Kachel bei Stufe d (Bytes, mit Mipmaps). */
 export const tileBytes = (d) => tileSize(d) ** 2 * 4 * 1.34;
-
-/**
- * Netz einer Kachel: die Dreiecke des Bodennetzes (wie ground3d.js buildGrid) im Quadrat der Kachel als Indexliste; Lage und Höhen kommen
- * vom Bodennetz (geteilte Attribute). Rückgabe { index (Uint32Array), cells } (Zellen je Seite, am Kartenrand weniger).
- */
-export function tileIndex(tx, ty) {
-  const i0 = tx * PER;
-  const j0 = ty * PER;
-  const ni = Math.max(0, Math.min(PER, FINE_N - 1 - i0));
-  const nj = Math.max(0, Math.min(PER, FINE_N - 1 - j0));
-  const idx = new Uint32Array(ni * nj * 6);
-  let k = 0;
-  for (let j = 0; j < nj; j++) {
-    for (let i = 0; i < ni; i++) {
-      const a = (j0 + j) * FINE_N + (i0 + i);
-      idx.set([a, a + 1, a + FINE_N, a + 1, a + FINE_N + 1, a + FINE_N], k);
-      k += 6;
-    }
-  }
-  return { index: idx, ni, nj };
-}
 
 /** Bildpunkt (Texel, mit Rand) einer Weltlage in der Kachel (tx, ty) bei Stufe d: wie der Vertex-Shader. */
 export function tileTexel(tx, ty, d, x, y) {
@@ -403,13 +375,23 @@ export class Ways3D {
     return Math.max(Math.hypot(bx, by), Math.hypot(ex, ey)) / 100;
   }
 
-  /** Kachel anlegen: Netz mit geteilten Attributen des Bodens, eigenes Material. */
+  /** Kachel anlegen: Netz teilt Geometrie und Hüllkörper der Boden-Kachel, eigenes Material. */
   makeTile(tx, ty) {
-    const geo = new THREE.BufferGeometry();
-    const g = this.ground.mesh.geometry;
-    geo.setAttribute('position', g.attributes.position);
-    geo.setAttribute('aH', g.attributes.aH);
-    geo.setIndex(new THREE.BufferAttribute(tileIndex(tx, ty).index, 1));
+    const shared = this.ground.tileAt?.(tx, ty) ?? null;
+    let geo;
+    let tris;
+    if (shared) {
+      geo = shared.geo;
+      tris = shared.allCount / 3;
+    } else {
+      geo = new THREE.BufferGeometry();
+      const g = this.ground.mesh.geometry;
+      geo.setAttribute('position', g.attributes.position);
+      geo.setAttribute('aH', g.attributes.aH);
+      const { index } = tileIndex(tx, ty);
+      geo.setIndex(new THREE.BufferAttribute(index, 1));
+      tris = index.length / 3;
+    }
     const mat = new THREE.ShaderMaterial({
       uniforms: { uTex: { value: null }, uMap: { value: new THREE.Vector3() }, uSize: { value: 1 }, uLight: this.ground.uniforms.uLight, uTint: this.tint },
       vertexShader: VS_TILE,
@@ -429,12 +411,12 @@ export class Ways3D {
     });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.name = `wege-${tx}-${ty}`;
-    mesh.frustumCulled = false;
+    mesh.frustumCulled = !!shared;
     mesh.matrixAutoUpdate = false;
     mesh.renderOrder = 2; // nach dem Wasser (1)
     mesh.visible = false;
     this.group.add(mesh);
-    return { tx, ty, mesh, mat, tex: null, d: 0, stamp: '', seen: 0, bytes: 0, tris: tileIndex(tx, ty).index.length / 3 };
+    return { tx, ty, mesh, mat, tex: null, d: 0, stamp: '', seen: 0, bytes: 0, tris, sharedGeo: !!shared };
   }
 
   /** Kachel malen und als Textur hochladen; ren: Renderer (Spiel, Jahreszeit), f: Werte des Bildes (known, team). */
@@ -660,7 +642,7 @@ export class Ways3D {
     for (const t of this.tiles.values()) {
       t.tex?.dispose();
       t.mat.dispose();
-      t.mesh.geometry.dispose();
+      if (!t.sharedGeo) t.mesh.geometry.dispose();
     }
     this.railMat.dispose();
     this.mapRails.geometry.dispose();

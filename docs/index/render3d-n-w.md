@@ -32,7 +32,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - stats() – Props im Bild je Art und sichtbare Sätze (= Draw-Calls ohne Schattenkarte), Dre…
   - dispose()
 
-## renderer3d.js (36 KB)
+## renderer3d.js (39 KB)
 - class Renderer3D
   - constructor(canvas, game, camera, team, gl, opts) – gl: fertiger THREE.WebGLRenderer (make3D)
   - setShadows(level) – Schattenstufe 'off' | 'mid' | 'high' (BALANCE.shadows3d), sofort wirksam; Aus:…
@@ -79,12 +79,12 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - modelTeamGeometry(key, solidsByTeam, palettes) – Gemeinsame Team-Geometrie eines Modells mit Zwischenspeicher je key (ohne Team)
 - clearModelCache() – Zwischenspeicher leeren (Geometrien freigeben)
 
-## sun3d.js (8.2 KB)
+## sun3d.js (8.7 KB)
 - CATCH – Ebenen der three-Kamera: CATCH = Schattenfänger, CAST = wirft Schatten (Einheit…
 - CAST
 - SHADOW_LEVELS – Stufen in der Reihenfolge des Pausenmenüs.
 - class Sun3D
-  - constructor(gl, scene, root, geometry) – gl: THREE.WebGLRenderer; scene: Szene der Objekte; root: Wurzelgruppe (Weltkoor…
+  - constructor(gl, scene, root, ground) – gl: THREE.WebGLRenderer; scene: Szene der Objekte; root: Wurzelgruppe (Weltkoor…
   - setLevel(level) – Stufe 'off' | 'mid' | 'high' (BALANCE.shadows3d.levels); wirkt ohne Neustart (K…
   - on()
   - setMood(mood) – Deckkraft aus der Lichtstimmung (mood: Schlüssel aus MOODS oder null)
@@ -160,13 +160,15 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - stats() – Kennzahlen dieses Bildes: gezeigte Einheiten, aktive InstancedMesh-Sätze (= Dra…
   - dispose()
 
-## ways3d.js (29 KB)
-- TILE – Weltpixel je Kachel (Vielfaches des Netzes RELIEF.step)
+## ways3d.js (28 KB)
+- TILE
+- tileKey
+- tileIndex
 - PAD – Randtexel je Seite (Nähte, Filter)
 - LODS – Texel je Weltpixel (Stufe d), nach der Bildschirmdichte gewählt
-- tileKey(tx, ty) – Nummer einer Kachel
 - lodFor(s, prev) – Stufe d für die Bildschirmdichte s (Gerätepixel je Weltpixel): kleinste Stufe,…
 - tileBytes(d) – Texturspeicher einer Kachel bei Stufe d (Bytes, mit Mipmaps)
-- tileIndex(tx, ty) – Netz einer Kachel: die Dreiecke des Bodennetzes (wie ground3d.js buildGrid) im…
 - tileTexel(tx, ty, d, x, y) – Bildpunkt (Texel, mit Rand) einer Weltlage in der Kachel (tx, ty) bei Stufe d:…
 - tileSize(d) – Kantenlänge der Leinwand einer Kachel bei Stufe d (Texel)
+- mapContentTiles(map) – Kacheln, die Wege, Gleise, Felder und Pflaster der Karte berühren (großzügig, m…
+- railGeometry(rails, relief, colors) – Schienen als Körper: je Strecke { x1, y1, x2, y2, pad? } zwei Schienen im Absta…

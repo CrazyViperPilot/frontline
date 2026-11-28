@@ -33,8 +33,8 @@ const _q1 = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
 
 export class Sun3D {
-  /** gl: THREE.WebGLRenderer; scene: Szene der Objekte; root: Wurzelgruppe (Weltkoordinaten); geometry: Höhennetz des Bodens. */
-  constructor(gl, scene, root, geometry) {
+  /** gl: THREE.WebGLRenderer; scene: Szene der Objekte; root: Wurzelgruppe (Weltkoordinaten); ground: Ground3D (Kacheln) oder BufferGeometry. */
+  constructor(gl, scene, root, ground) {
     this.gl = gl;
     gl.shadowMap.type = THREE.PCFShadowMap;
     gl.shadowMap.autoUpdate = false; // nur im ersten der beiden Renders (needsUpdate)
@@ -43,7 +43,7 @@ export class Sun3D {
     light.shadow.camera.layers.set(CAST); // nur Werfer in die Karte (three nimmt die Ebenen der Schattenkamera, wenn ≠ 0)
     light.shadow.bias = CFG.bias;
     scene.add(light, light.target);
-    const mat = new THREE.ShadowMaterial({ color: 0x000000, opacity: CFG.opacity.none });
+    const mat = (this.catcherMat = new THREE.ShadowMaterial({ color: 0x000000, opacity: CFG.opacity.none }));
     // undurchsichtige Liste (vor allem anderen), aber gemischt: vormultipliziert schwarz mit Deckkraft über dem leeren Bild
     mat.transparent = false;
     mat.blending = THREE.CustomBlending;
@@ -52,12 +52,27 @@ export class Sun3D {
     mat.blendSrcAlpha = THREE.OneFactor;
     mat.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
     mat.side = THREE.DoubleSide; // Höhennetz unter gespiegelter Wurzel (wie ground3d.js)
-    this.catcher = new THREE.Mesh(geometry, mat);
-    this.catcher.name = 'schattenfaenger';
-    this.catcher.layers.set(CATCH);
-    this.catcher.receiveShadow = true;
-    this.catcher.frustumCulled = false;
-    this.catcher.matrixAutoUpdate = false;
+    if (ground?.tiles) {
+      this.catcher = new THREE.Group();
+      this.catcher.name = 'schattenfaenger';
+      this.catcher.layers.set(CATCH);
+      this.catcher.matrixAutoUpdate = false;
+      for (const tile of ground.tiles) {
+        const m = new THREE.Mesh(tile.geo, mat);
+        m.layers.set(CATCH);
+        m.receiveShadow = true;
+        m.frustumCulled = true;
+        m.matrixAutoUpdate = false;
+        this.catcher.add(m);
+      }
+    } else {
+      this.catcher = new THREE.Mesh(ground, mat);
+      this.catcher.name = 'schattenfaenger';
+      this.catcher.layers.set(CATCH);
+      this.catcher.receiveShadow = true;
+      this.catcher.frustumCulled = false;
+      this.catcher.matrixAutoUpdate = false;
+    }
     root.add(this.catcher);
     this.level = 'off';
     this.cfg = null;
@@ -86,7 +101,7 @@ export class Sun3D {
       }
       sh.radius = cfg.radius;
     }
-    this.catcher.material.needsUpdate = true;
+    this.catcherMat.needsUpdate = true;
   }
 
   get on() {
@@ -95,7 +110,7 @@ export class Sun3D {
 
   /** Deckkraft aus der Lichtstimmung (mood: Schlüssel aus MOODS oder null). */
   setMood(mood) {
-    this.catcher.material.opacity = CFG.opacity[mood ?? 'none'] ?? CFG.opacity.none;
+    this.catcherMat.opacity = CFG.opacity[mood ?? 'none'] ?? CFG.opacity.none;
   }
 
   /** Niedrigste und höchste sichtbare Geländehöhe (Seen als Wasserspiegel), je Geländestand einmal. */
@@ -181,7 +196,7 @@ export class Sun3D {
   }
 
   dispose() {
-    this.catcher.material.dispose();
+    this.catcherMat.dispose();
     this.light.shadow.map?.dispose();
     this.light.dispose();
   }

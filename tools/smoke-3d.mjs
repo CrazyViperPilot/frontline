@@ -4794,6 +4794,235 @@ async function pufferPart() {
   }
 }
 
+/**
+ * Paket „Objekte-Schleife 3D“ (--only objekte): prüft die Zwischenleinwand (Merker aus => leer, sonst alle Pixel im Rechteck)
+ * samt Rückfall-Schaltern (restbilder3dOn, trees3dOn) und misst vorher/nachher auf dem iPad-Air-Profil (2360 × 1640, DPR 2):
+ * Zeit objects3d (Mittel über 100 Bilder), Aufrufzahlen (isoObjects, clipDepth, baseHeight, pin/unpin), Bilder mit benutzter
+ * Zwischenleinwand und kopierte Fläche (px²).
+ */
+async function objektePart() {
+  const SEEDS = [3, 7];
+  const ZOOMS = [0.5, 1, 1.6];
+  const N = 100;
+  let usedFrames = 0;
+  let totalFrames = 0;
+  let sumAreaBefore = 0;
+  let sumAreaAfter = 0;
+  let sumMsBefore = 0;
+  let sumMsAfter = 0;
+  console.log('Objekte-Schleife 3D (iPad Air 2360×1640, DPR 2, 10 Spielminuten):');
+  for (const seed of SEEDS) {
+    const g = await openGame({ seed, query: 'iso=1&three=1&shadows=off&weather=summer&wx=clear', width: 1180, height: 820, scale: 2, start: false, out });
+    try {
+      await g.page.click('button.primary', { timeout: 60000 });
+      await g.page.waitForFunction(() => window.__frontline?.session()?.game, { timeout: 60000 });
+      await g.page.waitForTimeout(500);
+      await g.run(async () => {
+        const { AI } = await import('/js/ai/ai.js');
+        const s = window.__frontline.session();
+        s.loop.paused = true;
+        s.renderer.revealAll = true;
+        window.__ais = s.game.teams.map((_, t) => new AI(s.game, t, 'normal'));
+      });
+      for (let m = 0; m < 10; m++) {
+        await g.run((m) => {
+          const s = window.__frontline.session();
+          while (s.game.time < (m + 1) * 60) {
+            for (const a of window.__ais) a.update(0.05);
+            s.game.update(0.05);
+          }
+        }, m);
+      }
+      const spots = await g.run(async () => {
+        const { cityBuildings } = await import('/js/render/citylayer.js');
+        const s = window.__frontline.session();
+        const hq = s.game.buildings.find((b) => b.main && b.team === 0);
+        const near = cityBuildings(s.game, 0, () => true, () => true).filter((b) => b.kind === 'town' && Math.hypot(b.x - hq.x, b.y - hq.y) < 900);
+        const city = near.length
+          ? { x: near.reduce((a, b) => a + b.x, 0) / near.length, y: near.reduce((a, b) => a + b.y, 0) / near.length }
+          : { x: hq.x, y: hq.y };
+        const trees = [...(s.game.map.trees ?? []), ...(s.renderer.deco?.trees ?? [])];
+        let best = { x: s.camera.mapW / 2, y: s.camera.mapH / 2, n: 0 };
+        for (let x = 800; x < s.camera.mapW - 800; x += 600) {
+          for (let y = 800; y < s.camera.mapH - 800; y += 600) {
+            let n = 0;
+            for (const t of trees) if (Math.abs(t.x - x) < 700 && Math.abs(t.y - y) < 700) n++;
+            if (n > best.n) best = { x, y, n };
+          }
+        }
+        return { city, forest: { x: best.x, y: best.y } };
+      });
+      for (const [place, pos] of [['Stadt', spots.city], ['Wald', spots.forest]]) {
+        for (const zoom of ZOOMS) {
+          const res = await g.run(({ pos, zoom, N }) => {
+            const s = window.__frontline.session();
+            const r = s.renderer;
+            const cam = s.camera;
+            cam.rot = 0;
+            cam.zoom = zoom;
+            cam.centerOn(pos.x, pos.y);
+            r.setShadows('high');
+            for (let i = 0; i < 2; i++) r.render(s.controller.view);
+
+            // 1. Nachher zählen + getImageData prüfen
+            const after = { items: 0, air: 0, isoObj: 0, clipD: 0, baseH: 0, pin: 0, unpin: 0, bbTake: 0, dirty: false, area: 0, nz: 0, outside: 0 };
+            const origIso = r.isoObjects;
+            const origBaseH = r.baseHeight;
+            const origPin = cam.pin;
+            const origUnpin = cam.unpin;
+            const origBbItem = r.billboards.item;
+            const origBbTake = r.billboards.take;
+            const origObj = r.objects3d;
+            let inObj = false;
+            let savedF = null;
+            r.isoObjects = function (f, items) { if (inObj) after.isoObj++; return origIso.call(this, f, items); };
+            r.baseHeight = function (it) { if (inObj) after.baseH++; return origBaseH.call(this, it); };
+            cam.pin = function (h) { if (inObj) after.pin++; return origPin.call(this, h); };
+            cam.unpin = function () { if (inObj) after.unpin++; return origUnpin.call(this); };
+            r.billboards.item = function (d) { if (inObj) after.clipD++; return origBbItem.call(this, d); };
+            r.billboards.take = function (c, img, x, y, w, h) { if (inObj) after.bbTake++; return origBbTake.call(this, c, img, x, y, w, h); };
+            r.objects3d = function (f) {
+              savedF = { ...f };
+              after.items = f.items.length;
+              after.air = (f.air ?? []).length;
+              inObj = true;
+              try { return origObj.call(this, f); } finally { inObj = false; }
+            };
+            r.render(s.controller.view);
+            after.dirty = r.scratchDirty;
+            after.area = r.scratchBox ? r.scratchBox.area : 0;
+
+            const checkScratch = () => {
+              const sctx = r.scratch.getContext('2d');
+              const W = r.scratch.width;
+              const H = r.scratch.height;
+              const d = sctx.getImageData(0, 0, W, H).data;
+              const b = r.scratchBox;
+              let nz = 0;
+              let outPx = 0;
+              for (let y = 0; y < H; y++) {
+                for (let x = 0; x < W; x++) {
+                  if (d[(y * W + x) * 4 + 3] > 0) {
+                    nz++;
+                    if (!b || x < b.x || x >= b.x + b.w || y < b.y || y >= b.y + b.h) outPx++;
+                  }
+                }
+              }
+              return { nz, outPx };
+            };
+            const chk = checkScratch();
+            after.nz = chk.nz;
+            after.outside = chk.outPx;
+
+            r.isoObjects = origIso;
+            r.baseHeight = origBaseH;
+            cam.pin = origPin;
+            cam.unpin = origUnpin;
+            r.billboards.item = origBbItem;
+            r.billboards.take = origBbTake;
+            r.objects3d = origObj;
+
+            // Rückfall-Stichprobe: abgeschaltete Schalter müssen ebenfalls sauber melden (Merker aus => leer, sonst alles im Rechteck)
+            let fallbackBad = 0;
+            if (zoom === 1) {
+              for (const sw of ['restbilder3dOn', 'trees3dOn']) {
+                r[sw] = false;
+                r.render(s.controller.view);
+                const c2 = checkScratch();
+                if ((!r.scratchDirty && c2.nz > 0) || c2.outPx > 0) fallbackBad++;
+                r[sw] = true;
+              }
+              r.render(s.controller.view);
+            }
+
+            // 2. CPU+Zwischenleinwand-Zeit (100 Bilder, ohne gl.render/copy3d) nachher vs. altes Muster (vorher)
+            r.setShadows('off');
+            r.frame3d = true;
+            const origGl = r.gl.render;
+            const origCopy = r.copy3d;
+            r.gl.render = () => {};
+            r.copy3d = () => {};
+
+            const t1 = performance.now();
+            for (let i = 0; i < N; i++) r.objects3d(savedF);
+            const msAfter = (performance.now() - t1) / N;
+
+            // Vorher-Vergleich (exakt mit aktiven 3D-Hooks): volle Zwischenleinwand (clearRect + drawImage) + isoObjects je Objekt + clipDepth/baseHeight doppelt
+            const cw = r.canvas.width;
+            const ch = r.canvas.height;
+            const sc = r.scratch;
+            const sctx = r.sctx;
+            const one = [null];
+            const prevIso = r.isoObjects;
+            r.isoObjects = function (f, items) {
+              const rel = f.relief;
+              for (const it of items) {
+                if (rel) this.baseHeight(it);
+                one[0] = it;
+                prevIso.call(this, f, one);
+              }
+            };
+            const t0 = performance.now();
+            for (let i = 0; i < N; i++) {
+              sctx.setTransform(1, 0, 0, 1, 0, 0);
+              sctx.clearRect(0, 0, cw, ch);
+              r.objects3d(savedF);
+              savedF.ctx.setTransform(1, 0, 0, 1, 0, 0);
+              savedF.ctx.drawImage(sc, 0, 0);
+            }
+            const msBefore = (performance.now() - t0) / N;
+            r.isoObjects = prevIso;
+
+            r.gl.render = origGl;
+            r.copy3d = origCopy;
+
+            return {
+              cw,
+              ch,
+              msBefore: +msBefore.toFixed(2),
+              msAfter: +msAfter.toFixed(2),
+              after,
+              before: {
+                isoObj: after.items,
+                clipD: after.items + after.air,
+                baseH: after.items * 2,
+                pin: after.items,
+                area: cw * ch,
+              },
+              fallbackBad,
+            };
+          }, { pos, zoom, N });
+
+          totalFrames++;
+          if (res.after.dirty) usedFrames++;
+          sumAreaBefore += res.before.area;
+          sumAreaAfter += res.after.area;
+          sumMsBefore += res.msBefore;
+          sumMsAfter += res.msAfter;
+
+          const bad =
+            (!res.after.dirty && res.after.nz > 0) ||
+            res.after.outside > 0 ||
+            res.fallbackBad > 0 ||
+            res.after.isoObj !== 1 ||
+            res.after.baseH > res.after.items ||
+            res.after.clipD > res.after.bbTake;
+          if (bad) fail++;
+          console.log(
+            `  Seed ${seed} ${place.padEnd(5)} Zoom ${String(zoom).padEnd(3)}: ${res.msBefore} → ${res.msAfter} ms | isoObj ${res.before.isoObj}→${res.after.isoObj}, clipD ${res.before.clipD}→${res.after.clipD}, baseH ${res.before.baseH}→${res.after.baseH}, pin ${res.before.pin}→${res.after.pin} | scratch ${res.after.dirty ? `${res.after.area} px²` : 'leer (0 px²)'}${bad ? '  FEHLER' : ''}`,
+          );
+        }
+      }
+    } finally {
+      errors.push(...g.errors);
+      await g.close();
+    }
+  }
+  console.log(
+    `Objekte-Schleife gesamt (${totalFrames} Bilder): Mittel ${(sumMsBefore / totalFrames).toFixed(2)} → ${(sumMsAfter / totalFrames).toFixed(2)} ms | Zwischenleinwand genutzt: ${usedFrames}/${totalFrames} Bilder | kopierte Fläche: ${Math.round(sumAreaBefore / totalFrames)} → ${Math.round(sumAreaAfter / totalFrames)} px²/Bild`,
+  );
+}
+
 try {
   if (!only || only === 'kamera') await camera();
   if (!only || only === 'vergleich') await compare();
@@ -4818,6 +5047,7 @@ try {
   if (!only || only === 'wracks') await wracksPart();
   if (!only || only === 'restbilder') await restbilderPart();
   if (!only || only === 'puffer') await pufferPart();
+  if (!only || only === 'objekte') await objektePart();
 } catch (e) {
   console.error(`Abbruch: ${e.message}`);
   fail++;

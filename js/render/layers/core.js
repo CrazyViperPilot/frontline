@@ -1,5 +1,5 @@
-// Kern des Renderers: die Klasse Renderer (Konstruktor, Pixeldichte, Größe, ein Bild, gemeinsame Werte eines Bildes,
-// Welt-Transformation). Die Zeichenebenen hängen als Methodengruppen an (Object.assign, Muster wie js/ai/ai.js).
+// Kern des Renderers: die Klasse Renderer (Konstruktor, Pixeldichte, Größe, ein Bild, gemeinsame Werte eines Bildes).
+// Die Zeichenebenen hängen als Methodengruppen an (Object.assign, Muster wie js/ai/ai.js).
 import { buildTerrain } from '../terrain.js';
 import { setMilWalls } from '../milbuild.js';
 import { seasonal } from '../season.js';
@@ -94,8 +94,7 @@ export class Renderer {
     setCamoWorld(g); // Tarnanzug der Scharfschützen nach Umgebung und Jahreszeit (units/camo.js)
     if (!this.deco) this.deco = this.buildDeco();
     const f = this.frameOf(v, now);
-    if (this.camera.iso) this.renderIso(f);
-    else this.renderTop(f);
+    this.renderIso(f);
     if (pf) pf.addRender(performance.now() - t0);
   }
 
@@ -130,12 +129,6 @@ export class Renderer {
       known: (x, y) => reveal || g.isExplored(team, x, y),
       shown: (e) => e.team === team || reveal || (seen(e.x, e.y) && g.sees(team, e)),
     };
-  }
-
-  /** 2D: Welt-Transformation der Kamera (Weltkoordinaten → Canvas). */
-  worldTransform(f) {
-    const { ctx, cam, dpr, z } = f;
-    ctx.setTransform(dpr * z, 0, 0, dpr * z, (cam.viewW / 2 - cam.x * z) * dpr, (cam.viewH / 2 - cam.y * z) * dpr);
   }
 }
 

@@ -30,10 +30,6 @@ import { PerfMeter, PerfPanel, watchInput } from './ui/perfmeter.js';
 const params = new URLSearchParams(location.search);
 const DEBUG = params.get('debug') === '1';
 const REVEAL = DEBUG && params.get('fog') !== '1'; // Debug deckt die Karte auf; `fog=1` behält den Nebel (Sicht prüfen)
-// Ansicht: immer isometrisch (2D von oben ist nicht mehr im Wechsel); ?iso=0 zeigt das alte 2D noch (Prüfhilfe für Tests)
-function loadIso() {
-  return params.get('iso') !== '0';
-}
 // Gewertete Partien (Match-Start, ui/match.js, MS1/MS2): nur mit einem Token des Kontos. Sie starten mit dessen Kasse (w0) und
 // melden am Ende den Endstand. Das Token wird erst dann verbraucht. Der Stand merkt es lokal (meta.match): ein fortgesetzter
 // Stand bleibt gewertet, solange das Token auf diesem Gerät noch im Vorrat ist. Alle anderen Partien (Gast, kein Vorrat,
@@ -443,13 +439,12 @@ const app = {
       }, levelCtl, pauseSaveAs(s2), { rated: !!s2.match }, displayCtl);
     }
   },
-  /** Ansicht weiterschalten: Iso ↔ 3D (three.js, Test); ohne three.js oder WebGL bleibt Iso. Wird gemerkt. 2D von oben nur noch mit ?iso=0. */
+  /** Ansicht weiterschalten: Iso ↔ 3D (three.js, Test); ohne three.js oder WebGL bleibt Iso. Wird gemerkt. */
   async toggleView() {
     const s = session;
     if (!s || s.viewBusy) return; // three.js lädt noch: weitere Klicks zählen nicht
     const cam = s.camera;
-    if (!cam.iso) cam.iso = true;
-    else if (!cam.three) {
+    if (!cam.three) {
       s.viewBusy = true;
       const ok = await use3D(s);
       s.viewBusy = false;
@@ -672,7 +667,7 @@ function startGame(start) {
 function buildSession(game, ai, opts, view) {
   const seed = game.seed;
   const camera = new Camera(BALANCE.map.width, BALANCE.map.height);
-  camera.iso = loadIso(); // ältere Spielstände mit 2D (view.iso false) öffnen isometrisch
+  camera.iso = true; // Partien sind immer isometrisch (ältere Spielstände mit 2D (view.iso false) öffnen ebenso)
   if (view) {
     camera.rot = view.rot ?? 0;
     if (Number.isFinite(view.turn) && Math.abs(view.turn) <= Math.PI / 4) camera.turn = view.turn; // freie Kamera (seit „Freie Kamera“)

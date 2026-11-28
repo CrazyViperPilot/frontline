@@ -2156,7 +2156,6 @@ async function mvp() {
           step(dt);
         };
         s.camera.three = false;
-        s.camera.iso = false;
         s.loop.paused = false;
         s.loop.speed = 10;
       });
@@ -2169,7 +2168,6 @@ async function mvp() {
       res.units = await g.run(() => window.__frontline.session().game.units.filter((u) => u.alive).length);
       await g.run(() => {
         const s = window.__frontline.session();
-        s.camera.iso = true;
         s.loop.speed = 1;
       });
       // Bildrate: Basis (eigene Truppen) und Wald
@@ -3887,16 +3885,12 @@ async function wegePart() {
         s.camera.three = false;
         r.render(s.controller.view);
         const shownIso = r.ways3dShown;
-        s.camera.iso = false;
-        r.render(s.controller.view);
-        const show2d = r.ways3dShown;
-        s.camera.iso = true;
         s.camera.three = true;
-        return { painted, shown3d, shownIso, show2d };
+        return { painted, shown3d, shownIso };
       });
-      const idleOk = idle.painted === 0 && idle.shown3d && !idle.shownIso && !idle.show2d;
+      const idleOk = idle.painted === 0 && idle.shown3d && !idle.shownIso;
       if (!idleOk) fail++;
-      console.log(`Wege ${name}: unverändert malt ${idle.painted} Kacheln in 5 Bildern; Schicht in 3D ${idle.shown3d}, Iso ${idle.shownIso}, 2D ${idle.show2d}${idleOk ? '' : '  FEHLER'}`);
+      console.log(`Wege ${name}: unverändert malt ${idle.painted} Kacheln in 5 Bildern; Schicht in 3D ${idle.shown3d}, Iso ${idle.shownIso}${idleOk ? '' : '  FEHLER'}`);
       // Neue Straße: nur Kacheln in der Nähe malen neu
       const road = await g.run(async () => {
         const { KIND_ID } = await import('/js/data/citykinds.js');

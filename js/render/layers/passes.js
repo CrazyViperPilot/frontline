@@ -1,28 +1,10 @@
-// Durchläufe des Renderers als Listen (Paket „Renderer-Durchläufe“): je Ansicht eine feste Reihenfolge von Einträgen
+// Durchläufe des Renderers als Listen (Paket „Renderer-Durchläufe“): eine feste Reihenfolge von Einträgen (ISO_PASSES, Iso und 3D)
 // { name, run(r, f), when?(f) }. name ist der Name der Ebene in der Messanzeige (ui/perfmeter.js, F3); run zeichnet mit dem
 // Renderer r und den Werten des Bildes f (layers/core.js frameOf); when (wahlfrei) schaltet einen ganzen Durchlauf ab, z. B. bei der
 // Detailstufe (f.lodFx, f.lodUnit). Detailstufen einzelner Objekte (kleine Effekte, Einheit als Symbol) bleiben in den Durchläufen.
 // runPasses misst jeden Eintrag an genau einer Stelle und nur, wenn die Messanzeige an ist (r.perf).
 // Importiert core.js nicht (kein Zyklus); core.js hängt die Methoden ein, auf die run über r zugreift.
 import { drawCityBadges } from '../citylayer.js';
-
-/** 2D von oben: Boden, Objekte, Effekte, Nebel, Wetter (Bildschirmkoordinaten), Balken, Bildschirmanzeigen. */
-export const TOP_PASSES = [
-  { name: 'Boden', run: (r, f) => r.topGround(f) },
-  { name: 'Objekte', run: (r, f) => r.topObjects(f) },
-  { name: 'Leitungen', run: (r, f) => r.drawPowerWires(f) },
-  { name: 'Effekte', run: (r, f) => r.topEffects(f) },
-  { name: 'Nebel', run: (r, f) => r.topFog(f) },
-  { name: 'Wetter', run: (r, f) => r.drawSky(f) }, // Regen, Schnee und Nebel über der Welt, in Bildschirmkoordinaten
-  {
-    name: 'Balken',
-    run: (r, f) => {
-      r.worldTransform(f); // nach dem Wetter wieder die Welt-Transformation
-      r.topBars(f);
-    },
-  },
-  { name: 'Anzeigen', run: (r, f) => r.topScreen(f) },
-];
 
 /** Iso: Gelände, Boden, Bodenmarken, Objekte nach Tiefe (Sortierung, Schatten, Zeichnen), Schilder, Flieger, Effekte, Nebel, Wetter, Balken, Anzeigen. */
 export const ISO_PASSES = [

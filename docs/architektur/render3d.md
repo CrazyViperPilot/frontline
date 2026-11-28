@@ -4,7 +4,7 @@ Ausgelagert aus `js/render3d/CLAUDE.md` (dort nur die Dateiliste). Lesen, wenn e
 Licht und Schatten oder Achsen und Kamera der Ansicht 3D geht. Plan und Stand der Pakete: `docs/plan-3d.md`.
 
 ## Schichtung
-- Ansicht „3D“ = `camera.iso && camera.three`; V schaltet Iso ↔ 3D (`main.js` `toggleView`, lädt three nach); 2D von oben nur mit `?iso=0`.
+- Ansicht „3D“ = `camera.iso && camera.three`; V schaltet Iso ↔ 3D (`main.js` `toggleView`, lädt three nach).
 - Die Iso-Durchläufe (`ISO_PASSES`) laufen wie bisher in die 2D-Leinwand; `swaps` (Name → Ersatz, `runPasses` über `isoSwap`)
   ersetzt „Gelände“, „Objekte“ (Billboards, Einheiten unter `objRoot`, samt Luftfahrzeugen: „Flieger“ fällt weg) und „Nebel“.
   Jedes three-Bild wird an seiner Stelle in die 2D-Leinwand kopiert; Bodenmarken, Wetter, Stimmung, Balken gemalt.

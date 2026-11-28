@@ -2,10 +2,10 @@
 
 `core.js` hängt die Ebenen per `Object.assign(Renderer.prototype, …)` an die Klasse `Renderer`; die Ebenen importieren `core.js` nie (kein Zyklus).
 
-- `core.js` – Klasse `Renderer`: Konstruktor, `resize`, `render`, `frameOf` (Werte eines Bildes), `worldTransform`
-- `top.js` – 2D von oben: `renderTop`, `topGround`, `topObjects`, `topEffects`, `topFog`, `topBars`, `drawSky`
+- `core.js` – Klasse `Renderer`: Konstruktor, `resize`, `render`, `frameOf` (Werte eines Bildes)
+- `top.js` – gemeinsam für Iso und 3D: `drawQuarterGrounds`, `drawRallies`, `aimOf`, `drawSky`, `barShown`, `drawScreenNotes`
 - `isoview.js` – Iso-Bild: `renderIso`, `isoGround`, `isoMarks`, `isoEffects`, `isoFog`, `isoBars`, `isoScreen`
-- `passes.js` – Durchläufe als Listen `TOP_PASSES`, `ISO_PASSES` ({ name wie in der Messanzeige, run, when? }); `runPasses` misst je Eintrag
+- `passes.js` – Durchläufe als Liste `ISO_PASSES` ({ name wie in der Messanzeige, run, when? }); `runPasses` misst je Eintrag
 - `isoitems.js` – Iso-Objekte nach Tiefe sortiert. `isoItems`, `isoShadows`, `isoObjects`, `drawUnitIsoAt`
 - `relief.js` – Boden und Relief: `syncRelief`, `groundAt`, `groundLine`, `fogData`, `lightVec`, `buildDeco`
 - `world.js` – gemeinsames Welt-Zeug: Kisten `crateMarks`, Narben `drawScars`, Trümmer `drawRubble`, `smokeSources`
@@ -17,8 +17,8 @@
 
 ## Besonderheiten
 - Jede Ebene ist ein Objekt mit Methoden (`topMethods`, `isoViewMethods`, …), das `core.js` einhängt; Methoden rufen sich über `this` auf.
-- Ein Bild: `render` → `frameOf` (Kamera, `inRect`, Sichtregeln `seen`/`known`/`shown`) → `renderTop`/`renderIso` → `runPasses` (`passes.js`).
-- Neuer Durchlauf: Eintrag in `TOP_PASSES` bzw. `ISO_PASSES`, nie `pf.lap` von Hand.
+- Ein Bild: `render` → `frameOf` (Kamera, `inRect`, Sichtregeln `seen`/`known`/`shown`) → `renderIso` → `runPasses` (`passes.js`).
+- Neuer Durchlauf: Eintrag in `ISO_PASSES`, nie `pf.lap` von Hand.
 - Nebel: `fogData` liefert dem WebGL-Nebel (`ground.renderFog`) weichgezeichnete Werte; ohne WebGL und für die Minimap `updateFogLayer`.
 - Neue Ebene: Methodenobjekt anlegen, in `core.js` einhängen, keine Importe von `core.js`.
 

@@ -17,9 +17,9 @@ npm run index                     # Symbol-Index docs/index/ (Exporte je Ordner)
 npm run test:fast                 # alle Tests ohne die langsamen „[langsam]“ (KI-gegen-KI-Läufe): zum Iterieren
 npm test                          # alle Tests (tools/runtests.mjs: node --test, ein Prozess je Kern, Node 22), gut 5 min: vor dem Push und in der CI
 node --test test/scramble.test.js # nur eine Datei
-npm run smoke                     # Browser-Rundgang (Playwright): Start, 2D, Iso, Hilfe, Pause, Baumodus, Ressourcen, Ausbildung, Bildrate; Fotos in .smoke/<gerät>/
+npm run smoke                     # Browser-Rundgang (Playwright): Start in Iso, Ansicht wechseln (V: Iso ↔ 3D), Hilfe, Pause, Baumodus, Ressourcen, Ausbildung, Bildrate; Fotos in .smoke/<gerät>/
 npm run smoke -- --device all     # dasselbe als desktop, tablet (iPad quer, Tippen) und phone (Android quer); einzeln: --device phone
-npm run smoke -- --long 30        # langer Lauf: 30 Spielminuten bei 10× Tempo, beide Seiten KI, Kamera über Basis/Front/Städte, 2D und Iso; meldet Browserfehler und Einfrieren
+npm run smoke -- --long 30        # langer Lauf: 30 Spielminuten bei 10× Tempo, beide Seiten KI, Kamera über Basis/Front/Städte in Iso; meldet Browserfehler und Einfrieren
 node tools/unitpreview.mjs f22    # Einheiten-Modelle als Bild (8 Richtungen, 2D, Spielgröße) neben f16 und tank: .preview/units.png (Rezept docs/rezept-einheiten.md)
 
 ode tools/propspreview.mjs          # Props der Karte (Zäune, Mauern) in Sommer/Winter, Zoom 3 und 1,6, 2D, neben Panzer und Soldaten: .preview/props.png
@@ -139,3 +139,4 @@ npm run econ -- --seeds 3,7,11 --min 25   # Wirtschaft je Team alle 5 Spielminut
 
 - `?debug=1` (kein Nebel, Taste M = +1000 Geld, bis 10× Tempo), `?seed=N`, `?speed=N`, `?river=0|1`,
   `?gl=0` (ohne WebGL-Boden), `?debug=1&fog=1`, `?debug=1&weather=winter&wx=snow`.
+- Ansicht: Partien starten isometrisch; `?three=1` / `?three=0` in 3D bzw. ohne 3D; `?iso=0` zeigt noch das alte 2D von oben (nicht mehr im Wechsel, nur für Tests).

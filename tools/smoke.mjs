@@ -184,13 +184,27 @@ export async function smoke(opts = {}) {
   };
   const setSpeed = (v) => g.run((v) => (window.__frontline.session().loop.speed = v), v);
   try {
-    await step('2D', () => g.shot('01-2d'));
+    // Ansicht: jede Partie startet isometrisch (2D ist nicht mehr im Wechsel); V wechselt Iso ↔ 3D (ohne WebGL bleibt Iso)
     await step('Iso', async () => {
+      if (!(await g.run(() => window.__frontline.session().camera.iso))) throw new Error('Partie startet nicht isometrisch');
+      await g.shot('01-iso');
+    });
+    await step('Ansicht (V)', async () => {
+      const view = () => g.run(() => {
+        const s = window.__frontline.session();
+        return { iso: s.camera.iso, three: s.camera.three, busy: !!s.viewBusy };
+      });
       await viaKey('v', '[data-act=view]');
-      await page.waitForTimeout(1200);
-      if (!(await g.run(() => window.__frontline.session().camera.iso))) throw new Error('Ansicht nicht isometrisch');
-      await g.shot('02-iso');
+      await page.waitForFunction(() => !window.__frontline.session().viewBusy, null, { timeout: 30000 });
+      await page.waitForTimeout(600);
+      const a = await view();
+      if (!a.iso) throw new Error('nach V nicht mehr isometrisch bzw. 3D');
+      if (!a.three) notes.push('V: 3D nicht verfügbar (kein WebGL), Ansicht bleibt isometrisch');
+      else await g.shot('02-3d');
       await viaKey('v', '[data-act=view]');
+      await page.waitForTimeout(600);
+      const b = await view();
+      if (!b.iso || b.three) throw new Error('zweites V führt nicht zurück nach isometrisch');
     });
     await step('Hilfe (F1)', async () => {
       await viaKey('F1', '[data-act=help]');
@@ -237,16 +251,10 @@ export async function smoke(opts = {}) {
       await g.shot('07-ausbildung');
       await g.run(() => window.__frontline.session().controller.view.selection.clear());
     });
-    await step('Bildrate 2D (10 s, 3×)', async () => {
-      await setSpeed(3);
-      fps.push({ view: '2D', ...(await measureFps(g)) });
-    });
     await step('Bildrate Iso (10 s, 3×)', async () => {
-      await viaKey('v', '[data-act=view]');
-      await page.waitForTimeout(500);
+      await setSpeed(3);
       fps.push({ view: 'Iso', ...(await measureFps(g)) });
       await g.shot('08-iso-3x');
-      await viaKey('v', '[data-act=view]');
     });
     await step('10 s Spiel bei 10× Tempo', async () => {
       await setSpeed(10);
@@ -328,8 +336,6 @@ export async function longRun({ minutes = 20, log = () => {}, ...opts } = {}) {
         s.camera.x = p.x;
         s.camera.y = p.y;
         s.camera.zoom = [0.6, 1, 1.6][k % 3];
-        const iso = Math.floor(k / 5) % 2 === 1;
-        if (s.camera.iso !== iso) document.querySelector('[data-act=view]')?.click();
         // ab und zu Fenster auf und zu (Ressourcen, Forschung)
         if (k % 7 === 3) document.querySelector('[data-act=flow]')?.click();
         if (k % 7 === 4) document.querySelector('[data-act=flow]')?.click();

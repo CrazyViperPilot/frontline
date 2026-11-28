@@ -529,6 +529,12 @@ Schattenstufen); fremde Modelle bleiben nach dem MVP zu entscheiden.
   **Messung** (Seed 3, 200 erzeugte Einheiten + Startarmee = 246 Einheiten / 330 Instanzen, Software-WebGL):
   `units3d` 319 → **10 Draw-Calls** (−97 %); „Objekte“ gesamt bei Schatten Aus **334 → 25 Draw-Calls** (−92,5 %, Zeit 172,2 → 218,6 ms: Software-WebGL füllraten-/fragment-gebunden mit Lackfoto und Last-Rauschen), bei Schatten Hoch **563 → 47 Draw-Calls** (−91,7 %, Zeit **467,5 → 421,4 ms**). Wrack-Prüfszene: 10 Wracks (8 frisch, 2 verblassend) in 15 Draw-Calls (17 Instanzen, 8 920 Dreiecke), `wrecks3dOn = false → 0`, Lackfotos geladen, 0 Browserfehler.
   Offen: Rauch und Brandfleck der Wracks bleiben bei `fx3d.js` / Boden; Messung der Ersparnis auf echter GPU/Handy; `paint`-Lackfoto für Luftfahrzeuge (deren `wear()`-Prüfung in `unitpaint.js` greift heute nur bei ungemischten Teamfarben).
+- 2D aus dem Wechsel: gebaut statt „2D-Ansicht in 3D“ (Entscheidung Daniel 2026-11-28: 2D wird nicht gebraucht, Iso läuft auf Tablet und Telefon besser).
+  V und „Ansicht“ wechseln Iso ↔ 3D (`main.js` `toggleView`), jede Partie startet isometrisch (auch Stände mit `view.iso` false); `?iso=0` zeigt 2D noch (Tests, Werkzeuge).
+  **Gemessen vor der Entscheidung** (Seed 3, Neigung von Hand 90°, Drehung −45°): die Draufsicht fiele fast ohne Umbau aus der Iso-Rechnung (`worldToScreen` gegen 2D
+  gleich bis 1e-13 px, `screenToWorld` exakt, `squash` 1, `heightK` 7e-17, `syncIsoCamera` achsenparallel; Lebensbalken sitzen wie in `topBars`). Nachzubessern wären
+  `rayToGround` (senkrechter Strahl), `clamp` mit HUD-Rändern, Besatzungsschild und Brückenbalken (Höhe 0), und falsch von oben: gemalte Billboards (Ausstellungsstücke und
+  Antreten im Kasernenhof stehen als Seitenansicht), Fahne der Hauptstadt fehlt, Regen nur Ringe, Nebelbänke deutlich dichter als in 2D. Falls die Draufsicht doch gewünscht wird: hier ansetzen.
 
 ## Stufe 1 – MVP (Entscheidung danach)
 Ziel: echte Partie mit `?three=1` in Iso: Gelände mit Licht und Schatten, alle Einheiten als 3D-Modelle, Bäume in 3D, der Rest als
@@ -588,15 +594,15 @@ Familie; bis dahin bleiben die Billboards.
 |---|---|---|---|---|
 | Freie Kamera | Drehen stufenlos (Q/E, zwei Finger), Neigung 30° bis 60° (Mausrad mit Taste), Zoom; `Camera` bekommt Drehwinkel und Neigung, `screenToWorld` über Strahl gegen das Gelände; Billboards dürfen dann keine mehr übrig sein; Speicherstand merkt die Ansicht | Opus | Stufen 2 bis 4 | Auswahl, Befehle und Ziehrahmen funktionieren in jeder Neigung; Smoke-Rundgang grün |
 | Balken und Schilder | Lebensbalken, Sterne, Stadtschilder, Besatzungsschild bleiben 2D über der three-Leinwand, Lage aus `Vector3.project`; Verdeckung durch Gebäude optional | Sonnet | Freie Kamera | Balken sitzen in jeder Neigung über den Einheiten |
-| 2D-Ansicht in 3D | Ansicht „von oben“ als three-Kamera senkrecht nach unten (gleiche Szene); bisherige `top.js`-Malerei entfällt; Minimap bleibt Canvas | Sonnet | Freie Kamera | Taste V wechselt ohne Ruckeln; Smoke-Rundgang grün |
-| Editor in 3D | `editor.html` nutzt `Renderer3D` (Gelände formen live, Props setzen per Strahl) | Sonnet | 2D-Ansicht in 3D | Editor-Rundgang (Gelände, Props, Speichern) |
+| ~~2D-Ansicht in 3D~~ | **Entfällt** (Daniel, 2026-11-28): statt einer 3D-Draufsicht ist „2D von oben“ nicht mehr im Wechsel (Paket „2D aus dem Wechsel“, siehe Stand); `top.js` und die `…Top`-Maler löscht „Alte Maler entfernen“ | – | – | – |
+| Editor in 3D | `editor.html` nutzt `Renderer3D` (Gelände formen live, Props setzen per Strahl) | Sonnet | Freie Kamera | Editor-Rundgang (Gelände, Props, Speichern) |
 
 ## Stufe 6 – Umstellen und Aufräumen
 | Paket | Inhalt | Modell | braucht | fertig, wenn |
 |---|---|---|---|---|
 | Grafik-Einstellungen | Pausenmenü: Grafik 3D/klassisch, Schatten, Detail (Baumdichte, Partikel), Auflösung (`MAX_DPR_*`); Erkennung schwacher Geräte | Sonnet | Stufe 5 | Einstellungen gemerkt, Smoke auf phone grün |
 | 3D als Standard | `?three=1` wird Standard, klassisch als Rückfall ohne WebGL; Hilfe (`helptext.js`, `start-html.js`), PRD (`docs/prd/steuerung-oberflaeche.md`), Änderungseintrag | Sonnet | Grafik-Einstellungen, Daniels Abnahme | `npm test`, Smoke alle Geräte grün |
-| Alte Maler entfernen | Iso-Maler, die nur noch das klassische Bild bedienen, löschen oder auf Minimap/HUD-Symbole beschränken; `sw.js`, Ordner-`CLAUDE.md`, `npm run index` | Sonnet | 3D als Standard (eine Version Wartezeit) | keine toten Exporte; `npm test` grün |
+| Alte Maler entfernen | Iso-Maler, die nur noch das klassische Bild bedienen, löschen oder auf Minimap/HUD-Symbole beschränken; dazu die 2D-Ansicht (`layers/top.js`, `TOP_PASSES`, `…Top`-Maler, `?iso=0`; Kasernenhof `bigbuild.js` nutzt noch `drawUnitTop`); `sw.js`, Ordner-`CLAUDE.md`, `npm run index` | Sonnet | 3D als Standard (eine Version Wartezeit) | keine toten Exporte; `npm test` grün |
 | Doku und Rezepte | `ARCHITEKTUR.md` (Schichten, Bild), Feature-Landkarte, Rezepte `neue-einheit.md`, `rezept-einheiten.md`, `neues-gebaeude.md`, `neuer-prop.md` auf 3D | Sonnet | Alte Maler entfernen | Rezepte an einem Beispiel nachvollzogen |
 | Leistungs-Wache | Test oder Skript, das Draw-Calls, Dreiecke und Bildrate einer festen Szene meldet und bei Verschlechterung warnt (`npm run smoke -- --3d`) | Haiku | 3D als Standard | läuft in CI-fähiger Form, Grenzwerte in `docs/testen.md` |
 

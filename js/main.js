@@ -30,14 +30,9 @@ import { PerfMeter, PerfPanel, watchInput } from './ui/perfmeter.js';
 const params = new URLSearchParams(location.search);
 const DEBUG = params.get('debug') === '1';
 const REVEAL = DEBUG && params.get('fog') !== '1'; // Debug deckt die Karte auf; `fog=1` behält den Nebel (Sicht prüfen)
-// Ansicht: ?iso=1 / ?iso=0 oder zuletzt gewählt (V bzw. Schaltfläche); Standard 2D
+// Ansicht: immer isometrisch (2D von oben ist nicht mehr im Wechsel); ?iso=0 zeigt das alte 2D noch (Prüfhilfe für Tests)
 function loadIso() {
-  if (params.has('iso')) return params.get('iso') === '1';
-  try {
-    return localStorage.getItem('frontline-iso') === '1';
-  } catch {
-    return false;
-  }
+  return params.get('iso') !== '0';
 }
 // Gewertete Partien (Match-Start, ui/match.js, MS1/MS2): nur mit einem Token des Kontos. Sie starten mit dessen Kasse (w0) und
 // melden am Ende den Endstand. Das Token wird erst dann verbraucht. Der Stand merkt es lokal (meta.match): ein fortgesetzter
@@ -448,7 +443,7 @@ const app = {
       }, levelCtl, pauseSaveAs(s2), { rated: !!s2.match }, displayCtl);
     }
   },
-  /** Ansicht weiterschalten: 2D → Iso → 3D (three.js, Test) → 2D; ohne three.js oder WebGL Iso → 2D. Wird gemerkt. */
+  /** Ansicht weiterschalten: Iso ↔ 3D (three.js, Test); ohne three.js oder WebGL bleibt Iso. Wird gemerkt. 2D von oben nur noch mit ?iso=0. */
   async toggleView() {
     const s = session;
     if (!s || s.viewBusy) return; // three.js lädt noch: weitere Klicks zählen nicht
@@ -460,19 +455,14 @@ const app = {
       s.viewBusy = false;
       if (session !== s) return; // Partie während des Nachladens beendet
       if (ok) cam.three = true;
-      else cam.iso = false;
-    } else {
-      cam.iso = false;
-      cam.three = false;
-    }
+    } else cam.three = false;
     cam.clamp();
     try {
-      localStorage.setItem('frontline-iso', cam.iso ? '1' : '0');
       localStorage.setItem('frontline-3d', cam.three ? '1' : '0');
     } catch {
       /* ohne Speicher: gilt nur für diese Sitzung */
     }
-    s.hud.pushMessage(cam.three ? 'Ansicht: 3D mit three.js, Test (V)' : cam.iso ? 'Ansicht: isometrisch (V)' : 'Ansicht: 2D von oben (V)');
+    s.hud.pushMessage(cam.three ? 'Ansicht: 3D mit three.js, Test (V)' : 'Ansicht: isometrisch (V)');
     s.hud.refresh();
   },
   rotateView(dir) {
@@ -682,9 +672,8 @@ function startGame(start) {
 function buildSession(game, ai, opts, view) {
   const seed = game.seed;
   const camera = new Camera(BALANCE.map.width, BALANCE.map.height);
-  camera.iso = loadIso();
+  camera.iso = loadIso(); // ältere Spielstände mit 2D (view.iso false) öffnen isometrisch
   if (view) {
-    camera.iso = !!view.iso;
     camera.rot = view.rot ?? 0;
     if (Number.isFinite(view.turn) && Math.abs(view.turn) <= Math.PI / 4) camera.turn = view.turn; // freie Kamera (seit „Freie Kamera“)
     if (Number.isFinite(view.tilt)) camera.tilt = Math.min(TILT_MAX, Math.max(TILT_MIN, view.tilt));

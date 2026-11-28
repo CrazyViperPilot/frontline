@@ -1,0 +1,1 @@
+**2D aus dem Wechsel** (Steuerung, Ansicht): „2D von oben“ ist nicht mehr im Wechsel; V und die Schaltfläche „Ansicht“ wechseln zwischen isometrisch und 3D (Test), jede Partie startet isometrisch, auch ältere Spielstände (Prüfhilfe `?iso=0`).

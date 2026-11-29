@@ -1,1 +1,0 @@
-**Leistungsmessung 3D** (nur Technik, Aussehen gleich): `npm run bench3d` misst feste 3D-Szenen deterministisch in Node (Draw-Calls, Schatten-Draw-Calls, Dreiecke, Ecken, Geometriespeicher, Uploads je Bild); Billboards ohne Bilder und unveränderte Brücken und Furtstangen laden nichts mehr je Bild hoch (stehend 4 bzw. 7 → 0 Uploads je Bild).

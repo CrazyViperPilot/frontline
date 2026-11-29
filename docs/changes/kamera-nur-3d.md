@@ -1,1 +1,0 @@
-**Kamera nur 3D** (Technik): Die Kamera kennt nur noch die Ansicht schräg von oben; die Schalter für Draufsicht und gemalte Iso-Ansicht sind entfernt. `,` und `.` drehen im Spiel und im Editor immer stufenlos, die Knöpfe ⟲ ⟳ um 90°.

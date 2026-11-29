@@ -213,5 +213,7 @@ export const KEYS = [
   ['F4', `Luftschlag (auch der Knopf „✈ Luftschlag“ rechts): Ziel oder Punkt anklicken; bis zu ${CITY.air.strike.maxJets} startbereite Jets mit ` +
     'Bodenwaffen (F-16, Su-27, A-10) starten, greifen an und landen danach wieder'],
   ['F2', 'Ton an/aus (auch der Lautsprecher-Knopf oben) · Lautstärke für Geräusche und Musik im Start- und Pausenmenü (P)'],
+  ['Grafik', 'im Pausenmenü (P): Bildauflösung, Ansicht Iso/3D (wie V), in 3D Schatten und Detail (Niedrig: grobe Bäume, weniger Regen, Schnee ' +
+    'und Rauch); schwache Geräte starten mit Leistung, ohne Schatten und mit niedrigem Detail'],
   ['Minimap', 'Linksklick = Kamera, Rechtsklick = Bewegen'],
 ];

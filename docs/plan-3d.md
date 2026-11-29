@@ -559,6 +559,13 @@ Schattenstufen); fremde Modelle bleiben nach dem MVP zu entscheiden.
   gleich bis 1e-13 px, `screenToWorld` exakt, `squash` 1, `heightK` 7e-17, `syncIsoCamera` achsenparallel; Lebensbalken sitzen wie in `topBars`). Nachzubessern wären
   `rayToGround` (senkrechter Strahl), `clamp` mit HUD-Rändern, Besatzungsschild und Brückenbalken (Höhe 0), und falsch von oben: gemalte Billboards (Ausstellungsstücke und
   Antreten im Kasernenhof stehen als Seitenansicht), Fahne der Hauptstadt fehlt, Regen nur Ringe, Nebelbänke deutlich dichter als in 2D. Falls die Draufsicht doch gewünscht wird: hier ansetzen.
+- Grafik-Einstellungen: gebaut (`js/ui/menu/prefs.js` `deviceClass`/`readDetail`, `pause.js`, `Renderer3D.setDetail`, Werte `BALANCE.graphics`,
+  `BALANCE.detail3d`, Test `test/grafik.test.js`). Pausenmenü: Bildauflösung (gab es), Ansicht Iso/3D (wie V), Schatten (gab es), Detail (3D)
+  Niedrig/Mittel/Hoch. Detail statt Baumdichte: Bäume bleiben alle stehen (Deckung), Detail stellt nur den Zoom der groben Formen (0,55 / 0,8 /
+  immer), den Anteil der Wetterteilchen (100 / 65 / 35 %) und der Schwaden je Rauch- und Dampfsäule (100 / 75 / 50 %). Erkennung schwacher
+  Geräte (≤ 4 Kerne oder ≤ 4 GB): Standard Leistung, Schatten Aus, Detail Niedrig; gemerkte Wahl geht vor. Prüfung im Browser (Seed 7, Regen):
+  Hoch → Niedrig sofort, Regentropfen 1 103 → 386, keine Fehler; Ansicht über das Menü hin und zurück. Offen: Wirkung auf echter GPU messen
+  (Daniel, Anleitung `docs/mvp-3d-bericht.md`); Erkennung über den WebGL-Renderer (Software-WebGL) wäre ein mögliches Zusatzmerkmal.
 
 ## Stufe 1 – MVP (Entscheidung danach)
 Ziel: echte Partie mit `?three=1` in Iso: Gelände mit Licht und Schatten, alle Einheiten als 3D-Modelle, Bäume in 3D, der Rest als
@@ -624,7 +631,7 @@ Familie; bis dahin bleiben die Billboards.
 ## Stufe 6 – Umstellen und Aufräumen
 | Paket | Inhalt | Modell | braucht | fertig, wenn |
 |---|---|---|---|---|
-| Grafik-Einstellungen | Pausenmenü: Grafik 3D/klassisch, Schatten, Detail (Baumdichte, Partikel), Auflösung (`MAX_DPR_*`); Erkennung schwacher Geräte | Sonnet | Stufe 5 | Einstellungen gemerkt, Smoke auf phone grün |
+| Grafik-Einstellungen | **Gebaut** (siehe Stand). Pausenmenü: Grafik 3D/klassisch, Schatten, Detail (Baumdichte, Partikel), Auflösung (`MAX_DPR_*`); Erkennung schwacher Geräte | Sonnet | Stufe 5 | Einstellungen gemerkt, Smoke auf phone grün |
 | 3D als Standard | `?three=1` wird Standard, klassisch als Rückfall ohne WebGL; Hilfe (`helptext.js`, `start-html.js`), PRD (`docs/prd/steuerung-oberflaeche.md`), Änderungseintrag | Sonnet | Grafik-Einstellungen, Daniels Abnahme | `npm test`, Smoke alle Geräte grün |
 | Alte Maler entfernen | Iso-Maler, die nur noch das klassische Bild bedienen, löschen oder auf Minimap/HUD-Symbole beschränken; dazu der Rest der 2D-Ansicht (Stand „2D aus dem Wechsel“: Editor-2D, `camera.js`/`controller.js`, `drawPropsTop`, `drawUnitTop`); `sw.js`, Ordner-`CLAUDE.md`, `npm run index` | Sonnet | 3D als Standard (eine Version Wartezeit) | keine toten Exporte; `npm test` grün |
 | Doku und Rezepte | `ARCHITEKTUR.md` (Schichten, Bild), Feature-Landkarte, Rezepte `neue-einheit.md`, `rezept-einheiten.md`, `neues-gebaeude.md`, `neuer-prop.md` auf 3D | Sonnet | Alte Maler entfernen | Rezepte an einem Beispiel nachvollzogen |

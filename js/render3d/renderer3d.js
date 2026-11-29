@@ -150,6 +150,7 @@ export class Renderer3D extends Renderer {
     this.weather3d = new Weather3D(this.ground3d.uniforms.uNoise.value);
     this.weatherRoot.add(this.weather3d.group);
     this.weather3dOn = true;
+    this.setDetail(opts.detail ?? 'high'); // Detail (3D), Stufe setzt main.js (Pausenmenü)
     // Lichter: eigene Szene nach „Wetter“, additiv über der Lichtstimmung (lights3d.js); false: Fenster nur unter der Stimmung wie bisher
     this.lightsScene = new THREE.Scene();
     this.lightsRoot = makeWorldRoot();
@@ -309,6 +310,15 @@ export class Renderer3D extends Renderer {
   /** Aktuelle Schattenstufe. */
   get shadows() {
     return this.sun.level;
+  }
+
+  /** Detailstufe 'low' | 'mid' | 'high' (BALANCE.detail3d): grobe Bäume ab welchem Zoom, Anteil der Wetterteilchen und Rauchschwaden; sofort. */
+  setDetail(level) {
+    const L = BALANCE.detail3d.levels[level] ?? BALANCE.detail3d.levels.high;
+    this.detail = L === BALANCE.detail3d.levels[level] ? level : 'high';
+    this.trees3d.lodZoom = L.treeLod;
+    this.weather3d.particles = L.particles;
+    this.fx3d.smoke = L.smoke;
   }
 
   /**

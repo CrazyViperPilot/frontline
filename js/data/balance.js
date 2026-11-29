@@ -10,7 +10,7 @@
 //   KI-Schwierigkeit difficulty (weitere KI-Werte: ai.js)
 //   Kampf, Gelände   height, slope, airFire, sightHeight, fogInterval, stealth, garrison, fortress, commander, formation, jets
 //   Wetter, Technik  weather, river (Forschung: js/data/research.js)
-//   Nur Optik        scars, animals, effects, shadows3d, lights3d, wrecks3d
+//   Nur Optik        scars, animals, effects, graphics, detail3d, shadows3d, lights3d, wrecks3d
 //   Bewegung, Sicht  move, path (Wegsuche), fog, formation, scanStagger, spawnRing, shellSpeed, combat, notify (Meldedauern)
 //   Startmenü        menuDefaults
 //   Texte, Farben    resNames, teamNames, teamColors
@@ -441,10 +441,29 @@ export const BALANCE = {
   // damit Schatten von Einheiten knapp außerhalb noch hereinfallen. snap: Ausdehnung der Karte auf Vielfache davon (Welt-px), damit sie
   // beim Verschieben gleich bleibt. opacity: Deckkraft des Schattens je Lichtstimmung (none = ohne Stimmung); nachts schwächer, weil
   // drawMood ohnehin abdunkelt. bias: Versatz gegen Schattenakne (Tiefe der Karte, 0 … 1).
+  // Grafik-Einstellungen (Pausenmenü, nur Darstellung): Erkennung schwacher Geräte und Detailstufen der Ansicht 3D
+  graphics: {
+    // Schwaches Gerät: höchstens so viele Prozessorkerne (navigator.hardwareConcurrency) oder GB Speicher (navigator.deviceMemory,
+    // nur Chrome). Gilt nur für die Standardwerte, eine gemerkte Wahl bleibt; Bildauflösung startet dann mit „Leistung“.
+    weak: { cores: 4, memoryGB: 4 },
+  },
+  // Detail (3D): treeLod = Zoom, unter dem Bäume die groben Formen zeigen (99: immer grob); particles = Anteil der Regentropfen,
+  // Schneeflocken und Spritzer; smoke = Anteil der Schwaden je Rauch- und Dampfsäule (mindestens 2)
+  detail3d: {
+    levels: {
+      low: { treeLod: 99, particles: 0.35, smoke: 0.5 },
+      mid: { treeLod: 0.8, particles: 0.65, smoke: 0.75 },
+      high: { treeLod: 0.55, particles: 1, smoke: 1 },
+    },
+    phone: 'mid',
+    desktop: 'high',
+    weak: 'low',
+  },
   shadows3d: {
     levels: { off: null, mid: { size: 1024, radius: 1 }, high: { size: 2048, radius: 2 } },
     phone: 'mid',
     desktop: 'high',
+    weak: 'off', // schwaches Gerät (BALANCE.graphics.weak): Standard ohne Schattenkarte
     margin: 96,
     snap: 128,
     opacity: { none: 0.4, day: 0.42, morning: 0.36, evening: 0.36, night: 0.2 },

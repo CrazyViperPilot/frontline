@@ -232,6 +232,14 @@
   stehen in der Ansicht 3D als 3D-Modelle (Laubbaum, Birke, Fichte, Kiefer; Herbstlaub, im Winter kahl bzw. verschneit, `trees3d.js`)
   und werfen ebenfalls echte Schatten. Soldaten, Gebäude, Büsche, Felsen und Props behalten ihre gemalten Schatten.
   Wirkt sofort; reine Darstellung, nicht im Spielstand.
+- **Grafik-Einstellungen** (Pausenmenü, nur Darstellung, je Gerät gemerkt, `js/ui/menu/prefs.js`, `pause.js`, Werte `BALANCE.graphics`, `BALANCE.detail3d`):
+  - **Ansicht** Iso/3D: wie Taste V (ohne WebGL bleibt Iso); nur, wenn die Ansicht 3D möglich ist.
+  - **Detail (3D)** (`?detail=low|mid|high`, gemerkt unter `frontline-detail3d`): „Hoch“ zeigt Bäume ab Zoom 0,55 abwärts grob, „Mittel“
+    ab 0,8, „Niedrig“ immer grob; dazu 65 % bzw. 35 % der Regentropfen, Schneeflocken und Spritzer und 75 % bzw. 50 % der Schwaden je
+    Rauch- und Dampfsäule. Wirkt sofort. Alle Bäume bleiben stehen (Wald ist Deckung, darf nicht verschwinden).
+  - **Schwache Geräte** (höchstens 4 Prozessorkerne oder 4 GB Speicher laut Browser; `?device=weak|phone|desktop` zum Prüfen): ohne
+    gemerkte Wahl starten sie mit Bildauflösung „Leistung“, Schatten „Aus“ und Detail „Niedrig“; Handys (grober Zeiger) mit Schatten und
+    Detail „Mittel“, Rechner mit „Hoch“. Eine gemerkte Wahl gilt immer vor der Erkennung.
 - **Detailstufen beim Herauszoomen** (`js/render/layers/core.js`, Konstante `LOD_ZOOM`: 2D unter 0,8, Iso unter 0,6): Dort ist eine Infanterie-Einheit kleiner als ~10 Bildschirmpixel.
   Größere Einheiten wechseln nach ihrem Radius (Radius × Zoom unter `LOD_ZOOM` × 6); mit Mindestzoom 0,35 bleiben Panzer und schwere Fahrzeuge daher immer Modelle.
   Dann zeichnet der Renderer Bodeneinheiten als Keil in Teamfarbe mit dunklem Rand (Luftfahrzeuge als Dreieck, Richtung wie das Modell; `drawUnitSymbol` in `sprites.js`), ohne Schatten in Iso.

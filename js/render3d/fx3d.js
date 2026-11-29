@@ -151,6 +151,7 @@ const STRIDE = LAYOUT.reduce((s, [, n]) => s + n, 0);
 
 export class Fx3D {
   constructor() {
+    this.smoke = 1; // Detail (3D): Anteil der Schwaden je Rauch- und Dampfsäule, BALANCE.detail3d.levels[…].smoke
     this.cap = 0;
     this.stage = null; // Teilchen dieses Bildes in Malreihenfolge (STRIDE Zahlen je Teilchen)
     this.n = 0;
@@ -530,7 +531,7 @@ export function shell3d(fx, s, ground) {
 
 /** Rauchsäule (drawSmoke): Schwaden steigen vom Fußpunkt, treiben nach rechts, werden größer und heller. s, k, t, seed wie dort. */
 function column3d(fx, s, k, t, seed) {
-  const n = 4 + Math.round(5 * k);
+  const n = Math.max(2, Math.round((4 + 5 * k) * fx.smoke));
   const off = (Math.abs(seed) % 997) / 997;
   const list = [];
   for (let i = 0; i < n; i++) list.push((t * 0.22 + i / n + off) % 1);
@@ -604,7 +605,7 @@ export function smoke3d(fx, q, t, ground) {
 /** Dampffahne eines Kühlturms (Paket „Restliche Billboards“, ersetzt works.drawWorksSteam): helle beleuchtete Schwaden steigen auf. */
 export function steam3d(fx, q, t) {
   const s = q.s;
-  const n = 9;
+  const n = Math.max(2, Math.round(9 * fx.smoke));
   const off = (Math.abs(q.seed || 0) % 997) / 997;
   fx.group(q.x, q.y, q.h, s * BIAS.column);
   const list = [];

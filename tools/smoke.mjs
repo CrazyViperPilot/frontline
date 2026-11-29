@@ -90,7 +90,9 @@ export async function openGame({ seed = 3, query = '', scale = 1, out = '.smoke'
     if (m.type() === 'error' && !/ERR_(TUNNEL|NAME|INTERNET|PROXY|CONNECTION)/.test(m.text())) errors.push(`Konsole: ${m.text()}`);
   });
   await mkdir(out, { recursive: true });
-  await page.goto(`http://127.0.0.1:${port}/?debug=1&seed=${seed}${query ? '&' + query : ''}`);
+  // Geräteklasse nach dem Profil festlegen (Standardwerte der Grafik), sonst gälte der Container mit ≤ 4 Kernen als schwaches Gerät
+  const cls = /(^|&)device=/.test(query) ? '' : `&device=${touch ? 'phone' : 'desktop'}`;
+  await page.goto(`http://127.0.0.1:${port}/?debug=1&seed=${seed}${cls}${query ? '&' + query : ''}`);
   await page.waitForTimeout(1000);
   /** Knopf drücken: auf Touch-Geräten tippen, sonst klicken. */
   const press = (sel) => (touch ? page.tap(sel, { timeout: 15000 }) : page.click(sel, { timeout: 15000 }));

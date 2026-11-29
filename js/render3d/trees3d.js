@@ -17,7 +17,7 @@ import { CAST } from './sun3d.js';
 
 const R = 16; // Bezugsradius (wie nature.js)
 export const TREE_SHAPES = 2; // Formen je Art in 3D (die Drehung je Baum sorgt für weitere Vielfalt)
-export const LOD_ZOOM = 0.55; // darunter gröbere Formen (bis ~1500 Bäume im Bild, Messung Seed 7)
+export const LOD_ZOOM = 0.55; // darunter gröbere Formen (bis ~1500 Bäume im Bild, Messung Seed 7); Detail (3D) setzt lodZoom
 export const TREE_SPECIES = ['broad', 'birch', 'spruce', 'pine'];
 const CAP = 4096; // Bäume je Form und Bild; darüber malt der Renderer den Baum wie bisher
 const TAU = Math.PI * 2;
@@ -407,6 +407,7 @@ export class Trees3D {
     this.count = 0;
     this.season = 'summer';
     this.lod = false;
+    this.lodZoom = LOD_ZOOM; // Detail (3D): BALANCE.detail3d.levels[…].treeLod
   }
 
   /** Bildanfang: Sonne (Welt, z oben), Jahreszeit, Zoom (gröbere Formen darunter). */
@@ -414,7 +415,7 @@ export class Trees3D {
     this.uLight.value.set(light[0], light[1], light[2]).normalize();
     this.uSnow.value = season === 'winter' ? 1 : 0;
     this.season = season;
-    this.lod = zoom < LOD_ZOOM;
+    this.lod = zoom < this.lodZoom;
     for (const s of this.sets.values()) s.n = 0;
     this.count = 0;
   }

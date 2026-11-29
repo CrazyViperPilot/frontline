@@ -10,7 +10,7 @@ import { drawMapObjects, invalidateTerrain } from '../render/terrain.js';
 import { Camera, ISO_K } from '../render/camera.js';
 import { Renderer } from '../render/renderer.js';
 import { setIsoGround, TOWN_H } from '../render/iso.js';
-import { readShadows } from '../ui/menu/prefs.js';
+import { readShadows, readDetail } from '../ui/menu/prefs.js';
 import { Game } from '../game/game.js';
 import { createEmptyMap, normalizeMap, checkMap, accessRoutes, describeMap, loadMap, saveMap, isFixedMap, MAX_SPAWNS, MAX_FLAGS, PYLON_LINES, MAX_CRATES, MAX_FIELDS, FIELD_CROPS, MAX_FORDS, MAX_BRIDGES, BRIDGE_LEN, MAX_PAVING, PLAZA_SIZE, WALK_W, MAX_PROPS } from '../game/mapdata.js';
 import { drawMapIso } from '../render/maptown.js';
@@ -816,7 +816,7 @@ function makeRenderer() {
   game.crates = []; // Kisten zeichnet der Editor selbst (sie ändern sich beim Bearbeiten)
   game.animals = []; // Tiere gibt es erst im Spiel
   game.entities.clear();
-  const r = R3D?.make3D(canvas, game, st.cam, 0, { shadows: readShadows() }) ?? new Renderer(canvas, game, st.cam, 0);
+  const r = R3D?.make3D(canvas, game, st.cam, 0, { shadows: readShadows(), detail: readDetail() }) ?? new Renderer(canvas, game, st.cam, 0);
   r.revealAll = true;
   return r;
 }

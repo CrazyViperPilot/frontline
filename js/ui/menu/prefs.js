@@ -1,6 +1,6 @@
 // Gemerkte Einstellungen der Menüs (localStorage, jede Stelle mit try/catch: ohne Speicher gilt die Wahl nur für diese Sitzung):
 // Schlüssel der Startmenü-Schalter und die Lese-/Schreibfunktionen (Ein/Aus, Auswahl, Karte, Bildauflösung „Leistung“).
-// Exporte: *_KEY, readLowRes, writeLowRes, readShadows, writeShadows, readMapSel, writeMapSel, readFlag, writeFlag, readChoice, writeChoice.
+// Exporte: *_KEY, deviceClass, readLowRes, writeLowRes, readShadows, writeShadows, readDetail, writeDetail, readMapSel, writeMapSel, readFlag, writeFlag, readChoice, writeChoice.
 import { BALANCE } from '../../data/balance.js';
 
 const MAPSEL_KEY = 'frontline-kartenwahl';
@@ -14,41 +14,65 @@ export const OPP_KEY = 'frontline-gegner'; // Startmenü: Zahl der Computergegne
 export const OPP_DIFF_KEY = 'frontline-ki-'; // + Nummer des Gegners: seine Schwierigkeit
 export const BUILD_KEY = 'frontline-baugebiet'; // Startmenü: Baugebiet der Stadt an/aus (seit v5.78)
 export const LOWRES_KEY = 'frontline-lowres'; // Start- und Pausenmenü: Bildauflösung „Leistung“ (1× statt bis 2×, nur Darstellung)
-/** Bildauflösung „Leistung“ an? URL ?lowres=1 bzw. ?lowres=0 hat Vorrang (zum Prüfen), sonst die gemerkte Wahl. */
+/**
+ * Geräteklasse für die Standardwerte der Grafik: 'weak' (höchstens BALANCE.graphics.weak Kerne oder GB Speicher, oder ?device=weak),
+ * 'phone' (grober Zeiger), sonst 'desktop'. ?device=weak|phone|desktop hat Vorrang (zum Prüfen).
+ */
+export function deviceClass() {
+  const q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('device');
+  if (q === 'weak' || q === 'phone' || q === 'desktop') return q;
+  const nav = typeof navigator === 'undefined' ? {} : navigator;
+  const W = BALANCE.graphics.weak;
+  if ((nav.hardwareConcurrency && nav.hardwareConcurrency <= W.cores) || (nav.deviceMemory && nav.deviceMemory <= W.memoryGB)) return 'weak';
+  const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  return coarse ? 'phone' : 'desktop';
+}
+/**
+ * Bildauflösung „Leistung“ an? URL ?lowres=1 bzw. ?lowres=0 hat Vorrang (zum Prüfen), sonst die gemerkte Wahl, sonst an auf schwachen
+ * Geräten (deviceClass).
+ */
 export function readLowRes() {
   const q = new URLSearchParams(location.search);
   if (q.has('lowres')) return q.get('lowres') === '1';
-  return readFlag(LOWRES_KEY, false);
+  return readFlag(LOWRES_KEY, deviceClass() === 'weak');
 }
 /** Bildauflösung merken (Startmenü und Pausenmenü). */
 export function writeLowRes(on) {
   writeFlag(LOWRES_KEY, on);
 }
 export const SHADOW_KEY = 'frontline-schatten3d'; // Pausenmenü: Schatten der Ansicht 3D ('off' | 'mid' | 'high', nur Darstellung)
-/**
- * Schattenstufe der Ansicht 3D: URL ?shadows=off|mid|high hat Vorrang (zum Prüfen), sonst die gemerkte Wahl, sonst Handy (grober
- * Zeiger) BALANCE.shadows3d.phone, sonst .desktop.
- */
-export function readShadows() {
-  const ok = (v) => v in BALANCE.shadows3d.levels;
-  const q = new URLSearchParams(location.search).get('shadows');
+/** Stufe aus URL-Parameter `param` (Vorrang, zum Prüfen), sonst gemerkt unter `key`, sonst cfg[deviceClass()]; gültig: cfg.levels. */
+function readLevel(param, key, cfg) {
+  const ok = (v) => v in cfg.levels;
+  const q = new URLSearchParams(location.search).get(param);
   if (q && ok(q)) return q;
   try {
-    const v = localStorage.getItem(SHADOW_KEY);
+    const v = localStorage.getItem(key);
     if (v && ok(v)) return v;
   } catch {
     // ohne Speicher: Standard
   }
-  const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-  return coarse ? BALANCE.shadows3d.phone : BALANCE.shadows3d.desktop;
+  return cfg[deviceClass()];
+}
+/**
+ * Schattenstufe der Ansicht 3D: URL ?shadows=off|mid|high hat Vorrang (zum Prüfen), sonst die gemerkte Wahl, sonst je Geräteklasse
+ * BALANCE.shadows3d.weak, .phone bzw. .desktop.
+ */
+export function readShadows() {
+  return readLevel('shadows', SHADOW_KEY, BALANCE.shadows3d);
 }
 /** Schattenstufe merken (Pausenmenü). */
 export function writeShadows(level) {
-  try {
-    localStorage.setItem(SHADOW_KEY, level);
-  } catch {
-    // ohne Speicher gilt die Wahl nur für diese Sitzung
-  }
+  writeChoice(SHADOW_KEY, level);
+}
+export const DETAIL_KEY = 'frontline-detail3d'; // Pausenmenü: Detail der Ansicht 3D ('low' | 'mid' | 'high', nur Darstellung)
+/** Detailstufe der Ansicht 3D: ?detail=low|mid|high, sonst gemerkt, sonst je Geräteklasse (BALANCE.detail3d). */
+export function readDetail() {
+  return readLevel('detail', DETAIL_KEY, BALANCE.detail3d);
+}
+/** Detailstufe merken (Pausenmenü). */
+export function writeDetail(level) {
+  writeChoice(DETAIL_KEY, level);
 }
 export function readMapSel() {
   try {

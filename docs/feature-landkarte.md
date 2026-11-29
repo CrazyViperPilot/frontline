@@ -67,6 +67,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Kamera, Iso-Ansicht, Minimap | `steuerung-oberflaeche` | `render/renderer.js` | `render/iso.js`, `render/minimap.js` | – |
 | Detailstufen beim Herauszoomen | `steuerung-oberflaeche` | `render/layers/core.js` | `render/layers/top.js` | – |
 | Bildauflösung „Scharf“ oder „Leistung“ | `steuerung-oberflaeche` | `main.js` | `ui/menu/prefs.js` | – |
+| Grafik-Einstellungen (Ansicht, Detail 3D, schwache Geräte) | `steuerung-oberflaeche` | `ui/menu/pause.js` | `ui/menu/prefs.js`, `render3d/renderer3d.js` | `grafik` |
 | Messanzeige | `steuerung-oberflaeche` | `ui/perfmeter.js` | `core/loop.js` | `perfmeter` |
 | Ton, Musik, Lautstärke | `ton-speichern` | `audio/sound.js` | `audio/music.js` | `sound`, `music` |
 | Spielstand speichern und laden | `ton-speichern` | `game/savegame.js` | `core/snapshot.js`; `ui/saves.js` | `save`, `saves` |

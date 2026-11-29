@@ -36,10 +36,10 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## help.js (0.7 KB)
 - showHelp(root) – Hilfe mit allen Tasten
 
-## pause.js (8.4 KB)
+## pause.js (10 KB)
 - showPause(root, onResume, onQuit, onSave, audio, saveAs, account, display) – Pausenmenü: onResume() bei „Weiter“, onQuit() bei „Zum Startmenü“
 
-## prefs.js (3.9 KB)
+## prefs.js (5.2 KB)
 - MOOD_KEY – Startmenü: Lichtstimmung (nur Optik)
 - WEATHER_KEY – Startmenü: Wetter aus, Zufall oder feste Jahreszeit
 - RESEARCH_KEY – Startmenü: Forschung an/aus
@@ -50,11 +50,15 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - OPP_DIFF_KEY – + Nummer des Gegners: seine Schwierigkeit
 - BUILD_KEY – Startmenü: Baugebiet der Stadt an/aus
 - LOWRES_KEY – Start- und Pausenmenü: Bildauflösung „Leistung“ (1× statt bis 2×, nur Darstellu…
+- deviceClass() – Geräteklasse für die Standardwerte der Grafik: 'weak' (höchstens BALANCE.graphi…
 - readLowRes() – Bildauflösung „Leistung“ an? URL ?lowres=1 bzw. ?lowres=0 hat Vorrang (zum Prüf…
 - writeLowRes(on) – Bildauflösung merken (Startmenü und Pausenmenü)
 - SHADOW_KEY – Pausenmenü: Schatten der Ansicht 3D ('off' | 'mid' | 'high', nur Darstellung)
 - readShadows() – Schattenstufe der Ansicht 3D: URL ?shadows=off|mid|high hat Vorrang (zum Prüfen…
 - writeShadows(level) – Schattenstufe merken (Pausenmenü)
+- DETAIL_KEY – Pausenmenü: Detail der Ansicht 3D ('low' | 'mid' | 'high', nur Darstellung)
+- readDetail() – Detailstufe der Ansicht 3D: ?detail=low|mid|high, sonst gemerkt, sonst je Gerät…
+- writeDetail(level) – Detailstufe merken (Pausenmenü)
 - readMapSel()
 - readFlag(key, dflt) – Ein/Aus-Einstellung des Startmenüs (gemerkt)
 - writeFlag(key, on)

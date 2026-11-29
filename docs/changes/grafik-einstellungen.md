@@ -1,0 +1,1 @@
+**Grafik-Einstellungen** (§ Steuerung, nur Bild): Im Pausenmenü wechselt „Ansicht“ zwischen Iso und 3D, „Detail (3D)“ stellt grobe Bäume und weniger Regen, Schnee und Rauch ein; schwache Geräte starten mit Leistung, ohne Schatten und mit niedrigem Detail.

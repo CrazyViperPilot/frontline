@@ -100,10 +100,10 @@ export function tileFor(frame, zLo, zHi, margin = MARGIN) {
 }
 
 /** Zahl der Teilchen, damit im Bild etwa areaScreen / areaEach · share zu sehen sind; Anteil im Bild = Bildhöhe (4hh) / Länge b der Kachel. */
-export function particleCount(share, cssW, cssH, areaEach, tile, hh, max) {
+export function particleCount(share, cssW, cssH, areaEach, tile, hh, max, k = 1) {
   if (share <= 0.002) return 0;
   const f = clamp((4 * hh) / tile[3], 0.1, 1);
-  return Math.min(max, Math.round(((cssW * cssH) / areaEach / f) * share));
+  return Math.min(max, Math.round(((cssW * cssH) / areaEach / f) * share * k));
 }
 
 /** Feste Zufallswerte je Teilchen (4 je Teilchen, [0, 1)): Lage, Größe und Phase; eigener Zufall mit festem Startwert, nie game.rng. */
@@ -357,6 +357,7 @@ const quad = (stroke) => {
 export class Weather3D {
   /** noise: Rauschtextur des Bodens (ground3d.uniforms.uNoise.value), mit geteilt. */
   constructor(noise) {
+    this.particles = 1; // Detail (3D): Anteil der Teilchen, BALANCE.detail3d.levels[…].particles
     this.seed = new THREE.InstancedBufferAttribute(seedData(MAX_RAIN), 4);
     this.hm = new THREE.DataTexture(new Uint8Array(FINE_N * FINE_N), FINE_N, FINE_N, THREE.RedFormat, THREE.UnsignedByteType);
     this.hm.magFilter = this.hm.minFilter = THREE.LinearFilter;
@@ -471,13 +472,13 @@ export class Weather3D {
     if (rain) {
       const tile = tileFor(frame, lo, hi + TOP_RAIN);
       this.rainU.uTile.value.set(...tile);
-      const nR = particleCount(rain, cssW, cssH, AREA_RAIN, tile, frame.hh, MAX_RAIN);
+      const nR = particleCount(rain, cssW, cssH, AREA_RAIN, tile, frame.hh, MAX_RAIN, this.particles);
       this.rain.geometry.instanceCount = nR;
       this.rainU.uPx.value = this.splashU.uPx.value = px;
       this.rainU.uPxDev.value = this.splashU.uPxDev.value = pxDev;
       this.rainU.uAlpha.value = this.splashU.uAlpha.value = Math.min(1, rain * 1.4);
       const gt = tileFor(frame, lo, hi);
-      const nS = particleCount(rain, cssW, cssH, AREA_SPLASH, gt, frame.hh, MAX_SPLASH);
+      const nS = particleCount(rain, cssW, cssH, AREA_SPLASH, gt, frame.hh, MAX_SPLASH, this.particles);
       this.splash.geometry.instanceCount = nS;
       this.splashU.uTile.value.set(...gt);
       this.stats.rain = nR;
@@ -486,7 +487,7 @@ export class Weather3D {
     if (snow) {
       const tile = tileFor(frame, lo, hi + TOP_SNOW);
       this.snowU.uTile.value.set(...tile);
-      const nF = particleCount(snow, cssW, cssH, AREA_SNOW, tile, frame.hh, MAX_SNOW);
+      const nF = particleCount(snow, cssW, cssH, AREA_SNOW, tile, frame.hh, MAX_SNOW, this.particles);
       this.snow.geometry.instanceCount = nF;
       this.snowU.uPxDev.value = pxDev;
       this.snowU.uAlpha.value = Math.min(1, snow * 1.5);

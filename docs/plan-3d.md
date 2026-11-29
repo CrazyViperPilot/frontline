@@ -569,6 +569,13 @@ Schattenstufen); fremde Modelle bleiben nach dem MVP zu entscheiden.
 - Messung auf echten Geräten (Daniel, 2026-11-29, v5.292, normale Partie): Pixel 8a flüssig; iPad Air M1 mit „Scharf“ (2 Mio. Pixel) nicht flüssig,
   mit „Leistung“ (1×) flüssig. Folge: `PIXEL_BUDGET_3D` 2 → 1,6 Mio. (iPad Air 1,25×, Pixel 8a unverändert 2×). Volle Karte mit 4 Spielern offen
   (Belastungstest `?stress=1`).
+- Mündungsfeuer als Licht: gebaut (`js/render3d/lights3d.js` `flashSources`/`flashOf`, `renderer3d.js` `lights3dPass`, Werte `BALANCE.lights3d.flash`,
+  Test in `test/lights3d.test.js`). Jeder Schuss (shell, tracer, muzzle) setzt für 0,1 s einen flackernden Fleck am Schützen in den Durchlauf
+  „Lichter“ (gleiches InstancedMesh, kein Draw-Call mehr), Größe je Waffe (Kanone 72, Mörser 60, Flak 44, Gewehr/MG 30 px), Stärke je Stimmung
+  (tags 0,3 bis nachts 1). Der Durchlauf läuft dafür auch tags, aber nur in Bildern mit frischem Schuss; Fenster nur mit glow. Schein nur bei
+  sichtbarem Schützen (Nebel verrät nichts), höchstens 48, Mündungslichter vor Laternen im Puffer. Prüfung: Belastungstest angehalten, 8 Schüsse
+  gestellt, Fotos nachts und tags mit/ohne Licht, keine Fehler. Offen: Explosionen als Licht (gleicher Weg, eigene Werte), Schein auch auf Einheiten
+  und Wänden (bräuchte Licht in deren Shadern).
 
 ## Stufe 1 – MVP (Entscheidung danach)
 Ziel: echte Partie mit `?three=1` in Iso: Gelände mit Licht und Schatten, alle Einheiten als 3D-Modelle, Bäume in 3D, der Rest als

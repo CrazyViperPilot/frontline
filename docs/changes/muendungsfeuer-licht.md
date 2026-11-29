@@ -1,0 +1,1 @@
+**Mündungsfeuer als Licht** (Ansicht 3D, nur Bild): Jeder Schuss wirft kurz einen flackernden warmen Schein auf den Boden um den Schützen, nachts kräftig, tags schwach; Kanonen und Mörser heller als Gewehre.

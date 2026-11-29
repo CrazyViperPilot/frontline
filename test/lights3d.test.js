@@ -1,7 +1,7 @@
 // Tag und Nacht 3D (render3d/lights3d.js): Lichtquellen aus der Objektliste, Werte je Lichtstimmung.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lightSources, glowOf, nightOf, elevOf, Lights3D } from '../js/render3d/lights3d.js';
+import { lightSources, glowOf, nightOf, elevOf, Lights3D, flashSources, flashOf } from '../js/render3d/lights3d.js';
 import { BALANCE } from '../js/data/balance.js';
 
 test('Lichtquellen: Laternen (nicht zerstört) und Häuser mit Fenstern, sonst nichts', () => {
@@ -47,4 +47,32 @@ test('Lights3D: Scheiben je Quelle (Laterne mit Leuchtkopf), ohne NaN', async ()
   assert.ok([...L.aLight.array.subarray(0, 12), ...L.aCol.array.subarray(0, 12)].every(Number.isFinite));
   assert.equal(L.mask.visible, false);
   L.dispose();
+});
+
+test('Mündungsfeuer als Licht: frische Schüsse je Waffenart, Alter, Sichtprüfung, Höchstzahl', () => {
+  const F = BALANCE.lights3d.flash;
+  const shot = (type, x, team = 0, t = 0, snd = null) => ({ type, x, y: 100, x2: x + 200, y2: 100, team, t, snd, life: 0.3 });
+  const all = () => true;
+  const fx = [shot('shell', 0), shot('tracer', 100, 0, 0, 'base'), shot('tracer', 200, 0, 0, 'flak'), shot('muzzle', 300, 0, 0, 'mortar'), shot('explosion', 400), shot('death', 500)];
+  const L = flashSources(fx, all, 0, 0);
+  assert.deepEqual(L.map((p) => p.color), [F.cannon.color, F.gun.color, F.flak.color, F.mortar.color], 'Explosion und Tod sind kein Mündungsfeuer');
+  assert.equal(L[0].x, 0, 'Licht am Schützen, nicht am Ziel');
+  assert.ok(L[0].r > L[1].r, 'Kanone heller und weiter als Gewehr');
+  // Alter: nach flash.time aus, dazwischen schwächer
+  assert.equal(flashSources([shot('shell', 0, 0, F.time)], all, 0, 0).length, 0);
+  const young = flashSources([shot('shell', 0, 0, 0)], all, 0, 0)[0].k;
+  const old = flashSources([shot('shell', 0, 0, F.time * 0.7)], all, 0, 0)[0].k;
+  assert.ok(old < young * 0.5, `${old} gegen ${young}`);
+  // Sicht: verdeckter Schütze wirft keinen Schein, eigene immer
+  const shown = (x, y, team) => team === 0;
+  assert.equal(flashSources([shot('shell', 0, 1), shot('shell', 50, 0)], shown, 0, 0).length, 1);
+  // Höchstzahl: die nächsten an der Bildmitte bleiben
+  const many = Array.from({ length: F.max + 20 }, (_, i) => shot('tracer', i * 10));
+  const near = flashSources(many, all, 0, 0);
+  assert.equal(near.length, F.max);
+  assert.ok(near.every((p) => p.x < F.max * 10));
+  // Stimmung: nachts voll, tags schwächer, ohne Stimmung wie none
+  assert.equal(flashOf('night'), 1);
+  assert.ok(flashOf('day') > 0 && flashOf('day') < flashOf('evening'));
+  assert.equal(flashOf(undefined), F.mood.none);
 });

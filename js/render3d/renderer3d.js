@@ -18,7 +18,7 @@ import { Wrecks3D } from './wrecks3d.js';
 import { Fog3D } from './fog3d.js';
 import { Weather3D, weatherShares } from './weather3d.js';
 import { setKitWet, setKitGlow } from './kit3d.js';
-import { Lights3D, GLOW, glowOf, nightOf, elevOf, lightSources } from './lights3d.js';
+import { Lights3D, GLOW, glowOf, nightOf, elevOf, lightSources, flashSources, flashOf } from './lights3d.js';
 import { drawMood } from '../render/mood.js';
 import { Fx3D, effect3d, shell3d, smoke3d, steam3d, citySmoke3d } from './fx3d.js';
 import { drawMine } from '../render/fx.js';
@@ -641,29 +641,38 @@ export class Renderer3D extends Renderer {
   /**
    * Durchlauf „Lichter“ (nach „Wetter“, also über der Lichtstimmung): leuchtende Fenster und Lampen der Gebäude (Ebene GLOW, Baukasten
    * mit setKitGlow, Tiefentest gegen „Objekte“), Lichtflecken der Laternen und Häuser, Maske aus dem Kriegsnebel; additiv („lighter“)
-   * in die 2D-Leinwand. Nur bei Stimmungen mit glow (Abend, Nacht) und mit Relief.
+   * in die 2D-Leinwand. Fenster und Laternen nur bei Stimmungen mit glow (Abend, Nacht); Mündungsfeuer (flashSources) bei jeder
+   * Stimmung, tags schwächer (BALANCE.lights3d.flash.mood). Nur mit Relief.
    */
   lights3dPass(f) {
-    const k = this.lights3dOn ? glowOf(this.mood) : 0;
-    if (!(k > 0) || !f.relief) return;
-    this.sync3d();
-    const relief = f.relief;
+    if (!this.lights3dOn || !f.relief) return;
+    const k = glowOf(this.mood);
     const cam = this.camera;
     const c = cam.screenToWorldFlat(this.cssW / 2, this.cssH / 2); // Bildmitte (Lichtflecken nach Abstand gekürzt)
+    // Mündungsfeuer: auch tags (schwächer), daher läuft der Durchlauf auch ohne glow, sobald geschossen wird
+    const fk = flashOf(this.mood);
+    const flashes = fk > 0 ? flashSources(f.g.effects, (x, y, t) => t === f.team || f.seen(x, y), c.x, c.y) : [];
+    this.flashCount = flashes.length; // Prüfskript: Zahl der Mündungslichter im Bild
+    if (!(k > 0) && !flashes.length) return;
+    this.sync3d();
+    const relief = f.relief;
     const has3d = (o) => (o.kind === 'town' ? this.towns3dOn : this.maptown3dOn && hasMapTown3d(o));
-    const list = lightSources(f.items, c.x, c.y, has3d);
-    this.lights3d.update(list, k, (x, y) => relief.displayAt(x, y), !f.reveal);
+    const list = k > 0 ? lightSources(f.items, c.x, c.y, has3d) : [];
+    for (const p of flashes) p.mul = fk;
+    this.lights3d.update(flashes.concat(list), k, (x, y) => relief.displayAt(x, y), !f.reveal); // Mündungsfeuer zuerst (Platz im Puffer)
     this.lightsRoot.updateMatrixWorld();
     const gl = this.gl;
     gl.setClearColor(0x000000, 0);
     gl.autoClear = false;
     gl.clear(true, false, false); // Tiefe aus „Objekte“ bleibt
     try {
-      setKitGlow(BALANCE.lights3d.windows * k, BALANCE.lights3d.windowColor);
-      this.cam3.layers.set(GLOW);
-      gl.render(this.objScene, this.cam3); // Schattenkarte nicht neu (autoUpdate aus)
-      this.cam3.layers.set(0);
-      setKitGlow(0);
+      if (k > 0) {
+        setKitGlow(BALANCE.lights3d.windows * k, BALANCE.lights3d.windowColor);
+        this.cam3.layers.set(GLOW);
+        gl.render(this.objScene, this.cam3); // Schattenkarte nicht neu (autoUpdate aus)
+        this.cam3.layers.set(0);
+        setKitGlow(0);
+      }
       gl.render(this.lightsScene, this.cam3);
     } finally {
       setKitGlow(0);

@@ -485,6 +485,17 @@ export const BALANCE = {
     max: 160,
     lamp: { r: 72, k: 0.42, color: [255, 210, 140], head: 5, z: 33.2 },
     house: { r: 40, k: 0.34, color: [255, 186, 105] },
+    // Mündungsfeuer als Lichtquelle: jeder Schuss (Effekt shell, tracer, muzzle) wirft für `time` s einen flackernden Schein auf den
+    // Boden um den Schützen; Stärke × mood der Lichtstimmung (tags schwach, nachts voll); höchstens max je Bild, die nächsten zuerst
+    flash: {
+      time: 0.1,
+      max: 48,
+      mood: { none: 0.35, day: 0.3, morning: 0.5, evening: 0.8, night: 1 },
+      cannon: { r: 72, k: 0.95, color: [255, 196, 112] }, // Kanone (Panzer, Panzerabwehr): Effekt shell
+      mortar: { r: 60, k: 0.8, color: [255, 186, 100] }, // Mörser: Effekt muzzle
+      flak: { r: 44, k: 0.6, color: [255, 170, 110] }, // Flugabwehr: Leuchtspur mit FLAK-Klang
+      gun: { r: 30, k: 0.45, color: [255, 214, 140] }, // Gewehr und MG: Leuchtspur
+    },
   },
   // Fahrzeugwracks in 3D (rein optisch, render3d/wrecks3d.js): Turm deterministisch aus w.id verdreht und leicht verrutscht,
   // ein Teil (blowShare) abgesprengt neben der Wanne am Boden; sinken in den letzten wreckFade Sekunden ein (sinkMin).

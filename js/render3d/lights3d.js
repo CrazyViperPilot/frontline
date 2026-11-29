@@ -11,6 +11,7 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 import { BALANCE } from '../data/balance.js';
 import { HEIGHT_SCALE } from './camera3d.js';
+import { FLAK } from '../render/fx.js';
 
 /** Ebene der three-Kamera mit allem, was im Lichter-Durchlauf noch einmal gezeichnet wird (Gebäude des Baukastens, town3d.js). */
 export const GLOW = 3;
@@ -44,6 +45,31 @@ void main() {
 
 /** Stärke des Lichter-Durchlaufs für eine Lichtstimmung (0 = aus). */
 export const glowOf = (mood) => CFG.glow[mood] ?? 0;
+/** Stärke des Mündungsfeuers als Licht für eine Lichtstimmung (BALANCE.lights3d.flash.mood). */
+export const flashOf = (mood) => CFG.flash.mood[mood ?? 'none'] ?? CFG.flash.mood.none;
+
+/**
+ * Mündungsfeuer als Lichtquellen (Paket „Mündungsfeuer als Licht“): je frischem Schuss (shell, tracer, muzzle jünger als flash.time) ein
+ * Fleck am Schützen, Stärke fällt mit dem Alter und flackert (aus e.t und Lage, ohne Zufall). shown(x, y, team): Schütze sichtbar (eigenes
+ * Team oder in Sicht), damit der Schein keine verdeckten Gegner verrät. Höchstens flash.max, die nächsten an (cx, cy) zuerst.
+ */
+export function flashSources(effects, shown, cx, cy, F = CFG.flash) {
+  const out = [];
+  for (const e of effects ?? []) {
+    if (e.t >= F.time || !(e.type === 'shell' || e.type === 'tracer' || e.type === 'muzzle')) continue;
+    if (!shown(e.x, e.y, e.team)) continue;
+    const L = e.type === 'shell' ? F.cannon : e.type === 'muzzle' ? F.mortar : FLAK.test(e.snd ?? '') ? F.flak : F.gun;
+    const age = 1 - e.t / F.time;
+    const flicker = 0.8 + 0.2 * Math.sin(e.t * 157 + e.x * 0.37 + e.y * 0.23);
+    out.push({ x: e.x, y: e.y, r: L.r * (0.85 + 0.15 * age), k: L.k * age * age * flicker, color: L.color });
+  }
+  if (out.length > F.max) {
+    out.sort((p, q) => (p.x - cx) ** 2 + (p.y - cy) ** 2 - ((q.x - cx) ** 2 + (q.y - cy) ** 2));
+    out.length = F.max;
+  }
+  return out;
+}
+
 /** Nachtanteil der Fenster (kit3d uNight) für eine Lichtstimmung. */
 export const nightOf = (mood) => CFG.night[mood] ?? 0;
 /** Sonnenhöhe (z-Anteil des Lichtvektors) für eine Lichtstimmung, null = wie ohne Stimmung. */
@@ -160,7 +186,7 @@ export class Lights3D {
     };
     for (const p of list) {
       const h = ground(p.x, p.y);
-      put(p.x, p.y, h + 0.6, p.r, p.color, p.k * k, false);
+      put(p.x, p.y, h + 0.6, p.r, p.color, p.k * (p.mul ?? k), false); // mul: eigene Stärke der Stimmung (Mündungsfeuer)
       if (p.head) put(p.x, p.y, h + CFG.lamp.z, CFG.lamp.head, [255, 246, 214], Math.min(1, 1.2 * k), true);
     }
     this.geometry.instanceCount = n;

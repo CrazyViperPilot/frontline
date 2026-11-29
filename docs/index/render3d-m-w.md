@@ -1,8 +1,14 @@
-# Symbol-Index render3d (Teil 3 von 4, nature3d.js bis ways3d.js)
+# Symbol-Index render3d (Teil 3 von 4, mil3d.js bis ways3d.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render3d/`. Pfade relativ zu `js/render3d/`.
 
-## nature3d.js (Fortsetzung)
+## mil3d.js (Fortsetzung)
+- houseFlagPole(h) – Weltlage und Masthöhe der Fahne eines besetzten Hauses (linke vordere Ecke wie…
+
+## nature3d.js (17 KB)
+- BUSH_SHAPES – Formen je Buschart in 3D
+- BUSH_KINDS3D
+- PALETTES
 - bushGeometry(kind, shape, bare) – Geometrie einer Buschform (Art, Form, kahl im Winter: nur Strauch und Beeren),…
 - class Nature3D
   - constructor()
@@ -32,7 +38,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - stats() – Props im Bild je Art und sichtbare Sätze (= Draw-Calls ohne Schattenkarte), Dre…
   - dispose()
 
-## renderer3d.js (40 KB)
+## renderer3d.js (41 KB)
 - class Renderer3D
   - constructor(canvas, game, camera, team, gl, opts) – gl: fertiger THREE.WebGLRenderer (make3D)
   - setShadows(level) – Schattenstufe 'off' | 'mid' | 'high' (BALANCE.shadows3d), sofort wirksam; Aus:…
@@ -170,5 +176,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - LODS – Texel je Weltpixel (Stufe d), nach der Bildschirmdichte gewählt
 - lodFor(s, prev) – Stufe d für die Bildschirmdichte s (Gerätepixel je Weltpixel): kleinste Stufe,…
 - tileBytes(d) – Texturspeicher einer Kachel bei Stufe d (Bytes, mit Mipmaps)
-- tileTexel(tx, ty, d, x, y) – Bildpunkt (Texel, mit Rand) einer Weltlage in der Kachel (tx, ty) bei Stufe d:…
-- tileSize(d) – Kantenlänge der Leinwand einer Kachel bei Stufe d (Texel)

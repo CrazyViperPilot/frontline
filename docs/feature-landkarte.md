@@ -81,7 +81,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Effekte in 3D (Explosion, Leuchtspur, Geschoss, Rauch, Feuer) | – | `render3d/fx3d.js` | `renderer3d.js` `fx3dPass`; `render/fx.js` | `fx3d` |
 | Großbauten 3D | – | `render3d/bigbuild3d.js`, `gov3d.js` | `town3d.js` | `kit3d` |
 | Militärgebäude 3D (FOB, Mauer, Tor, Mörser, Flak, Phalanx, Turm, Bohrer, Baustellen, Ausbauten) | – | `render3d/mil3d.js` | `town3d.js` | `mil3d` |
-| Gebäude ohne Maler (Typen, Höhen für 3D und Rückfall, Platzhalter) | – | `render/milspec.js`, `render/cityspec.js` | `mil3d.js` `BUILD3D` | `gebaeude-spec` |
+| Gebäude ohne Maler, Neues nur in 3D (Regel 12; Typen, Höhen, Pläne, Platzhalter) | – | `render/milspec.js`, `cityspec.js`, `bigplan.js` | `mil3d.js` `BUILD3D` | `gebaeude-spec`, `nur3d` |
 | Fliegerhorst 3D (Stellplatz, Tower, Kerosintank, Munitionslager; Dach und Shelter halb durchsichtig) | `stadt-luft` | `render3d/airbase3d.js` | `town3d.js`, `render/airbase.js` | `airbase3d` |
 | Baustellen und Ruinen 3D (Baustellen der Stadt in 5 Abschnitten, Schutt der Kartenstadt, Stadtruinen, Gebäude-Wracks) | – | `render3d/site3d.js`, `rubble3d.js` | `town3d.js`, `render/citysite.js`, `render/isobuild.js` `rubblePlan` | `site3d` |
 | Props in 3D (Zäune, Mauern, Militär, Industrie, Autos, Bänke, Ballen, Kisten) | – | `render3d/props3d.js` | `renderer3d.js` `prop3d` | `props3d` |

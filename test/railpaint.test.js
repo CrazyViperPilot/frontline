@@ -7,7 +7,8 @@ import { Game } from '../js/game/game.js';
 import { rebuildList } from '../js/game/city/state.js';
 import { KIND_ID } from '../js/data/citykinds.js';
 import { cityRailPieces, stationLinks } from '../js/render/citylayer.js';
-import { bigPlan, drawBigGround, stationBit } from '../js/render/bigbuild.js';
+import { drawBigGround } from '../js/render/bigbuild.js';
+import { bigPlan, stationBit } from '../js/render/bigplan.js';
 import { drawCityRails } from '../js/render/ways.js';
 
 const RL = KIND_ID.rail;

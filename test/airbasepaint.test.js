@@ -2,8 +2,9 @@
 // Zahlen (Iso und 2D, auch ohne Canvas), Überdachung und Shelter liegen als ein Teil über dem Jet (over mit Grundriss).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { airbaseBodies, airbaseGround, drawAirbaseIso } from '../js/render/airbase.js';
-import { bigPlan } from '../js/render/bigbuild.js';
+import { drawAirbaseIso } from '../js/render/airbase.js';
+import { airbaseBodies, airbaseGround } from '../js/render/bigplan.js';
+import { bigPlan } from '../js/render/bigplan.js';
 
 /** Zeichenfläche, die jeden Aufruf annimmt und prüft, dass alle Zahlen endlich sind. */
 function fakeCtx() {

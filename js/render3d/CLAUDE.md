@@ -33,5 +33,5 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `maptown3d.js` – Kartenstadt (Instanzfarbe, LOD), Leitung als Linien. `mapTownGeometry`, `mapTownColor`, `Wires3D`
 
 ## Besonderheiten
-- 3D-Gegenstück eines Iso-Malers: Hook im Maler (`house3d`, `tree3d`, `bush3d` …, nur im Durchlauf „Objekte“), Schalter `…3dOn` im Renderer.
+- Neues Aussehen nur hier (Regel 12). Hooks (`house3d`, `mil3d` …) im Durchlauf „Objekte“, Schalter `…3dOn` im Renderer.
 - Schichtung, Hooks, Licht und Schatten, Achsen: `docs/architektur/render3d.md`.

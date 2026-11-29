@@ -175,6 +175,7 @@ const ASSETS = [
   './js/render/milbuild.js',
   './js/render/milspec.js',
   './js/render/cityspec.js',
+  './js/render/bigplan.js',
   './js/render/airbase.js',
   './js/render/maptown.js',
   './js/render/paving.js',

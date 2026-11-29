@@ -2,7 +2,8 @@
 // Liest nur game.city (und ren.cityUi, die Stadtleiste). 2D: flach von oben; isometrisch: Boden hier, Gebäude als Stadthäuser
 // über drawTownBuilding (render/layers/isoitems.js).
 import { cellRect, buildAllowed, growLinked, sizeOf, fitBig, bigCenter, bigSpan, cellsOf } from '../game/city/cells.js';
-import { BIG_KINDS, bigPlan, drawBigGround, partFoot, bigTop, stationBit } from './bigbuild.js';
+import { drawBigGround } from './bigbuild.js';
+import { BIG_KINDS, bigPlan, partFoot, bigTop, stationBit } from './bigplan.js';
 import { worksLift, WORKS_GROUND, WORKS_KINDS } from './works.js';
 import { CITY } from '../data/city.js';
 import { KIND_COLOR as CITY_COLORS, KIND_ICON as CITY_ICON, FLAT_KINDS as FLAT_LIST, SUPPLIER_KINDS as SUPPLIERS, KINDS, KIND_ID } from '../data/citykinds.js'; // Register (seit v5.59), nicht mehr aus der UI

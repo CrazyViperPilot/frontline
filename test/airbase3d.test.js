@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { KIT_MATS } from '../js/render3d/kit3d.js';
 import { FAMILIES, Town3D } from '../js/render3d/town3d.js';
 import { airbaseKey, airbaseGeometry, airbaseGlass, airbaseAlpha } from '../js/render3d/airbase3d.js';
-import { AB_DIM, airbaseBodies } from '../js/render/airbase.js';
+import { AB_DIM, airbaseBodies } from '../js/render/bigplan.js';
 import { ISO_K } from '../js/render/camera.js';
 
 const KINDS = ['stand', 'atc', 'ktank', 'mdepot'];

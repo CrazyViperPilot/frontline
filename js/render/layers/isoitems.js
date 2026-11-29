@@ -20,7 +20,7 @@ import { drawUnitShadowIso } from '../unitpaint.js';
 import { cityBuildings } from '../citylayer.js';
 import { townLift } from '../townhouses.js';
 import { drawWorksSteam, WORKS_KINDS } from '../works.js';
-import { showUnit } from '../bigbuild.js';
+import { showUnit } from '../bigplan.js';
 import { ISO_PAD, SC } from './consts.js';
 
 export const isoItemMethods = {
@@ -414,7 +414,7 @@ export const isoItemMethods = {
     }
     const aim = this.aimOf(u);
     // 3D (render3d/renderer3d.js unit3d): Körper (sowie Rotoren und Nachbrenner bei restbilder3dOn) als Mesh in der Szene
-    const shown = this.unit3d?.(f, u, aim, lift) ?? false; // false | true | 'painted' (Mesh, Schatten aber gemalt: Soldaten)
+    const shown = this.unit3d?.(f, u, aim, lift) ?? false; // false | true (Mesh mit eigenem Schatten)
     const mesh = !!shown;
     const needShadow = !(shown === true && this.shadow3d);
     const needSprite = !(mesh && (this.restbilder3dOn || !u.def.air));

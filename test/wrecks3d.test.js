@@ -109,7 +109,7 @@ test('Einheiten 3D: alle 35 Arten mit Team-Geometrie und Lackfoto-Attributen gü
   for (const type of types) {
     const res = u3.show({ id: id++, type, team: id % 4, x: id * 20, y: 40, angle: 0.5 }, 5, 0, 1.2, 0);
     const m = unitModel(type, 0, { frame: 0 });
-    assert.equal(res, m.inf ? 'painted' : true, `${type}: falscher Rückgabewert`);
+    assert.equal(res, true, `${type}: falscher Rückgabewert`);
   }
   u3.end();
   for (const [key, s] of u3.sets) checkGeo(key, s.baseGeo, ['aPaint', 'aUv', 'aMat']);
@@ -156,9 +156,9 @@ test('Einheiten 3D: Instancing über alle Teams und 200 Einheiten mit wenigen Dr
   const st = u3.stats();
   assert.equal(st.total, 200);
   assert.ok(st.calls <= 10, `erwartet ≤ 10 Draw-Calls für 200 Einheiten, bekam ${st.calls}`);
-  // Soldaten werfen keinen Schatten, Fahrzeuge schon
-  assert.equal(u3.sets.get('h|rifleman|0||0|').mesh.castShadow, false);
-  assert.equal(u3.sets.get('h|rifleman|0||0|').mesh.layers.isEnabled(CAST), false);
+  // Soldaten und Fahrzeuge werfen ihren Schatten über die Schattenkarte (seit Paket „Rest nach 3D“ auch Soldaten)
+  assert.equal(u3.sets.get('h|rifleman|0||0|').mesh.castShadow, true);
+  assert.equal(u3.sets.get('h|rifleman|0||0|').mesh.layers.isEnabled(CAST), true);
   assert.equal(u3.sets.get('h|tank|||0|').mesh.castShadow, true);
   assert.equal(u3.sets.get('h|tank|||0|').mesh.layers.isEnabled(CAST), true);
   u3.dispose();

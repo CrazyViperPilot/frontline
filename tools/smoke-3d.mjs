@@ -754,7 +754,7 @@ async function baukasten() {
       // Gemalt wie im Spiel (Körper einzeln nach Tiefe, Universität, Rathaus, Gruppen des Viertels), ohne Boden; bei lv < 4 Stufe,
       // beim Viertel lv = Team (Drehung der Anlage). Im 3D-Bild liegen die gemalten Bäume und Ausstellungsstücke obenauf (Billboards).
       const { ROT } = await import('/js/render/camera.js');
-      const { bigPlan, partFoot } = await import('/js/render/bigbuild.js');
+      const { bigPlan, partFoot } = await import('/js/render/bigplan.js');
       const { drawTownBuilding } = await import('/js/render/isobuild.js');
       const { drawCityHallIso } = await import('/js/render/cityhall.js');
       const { quarterItems, drawQuarterIso } = await import('/js/render/govquarter.js');

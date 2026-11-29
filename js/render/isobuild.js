@@ -4,7 +4,8 @@
 import { BALANCE } from '../data/balance.js';
 import { drawUniversityIso } from './university.js';
 import { drawWorksIso, WORKS_KINDS } from './works.js';
-import { drawBigPart, drawShowIso, VEH, VEH_COLOR } from './bigbuild.js';
+import { drawBigPart, drawShowIso } from './bigbuild.js';
+import { VEH, VEH_COLOR } from './bigplan.js';
 import { drawCityHallIso } from './cityhall.js';
 import { drawTownIso } from './townhouses.js';
 import { drawMilIso } from './milbuild.js';

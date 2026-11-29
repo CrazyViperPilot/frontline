@@ -4,7 +4,7 @@
 // aTeam (Index in uPal, alle 7 Rollen der Lackierung inklusive gemischter Tarnfarben); Lackfoto (armor/paint aus materials.js) wie im
 // Baukasten (kit3d.js) per overlay, wenn geladen. Drehung stufenlos (u.angle, Turm folgt aim); Rotoren und Nachbrenner malt weiter
 // unitpaint.js (drawUnitIso mit body = false). Licht wie painter.js: 0,56 + 0,44 · max(0, n · L), am Boden etwas dunkler. Fahrzeuge
-// und Luftfahrzeuge werfen Schatten (Ebene CAST); Soldaten behalten den gemalten Fußschatten (show liefert 'painted').
+// Luftfahrzeuge und seit Paket „Rest nach 3D“ auch Soldaten werfen Schatten (Ebene CAST); gemalt wird kein Fußschatten mehr.
 import * as THREE from '../vendor/three/three.module.min.js';
 import { unitModel, unitLook, paintOf, SHOWROOM, FLAME, unitBurn } from '../render/unitpaint.js';
 import { rgbOf } from '../render/color.js';
@@ -465,14 +465,14 @@ export class Units3D {
   /**
    * Einheit u in die Szene: Bodenhöhe h (Welt-px), lift über dem Boden, aim = Weltwinkel zum Ziel oder null, now (ms) für die Haltung.
    * fxOn: Rotoren und Nachbrenner als 3D-Meshes anhängen (true in 3D, false für Vergleich mit 2D-Zwischenleinwand).
-   * false = kein Modell (dann malt der Renderer wie bisher), 'painted' = Mesh ohne eigenen Schatten (Soldaten), sonst true.
+   * false = kein Modell (dann malt der Renderer wie bisher), sonst true (Mesh mit eigenem Schatten).
    */
   show(u, h, lift, aim, now, fxOn = true) {
     const look = unitLook(u, now);
     const m = unitModel(u.type, 0, look);
     if (!m) return false;
     const base = baseKeyOf(u.type, look);
-    const shadow = !m.inf;
+    const shadow = true; // auch Soldaten werfen ihren Schatten über die Schattenkarte
     const slot = teamSlotOf(u.team);
     // Soldaten blicken zum Ziel, Fahrzeuge in Fahrtrichtung (wie drawUnitIso)
     const face = m.inf && aim !== null && aim !== undefined ? aim : u.angle ?? 0;
@@ -521,7 +521,7 @@ export class Units3D {
       }
     }
     this.count++;
-    return m.inf ? 'painted' : true;
+    return true;
   }
 
   /** Bildende: Instanzzahlen setzen, geänderte Bereiche hochladen, leere Sätze verstecken. */

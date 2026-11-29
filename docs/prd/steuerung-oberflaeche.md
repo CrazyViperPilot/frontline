@@ -231,7 +231,7 @@
   Schatten aufs Gelände, auch am Hang (Sonne aus derselben Richtung wie das Bodenlicht, `js/render3d/sun3d.js`). „Hoch“ (Standard am
   Rechner) mit feinerer, weicherer Schattenkarte, „Mittel“ (Standard auf Handys) gröber, „Aus“ malt die Schatten wie in Iso. Bäume
   stehen in der Ansicht 3D als 3D-Modelle (Laubbaum, Birke, Fichte, Kiefer; Herbstlaub, im Winter kahl bzw. verschneit, `trees3d.js`)
-  und werfen ebenfalls echte Schatten. Soldaten, Gebäude, Büsche, Felsen und Props behalten ihre gemalten Schatten.
+  und werfen ebenfalls echte Schatten, ebenso Soldaten (seit Paket „Rest nach 3D“), Gebäude, Büsche, Felsen und Props.
   Wirkt sofort; reine Darstellung, nicht im Spielstand.
 - **Lichter (3D)** (`js/render3d/lights3d.js`, Werte `BALANCE.lights3d`): Abends und nachts leuchten in der Ansicht 3D Fenster, Laternen
   und Lichtflecken der Häuser über der Lichtstimmung. **Mündungsfeuer als Licht:** Jeder Schuss (Kanone, Gewehr und MG, Flugabwehr,

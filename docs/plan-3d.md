@@ -579,6 +579,14 @@ Schattenstufen); fremde Modelle bleiben nach dem MVP zu entscheiden.
   `iso.js buildingHeight` liest `MIL_SPEC.height` (statt `BUILD_H`). Rückfall: `milbuild.js` und `works.js` malen für Typen ohne Maler einen
   Platzhalter (bisher: nichts bzw. das Baustoffwerk), `townhouses.js` hatte schon `plain`. Test `test/gebaeude-spec.test.js`. Offen: Großbauten
   (`bigPlan` in `bigbuild.js` ist zugleich Plan der Teile für 3D), Fliegerhorst, Universität.
+- Rest nach 3D: gebaut (Daniel 2026-11-29: „Alles soll 3D sein, Neues nur noch als 3D“). **Gemessen vor dem Plan** (Seed 7, `?stress=10`, 4 KIs,
+  37 Ausschnitte bei Zoom 1 und 0,5, 3D-Hooks mit Rückgabe false gezählt): im Durchlauf „Objekte“ fiel nichts mehr auf gemalte Bilder zurück
+  (Ausstellungsstücke und Bäume der Großbauten laufen nach `house3d` false über `unit3d`/`tree3d`), Zwischenleinwand nie voll; gemalt nur noch
+  der Fußschatten der Soldaten (`unit3d` → 'painted', 653 je Lauf). Umgesetzt: Soldaten werfen Schatten (CAST); `js/render/bigplan.js` mit
+  Plan der Großbauten und des Fliegerhorsts (`bigPlan`, `bodiesOf`, `airbaseGround`, `airbaseBodies`, `AB_DIM`, `partFoot`, `showUnit`)
+  aus `bigbuild.js`/`airbase.js` gelöst, `drawBigPart` mit Platzhalter für unbekannte Teilarten; Regel 12 der `CLAUDE.md` und
+  `test/nur3d.test.js` (Listen der gemalten Arten eingefroren). Bleibt gemalt (Rückfall): alles in `js/render/`; Universität (`UNI_DIM`) und
+  Regierungsgebäude (`cityhall.js`, `govquarter.js`) liefern 3D ihre Maße weiter aus dem Maler-Modul (Einzelstücke, keine neuen Arten).
 - Messung auf echten Geräten (Daniel, 2026-11-29, v5.292, normale Partie): Pixel 8a flüssig; iPad Air M1 mit „Scharf“ (2 Mio. Pixel) nicht flüssig,
   mit „Leistung“ (1×) flüssig. Folge: `PIXEL_BUDGET_3D` 2 → 1,6 Mio. (iPad Air 1,25×, Pixel 8a unverändert 2×). Volle Karte mit 4 Spielern offen
   (Belastungstest `?stress=1`).

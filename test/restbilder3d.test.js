@@ -4,7 +4,7 @@
 // Kühlturm-Dampf und Rauch beschädigter Stadtgebäude (steam3d, citySmoke3d → Fx3D). Läuft in Node ohne DOM.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bigPlan, showUnit } from '../js/render/bigbuild.js';
+import { bigPlan, showUnit } from '../js/render/bigplan.js';
 import { FORT_DIM } from '../js/render/stronghold.js';
 import { FLAME } from '../js/render/unitpaint.js';
 import { U2_GLOW } from '../js/render/units/u2.js';

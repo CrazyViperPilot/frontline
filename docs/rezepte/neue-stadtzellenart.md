@@ -16,8 +16,10 @@ Teil der Rezepte für Erweiterungen (Einstieg: `CLAUDE.md` im Wurzelordner, Absc
    - Werk 2 × 2: Höhen in `WORKS_TALL` (`cityspec.js`, die Art steht damit in `WORKS_KINDS`), Bau-Funktion in `BUILD` von
      `js/render3d/works3d.js`.
    - Prüfen: `node --test test/gebaeude-spec.test.js test/kit3d.test.js`, Fotos `node tools/smoke-3d.mjs --only baukasten`.
-   - Großbau (`size` ≥ 2 außer Werk): noch nicht rein 3D. Der Plan der Teile (`BIG_KINDS`, `bigPlan` in `js/render/bigbuild.js`) gilt
-     für beide Darstellungen; Teile in 3D in `js/render3d/bigbuild3d.js`, neue Teilarten brauchen dort und im Plan einen Eintrag.
+   - Großbau (`size` ≥ 2 außer Werk): Art in `BIG_KINDS` und Plan in `bodiesOf`/`groundOf` (`js/render/bigplan.js`) aus Teilen
+     `box`, `cyl`, `flag`, `veh`, `unit` (Ausstellungsstück), `tree`; 3D baut sie in `js/render3d/bigbuild3d.js`. Eine neue Teilart nur
+     dort (`isBig3dPart`, Bau-Funktion), der Rückfall zeigt einen Platzhalter. Fliegerhorst: Teile in `airbaseBodies` (`bigplan.js`),
+     Geometrie in `js/render3d/airbase3d.js`.
 3. Logik in `js/game/city/`, wenn die Art mehr tut als Arbeitsplätze und Strom: z. B. `totals` in `state.js` (Wohnen, Strom, Forschung).
    Werk: Eintrag in `CITY.chain` (`js/data/city.js`: `need` je Rohware, `to` je Ware; im Register `works: true`)
    und `WORK_ORDER` in `economy.js` (leitet sich aus dem Register ab).

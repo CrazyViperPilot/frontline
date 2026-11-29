@@ -1,8 +1,7 @@
 # Frontline – Einstieg für Erweiterungen
 
 Echtzeit-Strategie im Browser: Blau (Spieler) gegen Rot (KI); im Modus Eroberung bis zu drei KIs (Rot, Grün, Gelb, jeder gegen jeden).
-Vanilla JS mit ES-Modulen, Canvas 2D und WebGL-Boden, kein Build-Schritt, offline als PWA.
-Diese Datei ist der Kern: Regeln, Befehle, Wegweiser. Weiteres über den Wegweiser unten.
+Vanilla JS mit ES-Modulen, Bild in 3D (three.js, WebGL), kein Build-Schritt, offline als PWA.
 
 ## Regeln
 
@@ -17,13 +16,14 @@ Diese Datei ist der Kern: Regeln, Befehle, Wegweiser. Weiteres über den Wegweis
    `CACHE_VERSION` nie von Hand erhöhen (macht `npm run release`).
 7. Regel- oder Feature-Änderung: Themen-Datei unter `docs/prd/` anpassen, Eintrag als eigene Datei nach `docs/changes/` (eine Zeile,
    ohne Versionsnummer; `docs/changelog.md` nicht bearbeiten). Hilfe (`js/ui/helptext.js`, `js/ui/menu/start-html.js`) mitpflegen.
-8. Ideen, die Daniel nur festhalten will: `docs/prd/ideen.md` (PRD §13), nicht bauen.
+8. Ideen, die Daniel nur festhalten will: `docs/prd/ideen.md`, nicht bauen.
 9. Startmenü-Schalter (Eroberung, Wetter, Forschung, Fluss) sind im Menü an, in `new Game()` ohne Angabe aus;
    Tests verlassen sich darauf. Jede Partie hat eine Stadt.
 10. Texte im Spiel, Kommentare und Doku deutsch, Bezeichner englisch. Nach Änderungen in `js/data/`: `npm run docs` und
     `npm run test:quick`. Vor dem Push `npm test` (alle grün).
 11. Stadt-Ressourcen (Zellenarten, Waren, Rohwaren, Kette) nur über die Register `js/data/citykinds.js`, `js/data/goods.js`
-    und `CITY.chain`; Einzelheiten in `docs/rezepte/neue-ware.md`.
+    und `CITY.chain` (`docs/rezepte/neue-ware.md`).
+12. Neues Aussehen nur in 3D (`js/render3d/`); Maler in `js/render/` sind Rückfall ohne WebGL, keine neuen Arten (`test/nur3d.test.js`).
 
 ## Befehle
 
@@ -53,9 +53,8 @@ URL-Parameter, Smoke-Varianten, Prüfsummen und Prüftests: `docs/testen.md`.
 ## Kontext sparen
 
 - Datendateien (`js/data/*.js`) und große Dateien nie ganz lesen: Schlüssel suchen (`grep -n`), dann nur den Ausschnitt.
-- Tests immer mit kurzem Reporter (`--test-reporter=dot`); lange Läufe an einen Hilfsagenten, der nur „grün“ oder die Fehlschläge meldet.
-- `docs/archiv/` und `docs/changelog.md` sind per `.ignore` von der Suche ausgenommen; nur lesen, wenn ein Auftrag
-  ausdrücklich nach der Geschichte fragt.
+- Tests mit `--test-reporter=dot`; lange Läufe an einen Hilfsagenten, der nur „grün“ oder die Fehlschläge meldet.
+- `docs/archiv/`, `docs/changelog.md`: von der Suche ausgenommen (`.ignore`), nur lesen, wenn nach der Geschichte gefragt.
 - Ein Paket je Sitzung.
 
 ## Modelle

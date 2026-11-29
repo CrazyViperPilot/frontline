@@ -1,327 +1,18 @@
-// Großbauten der Stadt ohne eigenes Bild (seit v5.03, PRD §15; das Kraftwerk zeichnet seit v5.18 works.js; der Güterbahnhof seit Paket
-// „Import“, 3 × 3, mit Gleisen zu seinen offenen Seiten): Kaserne (4 × 4,
-// Unterkünfte mit Ziegeldach um einen Exerzierplatz, Wache, Fahrzeuge; seit v5.11 mit Fenstern, Toren und Bäumen), Fabrikhalle
-// (5 × 5 seit v5.33, vorher 8 × 8; Montagehalle mit Sheddach, Verwaltung, Lackiererei, Schornsteine, Fahrzeughof mit fertigen Fahrzeugen, Portalkran).
-// Den Fliegerhorst aus Bausteinen (Stellplatz, Tower, Kerosintank, Munitionslager, je 2 × 2) malt seit v5.42 airbase.js (den alten
-// Flughafen 10 × 10 gibt es seit v5.56 auch im Bild nicht mehr). Jede Anlage ist eine Liste von Teilen in Weltkoordinaten:
-// Boden (Flächen, Linien, Vielecke) und Körper (Quader, Zylinder, Fahnen, gemalte Teile des Fliegerhorsts). Die 2D-Ansicht zeichnet sie
-// von oben, die Iso-Ansicht jeden Körper einzeln in der Tiefenordnung (so stehen Einheiten richtig davor oder dahinter) und für jede
-// Drehung der Karte richtig. Nur Zeichnen, keine Spielregeln.
-import { airbaseGround, airbaseBodies, drawAirbaseIso } from './airbase.js';
+// Großbauten gemalt, nur noch für den isometrischen Rückfall ohne WebGL (seit v5.03, PRD §15; die Ansicht 3D baut sie in
+// render3d/bigbuild3d.js und airbase3d.js). Den Plan je Art und Stufe (Boden und Körper in Weltkoordinaten: Kaserne, Fabrikhalle,
+// Güterbahnhof, Lagerhalle, Bausteine des Fliegerhorsts) liefert bigplan.js; hier werden Körper einzeln in der Tiefenordnung gemalt
+// (Quader, Zylinder, Fahnen; Teile des Fliegerhorsts über airbase.js) und der Boden über die Zeichenhilfen von citylayer.js.
+// Teilarten ohne Maler zeigen einen Platzhalter. Nur Zeichnen, keine Spielregeln.
+import { drawAirbaseIso } from './airbase.js';
+import { showUnit, partFoot } from './bigplan.js';
 import { drawBox } from './iso.js';
 import { roofMat } from './materials.js';
 import { shade, tint } from './sprites.js';
-import { drawUnitIso, SHOWROOM } from './unitpaint.js';
-import { UNITS } from '../data/units.js';
-import { CITY } from '../data/city.js';
-
-/** Ausstellungsstück (seit v5.40): echtes Einheitenmodell in Ausstellungslackierung, als Scheineinheit für unitpaint.js. */
-export const showUnit = (p) => ({ id: 0, type: p.unit, team: SHOWROOM, x: p.x, y: p.y, angle: p.angle, def: UNITS[p.unit], weapons: [], parked: true });
+import { drawUnitIso } from './unitpaint.js';
 
 /** Ausstellungsstück isometrisch (Bildschirmpunkt aus der Kamera). */
 export function drawShowIso(ctx, cam, p) {
   drawUnitIso(ctx, cam, showUnit(p), cam.worldToScreen(p.x, p.y));
-}
-
-/** Großbauten, die hier gezeichnet werden (die Universität hat ihr eigenes Bild, university.js). */
-export const BIG_KINDS = new Set(['barracks', 'factory', 'stand', 'atc', 'ktank', 'mdepot', 'station', 'warehouse']); // seit v5.35 auch der Fliegerhorst (2 × 2), seit Paket „Import“ der Güterbahnhof (3 × 3)
-
-/** Bausteine des Fliegerhorsts (seit v5.42 gemalt, airbase.js). */
-const AIRBASE = new Set(['stand', 'atc', 'ktank', 'mdepot']);
-/** Fahrzeuge auf Höfen (seit v5.11): Länge, Breite, Höhe der Wanne (Weltpixel). */
-export const VEH = { tank: { l: 32, w: 17, h: 7 }, apc: { l: 28, w: 15, h: 10 }, truck: { l: 30, w: 13, h: 15 }, jeep: { l: 19, w: 11, h: 9 } };
-export const VEH_COLOR = '#5f6b3e';
-
-// ---- Anlagen: Boden und Körper je Art und Stufe (lokal, Mitte 0/0) ----
-
-/**
- * Anschluss eines Gleises am Güterbahnhof als Bit: Seite side (0 N, 1 E, 2 S, 3 W) und Zelle off (−1, 0, 1) entlang dieser Seite,
- * von der Ecke aus gezählt wie die Zellen der Seite (Mitte = 0). Die Bits liefert citylayer.js (stationLinks).
- */
-export const stationBit = (side, off) => 1 << (side * 3 + off + 1);
-
-/** Boden einer Anlage: [{ t: 'rect', x0, y0, x1, y1, c } | { t: 'line', x0, y0, x1, y1, c, w } | { t: 'disc', x, y, r, c }]. open = Gleisanschlüsse (stationBit) des Güterbahnhofs. */
-function groundOf(k, lv, half, open = 0) {
-  const g = [];
-  const rect = (x0, y0, x1, y1, c) => g.push({ t: 'rect', x0, y0, x1, y1, c });
-  const line = (x0, y0, x1, y1, c, w) => g.push({ t: 'line', x0, y0, x1, y1, c, w });
-  if (k === 'barracks') {
-    // Kaserne (seit v5.11): Rasen, Exerzierplatz mit Fahne, Wege, Fahrzeugplatz vor dem Schuppen, Zufahrt mit Wache von Süden
-    rect(-half + 3, -half + 3, half - 3, half - 3, '#8ea364');
-    rect(-84, -84, 64, -62, '#b9b49a'); // Gehweg vor der Unterkunft Nord
-    rect(-84, -84, -62, 44, '#b9b49a'); // Gehweg vor der Unterkunft West
-    rect(-60, -62, 62, 42, '#66685f'); // Exerzierplatz
-    line(-54, -56, 56, -56, '#e2dfd2', 1.6);
-    line(56, -56, 56, 36, '#e2dfd2', 1.6);
-    line(56, 36, -54, 36, '#e2dfd2', 1.6);
-    line(-54, 36, -54, -56, '#e2dfd2', 1.6);
-    for (let x = -40; x <= 40; x += 16) line(x, 22, x + 8, 22, '#e2dfd2', 1.6); // Antrittslinie
-    rect(-8, -18, 8, -2, '#b9b49a'); // Sockel des Fahnenmasts
-    rect(36, 42, 62, half - 3, '#5d5f5a'); // Zufahrt
-    for (let y = 52; y < half - 8; y += 18) line(49, y, 49, y + 8, '#e2dfd2', 1.4);
-    rect(-42, 56, 36, 124, '#7b7c76'); // Fahrzeugplatz
-    for (let x = -36; x <= 30; x += 22) line(x, 62, x, 82, '#e3d46a', 1.4);
-    if (lv >= 2) {
-      rect(68, 46, 122, 86, '#c9b27a'); // Hindernisbahn (Sand)
-      for (let x = 76; x <= 114; x += 9.5) line(x, 50, x, 82, '#6b4f33', 2.2); // Hürden und Balken
-      line(70, 66, 120, 66, '#8a6a45', 1.2);
-    }
-    const f = half - 6;
-    for (const [x0, y0, x1, y1] of [[-f, -f, f, -f], [f, -f, f, f], [f, f, 66, f], [32, f, -f, f], [-f, f, -f, -f]]) line(x0, y0, x1, y1, '#4a4a42', 2.5); // Zaun (Lücke an der Zufahrt)
-  } else if (k === 'factory') {
-    // Fabrikhalle (seit v5.11, seit v5.33 als 5 × 5-Großbau, ±160): Betonhof, Fahrzeughof mit Stellplätzen zur Straße, Rasen vor der Verwaltung
-    rect(-half + 3, -half + 3, half - 3, half - 3, '#a9a69c');
-    rect(-150, 96, 150, 152, '#8c8a82'); // Fahrzeughof
-    const bays = CITY.produces.factory.length;
-    for (let n = 0; n <= bays; n++) line(-148 + (296 / bays) * n, 104, -148 + (296 / bays) * n, 146, '#e3d46a', 1.6); // Stellplätze je Ausstellungsstück
-    line(-half + 8, 90, half - 8, 90, '#e3d46a', 2.4);
-    rect(66, -30, 152, -8, '#86a05e'); // Rasen vor der Verwaltung
-    rect(102, -34, 114, -8, '#c9c4b4'); // Weg zum Eingang
-    rect(-148, -26, 52, -8, '#9b988f'); // Vorplatz der Montagehalle
-    for (let x = -126; x <= 30; x += 52) line(x, -24, x, -10, '#e3d46a', 1.4);
-    if (lv >= 2) rect(96, 26, 152, 84, '#96938a'); // Containerlager
-  } else if (k === 'warehouse') {
-    // Lagerhalle (Paket „Lagerhalle“, 2 × 2, ±64): Betonhof, Ladezone mit gelben Linien vor den Toren, Palettenplatz
-    rect(-half + 3, -half + 3, half - 3, half - 3, '#a7a49b');
-    rect(-58, 24, 58, 58, '#8f8c84'); // Ladezone vor der Rampe
-    for (const x of [-38, -10, 18, 46]) line(x, 28, x, 56, '#e3d46a', 1.4);
-    line(-58, 24, 58, 24, '#e3d46a', 2);
-    if (lv >= 2) rect(34, -58, 58, -20, '#96938a'); // Containerplatz
-  } else if (k === 'station') {
-    return stationGround(lv, half, open);
-  } else if (AIRBASE.has(k)) {
-    return airbaseGround(k, lv, half); // seit v5.42: Beton mit Fugen, Führungslinie, Parkplatz … (airbase.js)
-  }
-  return g;
-}
-
-// ---- Güterbahnhof (Paket „Import“, 3 × 3): Hauptgleis quer durch, Prellbock an geschlossener Seite, Ladegleis mit Waggons ----
-
-const BED = '#6a655e'; // Schotterbett
-const BED_SNOW = '#dcdfe2';
-const SLEEP = '#8d8a82'; // Schwellen
-const SLEEP_SNOW = '#cfd3d6';
-const RAIL = '#3e4043'; // Schienen (wie ways.js im Sommer)
-const BUFFER = '#b5483c'; // Prellbock
-const PLAT = '#b8b3a7'; // Bahnsteig
-const PLAT_SNOW = '#e4e7ea';
-const YELLOW = '#d9b73a';
-
-/**
- * Boden des Güterbahnhofs: Betonhof, Hauptgleis quer durch (Prellbock an einer Seite ohne Anschluss in der Mitte), Stichgleise an
- * Nord und Süd an den Zellen mit Anschluss, Anschlüsse an Ost und West auf anderer Höhe über einen Arm und eine Verbindung zum
- * Hauptgleis, Ladegleis mit Schwellen im Süden, Bahnsteig mit gelben Kanten, Laderampe. links = Anschlüsse (stationBit), h = halbe Kante.
- */
-function stationGround(lv, h, links) {
-  const g = [];
-  const rect = (x0, y0, x1, y1, c, snow) => g.push({ t: 'rect', x0, y0, x1, y1, c, snow });
-  const line = (x0, y0, x1, y1, c, w, snow) => g.push({ t: 'line', x0, y0, x1, y1, c, w, snow });
-  const on = (side, off) => (links & stationBit(side, off)) !== 0;
-  const CELL = 64; // Zellbreite: Anschlüsse liegen auf den Zellmitten −1, 0, 1
-  const B = h - 3; // Rand der Fläche
-  rect(-B, -B, B, B, '#a9a69c', '#e2e5e8'); // Betonhof
-  // Hauptgleis quer durch
-  rect(-B, -20, B, 20, BED, BED_SNOW);
-  for (let x = -B + 6; x < B - 4; x += 12) line(x, -18, x, 18, SLEEP, 2.2, SLEEP_SNOW);
-  line(-B, -11.2, B, -11.2, RAIL, 2.3);
-  line(-B, 11.2, B, 11.2, RAIL, 2.3);
-  if (!on(3, 0)) rect(-B, -20, -B + 6, 20, BUFFER); // Prellbock West, wenn in der Mitte kein Gleis anschließt
-  if (!on(1, 0)) rect(B - 6, -20, B, 20, BUFFER); // Prellbock Ost
-  // Stichgleise Nord und Süd: senkrecht zum Hauptgleis, an der Zelle, an der das Gleis anschließt
-  const vStub = (x, y0, y1) => {
-    rect(x - 20, Math.min(y0, y1), x + 20, Math.max(y0, y1), BED, BED_SNOW);
-    for (let y = Math.min(y0, y1) + 6; y < Math.max(y0, y1) - 4; y += 12) line(x - 18, y, x + 18, y, SLEEP, 2.2, SLEEP_SNOW);
-    for (const xx of [x - 11.2, x + 11.2]) line(xx, y0, xx, y1, RAIL, 2.3);
-  };
-  // Anschluss West/Ost auf anderer Höhe: Arm von der Kante bis zu einer Verbindung, die zum Hauptgleis führt
-  const hArm = (side, off) => {
-    const y = off * CELL;
-    const xc = side === 3 ? -60 : 60; // Verbindung zum Hauptgleis
-    const xe = side === 3 ? -h : h; // Kante
-    const a = Math.min(xe, xc);
-    const b = Math.max(xe, xc);
-    rect(a, y - 20, b, y + 20, BED, BED_SNOW);
-    for (let x = a + 6; x < b - 4; x += 12) line(x, y - 18, x, y + 18, SLEEP, 2.2, SLEEP_SNOW);
-    for (const yy of [y - 11.2, y + 11.2]) line(a, yy, b, yy, RAIL, 2.3);
-    rect(xc - 20, Math.min(y, 0), xc + 20, Math.max(y, 0), BED, BED_SNOW);
-    for (const xx of [xc - 11.2, xc + 11.2]) line(xx, Math.min(y, 0), xx, Math.max(y, 0), RAIL, 2.3);
-  };
-  for (const o of [-1, 0, 1]) {
-    if (on(0, o)) vStub(o * CELL, -h, -11.2);
-    if (on(2, o)) vStub(o * CELL, h, 11.2);
-    if (o && on(3, o)) hArm(3, o);
-    if (o && on(1, o)) hArm(1, o);
-  }
-  // Ladegleis (Süden): Bett, Schwellen und zwei Schienen, Waggons stehen darauf
-  rect(-B, 46, B, 70, BED, BED_SNOW);
-  for (let x = -B + 6; x < B - 4; x += 12) line(x, 48, x, 68, SLEEP, 2.2, SLEEP_SNOW);
-  line(-B, 52, B, 52, RAIL, 2.3);
-  line(-B, 64, B, 64, RAIL, 2.3);
-  // Bahnsteig zwischen Hauptgleis und Ladegleis, mit gelben Kanten
-  rect(-64, 24, -24, 36, PLAT, PLAT_SNOW);
-  line(-64, 24.8, -24, 24.8, YELLOW, 1.4);
-  line(-64, 35.2, -24, 35.2, YELLOW, 1.4);
-  // Laderampe im Südosten
-  rect(40, 74, B - 8, B - 6, '#8c8a82', '#d6dadd');
-  for (let x = 44; x < B - 12; x += 9) line(x, 76, x, B - 12, YELLOW, 1.4);
-  return g;
-}
-
-/** Körper des Güterbahnhofs: Lagerhalle (Satteldach, Teamstreifen), Waggons auf dem Ladegleis, Stufe 2 Sheddachhalle, Vordach, Container; Stufe 3 Portalkran und Stellwerk. */
-function stationBodies(lv) {
-  const b = [];
-  const box = (x0, y0, x1, y1, h, c, roof, base = 0, deco = null) => b.push({ t: 'box', x0, y0, x1, y1, h, base, c, roof, ...deco });
-  const cyl = (x, y, r, h, c) => b.push({ t: 'cyl', x, y, r, r1: r, h, base: 0, c, band: null });
-  // Lagerhalle quer, Tore zum Ladegleis im Süden
-  box(-88, -90, -28, -40, 24, '#c9c4b4', '#8a8f92', 0, { gable: 10, gates: { e: [2], n: 2, w: 18, h: 14 }, win: [[12, 17]], wg: 12, ww: 8, stripe: true });
-  // Waggons (ab Stufe 1 zwei, ab Stufe 2 drei) auf dem Ladegleis
-  const wagons = [[-84, -56, '#8a6d4a', '#6c5536'], [-50, -22, '#6f7b86', '#525c66'], [28, 56, '#9c4b3a', '#7a3a2d']];
-  for (const [x0, x1, c, roof] of wagons.slice(0, lv >= 2 ? 3 : 2)) box(x0, 50, x1, 66, 9, c, roof, 0, { mat: 'paint', roofMat: 'metal' });
-  // Mit Stufe 2: Sheddachhalle im Nordosten, Vordach über dem Bahnsteig, Container auf der Rampe
-  if (lv >= 2) {
-    box(26, -90, 88, -58, 22, '#bcc1bd', '#7d858b', 0, { saw: { n: 5, rh: 10 }, gates: { e: [2], n: 1, w: 22, h: 14 } });
-    box(-64, 24, -24, 36, 2, '#55585b', '#6d7174', 16);
-    for (const [x, y] of [[-61, 26], [-27, 26], [-61, 34], [-27, 34]]) cyl(x, y, 1.6, 16, '#6d7174');
-    box(44, 76, 62, 88, 8, '#b5523b', '#a0442f', 0, { mat: 'paint', roofMat: 'metal' }); // Container
-    box(66, 76, 84, 88, 8, '#3c6e9e', '#2f5a82', 0, { mat: 'paint', roofMat: 'metal' });
-    box(44, 76, 62, 88, 8, '#5f7f4f', '#4d6a40', 8, { mat: 'paint', roofMat: 'metal' }); // zweite Lage Container
-  }
-  // Mit Stufe 3: Portalkran über der Rampe, Stellwerk am Bahnsteig, dritte Lage Container
-  if (lv >= 3) {
-    box(36, 78, 40, 82, 36, '#d9a21b', '#e8b52c');
-    box(84, 78, 88, 82, 36, '#d9a21b', '#e8b52c');
-    box(36, 79, 88, 81, 4, '#d9a21b', '#e8b52c', 36);
-    box(60, 79, 64, 81, 2, '#55585b', '#6d7174', 30);
-    box(-86, -36, -72, -24, 20, '#e4e0d4', '#7b7f82', 0, { win: [[6, 12]], wg: 6, ww: 4 }); // Stellwerk über dem Gleis, nicht auf dem Prellbock
-    box(66, 76, 84, 88, 8, '#3c6e9e', '#2f5a82', 8, { mat: 'paint', roofMat: 'metal' }); // dritte Lage Container
-  }
-  b.push({ t: 'flag', x: -92, y: -92, h: 46 }); // Teamfarbe am Eingang (Fahne)
-  return b;
-}
-
-/**
- * Körper einer Anlage: [{ t: 'box', x0, y0, x1, y1, h, base, c, roof, …Schmuck } | { t: 'cyl', x, y, r, r1, h, base, c, band }
- * | { t: 'flag', x, y, h } | { t: 'veh', v, x, y, ax, h } | { t: 'tree', x, y, r }]. Schmuck eines Quaders (seit v5.11, gezeichnet in
- * isobuild.js): gable = Firsthöhe des Satteldachs, saw = { n, rh } Sheddach, win = Fensterreihen [[h0, h1]] mit Abstand wg und Breite ww,
- * gates = { e: Wände, n, w, h } Rolltore, door = Wände mit Tür, stripe = Band in Teamfarbe, ribs = Wellblech-Rippen.
- * Wände: 0 Norden (y0), 1 Osten (x1), 2 Süden (y1), 3 Westen (x0).
- */
-function bodiesOf(k, lv) {
-  const b = [];
-  if (k === 'station') return stationBodies(lv);
-  const box = (x0, y0, x1, y1, h, c, roof, base = 0, deco = null) => b.push({ t: 'box', x0, y0, x1, y1, h, base, c, roof, ...deco });
-  const cyl = (x, y, r, h, c, o = {}) => b.push({ t: 'cyl', x, y, r, r1: o.r1 ?? r, h, base: o.base ?? 0, c, band: o.band ?? null });
-  const show = (unit, x, y, angle) => UNITS[unit] && b.push({ t: 'unit', unit, x, y, angle, h: 10 }); // Ausstellungsstück (seit v5.40)
-  if (k === 'barracks') {
-    // Kaserne (seit v5.11): zwei Unterkünfte mit Ziegeldach, Fahrzeugschuppen mit Toren, Wache mit Schranke, Fahrzeuge, Bäume;
-    // Stufe 2: Stabsgebäude und Schützenpanzer; Stufe 3: Wachtürme in den Ecken und ein Panzer auf dem Exerzierplatz.
-    const W = '#ddd2b0';
-    const TILE = '#a65040';
-    const rows2 = [[5, 10], [15, 20]];
-    box(-118, -96, -82, 44, 24, W, TILE, 0, { gable: 11, win: rows2, wg: 13, ww: 5, door: [1] }); // Unterkunft West
-    box(-62, -118, 76, -86, 24, W, TILE, 0, { gable: 11, win: rows2, wg: 13, ww: 5, door: [2] }); // Unterkunft Nord
-    box(-104, 60, -44, 110, 18, '#7b8058', '#5d6450', 0, { gates: { e: [1], n: 2, w: 17, h: 13 }, ribs: true }); // Fahrzeugschuppen
-    box(70, 92, 96, 114, 13, W, '#56603a', 0, { win: [[5, 10]], wg: 10, ww: 6, door: [3] }); // Wache
-    box(64, 89, 68, 117, 2, '#55585b', '#55585b', 13); // Vordach der Wache
-    box(34, 103.5, 66, 106.5, 2.5, '#e8e4d4', '#d23a3a', 7); // Schranke
-    box(63, 102, 67, 108, 9, '#d23a3a', '#e8e4d4'); // Pfosten der Schranke
-    b.push({ t: 'flag', x: 0, y: -10, h: 64 });
-    show('truck', -20, 92, Math.PI / 2); // Ausstellungsstücke statt der Kastenfahrzeuge (seit v5.40)
-    // Soldaten der Kaserne angetreten an der Antrittslinie, je Art einer
-    CITY.produces.barracks.forEach((u, n, all) => show(u, (n - (all.length - 1) / 2) * 18, 30, -Math.PI / 2));
-    for (const [x, y] of [[96, -100], [114, -74], [-62, 52], [-28, 46]]) b.push({ t: 'tree', x, y, r: 9 });
-    if (lv >= 2) {
-      box(82, -56, 120, 32, 30, '#e4dcc4', '#8a4434', 0, { gable: 10, win: [[5, 11], [15, 21], [23, 28]], wg: 12, ww: 5, door: [3] }); // Stabsgebäude
-      show('ifv', 14, 94, Math.PI / 2);
-    }
-    if (lv >= 3) {
-      for (const [x, y] of [[-116, -116], [116, -116], [116, 116], [-116, 116]]) {
-        box(x - 5, y - 5, x + 5, y + 5, 34, '#6b5a44', '#6b5a44'); // Wachturm: Gerüst
-        box(x - 9, y - 9, x + 9, y + 9, 9, '#7b8058', '#56603a', 34, { win: [[3, 7]], wg: 8, ww: 6 }); // Kanzel
-      }
-      show('tank', -32, -30, 0);
-    }
-  } else if (k === 'factory') {
-    // Fabrikhalle (seit v5.11; seit v5.33 kompakt für 5 × 5 Zellen, ±160): Montagehalle mit Sheddach und Toren, Verwaltung mit
-    // Fensterbändern und Streifen in Teamfarbe, Schornstein, Tanklager, fertige Fahrzeuge auf dem Hof; Stufe 2: Lackiererei, zweite
-    // Halle, Containerlager; Stufe 3: dritte Halle, zweiter Schornstein, Portalkran über den Containern, mehr Fahrzeuge.
-    const HALL = '#bcc1bd';
-    box(-148, -148, 52, -30, 38, HALL, '#8e959a', 0, { saw: { n: 6, rh: 12 }, gates: { e: [2], n: 3, w: 34, h: 26 }, win: [[29, 34]], wg: 18, ww: 12, ribs: true }); // Montagehalle
-    box(66, -78, 150, -34, 30, '#e4e0d4', '#7b7f82', 0, { win: [[5, 10], [14, 19], [22, 27]], wg: 9, ww: 6, stripe: true, door: [2] }); // Verwaltung
-    box(98, -34, 118, -24, 1.5, '#55585b', '#6d7174', 11); // Vordach am Eingang
-    for (const [x, y] of [[84, -62], [134, -50]]) box(x - 5, y - 4, x + 5, y + 4, 4, '#9a9fa3', '#b9bec1', 30); // Klimageräte
-    cyl(34, -14, 8, 86, '#9a948a', { r1: 6, band: '#c0392b' }); // Schornstein
-    cyl(78, 10, 11, 22, '#dfe3e6'); // Tanklager
-    cyl(106, 10, 11, 22, '#dfe3e6');
-    b.push({ t: 'tree', x: 140, y: -14, r: 8 });
-    // Fahrzeughof (seit v5.40): von jeder Einheit der Fabrikhalle ein Ausstellungsstück, Front zur Straße
-    const yard = CITY.produces.factory;
-    const gap = 296 / yard.length;
-    yard.forEach((u, n) => show(u, -148 + gap * (n + 0.5), 124, Math.PI / 2));
-    if (lv >= 2) {
-      box(66, -150, 150, -92, 28, '#c9c6bc', '#8a8f92', 0, { gates: { e: [2], n: 1, w: 30, h: 20 }, win: [[21, 25]], wg: 14, ww: 9 }); // Lackiererei
-      for (const x of [86, 108, 130]) box(x - 6, -130, x + 6, -118, 6, '#8d9296', '#6d7276', 28); // Abluft
-      box(-148, -6, -56, 70, 28, HALL, '#7d858b', 0, { gable: 12, gates: { e: [2], n: 2, w: 26, h: 20 }, win: [[22, 26]], wg: 16, ww: 10, ribs: true }); // zweite Halle
-      const CT = ['#b5523b', '#3c6e9e', '#c9a13a', '#5f7f4f'];
-      [[104, 32, 0], [104, 48, 0], [104, 64, 0], [104, 32, 12], [104, 48, 12]].forEach(([x, y, z], n) => box(x, y, x + 40, y + 13, 12, CT[n % 4], shade(CT[n % 4], 0.1), z, { mat: 'paint', roofMat: 'metal' })); // Container
-    }
-    if (lv >= 3) {
-      box(-44, -6, 52, 70, 26, HALL, '#7d858b', 0, { gable: 11, gates: { e: [2], n: 2, w: 24, h: 18 }, ribs: true }); // dritte Halle
-      cyl(58, -14, 7, 76, '#9a948a', { r1: 5, band: '#c0392b' });
-      for (const [x, y] of [[98, 28], [98, 82], [150, 28], [150, 82]]) box(x - 3, y - 3, x + 3, y + 3, 40, '#d9a21b', '#d9a21b'); // Portalkran: Stützen
-      for (const x of [98, 150]) box(x - 3, 25, x + 3, 85, 4, '#d9a21b', '#e8b52c', 40); // Kranbahn
-      box(95, 52, 153, 59, 5, '#d9a21b', '#e8b52c', 44); // Brücke
-      box(118, 50, 130, 61, 4, '#55585b', '#6d7174', 49); // Laufkatze
-    }
-  } else if (k === 'warehouse') {
-    // Lagerhalle (Paket „Lagerhalle“): lange Halle mit Satteldach und Toren zur Ladezone, Rampe, Paletten; Stufe 2 Container,
-    // Stufe 3 zweite Halle
-    const WALL = '#c8c2b2';
-    box(-56, -50, 30, 18, 22, WALL, '#7d8287', 0, { gable: 9, gates: { e: [2], n: 3, w: 16, h: 14 }, ribs: true }); // Halle
-    box(-56, 18, 30, 24, 4, '#9a978f', '#b4b0a6'); // Laderampe
-    const PAL = '#b8925a';
-    for (const [x, y] of [[38, -8], [48, -8], [38, 4], [48, 4], [38, 16]]) box(x - 4, y - 4, x + 4, y + 4, 6, PAL, '#c9a46a'); // Paletten
-    show('truck', 0, 42, -Math.PI / 2);
-    if (lv >= 2) {
-      const CT = ['#b5523b', '#3c6e9e', '#5f7f4f'];
-      [[36, -56, 0], [36, -42, 0], [36, -56, 11]].forEach(([x, y, z], n) => box(x, y, x + 20, y + 11, 11, CT[n % 3], shade(CT[n % 3], 0.1), z, { mat: 'paint', roofMat: 'metal' })); // Container
-    }
-    if (lv >= 3) box(-56, -62, 26, -52, 14, WALL, '#6f7479', 0, { ribs: true }); // Anbau
-  } else if (AIRBASE.has(k)) {
-    return airbaseBodies(k, lv); // seit v5.42: gemalte Überdachung, Shelter, Tower, Tanks, Bunker (airbase.js)
-  }
-  return b;
-}
-
-const plans = new Map(); // Anlagen je Art, Stufe und Lage (seit v5.22; der Fliegerhorst hat viele Teile, nicht jedes Bild neu bauen)
-
-/**
- * Größe, Stufe und Mitte → Anlage { ground, bodies } in Weltkoordinaten (Mitte cx, cy). open = Seiten mit Gleis (nur Güterbahnhof:
- * Bits N 1, E 2, S 4, W 8). Nicht verändern (Zwischenspeicher).
- */
-export function bigPlan(k, lv, cx, cy, size, open = 0) {
-  const key = `${k}|${lv}|${cx}|${cy}|${size}|${open}`;
-  const hit = plans.get(key);
-  if (hit) return hit;
-  const half = size / 2;
-  const mv = (o) => {
-    const p = { ...o };
-    for (const key of ['x', 'x0', 'x1']) if (key in p) p[key] += cx;
-    for (const key of ['y', 'y0', 'y1']) if (key in p) p[key] += cy;
-    if (p.pts) p.pts = p.pts.map(([x, y]) => [x + cx, y + cy]);
-    return p;
-  };
-  const bodies = bodiesOf(k, Math.max(1, lv)).map(mv);
-  if (k === 'barracks' || k === 'factory') for (const p of bodies) p.fine = true; // seit v5.11: weichere Wände und Schmuck (isobuild.js)
-  const plan = { ground: groundOf(k, Math.max(1, lv), half, open).map(mv), bodies };
-  if (plans.size > 48) plans.clear();
-  plans.set(key, plan);
-  return plan;
-}
-
-/** Höchster Punkt einer Anlage (Weltpixel): Schild darüber. */
-export function bigTop(k, lv) {
-  return Math.max(30, ...bodiesOf(k, Math.max(1, lv)).map((p) => (p.base ?? 0) + (p.h ?? 0) + (p.gable ?? p.saw?.rh ?? 0)));
 }
 
 // ---- Boden (citylayer.js stellt die Zeichenhilfen: Fläche, Linie, Kreis auf dem Gelände) ----
@@ -356,14 +47,6 @@ export function drawBigGround(g, plan, detail = true, winter = false) {
   }
 }
 
-// ---- 2D von oben ----
-
-/** Halbe Ausdehnung eines Fahrzeugs in x und y. */
-function vehHalf(p) {
-  const d = VEH[p.v];
-  return p.ax === 'x' ? [d.l / 2, d.w / 2] : [d.w / 2, d.l / 2];
-}
-
 // ---- Isometrisch ----
 
 /** Ein Körper einer Anlage isometrisch (Transformation: Bildschirm, dpr gesetzt; Höhe: cam.pin vom Renderer). */
@@ -387,6 +70,12 @@ export function drawBigPart(ctx, cam, p, color) {
     ctx.stroke();
     ctx.fillStyle = color;
     ctx.fillRect(q.x, q.y - p.h * z, 16 * z, 10 * z);
+    return;
+  }
+  if (p.t !== 'cyl') {
+    // Platzhalter für Teilarten ohne Maler (neue Teilarten werden nur in 3D gebaut, render3d/bigbuild3d.js)
+    const f = partFoot(p);
+    drawBox(ctx, cam, f.x - f.w / 2, f.y - f.h / 2, f.x + f.w / 2, f.y + f.h / 2, p.h ?? 12, p.c ?? '#b9bab2', { base: p.base ?? 0, noShadow: (p.base ?? 0) > 0 });
     return;
   }
   // Zylinder (Schornstein, Kühlturm, Tower): unten Radius r, oben r1; Kreis in der Iso-Ansicht = Ellipse r × r/2
@@ -436,17 +125,4 @@ export function drawBigPart(ctx, cam, p, color) {
   ctx.strokeStyle = 'rgba(40,30,20,0.45)';
   ctx.stroke();
   ctx.restore();
-}
-
-/** Mittelpunkt und Fußabdruck eines Körpers (für Tiefenordnung und Geländehöhe im Renderer). */
-export function partFoot(p) {
-  if (p.t === 'ab') return { x: p.x, y: p.y, w: p.fw, h: p.fh };
-  if (p.t === 'veh') {
-    const [hx, hy] = vehHalf(p);
-    return { x: p.x, y: p.y, w: hx * 2, h: hy * 2 };
-  }
-  if (p.t === 'box') return { x: (p.x0 + p.x1) / 2, y: (p.y0 + p.y1) / 2, w: p.x1 - p.x0, h: p.y1 - p.y0 };
-  if (p.t === 'unit') return { x: p.x, y: p.y, w: 24, h: 24 };
-  const r = p.r ?? 4;
-  return { x: p.x, y: p.y, w: r * 2, h: r * 2 };
 }

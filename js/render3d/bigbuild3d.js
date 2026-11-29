@@ -9,7 +9,7 @@
 // eine Geometrie je Art und Stufe für alle Teams. Kein Rauch, keine Bewegung (wie Werke 3D).
 import { Kit3D } from './kit3d.js';
 import { sawRoof } from './works3d.js';
-import { bigPlan } from '../render/bigbuild.js';
+import { bigPlan } from '../render/bigplan.js';
 import { UNI_DIM } from '../render/university.js';
 import { clampLv, tint } from '../render/isokit.js';
 import { hashXY } from '../render/color.js';

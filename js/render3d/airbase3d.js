@@ -9,7 +9,7 @@
 // Teamfarbe: Bänder, Torschilder, Tankbänder und Fahnen tragen aInfo.y = 97 und nehmen die Farbe der Instanz (instanceColor), eine
 // Geometrie je Art und Stufe für alle Teams. Starr bleiben die drehende Radarantenne und das blinkende Warnlicht des Towers.
 import { Kit3D, GLOW_NIGHT } from './kit3d.js';
-import { AB_DIM, airbaseBodies } from '../render/airbase.js';
+import { AB_DIM, airbaseBodies } from '../render/bigplan.js';
 import { tank3d, bund3d, pallet3d, forklift3d, lorry3d, walls3d, strip3d } from './works3d.js';
 import { WORKS_PAL } from '../render/works.js';
 import { CAR_COLORS, DECK, clampLv, shade, tint } from '../render/isokit.js';

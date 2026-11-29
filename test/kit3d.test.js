@@ -11,7 +11,7 @@ import { TEAM_SHOWN } from '../js/render/townhouses.js';
 import { TOWN_TALL as TALL } from '../js/render/cityspec.js';
 import { BIG3D_KINDS, bigGeometry, uniGeometry, bigKey, uniKey, hasBig3d, isBig3dPart } from '../js/render3d/bigbuild3d.js';
 import { hallGeometry, quarterGeometry, quarterKey } from '../js/render3d/gov3d.js';
-import { bigPlan, bigTop } from '../js/render/bigbuild.js';
+import { bigPlan, bigTop } from '../js/render/bigplan.js';
 import { M as HALL_M } from '../js/render/cityhall.js';
 import { _quarter, INNER, QUARTER_PAL } from '../js/render/govquarter.js';
 import { MATS } from '../js/render/materials.js';

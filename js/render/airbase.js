@@ -10,13 +10,18 @@
 // liegen in der Welt fest und werden je Drehung passend gemalt; sie liegen als ein
 // Teil über dem abgestellten Jet (over), Dach und Röhre halb durchsichtig, damit der Jet zu sehen bleibt. Den Boden (Beton mit Fugen,
 // Führungslinie, Parkplatz, Schotter) liefert airbaseGround für bigbuild.js. Örtliche Koordinaten ab der Mitte des Bausteins (±64):
-// x nach Osten, y nach Süden. Nur Zeichnen, keine Spielregeln.
+// x nach Osten, y nach Süden. Nur Zeichnen, keine Spielregeln. Seit Paket „Rest nach 3D“ nur noch der gemalte Rückfall ohne WebGL;
+// Boden, Teile, Maße und Farben stehen in bigplan.js (die Ansicht 3D baut den Fliegerhorst in render3d/airbase3d.js).
 import { ISO_K } from './camera.js';
 import { CITY } from '../data/city.js';
 import { CAR_COLORS, DECK, FACE, G, OUTLINE, acUnit, band, box, car, cyl, dish, door, fence, flagpole, flat, frustum, lamp, lit, mast, onFace, parapet, poly, shade, shadow, snowy, stroke, tint, wins } from './isokit.js';
 import { roofSnowOn } from './season.js';
 import { sprite, blit, spriteDpr } from './spritecache.js';
 import { bund, forklift, lorry, pallet, pipe, shadowRound, strip, tank, walls } from './works.js';
+import { AB_DIM } from './bigplan.js';
+
+// Maße und Farben aus dem Plan (bigplan.js, gemeinsam mit der Ansicht 3D)
+const { EXT, CAN, HS, CAMO, CAMO_COL, SEE2, SEE3, FIXED, CONCW, SHELL, HEAD, EARTH, GRASS, GRASS2, OLIVE, YEL, WHITE, RED, TANKC, ROOF, COL, PANEL } = AB_DIM;
 
 const TAU = Math.PI * 2;
 const K = ISO_K;
@@ -31,162 +36,6 @@ const view = (rot, dx, dy) => {
   const [a, b, c, d] = ROT[rot & 3];
   return [a * dx + b * dy, c * dx + d * dy];
 };
-
-const CONCW = '#d9d5ca'; // helle Betonwand (Tower)
-const CONC = '#aba89e'; // Beton der Stellflächen
-const JOINT = 'rgba(60,58,50,0.2)';
-const SHELL = '#aeaa9e'; // Shelter
-const HEAD = '#bcb8ac'; // Stirnwand des Shelters
-const EARTH = '#7d6c4f';
-const GRASS = '#7f9a52';
-const GRASS2 = '#6f8a48';
-const LAWN = '#86a05e';
-const OLIVE = '#5f6b3e';
-const YEL = '#e3c43a';
-const WHITE = '#f2f0e6';
-const RED = '#c0392b';
-const TANKC = '#b3b896'; // Kerosintanks: helles Graugrün
-const GRAVEL = '#9a978b';
-
-// ---------- Boden (bigbuild.js zeichnet ihn je Bild, mit Gelände) ----------
-
-/**
- * Boden eines Bausteins als Liste { t: 'rect' | 'line' | 'poly', …, c, w?, fine?, grass? } (örtlich, Zeichenfolge; gleiche Farben
- * hintereinander zeichnet bigbuild.js in einem Pfad). fine = nur bei genug Zoom, grass = im Winter Schnee.
- */
-export function airbaseGround(k, lv, half) {
-  const g = [];
-  const h = half - 3;
-  const rect = (x0, y0, x1, y1, c, o = {}) => g.push({ t: 'rect', x0, y0, x1, y1, c, ...o });
-  const line = (x0, y0, x1, y1, c, w, o = {}) => g.push({ t: 'line', x0, y0, x1, y1, c, w, ...o });
-  const blob = (x, y, rx, ry, c) => {
-    const pts = [];
-    for (let i = 0; i < 10; i++) {
-      const t = (i / 10) * TAU;
-      pts.push([x + rx * Math.cos(t) * (1 + 0.18 * Math.sin(3 * t)), y + ry * Math.sin(t)]);
-    }
-    g.push({ t: 'poly', pts, c, fine: true });
-  };
-  const joints = (x0, y0, x1, y1, step = 32) => {
-    for (let x = Math.ceil((x0 + 1) / step) * step; x < x1 - 1; x += step) line(x, y0, x, y1, JOINT, 0.7, { fine: true });
-    for (let y = Math.ceil((y0 + 1) / step) * step; y < y1 - 1; y += step) line(x0, y, x1, y, JOINT, 0.7, { fine: true });
-  };
-  if (k === 'stand') {
-    // Beton mit Fugen; Stufe 1 und 2 Führungslinie von Süden bis zur Haltemarke (Stufe 2 im Schatten des Dachs), Stufe 3 Linie vom
-    // Tor im Norden in den Shelter, Torschienen, dunkler Innenraum und Warnschraffur hinter der Abgasöffnung
-    rect(-h, -h, h, h, CONC);
-    joints(-h, -h, h, h);
-    const SLOT = CITY.air.standSlot * CITY.cell; // Abstand je Platz von der Mitte (zwei F-16 je Stellplatz)
-    blob(2, 8, 7, 4, 'rgba(30,30,28,0.16)'); // Ölflecken unter dem Jet
-    blob(-4, 18, 4, 2.5, 'rgba(30,30,28,0.12)');
-    if (lv < 3) {
-      for (const [a, b, c2, d] of [[-h + 5, -h + 5, h - 5, -h + 5], [h - 5, -h + 5, h - 5, h - 4], [-h + 5, -h + 5, -h + 5, h - 4]]) line(a, b, c2, d, WHITE, 1.3);
-      // je Platz (zwei F-16 nebeneinander, CITY.air.standSlot = 0,4 Zellen von der Mitte): Führungslinie und Haltemarke
-      for (const x of [-SLOT, SLOT]) {
-        line(x, h - 1, x, -24, YEL, 2.2); // Führungslinie bis zur Haltemarke
-        line(x - 9, -27, x + 9, -27, YEL, 2.6);
-      }
-      for (const x of [-SLOT, SLOT]) line(x, -6, x, 10, YEL, 1.2, { fine: true }); // Fahrwerksmarken je Platz
-      for (const [x, y] of [[-5, 22], [5, 22], [-17, -4], [17, -4]]) rect(x - 1.4, y - 1, x + 1.4, y + 1, '#565a5e', { fine: true }); // Verzurrpunkte
-      if (lv === 2) rect(-57, -55, 63, 60, 'rgba(0,0,0,0.13)'); // Schatten des Dachs
-    } else {
-      const { W, N, S, D } = HS;
-      rect(-W + 1, N, W - 1, S, 'rgba(18,18,16,0.3)'); // Innenraum
-      for (const x of [-SLOT, SLOT]) {
-        line(x, -h + 1, x, 30, YEL, 2.2); // Führungslinie vom Tor, je Platz
-        line(x - 8, 30, x + 8, 30, YEL, 2.6);
-      }
-      for (const y of [N - D - 1.2, N - D - 2.8]) line(-h + 1, y, h - 1, y, '#4f5357', 0.9); // Torschienen
-      for (let x = -14; x < 14; x += 4) line(x, S + D + 13, x + 3, S + D + 6, 'rgba(227,196,58,0.7)', 1.4, { fine: true }); // Warnschraffur
-    }
-  } else if (k === 'atc') {
-    rect(-h, -h, h, h, LAWN, { grass: '#e3e8ec' });
-    rect(-52, -50, 10, 16, '#bdb9ae'); // Platz um den Tower
-    joints(-52, -50, 10, 16, 16);
-    rect(-6, 16, 2, 34, '#c9c4b4'); // Weg zum Parkplatz
-    rect(2, 32, 61, 60, '#5d5f5a'); // Parkplatz
-    for (const x of [8, 20, 32, 44, 56]) line(x, 34, x, 46, WHITE, 1, { fine: true });
-    line(4, 47, 60, 47, WHITE, 1, { fine: true });
-    if (lv >= 2) rect(18, -34, 56, 4, GRAVEL); // Radarplatz
-    if (lv >= 3) rect(-58, 26, -22, 60, GRAVEL); // Platz der Kuppel
-  } else if (k === 'ktank') {
-    rect(-h, -h, h, h, GRAVEL);
-    rect(-57, -61, 57, 19, '#8f8e86'); // Boden der Auffangwanne
-    joints(-57, -61, 57, 19, 19);
-    rect(-50, 24, 56, 61, '#6a6c67'); // Ladestraße
-    for (const x of [-46, -2]) line(x, 58, x, 50, YEL, 1.2, { fine: true });
-    line(-48, 42, 54, 42, 'rgba(240,238,228,0.35)', 0.8, { fine: true });
-  } else if (k === 'mdepot') {
-    rect(-h, -h, h, h, GRASS2, { grass: '#e3e8ec' });
-    rect(-58, 2, 58, 30, GRAVEL); // Vorplatz
-    rect(-10, 30, 10, h, '#5d5f5a'); // Zufahrt zum Tor
-    line(0, 34, 0, h - 2, 'rgba(240,238,228,0.5)', 0.9, { fine: true });
-    for (const x of [-48, -40, -32]) rect(x, 18, x + 6, 24, 'rgba(60,56,46,0.25)', { fine: true }); // Abstellflächen
-  }
-  return g;
-}
-
-// ---------- Teile ----------
-
-/** Ausdehnung je Teil um den Ankerpunkt [x0, x1, y0, y1, Höhe] (Welt = Ansicht bei Drehung 0). */
-const EXT = {
-  gpu: [-8, 8, -5, 5, 8],
-  ext: [-3, 3, -3, 3, 8],
-  cone: [-2, 2, -2, 2, 5],
-  flood: [-4, 4, -3, 3, 40],
-  canopy: [-62, 62, -62, 56, 36],
-  has: [-62, 62, -62, 60, 40],
-  tower: [-26, 26, -26, 30, 98],
-  sock: [-3, 14, -3, 6, 16],
-  lot: [-27, 27, -11, 11, 11],
-  radar: [-18, 18, -18, 18, 46],
-  radome: [-15, 15, -15, 15, 40],
-  kfarm: [-58, 58, -62, 62, 34],
-  depot: [-62, 62, -62, 62, 34],
-};
-/** Teile, die in der Welt fest liegen (je Drehung eigenes Bild): Überdachung und Shelter (Tor nach Norden). */
-const FIXED = new Set(['canopy', 'has']);
-
-/**
- * Körper eines Bausteins: [{ t: 'ab', id, x, y, fw, fh (Grundriss), h (Höhe), lv }] (örtlich). Überdachung und Shelter liegen als
- * ein Teil über dem abgestellten Jet (over mit Grundriss x0 … y1 wie seit v5.39: Iso nach der vordersten Ecke einsortiert, 2D nach
- * den Einheiten); ihr Dach und ihre Röhre sind halb durchsichtig gemalt.
- */
-export function airbaseBodies(k, lv) {
-  const out = [];
-  const part = (id, x, y, o = {}) => {
-    const [x0, x1, y0, y1, h] = EXT[id];
-    out.push({ t: 'ab', id, x, y, fw: x1 - x0, fh: y1 - y0, h, lv, ...o });
-  };
-  if (k === 'stand') {
-    const over = (id) => {
-      const [x0, x1, y0, y1] = EXT[id];
-      part(id, 0, 0, { over: true, x0, y0, x1, y1 });
-    };
-    if (lv >= 3) {
-      over('has');
-      part('gpu', -28, 30); // im Shelter, durch die Röhre zu sehen
-      part('ext', 38, 34);
-    } else if (lv === 2) {
-      over('canopy');
-      part('gpu', 32, 40);
-      part('ext', -34, 42);
-    } else {
-      part('flood', 52, -52);
-      part('gpu', 42, 32);
-      part('ext', -44, 34);
-      for (const [x, y] of [[-28, 56], [28, 56], [-54, -30], [54, -30]]) part('cone', x, y);
-    }
-  } else if (k === 'atc') {
-    part('tower', -22, -20);
-    part('sock', 46, -50);
-    part('lot', 32, 40);
-    if (lv >= 2) part('radar', 37, -15);
-    if (lv >= 3) part('radome', -40, 43);
-  } else if (k === 'ktank') part('kfarm', 0, 0);
-  else if (k === 'mdepot') part('depot', 0, 0);
-  return out;
-}
 
 // ---------- Bauteile (Iso) ----------
 
@@ -264,14 +113,6 @@ function polyHole(g, outer, hole, fill) {
   ctx.fill('evenodd');
 }
 
-// Überdachung (Stufe 2, Stahldach auf Stützen wie seit v5.39): Stützen bei x = ±CX in den Reihen CY, Windschutz bis SH hoch, Traufe
-// auf CE, First CR über x = 0, Dach von y = RN bis RS und x = ±RW. Deckkraft des Dachs SEE2, der Shelter-Röhre SEE3.
-const CAN = { CX: 54, CY: [-54, -4, 46], CE: 26.5, CR: 32, RN: -61, RS: 53, RW: 61, SH: 13 };
-const ROOF = '#98a2a8'; // verzinktes Wellblech
-const COL = '#6f777c'; // Stahl der Stützen und Binder
-const PANEL = '#86918c'; // Windschutz
-const SEE2 = 0.56;
-const SEE3 = 0.64;
 
 /**
  * Überdachung: Fundamente, Stützen mit Kopfbändern, Traufpfetten, seitlicher Windschutz aus Wellblech, drei Fachwerkbinder und das
@@ -342,22 +183,6 @@ function canopyIso(g, rot) {
   stroke(g, [W(0, RN, CR + 0.3), W(0, RS, CR + 0.3)], 'rgba(230,234,236,0.3)', 0.8);
 }
 
-// Shelter (Stufe 3, nach dem Vorbild der Hardened Aircraft Shelter wie seit v5.39): Betonröhre längs y, halbe Breite W, Scheitel H,
-// von y = N (Tor, Norden: die Nase des Jets zeigt dorthin) bis S (Rückwand, Süden); Stirnwand D dick und B größer als die Röhre;
-// Toröffnung halbe Breite WO, Höhe HO; Torflügel DW breit; Erdanschüttung: Krone auf Höhe E bis x = ±C, Böschung bis x = ±F.
-const HS = { W: 46, H: 32, N: -50, S: 46, D: 4, B: 3, WO: 32, HO: 24, DW: 26, E: 15, C: 47, F: 62 };
-// Tarnflecken (Lage längs, Winkel im Querschnitt, Ausdehnung, Farbe)
-const CAMO = [
-  [-34, 1.5, 13, 0.32, 0],
-  [2, 2.2, 16, 0.4, 1],
-  [30, 1.3, 12, 0.3, 2],
-  [-12, 1.05, 10, 0.2, 2],
-  [22, 2.7, 13, 0.28, 0],
-  [-38, 2.6, 10, 0.3, 1],
-  [-16, 1.95, 9, 0.25, 0],
-  [37, 2.3, 8, 0.25, 1],
-];
-const CAMO_COL = ['rgba(84,100,60,0.62)', 'rgba(150,132,96,0.55)', 'rgba(62,64,58,0.5)'];
 
 /** Querschnitt (Halbellipse Wa × Ha) bei y als Punktliste von t0 bis t1. */
 function arcPts(w, y, Wa, Ha, t0 = 0, t1 = Math.PI, n = NSEG) {
@@ -967,15 +792,6 @@ function sock(g) {
 }
 
 // ---------- Bauteile von oben (2D) ----------
-
-/**
- * Maße, Farben und Deckkraft für die 3D-Ansicht (render3d/airbase3d.js): dieselben Zahlen wie das gemalte Bild, damit beide gleich aussehen.
- * EXT = Ausdehnung je Teil, CAN = Überdachung, HS = Shelter, CAMO/CAMO_COL = Tarnflecken, SEE2/SEE3 = Deckkraft von Dach und Röhre.
- */
-export const AB_DIM = {
-  EXT, CAN, HS, CAMO, CAMO_COL, SEE2, SEE3, FIXED,
-  CONCW, SHELL, HEAD, EARTH, GRASS, GRASS2, LAWN, OLIVE, YEL, WHITE, RED, TANKC, GRAVEL, ROOF, COL, PANEL,
-};
 
 // ---------- Schnittstelle ----------
 

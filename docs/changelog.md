@@ -3,6 +3,7 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
+- v5.302: **Rest nach 3D** (Ansicht 3D): Soldaten werfen jetzt echte Schatten über die Schattenkarte wie Fahrzeuge und Bäume. Für Entwickler: Pläne der Großbauten und des Fliegerhorsts stehen in `js/render/bigplan.js`; neues Aussehen gibt es nur noch in 3D (Regel 12 der `CLAUDE.md`), die gemalten Bilder bleiben nur als Rückfall ohne WebGL. Cache v341.
 - v5.301: **Gebäude ohne Maler** (Technik, nur für Entwickler): Typen, Höhen und Farben der Militär- und Stadtgebäude stehen in `js/render/milspec.js` bzw. `cityspec.js`; ein neues Gebäude braucht nur noch seine 3D-Geometrie, der gemalte Rückfall ohne WebGL zeigt dafür einen Platzhalter. Rezepte „Neues Gebäude“ und „Neue Stadtzellenart“ entsprechend. Cache v340.
 - v5.300: **Rezepte 3D** (Werkzeuge, nur für Entwickler): Die Vorschau von Einheiten (`node tools/unitpreview.mjs`) und Props (`node tools/propspreview.mjs`) zeigt die Modelle jetzt in 3D wie im Spiel (`--gemalt` für den Rückfall); die Rezepte für neue Einheiten und Props kennen nur noch 3D. Cache v340.
 - v5.299: **Ansicht 3D schneller**: Kartenstadt-Häuser teilen 8 statt 30 Draw-Calls über Instanzfarbe, Gebäude nutzen grobe Fernformen bei niedrigem Detail/Zoom (`Detail (3D)`), Leistungs-Wache 3D (`test/perf3d.test.js`) ergänzt. Cache v340.

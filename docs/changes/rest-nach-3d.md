@@ -1,1 +1,0 @@
-**Rest nach 3D** (Ansicht 3D): Soldaten werfen jetzt echte Schatten über die Schattenkarte wie Fahrzeuge und Bäume. Für Entwickler: Pläne der Großbauten und des Fliegerhorsts stehen in `js/render/bigplan.js`; neues Aussehen gibt es nur noch in 3D (Regel 12 der `CLAUDE.md`), die gemalten Bilder bleiben nur als Rückfall ohne WebGL.

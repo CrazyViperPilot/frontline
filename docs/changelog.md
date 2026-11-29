@@ -3,6 +3,7 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
+- v5.296: **Mündungsfeuer als Licht** (Ansicht 3D, nur Bild): Jeder Schuss wirft kurz einen flackernden warmen Schein auf den Boden um den Schützen, nachts kräftig, tags schwach; Kanonen und Mörser heller als Gewehre. Cache v338.
 - v5.295: **Belastungstest** (nur zum Messen): `?stress=1` startet eine Eroberung mit 4 KIs, spult 10 Spielminuten vor (`?stress=N` für N Minuten) und deckt die Karte auf; so lässt sich die Bildrate bei vielen Gebäuden und Einheiten auf jedem Gerät gleich messen. Nie gewertet, nie gespeichert. Cache v337.
 - v5.294: **Pixelbudget für Tablets** (§ Steuerung, nur Bild): Die Ansicht 3D zeichnet höchstens 1,6 statt 2 Mio. Pixel je Bild; das iPad Air läuft so mit Pixeldichte 1,25 flüssiger, Handys bleiben scharf. Cache v337.
 - v5.293: **Grafik-Einstellungen** (§ Steuerung, nur Bild): Im Pausenmenü wechselt „Ansicht“ zwischen Iso und 3D, „Detail (3D)“ stellt grobe Bäume und weniger Regen, Schnee und Rauch ein; schwache Geräte starten mit Leistung, ohne Schatten und mit niedrigem Detail. Cache v336.

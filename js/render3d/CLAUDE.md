@@ -1,4 +1,4 @@
-# js/render3d/ – Darstellung mit three.js (Plan `docs/plan-3d.md`, Test: Ansicht „3D“, `?three=1`)
+# js/render3d/ – Darstellung mit three.js (Plan `docs/plan-3d.md`; einzige Ansicht, `?three=0` zeichnet isometrisch)
 
 Liest den Spielzustand, ändert ihn nie. Darf `js/render/` lesen (Kamera, Farben, Sprite-Cache), nie umgekehrt.
 three nur aus `../vendor/three/three.module.min.js` (Regel 5).

@@ -566,6 +566,11 @@ Schattenstufen); fremde Modelle bleiben nach dem MVP zu entscheiden.
   Geräte (≤ 4 Kerne oder ≤ 4 GB): Standard Leistung, Schatten Aus, Detail Niedrig; gemerkte Wahl geht vor. Prüfung im Browser (Seed 7, Regen):
   Hoch → Niedrig sofort, Regentropfen 1 103 → 386, keine Fehler; Ansicht über das Menü hin und zurück. Offen: Wirkung auf echter GPU messen
   (Daniel, Anleitung `docs/mvp-3d-bericht.md`); Erkennung über den WebGL-Renderer (Software-WebGL) wäre ein mögliches Zusatzmerkmal.
+- Iso aus dem Wechsel: gebaut (Entscheidung Daniel 2026-11-29: Iso ausbauen; statt „3D als Standard“ mit Wahl). Spiel und Editor laden three.js
+  beim Start und zeigen immer 3D; V, Knopf „Iso/3D“ (HUD, Editor) und „Ansicht“ im Pausenmenü entfernt, gemerkte Wahl `frontline-3d` wird nicht
+  mehr gelesen. Iso bleibt nur als Rückfall ohne WebGL bzw. `?three=0` (Prüfskripte vergleichen damit, `camera.three` von Hand). Schwache Geräte
+  starten in 3D mit Leistung, Schatten Aus, Detail Niedrig (`deviceClass`). Nächster Schritt: „Alte Maler entfernen“ (nur, was 3D nicht importiert;
+  `js/render3d/` liest Maße, Farben und Pläne aus gut 30 Dateien in `js/render/`).
 - Messung auf echten Geräten (Daniel, 2026-11-29, v5.292, normale Partie): Pixel 8a flüssig; iPad Air M1 mit „Scharf“ (2 Mio. Pixel) nicht flüssig,
   mit „Leistung“ (1×) flüssig. Folge: `PIXEL_BUDGET_3D` 2 → 1,6 Mio. (iPad Air 1,25×, Pixel 8a unverändert 2×). Volle Karte mit 4 Spielern offen
   (Belastungstest `?stress=1`).

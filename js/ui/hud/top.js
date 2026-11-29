@@ -118,15 +118,13 @@ export const topMethods = {
       `<span class="zone-cnt">${perTeam(hz.counts)}</span>`;
   },
 
-  /** Uhr und Beschriftung der Knöpfe (Tempo, Pause, Ton, Ansicht). */
+  /** Uhr und Beschriftung der Knöpfe (Tempo, Pause, Ton). */
   updateClock(g) {
     this.timeEl.textContent = fmtTime(g.time);
     const st = this.app.status ? this.app.status() : { paused: false, speed: 1 };
     this.speedBtn.textContent = `${st.speed}×`;
     this.pauseBtn.textContent = st.paused ? 'Weiter' : 'Pause';
     this.soundBtn.textContent = st.sound === false ? '🔇' : '🔊';
-    const cam = this.controller.camera;
-    this.viewBtn.textContent = cam.three ? '3D' : 'Iso';
   },
 
 

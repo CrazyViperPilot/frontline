@@ -1,4 +1,4 @@
-// Pausenmenü: Weiter, Speichern unter …, Konto (kompakt), Grafik (Bildauflösung, Ansicht, Schatten und Detail der Ansicht 3D), Lautstärke, Vollbild. pauseHtml baut den Dialog,
+// Pausenmenü: Weiter, Speichern unter …, Konto (kompakt), Grafik (Bildauflösung, Schatten und Detail der Ansicht 3D), Lautstärke, Vollbild. pauseHtml baut den Dialog,
 // makeCopyAct das „Speichern unter …“; showPause verdrahtet beides. Reines DOM, keine Spiellogik. Export: showPause.
 import { NAME_MAX, accountEmail } from '../saves.js';
 import { matchSync } from '../match.js';
@@ -26,10 +26,7 @@ function pauseHtml(saveAs, account, display, audio) {
       ${display ? `<div class="field"><span class="flabel" title="Scharf: volle Pixeldichte (höchstens 2×, in 3D höchstens 1,6 Mio. Pixel). Leistung: 1× Pixel, schont schwache Geräte; wirkt sofort">Bildauflösung</span>
         <div class="seg"><button type="button" data-lowres="0">Scharf</button><button type="button" data-lowres="1">Leistung</button></div>
       </div>` : ''}
-      ${display?.view ? `<div class="field"><span class="flabel" title="Wie Taste V: isometrisch (gemalt) oder 3D mit three.js (Test); ohne WebGL bleibt Iso; gemerkt">Ansicht</span>
-        <div class="seg"><button type="button" data-view="0">Iso</button><button type="button" data-view="1">3D</button></div>
-      </div>` : ''}
-      ${display?.shadows ? `<div class="field"><span class="flabel" title="Nur Ansicht 3D (V): Fahrzeuge und Bäume werfen echte Schatten aufs Gelände. Mittel schont Handys, Aus malt die Schatten wie in Iso; wirkt sofort">Schatten (3D)</span>
+      ${display?.shadows ? `<div class="field"><span class="flabel" title="Nur Ansicht 3D: Fahrzeuge und Bäume werfen echte Schatten aufs Gelände. Mittel schont Handys, Aus malt die Schatten wie in Iso; wirkt sofort">Schatten (3D)</span>
         <div class="seg"><button type="button" data-shadows="off">Aus</button><button type="button" data-shadows="mid">Mittel</button><button type="button" data-shadows="high">Hoch</button></div>
       </div>` : ''}
       ${display?.detail ? `<div class="field"><span class="flabel" title="Nur Ansicht 3D: Niedrig zeigt Bäume immer in groben Formen und weniger Regen, Schnee und Rauch; schont schwache Geräte; wirkt sofort">Detail (3D)</span>
@@ -96,8 +93,7 @@ function makeCopyAct(root, saveAs, setName) {
  * Die laufende Partie bleibt, wie sie begonnen hat; das Konto gilt für künftige Partien.
  * `display` (optional): { get() → true bei Bildauflösung „Leistung“, set(on) } wirkt sofort auf das Bild. `display.shadows` (optional,
  * nur wenn die Ansicht 3D möglich ist): { get() → 'off' | 'mid' | 'high', set(level) } für „Schatten (3D)“, wirkt sofort; ebenso
- * `display.detail` ({ get() → 'low' | 'mid' | 'high', set(level) }, „Detail (3D)“) und `display.view` ({ get() → true in 3D,
- * set(three) → Promise }, „Ansicht“ Iso/3D wie Taste V).
+ * `display.detail` ({ get() → 'low' | 'mid' | 'high', set(level) }, „Detail (3D)“).
  */
 export function showPause(root, onResume, onQuit, onSave = null, audio = null, saveAs = null, account = null, display = null) {
   show(root, 'pause', pauseHtml(saveAs, account, display, audio));
@@ -123,10 +119,6 @@ export function showPause(root, onResume, onQuit, onSave = null, audio = null, s
     root.querySelectorAll('[data-detail]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.detail === display?.detail?.get())));
   };
   markDetail();
-  const markView = () => {
-    root.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.view === '1') === !!display?.view?.get())));
-  };
-  markView();
   const accBox = root.querySelector('[data-account]');
   if (account && accBox) {
     // Kompakt, ohne Abfrage: der Anmeldestand kommt vom Startmenü (accountEmail); Netz braucht das Pausenmenü nicht
@@ -180,8 +172,6 @@ export function showPause(root, onResume, onQuit, onSave = null, audio = null, s
       writeDetail(dt.dataset.detail);
       return markDetail();
     }
-    const vw = e.target.closest('[data-view]');
-    if (vw && display?.view) return void Promise.resolve(display.view.set(vw.dataset.view === '1')).then(markView, markView);
     const p = e.target.closest('[data-pact]');
     if (p) return copyAct(p.dataset.pact);
     const b = e.target.closest('[data-act]');

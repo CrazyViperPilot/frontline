@@ -32,9 +32,9 @@
 | Strg+0–9 / 0–9 | Gruppe speichern / wählen (2× = Kamera hin) |
 | Rechte Maustaste/Finger ziehen, Pfeiltasten, Bildschirmrand (10 px am Fensterrand, auch über Statusleiste und Bedienfeldern), mittlere Maustaste ziehen | Kamera bewegen |
 | Mausrad | Zoom |
-| V / Schaltfläche „Ansicht“ | Isometrisch ↔ 3D (three.js, Test; gemerkt; ohne WebGL bleibt Iso; `?three=1` / `?three=0`). „2D von oben“ ist nicht mehr im Wechsel: jede Partie startet isometrisch |
-| `,` / `.` / Knöpfe ⟲ ⟳ | Isometrische Ansicht in 90°-Schritten nach links / rechts drehen; **in 3D** (Test) `,` / `.` gedrückt halten = stufenlos drehen (90° je Sekunde), zwei Finger drehen die Karte mit, die Knöpfe drehen um 90° |
-| Umschalt + Mausrad | **Nur in 3D** (Test): Blick neigen von 30° (wie isometrisch) bis 60° (steiler); Drehung und Neigung merkt der Spielstand |
+| Ansicht | Jede Partie und der Editor zeigen die Karte in 3D (three.js); es gibt keinen Wechsel mehr (Paket „Iso aus dem Wechsel“, Taste V frei). Ohne WebGL oder wenn three.js nicht lädt, zeichnet das Spiel isometrisch (gemalt); `?three=0` erzwingt das zum Prüfen |
+| `,` / `.` / Knöpfe ⟲ ⟳ | `,` / `.` gedrückt halten = stufenlos drehen (90° je Sekunde), zwei Finger drehen die Karte mit, die Knöpfe drehen um 90° (im isometrischen Rückfall drehen auch `,` `.` in 90°-Schritten) |
+| Umschalt + Mausrad | Blick neigen von 30° (wie isometrisch) bis 60° (steiler; nicht im isometrischen Rückfall); Drehung und Neigung merkt der Spielstand |
 | Leertaste / H | Kamera auf Auswahl / Hauptstadt |
 | P | Pause; `+` / `-` Spielgeschwindigkeit 1×–3× |
 | F2 / Lautsprecher-Knopf oben | Ton an/aus (wird gemerkt, §14) |
@@ -163,7 +163,8 @@
   Ausgebildet zählt nur, was eine Ausbildung fertigstellt (Hauptstadt, Kaserne, Fabrikhalle, Heliport); Startarmee und kostenloser Nachschub zählen nicht.
   Die Zähler stehen je Team in `stats` (`js/game/game.js`, `newStats`) und sind reine Anzeige.
   Spielstände vor v5.65 laden mit Nullen.
-- **Isometrische Ansicht** (Taste V, drehbar in 90°-Schritten mit `,` `.`): Boden schräg, Gebäude, Bäume und Fahrzeuge mit Höhe, Tiefensortierung, Hubschrauber schweben mit Schatten.
+- **Isometrische Ansicht** (nur noch Rückfall ohne WebGL bzw. `?three=0`, drehbar in 90°-Schritten mit `,` `.`):
+  Boden schräg, Gebäude, Bäume und Fahrzeuge mit Höhe, Tiefensortierung, Hubschrauber schweben mit Schatten.
   Gemalt (eigene Grafik): Gebäude der Spielerstädte (§15), Werke und Kraftwerk, Militärgebäude (§5 „Aussehen“),
   Flughafen, Häuser, Hallen, Fabriken und Züge der Karte (§7) und alle Einheiten (§6 „Aussehen“).
   Bäume, Büsche, Felsen und Tiere sind seit v5.28 gemalt (§7 „Natur“); Wachturm, geparkte Autos, Parkbänke und Versorgungskisten seit v5.43 (§7 „Kleinkram der Karte“),
@@ -226,7 +227,7 @@
   In der Ansicht 3D gilt zusätzlich ein Pixelbudget (`PIXEL_BUDGET_3D` in `js/render/layers/consts.js`, 1,6 Mio. Gerätepixel; iPad Air zeichnet damit 1,25×): große Bildschirme
   mit hoher Pixeldichte (Tablets) zeichnen mit entsprechend kleinerer Pixeldichte (mindestens 1×), Handys bleiben unverändert.
 - **Schatten (3D)** (Pausenmenü, nur wenn die Ansicht 3D möglich ist, `?shadows=off|mid|high`, gemerkt unter `frontline-schatten3d`,
-  `js/ui/menu/prefs.js`, `pause.js`, Werte `BALANCE.shadows3d`): In der Ansicht 3D (Test) werfen Fahrzeuge und Luftfahrzeuge echte
+  `js/ui/menu/prefs.js`, `pause.js`, Werte `BALANCE.shadows3d`): In der Ansicht 3D werfen Fahrzeuge und Luftfahrzeuge echte
   Schatten aufs Gelände, auch am Hang (Sonne aus derselben Richtung wie das Bodenlicht, `js/render3d/sun3d.js`). „Hoch“ (Standard am
   Rechner) mit feinerer, weicherer Schattenkarte, „Mittel“ (Standard auf Handys) gröber, „Aus“ malt die Schatten wie in Iso. Bäume
   stehen in der Ansicht 3D als 3D-Modelle (Laubbaum, Birke, Fichte, Kiefer; Herbstlaub, im Winter kahl bzw. verschneit, `trees3d.js`)
@@ -241,7 +242,6 @@
   dabei aus und ist bei Treffern kleiner (Größe 0,75), bei zerstörten Gebäuden größer (1,7) als bei Granaten. Gleiche Stimmungsstufen,
   Sichtregel (Einschlagsort sichtbar) und Höchstzahl wie das Mündungsfeuer (`BALANCE.lights3d.flash.boom`).
 - **Grafik-Einstellungen** (Pausenmenü, nur Darstellung, je Gerät gemerkt, `js/ui/menu/prefs.js`, `pause.js`, Werte `BALANCE.graphics`, `BALANCE.detail3d`):
-  - **Ansicht** Iso/3D: wie Taste V (ohne WebGL bleibt Iso); nur, wenn die Ansicht 3D möglich ist.
   - **Detail (3D)** (`?detail=low|mid|high`, gemerkt unter `frontline-detail3d`): „Hoch“ zeigt Bäume ab Zoom 0,55 und Gebäude (Kartenstadt,
     Stadthäuser, Werke) ab Zoom 0,5 abwärts grob, „Mittel“ ab 0,8 bzw. 0,7, „Niedrig“ immer grob; dazu 65 % bzw. 35 % der Regentropfen,
     Schneeflocken und Spritzer und 75 % bzw. 50 % der Schwaden je Rauch- und Dampfsäule. Wirkt sofort. Alle Bäume bleiben stehen (Wald ist Deckung, darf nicht verschwinden).

@@ -36,7 +36,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## help.js (0.7 KB)
 - showHelp(root) – Hilfe mit allen Tasten
 
-## pause.js (10 KB)
+## pause.js (9.4 KB)
 - showPause(root, onResume, onQuit, onSave, audio, saveAs, account, display) – Pausenmenü: onResume() bei „Weiter“, onQuit() bei „Zum Startmenü“
 
 ## prefs.js (5.2 KB)

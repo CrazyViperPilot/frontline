@@ -186,27 +186,12 @@ export async function smoke(opts = {}) {
   };
   const setSpeed = (v) => g.run((v) => (window.__frontline.session().loop.speed = v), v);
   try {
-    // Ansicht: jede Partie startet isometrisch (2D ist nicht mehr im Wechsel); V wechselt Iso ↔ 3D (ohne WebGL bleibt Iso)
-    await step('Iso', async () => {
-      if (!(await g.run(() => window.__frontline.session().camera.iso))) throw new Error('Partie startet nicht isometrisch');
-      await g.shot('01-iso');
-    });
-    await step('Ansicht (V)', async () => {
-      const view = () => g.run(() => {
-        const s = window.__frontline.session();
-        return { iso: s.camera.iso, three: s.camera.three, busy: !!s.viewBusy };
-      });
-      await viaKey('v', '[data-act=view]');
-      await page.waitForFunction(() => !window.__frontline.session().viewBusy, null, { timeout: 30000 });
-      await page.waitForTimeout(600);
-      const a = await view();
-      if (!a.iso) throw new Error('nach V nicht mehr isometrisch bzw. 3D');
-      if (!a.three) notes.push('V: 3D nicht verfügbar (kein WebGL), Ansicht bleibt isometrisch');
-      else await g.shot('02-3d');
-      await viaKey('v', '[data-act=view]');
-      await page.waitForTimeout(600);
-      const b = await view();
-      if (!b.iso || b.three) throw new Error('zweites V führt nicht zurück nach isometrisch');
+    // Ansicht: jede Partie startet in 3D (Paket „Iso aus dem Wechsel“); ohne WebGL zeichnet sie isometrisch (gemalt)
+    await step('Ansicht 3D', async () => {
+      const v = await g.run(() => { const c = window.__frontline.session().camera; return { iso: c.iso, three: c.three }; });
+      if (!v.iso) throw new Error('Partie startet nicht schräg von oben');
+      if (!v.three) notes.push('3D nicht verfügbar (kein WebGL), Ansicht isometrisch');
+      await g.shot(v.three ? '01-3d' : '01-iso');
     });
     await step('Hilfe (F1)', async () => {
       await viaKey('F1', '[data-act=help]');

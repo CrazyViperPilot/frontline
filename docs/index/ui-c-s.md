@@ -85,13 +85,13 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - draw(f) – Graph als SVG: Spaltenköpfe, Linien (Breite = Menge je s), Knoten
   - destroy()
 
-## helptext.js (30 KB)
+## helptext.js (29 KB)
 - KEYS
 
 ## hud.js (0.8 KB)
 - Hud (aus core.js) – DOM-HUD (docs/archiv/verlauf.md §5 ui/hud.js, §11.4): Ressourcen, Punkte, Zone,…
 
-## input.js (17 KB)
+## input.js (16 KB)
 - class Input
   - constructor({ canvas, minimap, camera, controller, hud = null, app = {} })
   - destroy()

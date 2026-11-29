@@ -1,7 +1,8 @@
 // Karteneditor (editor.html): alle Kartenelemente frei platzieren, ohne Spiegelung. Zeichnet mit denselben Funktionen wie das Spiel,
-// immer isometrisch über den Spiel-Renderer mit einem leeren Hilfsspiel (nur Karte); Ansicht „3D“ (V) über render3d/renderer3d.js
+// immer isometrisch über den Spiel-Renderer mit einem leeren Hilfsspiel (nur Karte), in 3D über render3d/renderer3d.js
 // wie im Spiel (Gelände formen live, freie Kamera: , und . gehalten drehen, Umschalt + Mausrad neigt, zwei Finger drehen).
-// Die Draufsicht 2D gibt es nicht mehr (Paket „Editor in 3D“, Plan docs/plan-3d.md).
+// Die Draufsicht 2D gibt es nicht mehr (Paket „Editor in 3D“), den Wechsel nach Iso auch nicht (Paket „Iso aus dem Wechsel“, Plan
+// docs/plan-3d.md): Iso zeichnet nur noch ohne WebGL oder mit ?three=0.
 // URL: ?new=1 (leere Karte) · ?map=ID (gespeicherte Karte) · ?seed=N (Zufallskarte als Ausgangspunkt)
 import { BALANCE } from '../data/balance.js';
 import { makeRng } from '../core/rng.js';
@@ -108,8 +109,7 @@ const RAISE_RATE = 150;
 // Freie Kamera der Ansicht 3D wie im Spiel (ui/input.js): Drehen mit gehaltenem , oder . (Bogenmaß je Sekunde), Neigen mit Umschalt + Mausrad
 const TURN_SPEED = Math.PI / 2;
 const TILT_WHEEL = 0.0009;
-// Ansicht 3D: gemerkt wie im Spiel (main.js), ?three=1 startet in 3D, ?three=0 nie
-const THREE_KEY = 'frontline-3d';
+// Ansicht immer 3D; ?three=0 zeichnet zum Prüfen isometrisch (gemalt), ebenso ohne WebGL
 const THREE_OFF = new URLSearchParams(location.search).get('three') === '0';
 const H_MAX = RELIEF.min + 255 * RELIEF.q;
 
@@ -144,7 +144,6 @@ const st = {
   propRot: 0, // Drehung des nächsten Einzelstücks in Achteln (45°)
   fieldCrop: 'wheat', // Frucht für das nächste neue Feld (wheat, green, soil, rape oder pasture)
   brush: { size: 2, power: 1 }, // Indizes in BRUSH_SIZES und BRUSH_POWER
-  viewBusy: false, // three.js lädt (Wechsel nach 3D): weitere Klicks auf „Ansicht“ zählen nicht
 };
 
 // ---- Kleinkram -------------------------------------------------------------------
@@ -255,62 +254,11 @@ function fit() {
   st.needDraw = true;
 }
 
-/** Ansicht 3D erlaubt und gewünscht (URL vor gemerkter Wahl). */
-function wants3D() {
-  if (THREE_OFF) return false;
-  if (params.has('three')) return params.get('three') === '1';
-  try {
-    return localStorage.getItem(THREE_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-let R3D = null; // Modul render3d/renderer3d.js, sobald geladen (three.js lädt erst, wenn 3D gebraucht wird)
+let R3D = null; // Modul render3d/renderer3d.js, beim Start geladen (fehlt es, zeichnet der Editor isometrisch)
 async function load3D() {
   if (THREE_OFF) return null;
   R3D ??= await import('../render3d/renderer3d.js').catch((e) => (console.warn('3D nicht geladen:', e?.message ?? e), null));
   return R3D;
-}
-
-/**
- * Ansicht weiterschalten: Iso ↔ 3D (wie V im Spiel). Beim ersten Wechsel nach 3D lädt three.js und der Editor wechselt auf den
- * 3D-Renderer; ohne three.js oder WebGL bleibt Iso. Die Wahl wird gemerkt (gilt auch für das Spiel).
- */
-async function toggleView() {
-  if (st.viewBusy) return;
-  const cam = st.cam;
-  if (!cam.three) {
-    st.viewBusy = true;
-    const ok = await use3D();
-    st.viewBusy = false;
-    if (!ok) {
-      say('3D nicht verfügbar (kein WebGL)', true);
-      return;
-    }
-  }
-  const c = toWorld(window.innerWidth / 2, window.innerHeight / 2);
-  cam.three = !cam.three;
-  cam.centerOn(c.x, c.y);
-  try {
-    localStorage.setItem(THREE_KEY, cam.three ? '1' : '0');
-  } catch {
-    // ohne Speicher: Wahl gilt nur bis zum Neuladen
-  }
-  st.groundDirty = true;
-  syncButtons();
-  st.needDraw = true;
-}
-
-/** Auf den 3D-Renderer wechseln (einmal); false, wenn three.js oder WebGL fehlt. */
-async function use3D() {
-  if (st.renderer?.three) return true;
-  if (!(await load3D())) return false;
-  const r = makeRenderer();
-  if (!r.three) return false;
-  st.renderer = r;
-  st.groundDirty = true;
-  return true;
 }
 
 function rotateView(dir) {
@@ -362,7 +310,6 @@ function redo() {
 function syncButtons() {
   $('[data-act=undo]').disabled = !st.hist.length;
   $('[data-act=redo]').disabled = !st.redo.length;
-  $('[data-act=view]').textContent = st.cam.three ? '3D' : 'Iso';
 }
 
 // ---- Objekte ---------------------------------------------------------------------
@@ -1741,8 +1688,7 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     const s = 120 * st.cam.zoom;
     panBy(k === 'ArrowLeft' ? s : k === 'ArrowRight' ? -s : 0, k === 'ArrowUp' ? s : k === 'ArrowDown' ? -s : 0);
-  } else if (k === 'v' || k === 'V') toggleView();
-  else if (k === ',' || k === '.') {
+  } else if (k === ',' || k === '.') {
     if (st.cam.three) st.keys.add(k); // 3D: gehalten stufenlos drehen (tick)
     else if (!e.repeat) rotateView(k === ',' ? -1 : 1);
   }
@@ -2179,7 +2125,6 @@ document.querySelector('.edtop').addEventListener('click', (e) => {
   } else if (a === 'undo') undo();
   else if (a === 'redo') redo();
   else if (a === 'fit') fit();
-  else if (a === 'view') toggleView();
   else if (a === 'rotl') rotateView(-1);
   else if (a === 'rotr') rotateView(1);
   else if (a === 'empty') {
@@ -2260,8 +2205,8 @@ setTool('select');
   if (params.has('map') && isFixedMap(params.get('map')) && map) say('Feste Karte geöffnet: Speichern legt eine eigene Kopie an.');
   else if (params.has('map') && !st.id) say('Karte nicht gefunden, neue Karte begonnen.', true);
 })();
-st.cam.iso = true; // der Editor zeigt die Karte immer isometrisch (Iso oder 3D)
-if (wants3D() && (await load3D())) st.cam.three = true;
+st.cam.iso = true; // der Editor zeigt die Karte immer schräg von oben (3D, Rückfall Iso)
+if (await load3D()) st.cam.three = true;
 st.renderer = makeRenderer();
 if (st.cam.three && !st.renderer.three) st.cam.three = false; // kein WebGL: Iso
 syncButtons();

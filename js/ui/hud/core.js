@@ -45,7 +45,6 @@ export class Hud {
     this.speedBtn = q('[data-act=speed]');
     this.pauseBtn = q('[data-act=pause]');
     this.soundBtn = q('[data-act=sound]');
-    this.viewBtn = q('[data-act=view]');
     this.researchBtn = q('[data-act=research]');
     this.selectBtn = q('[data-act=box]');
     this.res = {};
@@ -119,9 +118,8 @@ export class Hud {
           <span class="time" data-time>00:00</span>
           <button type="button" class="btn-sm" data-act="speed" title="Spielgeschwindigkeit (+ / -)">1×</button>
           <button type="button" class="btn-sm" data-act="pause" title="Pause (P)">Pause</button>
-          <button type="button" class="btn-sm" data-act="rotl" title="Isometrische Ansicht nach links drehen (,)">⟲</button>
-          <button type="button" class="btn-sm" data-act="view" title="Ansicht umschalten: isometrisch / 3D (V)">Iso</button>
-          <button type="button" class="btn-sm" data-act="rotr" title="Isometrische Ansicht nach rechts drehen (.)">⟳</button>
+          <button type="button" class="btn-sm" data-act="rotl" title="Ansicht nach links drehen (, gedrückt halten: stufenlos)">⟲</button>
+          <button type="button" class="btn-sm" data-act="rotr" title="Ansicht nach rechts drehen (. gedrückt halten: stufenlos)">⟳</button>
           <button type="button" class="btn-sm" data-act="city" title="Stadt verwalten (Y)">Stadt</button>
           <button type="button" class="btn-sm" data-act="sound" title="Ton an/aus (F2)" aria-label="Ton an/aus">🔊</button>
           <button type="button" class="btn-sm" data-act="help" title="Hilfe (F1)">Hilfe</button>
@@ -170,7 +168,6 @@ export class Hud {
       else if (act.dataset.act === 'research') this.app.toggleResearch?.();
       else if (act.dataset.act === 'flow') this.app.toggleFlow?.();
       else if (act.dataset.act === 'sound') this.app.toggleSound?.();
-      else if (act.dataset.act === 'view') this.app.toggleView?.();
       else if (act.dataset.act === 'rotl') this.app.rotateView?.(-1);
       else if (act.dataset.act === 'rotr') this.app.rotateView?.(1);
       else if (act.dataset.act === 'fold') this.setFolded(!this.folded);

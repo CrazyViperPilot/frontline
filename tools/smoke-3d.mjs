@@ -2099,18 +2099,6 @@ async function mvp() {
       const { page } = g;
       const has3D = await g.run(() => !!window.__frontline.session().renderer.three && window.__frontline.session().camera.three);
       if (!has3D) throw new Error(`${dev}: Ansicht 3D nicht aktiv (WebGL oder three.js fehlt)`);
-      // Ansicht über V bzw. Knopf „Ansicht“: 3D → Iso → 3D (2D ist nicht mehr im Wechsel)
-      const seen = [];
-      for (let i = 0; i < 2; i++) {
-        if (g.touch && (await g.reachable('[data-act=view]'))) await g.press('[data-act=view]');
-        else await page.keyboard.press('v');
-        await page.waitForTimeout(900);
-        seen.push(await g.run(() => { const c = window.__frontline.session().camera; return c.three ? '3D' : c.iso ? 'Iso' : '2D'; }));
-      }
-      if (seen.join() !== 'Iso,3D') {
-        fail++;
-        res.notes.push(`Ansicht umschalten: ${seen.join(' → ')} statt Iso → 3D`);
-      }
       const hq = await g.run(() => {
         const s = window.__frontline.session();
         s.loop.paused = true;

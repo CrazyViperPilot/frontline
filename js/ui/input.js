@@ -426,10 +426,6 @@ export class Input {
       case 'H':
         this.goHome();
         return;
-      case 'v':
-      case 'V':
-        app.toggleView?.();
-        return;
       case ',':
       case '.':
         if (this.camera.three) this.keys.add(k); // Ansicht 3D: gedrückt halten dreht stufenlos (update, Paket „Freie Kamera“)

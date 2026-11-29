@@ -75,6 +75,7 @@ export class Billboards {
     geo.setAttribute('aAlpha', new THREE.BufferAttribute(this.alpha, 1).setUsage(THREE.DynamicDrawUsage));
     geo.setIndex(new THREE.BufferAttribute(idx, 1));
     this.mesh = new THREE.Mesh(geo, this.material);
+    this.mesh.name = 'billboards';
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 10; // nach den 3D-Körpern (undurchsichtig), damit deren Tiefe schon steht
     this.n = 0; // Vierecke in diesem Bild
@@ -184,10 +185,14 @@ export class Billboards {
     return true;
   }
 
-  /** Bildende: Puffer für die n Vierecke hochladen. */
+  /** Bildende: Puffer für die n Vierecke hochladen; ohne Vierecke nur verstecken (keine Hochladung). */
   end() {
-    const g = this.mesh.geometry;
     const n = this.n;
+    if (n === 0) {
+      this.mesh.visible = false;
+      return;
+    }
+    const g = this.mesh.geometry;
     for (const [name, k] of [['position', 3], ['uv', 2], ['aPage', 1], ['aAlpha', 1]]) {
       const a = g.attributes[name];
       a.clearUpdateRanges();
@@ -195,7 +200,7 @@ export class Billboards {
       a.needsUpdate = true;
     }
     g.setDrawRange(0, n * 6);
-    this.mesh.visible = n > 0;
+    this.mesh.visible = true;
   }
 
   /** Messung: Seiten, Vierecke, Leerungen. */

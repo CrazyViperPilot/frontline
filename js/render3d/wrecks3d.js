@@ -8,7 +8,7 @@ import * as THREE from '../vendor/three/three.module.min.js';
 import { BALANCE } from '../data/balance.js';
 import { makeRng } from '../core/rng.js';
 import { unitModel, unitModelTypes } from '../render/unitpaint.js';
-import { modelGeometry } from './solids3d.js';
+import { modelGeometry, trisOf } from './solids3d.js';
 import { HEIGHT_SCALE } from './camera3d.js';
 import { CAST } from './sun3d.js';
 import { ISO_SCALE } from './units3d.js';
@@ -294,7 +294,7 @@ export class Wrecks3D {
       if (!s.n) continue;
       calls++;
       instances += s.n;
-      tris += (s.geo.getAttribute('position').count / 3) * s.n;
+      tris += trisOf(s.geo) * s.n;
     }
     return { total: this.count, calls, instances, tris };
   }

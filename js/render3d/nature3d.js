@@ -12,7 +12,7 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 import { TREE_COLORS, BUSH_COLORS } from '../render/nature.js';
 import { Geo, TREE_VS, TREE_FS, paletteTexture, leafTexture } from './trees3d.js';
-import { modelGeometry } from './solids3d.js';
+import { modelGeometry, trisOf } from './solids3d.js';
 import { HEIGHT_SCALE } from './camera3d.js';
 import { CAST } from './sun3d.js';
 
@@ -426,7 +426,7 @@ export class Nature3D {
       if (!s.n) continue;
       out.calls++;
       out.byArt[s.art] = (out.byArt[s.art] ?? 0) + 1;
-      out.tris += (s.mesh.geometry.getAttribute('position').count / 3) * s.n;
+      out.tris += trisOf(s.mesh.geometry) * s.n;
     }
     return out;
   }

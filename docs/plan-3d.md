@@ -656,6 +656,36 @@ Schattenstufen); fremde Modelle bleiben nach dem MVP zu entscheiden.
   **123,0 → 0,0/Bild** (7 380 → **0/s**); Schwenk 8 px/Bild Zoom 1,0 `objects3d` **1,61 → 0,17 ms** (−89,4 %), **91,5 → 1,9/Bild**
   (5 492 → **114/s**, −97,9 %).
 
+- Leistungsmessung 3D: gebaut (`tools/bench3d.mjs`, `npm run bench3d`, Umgebung `tools/node3d.mjs` auch für `test/staticcache3d.test.js`,
+  `trisOf` in `js/render3d/solids3d.js`, `billboards.js`, `bridge3d.js`, Test `test/bench3d.test.js`). Deterministisch in Node (bis auf ms), Grundlage
+  für „Schattenwerfer und Fernform 3D“, „Farb-Instancing Rest 3D“ und „Ecken indizieren 3D“. (1) `Billboards.end()` ohne Vierecke versteckt nur
+  (vorher 4 Uploads je Bild in jeder Szene). (2) `Bridge3D` merkt je Brücke Zustand und Matrix, Furtstangen ihre Lage: `needsUpdate` nur bei
+  Änderung (vorher 3 bis 4 Uploads je Bild mit Brücke im Bild). Draw-Calls, Dreiecke, Ecken und Speicher unverändert; Schatten „Aus“,
+  1 280 × 800, 120 Bilder, Mittel je Bild (Uploads in `stress` und `winter-bruecke` bei Zoom 0,5: Einheiten und Wracks laden je Bild hoch):
+
+| Szene | Lauf | Draw | Schatten | Dreiecke | Ecken | KB | Uploads/Bild vorher → nachher |
+|---|---|---:|---:|---:|---:|---:|---:|
+| seed7-mitte | Zoom 1,0 stehend | 64,0 | 64,0 | 468.548 | 171.906 | 8.482 | 4,00 → **0,00** |
+|  | Zoom 1,0 schwenk | 67,1 | 67,1 | 458.666 | 183.971 | 9.126 | 5,23 → **1,23** |
+|  | Zoom 0,5 stehend | 85,0 | 85,0 | 829.771 | 223.077 | 11.191 | 4,00 → **0,00** |
+|  | Zoom 0,5 schwenk | 92,6 | 92,6 | 794.982 | 237.674 | 11.771 | 9,75 → **4,53** |
+| seed3-kartenstadt | Zoom 1,0 stehend | 67,0 | 67,0 | 485.920 | 177.606 | 8.725 | 4,00 → **0,00** |
+|  | Zoom 1,0 schwenk | 68,3 | 68,3 | 483.799 | 182.887 | 9.014 | 5,06 → **1,06** |
+|  | Zoom 0,5 stehend | 89,0 | 89,0 | 763.141 | 224.664 | 11.261 | 4,00 → **0,00** |
+|  | Zoom 0,5 schwenk | 92,9 | 92,9 | 747.707 | 230.054 | 11.417 | 9,37 → **4,20** |
+| wald | Zoom 1,0 stehend | 32,0 | 32,0 | 354.116 | 54.756 | 2.718 | 4,00 → **0,00** |
+|  | Zoom 1,0 schwenk | 32,4 | 32,4 | 398.120 | 56.415 | 2.808 | 4,53 → **0,53** |
+|  | Zoom 0,5 stehend | 43,0 | 43,0 | 300.684 | 71.076 | 3.648 | 4,00 → **0,00** |
+|  | Zoom 0,5 schwenk | 47,0 | 47,0 | 352.362 | 91.980 | 4.690 | 6,55 → **2,55** |
+| winter-bruecke | Zoom 1,0 stehend | 67,0 | 67,0 | 200.995 | 147.573 | 6.768 | 7,00 → **0,00** |
+|  | Zoom 1,0 schwenk | 64,1 | 63,6 | 182.113 | 188.045 | 8.319 | 11,71 → **6,51** |
+|  | Zoom 0,5 stehend | 114,0 | 113,0 | 438.808 | 357.071 | 16.182 | 46,00 → **42,00** |
+|  | Zoom 0,5 schwenk | 112,2 | 111,2 | 336.438 | 336.485 | 15.232 | 67,60 → **63,63** |
+| stress | Zoom 1,0 stehend | 79,0 | 76,0 | 596.614 | 267.422 | 11.887 | 28,00 → **28,00** |
+|  | Zoom 1,0 schwenk | 78,6 | 75,6 | 593.558 | 265.888 | 11.788 | 28,88 → **28,88** |
+|  | Zoom 0,5 stehend | 88,0 | 85,0 | 887.620 | 301.808 | 13.786 | 22,00 → **22,00** |
+|  | Zoom 0,5 schwenk | 97,0 | 94,0 | 854.196 | 312.797 | 14.162 | 29,17 → **28,26** |
+
 ## Stufe 1 – MVP (Entscheidung danach)
 Ziel: echte Partie mit `?three=1` in Iso: Gelände mit Licht und Schatten, alle Einheiten als 3D-Modelle, Bäume in 3D, der Rest als
 Billboards, Auswahl und Befehle funktionieren. Danach Fotos und Bildrate auf Rechner und Handy vergleichen.

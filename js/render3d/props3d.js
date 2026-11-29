@@ -14,7 +14,7 @@
 // - Licht wie die Einheiten (units3d.js): 0,56 + 0,44 · max(0, n · L), bodennah etwas dunkler. Alles wirft Schatten (Ebene CAST), außer
 //   durchscheinenden Körpern. Höhe, Drehung, Maßstab je Instanz.
 import * as THREE from '../vendor/three/three.module.min.js';
-import { solidsToGeometry } from './solids3d.js';
+import { solidsToGeometry, trisOf } from './solids3d.js';
 import { HEIGHT_SCALE } from './camera3d.js';
 import { CAST } from './sun3d.js';
 import { FLAG_MARK } from '../render/mapprops.js';
@@ -310,7 +310,7 @@ export class Props3D {
     for (const s of this.sets.values()) {
       if (!s.n) continue;
       out.calls++;
-      out.tris += (s.mesh.geometry.getAttribute('position').count / 3) * s.n;
+      out.tris += trisOf(s.mesh.geometry) * s.n;
     }
     return out;
   }

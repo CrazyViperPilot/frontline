@@ -9,85 +9,9 @@ import { Game } from '../js/game/game.js';
 import { felledOf } from '../js/game/city/clearing.js';
 import { Camera } from '../js/render/camera.js';
 import { Renderer3D, STATIC_CACHE_MARGIN } from '../js/render3d/renderer3d.js';
+import { makeCanvas, ensureDom, makeGl, renderObjectsFrame, snapshotStaticVersions, staticUploadsSince } from '../tools/node3d.mjs';
 import { treeLook3d, bushLook3d, rockLook3d } from '../js/render/nature.js';
 import { carLook3d, benchLook3d, baleLook3d } from '../js/render/props.js';
-
-function makeCtx() {
-  const noop = () => {};
-  const base = {
-    measureText: () => ({ width: 20 }),
-    createLinearGradient: () => ({ addColorStop: noop }),
-    createRadialGradient: () => ({ addColorStop: noop }),
-    createPattern: () => ({}),
-    createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }),
-    getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray((w || 1) * (h || 1) * 4), width: w || 1, height: h || 1 }),
-    globalAlpha: 1, fillStyle: '', strokeStyle: '', lineWidth: 1, font: '',
-  };
-  return new Proxy(base, { get: (t, k) => (k in t ? t[k] : noop) });
-}
-
-function makeCanvas(w = 1280, h = 800) {
-  const ctx = makeCtx();
-  return { width: w, height: h, clientWidth: w, clientHeight: h, style: {}, getContext: () => ctx };
-}
-
-function ensureDom() {
-  if (typeof globalThis.document === 'undefined') {
-    globalThis.document = { createElement: (tag) => (tag === 'canvas' ? makeCanvas(1280, 800) : {}) };
-  }
-  if (typeof globalThis.window === 'undefined') {
-    globalThis.window = { devicePixelRatio: 1, innerWidth: 1280, innerHeight: 800 };
-  }
-}
-
-function makeGl() {
-  return {
-    domElement: null,
-    autoClear: true,
-    shadowMap: { enabled: false, autoUpdate: false, needsUpdate: false, type: 0 },
-    capabilities: { isWebGL2: true, getMaxAnisotropy: () => 4 },
-    setPixelRatio() {},
-    setSize() {},
-    setClearColor() {},
-    clearDepth() {},
-    render() {},
-    dispose() {},
-    forceContextLoss() {},
-  };
-}
-
-function snapshotStaticVersions(r) {
-  const snap = new Map();
-  const add = (attr) => { if (attr) snap.set(attr, attr.version); };
-  for (const s of r.trees3d.sets.values()) { add(s.mesh.instanceMatrix); add(s.pal); }
-  for (const s of r.nature3d.sets.values()) if (!s.dyn) { add(s.mesh.instanceMatrix); add(s.pal); }
-  for (const s of r.towns3d.sets.values()) if (!s.dyn) { add(s.mesh.instanceMatrix); add(s.mesh.instanceColor); }
-  for (const s of r.props3d.sets.values()) if (!s.dyn) { add(s.mesh.instanceMatrix); add(s.mesh.instanceColor); }
-  return snap;
-}
-
-function staticUploadsSince(r, snap) {
-  let n = 0;
-  const check = (attr) => {
-    if (!attr) return;
-    const prev = snap.get(attr);
-    if (prev === undefined || attr.version > prev) n++;
-  };
-  for (const s of r.trees3d.sets.values()) { check(s.mesh.instanceMatrix); check(s.pal); }
-  for (const s of r.nature3d.sets.values()) if (!s.dyn) { check(s.mesh.instanceMatrix); check(s.pal); }
-  for (const s of r.towns3d.sets.values()) if (!s.dyn) { check(s.mesh.instanceMatrix); check(s.mesh.instanceColor); }
-  for (const s of r.props3d.sets.values()) if (!s.dyn) { check(s.mesh.instanceMatrix); check(s.mesh.instanceColor); }
-  return n;
-}
-
-function renderObjectsFrame(r, now = 1000) {
-  const f = r.frameOf({}, now);
-  f.relief = r.camera.relief;
-  const { items, air } = r.isoItems(f);
-  f.items = items;
-  f.air = air;
-  r.objects3d(f);
-}
 
 test('Statische Instanzen-Cache 3D: Cache-Treffer und alle Ungültigmachungs-Auslöser', () => {
   ensureDom();

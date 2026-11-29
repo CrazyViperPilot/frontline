@@ -9,7 +9,7 @@ import * as THREE from '../vendor/three/three.module.min.js';
 import { unitModel, unitLook, paintOf, SHOWROOM, FLAME, unitBurn } from '../render/unitpaint.js';
 import { rgbOf } from '../render/color.js';
 import { MATS } from '../render/materials.js';
-import { modelTeamGeometry, UNIT_MATS, UNIT_ROLES } from './solids3d.js';
+import { modelTeamGeometry, UNIT_MATS, UNIT_ROLES, trisOf } from './solids3d.js';
 import { HEIGHT_SCALE } from './camera3d.js';
 import { CAST } from './sun3d.js';
 
@@ -557,13 +557,13 @@ export class Units3D {
       if (!s.n) continue;
       calls++;
       instances += s.n;
-      tris += (s.baseGeo.getAttribute('position').count / 3) * s.n;
+      tris += trisOf(s.baseGeo) * s.n;
     }
     for (const s of this.fxSets.values()) {
       if (!s.n) continue;
       calls++;
       instances += s.n;
-      tris += (s.baseGeo.getAttribute('position').count / 3) * s.n;
+      tris += trisOf(s.baseGeo) * s.n;
     }
     return { total: this.count, calls, instances, tris };
   }

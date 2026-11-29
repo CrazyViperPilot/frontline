@@ -17,7 +17,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - bigGeometry(kind, level) – Geometrie einer Großbau-Art (Kaserne, Fabrikhalle, Lagerhalle, Güterbahnhof) un…
 - uniGeometry(level) – Geometrie der Universität (Stufe 1 bis 3), Mitte des 3 × 3-Quadrats = Ursprung;…
 
-## billboards.js (8.2 KB)
+## billboards.js (8.4 KB)
 - class Billboards
   - constructor(gl)
   - addPage() – Neue Seite anlegen (leer, vormultipliert, ohne Spiegelung, ohne Mipmaps)
@@ -27,11 +27,11 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - begin(cw, ch) – Bildanfang: Leinwand in Gerätepixeln, noch keine Vierecke
   - item(depth) – Tiefe (Clip-z, −1 nah … 1 fern) für die folgenden Bilder: Fußpunkt des Objekts,…
   - take(ctx, img, x, y, w, h) – Abgriff für blit (setBlitSink): Viereck aufnehmen; false = blit malt selbst (zu…
-  - end() – Bildende: Puffer für die n Vierecke hochladen
+  - end() – Bildende: Puffer für die n Vierecke hochladen; ohne Vierecke nur verstecken (ke…
   - stats() – Messung: Seiten, Vierecke, Leerungen
   - dispose()
 
-## bridge3d.js (15 KB)
+## bridge3d.js (16 KB)
 - bridgeSolids(b, season, o) – Körper einer Brücke in Brückenkoordinaten
 - postSolids() – Furtstange: Pfahl mit nassem Fuß, Holz, rot-weißen Bändern und dunkler Kappe, F…
 - bridgeState(b, season, relief) – Zustand einer Brücke, der das Netz bestimmt (Schlüssel) und was es dazu braucht
@@ -41,7 +41,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - mesh(geo, cap)
   - bridge(b, season, relief) – Brücke b zeigen (Netz bei geändertem Zustand neu bauen)
   - ford(p, h) – Furtstange am Weltpunkt p auf Wasserhöhe h
-  - end() – Bildende: nicht gezeigte Brücken verstecken, Zahl der Furtstangen setzen
+  - end() – Bildende: nicht gezeigte Brücken verstecken, Zahl der Furtstangen setzen, geänd…
   - stats() – Im Bild: Zahl der Brücken und Furtstangen, sichtbare Netze (= Draw-Calls ohne S…
   - dispose()
 

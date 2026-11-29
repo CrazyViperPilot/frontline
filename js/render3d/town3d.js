@@ -8,6 +8,7 @@
 // Stufe, Farbvariante, Teamfarbe bei TEAM_SHOWN; bei Werken Art und Stufe, die Teamfarbe tönt die Instanz) ein InstancedMesh, also ein
 // Draw-Call je Variante im Bild, gleich wie viele Gebäude sie zeigen (dazu einer je Variante in der Schattenkarte).
 import * as THREE from '../vendor/three/three.module.min.js';
+import { trisOf } from './solids3d.js';
 import { Kit3D, makeKitMaterial, setKitFrame, NIGHT_MORE } from './kit3d.js';
 import { GLOW } from './lights3d.js';
 import { CAST } from './sun3d.js';
@@ -1092,7 +1093,7 @@ export class Town3D {
       if (!s.n || (name && s.fam.name !== name)) continue;
       if (!s.glass) out.houses += s.n;
       out.calls++;
-      out.tris += (s.mesh.geometry.getAttribute('position').count / 3) * s.n;
+      out.tris += trisOf(s.mesh.geometry) * s.n;
     }
     return out;
   }

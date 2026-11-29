@@ -94,6 +94,15 @@ function outwardNormal(face, c) {
   return flip ? { n: [-nx, -ny, -nz], flip } : { n: [nx, ny, nz], flip };
 }
 
+/**
+ * Dreiecke einer Geometrie (eine Instanz): Index berücksichtigt (indiziert: index.count, sonst position.count), begrenzt auf drawRange.
+ * Einzige Zählstelle für stats() der Sätze und tools/bench3d.mjs (Paket „Leistungsmessung 3D“).
+ */
+export function trisOf(geo) {
+  const n = geo.index ? geo.index.count : geo.getAttribute('position').count;
+  return Math.min(n, geo.drawRange.count) / 3;
+}
+
 /** Wird der Körper in 3D gezeigt? (only 'top' = nur die 2D-Draufsicht.) */
 const shown = (so) => so.only !== 'top';
 

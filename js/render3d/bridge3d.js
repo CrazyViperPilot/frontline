@@ -12,7 +12,7 @@
 // - Licht wie Props und Einheiten (props3d.js: VS, FS). Alles wirft Schatten (Ebene CAST); die gemalten Schatten der Brücke und die
 //   Kräuselringe am Fuß der Furtstangen bleiben nur, wenn keine Schattenkarte da ist (Schatten) bzw. fallen weg (Ringe der Furtstangen).
 import * as THREE from '../vendor/three/three.module.min.js';
-import { solidsToGeometry } from './solids3d.js';
+import { solidsToGeometry, trisOf } from './solids3d.js';
 import { HEIGHT_SCALE } from './camera3d.js';
 import { CAST } from './sun3d.js';
 import { VS, FS } from './props3d.js';
@@ -218,9 +218,12 @@ export class Bridge3D {
     this.mat.shadowSide = THREE.DoubleSide;
     this.group = new THREE.Group();
     this.group.name = 'bridges';
-    this.entries = new Map(); // Brücke → { key, mesh, seen }
+    this.entries = new Map(); // Brücke → { key, mesh, seen, water, Zustand (st*), Matrix (m*) }
     this.posts = null; // InstancedMesh der Furtstangen
     this.nPosts = 0;
+    this.postAt = new Float64Array(CAP_POSTS * 3); // x, y, h je Furtstange im letzten Bild: Hochladen nur bei Änderung
+    this.postsN = -1; // Zahl der Furtstangen im letzten hochgeladenen Bild
+    this.postsDirty = false;
     this.nBridges = 0;
     this.m4 = new THREE.Matrix4();
   }
@@ -245,27 +248,52 @@ export class Bridge3D {
     return mesh;
   }
 
-  /** Brücke b zeigen (Netz bei geändertem Zustand neu bauen). relief null: flacher Boden (Höhe 10 wie gemalt). */
+  /**
+   * Brücke b zeigen (Netz bei geändertem Zustand neu bauen). relief null: flacher Boden (Höhe 10 wie gemalt).
+   * Zustand (Schaden, Wiederaufbau, Jahreszeit, Gelände samt Reliefversion, Fahrbahnhöhe) und Matrix je Brücke gemerkt:
+   * bei gleichem Zustand weder bridgeState noch Hochladen der Matrix.
+   */
   bridge(b, season, relief) {
-    const st = bridgeState(b, season, relief);
     let e = this.entries.get(b);
-    if (!e) this.entries.set(b, (e = { key: '', mesh: null, seen: false }));
-    if (e.key !== st.key) {
-      const old = e.mesh;
-      e.mesh = this.mesh(solidsToGeometry(bridgeSolids(b, season, st.o)), 1);
-      e.key = st.key;
-      if (old) {
-        this.group.remove(old);
-        old.geometry.dispose();
-        old.dispose();
+    if (!e) this.entries.set(b, (e = { key: '', mesh: null, seen: false, water: 0, stOk: false, mOk: false }));
+    const rv = relief ? relief.version ?? 0 : -1;
+    const prog = progressOf(b);
+    if (!e.stOk || e.stSeason !== season || e.stRelief !== relief || e.stRv !== rv || e.stHp !== b.hp || e.stMax !== b.maxHp || e.stBroken !== !!b.broken || e.stProg !== prog || e.stDeck !== b.deckH) {
+      const st = bridgeState(b, season, relief);
+      if (e.key !== st.key) {
+        const old = e.mesh;
+        e.mesh = this.mesh(solidsToGeometry(bridgeSolids(b, season, st.o)), 1);
+        e.key = st.key;
+        e.mOk = false;
+        if (old) {
+          this.group.remove(old);
+          old.geometry.dispose();
+          old.dispose();
+        }
       }
+      if (e.water !== st.water) e.mOk = false;
+      e.water = st.water;
+      e.stOk = true;
+      e.stSeason = season;
+      e.stRelief = relief;
+      e.stRv = rv;
+      e.stHp = b.hp;
+      e.stMax = b.maxHp;
+      e.stBroken = !!b.broken;
+      e.stProg = prog;
+      e.stDeck = b.deckH;
     }
     e.seen = true;
-    e.water = st.water;
-    const m = this.m4.makeRotationZ(b.angle);
-    m.setPosition(b.x1, b.y1, st.water);
-    e.mesh.setMatrixAt(0, m);
-    e.mesh.instanceMatrix.needsUpdate = true;
+    if (!e.mOk || e.mAngle !== b.angle || e.mX !== b.x1 || e.mY !== b.y1) {
+      const m = this.m4.makeRotationZ(b.angle);
+      m.setPosition(b.x1, b.y1, e.water);
+      e.mesh.setMatrixAt(0, m);
+      e.mesh.instanceMatrix.needsUpdate = true;
+      e.mOk = true;
+      e.mAngle = b.angle;
+      e.mX = b.x1;
+      e.mY = b.y1;
+    }
     e.mesh.count = 1;
     e.mesh.visible = true;
     this.nBridges++;
@@ -276,20 +304,32 @@ export class Bridge3D {
   ford(p, h = RELIEF.water) {
     if (this.nPosts >= CAP_POSTS) return false;
     if (!this.posts) this.posts = this.mesh(solidsToGeometry(postSolids()), CAP_POSTS);
-    const m = this.m4.makeTranslation(p.x, p.y, h);
-    this.posts.setMatrixAt(this.nPosts++, m);
+    const i = this.nPosts++;
+    const A = this.postAt;
+    if (A[i * 3] !== p.x || A[i * 3 + 1] !== p.y || A[i * 3 + 2] !== h || i >= this.postsN) {
+      A[i * 3] = p.x;
+      A[i * 3 + 1] = p.y;
+      A[i * 3 + 2] = h;
+      this.posts.setMatrixAt(i, this.m4.makeTranslation(p.x, p.y, h));
+      this.postsDirty = true;
+    }
     return true;
   }
 
-  /** Bildende: nicht gezeigte Brücken verstecken, Zahl der Furtstangen setzen. */
+  /** Bildende: nicht gezeigte Brücken verstecken, Zahl der Furtstangen setzen, geänderte Furtstangen hochladen. */
   end() {
     for (const e of this.entries.values()) if (!e.seen && e.mesh) e.mesh.visible = false;
     if (this.posts) {
       this.posts.count = this.nPosts;
       this.posts.visible = this.nPosts > 0;
-      this.posts.instanceMatrix.clearUpdateRanges();
-      this.posts.instanceMatrix.addUpdateRange(0, this.nPosts * 16);
-      this.posts.instanceMatrix.needsUpdate = true;
+      // Hochladen nur, wenn eine Stange neu ist oder sich bewegt hat (weniger Stangen: count reicht)
+      if (this.postsDirty) {
+        this.posts.instanceMatrix.clearUpdateRanges();
+        this.posts.instanceMatrix.addUpdateRange(0, this.nPosts * 16);
+        this.posts.instanceMatrix.needsUpdate = true;
+        this.postsN = this.nPosts;
+      }
+      this.postsDirty = false;
     }
   }
 
@@ -300,11 +340,11 @@ export class Bridge3D {
     for (const e of this.entries.values()) {
       if (!e.seen || !e.mesh) continue;
       calls++;
-      tris += e.mesh.geometry.getAttribute('position').count / 3;
+      tris += trisOf(e.mesh.geometry);
     }
     if (this.posts?.visible) {
       calls++;
-      tris += (this.posts.geometry.getAttribute('position').count / 3) * this.nPosts;
+      tris += trisOf(this.posts.geometry) * this.nPosts;
     }
     return { bridges: this.nBridges, posts: this.nPosts, calls, tris: Math.round(tris) };
   }

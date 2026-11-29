@@ -138,7 +138,7 @@ export const KEYS = [
   ['+ / −', 'Spielgeschwindigkeit'],
   [', / .', 'Ansicht drehen: gedrückt halten = stufenlos, die Knöpfe ⟲ ⟳ oben drehen um 90°, zwei Finger drehen mit'],
   ['Umschalt + Mausrad', 'Blick neigen, von 30° (flach) bis 60° (steiler von oben)'],
-  ['Mittlere Taste ziehen', 'links/rechts dreht die Ansicht, hoch/runter neigt sie (wie zwei Finger)'],
+  ['Mittlere oder Alt + rechte Taste ziehen', 'links/rechts dreht die Ansicht, hoch/runter neigt sie (wie zwei Finger)'],
   ['P', 'Pause · im Pausenmenü legt „Speichern unter …“ eine Kopie der Partie als neuen Stand mit eigenem Namen an; die Partie spielt darin weiter'],
   ['Y', `Baumodus der Stadt an/aus: Werkzeug rechts wählen (gruppiert: Grundlagen, Wohnen & Gewerbe, Ressourcen, Einheiten, Stadt, Fliegerhorst), ` +
     `auf der Karte ein Rechteck ziehen (mit der Maus zeigt die Vorschau unter dem Zeiger schon vorher, wo gebaut würde, rot = hier nicht) (wo nichts im Weg steht; mit Baugebiet im Startmenü (Standard an) nur im eigenen Gebiet (in der Eroberung immer nur im eigenen Viertel, ` +

@@ -20,7 +20,7 @@ export class Input {
     this.touches = new Map(); // aktive Finger (pointerId → Client-Position), zwei Finger = Zoomen und Verschieben
     this.pinch = null; // {dist, cx, cy} der letzten Zweifingergeste
     this.rdown = null; // rechte Maustaste gedrückt {x, y, wx, wy, panning}: kurz = Befehl, ziehen = Karte schieben
-    this.pan = null; // mittlere Maustaste: Drehen und Neigen {x, y} (Client-Koordinaten, letzte Position)
+    this.pan = null; // mittlere oder Alt + rechte Maustaste: Drehen und Neigen {x, y, button} (Client-Koordinaten, letzte Position)
     this.mmDrag = null; // Druck auf der Minimap
     this.keys = new Set();
     this.mouse = null; // Mausposition im Canvas (CSS-Pixel), nur wenn darüber
@@ -168,11 +168,16 @@ export class Input {
     }
     if (e.button === 1) {
       e.preventDefault();
-      this.pan = { x: e.clientX, y: e.clientY };
+      this.pan = { x: e.clientX, y: e.clientY, button: 1 };
       return;
     }
     const p = this.pos(e, this.canvas);
     const w = this.camera.screenToWorld(p.x, p.y);
+    if (e.button === 2 && e.altKey) {
+      // Alt + rechte Maustaste ziehen: Drehen und Neigen wie mit der mittleren Taste (kein Befehl beim Loslassen)
+      this.pan = { x: e.clientX, y: e.clientY, button: 2 };
+      return;
+    }
     if (e.button === 2) {
       this.rdown = { x: e.clientX, y: e.clientY, wx: w.x, wy: w.y, panning: false };
       return;
@@ -219,7 +224,7 @@ export class Input {
       const cam = this.camera;
       cam.turnBy((e.clientX - this.pan.x) * ORBIT_TURN);
       cam.setTilt(cam.tilt - (e.clientY - this.pan.y) * ORBIT_TILT);
-      this.pan = { x: e.clientX, y: e.clientY };
+      this.pan = { x: e.clientX, y: e.clientY, button: this.pan.button };
     }
     if (this.mmDrag !== null) this.minimapGo(e);
     const d = this.down;
@@ -264,10 +269,11 @@ export class Input {
         return;
       }
     }
-    if (e.button === 1) {
+    if (this.pan && e.button === this.pan.button) {
       this.pan = null;
       return;
     }
+    if (e.button === 1) return;
     if (e.button === 2 && this.rdown) {
       const r = this.rdown;
       this.rdown = null;

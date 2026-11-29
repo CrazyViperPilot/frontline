@@ -14,11 +14,12 @@
 // - Licht wie die Einheiten (units3d.js): 0,56 + 0,44 · max(0, n · L), bodennah etwas dunkler. Alles wirft Schatten (Ebene CAST), außer
 //   durchscheinenden Körpern. Höhe, Drehung, Maßstab je Instanz.
 import * as THREE from '../vendor/three/three.module.min.js';
-import { solidsToGeometry, trisOf } from './solids3d.js';
+import { solidsToGeometry, trisOf, charColor } from './solids3d.js';
 import { HEIGHT_SCALE } from './camera3d.js';
 import { CAST } from './sun3d.js';
 import { FLAG_MARK } from '../render/mapprops.js';
 import { crateSolids3d } from '../render/props.js';
+import { rgbOf } from '../render/color.js';
 
 const CAP = 512; // Instanzen je Form und Bild; darüber malt der Renderer wie bisher
 const CAP_CAR = 2048;
@@ -31,14 +32,20 @@ varying float vZ;
 #ifdef TEAM
 attribute float aTeam;
 #endif
+#ifdef TINT
+attribute float aTint;
+#endif
 void main() {
   mat4 m = modelMatrix * instanceMatrix;
   vec3 r = mat3(m) * normal;
   vN = normalize(vec3(r.x, r.z, r.y / uS));
   vCol = color;
-#ifdef TEAM
-  #ifdef USE_INSTANCING_COLOR
-  vCol = mix(color, instanceColor, aTeam);
+#ifdef USE_INSTANCING_COLOR
+  #ifdef TEAM
+  vCol = mix(vCol, instanceColor, aTeam);
+  #endif
+  #ifdef TINT
+  vCol = mix(vCol, vCol * instanceColor, aTint);
   #endif
 #endif
   vZ = position.z;
@@ -51,13 +58,10 @@ uniform float uAlpha;
 varying vec3 vN;
 varying vec3 vCol;
 varying float vZ;
-vec3 toSrgb(vec3 c) {
-  return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
-}
 void main() {
   float d = max(0.0, dot(normalize(vN), uLight));
   float ao = vZ < 7.0 ? 0.8 + 0.2 * max(0.0, vZ) / 7.0 : 1.0; // bodennahe Flächen etwas dunkler
-  gl_FragColor = vec4(min(toSrgb(vCol) * (0.56 + 0.44 * d) * ao, vec3(1.0)), uAlpha);
+  gl_FragColor = vec4(min(vCol * (0.56 + 0.44 * d) * ao, vec3(1.0)), uAlpha);
 }`;
 
 // ---------- Geometrie ----------
@@ -76,9 +80,11 @@ function toned(so) {
   return { ...so, fcol };
 }
 
-/** Zwei Geometrien (position, normal, color) zu einer mit aTeam: 0 für a, 1 für b. */
+/** Zwei Geometrien (position, normal, color, ggf. aTint) zu einer mit aTeam: 0 für a, 1 für b. */
 function withTeam(a, b) {
   const g = new THREE.BufferGeometry();
+  const nA = a.getAttribute('position').count;
+  const nB = b.getAttribute('position').count;
   for (const name of ['position', 'normal', 'color']) {
     const x = a.getAttribute(name).array;
     const y = b.getAttribute(name).array;
@@ -87,19 +93,25 @@ function withTeam(a, b) {
     arr.set(y, x.length);
     g.setAttribute(name, new THREE.Float32BufferAttribute(arr, 3));
   }
-  const team = new Float32Array(a.getAttribute('position').count + b.getAttribute('position').count);
-  team.fill(1, a.getAttribute('position').count);
+  const team = new Float32Array(nA + nB);
+  team.fill(1, nA);
   g.setAttribute('aTeam', new THREE.Float32BufferAttribute(team, 1));
+  const atA = a.getAttribute('aTint');
+  if (atA) {
+    const tint = new Float32Array(nA + nB);
+    tint.set(atA.array);
+    g.setAttribute('aTint', new THREE.Float32BufferAttribute(tint, 1));
+  }
   g.computeBoundingBox();
   a.dispose();
   b.dispose();
   return g;
 }
 
-/** Prüfsumme der Ecken (Lage, Farbe, Team): gleiche Form, gleicher Wert. */
+/** Prüfsumme der Ecken (Lage, Farbe, Team, Tönung): gleiche Form, gleicher Wert. */
 function hashOf(g) {
   let h = 2166136261 >>> 0;
-  for (const name of ['position', 'color', 'aTeam']) {
+  for (const name of ['position', 'color', 'aTeam', 'aTint']) {
     const at = g.getAttribute(name);
     if (!at) continue;
     const u = new Uint32Array(at.array.buffer, at.array.byteOffset, at.array.length);
@@ -109,11 +121,11 @@ function hashOf(g) {
 }
 
 const canon = new Map(); // Prüfsumme → Geometrie (gemeinsam für alle gleichen Formen)
-const forms = new Map(); // Formschlüssel → [{ geo, hash, alpha, team }]
+const forms = new Map(); // Formschlüssel → [{ geo, hash, alpha, team, tint }]
 
 /**
- * Teilformen eines Körpersatzes: undurchsichtige Körper (mit Fahnentuch als Team-Ecken), je Deckkraft die durchscheinenden. charred:
- * verbrannt (ausgebranntes Auto).
+ * Teilformen eines Körpersatzes: undurchsichtige Körper (mit Fahnentuch als Team-Ecken bzw. Lackflächen als Tint-Ecken), je Deckkraft
+ * die durchscheinenden. charred: verbrannt (ausgebranntes Auto).
  */
 export function formsOf(key, S, charred = false) {
   const k = `${key}|${charred ? 1 : 0}`;
@@ -123,27 +135,31 @@ export function formsOf(key, S, charred = false) {
   const opaque = [];
   const cloth = [];
   const glass = new Map();
+  let hasTint = false;
   for (const so of S) {
     if (so.only === 'top') continue;
     if (so.alpha !== undefined) {
       if (!glass.has(so.alpha)) glass.set(so.alpha, []);
       glass.get(so.alpha).push(toned(so));
     } else if (!charred && so.col === FLAG_MARK) cloth.push(so);
-    else opaque.push(toned(so));
+    else {
+      if (so.tint) hasTint = true;
+      opaque.push(toned(so));
+    }
   }
-  const add = (geo, alpha, team) => {
+  const add = (geo, alpha, team, tint) => {
     if (!geo.getAttribute('position').count) return geo.dispose();
     const hash = hashOf(geo);
     const same = canon.get(hash);
     if (same) geo.dispose();
     else canon.set(hash, geo);
-    list.push({ geo: same ?? geo, hash, alpha, team, setKey: `${hash}|${alpha}|${team ? 1 : 0}` });
+    list.push({ geo: same ?? geo, hash, alpha, team, tint, setKey: `${hash}|${alpha}|${team ? 1 : 0}|${tint ? 1 : 0}` });
   };
   if (opaque.length || cloth.length) {
-    const body = solidsToGeometry(opaque, { charred });
-    add(cloth.length ? withTeam(body, solidsToGeometry(cloth)) : body, 1, cloth.length > 0);
+    const body = solidsToGeometry(opaque, { charred, tint: hasTint });
+    add(cloth.length ? withTeam(body, solidsToGeometry(cloth)) : body, 1, cloth.length > 0, hasTint);
   }
-  for (const [a, g] of glass) add(solidsToGeometry(g, { charred }), a, false);
+  for (const [a, g] of glass) add(solidsToGeometry(g, { charred }), a, false, false);
   forms.set(k, list);
   return list;
 }
@@ -154,8 +170,11 @@ export class Props3D {
   constructor() {
     this.uLight = { value: new THREE.Vector3(0, 0, 1) };
     const uniforms = (alpha) => ({ uLight: this.uLight, uS: { value: HEIGHT_SCALE }, uAlpha: { value: alpha } });
-    const make = (alpha, team) => {
-      const m = new THREE.ShaderMaterial({ uniforms: uniforms(alpha), vertexShader: VS, fragmentShader: FS, vertexColors: true, defines: team ? { TEAM: '' } : {} });
+    const make = (alpha, team, tint) => {
+      const defines = {};
+      if (team) defines.TEAM = '';
+      if (tint) defines.TINT = '';
+      const m = new THREE.ShaderMaterial({ uniforms: uniforms(alpha), vertexShader: VS, fragmentShader: FS, vertexColors: true, defines });
       m.shadowSide = THREE.DoubleSide; // dünne, einseitige Teile (Latten, Blech) werfen Schatten
       if (alpha < 1) {
         m.transparent = true;
@@ -163,13 +182,13 @@ export class Props3D {
       }
       return m;
     };
-    this.mats = new Map([['o', make(1, false)], ['t', make(1, true)]]);
+    this.mats = new Map([['o', make(1, false, false)], ['t', make(1, true, false)], ['i', make(1, false, true)]]);
     this.makeMat = make;
     this.group = new THREE.Group();
     this.group.name = 'props';
-    this.sets = new Map(); // Schlüssel → { mesh, n, cap, team, art, dyn }
+    this.sets = new Map(); // Schlüssel → { mesh, n, cap, team, tint, hasCol, art, dyn }
     this.counts = {};
-    this.colors = new Map(); // Hexfarbe → [r, g, b] linear
+    this.colors = new Map(); // Hexfarbe → [r, g, b] sRGB (0 … 1)
     this._keep = false; // Statische Instanzen-Cache: Props/Autos/Bänke/Ballen stehen lassen, nur Kisten je Bild neu
     this._tmpSets = []; // wiederverwendete Liste für Mehrteil-Props (spart .map/.some/.forEach)
     this._crateM = { key: 'crate', S: null, yaw: 0, k: 1 };
@@ -202,10 +221,10 @@ export class Props3D {
     }
   }
 
-  matOf(alpha, team) {
-    const k = alpha < 1 ? `a${alpha}` : team ? 't' : 'o';
+  matOf(alpha, team, tint) {
+    const k = alpha < 1 ? `a${alpha}` : `${team ? 't' : ''}${tint ? 'i' : ''}` || 'o';
     let m = this.mats.get(k);
-    if (!m) this.mats.set(k, (m = this.makeMat(alpha, false)));
+    if (!m) this.mats.set(k, (m = this.makeMat(alpha, team, tint)));
     return m;
   }
 
@@ -214,9 +233,10 @@ export class Props3D {
     const key = dyn ? `d|${f.setKey}` : f.setKey;
     let s = this.sets.get(key);
     if (s) return s;
-    const mesh = new THREE.InstancedMesh(f.geo, this.matOf(f.alpha, f.team), cap);
+    const hasCol = !!(f.team || f.tint);
+    const mesh = new THREE.InstancedMesh(f.geo, this.matOf(f.alpha, f.team, f.tint), cap);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    if (f.team) {
+    if (hasCol) {
       mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
       mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
     }
@@ -225,7 +245,7 @@ export class Props3D {
     mesh.visible = false;
     mesh.castShadow = f.alpha >= 1;
     this.group.add(mesh);
-    s = { mesh, n: 0, cap, team: f.team, dyn, art, cast: f.alpha >= 1 };
+    s = { mesh, n: 0, cap, team: f.team, tint: f.tint, hasCol, dyn, art, cast: f.alpha >= 1 };
     this.castLayer(s);
     this.sets.set(key, s);
     return s;
@@ -234,8 +254,8 @@ export class Props3D {
   rgbOfFlag(hex) {
     let c = this.colors.get(hex);
     if (!c) {
-      const col = new THREE.Color().set(hex);
-      this.colors.set(hex, (c = [col.r, col.g, col.b]));
+      const v = rgbOf(hex);
+      this.colors.set(hex, (c = [v[0] / 255, v[1] / 255, v[2] / 255]));
     }
     return c;
   }
@@ -280,7 +300,10 @@ export class Props3D {
       a[o + 13] = y;
       a[o + 14] = h;
       a[o + 15] = 1;
-      if (s.team) s.mesh.instanceColor.array.set(this.rgbOfFlag(flag ?? '#e8e6dc'), s.n * 3);
+      if (s.hasCol) {
+        const hex = s.tint ? (m.charred ? charColor(m.tint ?? '#ffffff') : m.tint ?? '#ffffff') : flag ?? '#e8e6dc';
+        s.mesh.instanceColor.array.set(this.rgbOfFlag(hex), s.n * 3);
+      }
       s.n++;
     }
     this.counts[art] = (this.counts[art] ?? 0) + 1;
@@ -307,7 +330,7 @@ export class Props3D {
       m.instanceMatrix.clearUpdateRanges();
       m.instanceMatrix.addUpdateRange(0, s.n * 16);
       m.instanceMatrix.needsUpdate = true;
-      if (s.team) {
+      if (s.hasCol) {
         m.instanceColor.clearUpdateRanges();
         m.instanceColor.addUpdateRange(0, s.n * 3);
         m.instanceColor.needsUpdate = true;

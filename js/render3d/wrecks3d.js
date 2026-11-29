@@ -53,14 +53,11 @@ uniform vec3 uLight;
 varying vec3 vN;
 varying vec3 vCol;
 varying float vZ;
-vec3 toSrgb(vec3 c) {
-  return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
-}
 void main() {
   float d = max(0.0, dot(normalize(vN), uLight));
   float ao = vZ < 7.0 ? 0.8 + 0.2 * max(0.0, vZ) / 7.0 : 1.0; // bodennahe Flächen etwas dunkler
   float k = (0.56 + 0.44 * d) * ao;
-  gl_FragColor = vec4(min(toSrgb(vCol) * k, vec3(1.0)), 1.0);
+  gl_FragColor = vec4(min(vCol * k, vec3(1.0)), 1.0);
 }`;
 
 const FS_FADE = `
@@ -69,14 +66,11 @@ varying vec3 vN;
 varying vec3 vCol;
 varying float vZ;
 varying float vFade;
-vec3 toSrgb(vec3 c) {
-  return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
-}
 void main() {
   float d = max(0.0, dot(normalize(vN), uLight));
   float ao = vZ < 7.0 ? 0.8 + 0.2 * max(0.0, vZ) / 7.0 : 1.0;
   float k = (0.56 + 0.44 * d) * ao;
-  gl_FragColor = vec4(min(toSrgb(vCol) * k, vec3(1.0)), vFade);
+  gl_FragColor = vec4(min(vCol * k, vec3(1.0)), vFade);
 }`;
 
 const _mat = new THREE.Matrix4();

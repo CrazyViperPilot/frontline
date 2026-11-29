@@ -148,10 +148,14 @@ test('Stadthäuser 3D: alle Arten und Stufen, sparsam, gültig und im Iso-Umriss
         const g = townGeometry(ck, lv, v, '#3a6fb3');
         check(name, g);
         assert.equal(townGeometry(ck, lv, v + 3, '#3a6fb3'), g, `${name}: nicht zwischengespeichert`);
-        // Teamfarbe nur, wo das gemalte Bild sie zeigt (TEAM_SHOWN): sonst dieselbe Geometrie für alle Teams
+        // Teamfarbe bei TEAM_SHOWN über TEAM_WIN + instanceColor: alle Teams teilen eine Geometrie und einen Schlüssel
         const team = TEAM_SHOWN.has(ck + lv);
-        assert.equal(townGeometry(ck, lv, v, '#c8423a') === g, !team, `${name}: Teamfarbe`);
-        assert.equal(townKey(ck, lv, v, '#c8423a') === townKey(ck, lv, v, '#3a6fb3'), !team);
+        assert.equal(townGeometry(ck, lv, v, '#c8423a'), g, `${name}: Teamfarbe teilt Geometrie`);
+        assert.equal(townKey(ck, lv, v, '#c8423a'), townKey(ck, lv, v, '#3a6fb3'));
+        const info = g.getAttribute('aInfo');
+        let teamVerts = 0;
+        for (let i = 0; i < info.count; i++) if (Math.abs(info.getY(i) - 97) < 0.5) teamVerts++;
+        assert.equal(teamVerts > 0, team, `${name}: TEAM_WIN-Ecken (${teamVerts})`);
         const tris = g.getAttribute('position').count / 3;
         assert.ok(tris <= 2000, `${name}: ${tris} Dreiecke`);
         // Iso-Projektion wie isokit.G (Maßstab 1, Drehung 0): x = (u − v)·K, y = (u + v)·K/2 − h
@@ -174,6 +178,27 @@ test('Stadthäuser 3D: alle Arten und Stufen, sparsam, gültig und im Iso-Umriss
       }
     }
   }
+});
+
+test('Stadthäuser 3D: com3/market3/dc3 mit 4 Teamfarben teilen je Variante eine Geometrie und einen Draw-Call', async () => {
+  const { Town3D } = await import('../js/render3d/town3d.js');
+  const cols = ['#3a6fb3', '#c8423a', '#3b8c4a', '#c99b2c'];
+  const t3 = new Town3D();
+  t3.begin({ light: [0.5, -0.5, 0.7], snow: 0, night: 0, shade: 0.4 }, 1);
+  for (const ck of ['com', 'market', 'dc']) {
+    for (let v = 0; v < 3; v++) {
+      const geos = new Set(cols.map((c) => townGeometry(ck, 3, v, c)));
+      assert.equal(geos.size, 1, `${ck}3/${v}: 4 Teamfarben müssen eine Geometrie teilen`);
+      for (let tm = 0; tm < cols.length; tm++) {
+        assert.equal(t3.add({ kind: 'town', ck, level: 3, variant: v, color: cols[tm], x: tm * 60, y: v * 60 }, 0), true);
+      }
+    }
+  }
+  t3.end();
+  const st = t3.stats('town');
+  assert.equal(st.houses, 36);
+  assert.equal(st.calls, 9, `erwartet 9 Draw-Calls (3 Arten × 3 Varianten), bekam ${st.calls}`);
+  t3.dispose();
 });
 
 // ---------- Werke ----------
@@ -226,7 +251,7 @@ test('Gebäudefamilien: Stadthäuser, Werke und Großbauten (und Kartenstadt) te
   const [town, works, big, uni, hall, quarter] = FAMILIES;
   assert.ok(town.has({ kind: 'town' }) && !town.has({ kind: 'power' }));
   assert.ok(works.has({ kind: 'power' }) && !works.has({ kind: 'town' }) && !works.has({ kind: 'uni' }));
-  assert.ok(works.team && !town.team);
+  assert.ok(works.team && town.team);
   // eine Geometrie für alle Teams
   assert.equal(works.geometry({ kind: 'steel', level: 2, color: '#c8423a' }), works.geometry({ kind: 'steel', level: 2, color: '#3a6fb3' }));
   assert.equal(works.key({ kind: 'steel', level: 2, color: '#c8423a' }), works.key({ kind: 'steel', level: 2, color: '#3a6fb3' }));

@@ -97,3 +97,25 @@ test('Zwischenspeicher: gleiche Variante nur einmal', () => {
   clearModelCache();
   assert.notEqual(modelGeometry('tank|0', m.S), a);
 });
+
+test('sRGB: solidsToGeometry schreibt rgbOf(hex)/255, buildModelMesh rechnet für Lambert nach linear um', async () => {
+  const THREE = await import('../js/vendor/three/three.module.min.js');
+  const { rgbOf } = await import('../js/render/color.js');
+  const hex = '#80a040';
+  const so = PAINT.box(-2, 2, -2, 2, 0, 4, hex);
+  const g = solidsToGeometry([so]);
+  const col = g.getAttribute('color');
+  const srgb = rgbOf(hex).map((v) => v / 255);
+  for (let i = 0; i < col.count; i++) {
+    assert.ok(Math.abs(col.getX(i) - srgb[0]) < 1e-5, `sRGB R ${col.getX(i)} != ${srgb[0]}`);
+    assert.ok(Math.abs(col.getY(i) - srgb[1]) < 1e-5, `sRGB G ${col.getY(i)} != ${srgb[1]}`);
+    assert.ok(Math.abs(col.getZ(i) - srgb[2]) < 1e-5, `sRGB B ${col.getZ(i)} != ${srgb[2]}`);
+  }
+  const mesh = buildModelMesh([so]);
+  const linCol = mesh.children[0].geometry.getAttribute('color');
+  const want = new THREE.Color().set(hex);
+  assert.ok(Math.abs(linCol.getX(0) - want.r) < 1e-5, `linear R ${linCol.getX(0)} != ${want.r}`);
+  assert.ok(Math.abs(linCol.getY(0) - want.g) < 1e-5, `linear G ${linCol.getY(0)} != ${want.g}`);
+  assert.ok(Math.abs(linCol.getZ(0) - want.b) < 1e-5, `linear B ${linCol.getZ(0)} != ${want.b}`);
+  assert.ok(linCol.getX(0) < srgb[0] - 0.1, 'linear muss deutlich kleiner als sRGB sein');
+});

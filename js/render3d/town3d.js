@@ -5,7 +5,7 @@
 // feine Linien werden schmale Leisten oder Stäbe. Gartenbäume sind Kugelbäume des Baukastens wie gemalt (Begründung in docs/plan-3d.md, „Stand“).
 // Örtliche Koordinaten wie townhouses.js: u = Welt-x, v = Welt-y ab der Zellmitte, h = Höhe.
 // Town3D zeigt Gebäude im Spiel: eine Liste von Familien (FAMILIES: Stadthäuser 1 × 1 hier, Werke aus works3d.js), je Variante (Art,
-// Stufe, Farbvariante, Teamfarbe bei TEAM_SHOWN; bei Werken Art und Stufe, die Teamfarbe tönt die Instanz) ein InstancedMesh, also ein
+// Stufe, Farbvariante; Teamfarbe bei TEAM_SHOWN und Werken über instanceColor) ein InstancedMesh, also ein
 // Draw-Call je Variante im Bild, gleich wie viele Gebäude sie zeigen (dazu einer je Variante in der Schattenkarte).
 import * as THREE from '../vendor/three/three.module.min.js';
 import { trisOf } from './solids3d.js';
@@ -14,7 +14,7 @@ import { GLOW } from './lights3d.js';
 import { CAST } from './sun3d.js';
 import {
   RES_WALL, RES_ROOF, RES_ACC, COM_FACADE, COM_AWN, COM_GLASS, STALL, MARKET_ROOF, MARKET_WALL, DC_WALL, DC_RIM, DC_LED, HOSP, RED,
-  APRON, TEAM_SHOWN,
+  APRON,
 } from '../render/townhouses.js';
 import { CAR_COLORS, HEDGE, LAWN, LAWN2, PATH, PAVE, PLAZA, ASPH, DECK, shade, tint, clampLv, k3, rnd } from '../render/isokit.js';
 import { mix, rgbOf } from '../render/color.js';
@@ -304,7 +304,9 @@ function com3(k, o) {
   curtain(k, -15, 13, -15, 9, 9, H, gl, o.seed);
   // Krone: Technikgeschoss, Band in Teamfarbe, Lüftungsschlitze, Antennen
   k.box(-13, 11, -13, 7, H, H + 5, '#c8ccd0', '#a9aeb3');
-  k.wallBand(-13, 11, -13, 7, H + 3, H + 4.4, o.color);
+  k.team = true;
+  k.wallBand(-13, 11, -13, 7, H + 3, H + 4.4, '#888888');
+  k.team = false;
   for (let a = -11; a < 11; a += 1.6) {
     k.facePanel('s', 7, a - 0.2, a + 0.2, H + 0.6, H + 2.6, '#8f9499', 0.06, { snow: false });
     k.facePanel('n', -13, a - 0.2, a + 0.2, H + 0.6, H + 2.6, '#8f9499', 0.06, { snow: false });
@@ -314,7 +316,7 @@ function com3(k, o) {
   k.ball(-5, -5, H + 22, 1.3, '#ff4a3a', 1.3, 6, 3);
   // Vordach am Eingang, Fahnen und Bäume auf dem Vorplatz
   k.box(-6.5, 3.5, 13, 17.5, 7.2, 8, '#e1e4e5', '#e1e4e5', { mat: null });
-  for (const u of [-18, -14, -10]) k.flagpole(u, 21.5, 0, 15, o.color);
+  for (const u of [-18, -14, -10]) k.flagpole(u, 21.5, 0, 15, '#888888', true);
   k.tree(18, 21, 0.85, o.v);
   k.tree(22, -21, 0.8, o.v + 1);
 }
@@ -349,7 +351,7 @@ function stall(k, u, v, cols, seed) {
 }
 
 /** Uhrturm mit Gesimsen, Uhren und Rundbogenfenstern auf allen Seiten, Zeltdach, goldener Kugel und Fahne in Teamfarbe. */
-function clockTower(k, u0, u1, v0, v1, H, wall, team) {
+function clockTower(k, u0, u1, v0, v1, H, wall) {
   const um = (u0 + u1) / 2;
   const vm = (v0 + v1) / 2;
   k.box(u0, u1, v0, v1, 0, H, wall, wall, { top: false });
@@ -364,7 +366,7 @@ function clockTower(k, u0, u1, v0, v1, H, wall, team) {
   const rh = 11;
   k.pyramid(um, vm, (u1 - u0) / 2 + 0.9, H + 1.2, rh, MARKET_ROOF);
   k.ball(um, vm, H + 1.2 + rh + 0.8, 1.3, '#e3b43a', 1.3, 8, 4);
-  k.flagpole(um, vm, H + rh + 1.2, 9.8, team);
+  k.flagpole(um, vm, H + rh + 1.2, 9.8, '#888888', true);
 }
 
 /** Stufe 1: Wochenmarkt mit vier Ständen um einen Brunnen. */
@@ -441,7 +443,7 @@ function market3(k, o) {
   const wall = MARKET_WALL[o.v];
   k.cobble('#d6caae');
   hall(k, -23, 7, -16, 8, 12, 8.5, wall, o.seed);
-  clockTower(k, 12, 21, -24, -15, 34, tint(wall, 0.1), o.color);
+  clockTower(k, 12, 21, -24, -15, 34, tint(wall, 0.1));
   stall(k, 18, -4, STALL[(o.v + 2) % 5], o.seed + 1);
   k.lamp(10.5, 11);
   stall(k, -15, 16, STALL[0], o.seed + 2);
@@ -521,7 +523,9 @@ function dc3(k, o) {
   const H = 18;
   dcHall(k, -23, 9, -22, 6, H);
   curtain(k, -23, -9, -22, -8, H + 0.3, H + 16, '#3e6f8f', o.seed);
-  k.wallBand(-23, -9, -22, -8, H + 13.6, H + 14.6, o.color);
+  k.team = true;
+  k.wallBand(-23, -9, -22, -8, H + 13.6, H + 14.6, '#888888');
+  k.team = false;
   k.mast(-16, -15, H + 16, 70, 2.2, 0.5);
   for (const [u, v] of [[-3, -17], [4, -17], [-3, -10], [4, -10], [-17, -3], [-10, -3], [-3, -3], [4, -3]]) k.fan(u, v, H + 0.4, 2.2);
   chiller(k, 17, -16);
@@ -763,26 +767,25 @@ const cache = new Map(); // Schlüssel → BufferGeometry
 /** Gibt es ein 3D-Haus für Art ck und Stufe? (Sonst bleibt das gemalte Billboard.) */
 export const hasTown3d = (ck, level) => !!BUILD[ck]?.[clampLv(level) - 1];
 
-/** Schlüssel einer Variante: Art, Stufe, Farbvariante, Teamfarbe nur bei TEAM_SHOWN (wie der Bildschlüssel in drawTownIso). */
-export function townKey(ck, level, variant, color = '') {
-  const lv = clampLv(level);
-  return `${ck}|${lv}|${variant % 3}|${TEAM_SHOWN.has(ck + lv) ? color : ''}`;
+/** Schlüssel einer Variante: Art, Stufe, Farbvariante (Teamfarbe bei TEAM_SHOWN über instanceColor). */
+export function townKey(ck, level, variant) {
+  return `${ck}|${clampLv(level)}|${variant % 3}`;
 }
 
 /**
- * Geometrie des Stadthauses (Zellenart ck, Stufe, Farbvariante, Teamfarbe) wie townhouses.js paintIso (o.v, o.seed, o.color), je
- * Variante einmal gebaut; null, wenn es kein 3D-Haus gibt. Ankerpunkt = Zellmitte am Boden.
+ * Geometrie des Stadthauses (Zellenart ck, Stufe, Farbvariante) wie townhouses.js (o.v, o.seed), je Variante einmal gebaut
+ * (Teamfarbe bei TEAM_SHOWN über TEAM_WIN + instanceColor); null, wenn es kein 3D-Haus gibt. Ankerpunkt = Zellmitte am Boden.
  */
-export function townGeometry(ck, level, variant, color = '#888888', coarse = false) {
+export function townGeometry(ck, level, variant, _color = '#888888', coarse = false) {
   const lv = clampLv(level);
   const f = BUILD[ck]?.[lv - 1];
   if (!f) return null;
-  const key = coarse ? `${townKey(ck, lv, variant, color)}|c` : townKey(ck, lv, variant, color);
+  const key = coarse ? `${townKey(ck, lv, variant)}|c` : townKey(ck, lv, variant);
   let g = cache.get(key);
   if (!g) {
     const k = new Kit3D({ coarse });
     const v = variant % 3;
-    f(k, { v, seed: v * 7 + 11, color }); // gemalt: Bild je variant % 3 (Schlüssel in drawTownIso)
+    f(k, { v, seed: v * 7 + 11 });
     g = k.geometry();
     cache.set(key, g);
   }
@@ -802,9 +805,9 @@ export const FAMILIES = [
   {
     name: 'town',
     has: (b) => b.kind === 'town',
-    key: (b) => townKey(b.ck, b.level, b.variant, b.color),
-    geometry: (b, coarse) => townGeometry(b.ck, b.level, b.variant, b.color, coarse),
-    team: false,
+    key: (b) => townKey(b.ck, b.level, b.variant),
+    geometry: (b, coarse) => townGeometry(b.ck, b.level, b.variant, undefined, coarse),
+    team: true,
     lod: true,
   },
   {

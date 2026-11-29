@@ -93,6 +93,7 @@ try {
       // 3D wie im Spiel (renderer3d.js _prop3d): Körper je Prop, Fahnentuch in der Fahnenfarbe, Einheiten aus ihren Modellen
       const { render3d } = await import('/tools/preview3d.js');
       const PR = await import('/js/render/props.js');
+      const CO = await import('/js/render/color.js');
       const NA = await import('/js/render/nature.js');
       const LOOK = { 6: PR.carLook3d, 7: PR.benchLook3d, 14: PR.baleLook3d, 13: NA.bushLook3d, 2: NA.rockLook3d };
       const { ISO_SCALE } = await import('/js/render3d/units3d.js');
@@ -115,7 +116,10 @@ try {
             continue;
           }
           const flag = o.flag ? MP.propFlagColor(null, o) : null;
-          const S = flag ? m.S.map((so) => (so.col === MP.FLAG_MARK ? { ...so, col: flag } : so)) : m.S;
+          const seam = m.tint ? CO.mix(m.tint, '#000000', 0.35) : null;
+          const S = flag || m.tint
+            ? m.S.map((so) => (flag && so.col === MP.FLAG_MARK ? { ...so, col: flag } : m.tint && so.tint ? { ...so, col: so.col === '#ffffff' ? m.tint : seam } : so))
+            : m.S;
           parts.push({ S, x: o.x - cx, y: o.y - cy, yaw: m.yaw ?? 0, k: m.k });
         }
         for (const u of units) {

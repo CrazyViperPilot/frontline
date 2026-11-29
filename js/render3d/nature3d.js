@@ -248,13 +248,10 @@ uniform vec3 uLight;
 varying vec3 vN;
 varying vec3 vCol;
 varying float vZ;
-vec3 toSrgb(vec3 c) {
-  return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
-}
 void main() {
   float d = max(0.0, dot(normalize(vN), uLight));
   float ao = vZ < 4.0 ? 0.82 + 0.18 * max(0.0, vZ) / 4.0 : 1.0; // bodennah etwas dunkler
-  gl_FragColor = vec4(min(toSrgb(vCol) * (0.56 + 0.44 * d) * ao, vec3(1.0)), 1.0);
+  gl_FragColor = vec4(min(vCol * (0.56 + 0.44 * d) * ao, vec3(1.0)), 1.0);
 }`;
 
 // ---------- Natur im Bild ----------

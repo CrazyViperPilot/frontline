@@ -655,6 +655,34 @@ Schattenstufen); fremde Modelle bleiben nach dem MVP zu entscheiden.
   GPU-Hochladungen **93,0 → 0,0/Bild** (5 580 → **0/s** bei 60 FPS); stehend Zoom 0,5 `objects3d` **3,51 → 0,30 ms** (−91,5 %),
   **123,0 → 0,0/Bild** (7 380 → **0/s**); Schwenk 8 px/Bild Zoom 1,0 `objects3d` **1,61 → 0,17 ms** (−89,4 %), **91,5 → 1,9/Bild**
   (5 492 → **114/s**, −97,9 %).
+- Farb-Instancing Rest 3D: gebaut (`js/render/props.js`, `js/render3d/props3d.js`, `js/render3d/solids3d.js`, `js/render3d/town3d.js`,
+  `js/render3d/nature3d.js`, `js/render3d/wrecks3d.js`, `tools/propspreview.mjs`; Tests in `test/props3d.test.js`, `test/kit3d.test.js`,
+  `test/solids3d.test.js`).
+  **Zählung vor dem Umbau** (Node + Chromium): Auf ganzen Karten lagen **26–28** Auto-Geometrien vor (Seed 3: 242 Autos → 26, Seed 7:
+  262 → 28, Seed 11: 260 → 27); im Stadtausschnitt (Seed 3 Kartenstadt-Mitte, Zoom 1, 103 Autos) und im Stress-Ausschnitt (Seed 7
+  `?stress=3`, Zoom 0,7, 147 Autos) waren es jeweils **27** Auto-Geometrien/-Sätze; 36 `TEAM_SHOWN`-Stadthäuser (`com3`/`market3`/`dc3`
+  × 3 Varianten × 4 Teams) brauchten **36** Geometrien/Sätze.
+  **Umsetzung:** (1) *Autos:* `carModel(kind, null, 'top', sn)` markiert Lackflächen (`#ffffff`) und Türfugen (`#a6a6a6`, 166/255 ≈ 0,65)
+  mit `tint: true`; `solidsToGeometry` schreibt optional `aTint` (Schnee auf Oberseiten im Winter sowie Glas/Reifen/Lichter bekommen
+  `aTint = 0`, verkohlte Autos behalten neutrale Lack-Ecken und bekommen `charColor(tint)` als Instanzfarbe). Der Props-Shader
+  multipliziert im Modus `TINT` (`vCol = mix(vCol, vCol * instanceColor, aTint)`), Fahnentuch bleibt bei `aTeam`. Schlüssel `car|kind|sn`
+  ohne Farbe: eine Geometrie je Karosserieart × Jahreszeit (× verkohlt), `hashOf`/`canon` schließen `aTint` ein.
+  (2) *`TEAM_SHOWN`-Stadthäuser:* `com3` (`wallBand`, `flagpole`), `market3` (`clockTower`/`flagpole`) und `dc3` (`wallBand`) nutzen
+  `Kit3D.team` / `TEAM_WIN` + `instanceColor` wie die Werke (`FAMILIES[0].team = true`); `townKey` ohne Teamfarbe.
+  (3) *Einheitlich sRGB:* `solidsToGeometry` schreibt sRGB 0 … 1 über `rgbOf(hex)/255`, `toSrgb()` aus den vier Shadern entfernt
+  (`props3d.js` inkl. `bridge3d.js`, `nature3d.js` `SOLID_FS`, `wrecks3d.js` `FS_OPAQUE`/`FS_FADE`), `rgbOfFlag` liefert sRGB,
+  `buildModelMesh` rechnet für `MeshLambertMaterial` der Vorschauen nach linear um (`toLinearColors`). Glatte Körper: `solidsToGeometry`
+  schreibt konstante Flächenfarben (nur die Normalen werden je Ecke gemittelt), daher entsteht keine Interpolations-Abweichung zwischen
+  linear + `toSrgb()` und direktem sRGB (Rundung < 0,5/255, im 8-Bit-Bild 0/255; Vergleichsfoto 4-Team-Häuser ohne Wetter: mittlere
+  Abweichung 0,0009/255).
+  **Messung Vorher → Nachher** (Chromium Software-WebGL, `gl.info`, da `npm run bench3d` auf `main` v5.308 noch nicht vorhanden war;
+  Fotos `.smoke/farb-instancing/` für Autos Sommer/Winter/verkohlt, 4-Team-Häuser, Felsen, Wracks, Brücke geprüft):
+  Stadt (Seed 3, Zoom 1, 103 Autos): Geometrien **204 → 181** (−23), Auto-Sätze **27 → 4** (−85,2 %), `props3d` **28 → 5**,
+  Draw-Calls `objScene` (mit Schattenkarte) **153 → 107** (−46 / −30,1 %), gesamt **213 → 167** (−21,6 %).
+  Stress (Seed 7 `?stress=3`, Zoom 0,7, 147 Autos): Geometrien **252 → 229** (−23), Auto-Sätze **27 → 4**, `props3d` **29 → 6**,
+  Draw-Calls `objScene` **224 → 178** (−46 / −20,5 %), gesamt **302 → 256** (−15,2 %).
+  4-Team-Stadthäuser (`com3`/`market3`/`dc3` × 4 Teams = 12 Häuser, 60 Autos): Geometrien **264 → 232** (−32), Stadthaus-Sätze **12 → 3**
+  (−75 %), Auto-Sätze **24 → 4**, Draw-Calls `objScene` **184 → 126** (−58 / −31,5 %).
 
 - Leistungsmessung 3D: gebaut (`tools/bench3d.mjs`, `npm run bench3d`, Umgebung `tools/node3d.mjs` auch für `test/staticcache3d.test.js`,
   `trisOf` in `js/render3d/solids3d.js`, `billboards.js`, `bridge3d.js`, Test `test/bench3d.test.js`). Deterministisch in Node (bis auf ms), Grundlage

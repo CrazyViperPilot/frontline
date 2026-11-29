@@ -106,19 +106,25 @@ export function trisOf(geo) {
 /** Wird der Körper in 3D gezeigt? (only 'top' = nur die 2D-Draufsicht.) */
 const shown = (so) => so.only !== 'top';
 
+/** Verkohlte Farbe eines Hex-Werts (wie painter.js: 78 % Richtung CHAR). */
+export const charColor = (hex) => mix(hex, CHAR, CHAR_K);
+
 /**
- * Körperliste → BufferGeometry (nicht indiziert): position, normal, color (linear). opts.charred: verbrannt (Wrack);
- * opts.part: 'opaque' (nur Körper ohne alpha), 'alpha' (nur durchscheinende), sonst alle.
+ * Körperliste → BufferGeometry (nicht indiziert): position, normal, color (sRGB 0 … 1), wahlweise aTint (1 auf getönten Flächen, 0 sonst).
+ * opts.charred: verbrannt (Wrack; bei so.tint bleibt die Eckfarbe neutral, der Aufrufer tönt die Instanzfarbe mit charColor);
+ * opts.part: 'opaque' (nur Körper ohne alpha), 'alpha' (nur durchscheinende), sonst alle; opts.tint: aTint-Attribut schreiben.
  */
 export function solidsToGeometry(solids, opts = {}) {
   const pos = [];
   const nor = [];
   const col = [];
+  const tint = opts.tint ? [] : null;
   for (const so of solids) {
     if (!shown(so)) continue;
     if (opts.part === 'opaque' && so.alpha !== undefined) continue;
     if (opts.part === 'alpha' && so.alpha === undefined) continue;
-    const baseCol = opts.charred ? mix(so.col, CHAR, CHAR_K) : so.col;
+    const isTint = !!so.tint;
+    const baseCol = opts.charred && !isTint ? mix(so.col, CHAR, CHAR_K) : so.col;
     const fcols = so.fcol && !opts.charred ? so.fcol : null;
     // Flächen mit Außennormale und (ggf. umgedrehter) Eckenfolge sammeln
     const faces = [];
@@ -152,14 +158,22 @@ export function solidsToGeometry(solids, opts = {}) {
     };
     for (const F of faces) {
       let hex = fcols?.[F.src] ?? baseCol;
-      if (so.top && !opts.charred && F.n[2] > TOP_NZ) hex = so.top.col;
-      col3.set(hex); // three 0.187: aus '#hex' bereits linear
+      let faceTint = isTint ? 1 : 0;
+      if (so.top && !opts.charred && F.n[2] > TOP_NZ) {
+        hex = so.top.col;
+        faceTint = 0; // Schnee oben bleibt ungetönt
+      }
+      const c = rgbOf(hex);
+      const cr = c[0] / 255;
+      const cg = c[1] / 255;
+      const cb = c[2] / 255;
       for (let i = 1; i < F.pts.length - 1; i++) {
         for (const p of [F.pts[0], F.pts[i], F.pts[i + 1]]) {
           const n = vn(F, p);
           pos.push(p[0], p[1], p[2]);
           nor.push(n[0], n[1], n[2]);
-          col.push(col3.r, col3.g, col3.b);
+          col.push(cr, cg, cb);
+          if (tint) tint.push(faceTint);
         }
       }
     }
@@ -168,6 +182,7 @@ export function solidsToGeometry(solids, opts = {}) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  if (tint) g.setAttribute('aTint', new THREE.Float32BufferAttribute(tint, 1));
   g.computeBoundingBox();
   return g;
 }
@@ -273,14 +288,28 @@ export function boundsOf3(solids) {
   return b;
 }
 
+/** Rechnet sRGB-Eckfarben einer Geometrie nach linear um (für MeshLambertMaterial in den Vorschauen). */
+function toLinearColors(geo) {
+  const attr = geo.getAttribute('color');
+  const arr = attr.array;
+  for (let i = 0; i < arr.length; i += 3) {
+    col3.setRGB(arr[i], arr[i + 1], arr[i + 2]).convertSRGBToLinear();
+    arr[i] = col3.r;
+    arr[i + 1] = col3.g;
+    arr[i + 2] = col3.b;
+  }
+  attr.needsUpdate = true;
+  return geo;
+}
+
 /** Gruppe mit einem undurchsichtigen und, falls Körper mit alpha da sind, einem durchscheinenden Netz. userData.bounds = Umriss. */
 export function buildModelMesh(solids, opts = {}) {
   const group = new THREE.Group();
-  const solid = solidsToGeometry(solids, { ...opts, part: 'opaque' });
+  const solid = toLinearColors(solidsToGeometry(solids, { ...opts, part: 'opaque' }));
   if (solid.getAttribute('position').count) group.add(new THREE.Mesh(solid, new THREE.MeshLambertMaterial({ vertexColors: true })));
   const alphas = solids.filter((so) => so.alpha !== undefined && shown(so));
   if (alphas.length) {
-    const glass = solidsToGeometry(solids, { ...opts, part: 'alpha' });
+    const glass = toLinearColors(solidsToGeometry(solids, { ...opts, part: 'alpha' }));
     const opacity = alphas.reduce((s, so) => s + so.alpha, 0) / alphas.length;
     group.add(new THREE.Mesh(glass, new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity, depthWrite: false })));
   }

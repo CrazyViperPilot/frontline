@@ -199,3 +199,74 @@ test('3D-Props: Instanz steht am Weltpunkt, gedreht um die Hochachse, im Maßsta
   assert.ok(ok > 100 && ok < 5000, `Satz fasst ${ok}`);
   P.dispose();
 });
+
+test('3D-Props: Autos teilen eine Geometrie je Karosserieart × Jahreszeit, Endfarbe (Eckfarbe × Instanzfarbe) auf 1/255, Fugen und Schnee unverändert', async () => {
+  const { CAR_COLORS } = await import('../js/render/isokit.js');
+  const { mix, rgbOf } = await import('../js/render/color.js');
+  const { charColor } = await import('../js/render3d/solids3d.js');
+  const colors = [...CAR_COLORS, '#1e88e5', '#d84315'];
+  for (const season of ['summer', 'winter']) {
+    const geos = new Set();
+    for (const col of colors) {
+      const L = carLook3d({ x: 100, y: 100, angle: 0, color: col }, season);
+      assert.equal(L.tint, col);
+      assert.ok(!L.key.includes(col), `Schlüssel enthält Farbe: ${L.key}`);
+      const list = formsOf(L.key, L.S, false);
+      assert.equal(list.length, 1);
+      assert.equal(list[0].tint, true);
+      geos.add(list[0].geo);
+    }
+    assert.equal(geos.size, 1, `${season}: alle Lackfarben einer Art müssen eine Geometrie teilen`);
+    const geo = [...geos][0];
+    const colAttr = geo.getAttribute('color');
+    const tintAttr = geo.getAttribute('aTint');
+    const norAttr = geo.getAttribute('normal');
+    assert.ok(tintAttr, `${season}: aTint fehlt`);
+    let paintVerts = 0;
+    let seamVerts = 0;
+    let snowVerts = 0;
+    const snowRgb = rgbOf('#eef2f4').map((v) => v / 255);
+    for (let i = 0; i < tintAttr.count; i++) {
+      const t = tintAttr.getX(i);
+      const r = colAttr.getX(i);
+      const g = colAttr.getY(i);
+      const b = colAttr.getZ(i);
+      if (t === 1 && r > 0.99 && g > 0.99 && b > 0.99) paintVerts++;
+      else if (t === 1 && Math.abs(r - 166 / 255) < 0.01 && Math.abs(g - 166 / 255) < 0.01) seamVerts++;
+      else if (t === 0 && norAttr.getZ(i) > 0.5 && Math.abs(r - snowRgb[0]) < 0.01 && Math.abs(g - snowRgb[1]) < 0.01 && Math.abs(b - snowRgb[2]) < 0.01) snowVerts++;
+    }
+    assert.ok(paintVerts > 0, `${season}: keine Lack-Ecken mit aTint = 1`);
+    assert.ok(seamVerts > 0, `${season}: keine Fugen-Ecken mit aTint = 1`);
+    if (season === 'winter') assert.ok(snowVerts > 0, 'Winter: Schnee-Ecken mit aTint = 0 fehlen');
+    else assert.equal(snowVerts, 0, 'Sommer: keine Schnee-Ecken erwartet');
+    // Endfarbe (Eckfarbe × Instanzfarbe) = alte Lackfarbe bzw. Fuge auf 1/255
+    const P = new Props3D();
+    P.begin([0.5, -0.5, 0.7]);
+    for (const col of colors) assert.ok(P.add(carLook3d({ x: 100, y: 100, angle: 0, color: col }, season), 10, 20, 0, null, 'car'));
+    P.end();
+    const sets = [...P.sets.values()].filter((s) => s.n);
+    assert.equal(sets.length, 1, `${season}: ein Draw-Call für alle Lackfarben`);
+    const instCol = sets[0].mesh.instanceColor.array;
+    for (let ci = 0; ci < colors.length; ci++) {
+      const want = rgbOf(colors[ci]);
+      const wantSeam = rgbOf(mix(colors[ci], '#000000', 0.35));
+      for (let k = 0; k < 3; k++) {
+        const ic = instCol[ci * 3 + k];
+        assert.ok(Math.abs(ic * 255 - want[k]) <= 1, `${colors[ci]} Lack Kanal ${k}`);
+        assert.ok(Math.abs((166 / 255) * ic * 255 - wantSeam[k]) <= 1, `${colors[ci]} Fuge Kanal ${k}`);
+      }
+    }
+    // Verkohlte Autos: eine Geometrie für alle Farben, Instanzfarbe = charColor(col)
+    P.begin([0.5, -0.5, 0.7]);
+    for (const col of colors) assert.ok(P.add(carLook3d({ x: 100, y: 100, angle: 0, color: col, charred: true }, season), 10, 20, 0, null, 'car'));
+    P.end();
+    const csets = [...P.sets.values()].filter((s) => s.n);
+    assert.equal(csets.length, 1, `${season}: ein Draw-Call für verkohlte Autos`);
+    const cInst = csets[0].mesh.instanceColor.array;
+    for (let ci = 0; ci < colors.length; ci++) {
+      const want = rgbOf(charColor(colors[ci]));
+      for (let k = 0; k < 3; k++) assert.ok(Math.abs(cInst[ci * 3 + k] * 255 - want[k]) <= 1, `${colors[ci]} verkohlt Kanal ${k}`);
+    }
+    P.dispose();
+  }
+});

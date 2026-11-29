@@ -113,7 +113,8 @@ const carModels = new Map();
  * kommen nach der Karosserie. season 'w': Schnee auf Dach, Motorhaube und Kofferraum.
  */
 function carModel(kind, col, v, season) {
-  const key = `${kind}|${col}|${v}|${season}`;
+  const inst = col === null;
+  const key = `${kind}|${inst ? '*' : col}|${v}|${season}`;
   let m = carModels.get(key);
   if (m) return m;
   const D = SHAPES[kind];
@@ -121,9 +122,12 @@ function carModel(kind, col, v, season) {
   const sides = top ? [-1, 1] : [v[0] === '+' ? 1 : -1];
   const ends = top ? [-1, 1] : [v[1] === '+' ? 1 : -1];
   const snow = season === 'w' ? { top: { col: SNOW, at: 0.62 } } : {};
+  const paint = inst ? '#ffffff' : col;
+  const seam = inst ? '#a6a6a6' : mix(col, '#000000', 0.35); // 0,65 · Lack (166/255 ≈ 0,651)
+  const to = inst ? { tint: true } : {};
   const hw = D.hw;
   const far = [];
-  const body = [prX(D.prof, -hw, hw, col, snow)];
+  const body = [prX(D.prof, -hw, hw, paint, { ...snow, ...to })];
   const ends1 = [];
   const glass = [];
   const roof = [];
@@ -149,8 +153,8 @@ function carModel(kind, col, v, season) {
   if (D.cab) {
     const C = D.cab;
     glass.push(loft(rect(C.lo[0], C.lo[1], C.wl), rect(C.hi[0], C.hi[1], C.wh), C.z0, C.z1, CGLASS));
-    roof.push(loft(rect(C.hi[0] - 0.12, C.hi[1] + 0.12, C.wh + 0.12), rect(C.hi[0] + 0.3, C.hi[1] - 0.3, C.wh - 0.35), C.z1 - 0.02, C.z1 + 0.42, col, snow));
-    for (const [p0, p1] of D.pil) roof.push(loft(rect(p0, p1, C.wl + 0.07), rect(p0 + 0.1, p1 - 0.1, C.wh + 0.07), C.z0 + 0.05, C.z1, col));
+    roof.push(loft(rect(C.hi[0] - 0.12, C.hi[1] + 0.12, C.wh + 0.12), rect(C.hi[0] + 0.3, C.hi[1] - 0.3, C.wh - 0.35), C.z1 - 0.02, C.z1 + 0.42, paint, { ...snow, ...to }));
+    for (const [p0, p1] of D.pil) roof.push(loft(rect(p0, p1, C.wl + 0.07), rect(p0 + 0.1, p1 - 0.1, C.wh + 0.07), C.z0 + 0.05, C.z1, paint, to));
     if (D.rails) for (const sd of [-1, 1]) roof.push(fine(box(C.hi[0] + 0.6, C.hi[1] - 0.8, sd * (C.wh - 0.65) - 0.18, sd * (C.wh - 0.65) + 0.18, C.z1 + 0.4, C.z1 + 0.75, '#2b2e30', { noLine: true })));
   } else {
     glass.push(slab([7.9, 11.3], [11.6, 7.1], hw - 0.55, CGLASS));
@@ -166,10 +170,10 @@ function carModel(kind, col, v, season) {
     const ys = [Math.min(y0, y1), Math.max(y0, y1)];
     side.push(box(D.l0 + 2.4, D.l1 - 2.4, ...ys, D.zb, D.zb + 0.6, TRIM, { noLine: true, only: 'iso' }));
     if (D.strip) side.push(box(D.l0 + 0.4, D.l1 - 0.5, ...ys, D.strip[0], D.strip[1], TRIM, { noLine: true, only: 'iso' }));
-    for (const x of D.seams) side.push(fine(box(x - 0.05, x + 0.05, ...ys, D.zb + 0.7, (D.cab ? D.cab.z0 : 10.9) - 0.15, mix(col, '#000000', 0.35), { noLine: true, only: 'iso' })));
+    for (const x of D.seams) side.push(fine(box(x - 0.05, x + 0.05, ...ys, D.zb + 0.7, (D.cab ? D.cab.z0 : 10.9) - 0.15, seam, { noLine: true, only: 'iso', ...to })));
     const [mx0, mx1, mz0, mz1] = D.mir;
     const my = [sd * (hw - 0.1), sd * (hw + 0.85)];
-    side.push(fine(box(mx0, mx1, Math.min(...my), Math.max(...my), mz0, mz1, col)));
+    side.push(fine(box(mx0, mx1, Math.min(...my), Math.max(...my), mz0, mz1, paint, to)));
     for (const x of D.wx) {
       const yy = [sd * (hw + 0.05), sd * (hw + 0.09)];
       if (!top) side.push(prX(archProfile(x, D.r, D.r + 0.45, D.zb), Math.min(...yy), Math.max(...yy), ARCH, { noLine: true }));
@@ -335,13 +339,13 @@ const CH = 11.5; // Höhe
 
 const bale3dSolids = new Map(); // Art|Jahreszeit → Körperliste beider Stirnseiten
 
-/** Auto: { key, S, yaw, k, charred } aus dem Modell „top“ (beide Seiten, beide Enden); Farbe und Form aus der Lage wie drawMapCarIso. */
+/** Auto: { key, S, yaw, k, charred, tint } aus dem Modell „top“ (beide Seiten, beide Enden); Lackfarbe je Instanz (tint). */
 export function carLook3d(c, season = 'summer', out = null) {
   const L = carLook(c);
   const col = colorOf(c);
   const sn = seasonKey(season);
-  const key = `car|${L.kind}|${col}|${sn}`;
-  const S = carModel(L.kind, col, 'top', sn).S;
+  const key = `car|${L.kind}|${sn}`;
+  const S = carModel(L.kind, null, 'top', sn).S;
   const charred = !!c.charred;
   if (out) {
     out.key = key;
@@ -349,9 +353,10 @@ export function carLook3d(c, season = 'summer', out = null) {
     out.yaw = L.angle;
     out.k = CAR_ISO;
     out.charred = charred;
+    out.tint = col;
     return out;
   }
-  return { key, S, yaw: L.angle, k: CAR_ISO, charred };
+  return { key, S, yaw: L.angle, k: CAR_ISO, charred, tint: col };
 }
 
 /** Parkbank: { key, S, yaw, k }. */
@@ -366,6 +371,7 @@ export function benchLook3d(b, season = 'summer', out = null) {
     out.yaw = yaw;
     out.k = 1;
     out.charred = false;
+    out.tint = null;
     return out;
   }
   return { key, S, yaw, k: 1 };
@@ -386,6 +392,7 @@ export function baleLook3d(b, season = 'summer', out = null) {
     out.yaw = b.a;
     out.k = 1;
     out.charred = false;
+    out.tint = null;
     return out;
   }
   return { key, S, yaw: b.a, k: 1 };

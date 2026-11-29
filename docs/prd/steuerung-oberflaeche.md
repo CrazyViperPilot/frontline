@@ -223,7 +223,7 @@
   „Scharf“ (Standard) zeichnet mit der Pixeldichte des Geräts, höchstens 2× (Spielfeld, Boden und Minimap); „Leistung“ mit 1× Pixel schont schwache Geräte auf Kosten der Schärfe.
   Im Pausenmenü wirkt der Schalter sofort (`setMaxDpr` in `js/render/layers/core.js` und `minimap.js`).
   Reine Darstellung: nicht Teil der Partie und nicht im Spielstand.
-  In der Ansicht 3D gilt zusätzlich ein Pixelbudget (`PIXEL_BUDGET_3D` in `js/render/layers/consts.js`, 2 Mio. Gerätepixel): große Bildschirme
+  In der Ansicht 3D gilt zusätzlich ein Pixelbudget (`PIXEL_BUDGET_3D` in `js/render/layers/consts.js`, 1,6 Mio. Gerätepixel; iPad Air zeichnet damit 1,25×): große Bildschirme
   mit hoher Pixeldichte (Tablets) zeichnen mit entsprechend kleinerer Pixeldichte (mindestens 1×), Handys bleiben unverändert.
 - **Schatten (3D)** (Pausenmenü, nur wenn die Ansicht 3D möglich ist, `?shadows=off|mid|high`, gemerkt unter `frontline-schatten3d`,
   `js/ui/menu/prefs.js`, `pause.js`, Werte `BALANCE.shadows3d`): In der Ansicht 3D (Test) werfen Fahrzeuge und Luftfahrzeuge echte

@@ -23,7 +23,7 @@ function pauseHtml(saveAs, account, display, audio) {
         <p class="bad small" data-copyerr></p>
       </div>` : ''}
       ${account ? '<section class="account" data-account aria-label="Konto"></section>' : ''}
-      ${display ? `<div class="field"><span class="flabel" title="Scharf: volle Pixeldichte (höchstens 2×, in 3D höchstens 2 Mio. Pixel). Leistung: 1× Pixel, schont schwache Geräte; wirkt sofort">Bildauflösung</span>
+      ${display ? `<div class="field"><span class="flabel" title="Scharf: volle Pixeldichte (höchstens 2×, in 3D höchstens 1,6 Mio. Pixel). Leistung: 1× Pixel, schont schwache Geräte; wirkt sofort">Bildauflösung</span>
         <div class="seg"><button type="button" data-lowres="0">Scharf</button><button type="button" data-lowres="1">Leistung</button></div>
       </div>` : ''}
       ${display?.view ? `<div class="field"><span class="flabel" title="Wie Taste V: isometrisch (gemalt) oder 3D mit three.js (Test); ohne WebGL bleibt Iso; gemerkt">Ansicht</span>

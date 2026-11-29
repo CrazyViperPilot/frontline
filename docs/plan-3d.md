@@ -566,6 +566,9 @@ Schattenstufen); fremde Modelle bleiben nach dem MVP zu entscheiden.
   Geräte (≤ 4 Kerne oder ≤ 4 GB): Standard Leistung, Schatten Aus, Detail Niedrig; gemerkte Wahl geht vor. Prüfung im Browser (Seed 7, Regen):
   Hoch → Niedrig sofort, Regentropfen 1 103 → 386, keine Fehler; Ansicht über das Menü hin und zurück. Offen: Wirkung auf echter GPU messen
   (Daniel, Anleitung `docs/mvp-3d-bericht.md`); Erkennung über den WebGL-Renderer (Software-WebGL) wäre ein mögliches Zusatzmerkmal.
+- Messung auf echten Geräten (Daniel, 2026-11-29, v5.292, normale Partie): Pixel 8a flüssig; iPad Air M1 mit „Scharf“ (2 Mio. Pixel) nicht flüssig,
+  mit „Leistung“ (1×) flüssig. Folge: `PIXEL_BUDGET_3D` 2 → 1,6 Mio. (iPad Air 1,25×, Pixel 8a unverändert 2×). Volle Karte mit 4 Spielern offen
+  (Belastungstest `?stress=1`).
 
 ## Stufe 1 – MVP (Entscheidung danach)
 Ziel: echte Partie mit `?three=1` in Iso: Gelände mit Licht und Schatten, alle Einheiten als 3D-Modelle, Bäume in 3D, der Rest als

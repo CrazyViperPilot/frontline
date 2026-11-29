@@ -147,18 +147,27 @@ export const isoItemMethods = {
     const { ctx, g, cam, team, dpr, z, now, relief } = f;
     const glow = 0.6 + 0.4 * Math.sin(now / 350);
     const onItem = this.onIsoItem; // merkt Fußpunkt (x, y, h) für faules clipDepth; pin/unpin nur für Gemaltes
+    const skip = this.staticCacheMask || 0; // Bitmaske gecachter 3D-Schichten (1 Bäume, 2 Natur, 4 Gebäude, 8 Props)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     for (const it of items) {
+      const t = it.t;
+      if (skip) {
+        if (t === 1 && (skip & 1)) continue;
+        if ((t === 2 || t === 13) && (skip & 2)) continue;
+        if ((t === 0 || t === 15) && (skip & 4)) continue;
+        if (t === 4 && (skip & 4) && (it.o.built || it.o.team !== team)) continue;
+        if ((t === 6 || t === 7 || t === 14 || t === 16) && (skip & 8)) continue;
+      }
       const h = relief ? this.baseHeight(it) : 0;
       onItem?.(it.o, h);
       const o = it.o;
-      if (it.t === 0) this.drawTownItemIso(f, o, h);
-      else if (it.t === 1) this.tree3d?.(o); // render3d/trees3d.js
-      else if (it.t === 2) this.rock3d?.(o); // render3d/nature3d.js
-      else if (it.t === 13) this.bush3d?.(o);
-      else if (it.t === 11) this.animal3d?.(o, now);
-      else if (it.t === 6 || it.t === 7 || it.t === 14 || it.t === 16) this.prop3d?.(it.t, o); // Auto, Bank, Ballen, Prop der Karte (render3d/props3d.js)
-      else if (it.t === 8) {
+      if (t === 0) this.drawTownItemIso(f, o, h);
+      else if (t === 1) this.tree3d?.(o); // render3d/trees3d.js
+      else if (t === 2) this.rock3d?.(o); // render3d/nature3d.js
+      else if (t === 13) this.bush3d?.(o);
+      else if (t === 11) this.animal3d?.(o, now);
+      else if (t === 6 || t === 7 || t === 14 || t === 16) this.prop3d?.(t, o); // Auto, Bank, Ballen, Prop der Karte (render3d/props3d.js)
+      else if (t === 8) {
         const s = o.ground ? 16 : 13;
         this.crate3d?.(o.x, o.y, s, 0);
         if (o.ground && glow > 0) {
@@ -169,14 +178,14 @@ export const isoItemMethods = {
             this.markScratch(p.x - s * 1.4 * z, p.y - s * 0.7 * z, p.x + s * 1.4 * z, p.y + s * 0.7 * z);
           }
         }
-      } else if (it.t === 12) this.ford3d?.(o); // Furtstange (render3d/bridge3d.js)
-      else if (it.t === 17) this.bridge3d?.(o); // Brücke
-      else if (it.t === 15) this.quarter3d?.(o); // Regierungsviertel (render3d/gov3d.js)
-      else if (it.t === 9) this.wreck3d?.(o, scarAlpha(o, g.time, SC.wreckLife, SC.wreckFade));
-      else if (it.t === 10) {
+      } else if (t === 12) this.ford3d?.(o); // Furtstange (render3d/bridge3d.js)
+      else if (t === 17) this.bridge3d?.(o); // Brücke
+      else if (t === 15) this.quarter3d?.(o); // Regierungsviertel (render3d/gov3d.js)
+      else if (t === 9) this.wreck3d?.(o, scarAlpha(o, g.time, SC.wreckLife, SC.wreckFade));
+      else if (t === 10) {
         const fade = scarAlpha(o, g.time, SC.wreckLife, SC.wreckFade);
-        this.ruin3d?.({ x: o.x, y: o.y, w: o.w, h: o.h, kind: o.small ? 'wall' : 'wreck', hgt: o.small ? 18 : 36 }, !o.small, fade); // sinkt ein (rubble3d.js)
-      } else if (it.t === 4) {
+        this.ruin3d?.({ x: o.x, y: o.y, w: o.w, h: o.h, kind: o.small ? 'wall' : 'wreck', hgt: o.small ? 18 : 36 }, !o.small, fade, true); // sinkt ein (rubble3d.js, dynamisch)
+      } else if (t === 4) {
         const fc = g.teams[o.team].color;
         if (!(isCapital(o) && this.hall3d?.(o, fc))) this.mil3d?.(o, fc); // Regierungsgebäude gov3d.js, sonst Militärgebäude mil3d.js
         if (!o.built && o.team === team) {

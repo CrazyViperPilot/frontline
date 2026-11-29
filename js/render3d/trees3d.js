@@ -381,6 +381,8 @@ export function leafTexture() {
 
 // ---------- Bäume im Bild ----------
 
+const SP_IDX = { broad: 0, birch: 1, spruce: 2, pine: 3 };
+
 export class Trees3D {
   constructor() {
     this.uLight = { value: new THREE.Vector3(0, 0, 1) };
@@ -403,18 +405,22 @@ export class Trees3D {
     this.group = new THREE.Group();
     this.group.name = 'baeume';
     this.sets = new Map(); // Schlüssel der Form → { mesh, pal, n }
+    this._setByIdx = new Array(32); // Direktzugriff ohne Schlüssel-Text (4 Arten × 2 Formen × kahl × grob)
     this.rows = new Map(TREE_COLORS.palettes.map((P, i) => [P, i]));
     this.count = 0;
     this.season = 'summer';
     this.lod = false;
     this.lodZoom = LOD_ZOOM; // Detail (3D): BALANCE.detail3d.levels[…].treeLod
+    this._keep = false; // Statische Instanzen-Cache: unveränderte Puffer stehen lassen (kein erneutes Hochladen)
   }
 
-  /** Bildanfang: Sonne (Welt, z oben), Jahreszeit, Zoom (gröbere Formen darunter). */
-  begin(light, season, zoom) {
+  /** Bildanfang: Sonne (Welt, z oben), Jahreszeit, Zoom (gröbere Formen darunter); keepStatic behält die Instanzen bei. */
+  begin(light, season, zoom, keepStatic = false) {
     this.uLight.value.set(light[0], light[1], light[2]).normalize();
     this.uSnow.value = season === 'winter' ? 1 : 0;
     this.season = season;
+    this._keep = keepStatic;
+    if (keepStatic) return;
     this.lod = zoom < this.lodZoom;
     for (const s of this.sets.values()) s.n = 0;
     this.count = 0;
@@ -422,33 +428,34 @@ export class Trees3D {
 
   /** Satz (InstancedMesh) einer Form, beim ersten Gebrauch angelegt. */
   setOf(sp, shape, bare, lod) {
+    const idx = ((SP_IDX[sp] ?? 0) << 3) | ((shape & 1) << 2) | (bare ? 2 : 0) | (lod ? 1 : 0);
+    let s = this._setByIdx[idx];
+    if (s) return s;
     const key = `${sp}|${shape}|${bare ? 1 : 0}|${lod ? 1 : 0}`;
-    let s = this.sets.get(key);
-    if (!s) {
-      const geo = treeGeometry(sp, shape, bare, lod).clone(); // eigene Kopie: aPal hängt am InstancedMesh dieser Form
-      const pal = new THREE.InstancedBufferAttribute(new Float32Array(CAP), 1).setUsage(THREE.DynamicDrawUsage);
-      geo.setAttribute('aPal', pal);
-      const mesh = new THREE.InstancedMesh(geo, this.material, CAP);
-      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      mesh.frustumCulled = false;
-      mesh.count = 0;
-      mesh.visible = false;
-      this.group.add(mesh);
-      // Werfer: grobe Form, nur Ebene CAST (die Bildkamera sieht ihn nie), Matrizen geteilt (ein Puffer, einmal hochgeladen)
-      let caster = mesh;
-      if (!lod) {
-        caster = new THREE.InstancedMesh(treeGeometry(sp, shape, bare, true), this.material, CAP);
-        caster.instanceMatrix = mesh.instanceMatrix;
-        caster.frustumCulled = false;
-        caster.layers.set(CAST);
-        caster.count = 0;
-        caster.visible = false;
-        this.group.add(caster);
-      } else mesh.layers.enable(CAST);
-      caster.castShadow = true;
-      s = { mesh, caster, pal, n: 0 };
-      this.sets.set(key, s);
-    }
+    const geo = treeGeometry(sp, shape, bare, lod).clone(); // eigene Kopie: aPal hängt am InstancedMesh dieser Form
+    const pal = new THREE.InstancedBufferAttribute(new Float32Array(CAP), 1).setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('aPal', pal);
+    const mesh = new THREE.InstancedMesh(geo, this.material, CAP);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.frustumCulled = false;
+    mesh.count = 0;
+    mesh.visible = false;
+    this.group.add(mesh);
+    // Werfer: grobe Form, nur Ebene CAST (die Bildkamera sieht ihn nie), Matrizen geteilt (ein Puffer, einmal hochgeladen)
+    let caster = mesh;
+    if (!lod) {
+      caster = new THREE.InstancedMesh(treeGeometry(sp, shape, bare, true), this.material, CAP);
+      caster.instanceMatrix = mesh.instanceMatrix;
+      caster.frustumCulled = false;
+      caster.layers.set(CAST);
+      caster.count = 0;
+      caster.visible = false;
+      this.group.add(caster);
+    } else mesh.layers.enable(CAST);
+    caster.castShadow = true;
+    s = { mesh, caster, pal, n: 0 };
+    this.sets.set(key, s);
+    this._setByIdx[idx] = s;
     return s;
   }
 
@@ -485,8 +492,9 @@ export class Trees3D {
     return true;
   }
 
-  /** Bildende: Zahl der Bäume je Form setzen, leere Formen verstecken. */
+  /** Bildende: Zahl der Bäume je Form setzen, leere Formen verstecken. Bei Cache-Treffer kein Hochladen. */
   end() {
+    if (this._keep) return;
     for (const s of this.sets.values()) {
       const m = s.mesh;
       m.count = s.caster.count = s.n;

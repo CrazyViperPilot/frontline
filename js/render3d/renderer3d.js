@@ -6,7 +6,7 @@
 // ein flaches (Relief ohne Höhen).
 import * as THREE from '../vendor/three/three.module.min.js';
 import { Renderer, PIXEL_BUDGET_3D } from '../render/renderer.js';
-import { buildTerrain } from '../render/terrain.js';
+import { buildTerrain, parkDeco } from '../render/terrain.js';
 import { seasonal } from '../render/season.js';
 import { setBlitSink } from '../render/spritecache.js';
 import { makeWorldRoot, makeIsoCamera, syncIsoCamera, projectWorld, clipDepth } from './camera3d.js';
@@ -25,29 +25,121 @@ import { bridgeUnder } from '../game/river.js';
 import { Sun3D, CATCH } from './sun3d.js';
 import { Trees3D } from './trees3d.js';
 import { Town3D } from './town3d.js';
-import { quarterMask, INNER, _quarter } from '../render/govquarter.js';
-import { isMilBuilding } from '../render/milspec.js';
+import { isCapital, quarterMask, INNER, _quarter } from '../render/govquarter.js';
+import { isMilBuilding, milVariant, milDamaged } from '../render/milspec.js';
 import { FORT_DIM, worksMask } from '../render/stronghold.js';
 import { houseFlagPole } from './mil3d.js';
 import { worksSteam } from '../render/works.js';
 import { townLift } from '../render/townhouses.js';
 import { Wires3D, hasMapTown3d } from './maptown3d.js';
-import { mapPylons } from '../render/maptown.js';
+import { mapPylons, houseYardTrees } from '../render/maptown.js';
 import { Nature3D } from './nature3d.js';
 import { Props3D } from './props3d.js';
 import { Bridge3D } from './bridge3d.js';
 import { Ways3D } from './ways3d.js';
 import { RELIEF, Relief, reliefOf } from '../game/relief.js';
-import { propSolids3d, propFlagColor } from '../render/mapprops.js';
+import { treeGone } from '../game/city/clearing.js';
+import { propLooks, propSolids3d, propFlagColor } from '../render/mapprops.js';
 import { carLook3d, benchLook3d, baleLook3d } from '../render/props.js';
-import { bushLook3d, rockLook3d, animalLook3d } from '../render/nature.js';
+import { fieldBales } from '../render/fields.js';
+import { cityBuildings } from '../render/citylayer.js';
+import { WORKS_KINDS } from '../render/cityspec.js';
+import { showUnit } from '../render/bigplan.js';
+import { siteStep } from '../render/citysite.js';
+import { ISO_PAD, TILE } from '../render/layers/consts.js';
+import { CITY } from '../data/city.js';
+import { bushLook3d, rockLook3d, animalLook3d, treeLook3d } from '../render/nature.js';
 import { BALANCE } from '../data/balance.js';
-import { treeLook3d } from '../render/nature.js';
 import { probePoints, buildTestCubes } from './testscene.js';
 
 const FLAT = new WeakMap(); // Karte ohne Höhengelände → flaches Relief (einmal je Karte)
 
 const BG = 0x0d110d; // Hintergrund wie der Iso-Boden außerhalb der Karte (layers/isoview.js BG_RGB)
+export const STATIC_CACHE_MARGIN = 384; // Puffer-Rand um den sichtbaren Ausschnitt (Welt-px) für statische Instanzen
+
+const mixH = (h, v) => (Math.imul(h ^ (v | 0), 16777619) >>> 0);
+
+/** Prüfwert für geräumte Bäume/Stadtzellen und Baumlisten im Puffer-Ausschnitt (erkennt Fällen, Ausweisen, Editor). */
+function clearStamp(g, rect) {
+  let h = 2166136261 >>> 0;
+  h = mixH(h, g.map.trees?.length ?? 0);
+  h = mixH(h, g.map.town?.trees?.length ?? 0);
+  h = mixH(h, g.map.town?.parks?.length ?? 0);
+  const c0 = g.city?.[0];
+  if (c0) {
+    const felled = c0.felled;
+    if (felled) {
+      const cell = c0.cell;
+      const q0 = Math.max(0, Math.floor((rect.x0 - ISO_PAD) / cell));
+      const q1 = Math.min(c0.cols - 1, Math.floor((rect.x1 + ISO_PAD) / cell));
+      const r0 = Math.max(0, Math.floor((rect.y0 - ISO_PAD) / cell));
+      const r1 = Math.min(c0.rows - 1, Math.floor((rect.y1 + ISO_PAD) / cell));
+      for (let r = r0; r <= r1; r++) {
+        const row = r * c0.cols;
+        for (let q = q0; q <= q1; q++) if (felled[row + q]) h = mixH(h, row + q + 1);
+      }
+    }
+    for (let ci = 0; ci < g.city.length; ci++) {
+      const o = g.city[ci];
+      const list = o.list;
+      h = mixH(h, list.length);
+      for (let k = 0; k < list.length; k++) {
+        const i = list[k];
+        h = mixH(h, (i << 5) | (o.kind[i] & 31));
+      }
+    }
+  }
+  return h;
+}
+
+/** Prüfwert der erkundeten Nebelzellen im Puffer-Ausschnitt (bleibt gleich, wenn Einheiten im Erkundeten fahren). */
+function fogExploredStamp(g, team, reveal, rect) {
+  if (reveal) return 1;
+  const fog = g.fog?.[team];
+  if (!fog?.explored) return 0;
+  const exp = fog.explored;
+  const cell = fog.cell;
+  const q0 = Math.max(0, Math.floor((rect.x0 - ISO_PAD) / cell));
+  const q1 = Math.min(fog.cols - 1, Math.floor((rect.x1 + ISO_PAD) / cell));
+  const r0 = Math.max(0, Math.floor((rect.y0 - ISO_PAD) / cell));
+  const r1 = Math.min(fog.rows - 1, Math.floor((rect.y1 + ISO_PAD) / cell));
+  let h = 2166136261 >>> 0;
+  for (let r = r0; r <= r1; r++) {
+    const row = r * fog.cols;
+    for (let q = q0; q <= q1; q++) if (exp[row + q]) h = mixH(h, row + q + 1);
+  }
+  return h;
+}
+
+/** Prüfwert der Props (propVersion, gesehener Stand im Nebel, Fahnenbesitzer der Eroberung, Autos/Felder). */
+function propStamp(g, team, reveal) {
+  let h = 2166136261 >>> 0;
+  h = mixH(h, g.propVersion ?? 0);
+  h = mixH(h, !reveal && team >= 0 ? (g.propSeenV?.[team] ?? -1) : -2);
+  h = mixH(h, g.map.props?.length ?? 0);
+  h = mixH(h, g.map.town?.cars?.length ?? 0);
+  h = mixH(h, g.map.town?.fields?.length ?? 0);
+  const flags = g.conquest?.flags;
+  if (flags) for (let i = 0; i < flags.length; i++) h = mixH(h, flags[i].owner + 2);
+  return h;
+}
+
+/** Prüfwert der Stadtstufen für Hofbäume der Großbauten (bigpart-Bäume). */
+function cityTreesStamp(g, fogStamp) {
+  let h = mixH(2166136261 >>> 0, fogStamp);
+  const cities = g.city;
+  if (!cities) return h;
+  for (let ci = 0; ci < cities.length; ci++) {
+    const c = cities[ci];
+    const list = c.list;
+    for (let k = 0; k < list.length; k++) {
+      const i = list[k];
+      const lv = c.level[i];
+      if (lv) h = mixH(h, (i << 8) | ((c.kind[i] & 31) << 3) | (lv & 7));
+    }
+  }
+  return h;
+}
 
 export class Renderer3D extends Renderer {
   /**
@@ -221,14 +313,18 @@ export class Renderer3D extends Renderer {
     };
     this._lowest = (x, y, r) => (this._relief ? Math.min(this._relief.displayAt(x - r, y - r), this._relief.displayAt(x + r, y - r), this._relief.displayAt(x - r, y + r), this._relief.displayAt(x + r, y + r)) : 0);
     this._bigLowest = (p) => this._lowest(p.x, p.y, p.size / 2);
-    this._tree3d = (t) => this.trees3d.add(treeLook3d(t, this._season), t.x, t.y, this._curH);
+    this._treeL = {}; // wiederverwendete Aussehen-Objekte (spart Allokationen beim Neuaufbau)
+    this._bushL = {};
+    this._rockL = {};
+    this._propL = {};
+    this._tree3d = (t) => this.trees3d.add(treeLook3d(t, this._season, this._treeL), t.x, t.y, this._curH);
     this._unit3d = (f, u, aim, lift) => this.units3d.show(u, this._curH, lift, aim, f.now);
     this._wreck3d = (w, fade) => this.wrecks3d.show(w, this._curH, fade);
     this._house3d = (o) => {
       if (o.kind === 'bigpart') return this.towns3d.add(o, this._bigLowest);
       return this.towns3d.add(o, this._curH);
     };
-    this._ruin3d = (r, burnt, sink = 1) => this.towns3d.add({ kind: 'ruin3d', x: r.x, y: r.y, w: r.w, h: r.h, as: r.kind, hgt: r.hgt, burnt, sink: Math.max(0.05, sink) }, this._curH);
+    this._ruin3d = (r, burnt, sink = 1, dyn = false) => this.towns3d.add({ kind: dyn ? 'wreckruin' : 'ruin3d', x: r.x, y: r.y, w: r.w, h: r.h, as: r.kind, hgt: r.hgt, burnt, sink: Math.max(0.05, sink) }, this._curH);
     this._hall3d = (b, color) => this.towns3d.add({ kind: 'cityhall', x: b.x, y: b.y, color }, this._curH);
     this._mil3d = (b, color) => isMilBuilding(b) && this.towns3d.add({ kind: 'mil', x: b.x, y: b.y, b, color }, this._curH);
     this._fort3d = (h) => {
@@ -254,8 +350,8 @@ export class Renderer3D extends Renderer {
       if (this.towns3d.seen.has(b)) return true; // alle Gruppen der Hauptstadt als ein Mesh (Bitmaske der freien Gruppen)
       return this.towns3d.add({ kind: 'quarter', x: b.x, y: b.y, turn: _quarter.turnOf(b), mask: quarterMask(this.game.grid, b), color: this.game.teams[b.team].color, src: b }, () => this._lowest(b.x, b.y, INNER));
     };
-    this._bush3d = (b) => this.nature3d.bush(bushLook3d(b, this._season), b.x, b.y, this._curH);
-    this._rock3d = (o) => this.nature3d.rock(rockLook3d(o, this._season), o.x, o.y, this._curH);
+    this._bush3d = (b) => this.nature3d.bush(bushLook3d(b, this._season, this._bushL), b.x, b.y, this._curH);
+    this._rock3d = (o) => this.nature3d.rock(rockLook3d(o, this._season, this._rockL), o.x, o.y, this._curH);
     this._animal3d = (a, now) => this.nature3d.animal(animalLook3d(a, now), a, this._curH);
     this._prop3d = (t, o) => {
       const season = this._season;
@@ -266,16 +362,40 @@ export class Renderer3D extends Renderer {
         t = m.t; // Prop mit vorhandenem Maler: Auto, Bank, Ballen, Busch, Fels
         o = m.o;
       }
-      if (t === 6) return this.props3d.add(carLook3d(o, season), o.x, o.y, h, null, 'car');
-      if (t === 7) return this.props3d.add(benchLook3d(o, season), o.x, o.y, h, null, 'bench');
-      if (t === 14) return this.props3d.add(baleLook3d(o, season), o.x, o.y, h, null, 'bale');
-      if (t === 13) return this.nature3d.bush(bushLook3d(o, season), o.x, o.y, h);
-      if (t === 2) return this.nature3d.rock(rockLook3d(o, season), o.x, o.y, h);
+      if (t === 6) return this.props3d.add(carLook3d(o, season, this._propL), o.x, o.y, h, null, 'car');
+      if (t === 7) return this.props3d.add(benchLook3d(o, season, this._propL), o.x, o.y, h, null, 'bench');
+      if (t === 14) return this.props3d.add(baleLook3d(o, season, this._propL), o.x, o.y, h, null, 'bale');
+      if (t === 13) return this.nature3d.bush(bushLook3d(o, season, this._bushL), o.x, o.y, h);
+      if (t === 2) return this.nature3d.rock(rockLook3d(o, season, this._rockL), o.x, o.y, h);
       return false;
     };
     this._crate3d = (x, y, s, base) => this.props3d.crate(x, y, s, base, this._curH);
     this._bridge3d = (b) => this.bridges3d.bridge(b, this._season, this._relief);
     this._ford3d = (p) => this.bridges3d.ford(p, RELIEF.water);
+    // Statische Instanzen-Cache (Gepufferter Ausschnitt: Bäume, Büsche/Felsen, Gebäude, Props nicht je Bild neu bauen/hochladen)
+    this.staticCacheMask = 0; // Bitmaske für isoObjects (1 Bäume, 2 Natur, 4 Gebäude, 8 Props)
+    this._sc = {
+      rect: null,
+      map: null,
+      deco: null,
+      relief: null,
+      reliefVer: -1,
+      season: null,
+      team: -1,
+      reveal: false,
+      treeLod: null,
+      rot4: -1,
+      treeStamp: NaN,
+      bushSmall: null,
+      natureStamp: NaN,
+      townCoarse: null,
+      townStamp: NaN,
+      propStamp: NaN,
+      fxExtra: [],
+      showUnits: [],
+      flags: [],
+      rebuilds: { trees: 0, nature: 0, town: 0, props: 0 },
+    };
     this.cubes = !!opts.cubes;
     this.probes = null; // Prüfpunkte der Würfel (testscene.js), beim ersten 3D-Bild
     // Prüfszene (?cubes=1): nur Gelände, Würfel und Nebel (Durchläufe auslassen, layers/passes.js runPasses)
@@ -416,10 +536,269 @@ export class Renderer3D extends Renderer {
     if (!this.cubes) f.ctx = this.dctx; // Boden, Markierungen und Schatten malen in decalCanvas statt auf die 2D-Oberfläche
   }
 
+  /** Statischen Instanzen-Cache für alle vier statischen Schichten sofort verwerfen (z. B. nach direkter Kartenänderung). */
+  invalidateStatic3d() {
+    this._sc.rect = null;
+  }
+
+  /** Geländehöhe eines Stadt-/Kartenstadt-Gebäudes (wie layers/world.js baseHeight für t = 0). */
+  _townBaseH(o, relief) {
+    if (!relief) return 0;
+    const r = Math.max(o.w, o.h) / 2;
+    const hw = o.angle ? r : o.w / 2;
+    const hh = o.angle ? r : o.h / 2;
+    return Math.min(relief.displayAt(o.x - hw, o.y - hh), relief.displayAt(o.x + hw, o.y - hh), relief.displayAt(o.x - hw, o.y + hh), relief.displayAt(o.x + hw, o.y + hh));
+  }
+
+  /** Geländehöhe eines Militärgebäudes (wie layers/world.js baseHeight für t = 4). */
+  _milBaseH(o, relief) {
+    if (!relief) return 0;
+    const x0 = o.cx * TILE;
+    const y0 = o.cy * TILE;
+    const x1 = x0 + o.w * TILE;
+    const y1 = y0 + o.h * TILE;
+    return Math.min(relief.displayAt(x0, y0), relief.displayAt(x1, y0), relief.displayAt(x0, y1), relief.displayAt(x1, y1));
+  }
+
+  /** Prüfwert für statische Gebäude (Kartenstadt, Ruinen/Ausbauten, Stadtzellen, Militärgebäude, Regierungsviertel, Nebel). */
+  _townStamp(f, fogStamp) {
+    const { g, team, known } = f;
+    let h = mixH(2166136261 >>> 0, fogStamp);
+    h = mixH(h, g.map.town?.buildings?.length ?? 0);
+    const houses = g.houses;
+    if (houses) {
+      for (let i = 0; i < houses.length; i++) {
+        const hs = houses[i];
+        if (!hs.ruined && !hs.occupants.length && !hs.works) continue;
+        h = mixH(h, hs.id);
+        h = mixH(h, (hs.ruined ? 1 : 0) | ((hs.occupants.length ? 1 : 0) << 1) | ((known(hs.x, hs.y) ? 1 : 0) << 2) | ((this.fortShown(hs, known) ? 1 : 0) << 3) | (worksMask(hs) << 4) | ((hs.team + 2) << 8));
+      }
+    }
+    const cities = g.city;
+    if (cities) {
+      for (let ci = 0; ci < cities.length; ci++) {
+        const c = cities[ci];
+        const list = c.list;
+        h = mixH(h, (c.team << 16) ^ list.length);
+        for (let k = 0; k < list.length; k++) {
+          const i = list[k];
+          const lv = c.level[i];
+          let extra = 0;
+          if (!lv) {
+            const p = c.part?.[i];
+            const a = p ? p - 1 : i;
+            extra = c.timer[a] < 0 ? 7 : siteStep(Math.max(0, Math.min(1, c.timer[i] / CITY.growTime)));
+          } else {
+            const e = c.ents.get(i);
+            extra = e && 1 - e.hp / e.def.hp > 0.25 ? 1 : 0;
+          }
+          h = mixH(h, (i << 11) | ((c.kind[i] & 31) << 6) | ((lv & 7) << 3) | (extra & 7));
+        }
+      }
+    }
+    const blds = g.buildings;
+    if (blds) {
+      h = mixH(h, blds.length);
+      for (let i = 0; i < blds.length; i++) {
+        const b = blds[i];
+        if (!b.alive) continue;
+        const vis = g.alwaysVisible(team, b) || known(b.x, b.y) ? 1 : 0;
+        h = mixH(h, b.id);
+        h = mixH(h, (b.team & 7) | ((b.built ? 1 : 0) << 3) | (milDamaged(b) << 4) | (vis << 5) | ((milVariant(b) & 63) << 6));
+        if (isCapital(b)) h = mixH(h, quarterMask(g.grid, b));
+      }
+    }
+    return h;
+  }
+
+  /** Statische Bäume (Trees3D) für den gepufferten Ausschnitt rect neu aufbauen. */
+  _rebuildStaticTrees(f, rect, cityList) {
+    const { g, cam, relief } = f;
+    const season = this._season;
+    const L = this._treeL;
+    const trees = this.trees3d;
+    const x0 = rect.x0;
+    const y0 = rect.y0;
+    const x1 = rect.x1;
+    const y1 = rect.y1;
+    const inR = (x, y, pad) => x >= x0 - pad && x <= x1 + pad && y >= y0 - pad && y <= y1 + pad;
+    const town = g.map.town;
+    const rot = cam.rot | 0;
+    const addT = (t) => trees.add(treeLook3d(t, season, L), t.x, t.y, relief ? relief.displayAt(t.x, t.y) : 0);
+    if (town?.buildings) {
+      for (const b of town.buildings) {
+        if (!inR(b.x, b.y, ISO_PAD)) continue;
+        for (const t of houseYardTrees(b, rot)) addT(t);
+      }
+    }
+    if (town?.trees) {
+      for (const t of town.trees) if (inR(t.x, t.y, ISO_PAD) && !treeGone(g, t.x, t.y)) addT(t);
+    }
+    if (g.map.trees) {
+      for (const t of g.map.trees) if (inR(t.x, t.y, ISO_PAD) && !treeGone(g, t.x, t.y)) addT(t);
+    }
+    if (this.deco?.trees) {
+      for (const t of this.deco.trees) if (inR(t.x, t.y, ISO_PAD) && !treeGone(g, t.x, t.y)) addT(t);
+    }
+    if (town?.parks) {
+      for (const p of town.parks) {
+        if (!inR(p.x, p.y, p.r + ISO_PAD)) continue;
+        for (const t of parkDeco(p).trees) addT(t);
+      }
+    }
+    if (cityList) {
+      for (const o of cityList) {
+        if (o.kind === 'bigpart' && o.part?.t === 'tree') {
+          trees.add(treeLook3d(o.part, season, L), o.part.x, o.part.y, this._townBaseH(o, relief));
+        }
+      }
+    }
+    this._sc.rebuilds.trees++;
+  }
+
+  /** Statische Büsche und Felsen (Nature3D) für den gepufferten Ausschnitt rect neu aufbauen (Tiere laufen je Bild). */
+  _rebuildStaticNature(f, rect) {
+    const { g, team, z, relief } = f;
+    const season = this._season;
+    const nat = this.nature3d;
+    const bL = this._bushL;
+    const rL = this._rockL;
+    const x0 = rect.x0;
+    const y0 = rect.y0;
+    const x1 = rect.x1;
+    const y1 = rect.y1;
+    const inR = (x, y, pad) => x >= x0 - pad && x <= x1 + pad && y >= y0 - pad && y <= y1 + pad;
+    if (this.deco?.rocks) {
+      for (const o of this.deco.rocks) {
+        if (inR(o.x, o.y, ISO_PAD)) nat.rock(rockLook3d(o, season, rL), o.x, o.y, relief ? relief.displayAt(o.x, o.y) : 0);
+      }
+    }
+    const small = z < 0.6;
+    if (this.deco?.bushes) {
+      for (const b of this.deco.bushes) {
+        if (inR(b.x, b.y, 40) && !(small && b.under) && !treeGone(g, b.x, b.y)) {
+          nat.bush(bushLook3d(b, season, bL), b.x, b.y, relief ? relief.displayAt(b.x, b.y) : 0);
+        }
+      }
+    }
+    // Karten-Props mit Delegation auf Busch/Fels (mapprops.js DELEGATE_AS)
+    for (const o of propLooks(g, team, this.revealAll)) {
+      if (o.kind !== 'bush' && o.kind !== 'rock') continue;
+      if (!inR(o.x, o.y, o.single ? 80 : 40)) continue;
+      const m = propSolids3d(o, season);
+      const h = relief ? relief.displayAt(o.x, o.y) : 0;
+      if (m.t === 13) nat.bush(bushLook3d(m.o, season, bL), m.o.x, m.o.y, h);
+      else if (m.t === 2) nat.rock(rockLook3d(m.o, season, rL), m.o.x, m.o.y, h);
+    }
+    this._sc.rebuilds.nature++;
+  }
+
+  /** Statische Props, Autos, Bänke und Ballen (Props3D) für den gepufferten Ausschnitt rect neu aufbauen (Kisten laufen je Bild). */
+  _rebuildStaticProps(f, rect) {
+    const { g, team, relief } = f;
+    const season = this._season;
+    const pr = this.props3d;
+    const pL = this._propL;
+    const x0 = rect.x0;
+    const y0 = rect.y0;
+    const x1 = rect.x1;
+    const y1 = rect.y1;
+    const inR = (x, y, pad) => x >= x0 - pad && x <= x1 + pad && y >= y0 - pad && y <= y1 + pad;
+    const town = g.map.town;
+    if (town?.cars) {
+      for (const c of town.cars) {
+        if (inR(c.x, c.y, 60)) pr.add(carLook3d(c, season, pL), c.x, c.y, relief ? relief.displayAt(c.x, c.y) : 0, null, 'car');
+      }
+    }
+    if (town?.parks) {
+      for (const p of town.parks) {
+        if (!inR(p.x, p.y, p.r + ISO_PAD)) continue;
+        for (const b of parkDeco(p).benches) pr.add(benchLook3d(b, season, pL), b.x, b.y, relief ? relief.displayAt(b.x, b.y) : 0, null, 'bench');
+      }
+    }
+    if (town?.fields) {
+      for (const fl of town.fields) {
+        if (!inR(fl.x, fl.y, Math.max(fl.w, fl.h) / 2 + 20)) continue;
+        for (const b of fieldBales(fl)) {
+          if ((!b.only || b.only === season) && inR(b.x, b.y, 30) && !treeGone(g, b.x, b.y)) {
+            pr.add(baleLook3d(b, season, pL), b.x, b.y, relief ? relief.displayAt(b.x, b.y) : 0, null, 'bale');
+          }
+        }
+      }
+    }
+    for (const o of propLooks(g, team, this.revealAll)) {
+      if (o.kind === 'bush' || o.kind === 'rock') continue; // laufen über Nature3D
+      if (!inR(o.x, o.y, o.single ? 80 : 40)) continue;
+      const m = propSolids3d(o, season);
+      const h = relief ? relief.displayAt(o.x, o.y) : 0;
+      if (m.S) pr.add(m, o.x, o.y, h, o.flag ? propFlagColor(g, o) : null);
+      else if (m.t === 6) pr.add(carLook3d(m.o, season, pL), m.o.x, m.o.y, h, null, 'car');
+      else if (m.t === 7) pr.add(benchLook3d(m.o, season, pL), m.o.x, m.o.y, h, null, 'bench');
+      else if (m.t === 14) pr.add(baleLook3d(m.o, season, pL), m.o.x, m.o.y, h, null, 'bale');
+    }
+    this._sc.rebuilds.props++;
+  }
+
+  /** Statische Gebäude (Town3D: Kartenstadt, Stadt, Werke, Großbauten, Militär, Ausbauten, Ruinen) für rect neu aufbauen. */
+  _rebuildStaticTown(f, rect, cityList) {
+    const { g, team, known, relief } = f;
+    const sc = this._sc;
+    sc.fxExtra.length = 0;
+    sc.showUnits.length = 0;
+    sc.flags.length = 0;
+    const x0 = rect.x0;
+    const y0 = rect.y0;
+    const x1 = rect.x1;
+    const y1 = rect.y1;
+    const inR = (x, y, pad) => x >= x0 - pad && x <= x1 + pad && y >= y0 - pad && y <= y1 + pad;
+    const town = g.map.town;
+    const addTownObj = (o) => {
+      const h = this._townBaseH(o, relief);
+      this._curH = h;
+      const hs = g.houseBySrc?.get(o);
+      if (hs && hs.ruined && known(hs.x, hs.y)) {
+        this._ruin3d(o, false, 1, false);
+        return;
+      }
+      const fort = hs && this.fortShown(hs, known) ? hs : null;
+      if (fort) this._fort3d(fort);
+      const mesh = this._house3d(o);
+      if (mesh && relief && WORKS_KINDS.includes(o.kind)) {
+        for (const [u, v, uh, s] of worksSteam(o.kind, o.level)) sc.fxExtra.push({ kind: 'steam', x: o.x + u, y: o.y + v, h: h + uh, s, seed: (o.x * 13 + o.y * 7 + u) | 0 });
+      }
+      if (!mesh && o.part?.t === 'unit') sc.showUnits.push({ u: showUnit(o.part), h });
+      if (fort && fort.occupants.length && fort.team >= 0) sc.flags.push({ fort, color: g.teams[fort.team]?.color ?? '#888', h });
+      if (relief && o.damage > 0.25) {
+        const lift = o.kind === 'town' ? townLift(o.ck, o.level) - 6 : 46;
+        sc.fxExtra.push({ kind: 'citysmoke', x: o.x, y: o.y, h: h + lift, damage: o.damage, seed: (o.x * 17 + o.y * 31) | 0 });
+      }
+    };
+    if (town?.buildings) {
+      for (const b of town.buildings) if (inR(b.x, b.y, ISO_PAD)) addTownObj(b);
+    }
+    if (cityList) {
+      for (const b of cityList) addTownObj(b);
+    }
+    if (g.buildings) {
+      for (const b of g.buildings) {
+        if (!b.alive || (!g.alwaysVisible(team, b) && !known(b.x, b.y)) || !inR(b.x, b.y, ISO_PAD)) continue;
+        this._curH = this._milBaseH(b, relief);
+        const fc = g.teams[b.team].color;
+        if (!(isCapital(b) && this._hall3d(b, fc))) this._mil3d(b, fc);
+        if (isCapital(b) && !this.towns3d.seen.has(b)) {
+          this.towns3d.add({ kind: 'quarter', x: b.x, y: b.y, turn: _quarter.turnOf(b), mask: quarterMask(g.grid, b), color: fc, src: b }, () => this._lowest(b.x, b.y, INNER));
+        }
+      }
+    }
+    sc.rebuilds.town++;
+  }
+
   /**
    * Durchlauf „Objekte“: Bodenmarken-Leinwand (samt isoFxGround) als Quad über das Gelände blenden, optional Schattenfänger (Tiefe
    * löschen), dann Objekte nach Tiefe (3D-Körper und Billboards) direkt in denselben WebGL-Bildpuffer. Was nicht über blit läuft,
    * landet in der 2D-Zwischenleinwand scratch und kommt oben auf die durchsichtige 2D-Oberfläche.
+   * Statische Schichten (Bäume, Büsche/Felsen, Gebäude, Props) nutzen einen gepufferten Ausschnitt-Cache und laden ihre Matrizen
+   * nur bei Ausschnittswechsel, Jahreszeit, LOD, Relief-, Räum-, Gebäude-, Prop- oder Nebel-Änderung neu hoch.
    */
   objects3d(f) {
     this.sync3d();
@@ -457,45 +836,105 @@ export class Renderer3D extends Renderer {
     const cam = this.camera;
     const relief = f.relief;
     const light = this.lightVec();
-    this.units3d.begin(light);
-    this.wrecks3d.begin(light);
+    const season = this.season;
     const sun = this.sun.on && !this.cubes;
     this.shadow3d = sun;
-    this.trees3d.begin(light, this.season, cam.zoom);
-    const season = this.season;
-    this.tree3d = this._tree3d;
+    this.units3d.begin(light);
+    this.wrecks3d.begin(light);
     this.fxExtra.length = 0;
-    this.unit3d = this._unit3d;
-    this.wreck3d = this._wreck3d;
+
+    // Statische Instanzen-Cache: gepuffertes Rechteck und Prüfwerte je Schicht
+    const cache = this._sc;
+    const R = f.R;
+    const reliefVer = relief?.version ?? 0;
+    const rectMiss = !cache.rect || R.x0 < cache.rect.x0 || R.y0 < cache.rect.y0 || R.x1 > cache.rect.x1 || R.y1 > cache.rect.y1;
+    const baseDirty = rectMiss || cache.map !== f.g.map || cache.deco !== this.deco || cache.relief !== relief || cache.reliefVer !== reliefVer || cache.team !== f.team || cache.reveal !== f.reveal;
+    if (rectMiss) {
+      cache.rect = { x0: R.x0 - STATIC_CACHE_MARGIN, y0: R.y0 - STATIC_CACHE_MARGIN, x1: R.x1 + STATIC_CACHE_MARGIN, y1: R.y1 + STATIC_CACHE_MARGIN };
+    }
+    const rect = cache.rect;
+    const seasonDirty = cache.season !== season;
+    const clrSt = clearStamp(f.g, rect);
+    const fogSt = fogExploredStamp(f.g, f.team, f.reveal, rect);
+    const prpSt = propStamp(f.g, f.team, f.reveal);
+    const treeLod = cam.zoom < this.trees3d.lodZoom;
+    const rot4 = f.g.map.town?.buildings?.length ? (cam.rot | 0) & 3 : 0;
+    const treeSt = mixH(clrSt, cityTreesStamp(f.g, fogSt));
+    const treesDirty = baseDirty || seasonDirty || cache.treeLod !== treeLod || cache.rot4 !== rot4 || cache.treeStamp !== treeSt;
+    const bushSmall = cam.zoom < 0.6;
+    const natSt = mixH(clrSt, prpSt);
+    const natureDirty = baseDirty || seasonDirty || cache.bushSmall !== bushSmall || cache.natureStamp !== natSt;
+    const townCoarse = cam.zoom < this.towns3d.lodZoom;
+    const twnSt = this._townStamp(f, fogSt);
+    const townDirty = baseDirty || cache.townCoarse !== townCoarse || cache.townStamp !== twnSt;
+    const propSt = mixH(clrSt, prpSt);
+    const propsDirty = baseDirty || seasonDirty || cache.propStamp !== propSt;
+
+    this.trees3d.begin(light, season, cam.zoom, !treesDirty);
     // Stadthäuser: Sonne, Schnee, Nacht und Schattenstärke wie Boden und Schattenfänger; Höhe wie das Billboard (baseHeight)
-    this.towns3d.begin({ light, snow: season === 'winter' ? 1 : 0, night: this.night3d, shade: BALANCE.shadows3d.opacity[this.mood ?? 'none'] ?? BALANCE.shadows3d.opacity.none }, cam.zoom);
-    // Großbauten (bigbuild3d.js, gov3d.js): eine Anlage aus vielen Objekten der Tiefenliste steht einmal, auf der tiefsten Ecke ihres Quadrats
-    this.house3d = this._house3d;
-    // Schutt (rubble3d.js): eingestürzte Häuser der Kartenstadt und Wracks zerstörter Militärgebäude; sink 0 … 1 = Streckung der Höhe (Wrack sinkt am Ende ein)
-    this.ruin3d = this._ruin3d;
-    this.hall3d = this._hall3d;
-    this.mil3d = this._mil3d;
-    this.fort3d = this._fort3d;
-    this.flag3d = this._flag3d;
-    this.steam3d = relief ? this._steam3d : null;
-    this.citySmoke3d = relief ? this._citySmoke3d : null;
-    this.quarter3d = this._quarter3d;
+    this.towns3d.begin({ light, snow: season === 'winter' ? 1 : 0, night: this.night3d, shade: BALANCE.shadows3d.opacity[this.mood ?? 'none'] ?? BALANCE.shadows3d.opacity.none }, cam.zoom, !townDirty);
+    this.nature3d.begin(light, season, !natureDirty);
+    this.props3d.begin(light, !propsDirty);
+    // Brücken und Furtstangen (bridge3d.js): Brücke auf Fahrbahnhöhe über dem Wasser, Furtstange im Wasser
+    this.bridges3d.begin(light);
+
     // Hochspannungsleitung (feste Karten): Linien von Mast zu Mast mit dem Gelände am Mast, gezeichnet mit den Objekten (Tiefentest)
     const net = mapPylons(this.game.map);
     this.wires3dShown = !!net?.size && !this.cubes;
     this.wires3d.mesh.visible = false;
     if (this.wires3dShown) this.wires3d.update(net, (x, y) => (relief ? relief.displayAt(x, y) : 0), (x, y) => f.inRect(x, y, 700));
-    // Büsche, Felsen, Tiere (nature3d.js): Höhe wie das Billboard
-    this.nature3d.begin(light, season);
-    this.bush3d = this._bush3d;
-    this.rock3d = this._rock3d;
+
+    // Nur geänderte statische Schichten für den gepufferten Ausschnitt neu aufbauen
+    if (treesDirty || natureDirty || townDirty || propsDirty) {
+      const cityList = treesDirty || townDirty ? cityBuildings(f.g, f.team, f.known, (x, y, pad = 0) => x >= rect.x0 - ISO_PAD - pad && x <= rect.x1 + ISO_PAD + pad && y >= rect.y0 - ISO_PAD - pad && y <= rect.y1 + ISO_PAD + pad) : null;
+      if (treesDirty) this._rebuildStaticTrees(f, rect, cityList);
+      if (natureDirty) this._rebuildStaticNature(f, rect);
+      if (townDirty) this._rebuildStaticTown(f, rect, cityList);
+      if (propsDirty) this._rebuildStaticProps(f, rect);
+      cache.map = f.g.map;
+      cache.deco = this.deco;
+      cache.relief = relief;
+      cache.reliefVer = reliefVer;
+      cache.season = season;
+      cache.team = f.team;
+      cache.reveal = f.reveal;
+      cache.treeLod = treeLod;
+      cache.rot4 = rot4;
+      cache.treeStamp = treeSt;
+      cache.bushSmall = bushSmall;
+      cache.natureStamp = natSt;
+      cache.townCoarse = townCoarse;
+      cache.townStamp = twnSt;
+      cache.propStamp = propSt;
+    }
+
+    // Dynamische Anteile statischer Gebäude je Bild einspielen (Dampf/Schadensrauch, Großbau-Ausstellungsstücke, wehende Fahnen)
+    for (let i = 0; i < cache.fxExtra.length; i++) {
+      const q = cache.fxExtra[i];
+      if (f.inRect(q.x, q.y, ISO_PAD)) this.fxExtra.push(q);
+    }
+    for (let i = 0; i < cache.showUnits.length; i++) {
+      const q = cache.showUnits[i];
+      if (f.inRect(q.u.x, q.u.y, ISO_PAD)) this.units3d.show(q.u, q.h, 0, null, f.now);
+    }
+    if (cache.flags.length) {
+      const tSec = f.now / 1000;
+      for (let i = 0; i < cache.flags.length; i++) {
+        const q = cache.flags[i];
+        if (f.inRect(q.fort.x, q.fort.y, ISO_PAD)) {
+          this._curH = q.h;
+          this._flag3d(q.fort, q.color, tSec);
+        }
+      }
+    }
+
+    // Dynamische Hooks für isoObjects setzen; statische Schichten sind bereits aus dem Cache gefüllt (staticCacheMask = 15)
+    this.staticCacheMask = 15;
+    this.unit3d = this._unit3d;
+    this.wreck3d = this._wreck3d;
+    this.ruin3d = this._ruin3d;
     this.animal3d = this._animal3d;
-    // Props (props3d.js): Höhe wie das Billboard; Auto, Bank, Ballen, Kisten und Props der Karte; Busch und Fels der Karte über nature3d
-    this.props3d.begin(light);
-    this.prop3d = this._prop3d;
     this.crate3d = this._crate3d;
-    // Brücken und Furtstangen (bridge3d.js): Brücke auf Fahrbahnhöhe über dem Wasser, Furtstange im Wasser
-    this.bridges3d.begin(light);
     if (this.bridge3dGround && relief) {
       this.bridge3d = this._bridge3d;
       this.ford3d = this._ford3d;
@@ -512,6 +951,7 @@ export class Renderer3D extends Renderer {
       }
     } finally {
       setBlitSink(null);
+      this.staticCacheMask = 0;
       this.onIsoItem = null;
       this.markScratch = null;
       this.markScratchFull = null;

@@ -137,7 +137,7 @@ export function formsOf(key, S, charred = false) {
     const same = canon.get(hash);
     if (same) geo.dispose();
     else canon.set(hash, geo);
-    list.push({ geo: same ?? geo, hash, alpha, team });
+    list.push({ geo: same ?? geo, hash, alpha, team, setKey: `${hash}|${alpha}|${team ? 1 : 0}` });
   };
   if (opaque.length || cloth.length) {
     const body = solidsToGeometry(opaque, { charred });
@@ -167,16 +167,25 @@ export class Props3D {
     this.makeMat = make;
     this.group = new THREE.Group();
     this.group.name = 'props';
-    this.sets = new Map(); // Schlüssel → { mesh, n, cap, team, art }
+    this.sets = new Map(); // Schlüssel → { mesh, n, cap, team, art, dyn }
     this.counts = {};
     this.colors = new Map(); // Hexfarbe → [r, g, b] linear
+    this._keep = false; // Statische Instanzen-Cache: Props/Autos/Bänke/Ballen stehen lassen, nur Kisten je Bild neu
+    this._tmpSets = []; // wiederverwendete Liste für Mehrteil-Props (spart .map/.some/.forEach)
+    this._crateM = { key: 'crate', S: null, yaw: 0, k: 1 };
   }
 
-  /** Bildanfang: Sonne (Welt, z oben). */
-  begin(light) {
+  /** Bildanfang: Sonne (Welt, z oben); keepStatic behält statische Props bei (Kisten immer neu). */
+  begin(light, keepStatic = false) {
     this.uLight.value.set(light[0], light[1], light[2]).normalize();
-    for (const s of this.sets.values()) s.n = 0;
-    this.counts = {};
+    this._keep = keepStatic;
+    if (keepStatic) {
+      for (const s of this.sets.values()) if (s.dyn) s.n = 0;
+      if (this.counts.crate !== undefined) this.counts.crate = 0;
+    } else {
+      for (const s of this.sets.values()) s.n = 0;
+      this.counts = {};
+    }
   }
 
   matOf(alpha, team) {
@@ -186,8 +195,8 @@ export class Props3D {
     return m;
   }
 
-  setOf(f, cap) {
-    const key = `${f.hash}|${f.alpha}|${f.team ? 1 : 0}`;
+  setOf(f, cap, dyn = false) {
+    const key = dyn ? `d|${f.setKey}` : f.setKey;
     let s = this.sets.get(key);
     if (s) return s;
     const mesh = new THREE.InstancedMesh(f.geo, this.matOf(f.alpha, f.team), cap);
@@ -204,7 +213,7 @@ export class Props3D {
       mesh.layers.enable(CAST);
     }
     this.group.add(mesh);
-    s = { mesh, n: 0, cap, team: f.team };
+    s = { mesh, n: 0, cap, team: f.team, dyn };
     this.sets.set(key, s);
     return s;
   }
@@ -224,14 +233,22 @@ export class Props3D {
    */
   add(m, x, y, h, flag = null, art = 'prop') {
     const list = formsOf(m.key, m.S, !!m.charred);
+    const len = list.length;
     const cap = art === 'car' ? CAP_CAR : CAP;
-    const sets = list.map((f) => this.setOf(f, cap));
-    if (sets.some((s) => s.n >= s.cap)) return false;
+    const dyn = art === 'crate';
+    const sets = this._tmpSets;
+    sets.length = len;
+    for (let i = 0; i < len; i++) {
+      const s = this.setOf(list[i], cap, dyn);
+      if (s.n >= s.cap) return false;
+      sets[i] = s;
+    }
     const yaw = m.yaw ?? 0;
     const k = m.k ?? 1;
     const c = Math.cos(yaw) * k;
     const sn = Math.sin(yaw) * k;
-    sets.forEach((s, i) => {
+    for (let i = 0; i < len; i++) {
+      const s = sets[i];
       const a = s.mesh.instanceMatrix.array;
       const o = s.n * 16;
       a[o] = c;
@@ -253,19 +270,24 @@ export class Props3D {
       if (s.team) s.mesh.instanceColor.array.set(this.rgbOfFlag(flag ?? '#e8e6dc'), s.n * 3);
       s.n++;
       s.art = art;
-    });
+    }
     this.counts[art] = (this.counts[art] ?? 0) + 1;
     return true;
   }
 
   /** Versorgungskiste (Kantenlänge s Welt-px) am Weltpunkt, base über der Geländehöhe h (auf dem Rücken eines Trägers). */
   crate(x, y, s, base, h) {
-    return this.add({ key: 'crate', S: crateSolids3d(), yaw: 0, k: s / 16 }, x, y, h + base, null, 'crate');
+    const cm = this._crateM;
+    cm.S ??= crateSolids3d();
+    cm.k = s / 16;
+    return this.add(cm, x, y, h + base, null, 'crate');
   }
 
-  /** Bildende: Zahl der Instanzen je Satz setzen, leere verstecken. */
+  /** Bildende: Zahl der Instanzen je Satz setzen, leere verstecken. Statische Sätze bei Cache-Treffer nicht neu hochladen. */
   end() {
+    const keep = this._keep;
     for (const s of this.sets.values()) {
+      if (keep && !s.dyn) continue;
       const m = s.mesh;
       m.count = s.n;
       m.visible = s.n > 0;

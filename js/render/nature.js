@@ -94,9 +94,21 @@ function treeLook(t) {
  * Aussehen eines Baums für die Ansicht 3D (render3d/trees3d.js), gleich gewürfelt wie das gemalte Bild: Art sp, Form shape, Größe size
  * (1 = Bezugsradius R), Zufall h, Laubpalette P [Licht, Mitte, Schatten, Tiefe] der Jahreszeit (Nadelbäume immer gleich).
  */
-export function treeLook3d(t, season = 'summer') {
-  const L = treeLook(t);
-  return { ...L, P: leavesOf(L.sp, season, palIndex(L.sp, season, L.h)) };
+export function treeLook3d(t, season = 'summer', out = null) {
+  const h = hashXY(t.x, t.y * 3 + 1);
+  const sp = SHAPES[t.sp] ? t.sp : speciesOf(h);
+  const shape = (h >>> 5) % SHAPES[sp];
+  const size = (t.r / R) * (0.92 + ((h >>> 9) % 17) / 100) * (sp === 'spruce' ? 1.04 : 1);
+  const P = leavesOf(sp, season, palIndex(sp, season, h));
+  if (out) {
+    out.h = h;
+    out.sp = sp;
+    out.shape = shape;
+    out.size = size;
+    out.P = P;
+    return out;
+  }
+  return { h, sp, shape, size, P };
 }
 
 /** Farben der Bäume für die Ansicht 3D: alle Laubpaletten (Reihenfolge fest), Rinde je Art, Schnee, kahle Zweige. */
@@ -191,10 +203,25 @@ function bushLook(b) {
  * Aussehen eines Buschs für die Ansicht 3D (render3d/nature3d.js), gleich gewürfelt wie das gemalte Bild: Art kind, Form shape,
  * Größe size (1 = Bezugsradius RB), Zufall h, Unterholz under, Laubpalette P der Jahreszeit (Strauch, Beeren: wie paintBush).
  */
-export function bushLook3d(b, season = 'summer') {
-  const L = bushLook(b);
-  const P = L.kind === 'fern' ? FERN[season] ?? FERN.summer : L.kind === 'sapling' ? SPRUCE : LEAVES.broad[season === 'autumn' ? 'autumn' : 'summer'][L.pv % (season === 'autumn' ? 4 : 3)];
-  return { ...L, under: !!b.under, P };
+export function bushLook3d(b, season = 'summer', out = null) {
+  const h = hashXY(b.x, b.y * 3 + 2);
+  const kind = b.k ?? BUSH_KINDS[h % BUSH_KINDS.length];
+  const shape = (h >>> 6) % 3;
+  const pv = (h >>> 11) % 3;
+  const size = b.r / RB;
+  const under = !!b.under;
+  const P = kind === 'fern' ? FERN[season] ?? FERN.summer : kind === 'sapling' ? SPRUCE : LEAVES.broad[season === 'autumn' ? 'autumn' : 'summer'][pv % (season === 'autumn' ? 4 : 3)];
+  if (out) {
+    out.h = h;
+    out.kind = kind;
+    out.shape = shape;
+    out.pv = pv;
+    out.size = size;
+    out.under = under;
+    out.P = P;
+    return out;
+  }
+  return { h, kind, shape, pv, size, under, P };
 }
 
 /** Farben der Büsche für die Ansicht 3D: Farn je Jahreszeit, Beeren, Ruten, Schnee. */
@@ -405,9 +432,22 @@ function rockLook(o, rot) {
 }
 
 /** Fels für die Ansicht 3D: Variante v, Blickwinkel yaw in der Welt (wie drawRockIso in Drehung 0), Größe, Körper S der Jahreszeit. */
-export function rockLook3d(o, season = 'summer') {
-  const L = rockLook(o, 0);
-  return { ...L, S: rockModel(L.v, season).S };
+export function rockLook3d(o, season = 'summer', out = null) {
+  const h = hashXY(o.x, o.y);
+  const sec = (h >>> 3) % 8;
+  const v = h % 4;
+  const yaw = (sec / 8) * TAU;
+  const size = o.r / RR;
+  const S = rockModel(v, season).S;
+  if (out) {
+    out.v = v;
+    out.sec = sec;
+    out.yaw = yaw;
+    out.size = size;
+    out.S = S;
+    return out;
+  }
+  return { v, sec, yaw, size, S };
 }
 
 // ---------- Tiere (3D-Modelle wie die Soldaten) ----------

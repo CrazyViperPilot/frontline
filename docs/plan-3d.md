@@ -574,8 +574,12 @@ Schattenstufen); fremde Modelle bleiben nach dem MVP zu entscheiden.
   „Lichter“ (gleiches InstancedMesh, kein Draw-Call mehr), Größe je Waffe (Kanone 72, Mörser 60, Flak 44, Gewehr/MG 30 px), Stärke je Stimmung
   (tags 0,3 bis nachts 1). Der Durchlauf läuft dafür auch tags, aber nur in Bildern mit frischem Schuss; Fenster nur mit glow. Schein nur bei
   sichtbarem Schützen (Nebel verrät nichts), höchstens 48, Mündungslichter vor Laternen im Puffer. Prüfung: Belastungstest angehalten, 8 Schüsse
-  gestellt, Fotos nachts und tags mit/ohne Licht, keine Fehler. Offen: Explosionen als Licht (gleicher Weg, eigene Werte), Schein auch auf Einheiten
+  gestellt, Fotos nachts und tags mit/ohne Licht, keine Fehler. Offen: Schein auch auf Einheiten
   und Wänden (bräuchte Licht in deren Shadern).
+- Explosionen als Licht: gebaut (`flashSources` in `js/render3d/lights3d.js` um Explosionen erweitert, Werte `BALANCE.lights3d.flash.boom`,
+  `boomTime`, `boomKMax`; Test in `test/lights3d.test.js`). Schein am Einschlag, 0,45 s, breitet sich aus (0,7 → 1 × r), Größe aus `SIZE`
+  (`render/fx.js`: Treffer 0,75, Granate 1, Gebäude 1,7), Baggerstaub (`dig`) ohne Licht; Sichtregel und Höchstzahl wie Mündungsfeuer. Foto
+  nachts gestellt (Treffer, Granate, Gebäude, später Treffer), keine Fehler.
 
 ## Stufe 1 – MVP (Entscheidung danach)
 Ziel: echte Partie mit `?three=1` in Iso: Gelände mit Licht und Schatten, alle Einheiten als 3D-Modelle, Bäume in 3D, der Rest als

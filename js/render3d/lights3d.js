@@ -11,7 +11,7 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 import { BALANCE } from '../data/balance.js';
 import { HEIGHT_SCALE } from './camera3d.js';
-import { FLAK } from '../render/fx.js';
+import { FLAK, SIZE } from '../render/fx.js';
 
 /** Ebene der three-Kamera mit allem, was im Lichter-Durchlauf noch einmal gezeichnet wird (Gebäude des Baukastens, town3d.js). */
 export const GLOW = 3;
@@ -49,13 +49,23 @@ export const glowOf = (mood) => CFG.glow[mood] ?? 0;
 export const flashOf = (mood) => CFG.flash.mood[mood ?? 'none'] ?? CFG.flash.mood.none;
 
 /**
- * Mündungsfeuer als Lichtquellen (Paket „Mündungsfeuer als Licht“): je frischem Schuss (shell, tracer, muzzle jünger als flash.time) ein
- * Fleck am Schützen, Stärke fällt mit dem Alter und flackert (aus e.t und Lage, ohne Zufall). shown(x, y, team): Schütze sichtbar (eigenes
- * Team oder in Sicht), damit der Schein keine verdeckten Gegner verrät. Höchstens flash.max, die nächsten an (cx, cy) zuerst.
+ * Mündungsfeuer und Explosionen als Lichtquellen (Pakete „Mündungsfeuer als Licht“, „Explosionen als Licht“): je frischem Schuss (shell,
+ * tracer, muzzle jünger als flash.time) ein Fleck am Schützen, je Explosion (ohne Baggerstaub, jünger als flash.boomTime) ein größerer am
+ * Einschlag; Stärke fällt mit dem Alter und flackert (aus e.t und Lage, ohne Zufall). shown(x, y, team): Ort sichtbar (eigenes Team oder
+ * in Sicht), damit der Schein keine verdeckten Gegner verrät. Höchstens flash.max, die nächsten an (cx, cy) zuerst.
  */
 export function flashSources(effects, shown, cx, cy, F = CFG.flash) {
   const out = [];
   for (const e of effects ?? []) {
+    if (e.type === 'explosion') {
+      if (e.snd === 'dig' || e.t >= F.boomTime || !shown(e.x, e.y, e.team)) continue;
+      const S = SIZE[e.snd] ?? 1;
+      const age = 1 - e.t / F.boomTime;
+      const flicker = 0.85 + 0.15 * Math.sin(e.t * 97 + e.x * 0.31 + e.y * 0.17);
+      const rise = Math.min(1, e.t / 0.04 + 0.35); // erstes Aufblitzen in 0,03 s
+      out.push({ x: e.x, y: e.y, r: F.boom.r * S * (0.7 + 0.3 * Math.sqrt(1 - age)), k: F.boom.k * Math.min(F.boomKMax, S) * age * age * rise * flicker, color: F.boom.color });
+      continue;
+    }
     if (e.t >= F.time || !(e.type === 'shell' || e.type === 'tracer' || e.type === 'muzzle')) continue;
     if (!shown(e.x, e.y, e.team)) continue;
     const L = e.type === 'shell' ? F.cannon : e.type === 'muzzle' ? F.mortar : FLAK.test(e.snd ?? '') ? F.flak : F.gun;

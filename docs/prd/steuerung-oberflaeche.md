@@ -237,6 +237,9 @@
   Mörser) wirft 0,1 s lang einen flackernden warmen Schein auf den Boden um den Schützen, Kanonen und Mörser größer und heller;
   nachts voll, abends 80 %, morgens 50 %, tags 30 % (`BALANCE.lights3d.flash`), höchstens 48 je Bild (die nächsten zur Bildmitte).
   Nur, wenn der Schütze sichtbar ist (eigenes Team oder in Sicht), damit kein Schein einen verdeckten Gegner verrät. Reine Darstellung.
+  **Explosionen als Licht:** Jede Explosion (nicht der Staub des Baggers) blitzt orange auf und glüht 0,45 s nach; der Schein breitet sich
+  dabei aus und ist bei Treffern kleiner (Größe 0,75), bei zerstörten Gebäuden größer (1,7) als bei Granaten. Gleiche Stimmungsstufen,
+  Sichtregel (Einschlagsort sichtbar) und Höchstzahl wie das Mündungsfeuer (`BALANCE.lights3d.flash.boom`).
 - **Grafik-Einstellungen** (Pausenmenü, nur Darstellung, je Gerät gemerkt, `js/ui/menu/prefs.js`, `pause.js`, Werte `BALANCE.graphics`, `BALANCE.detail3d`):
   - **Ansicht** Iso/3D: wie Taste V (ohne WebGL bleibt Iso); nur, wenn die Ansicht 3D möglich ist.
   - **Detail (3D)** (`?detail=low|mid|high`, gemerkt unter `frontline-detail3d`): „Hoch“ zeigt Bäume ab Zoom 0,55 abwärts grob, „Mittel“

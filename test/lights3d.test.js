@@ -55,7 +55,7 @@ test('Mündungsfeuer als Licht: frische Schüsse je Waffenart, Alter, Sichtprüf
   const all = () => true;
   const fx = [shot('shell', 0), shot('tracer', 100, 0, 0, 'base'), shot('tracer', 200, 0, 0, 'flak'), shot('muzzle', 300, 0, 0, 'mortar'), shot('explosion', 400), shot('death', 500)];
   const L = flashSources(fx, all, 0, 0);
-  assert.deepEqual(L.map((p) => p.color), [F.cannon.color, F.gun.color, F.flak.color, F.mortar.color], 'Explosion und Tod sind kein Mündungsfeuer');
+  assert.deepEqual(L.map((p) => p.color), [F.cannon.color, F.gun.color, F.flak.color, F.mortar.color, F.boom.color], 'Tod gibt kein Licht, Explosion den eigenen Schein');
   assert.equal(L[0].x, 0, 'Licht am Schützen, nicht am Ziel');
   assert.ok(L[0].r > L[1].r, 'Kanone heller und weiter als Gewehr');
   // Alter: nach flash.time aus, dazwischen schwächer
@@ -75,4 +75,19 @@ test('Mündungsfeuer als Licht: frische Schüsse je Waffenart, Alter, Sichtprüf
   assert.equal(flashOf('night'), 1);
   assert.ok(flashOf('day') > 0 && flashOf('day') < flashOf('evening'));
   assert.equal(flashOf(undefined), F.mood.none);
+});
+
+test('Explosionen als Licht: größer nach Art, glühen länger nach, Baggerstaub und Verdecktes leuchten nicht', () => {
+  const F = BALANCE.lights3d.flash;
+  const boom = (snd, t = 0.05, team = 0) => ({ type: 'explosion', x: 0, y: 0, x2: 0, y2: 0, team, t, snd, life: 0.5 });
+  const all = () => true;
+  const one = (e) => flashSources([e], all, 0, 0)[0];
+  assert.ok(one(boom('building')).r > one(boom(null)).r && one(boom(null)).r > one(boom('hit')).r, 'Gebäude > Granate > Treffer');
+  assert.ok(one(boom(null, F.boomTime * 0.8)).r > one(boom(null, 0.01)).r, 'Schein breitet sich aus');
+  assert.equal(flashSources([boom('dig')], all, 0, 0).length, 0, 'Baggerstaub');
+  assert.ok(F.boomTime > F.time, 'Explosion glüht länger nach als ein Schuss');
+  assert.ok(one(boom(null, F.time + 0.05)), 'nach dem Mündungsfeuer noch sichtbar');
+  assert.equal(flashSources([boom(null, F.boomTime)], all, 0, 0).length, 0, 'danach aus');
+  assert.ok(one(boom(null, F.boomTime * 0.8)).k < one(boom(null, 0.05)).k * 0.2, 'fällt ab');
+  assert.equal(flashSources([boom('hit', 0.05, 1)], (x, y, t) => t === 0, 0, 0).length, 0, 'verdeckter Einschlag');
 });

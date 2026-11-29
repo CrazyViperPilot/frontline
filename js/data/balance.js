@@ -495,6 +495,11 @@ export const BALANCE = {
       mortar: { r: 60, k: 0.8, color: [255, 186, 100] }, // Mörser: Effekt muzzle
       flak: { r: 44, k: 0.6, color: [255, 170, 110] }, // Flugabwehr: Leuchtspur mit FLAK-Klang
       gun: { r: 30, k: 0.45, color: [255, 214, 140] }, // Gewehr und MG: Leuchtspur
+      // Explosion (Effekt explosion, ohne Baggerstaub dig): Schein am Einschlag, leuchtet boomTime s nach; r und k × Größe der
+      // Explosion (SIZE in render/fx.js: Treffer 0,75, Granate 1, Gebäude 1,7; k höchstens × boomKMax)
+      boomTime: 0.45,
+      boom: { r: 105, k: 1.05, color: [255, 160, 72] },
+      boomKMax: 1.3,
     },
   },
   // Fahrzeugwracks in 3D (rein optisch, render3d/wrecks3d.js): Turm deterministisch aus w.id verdreht und leicht verrutscht,

@@ -20,7 +20,6 @@ const apply = ([a, b, c, d, e, f], x, y) => ({ x: a * x + c * y + e, y: b * x + 
 test('Minimap isometrisch: in allen vier Drehungen zeigen Bildschirm und Minimap gleich (rechts = rechts, unten = unten), Raute in der Box', () => {
   for (let rot = 0; rot < 4; rot++) {
     const cam = new Camera(W, H);
-    cam.iso = true;
     cam.rot = rot;
     cam.viewW = 1280;
     cam.viewH = 720;

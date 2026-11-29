@@ -154,8 +154,6 @@ test('Gelände-Kacheln: Hüllkörper folgen Höhenänderungen (auch Teilzeilen),
   const root = makeWorldRoot();
   root.add(ground.group);
   const cam = new Camera(W, W);
-  cam.iso = true;
-  cam.three = true;
   cam.relief = g.relief;
   cam.resize(1280, 800);
   cam.rot = 0;

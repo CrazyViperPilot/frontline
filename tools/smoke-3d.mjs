@@ -168,7 +168,6 @@ async function mvpOrder(g, dir, dev) {
   const u = await g.run(() => {
     const s = window.__frontline.session();
     s.loop.paused = true;
-    s.camera.three = true;
     s.camera.rot = 0;
     s.camera.zoom = 1.2;
     s.controller.view.selection.clear();
@@ -231,7 +230,7 @@ async function tour() {
     for (const season of ['summer', 'winter']) {
       const g = await openGame({ seed: 7, query: `shadows=mid&weather=${season}&wx=${season === 'winter' ? 'snow' : 'clear'}`, device: dev, out: dir });
       try {
-        const ok = await g.run(() => !!window.__frontline.session()?.camera.three);
+        const ok = await g.run(() => !!window.__frontline.session()?.renderer.three);
         if (!ok) throw new Error(`${dev}: keine Ansicht 3D`);
         await g.run(() => (window.__frontline.session().loop.paused = true));
         for (const [name, yaw, tilt, zoom] of [['drehung0', 0, 30, 1], ['drehung1', 90, 30, 1], ['drehung2', 180, 30, 1], ['drehung3', 270, 30, 1], ['steil', 45, 60, 1], ['fern', 0, 30, 0.5], ['nah', 0, 30, 1.6]]) {

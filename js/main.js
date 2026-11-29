@@ -181,7 +181,7 @@ async function captureSave(s, ended = false, copyName = null) {
   const body = {
     format: SAVE_FORMAT,
     settings: s.settings,
-    view: { x: cam.x, y: cam.y, zoom: cam.zoom, iso: cam.iso, rot: cam.rot, turn: cam.turn, tilt: cam.tilt, speed: s.loop.speed }, // turn, tilt: freie Kamera (Ansicht 3D)
+    view: { x: cam.x, y: cam.y, zoom: cam.zoom, rot: cam.rot, turn: cam.turn, tilt: cam.tilt, speed: s.loop.speed }, // turn, tilt: freie Kamera (Ansicht 3D)
     snap: snapshotGame(g, s.ai),
   };
   const bytes = await pack(body);
@@ -651,14 +651,12 @@ async function startStress() {
 function buildSession(game, ai, opts, view) {
   const seed = game.seed;
   const camera = new Camera(BALANCE.map.width, BALANCE.map.height);
-  camera.iso = true; // Partien sind immer isometrisch (ältere Spielstände mit 2D (view.iso false) öffnen ebenso)
   if (view) {
     camera.rot = view.rot ?? 0;
     if (Number.isFinite(view.turn) && Math.abs(view.turn) <= Math.PI / 4) camera.turn = view.turn; // freie Kamera (seit „Freie Kamera“)
     if (Number.isFinite(view.tilt)) camera.tilt = Math.min(TILT_MAX, Math.max(TILT_MIN, view.tilt));
     camera.zoom = view.zoom ?? 1;
   }
-  camera.three = true;
   const renderer = makeRenderer(game, camera);
   if (!renderer) return void showNoWebGL2(overlay, 'WebGL2-Zeichenfläche ließ sich nicht anlegen'); // Prüfung bestand, Anlegen scheiterte
   const moodSetting = DEBUG && MOOD_SETTINGS.includes(params.get('mood')) ? params.get('mood') : opts.mood ?? 'off';

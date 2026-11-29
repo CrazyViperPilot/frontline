@@ -188,8 +188,6 @@ function rig(game) {
     t.bytes = 1;
   };
   const camera = new Camera(W, W);
-  camera.iso = true;
-  camera.three = true;
   camera.relief = game.relief;
   camera.resize(1280, 800);
   const ren = { game, camera, cam3: makeIsoCamera(), groundRoot: makeWorldRoot(), season: 'summer', cssW: 1280, cssH: 800, dpr: 1 };

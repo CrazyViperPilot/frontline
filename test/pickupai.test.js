@@ -10,9 +10,10 @@ import { anchorOf } from '../js/game/city/cells.js';
 import { SURPLUS_MIN, ROUTE_HOLD } from '../js/data/ai.js';
 import { resourceFlow } from '../js/game/flow.js';
 import { Controller } from '../js/ui/controller.js';
+import { Camera } from '../js/render/camera.js';
 
 const DT = 0.05;
-const FLAT = { iso: false }; // Kamera ohne Iso-Ansicht (Klicks treffen die Ebene)
+const FLAT = new Camera(8000, 8000); // Kamera der Ansicht 3D ohne Gelände (Klicks treffen den Boden)
 const run = (g, seconds) => {
   for (let i = 0; i < Math.round(seconds / DT); i++) g.update(DT);
 };

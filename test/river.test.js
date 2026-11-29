@@ -11,6 +11,7 @@ import { Relief, COARSE_N, RELIEF, setRelief } from '../js/game/relief.js';
 import { riverHeight, RIVER_SIZE } from '../js/game/landscape.js';
 import { createShell } from '../js/game/entities.js';
 import { Controller } from '../js/ui/controller.js';
+import { Camera } from '../js/render/camera.js';
 
 const RV = BALANCE.river;
 const DT = 1 / BALANCE.tickRate;
@@ -375,7 +376,7 @@ test('Steuerung: A + Klick auf eine Brücke beschießt sie, Rechtsklick mit Bauf
   const tank = g.spawnUnit('tank', 0, BX + 200, RY + 420);
   const eng = g.spawnUnit('engineer', 0, BX + 60, RY + 420);
   g.teams[0].res.money = 1000;
-  const c = new Controller(g, 0, { zoom: 1, iso: false, worldToScreen: (x, y) => ({ x, y }) });
+  const c = new Controller(g, 0, new Camera(g.map.width, g.map.height));
   c.view.selection.add(tank.id);
   c.handleHotkey('A');
   assert.equal(c.view.mode, 'attackMove');

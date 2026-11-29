@@ -189,9 +189,8 @@ export async function smoke(opts = {}) {
   try {
     // Ansicht: jede Partie zeichnet in 3D (ohne WebGL2 erschiene statt des Menüs eine Meldung)
     await step('Ansicht 3D', async () => {
-      const v = await g.run(() => { const c = window.__frontline.session().camera; return { iso: c.iso, three: c.three }; });
-      if (!v.iso) throw new Error('Partie startet nicht schräg von oben');
-      if (!v.three) throw new Error('Partie zeichnet nicht in 3D');
+      const three = await g.run(() => !!window.__frontline.session().renderer.three);
+      if (!three) throw new Error('Partie zeichnet nicht in 3D');
       await g.shot('01-3d');
     });
     await step('Hilfe (F1)', async () => {

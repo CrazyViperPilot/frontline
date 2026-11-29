@@ -13,11 +13,9 @@ const DEG = Math.PI / 180;
 const TILTS = [30 * DEG, 45 * DEG, 60 * DEG];
 const YAWS = [0, 45, 90, 135, 180, 225, 270, 315].map((d) => d * DEG + 0.13); // 8 Drehwinkel, nicht genau auf Vierteln
 
-function cam({ three = true, zoom = 1, relief = null } = {}) {
+function cam({ zoom = 1, relief = null } = {}) {
   const c = new Camera(W, H);
   c.resize(1280, 800);
-  c.iso = true;
-  c.three = three;
   c.zoom = zoom;
   c.x = 3000;
   c.y = 3000;
@@ -47,24 +45,18 @@ function oldFlat(c, x, y) {
 
 const PTS = [[3000, 3000], [3100, 2950], [2800, 3333.5], [3517, 3044], [2701.25, 2600]];
 
-test('Klassisch und 3D ohne Zusatz rechnen bitgleich wie vorher; ohne three wirken turn und tilt nicht', () => {
-  for (const three of [false, true]) {
-    for (let rot = 0; rot < 4; rot++) {
-      const c = cam({ three, zoom: 0.7 });
-      c.rot = rot;
-      if (!three) {
-        c.turn = 0.3; // gespeicherte Werte der Ansicht 3D bleiben ohne three wirkungslos
-        c.tilt = 50 * DEG;
-      }
-      for (const [x, y] of PTS) {
-        const a = c.worldToScreenFlat(x, y);
-        const b = oldFlat(c, x, y);
-        assert.equal(a.x, b.x);
-        assert.equal(a.y, b.y);
-      }
-      assert.equal(c.heightPx(10), 10 * c.zoom);
-      assert.deepEqual(c.axes(), ROT[rot]);
+test('ohne Zusatzdrehung und bei 30° rechnet die Kamera bitgleich wie die Iso-Formel von früher', () => {
+  for (let rot = 0; rot < 4; rot++) {
+    const c = cam({ zoom: 0.7 });
+    c.rot = rot;
+    for (const [x, y] of PTS) {
+      const a = c.worldToScreenFlat(x, y);
+      const b = oldFlat(c, x, y);
+      assert.equal(a.x, b.x);
+      assert.equal(a.y, b.y);
     }
+    assert.equal(c.heightPx(10), 10 * c.zoom);
+    assert.deepEqual(c.axes(), ROT[rot]);
   }
 });
 

@@ -149,8 +149,6 @@ test('Rotoren und Nachbrenner: gültige Geometrie (keine NaN, Umriss, Eckenzahl)
 
 test('Dampf der Kühltürme und Rauch beschädigter Stadtgebäude als Teilchen in Fx3D', () => {
   const cam = new Camera(1000, 1000);
-  cam.iso = true;
-  cam.three = true;
   cam.viewW = 800;
   cam.viewH = 600;
   cam.x = 500;

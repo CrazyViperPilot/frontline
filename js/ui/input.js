@@ -106,7 +106,7 @@ export class Input {
     let dy = 0;
     const k = this.keys;
     const turn = (k.has('.') ? 1 : 0) - (k.has(',') ? 1 : 0);
-    if (turn && this.camera.three) this.camera.turnBy(turn * TURN_SPEED * dt); // freie Kamera: stufenlos um die Bildmitte
+    if (turn) this.camera.turnBy(turn * TURN_SPEED * dt); // freie Kamera: stufenlos um die Bildmitte
     if (k.has('ArrowLeft')) dx -= 1;
     if (k.has('ArrowRight')) dx += 1;
     if (k.has('ArrowUp')) dy -= 1;
@@ -145,12 +145,10 @@ export class Input {
     this.camera.pan(cx - last.cx, cy - last.cy);
     const r = this.canvas.getBoundingClientRect();
     this.camera.zoomAt(dist / last.dist, cx - r.left, cy - r.top);
-    if (this.camera.three) {
-      let da = ang - last.ang;
-      if (da > Math.PI) da -= 2 * Math.PI;
-      else if (da < -Math.PI) da += 2 * Math.PI;
-      this.camera.turnBy(da, cx - r.left, cy - r.top);
-    }
+    let da = ang - last.ang; // zwei Finger drehen die Karte mit
+    if (da > Math.PI) da -= 2 * Math.PI;
+    else if (da < -Math.PI) da += 2 * Math.PI;
+    this.camera.turnBy(da, cx - r.left, cy - r.top);
   }
 
   onCanvasDown(e) {
@@ -311,7 +309,7 @@ export class Input {
 
   onWheel(e) {
     e.preventDefault();
-    if (e.shiftKey && this.camera.three) {
+    if (e.shiftKey) {
       // freie Kamera: Umschalt + Mausrad neigt (nach oben steiler); manche Browser melden Umschalt + Rad als deltaX
       this.camera.setTilt(this.camera.tilt - (e.deltaY || e.deltaX) * TILT_WHEEL);
       return;
@@ -428,8 +426,7 @@ export class Input {
         return;
       case ',':
       case '.':
-        if (this.camera.three) this.keys.add(k); // Ansicht 3D: gedrückt halten dreht stufenlos (update, Paket „Freie Kamera“)
-        else app.rotateView?.(k === ',' ? -1 : 1);
+        this.keys.add(k); // gedrückt halten dreht stufenlos (update, Paket „Freie Kamera“)
         return;
       case 'y':
       case 'Y':

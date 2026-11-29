@@ -3,7 +3,7 @@
 Bild in 3D: `../render3d/`. Hier: Kamera, Daten der Modelle, Bodenschicht, Oberfläche. Ebenen des Renderers: `layers/`.
 
 - `renderer.js` – Einstieg, nur Re-Export aus `layers/`. `Renderer`, `makeFogLayer`, `updateFogLayer`
-- `camera.js` – Ausschnitt, Zoom, Welt ↔ Bildschirm, Iso-Umrechnung. `Camera`, `ROT`, `ISO_K`
+- `camera.js` – Ausschnitt, Zoom, Drehung, Neigung, Welt ↔ Bildschirm (nur schräg von oben). `Camera`, `ROT`, `ISO_K`
 - `color.js` – Farb- und Rechenhilfen aller Malmodule. `rgbOf`, `mix`, `clamp`, `hashXY`
 - `spritecache.js` – malt jede Bildvariante je Maßstab einmal, danach nur `drawImage`. `sprite`, `peek`, `blit`
 - `materials.js` – Materialfotos (Ziegel, Putz, Dach …) über Flächen. `texWall`, `wallMat`, `withMat`

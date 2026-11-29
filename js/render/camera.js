@@ -1,9 +1,10 @@
-// Kamera: Weltausschnitt, Zoom und Umrechnung Welt <-> Bildschirm (docs/archiv/verlauf.md §5 render/camera.js). Kein DOM.
+// Kamera: Weltausschnitt, Zoom und Umrechnung Welt <-> Bildschirm für die Ansicht 3D (schräg von oben, drehbar, neigbar). Kein DOM.
+// Seit Paket „Kamera nur 3D“ ohne die Schalter iso und three: es gibt keine Draufsicht und keine gemalte Iso-Ansicht mehr.
 import { clamp } from './color.js';
 
 const ZOOM_MIN = 0.35;
 const ZOOM_MAX = 1.6;
-// Freie Kamera (Paket „Freie Kamera“, nur Ansicht 3D): Neigung des Blicks unter die Waagrechte; 30° ist die Iso-Neigung aller gemalten Bilder.
+// Freie Kamera (Paket „Freie Kamera“): Neigung des Blicks unter die Waagrechte; 30° ist die Grundneigung (früher die der gemalten Bilder).
 export const TILT0 = Math.PI / 6;
 export const TILT_MIN = Math.PI / 6;
 export const TILT_MAX = Math.PI / 3;
@@ -30,31 +31,28 @@ export class Camera {
     this.zoom = 1;
     this.zoomMin = ZOOM_MIN; // Karteneditor setzt weitere Grenzen
     this.zoomMax = ZOOM_MAX;
-    this.iso = false; // isometrische Ansicht (Renderer und Eingabe fragen dieses Flag)
-    this.rot = 0; // isometrisch: Drehung 0–3 (je 90°); mit freier Kamera die nächste Vierteldrehung (gemalte Bilder wählen danach)
-    // Freie Kamera (nur Ansicht 3D, three): Drehung = rot · 90° + turn (turn in −45° … 45°), Neigung tilt (30° … 60°).
-    // Ohne three wirken beide nicht (die klassische Ansicht rechnet genau wie vorher mit ROT und Neigung 30°).
+    this.rot = 0; // Drehung 0–3 (je 90°), mit turn die nächste Vierteldrehung
+    // Freie Kamera: Drehung = rot · 90° + turn (turn in −45° … 45°), Neigung tilt (30° … 60°).
     this.turn = 0;
     this.tilt = TILT0;
-    this.three = false; // isometrisch mit three.js zeichnen (Ansicht „3D“, render3d/renderer3d.js); Projektion wie Iso
     this.viewW = 800;
     this.viewH = 600;
     this.insetTop = 0; // vom HUD verdeckte Höhe oben/unten (CSS-Pixel); centerOn legt Ziele in die freie Mitte dazwischen
     this.insetBottom = 0;
-    // Höhengelände (game/relief.js), nur isometrisch wirksam: Punkte am Boden erscheinen um ihre Geländehöhe angehoben.
-    // Der Renderer setzt es nur, wenn er das Gelände auch in 3D zeichnet (sonst bleibt der Boden flach und relief null).
+    // Höhengelände (game/relief.js): Punkte am Boden erscheinen um ihre Geländehöhe angehoben. Der Renderer setzt es je Bild
+    // (Karten ohne Gelände: flaches Relief); ohne Relief (Tests) liegt der Boden auf Höhe 0.
     this.relief = null;
     this.pinned = null; // feste Geländehöhe für das gerade gezeichnete Objekt (pin/unpin), sonst null
   }
 
-  /** Freie Kamera wirksam (Ansicht 3D mit Zusatzdrehung oder anderer Neigung als 30°)? */
+  /** Freie Kamera wirksam (Zusatzdrehung oder andere Neigung als 30°)? */
   free() {
-    return this.three && (this.turn !== 0 || this.tilt !== TILT0);
+    return this.turn !== 0 || this.tilt !== TILT0;
   }
 
   /** Drehmatrix [ra, rb, rc, rd] auf den Abstand zur Kamera (wie ROT[rot]; mit freier Kamera stufenlos um rot · 90° + turn). */
   axes() {
-    if (!this.three || !this.turn) return ROT[this.rot];
+    if (!this.turn) return ROT[this.rot];
     const a = this.rot * QUARTER + this.turn;
     const c = Math.cos(a);
     const s = Math.sin(a);
@@ -63,23 +61,23 @@ export class Camera {
 
   /** Drehung der Ansicht im Bogenmaß (rot · 90° + turn), 0 … 2π. */
   yaw() {
-    const a = this.rot * QUARTER + (this.three ? this.turn : 0);
+    const a = this.rot * QUARTER + this.turn;
     return a < 0 ? a + 2 * Math.PI : a;
   }
 
-  /** Neigung, mit der gerechnet wird (ohne three immer 30°). */
+  /** Neigung, mit der gerechnet wird. */
   tiltNow() {
-    return this.three ? this.tilt : TILT0;
+    return this.tilt;
   }
 
   /** Stauchung des Bodens in der Tiefe: sin(Neigung), bei 30° genau 0,5. */
   squash() {
-    return !this.three || this.tilt === TILT0 ? 0.5 : Math.sin(this.tilt);
+    return this.tilt === TILT0 ? 0.5 : Math.sin(this.tilt);
   }
 
   /** Faktor für Höhen im Bild: cos(Neigung) / cos 30°, bei 30° genau 1 (eine Höhe h hebt h · zoom · heightK Pixel). */
   heightK() {
-    return !this.three || this.tilt === TILT0 ? 1 : Math.cos(this.tilt) / Math.cos(TILT0);
+    return this.tilt === TILT0 ? 1 : Math.cos(this.tilt) / Math.cos(TILT0);
   }
 
   /** Bildschirmpixel, um die eine Höhe h (Welt-px) einen Punkt anhebt (h · zoom bei Neigung 30°). */
@@ -89,7 +87,7 @@ export class Camera {
 
   /** Bildschirm-Anhebung (Pixel) des Geländes am Weltpunkt; während pin() die feste Höhe. */
   lift(x, y) {
-    if (!this.iso || !this.relief) return 0;
+    if (!this.relief) return 0;
     return this.heightPx(this.pinned ?? this.relief.displayAt(x, y));
   }
 
@@ -116,7 +114,7 @@ export class Camera {
 
   worldToScreen(x, y) {
     const p = this.worldToScreenFlat(x, y);
-    if (this.iso && this.relief) p.y -= this.lift(x, y);
+    if (this.relief) p.y -= this.lift(x, y);
     return p;
   }
 
@@ -124,35 +122,23 @@ export class Camera {
   worldToScreenFlat(x, y) {
     const dx = x - this.x;
     const dy = y - this.y;
-    if (this.iso) {
-      const [ra, rb, rc, rd] = this.axes();
-      const rx = ra * dx + rb * dy;
-      const ry = rc * dx + rd * dy;
-      return {
-        x: (rx - ry) * ISO_K * this.zoom + this.viewW / 2,
-        y: (rx + ry) * ISO_K * this.squash() * this.zoom + this.viewH / 2,
-      };
-    }
-    return { x: dx * this.zoom + this.viewW / 2, y: dy * this.zoom + this.viewH / 2 };
+    const [ra, rb, rc, rd] = this.axes();
+    const rx = ra * dx + rb * dy;
+    const ry = rc * dx + rd * dy;
+    return {
+      x: (rx - ry) * ISO_K * this.zoom + this.viewW / 2,
+      y: (rx + ry) * ISO_K * this.squash() * this.zoom + this.viewH / 2,
+    };
   }
 
   /** Weltpunkt unter dem Bildschirmpunkt; mit Gelände der Punkt, an dem der Sichtstrahl den Boden trifft (Näherung). */
   screenToWorld(sx, sy) {
-    if (!this.iso || !this.relief) return this.screenToWorldFlat(sx, sy);
-    if (this.three) return this.rayToGround(sx, sy) ?? this.screenToWorldFlat(sx, sy);
-    let p = this.screenToWorldFlat(sx, sy);
-    for (let k = 0; k < 10; k++) {
-      const q = this.screenToWorldFlat(sx, sy + this.relief.displayAt(p.x, p.y) * this.zoom);
-      const nx = k < 4 ? q.x : (p.x + q.x) / 2; // später gedämpft, damit steile Hänge nicht pendeln
-      const ny = k < 4 ? q.y : (p.y + q.y) / 2;
-      if (Math.abs(nx - p.x) + Math.abs(ny - p.y) < 0.5) return { x: nx, y: ny };
-      p = { x: nx, y: ny };
-    }
-    return p;
+    if (!this.relief) return this.screenToWorldFlat(sx, sy);
+    return this.rayToGround(sx, sy) ?? this.screenToWorldFlat(sx, sy);
   }
 
   /**
-   * Ansicht 3D (Paket „Freie Kamera“): Sichtstrahl durch den Bildpunkt gegen das Gelände. Der Strahl ist eine Gerade p(h) = p0 + h · v
+   * Sichtstrahl (Paket „Freie Kamera“) durch den Bildpunkt gegen das Gelände. Der Strahl ist eine Gerade p(h) = p0 + h · v
    * über dem Boden (Punkt der Höhe h, der an derselben Bildstelle erscheint); vom höchsten Gelände abwärts gilt der erste Schnitt
    * (vorderste Fläche), danach Halbierung. null, wenn der Strahl das Gelände nicht trifft.
    */
@@ -190,18 +176,15 @@ export class Camera {
   screenToWorldFlat(sx, sy) {
     const px = (sx - this.viewW / 2) / this.zoom;
     const py = (sy - this.viewH / 2) / this.zoom;
-    if (this.iso) {
-      // Umkehrung von ISO: rx = px/(2K) + py/K, ry = −px/(2K) + py/K, dann zurückdrehen (transponierte Drehmatrix)
-      const S2 = 2 * this.squash(); // bei 30° genau 1
-      const rx = px / (2 * ISO_K) + py / (ISO_K * S2);
-      const ry = -px / (2 * ISO_K) + py / (ISO_K * S2);
-      const [ra, rb, rc, rd] = this.axes();
-      return { x: this.x + ra * rx + rc * ry, y: this.y + rb * rx + rd * ry };
-    }
-    return { x: this.x + px, y: this.y + py };
+    // Umkehrung von ISO: rx = px/(2K) + py/K, ry = −px/(2K) + py/K, dann zurückdrehen (transponierte Drehmatrix)
+    const S2 = 2 * this.squash(); // bei 30° genau 1
+    const rx = px / (2 * ISO_K) + py / (ISO_K * S2);
+    const ry = -px / (2 * ISO_K) + py / (ISO_K * S2);
+    const [ra, rb, rc, rd] = this.axes();
+    return { x: this.x + ra * rx + rc * ry, y: this.y + rb * rx + rd * ry };
   }
 
-  /** Matrix [a, b, c, d] (ohne Verschiebung) für ctx.setTransform: Welt → Bildschirm isometrisch, mit Zoom `z` und Drehung. */
+  /** Matrix [a, b, c, d] (ohne Verschiebung) für ctx.setTransform: Bodenebene Welt → Bildschirm, mit Zoom `z`, Drehung und Neigung. */
   isoMatrix(z = this.zoom) {
     const [ra, rb, rc, rd] = this.axes();
     const k = z * ISO_K;
@@ -215,7 +198,7 @@ export class Camera {
     return [ra + rc, rb + rd];
   }
 
-  /** Tiefenwert eines Weltpunkts: größer = näher am Betrachter (Sortierung isometrisch). */
+  /** Tiefenwert eines Weltpunkts: größer = näher am Betrachter (Sortierung der Objekte). */
   depth(x, y) {
     const [ra, rb, rc, rd] = this.axes();
     const dx = x - this.x;
@@ -223,7 +206,7 @@ export class Camera {
     return (ra + rc) * dx + (rb + rd) * dy;
   }
 
-  /** Dreht die isometrische Ansicht um 90° (dir = ±1); die Kartenmitte im Bild bleibt. */
+  /** Dreht die Ansicht um 90° (dir = ±1); die Kartenmitte im Bild bleibt. */
   rotate(dir) {
     this.rot = (this.rot + (dir < 0 ? 3 : 1)) % 4;
   }
@@ -277,7 +260,7 @@ export class Camera {
   /** Zoomt um `factor`; der Weltpunkt unter (sx, sy) bleibt an derselben Stelle. */
   zoomAt(factor, sx, sy) {
     const before = this.screenToWorld(sx, sy);
-    const h = this.iso && this.relief ? this.relief.displayAt(before.x, before.y) : 0;
+    const h = this.relief ? this.relief.displayAt(before.x, before.y) : 0;
     this.zoom = clamp(this.zoom * factor, this.zoomMin, this.zoomMax);
     // Kamera so setzen, dass der Weltpunkt (mit seiner Geländehöhe) wieder unter (sx, sy) liegt
     this.x = this.y = 0;
@@ -295,25 +278,10 @@ export class Camera {
     if (dy) this.pan(0, dy); // Ziel in die Mitte des unverdeckten Bereichs (pan: Inhalt folgt dem Versatz)
   }
 
-  /**
-   * Mitte so begrenzen, dass der Ausschnitt möglichst in der Karte bleibt (zu groß: zentriert). Isometrisch: Mitte in der Karte.
-   * 2D: Der obere bzw. untere Kartenrand darf bis an die Kopfleiste bzw. die Leiste unten (Minimap, Infofeld, Befehle) rücken
-   * (insetTop, insetBottom), sonst bliebe der Streifen dahinter unerreichbar (dort nicht bauen, nichts antippen).
-   */
+  /** Mitte in der Karte halten (schräg von oben reicht das, damit jeder Rand erreichbar bleibt). */
   clamp() {
-    if (this.iso) {
-      this.x = clamp(this.x, 0, this.mapW);
-      this.y = clamp(this.y, 0, this.mapH);
-      return;
-    }
-    const hw = this.viewW / (2 * this.zoom);
-    const hh = this.viewH / (2 * this.zoom);
-    const top = (this.insetTop || 0) / this.zoom;
-    const bottom = (this.insetBottom || 0) / this.zoom;
-    const lo = hh - top;
-    const hi = this.mapH - hh + bottom;
-    this.x = hw * 2 >= this.mapW ? this.mapW / 2 : clamp(this.x, hw, this.mapW - hw);
-    this.y = lo >= hi ? this.mapH / 2 + (bottom - top) / 2 : clamp(this.y, lo, hi); // zu groß: Karte in der freien Mitte
+    this.x = clamp(this.x, 0, this.mapW);
+    this.y = clamp(this.y, 0, this.mapH);
   }
 
   /** Bildschirmecken (Welt, Boden auf Höhe 0) im Uhrzeigersinn: oben links, oben rechts, unten rechts, unten links. */
@@ -329,7 +297,7 @@ export class Camera {
    */
   visibleRect() {
     const q = this.visibleQuad();
-    if (this.iso && this.relief) {
+    if (this.relief) {
       const w = this.viewW;
       const h = this.viewH;
       const up = this.heightPx(Math.max(0, this.relief.hi));

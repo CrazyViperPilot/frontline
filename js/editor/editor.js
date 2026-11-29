@@ -1256,7 +1256,7 @@ function tick(now = performance.now()) {
   const dt = Math.min(0.1, (now - (st.lastTick ?? now)) / 1000);
   st.lastTick = now;
   const turn = (st.keys.has('.') ? 1 : 0) - (st.keys.has(',') ? 1 : 0);
-  if (turn && st.cam.three) {
+  if (turn) {
     st.cam.turnBy(turn * TURN_SPEED * dt); // freie Kamera: stufenlos um die Bildmitte
     st.needDraw = true;
   }
@@ -1353,8 +1353,8 @@ function pinchStep() {
   if (!last) return;
   panBy(cx - last.cx, cy - last.cy);
   zoomAt(dist / last.dist, cx, cy);
-  if (st.cam.three) {
-    let da = ang - last.ang;
+  {
+    let da = ang - last.ang; // zwei Finger drehen die Karte mit
     if (da > Math.PI) da -= 2 * Math.PI;
     else if (da < -Math.PI) da += 2 * Math.PI;
     st.cam.turnBy(da, cx, cy);
@@ -1645,7 +1645,7 @@ canvas.addEventListener(
   'wheel',
   (e) => {
     e.preventDefault();
-    if (e.shiftKey && st.cam.three) {
+    if (e.shiftKey) {
       // freie Kamera: Umschalt + Mausrad neigt (nach oben steiler); manche Browser melden Umschalt + Rad als deltaX
       st.cam.setTilt(st.cam.tilt - (e.deltaY || e.deltaX) * TILT_WHEEL);
       st.needDraw = true;
@@ -1671,8 +1671,7 @@ window.addEventListener('keydown', (e) => {
     const s = 120 * st.cam.zoom;
     panBy(k === 'ArrowLeft' ? s : k === 'ArrowRight' ? -s : 0, k === 'ArrowUp' ? s : k === 'ArrowDown' ? -s : 0);
   } else if (k === ',' || k === '.') {
-    if (st.cam.three) st.keys.add(k); // 3D: gehalten stufenlos drehen (tick)
-    else if (!e.repeat) rotateView(k === ',' ? -1 : 1);
+    st.keys.add(k); // gehalten stufenlos drehen (tick)
   }
   else if ((k === '[' || k === ']') && TERRAIN_TOOLS.has(st.tool)) brushAction(k === ']' ? 'size+' : 'size-');
   else if (k === '+' || k === '=') zoomAt(1.2, window.innerWidth / 2, window.innerHeight / 2);
@@ -2187,8 +2186,6 @@ setTool('select');
   if (params.has('map') && isFixedMap(params.get('map')) && map) say('Feste Karte geöffnet: Speichern legt eine eigene Kopie an.');
   else if (params.has('map') && !st.id) say('Karte nicht gefunden, neue Karte begonnen.', true);
 })();
-st.cam.iso = true; // der Editor zeigt die Karte immer in 3D
-st.cam.three = true;
 st.renderer = noGL ? null : makeRenderer();
 if (!st.renderer) {
   const o = document.createElement('div');

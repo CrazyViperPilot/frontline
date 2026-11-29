@@ -599,7 +599,13 @@ Schattenstufen); fremde Modelle bleiben nach dem MVP zu entscheiden.
   `nature`, `site3d`, `stronghold`, `unitpaint`, `weatherfx`); `test/nur3d.test.js` verbietet neue `…Iso`-Maler. `tools/smoke-3d.mjs` auf
   reine 3D-Prüfungen gekürzt (kamera, speicher, balken, befehl, rundgang), `tools/smoke-fx3d.mjs` und `--gemalt` der Vorschauen entfernt.
   Bleibt gemalt: Bodenschicht (Texturen für den 3D-Boden), Schatten bei „Schatten Aus“, Oberfläche, Minimap.
-  Offen: Kamera-Schalter `camera.iso`/`camera.three` und der 2D-Zweig in `camera.js`/`controller.js` (nur noch in Tests genutzt).
+  Erledigt in „Kamera nur 3D“ (siehe dort).
+- Kamera nur 3D: gebaut. `Camera` ohne `iso` und `three`: Projektion immer schräg von oben mit Drehung (`rot` + `turn`) und Neigung,
+  `screenToWorld` mit Gelände immer über den Sichtstrahl (`rayToGround`), `clamp` hält nur die Mitte in der Karte (die 2D-Regel mit den
+  HUD-Leisten entfällt, `centerOn` nutzt sie weiter). Controller wählt immer nach Bildschirmabstand samt Dachklick (`pickIso` → `pick`),
+  Eingabe und Editor drehen mit `,` `.` immer stufenlos und neigen mit Umschalt + Rad; der Spielstand speichert `view.iso` nicht mehr.
+  Tests: `camera.test.js` neu (Grundstellung, Mitte in der Karte, centerOn, Hin- und Rückweg), `freecam.test.js` ohne „klassisch“,
+  `river`/`pickupai` mit echter Kamera statt Attrappe ohne Iso.
 - Messung auf echten Geräten (Daniel, 2026-11-29, v5.292, normale Partie): Pixel 8a flüssig; iPad Air M1 mit „Scharf“ (2 Mio. Pixel) nicht flüssig,
   mit „Leistung“ (1×) flüssig. Folge: `PIXEL_BUDGET_3D` 2 → 1,6 Mio. (iPad Air 1,25×, Pixel 8a unverändert 2×). Volle Karte mit 4 Spielern offen
   (Belastungstest `?stress=1`).

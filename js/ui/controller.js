@@ -120,25 +120,8 @@ export class Controller {
     return this.game.buildings.find((b) => b.alive && b.built && b.team === this.team && b.type === 'fob') || null;
   }
 
-  /** Nächste passende Entity an Weltpunkt: zuerst Einheiten, dann Gebäude (Fußabdruck). */
+  /** Nächste passende Entity am Weltpunkt: Einheiten nach Bildschirmabstand (mit Flughöhe), dann Gebäude (Boden oder Dach). */
   pick(wx, wy, pred = () => true) {
-    if (this.camera.iso) return this.pickIso(wx, wy, pred);
-    const tol = PICK_PX / this.camera.zoom;
-    let best = null;
-    let bestD = Infinity;
-    for (const e of this.game.query(wx, wy, tol, (e) => e.kind === 'unit' && !e.house && pred(e))) {
-      const d = Math.hypot(e.x - wx, e.y - wy);
-      if (d < bestD) {
-        best = e;
-        bestD = d;
-      }
-    }
-    if (best) return best;
-    return this.pickB(wx, wy, pred);
-  }
-
-  /** Isometrisch: Einheiten nach Bildschirmabstand (mit Flughöhe), dann Gebäude (Boden oder Dach). */
-  pickIso(wx, wy, pred) {
     const cam = this.camera;
     const sp = cam.worldToScreen(wx, wy);
     let best = null;
@@ -155,36 +138,32 @@ export class Controller {
     return best || this.pickB(wx, wy, pred);
   }
 
-  /** Gebäude unter dem Weltpunkt (Fußabdruck) oder null. Isometrisch zählt auch ein Klick aufs Dach. */
+  /** Gebäude unter dem Weltpunkt (Fußabdruck) oder null; ein Klick aufs Dach zählt auch. */
   pickB(wx, wy, pred = () => true) {
     for (const e of this.game.query(wx, wy, 0, (e) => e.kind === 'building' && pred(e))) return e;
     const cam = this.camera;
-    if (cam.iso) {
-      const sp = cam.worldToScreen(wx, wy);
-      for (const e of this.game.buildings) {
-        if (!e.alive || !pred(e)) continue;
-        const roof = cam.screenToWorld(sp.x, sp.y + cam.heightPx(buildingHeight(e)));
-        const hw = (e.w * BALANCE.map.tile) / 2;
-        const hh = (e.h * BALANCE.map.tile) / 2;
-        if (Math.abs(roof.x - e.x) <= hw && Math.abs(roof.y - e.y) <= hh) return e;
-      }
+    const sp = cam.worldToScreen(wx, wy);
+    for (const e of this.game.buildings) {
+      if (!e.alive || !pred(e)) continue;
+      const roof = cam.screenToWorld(sp.x, sp.y + cam.heightPx(buildingHeight(e)));
+      const hw = (e.w * BALANCE.map.tile) / 2;
+      const hh = (e.h * BALANCE.map.tile) / 2;
+      if (Math.abs(roof.x - e.x) <= hw && Math.abs(roof.y - e.y) <= hh) return e;
     }
     return null;
   }
 
-  /** Stadthaus (nicht eingestürzt) unter dem Weltpunkt oder null. Isometrisch zählt auch ein Klick aufs Dach. */
+  /** Stadthaus (nicht eingestürzt) unter dem Weltpunkt oder null; ein Klick aufs Dach zählt auch. */
   pickHouse(wx, wy, pred = () => true) {
     const houses = this.game.houses || [];
     const inside = (h, x, y) => Math.abs(x - h.x) <= h.pw / 2 && Math.abs(y - h.y) <= h.ph / 2;
     for (const h of houses) if (h.alive && pred(h) && inside(h, wx, wy)) return h;
     const cam = this.camera;
-    if (cam.iso) {
-      const sp = cam.worldToScreen(wx, wy);
-      for (const h of houses) {
-        if (!h.alive || !pred(h)) continue;
-        const roof = cam.screenToWorld(sp.x, sp.y + cam.heightPx(TOWN_H[h.type] || 40));
-        if (inside(h, roof.x, roof.y)) return h;
-      }
+    const sp = cam.worldToScreen(wx, wy);
+    for (const h of houses) {
+      if (!h.alive || !pred(h)) continue;
+      const roof = cam.screenToWorld(sp.x, sp.y + cam.heightPx(TOWN_H[h.type] || 40));
+      if (inside(h, roof.x, roof.y)) return h;
     }
     return null;
   }
@@ -219,7 +198,7 @@ export class Controller {
       const m = mem?.get(c.id);
       if (!g.isVisible(this.team, c.x, c.y) && !(m && m.x === c.x && m.y === c.y)) continue;
       const p = cam.worldToScreen(c.x, c.y);
-      const d = Math.hypot(p.x - sp.x, p.y - (cam.iso ? cam.heightPx(8) : 0) - sp.y); // isometrisch: Mitte der Kiste über dem Boden
+      const d = Math.hypot(p.x - sp.x, p.y - cam.heightPx(8) - sp.y); // Mitte der Kiste über dem Boden
       if (d <= PICK_PX + 10 * cam.zoom && d < bd) {
         best = c;
         bd = d;
@@ -228,12 +207,12 @@ export class Controller {
     return best;
   }
 
-  /** Eigenes fertiges Stadtgebäude unter dem Weltpunkt (seit v4.94 wählbar) oder null. Isometrisch zählt auch ein Klick aufs Dach. */
+  /** Eigenes fertiges Stadtgebäude unter dem Weltpunkt (seit v4.94 wählbar) oder null; ein Klick aufs Dach zählt auch. */
   pickCity(wx, wy) {
     const g = this.game;
     const own = (e) => (e && e.team === this.team ? e : null);
     const hit = own(cityEntityAt(g, wx, wy));
-    if (hit || !this.camera.iso) return hit;
+    if (hit) return hit;
     const cam = this.camera;
     const sp = cam.worldToScreen(wx, wy);
     for (const lift of [TOWN_H.house * 0.6, TOWN_H.hall, TOWN_H.factory * 0.8]) {
@@ -292,7 +271,7 @@ export class Controller {
   /** Rahmenauswahl (Bildschirmkoordinaten): nur eigene Einheiten. */
   selectBox(rect, add) {
     const cam = this.camera;
-    // Der Rahmen liegt in Bildschirmkoordinaten: Einheiten dorthin projizieren (gilt auch isometrisch, mit Flughöhe)
+    // Der Rahmen liegt in Bildschirmkoordinaten: Einheiten dorthin projizieren (mit Flughöhe)
     const sx0 = Math.min(rect.x1, rect.x2);
     const sx1 = Math.max(rect.x1, rect.x2);
     const sy0 = Math.min(rect.y1, rect.y2);
@@ -300,7 +279,7 @@ export class Controller {
     const units = this.game.units.filter((u) => {
       if (!u.alive || u.team !== this.team) return false;
       const p = cam.worldToScreen(u.x, u.y);
-      const y = cam.iso ? p.y - cam.heightPx(unitLift(u)) : p.y;
+      const y = p.y - cam.heightPx(unitLift(u));
       return p.x >= sx0 && p.x <= sx1 && y >= sy0 && y <= sy1;
     });
     const sel = this.view.selection;

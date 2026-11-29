@@ -83,7 +83,6 @@ test('Plan: Teile mit Höhe im inneren Quadrat, nicht auf dem Fußabdruck; jede 
 test('Drehung der Teile passt zur Kamera (Bild = Drehung · Weltabstand) und vertauscht die Achsen bei 90°', () => {
   const { tv, tAxis } = _quarter;
   const cam = new Camera(4000, 4000);
-  cam.iso = true;
   cam.zoom = 1;
   cam.centerOn(2000, 2000);
   const K = Math.SQRT1_2;

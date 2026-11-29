@@ -2,7 +2,7 @@
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render/layers/`. Pfade relativ zu `js/render/layers/`.
 
-## consts.js (1.4 KB)
+## consts.js (1.6 KB)
 - TILE
 - W
 - H

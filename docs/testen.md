@@ -142,3 +142,6 @@ npm run econ -- --seeds 3,7,11 --min 25   # Wirtschaft je Team alle 5 Spielminut
 - `?debug=1` (kein Nebel, Taste M = +1000 Geld, bis 10× Tempo), `?seed=N`, `?speed=N`, `?river=0|1`,
   `?gl=0` (ohne WebGL-Boden), `?debug=1&fog=1`, `?debug=1&weather=winter&wx=snow`.
 - Ansicht: Partien starten isometrisch; `?three=1` / `?three=0` in 3D bzw. ohne 3D.
+- Belastungstest: `?stress=1` (10 Spielminuten) bzw. `?stress=N` (1 bis 30) startet statt des Startmenüs eine Eroberung mit 4 KIs
+  (auch Blau), spult vor (Fortschritt im Bild; im Container 3 min ≈ 9 s, 10 min ≈ 30 s), deckt die Karte auf, wertet und speichert nie.
+  Seed 7 (oder `?seed=`). Auf dem Gerät messen: `…/?stress=1&three=1&perf=1`, dann über der eigenen Stadt und herausgezoomt F3 lesen.

@@ -37,6 +37,11 @@ const REVEAL = DEBUG && params.get('fog') !== '1'; // Debug deckt die Karte auf;
 const UNRATED_NOTE = 'Diese Partie zählt nicht für die Kasse (ohne Konto oder ohne gewertetes Token).';
 const URL_SEED = Number.parseInt(params.get('seed'), 10);
 const URL_SPEED = Number.parseFloat(params.get('speed'));
+// Belastungstest (?stress=1 bzw. ?stress=Minuten, 1 bis 30): statt des Startmenüs eine Eroberung mit 4 KIs (auch Blau), so viele
+// Spielminuten vorgespult (Standard 10: etwa 120 Einheiten, 70 Gebäude), Karte aufgedeckt, nie gewertet, nie gespeichert.
+// Seed fest 7 (oder ?seed=), damit jede Messung auf jedem Gerät dieselbe Lage zeigt. Zum Messen mit ?perf=1 bzw. F3.
+const STRESS_ARG = Number.parseInt(params.get('stress'), 10);
+const STRESS_MIN = !params.has('stress') ? 0 : STRESS_ARG > 1 ? Math.min(30, STRESS_ARG) : 10;
 const SPEEDS = DEBUG ? [1, 2, 3, 5, 10] : [1, 2, 3];
 const HUMAN = 0; // Blau
 // 3D mit three.js (Plan docs/plan-3d.md, Test): Ansicht „3D“ (V bzw. Schaltfläche „Ansicht“: 2D → Iso → 3D) zeichnet die Iso-Ansicht
@@ -254,6 +259,7 @@ async function captureSave(s, ended = false, copyName = null) {
  * die Anzeige (oder null, wenn nichts gespeichert wurde).
  */
 function saveNow(s, ended = false, copyName = null) {
+  if (s.stress) return Promise.resolve('Belastungstest: wird nicht gespeichert');
   s.pendingSaves = (s.pendingSaves ?? 0) + 1;
   const job = (s.saveChain ?? Promise.resolve()).then(() => doSave(s, ended, copyName)).finally(() => {
     s.pendingSaves -= 1;
@@ -652,7 +658,7 @@ function frame(s) {
 }
 
 function startGame(start) {
-  const { lowres, ...opts } = start; // Bildauflösung nicht in die Partie (Spielstand) übernehmen
+  const { lowres, stress: _stress, ...opts } = start; // Bildauflösung und Belastungstest nicht in die Partie (Spielstand) übernehmen
   lowRes = !!lowres;
   settings = opts;
   stopSession();
@@ -677,6 +683,35 @@ function startGame(start) {
   buildSession(game, ai, opts, null);
   session.match = match;
   if (!DEBUG && !match) session.hud.pushMessage(UNRATED_NOTE);
+}
+
+/** Belastungstest (STRESS_MIN): Partie anlegen, in Häppchen vorspulen (Fortschritt im Overlay), dann wie eine Partie aufbauen. */
+async function startStress() {
+  stopSession();
+  const seed = Number.isFinite(URL_SEED) ? URL_SEED : 7;
+  const opts = { conquest: true, difficulties: ['normal', 'normal', 'normal'], research: true, river: true, weather: 'off', mood: 'off', stress: true };
+  const game = new Game({ conquest: true, players: 4, seed, research: true, river: true, debug: DEBUG });
+  const ai = [HUMAN, AI_TEAM, AI_TEAM + 1, AI_TEAM + 2].map((t) => new AI(game, t, 'normal'));
+  const dt = 1 / BALANCE.tickRate;
+  const end = STRESS_MIN * 60;
+  const t0 = performance.now();
+  overlay.hidden = false;
+  overlay.dataset.kind = 'stress';
+  while (game.time < end && game.winner === null) {
+    const slice = performance.now() + 50; // Häppchen von 50 ms, dazwischen darf der Browser zeichnen
+    while (game.time < end && game.winner === null && performance.now() < slice) {
+      for (const a of ai) a.update(dt);
+      game.update(dt);
+    }
+    overlay.innerHTML = `<section class="menu small-menu"><h2>Belastungstest</h2><p class="center">Spule vor: ${Math.floor(game.time / 60)} von ${STRESS_MIN} Spielminuten ` +
+      `(${Math.round((performance.now() - t0) / 1000)} s)</p><p class="muted small center">4 KIs, Eroberung, Seed ${seed}; Karte aufgedeckt, ohne Speichern</p></section>`;
+    await new Promise((r) => setTimeout(r, 0));
+  }
+  hideOverlay(overlay);
+  buildSession(game, ai, opts, null);
+  session.stress = true;
+  const secs = Math.round((performance.now() - t0) / 1000);
+  session.hud.pushMessage(`Belastungstest: ${STRESS_MIN} Spielminuten in ${secs} s vorgespult, ${game.units.length} Einheiten, ${game.buildings.length} Gebäude; Messanzeige F3`);
 }
 
 /** Oberfläche und Schleife um ein (neues oder geladenes) Spiel aufbauen. view = gespeicherte Kameraansicht oder null. */
@@ -718,7 +753,8 @@ function buildSession(game, ai, opts, view) {
     camera.y = view.y;
     camera.clamp();
   } else if (home) camera.centerOn(home.x, home.y);
-  if (REVEAL) {
+  const reveal = REVEAL || !!opts.stress; // Belastungstest: alles sichtbar, also alles zu zeichnen
+  if (reveal) {
     renderer.revealAll = true;
     minimap.revealAll = true;
   }
@@ -744,7 +780,7 @@ function buildSession(game, ai, opts, view) {
     update(dt) {
       for (const a of ai) a.update(dt);
       game.update(dt);
-      if (REVEAL) game.fog[HUMAN].revealAll(); // Simulation setzt den Nebel alle 0,25 s neu
+      if (reveal) game.fog[HUMAN].revealAll(); // Simulation setzt den Nebel alle 0,25 s neu
     },
     render: () => frame(s),
   });
@@ -757,7 +793,8 @@ function buildSession(game, ai, opts, view) {
 }
 
 if (perfOn) showPerf(true); // ?perf=1 oder gemerkt: Messfeld gleich beim Start
-showStartMenu(overlay, startGame, { resume: resumeOffer });
+if (STRESS_MIN) startStress();
+else showStartMenu(overlay, startGame, { resume: resumeOffer });
 
 // Beim Verlassen/Wegwischen der App sichern (lokal sicher, Webspace, wenn die Zeit reicht)
 document.addEventListener('visibilitychange', () => {

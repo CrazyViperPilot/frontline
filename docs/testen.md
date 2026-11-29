@@ -17,12 +17,11 @@ npm run index                     # Symbol-Index docs/index/ (Exporte je Ordner)
 npm run test:fast                 # alle Tests ohne die langsamen „[langsam]“ (KI-gegen-KI-Läufe): zum Iterieren
 npm test                          # alle Tests (tools/runtests.mjs: node --test, ein Prozess je Kern, Node 22), gut 5 min: vor dem Push und in der CI
 node --test test/scramble.test.js # nur eine Datei
-npm run smoke                     # Browser-Rundgang (Playwright): Start in Iso, Ansicht wechseln (V: Iso ↔ 3D), Hilfe, Pause, Baumodus, Ressourcen, Ausbildung, Bildrate; Fotos in .smoke/<gerät>/
+npm run smoke                     # Browser-Rundgang (Playwright): Start in 3D, Hilfe, Pause, Baumodus, Ressourcen, Ausbildung, Bildrate; Fotos in .smoke/<gerät>/
 npm run smoke -- --device all     # dasselbe als desktop, tablet (iPad quer, Tippen) und phone (Android quer); einzeln: --device phone
-npm run smoke -- --long 30        # langer Lauf: 30 Spielminuten bei 10× Tempo, beide Seiten KI, Kamera über Basis/Front/Städte in Iso; meldet Browserfehler und Einfrieren
-node tools/unitpreview.mjs f22    # Einheiten-Modelle als Bild (8 Richtungen, 2D, Spielgröße) neben f16 und tank: .preview/units.png (Rezept docs/rezept-einheiten.md)
-
-ode tools/propspreview.mjs          # Props der Karte (Zäune, Mauern) in Sommer/Winter, Zoom 3 und 1,6, 2D, neben Panzer und Soldaten: .preview/props.png
+npm run smoke -- --long 30        # langer Lauf: 30 Spielminuten bei 10× Tempo, beide Seiten KI, Kamera über Basis/Front/Städte in 3D; meldet Browserfehler und Einfrieren
+node tools/unitpreview.mjs f22    # Einheiten-Modelle in 3D (8 Richtungen, steil, Spielgröße) neben f16 und tank: .preview/units.png (Rezept docs/rezept-einheiten.md; --gemalt: Rückfall)
+node tools/propspreview.mjs       # Props der Karte (Zäune, Mauern) in 3D: Sommer/Winter, gedreht, steil, Zoom 3 und 1,6, neben Panzer und Soldaten: .preview/props.png (--gemalt: Rückfall)
 npm run release                   # Versionen vergeben (nur beim Zusammenführen auf main, siehe „Zusammenarbeit“)
 npm run metrics                   # KI-Kennzahlen: 3 Seeds × 15 min KI gegen KI (~30 s), warnt bei groben Ausreißern; auch in der CI
 npm run econ -- --seeds 3,7,11 --min 25   # Wirtschaft je Team alle 5 Spielminuten (tools/econ.mjs, Optionen im Dateikopf); compare a.json b.json

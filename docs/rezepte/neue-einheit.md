@@ -11,10 +11,9 @@ Teil der Rezepte für Erweiterungen (Einstieg: `CLAUDE.md` im Wurzelordner, Absc
    Fehlt sie, wirken nur `all`, `veh` und `air`; Einheiten sind ohne Forschung frei.
 4. Aussehen: **eigenes Rezept `docs/rezept-einheiten.md`**.
    Es behandelt Maße, Bausteine, Stil, die Vorschau-Schleife mit `node tools/unitpreview.mjs <typ>` und welches KI-Modell dafür taugt.
-   Kurz: Modell in der passenden Familie unter `js/render/units/`, eingetragen in `MODELS` bzw. `INFANTRY` in
-   `js/render/unitpaint.js` (gilt für 2D und Iso).
+   Kurz: Modell (Körperliste) in der passenden Familie unter `js/render/units/`, eingetragen in `MODELS` bzw. `INFANTRY` in
+   `js/render/unitpaint.js`; die Ansicht 3D baut daraus die Geometrie, nichts wird eigens gemalt.
    `test/unitpaint.test.js` prüft, dass jede Einheit eines hat.
-   Ohne Modell zeichnen `js/render/sprites.js` (`drawUnit`) und der Renderer eine einfache Form.
 5. KI: Soll sie die Einheit bauen?
    Dann `MIX` in `js/data/ai.js` und die Ausbildung in `js/ai/army/produce.js` (`produce`, `counterMix`) ergänzen.
    Sonst im PRD §10 vermerken, dass sie es nicht tut.

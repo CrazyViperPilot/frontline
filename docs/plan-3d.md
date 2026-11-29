@@ -571,6 +571,9 @@ Schattenstufen); fremde Modelle bleiben nach dem MVP zu entscheiden.
   mehr gelesen. Iso bleibt nur als Rückfall ohne WebGL bzw. `?three=0` (Prüfskripte vergleichen damit, `camera.three` von Hand). Schwache Geräte
   starten in 3D mit Leistung, Schatten Aus, Detail Niedrig (`deviceClass`). Nächster Schritt: „Alte Maler entfernen“ (nur, was 3D nicht importiert;
   `js/render3d/` liest Maße, Farben und Pläne aus gut 30 Dateien in `js/render/`).
+- Rezepte 3D: gebaut (Teil von „Doku und Rezepte“). `tools/preview3d.js` rendert Körperlisten mit three.js (Geometrie aus `solids3d.js`,
+  Wurzelgruppe aus `camera3d.js`); `tools/unitpreview.mjs` und `tools/propspreview.mjs` zeigen damit standardmäßig 3D (`--gemalt` = Rückfall).
+  `docs/rezept-einheiten.md`, `docs/rezepte/neue-einheit.md` und `neuer-prop.md` beschreiben nur noch 3D. Gebäude-Rezepte folgen mit „Gebäude ohne Maler“.
 - Messung auf echten Geräten (Daniel, 2026-11-29, v5.292, normale Partie): Pixel 8a flüssig; iPad Air M1 mit „Scharf“ (2 Mio. Pixel) nicht flüssig,
   mit „Leistung“ (1×) flüssig. Folge: `PIXEL_BUDGET_3D` 2 → 1,6 Mio. (iPad Air 1,25×, Pixel 8a unverändert 2×). Volle Karte mit 4 Spielern offen
   (Belastungstest `?stress=1`).

@@ -1,8 +1,13 @@
 # Rezept: Aussehen einer neuen Einheit (3D-Modell in `js/render/units/`, Einstieg `js/render/unitpaint.js`)
 
+Eine Einheit ist **eine Körperliste**. Die Ansicht 3D (three.js) baut daraus ihre Geometrie (`js/render3d/solids3d.js`,
+`units3d.js`); dieselbe Liste malt nur noch der isometrische Rückfall ohne WebGL. Es gibt also nichts Zusätzliches für 3D zu tun,
+und nichts muss eigens gemalt werden.
+
 Für Menschen und Modelle (auch Sonnet oder Haiku). Ziel: Einheiten im Stil der vorhandenen (F-16, F-22, U-2, Kampfpanzer,
 Panzerhaubitze) mit wenig Aufwand bauen. Der wichtigste Teil ist die **Vorschau-Schleife** (Schritt 4): Modell bauen, Bild ansehen,
-verbessern. Wie das Malen technisch funktioniert, steht in den Kommentaren am Kopf von `unitpaint.js` (Körper, Mini-Renderer, Bild-Cache).
+verbessern. Wie aus den Körpern Geometrie wird, steht am Kopf von `js/render3d/solids3d.js`; der Kopf von `unitpaint.js` erklärt
+Körper, Familien und den gemalten Rückfall.
 Die Modelle liegen nach Familien in `js/render/units/` (Verzeichnis in `js/render/units/CLAUDE.md` und im Kopf von `unitpaint.js`):
 zum Zeichnen reichen `units/shapes.js` (Bausteine) und die Datei einer ähnlichen Einheit.
 
@@ -47,7 +52,8 @@ Ein Bild hilft sehr: am besten eine **Dreiseitenansicht** (Seite, oben, vorn, z.
 | `on(träger, teil)` | Teil wird direkt nach dem Träger gemalt | Luke, Teamstreifen, Tarnfleck auf einer Fläche |
 | `fine(teil)` | Detail, beim Herauszoomen weg | Lampen, kleine Kanten, Raketenflossen |
 
-Option `{ noLine: true }` malt ohne Kantenlinie (für Streifen und Flecken), `{ only: 'iso' | 'top' }` nur in einer Ansicht.
+Option `{ noLine: true }` gilt nur im gemalten Rückfall (ohne Kantenlinie); `{ only: 'top' }` (nur Draufsicht) zeigt 3D nie, also
+nicht mehr verwenden. Kanten, Licht und Verdeckung macht in 3D der Tiefenpuffer.
 
 ## 3. Stil-Regeln (damit es zu den anderen passt)
 
@@ -57,32 +63,35 @@ Option `{ noLine: true }` malt ohne Kantenlinie (für Streifen und Flecken), `{ 
   `GLASS`, `WHEEL`, `TRACK`, `WHITE` (oben in der Datei).
 - **Form vor Detail:** zuerst die Silhouette aus 3–6 großen Körpern (bei 30 px im Spiel zählt nur sie), dann wenige Details.
   Zum Vergleich: LKW rund 20 Körper, F-16 30, F-22 40, Panzerhaubitze 60, Kampfpanzer 75.
-- **Licht** kommt von links oben (fest im Renderer); nichts selbst schattieren.
+- **Licht** und Schatten macht die Ansicht 3D (Sonne, Schattenkarte); nichts selbst schattieren, keine dunklen Flächen als Schatten.
 - **Zustände** über `o` (Schlüssel in `modelOf`): `o.missiles` (Bewaffnung sichtbar), `o.gear` (am Boden, Fahrwerk), `o.frame`
   (Gehbewegung). Neue Zustände: in `lookOf` berechnen und in den Schlüssel von `modelOf` aufnehmen; wenige Varianten halten (jede wird
-  in 16 Richtungen gemalt).
+  eine eigene Geometrie im Grafikspeicher).
 - **Rückgabe:** `{ S, foot }`; dazu je nach Art `turret: { x, S }` (Turm dreht zum Ziel, Drehpunkt x), `rotors: [{ x, z, r, n }]`,
   `tail` (Heckrotor), `nozzle: { x, z }` (Nachbrenner), `inf: true` (Soldat, 8 Richtungen).
-- **Kein Spielzustand im Modell** (keine Zeit, kein Zufall): Bewegtes (Rotoren, Flamme) malt der Renderer live.
+- **Kein Spielzustand im Modell** (keine Zeit, kein Zufall): Bewegtes (Rotoren, Flamme) setzt der Renderer live dazu (`units3d.js`).
 
 ## 4. Vorschau-Schleife (das Wichtigste)
 
 ```sh
 cd frontline
-node tools/unitpreview.mjs <typ>                  # → .preview/units.png: <typ> neben f16 und tank
+node tools/unitpreview.mjs <typ>                  # → .preview/units.png: <typ> in 3D neben f16 und tank
 node tools/unitpreview.mjs <typ> --ref f22,u2     # andere Vorbilder (--ref none: keine)
 node tools/unitpreview.mjs <typ> --scale 6        # größer (Standard 4 Bildpunkte je Welt-Pixel)
 node tools/unitpreview.mjs --list                 # alle Modelle
+node tools/unitpreview.mjs <typ> --gemalt         # nur bei Bedarf: gemalter Rückfall ohne WebGL
 ```
 
-Je Einheit eine Zeile: 8 Iso-Richtungen, 2D von oben, Rot, „am Boden“ (Luftfahrzeuge) und **Spielgröße** (so klein wie im Spiel).
+Die Vorschau rendert mit three.js dieselbe Geometrie wie das Spiel (`tools/preview3d.js`), ohne Rotoren, Flamme, Lackfotos und Schatten.
+Je Einheit eine Zeile: 8 Richtungen bei 30° Neigung, steil 60° (die freie Kamera neigt bis dahin), Rot, Grün, Gelb, Ausstellungsstück,
+„am Boden“ (Luftfahrzeuge) und **Spielgröße** (so klein wie im Spiel).
 Das Bild ansehen (ein Modell öffnet es mit seinem Lese-Werkzeug) und prüfen:
 
 1. **Silhouette:** In „Spielgröße“ als diese Einheit erkennbar? Unterscheidet sie sich vom Vorbild?
 2. **Proportionen** gegen das Bild/die Maße: Länge zu Breite, Lage von Flügel/Turm/Kabine, Höhe.
 3. **Größe** gegen die Vorbilder in derselben Vorschau (Tabelle in Abschnitt 1).
-4. **Löcher oder Flackern:** fehlende Flächen oder Teile, die in einer Richtung durch andere scheinen (Abhilfe: großen Körper in
-   kleinere teilen, aufgesetzte Teile mit `on`).
+4. **Löcher oder Flimmern:** fehlende Flächen (Körper nicht geschlossen) oder zwei Flächen genau übereinander (Abhilfe: aufgesetzte
+   Teile 0,1 px anheben, Flecken mit `on` knapp über die Fläche).
 5. **Farben:** Blau und Rot gut zu unterscheiden, Teamfarbe nur klein.
 
 Dann verbessern und erneut ansehen; meist reichen 2–3 Runden.
@@ -94,7 +103,7 @@ Dann verbessern und erneut ansehen; meist reichen 2–3 Runden.
    `ASSETS` und in `js/render/units/CLAUDE.md` eintragen.
 2. In `unitpaint.js` importieren und in `MODELS` eintragen (Infanterie: `INFANTRY` und `soldier` in `units/soldier.js`); ggf. Größe in `SIZE`.
 3. `node --test test/unitpaint.test.js` (jede Einheit hat ein Modell, Bilder entstehen), dann im Spiel ansehen:
-   `npm run smoke` oder `?debug=1` und die Einheit ausbilden (2D und Iso, Taste V).
+   `npm run smoke` oder `?debug=1` und die Einheit ausbilden (Ansicht 3D; `,` `.` gedrückt halten dreht, Umschalt + Mausrad neigt).
 4. Die übrigen Schritte einer neuen Einheit (Werte, Ausbildung, KI, Doku) stehen in `docs/rezepte/neue-einheit.md`.
 
 ## Welches Modell (KI) für welche Aufgabe

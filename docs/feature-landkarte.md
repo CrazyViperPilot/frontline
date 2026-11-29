@@ -19,7 +19,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Bewegung, Wegsuche, Raster | – | `game/movement.js` | `game/pathplan.js` | `path`, `pathplan` |
 | Formationen | `steuerung-oberflaeche` | `game/formation.js` | – | `formation` |
 | Kampf, Waffen, Schaden, Treffer | `einheiten` | `game/combat.js` | Bild `render/fx.js` | `hits`, `fx` |
-| Flugabwehr (Flak, SAM, Phalanx) | `einheiten` | `game/combat.js` | KI `ai/army/produce.js`; Bild `render/milbuild.js` | `airdefense`, `aiair` |
+| Flugabwehr (Flak, SAM, Phalanx) | `einheiten` | `game/combat.js` | KI `ai/army/produce.js`; Bild `render3d/mil3d.js` | `airdefense`, `aiair` |
 | Gepard und Panzerhaubitze | `einheiten` | `game/combat.js` | Bild `render/layers/radii.js` | `artillery`, `aiart` |
 | Scharfschütze, Tarnung, Liegen und Beobachten, Tarnanzug nach Umgebung | `einheiten` | `game/game.js` `sees` | `game/commands.js` `cmdSniper`; Bild `render/units/camo.js` | `sniper` |
 | Kommandeur | `einheiten` | `game/commander.js` | – | `commander` |
@@ -56,7 +56,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Kassenbuch (Einnahmen und Ausgaben je Grund) | `stadt-wirtschaft` | `game/ledger.js` | UI `ui/flowpanel.js` | `ledger` |
 | Einfuhr der Rohwaren, Güterbahnhof | `stadt-wirtschaft` | `game/transport.js` | `game/city/roadnet.js`; KI `ai/city/roads.js` | `import`, `flow` |
 | Industriepark der Stadt-KI | `ki` | `ai/city/station.js` | `ai/city/park.js` | `industriepark` |
-| Fliegerhorst, F-16, F-22, Su-27, Anschluss | `stadt-luft` | `game/aircraft.js` | KI `ai/city/airbase.js`; Bild `render/airbase.js` | `airbase`, `airfield-link` |
+| Fliegerhorst, F-16, F-22, Su-27, Anschluss | `stadt-luft` | `game/aircraft.js` | KI `ai/city/airbase.js`; Bild `render3d/airbase3d.js` | `airbase`, `airfield-link` |
 | Alarmrotte (Jets starten selbst gegen Luftziele) | `stadt-luft` | `game/scramble.js` | KI `ai/army/combat.js` `jets()` | `scramble` |
 | Luftschlag (Knopf im HUD, Taste H) | `stadt-luft` | `game/airstrike.js` | UI `hud/core.js`, `controller/modes.js` | `airstrike` |
 | Heliport als Landeplatz | `stadt-luft` | `game/helipad.js` | KI `ai/army/produce.js` | `helipad` |
@@ -81,8 +81,8 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Effekte in 3D (Explosion, Leuchtspur, Geschoss, Rauch, Feuer) | – | `render3d/fx3d.js` | `renderer3d.js` `fx3dPass`; `render/fx.js` | `fx3d` |
 | Großbauten 3D | – | `render3d/bigbuild3d.js`, `gov3d.js` | `town3d.js` | `kit3d` |
 | Militärgebäude 3D (FOB, Mauer, Tor, Mörser, Flak, Phalanx, Turm, Bohrer, Baustellen, Ausbauten) | – | `render3d/mil3d.js` | `town3d.js` | `mil3d` |
-| Gebäude ohne Maler, Neues nur in 3D (Regel 12; Typen, Höhen, Pläne, Platzhalter) | – | `render/milspec.js`, `cityspec.js`, `bigplan.js` | `mil3d.js` `BUILD3D` | `gebaeude-spec`, `nur3d` |
-| Fliegerhorst 3D (Stellplatz, Tower, Kerosintank, Munitionslager; Dach und Shelter halb durchsichtig) | `stadt-luft` | `render3d/airbase3d.js` | `town3d.js`, `render/airbase.js` | `airbase3d` |
+| Nur 3D (Regel 12; Typen, Höhen, Pläne; WebGL2-Meldung `ui/menu/nowebgl.js`) | – | `render/milspec.js`, `cityspec.js`, `bigplan.js` | `mil3d.js` `BUILD3D` | `gebaeude-spec`, `nur3d` |
+| Fliegerhorst 3D (Stellplatz, Tower, Kerosintank, Munitionslager; Dach und Shelter halb durchsichtig) | `stadt-luft` | `render3d/airbase3d.js` | `town3d.js`, `render/bigplan.js` | `airbase3d` |
 | Baustellen und Ruinen 3D (Baustellen der Stadt in 5 Abschnitten, Schutt der Kartenstadt, Stadtruinen, Gebäude-Wracks) | – | `render3d/site3d.js`, `rubble3d.js` | `town3d.js`, `render/citysite.js`, `render/isobuild.js` `rubblePlan` | `site3d` |
 | Props in 3D (Zäune, Mauern, Militär, Industrie, Autos, Bänke, Ballen, Kisten) | – | `render3d/props3d.js` | `renderer3d.js` `prop3d` | `props3d` |
 | Wetter in 3D (Regen, Schnee, Nebelbänke als Teilchen, nasser Boden) | `wetter-forschung` | `render3d/weather3d.js` | `renderer3d.js` `weather3dPass`; `render/weatherfx.js` | `weather3d` |

@@ -153,7 +153,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - _quarter – Für Tests: Plan, Gruppen und Hilfen
 - QUARTER_PAL – Farben für die 3D-Ansicht (render3d/gov3d.js)
 
-## ground.js (27 KB)
+## ground.js (12 KB)
 - SKIRT_BOTTOM – Unterkante des Erdschnitts am Kartenrand
 - LIGHT_ELEV – Lichthöhe (z-Anteil des Lichtvektors)
 - FOG_EXPLORED_ALPHA – Nebel über Erkundetem: abgedunkelt, nicht schwarz (0 … 255)
@@ -161,7 +161,6 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - FS_FOG – Kriegsnebel (seit v5.49 gemalt): Unerforschtes unter einer dunklen Wolkendecke…
 - NOISE_N
 - noiseTexture() – Kachelbare Rauschtextur (NOISE_N², RGBA), fester Startwert
-- getGround() – Gemeinsamer WebGL-Boden (ein Kontext für Spiel und Editor) oder null, wenn WebG…
 
 ## groundtex.js (4.3 KB)
 - DETAIL_N – Texel je Kante (Zweierpotenz: Mipmaps und Kachelung auch in WebGL 1)
@@ -176,3 +175,4 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - flying(u) – Wird die Einheit über allem gezeichnet (fliegt)? Jets am Boden (abgestellt, rol…
 - unitLift(u)
 - CAPITAL_H – Hauptstadt (Regierungsgebäude, cityhall.js): Höhe der Ebene für Lebensbalken un…
+- buildingHeight(b) – Höhe eines Gebäudes für Lebensbalken, Rauch und Antippen: Hauptstadt, Militärge…

@@ -13,8 +13,8 @@ Bild in 3D: `../render3d/`. Hier: Kamera, Daten der Modelle, Bodenschicht, Oberf
 - `unitpaint.js` – Einheiten als Körperlisten (Familien in `units/`), Lackierung, Schatten für „Schatten Aus“. `unitModel`, `PAINT`
 - `fx.js` – Maße und Farben der Effekte für `render3d/fx3d.js`; Bodenteile (Feuerschein, Krater, Minen). `partsOf`, `drawEffect`, `drawCrater`
 - `marks.js` – Auswahlring, Balken, Stern, Befehlsmarken, Sammelpunkt-Fahne. `drawSelectMark`, `drawGauge`, `drawMoveRing`
-- `milspec.js`, `cityspec.js` – Typen, Höhen, Farben, Varianten der Militär- bzw. Stadtgebäude für 3D und Rückfall. `MIL_SPEC`, `WORKS_KINDS`
-- `bigplan.js` – Plan der Großbauten und des Fliegerhorsts (Boden, Körper, Maße) für 3D und Rückfall. `bigPlan`, `AB_DIM`, `partFoot`
+- `milspec.js`, `cityspec.js` – Typen, Höhen, Farben, Varianten der Militär- bzw. Stadtgebäude für 3D. `MIL_SPEC`, `WORKS_KINDS`
+- `bigplan.js` – Plan der Großbauten und des Fliegerhorsts (Boden, Körper, Maße) für 3D. `bigPlan`, `AB_DIM`, `partFoot`
 - `townhouses.js`, `works.js`, `university.js`, `cityhall.js` – Farben und Maße der Stadthäuser, Werke, Universität, Regierungsgebäude für 3D
 - `bigbuild.js`, `citysite.js` – Boden der Großbauten (`drawBigGround`); Maße und Stufen der Baustellen der Stadt
 - `govquarter.js` – Regierungsviertel um die Hauptstadt als Bodenbild und Iso-Gruppen. `quarterRect`, `quarterItems`

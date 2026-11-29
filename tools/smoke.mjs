@@ -1,10 +1,10 @@
 // Browser-Prüfung (Rauchtest) für Frontline (seit v5.81): startet einen eigenen Webserver über dem Repo, öffnet das Spiel mit
-// ?debug=1 in Chromium (Playwright) und läuft einen festen Rundgang ab: Startmenü, Partie, 2D, Iso, Hilfe, Pausenmenü,
+// ?debug=1 in Chromium (Playwright) und läuft einen festen Rundgang ab: Startmenü, Partie in 3D, Hilfe, Pausenmenü,
 // Baumodus der Stadt, Ressourcenanzeige, ein gewähltes Ausbildungsgebäude. Bildschirmfotos landen im Ausgabeordner,
 // Konsolen- und Seitenfehler werden gesammelt; Exit-Code 1, wenn es welche gab.
 // Geräteprofile (seit dem Paket „Rauchtest Tablet und Telefon“): desktop (1280 × 800, Maus und Tastatur), tablet (iPad Pro 11 quer)
 // und phone (Pixel 7 quer); auf Touch-Geräten tippt der Rundgang auf die Knöpfe der Leiste statt Tasten zu drücken. Dazu misst er
-// je Ansicht (2D, Iso) 10 s lang bei 3× Tempo die Bildrate per requestAnimationFrame (nur Ausgabe, kein Fehler: schwankt je Rechner).
+// in 3D 10 s lang bei 3× Tempo die Bildrate per requestAnimationFrame (nur Ausgabe, kein Fehler: schwankt je Rechner).
 //
 // Aufruf (im Repo-Wurzelordner):  npm run smoke                      → Fotos in .smoke/desktop/
 //                                  npm run smoke -- --device phone    → Fotos in .smoke/phone/ (desktop|tablet|phone|all)
@@ -187,12 +187,12 @@ export async function smoke(opts = {}) {
   };
   const setSpeed = (v) => g.run((v) => (window.__frontline.session().loop.speed = v), v);
   try {
-    // Ansicht: jede Partie startet in 3D (Paket „Iso aus dem Wechsel“); ohne WebGL zeichnet sie isometrisch (gemalt)
+    // Ansicht: jede Partie zeichnet in 3D (ohne WebGL2 erschiene statt des Menüs eine Meldung)
     await step('Ansicht 3D', async () => {
       const v = await g.run(() => { const c = window.__frontline.session().camera; return { iso: c.iso, three: c.three }; });
       if (!v.iso) throw new Error('Partie startet nicht schräg von oben');
-      if (!v.three) notes.push('3D nicht verfügbar (kein WebGL), Ansicht isometrisch');
-      await g.shot(v.three ? '01-3d' : '01-iso');
+      if (!v.three) throw new Error('Partie zeichnet nicht in 3D');
+      await g.shot('01-3d');
     });
     await step('Hilfe (F1)', async () => {
       await viaKey('F1', '[data-act=help]');
@@ -239,9 +239,9 @@ export async function smoke(opts = {}) {
       await g.shot('07-ausbildung');
       await g.run(() => window.__frontline.session().controller.view.selection.clear());
     });
-    await step('Bildrate Iso (10 s, 3×)', async () => {
+    await step('Bildrate 3D (10 s, 3×)', async () => {
       await setSpeed(3);
-      fps.push({ view: 'Iso', ...(await measureFps(g)) });
+      fps.push({ view: '3D', ...(await measureFps(g)) });
       await g.shot('08-iso-3x');
     });
     await step('10 s Spiel bei 10× Tempo', async () => {
@@ -260,7 +260,7 @@ export async function smoke(opts = {}) {
 /**
  * Langer Lauf (`--long [Minuten]`, seit dem Paket „Langer Rauchtest“): spielt eine Partie bis `minutes` Spielminuten bei 10× Tempo, Blau
  * und Rot von der KI gesteuert. Die Kamera wechselt reihum zwischen eigener Basis, Front, gegnerischer Stadt, dem größten Gefecht und
- * dem Fliegerhorst, abwechselnd 2D und Iso und mit wechselndem Zoom; ab und zu gehen Ressourcen- und Forschungsfenster auf und zu.
+ * dem Fliegerhorst, mit wechselndem Zoom; ab und zu gehen Ressourcen- und Forschungsfenster auf und zu.
  * Prüft Browserfehler, stehende Spielzeit (Einfrieren der Simulation) und stehende Bildschleife (Einfrieren des Zeichnens) sowie das
  * langsamste Einzelbild. Je 5 Spielminuten eine Zeile (log), alle 10 Spielminuten ein Foto. Ergebnis: { lines, errors, freezes, shots }.
  */

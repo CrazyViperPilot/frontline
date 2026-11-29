@@ -32,9 +32,9 @@
 | Strg+0–9 / 0–9 | Gruppe speichern / wählen (2× = Kamera hin) |
 | Rechte Maustaste/Finger ziehen, Pfeiltasten, Bildschirmrand (10 px am Fensterrand, auch über Statusleiste und Bedienfeldern), mittlere Maustaste ziehen | Kamera bewegen |
 | Mausrad | Zoom |
-| Ansicht | Jede Partie und der Editor zeigen die Karte in 3D (three.js); es gibt keinen Wechsel mehr (Paket „Iso aus dem Wechsel“, Taste V frei). Ohne WebGL oder wenn three.js nicht lädt, zeichnet das Spiel isometrisch (gemalt); `?three=0` erzwingt das zum Prüfen |
-| `,` / `.` / Knöpfe ⟲ ⟳ | `,` / `.` gedrückt halten = stufenlos drehen (90° je Sekunde), zwei Finger drehen die Karte mit, die Knöpfe drehen um 90° (im isometrischen Rückfall drehen auch `,` `.` in 90°-Schritten) |
-| Umschalt + Mausrad | Blick neigen von 30° (wie isometrisch) bis 60° (steiler; nicht im isometrischen Rückfall); Drehung und Neigung merkt der Spielstand |
+| Ansicht | Spiel und Editor zeigen die Karte nur in 3D (three.js, WebGL2); kein Wechsel, Taste V frei. Ohne WebGL2 erscheint statt des Menüs die Meldung „3D-Grafik nicht verfügbar“ mit Hinweisen (Browser aktualisieren, Hardwarebeschleunigung, Schutzmodi) |
+| `,` / `.` / Knöpfe ⟲ ⟳ | `,` / `.` gedrückt halten = stufenlos drehen (90° je Sekunde), zwei Finger drehen die Karte mit, die Knöpfe drehen um 90° |
+| Umschalt + Mausrad | Blick neigen von 30° bis 60° (steiler); Drehung und Neigung merkt der Spielstand |
 | Leertaste / H | Kamera auf Auswahl / Hauptstadt |
 | P | Pause; `+` / `-` Spielgeschwindigkeit 1×–3× |
 | F2 / Lautsprecher-Knopf oben | Ton an/aus (wird gemerkt, §14) |
@@ -115,7 +115,7 @@
   am Rand des Unerforschten ein schmaler heller Wolkensaum.
   Die Ränder sind glatt statt treppig (die Sicht wird je 64-px-Zelle weichgezeichnet und im Shader wieder schmal gezogen;
   Sicht und Erkundet getrennt, damit am Rand zum Unerforschten kein Streifen „erkundet“ entsteht).
-  Iso und 2D zeichnen den Nebel mit WebGL gleich (2D flach von oben); ohne WebGL (`?gl=0`) eine weichgezeichnete Nebelschicht mit festen Wolkenflecken.
+  Die Ansicht 3D legt den Nebel auf das Höhennetz (`js/render3d/fog3d.js`).
   Die Minimap zeigt den Nebel weich, aber ohne Wolken.
   Gerechnet wird nur, wenn sich der Nebel ändert (alle 0,25 s Spielzeit).
   Nur Bild, die Sichtregeln sind unverändert.
@@ -163,9 +163,9 @@
   Ausgebildet zählt nur, was eine Ausbildung fertigstellt (Hauptstadt, Kaserne, Fabrikhalle, Heliport); Startarmee und kostenloser Nachschub zählen nicht.
   Die Zähler stehen je Team in `stats` (`js/game/game.js`, `newStats`) und sind reine Anzeige.
   Spielstände vor v5.65 laden mit Nullen.
-- **Isometrische Ansicht** (nur noch Rückfall ohne WebGL bzw. `?three=0`, drehbar in 90°-Schritten mit `,` `.`):
-  Boden schräg, Gebäude, Bäume und Fahrzeuge mit Höhe, Tiefensortierung, Hubschrauber schweben mit Schatten.
-  Gemalt (eigene Grafik): Gebäude der Spielerstädte (§15), Werke und Kraftwerk, Militärgebäude (§5 „Aussehen“),
+- **Ansicht 3D** (three.js, `js/render3d/`; seit Paket „Alte Maler entfernen“ die einzige, die gemalte Iso-Ansicht gibt es nicht mehr):
+  Boden mit Gelände, Gebäude, Bäume und Fahrzeuge als Körper mit Schatten, Hubschrauber schweben.
+  Eigene Modelle (Aussehen wie früher gemalt): Gebäude der Spielerstädte (§15), Werke und Kraftwerk, Militärgebäude (§5 „Aussehen“),
   Flughafen, Häuser, Hallen, Fabriken und Züge der Karte (§7) und alle Einheiten (§6 „Aussehen“).
   Bäume, Büsche, Felsen und Tiere sind seit v5.28 gemalt (§7 „Natur“); Wachturm, geparkte Autos, Parkbänke und Versorgungskisten seit v5.43 (§7 „Kleinkram der Karte“),
   damit gibt es keine Bilddateien mehr; Äcker und Weiden mit Zaun, Gatter und Ballen seit v5.44 scharf (§7 „Felder und Weiden (Aussehen)“);

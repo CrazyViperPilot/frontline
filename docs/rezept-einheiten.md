@@ -1,13 +1,13 @@
 # Rezept: Aussehen einer neuen Einheit (3D-Modell in `js/render/units/`, Einstieg `js/render/unitpaint.js`)
 
 Eine Einheit ist **eine Körperliste**. Die Ansicht 3D (three.js) baut daraus ihre Geometrie (`js/render3d/solids3d.js`,
-`units3d.js`); dieselbe Liste malt nur noch der isometrische Rückfall ohne WebGL. Es gibt also nichts Zusätzliches für 3D zu tun,
-und nichts muss eigens gemalt werden.
+`units3d.js`); aus derselben Liste entsteht nur noch der gemalte Schatten für „Schatten Aus“. Es gibt nichts Zusätzliches zu tun
+und nichts wird gemalt.
 
 Für Menschen und Modelle (auch Sonnet oder Haiku). Ziel: Einheiten im Stil der vorhandenen (F-16, F-22, U-2, Kampfpanzer,
 Panzerhaubitze) mit wenig Aufwand bauen. Der wichtigste Teil ist die **Vorschau-Schleife** (Schritt 4): Modell bauen, Bild ansehen,
 verbessern. Wie aus den Körpern Geometrie wird, steht am Kopf von `js/render3d/solids3d.js`; der Kopf von `unitpaint.js` erklärt
-Körper, Familien und den gemalten Rückfall.
+Körper, Familien und die Lackierung.
 Die Modelle liegen nach Familien in `js/render/units/` (Verzeichnis in `js/render/units/CLAUDE.md` und im Kopf von `unitpaint.js`):
 zum Zeichnen reichen `units/shapes.js` (Bausteine) und die Datei einer ähnlichen Einheit.
 
@@ -52,8 +52,8 @@ Ein Bild hilft sehr: am besten eine **Dreiseitenansicht** (Seite, oben, vorn, z.
 | `on(träger, teil)` | Teil wird direkt nach dem Träger gemalt | Luke, Teamstreifen, Tarnfleck auf einer Fläche |
 | `fine(teil)` | Detail, beim Herauszoomen weg | Lampen, kleine Kanten, Raketenflossen |
 
-Option `{ noLine: true }` gilt nur im gemalten Rückfall (ohne Kantenlinie); `{ only: 'top' }` (nur Draufsicht) zeigt 3D nie, also
-nicht mehr verwenden. Kanten, Licht und Verdeckung macht in 3D der Tiefenpuffer.
+Optionen `{ noLine: true }` und `{ only: 'top' }` stammen aus der gemalten Zeit und wirken in 3D nicht (`only: 'top'` blendet
+den Körper aus); nicht mehr verwenden. Kanten, Licht und Verdeckung macht in 3D der Tiefenpuffer.
 
 ## 3. Stil-Regeln (damit es zu den anderen passt)
 
@@ -79,7 +79,6 @@ node tools/unitpreview.mjs <typ>                  # → .preview/units.png: <typ
 node tools/unitpreview.mjs <typ> --ref f22,u2     # andere Vorbilder (--ref none: keine)
 node tools/unitpreview.mjs <typ> --scale 6        # größer (Standard 4 Bildpunkte je Welt-Pixel)
 node tools/unitpreview.mjs --list                 # alle Modelle
-node tools/unitpreview.mjs <typ> --gemalt         # nur bei Bedarf: gemalter Rückfall ohne WebGL
 ```
 
 Die Vorschau rendert mit three.js dieselbe Geometrie wie das Spiel (`tools/preview3d.js`), ohne Rotoren, Flamme, Lackfotos und Schatten.

@@ -1,17 +1,17 @@
-# js/render3d/ – Darstellung mit three.js (Plan `docs/plan-3d.md`; einzige Ansicht, `?three=0` zeichnet isometrisch)
+# js/render3d/ – Darstellung mit three.js (Plan `docs/plan-3d.md`; einzige Darstellung, braucht WebGL2)
 
 Liest den Spielzustand, ändert ihn nie. Darf `js/render/` lesen (Kamera, Farben, Sprite-Cache), nie umgekehrt.
 three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 
-- `renderer3d.js` – `Renderer3D` (Unterklasse von `Renderer`, gleiche Schnittstelle), `make3D` (WebGL, Rückfall null)
+- `renderer3d.js` – `Renderer3D` (Unterklasse von `Renderer`, gleiche Schnittstelle), `make3D` (null ohne WebGL2)
 - `ground3d.js` – 3D-Boden: 512-px-Kacheln (`tileIndex`, Trocken-Liste ohne `discard`), Erdschnitt, Wasser. `Ground3D`
 - `fog3d.js` – 3D-Nebel: Kriegsnebel (`FS_FOG`) auf den Boden-Kacheln, Textur aus `fogData`. `Fog3D`
 - `fx3d.js` – Effekte als Teilchen (Feuerball, Leuchtspur, Granate, Rauch, Feuer), ein Draw-Call, Durchlauf „Effekte“. `Fx3D`, `effect3d`, `smoke3d`
 - `units3d.js` – Einheiten als InstancedMesh (Wanne, Turm, Teamfarbe je Instanz, Lackfoto). `Units3D`
 - `wrecks3d.js` – Fahrzeugwracks (verkohlt, Turm verdreht/abgesprengt, sinkend, Instancing). `Wrecks3D`
 - `trees3d.js` – Bäume als InstancedMesh je Form, grob fern. `Trees3D`, `treeGeometry`
-- `nature3d.js` – Büsche, Felsen, Tiere je Form instanziert (`bush3d` …, `nature3dOn`). `Nature3D`
-- `props3d.js` – Props der Karte, Autos, Bänke, Ballen, Kisten je Form instanziert (`prop3d`, `props3dOn`). `Props3D`, `formsOf`
+- `nature3d.js` – Büsche, Felsen, Tiere je Form instanziert (`bush3d`, `rock3d`, `animal3d`). `Nature3D`
+- `props3d.js` – Props der Karte, Autos, Bänke, Ballen, Kisten je Form instanziert (`prop3d`, `crate3d`). `Props3D`, `formsOf`
 - `sun3d.js` – Sonne, Schattenkarte über dem Ausschnitt, gekachelter Schattenfänger, Stufen. `Sun3D`, `CATCH`, `CAST`
 - `billboards.js` – gemalte Bilder (`blit`) als Vierecke aus einem Atlas (≤ 4 Seiten). `Billboards`
 - `camera3d.js` – three-Kamera aus `Camera`: `makeWorldRoot`, `syncIsoCamera`, `projectWorld`, `clipDepth`
@@ -26,12 +26,12 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `airbase3d.js` – Fliegerhorst (Stellplatz, Shelter, Tower, Tank, Depot), Dach/Röhre durchsichtig. `airbaseGeometry`, `airbaseGlass`
 - `site3d.js` – Baustellen der Stadt (5 Abschnitte, n = 1 bis 3, Gerüst, Kran, Planen). `siteGeometry`, `siteKey`
 - `rubble3d.js` – Schutt (Kartenstadt, Stadtzellen, Gebäude-Wracks) aus `rubblePlan`, 16 Varianten. `rubbleGeometry`, `rubbleKey`
-- `bridge3d.js` – Brücken (Pfeiler, Fahrbahn, Geländer, zerstört, Wiederaufbau) und Furtstangen (`bridge3dOn`). `Bridge3D`, `bridgeSolids`
-- `ways3d.js` – Bodenschicht: Straßen, Wege, Gleise, Felder, Pflaster auf Boden-Kacheln, Schienen als Körper (`ways3dOn`). `Ways3D`, `railGeometry`
-- `weather3d.js` – Wetter in 3D: Regen mit Ringen, Schnee, Nebelbänke (Teilchen, Tiefentest), nasser Boden (`weather3dOn`). `Weather3D`, `weatherShares`, `wetGround`
+- `bridge3d.js` – Brücken (Pfeiler, Fahrbahn, Geländer, zerstört, Wiederaufbau) und Furtstangen. `Bridge3D`, `bridgeSolids`
+- `ways3d.js` – Bodenschicht: Straßen, Wege, Gleise, Felder, Pflaster auf Boden-Kacheln, Schienen als Körper. `Ways3D`, `railGeometry`
+- `weather3d.js` – Wetter in 3D: Regen mit Ringen, Schnee, Nebelbänke (Teilchen, Tiefentest), nasser Boden. `Weather3D`, `weatherShares`, `wetGround`
 - `lights3d.js` – Tag und Nacht: Durchlauf „Lichter“ (Fenster, Laternen, Schein von Schüssen und Explosionen, Nebelmaske). `Lights3D`, `lightSources`, `flashSources`, `GLOW`
 - `maptown3d.js` – Kartenstadt (Instanzfarbe, LOD), Leitung als Linien. `mapTownGeometry`, `mapTownColor`, `Wires3D`
 
 ## Besonderheiten
-- Neues Aussehen nur hier (Regel 12). Hooks (`house3d`, `mil3d` …) im Durchlauf „Objekte“, Schalter `…3dOn` im Renderer.
+- Aussehen nur hier (Regel 12). Hooks (`house3d`, `mil3d` …) im Durchlauf „Objekte“ (`layers/isoitems.js`).
 - Schichtung, Hooks, Licht und Schatten, Achsen: `docs/architektur/render3d.md`.

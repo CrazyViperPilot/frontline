@@ -39,7 +39,6 @@ export class Renderer {
     this.terrain = seasonal(buildTerrain(game.map), this.season);
     this.terrainIso = null; // Boden ohne Gebäude/Bäume, erst beim ersten Wechsel in die isometrische Ansicht
     this.terrainGL = null; // dasselbe ohne Gelände-Schattierung: Textur des WebGL-Bodens
-    this.ground = null; // WebGL-Boden (ground.js), wenn die Karte Gelände hat und WebGL verfügbar ist
     this.fogBytes = null; // Nebel je Zelle (0 frei … 255 schwarz) für den WebGL-Nebel
     this.deco = null; // Bäume und Felsen der Hindernisse (isometrisch)
     this.fogLayer = makeFogLayer(game.fog[team]);

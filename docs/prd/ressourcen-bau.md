@@ -148,7 +148,7 @@ Unter halben Trefferpunkten dunkler mit Rußflecken; im Winter Schnee auf Däche
 In 2D bleiben die Anzeigen darüber (Baufortschritt, Besatzung des Turms, Bohrer, Fertigung).
 Jedes Bild wird je Maßstab einmal gemalt und danach nur kopiert (`spritecache.js`), darum flüssig.
 Nur Bild, Spielregeln unverändert.
-Code: `js/render/milbuild.js` (Bauteile aus `isokit.js`).
+Code: `js/render3d/mil3d.js` (Maße und Farben `js/render/milspec.js`).
 
 ### 5a. Festung
 

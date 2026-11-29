@@ -1,0 +1,1 @@
+**Alte Maler entfernen** (Darstellung): Frontline zeichnet nur noch in 3D; die gemalte Iso-Ansicht samt ihrer Maler ist entfernt (gut 10 000 Zeilen). Ohne WebGL2 zeigt das Spiel bzw. der Editor statt des Menüs die Meldung „3D-Grafik nicht verfügbar“ mit Hinweisen (Browser aktualisieren, Hardwarebeschleunigung, Schutzmodi).

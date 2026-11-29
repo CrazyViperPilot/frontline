@@ -16,7 +16,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - ISO_PAD – Iso: Rand um den Ausschnitt, hohe Objekte ragen nach oben ins Bild (Welt-px)
 - SC
 
-## core.js (7.0 KB)
+## core.js (6.9 KB)
 - class Renderer
   - constructor(canvas, game, camera, team)
   - setMaxDpr(max) – Obergrenze der Pixeldichte setzen (Bildauflösung, nur Darstellung) und das Bild…
@@ -86,9 +86,8 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - drawMortarRange(ctx, b, z) – Mörser: Reichweite (außen), Mindestreichweite (innen) und gewähltes Ziel
   - ringed(sel) – Entities für Auswahlrahmen: Besatzer eines Hauses werden zum Haus (je Haus einm…
 
-## relief.js (9.2 KB)
+## relief.js (8.8 KB)
 - reliefMethods
-  - syncRelief() – Gelände der Karte: mit WebGL steht die isometrische Ansicht auf echten Hügeln (…
   - draping() – Bodenmarkierungen folgen dem Gelände (isometrisch mit WebGL-Boden): dann Pfade…
   - groundArc(ctx, x, y, r) – Kreis auf dem Boden als Pfad: flach per arc, mit Gelände als Linienzug in Bilds…
   - groundLine(ctx, x1, y1, x2, y2) – Strecke auf dem Boden (wie groundArc): flach gerade, mit Gelände alle 48 px ein…

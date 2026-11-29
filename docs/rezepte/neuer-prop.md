@@ -15,9 +15,9 @@ Props sind Deko und Gelände der Karte (Zäune, Mauern, später Sandsäcke, Cont
    `addLineKinds` aus einem eigenen Modul (Beispiel `milprops.js`); Einzelstücke: Modell in `milprops.js`, `indprops.js` bzw. `refprops.js` (`SINGLE`) oder eigenem Modul,
    in `modelOf` von `js/render/mapprops.js` einhängen; ein vorhandenes Modell (Auto, Bank …) über `DELEGATE` in `civprops.js`. Fahne (`flag`): Tuch in der übergebenen Farbe.
    Die Ansicht 3D (Spiel und Editor) baut aus den Körpern die Geometrie (`propSolids3d` → `render3d/props3d.js`), Schatten inklusive;
-   nichts wird eigens gemalt (den gemalten Rückfall ohne WebGL zeichnet `mapprops.js` aus denselben Körpern).
+   nichts wird gemalt (`mapprops.js` malt aus denselben Körpern nur den Schatten für „Schatten Aus“).
 4. Vorschau: `node tools/propspreview.mjs <art>` (3D wie im Spiel: Sommer, Winter, um 90° gedreht, steil 60°, Zoom 3 und 1,6, mit
-   Panzer und Soldaten) und Bild ansehen; nur bei Bedarf `--gemalt` (Rückfall). Im Spiel: `node tools/smoke-3d.mjs --only props`.
+   Panzer und Soldaten) und Bild ansehen. Im Spiel: `?debug=1` und die Stelle ansehen.
 5. Zufallskarten optional: `MAPGEN.props` und `placeProps` in `js/game/map.js` (eigener Zufall, punktsymmetrisch, sparsam);
    ändert die Prüfsummen (`npm run metrics -- --update`, `test/golden.test.js`).
 6. Test in `test/mapprops.test.js`, Tabelle im PRD (`docs/prd/zone-gelaende.md`, „Zäune und Mauern“), Hilfe (`js/ui/helptext.js`),

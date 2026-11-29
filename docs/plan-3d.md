@@ -587,6 +587,19 @@ Schattenstufen); fremde Modelle bleiben nach dem MVP zu entscheiden.
   aus `bigbuild.js`/`airbase.js` gelöst, `drawBigPart` mit Platzhalter für unbekannte Teilarten; Regel 12 der `CLAUDE.md` und
   `test/nur3d.test.js` (Listen der gemalten Arten eingefroren). Bleibt gemalt (Rückfall): alles in `js/render/`; Universität (`UNI_DIM`) und
   Regierungsgebäude (`cityhall.js`, `govquarter.js`) liefern 3D ihre Maße weiter aus dem Maler-Modul (Einzelstücke, keine neuen Arten).
+- Alte Maler entfernen: gebaut (Daniel 2026-11-29: „Alte Maler entfernen mit WebGL2-Meldung“). **Gemessen vor dem Plan:** Code-Abdeckung zweier
+  Partien in 3D (Seed 7 und 3, `?stress`, Chromium-Coverage je Funktion): `milbuild.js`, `airbase.js`, `isosprites.js` 0 %, Werke, Stadthäuser,
+  Universität, Regierungsgebäude, `isobuild.js` unter 10 %; Modell-Dateien (Jets, Raffinerie-Props) nur ungenutzt, weil sie in den Partien
+  nicht vorkamen. Umgesetzt: `js/ui/menu/nowebgl.js` (WebGL2-Prüfung, Meldung in Spiel und Editor), `main.js`/`editor.js` nur `make3D`;
+  `Renderer3D` ohne Schalter `…3dOn` und ohne Zweige für 2D/Iso, Karten ohne Gelände mit flachem `Relief`; `layers/passes.js` mit den
+  3D-Durchläufen (Tausch nur noch für `?cubes=1`); `layers/isoitems.js` ruft nur die 3D-Hooks. Gelöscht per AST-Werkzeug (espree,
+  eslint-scope: Exporte ohne Nutzer unter `js/` → intern → ohne Lesezugriff gelöscht, wiederholt) und eslint `no-undef` als Netz: gut
+  10 000 Zeilen in `js/render/`, dazu die Klasse `Ground` (alter WebGL-Boden) und die Durchläufe `isoTerrain`, `isoEffects`, `isoFog`,
+  `drawSky`, `drawPowerWires`. Tests der Maler entfernt bzw. gekürzt (`airbasepaint`, `props`, Teile von `fx`, `citysite`, `govquarter`,
+  `nature`, `site3d`, `stronghold`, `unitpaint`, `weatherfx`); `test/nur3d.test.js` verbietet neue `…Iso`-Maler. `tools/smoke-3d.mjs` auf
+  reine 3D-Prüfungen gekürzt (kamera, speicher, balken, befehl, rundgang), `tools/smoke-fx3d.mjs` und `--gemalt` der Vorschauen entfernt.
+  Bleibt gemalt: Bodenschicht (Texturen für den 3D-Boden), Schatten bei „Schatten Aus“, Oberfläche, Minimap.
+  Offen: Kamera-Schalter `camera.iso`/`camera.three` und der 2D-Zweig in `camera.js`/`controller.js` (nur noch in Tests genutzt).
 - Messung auf echten Geräten (Daniel, 2026-11-29, v5.292, normale Partie): Pixel 8a flüssig; iPad Air M1 mit „Scharf“ (2 Mio. Pixel) nicht flüssig,
   mit „Leistung“ (1×) flüssig. Folge: `PIXEL_BUDGET_3D` 2 → 1,6 Mio. (iPad Air 1,25×, Pixel 8a unverändert 2×). Volle Karte mit 4 Spielern offen
   (Belastungstest `?stress=1`).

@@ -3,7 +3,6 @@
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render/`. Pfade relativ zu `js/render/`.
 
 ## iso.js (Fortsetzung)
-- buildingHeight(b) – Höhe eines Gebäudes für Lebensbalken, Rauch und Antippen: Hauptstadt, Militärge…
 - setIsoAt(ctx, cam, dpr, sx, sy, wx, wy, scale) – Transform: Weltpunkt (wx, wy) landet im Bildschirmpunkt (sx, sy), Boden isometr…
 - setUprightAt(ctx, cam, dpr, sx, sy, wx, wy) – Transform: aufrecht (nicht verzerrt), Weltpunkt (wx, wy) landet in (sx, sy); Ma…
 - setIsoGround(ctx, cam, dpr) – Bodenebene der ganzen Welt isometrisch (Gelände, Zone, Nebel …); mit Gelände au…
@@ -229,3 +228,5 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 
 ## props.js (20 KB)
 - drawMapCarShadowIso(ctx, cam, c, dpr) – Iso: Schatten eines Autos (Umriss von oben am Boden)
+- drawBenchShadowIso(ctx, cam, b, dpr) – Iso: Schatten einer Bank (Umriss von oben am Boden)
+- drawBaleShadowIso(ctx, cam, b, dpr) – Iso: Schatten eines Ballens (Umriss von oben am Boden)

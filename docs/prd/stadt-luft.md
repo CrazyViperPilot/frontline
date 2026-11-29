@@ -97,7 +97,7 @@
     **Tower** Betriebsgebäude mit Glaskanzel und Antenne (Warnlicht blinkt), Windsack, Parkplatz; Stufe 2 Radar mit drehender Antenne, Stufe 3 Wetterradar-Kuppel.
     **Kerosintank** 2 / 3 / 4 Tanks mit Ring in Teamfarbe in einer Auffangwanne, Rohre, Pumpenhaus, Ladebühne mit Tankwagen.
     **Munitionslager** 1 / 2 / 3 erdbedeckte Bunker mit Betonstirn und Stahltor, Blitzschutzmasten, Zaun mit Tor und Wache, Gabelstapler mit Munitionskisten, Stufe 3 Wachturm.
-    Code: `js/render/airbase.js`.
+    Code: `js/render3d/airbase3d.js` (Plan `js/render/bigplan.js`).
   - **Alte Stände:** Der Flughafen 10 × 10 ist nicht mehr baubar (`CITY.retired`, die Zellenart bleibt nur als Platzhalter für stabile Zell-Nummern).
     Stände mit Flughafen laden seit v5.56 nicht mehr (§16 „Format-Version“).
 - **Heliport als Landeplatz:** Der Heliport (1 × 1, 200 Geld + 150 BM) ist der Landeplatz eines Hubschraubers, wie ein Stellplatz für die F-16 (Werte `CITY.air.heli`, Code `js/game/helipad.js`):

@@ -85,7 +85,6 @@
   Die Wiese hat großflächig saftige, trockene und kahle Erdflecken, aus der Nähe Halme, Grasbüschel mit Licht und Schatten, Steinchen und Blütengruppen
   (weiß, gelb, violett) aus einer kachelbaren Detailtextur in zwei Maßstäben; im Winter bleiben davon nur leichte Schneewellen.
   2D und Minimap: Schummerung (Licht aus Nordwest), Fels, Ufer und Seen aufgemalt.
-  Ohne WebGL bleibt Iso flach mit aufgemaltem Gelände.
 - **Felder, Weiden, Feldwege:** Um die Einzelhäuser außerhalb der Zone liegen Gehöfte:
   je Haus (zu 75 %) eine Reihe von 1–3 Feldern (170–320 × 170–300 px, gerade oder bis ±20° gedreht) auf einer Seite des Hauses, dazwischen ein Feldweg.
   Dazu 12 freie Flure (Paare) mit zwei Feldreihen beiderseits eines Feldwegs.

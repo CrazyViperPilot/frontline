@@ -23,7 +23,7 @@ Vanilla JS mit ES-Modulen, Bild in 3D (three.js, WebGL), kein Build-Schritt, off
     `npm run test:quick`. Vor dem Push `npm test` (alle grün).
 11. Stadt-Ressourcen (Zellenarten, Waren, Rohwaren, Kette) nur über die Register `js/data/citykinds.js`, `js/data/goods.js`
     und `CITY.chain` (`docs/rezepte/neue-ware.md`).
-12. Neues Aussehen nur in 3D (`js/render3d/`); Maler in `js/render/` sind Rückfall ohne WebGL, keine neuen Arten (`test/nur3d.test.js`).
+12. Aussehen nur in 3D (`js/render3d/`); `js/render/` hat keine Iso-Maler mehr, nur Daten und Oberfläche (`test/nur3d.test.js`).
 
 ## Befehle
 

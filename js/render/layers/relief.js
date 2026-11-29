@@ -6,22 +6,12 @@ import { makeRng } from '../../core/rng.js';
 import { setIsoGround, setUprightAt } from '../iso.js';
 import { forestKind, forestSpecies } from '../nature.js';
 import { reliefOf, RELIEF } from '../../game/relief.js';
-import { getGround, LIGHT_ELEV } from '../ground.js';
+import { LIGHT_ELEV } from '../ground.js';
 import { bridgeUnder } from '../../game/river.js';
 import { W, H } from './consts.js';
 import { blur121, nextFogStamp } from './fog.js';
 
 export const reliefMethods = {
-  /**
-   * Gelände der Karte: mit WebGL steht die isometrische Ansicht auf echten Hügeln (Kamera hebt Punkte an), ohne WebGL bleibt
-   * der Boden flach und das Gelände nur aufgemalt. Der Editor ändert das Gelände laufend, darum bei jedem Bild.
-   */
-  syncRelief() {
-    const relief = reliefOf(this.game.map);
-    this.ground = relief ? getGround() : null;
-    this.camera.relief = this.ground ? relief : null;
-  },
-
   /** Bodenmarkierungen folgen dem Gelände (isometrisch mit WebGL-Boden): dann Pfade in Bildschirmkoordinaten. */
   draping() {
     return !!this.camera.relief;

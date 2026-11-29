@@ -251,6 +251,9 @@ void main() {
 
 // ---------- Natur im Bild ----------
 
+const BUSH_IDX = { shrub: 0, berry: 1, fern: 2, sapling: 3 };
+const SEASON_IDX = { summer: 0, autumn: 1, winter: 2 };
+
 export class Nature3D {
   constructor() {
     this.uLight = { value: new THREE.Vector3(0, 0, 1) };
@@ -279,19 +282,30 @@ export class Nature3D {
     this.solidMat.shadowSide = THREE.DoubleSide;
     this.group = new THREE.Group();
     this.group.name = 'natur';
-    this.sets = new Map(); // Schlüssel → { mesh, pal, n, cap, art }
+    this.sets = new Map(); // Schlüssel → { mesh, pal, n, cap, art, dyn }
+    this._bushSets = new Array(16); // Direktzugriff: 4 Arten × 2 Formen × kahl
+    this._rockSets = new Array(12); // Direktzugriff: 4 Varianten × 3 Jahreszeiten
     this.rows = new Map(PALETTES.map((P, i) => [P, i]));
     this.season = 'summer';
     this.counts = { bush: 0, rock: 0, animal: 0 };
+    this._keep = false; // Statische Instanzen-Cache: Büsche und Felsen stehen lassen, nur Tiere je Bild neu
   }
 
-  /** Bildanfang: Sonne (Welt, z oben), Jahreszeit. */
-  begin(light, season) {
+  /** Bildanfang: Sonne (Welt, z oben), Jahreszeit; keepStatic behält Büsche und Felsen bei (Tiere immer neu). */
+  begin(light, season, keepStatic = false) {
     this.uLight.value.set(light[0], light[1], light[2]).normalize();
     this.uSnow.value = season === 'winter' ? 1 : 0;
     this.season = season;
-    for (const s of this.sets.values()) s.n = 0;
-    this.counts = { bush: 0, rock: 0, animal: 0 };
+    this._keep = keepStatic;
+    if (keepStatic) {
+      for (const s of this.sets.values()) if (s.dyn) s.n = 0;
+      this.counts.animal = 0;
+    } else {
+      for (const s of this.sets.values()) s.n = 0;
+      this.counts.bush = 0;
+      this.counts.rock = 0;
+      this.counts.animal = 0;
+    }
   }
 
   /** Satz (InstancedMesh) zum Schlüssel, beim ersten Gebrauch aus make() angelegt; pal: Palettenzeile je Instanz (Büsche). */
@@ -315,7 +329,7 @@ export class Nature3D {
       mesh.layers.enable(CAST);
     }
     this.group.add(mesh);
-    s = { mesh, pal: palAttr, n: 0, cap, art, own: pal };
+    s = { mesh, pal: palAttr, n: 0, cap, art, own: pal, dyn: art === 'animal' };
     this.sets.set(key, s);
     return s;
   }
@@ -352,7 +366,12 @@ export class Nature3D {
   bush(L, x, y, h) {
     const shape = L.shape % BUSH_SHAPES;
     const bare = this.season === 'winter' && (L.kind === 'shrub' || L.kind === 'berry');
-    const s = this.setOf(`b|${L.kind}|${shape}|${bare ? 1 : 0}`, L.kind, () => bushGeometry(L.kind, shape, bare), { mat: this.bushMat, cap: CAP_BUSH, pal: true });
+    const idx = ((BUSH_IDX[L.kind] ?? 0) << 2) | ((shape & 1) << 1) | (bare ? 1 : 0);
+    let s = this._bushSets[idx];
+    if (!s) {
+      s = this.setOf(`b|${L.kind}|${shape}|${bare ? 1 : 0}`, L.kind, () => bushGeometry(L.kind, shape, bare), { mat: this.bushMat, cap: CAP_BUSH, pal: true });
+      this._bushSets[idx] = s;
+    }
     const ok = this.put(s, x, y, h, (((L.h >>> 17) % 360) * Math.PI) / 180, L.size, this.rows.get(L.P) ?? 0);
     if (ok) this.counts.bush++;
     return ok;
@@ -360,8 +379,13 @@ export class Nature3D {
 
   /** Fels (rockLook3d) am Weltpunkt (x, y) auf Höhe h. */
   rock(L, x, y, h) {
-    const key = `nr|${L.v}|${this.season}`;
-    const s = this.setOf(`r|${L.v}|${this.season}`, 'rock', () => modelGeometry(key, L.S), { mat: this.solidMat, cap: CAP_ROCK });
+    const idx = ((SEASON_IDX[this.season] ?? 0) << 2) | (L.v & 3);
+    let s = this._rockSets[idx];
+    if (!s) {
+      const key = `nr|${L.v}|${this.season}`;
+      s = this.setOf(`r|${L.v}|${this.season}`, 'rock', () => modelGeometry(key, L.S), { mat: this.solidMat, cap: CAP_ROCK });
+      this._rockSets[idx] = s;
+    }
     const ok = this.put(s, x, y, h, L.yaw, L.size);
     if (ok) this.counts.rock++;
     return ok;
@@ -375,9 +399,11 @@ export class Nature3D {
     return ok;
   }
 
-  /** Bildende: Zahl der Instanzen je Satz setzen, leere verstecken. */
+  /** Bildende: Zahl der Instanzen je Satz setzen, leere verstecken. Statische Sätze bei Cache-Treffer nicht neu hochladen. */
   end() {
+    const keep = this._keep;
     for (const s of this.sets.values()) {
+      if (keep && !s.dyn) continue;
       const m = s.mesh;
       m.count = s.n;
       m.visible = s.n > 0;

@@ -333,25 +333,62 @@ const CH = 11.5; // Höhe
 // ---------- Ansicht 3D (render3d/props3d.js) ----------
 // Dieselben Modelle als ganze Körperlisten (nicht je Blickrichtung), Stellung wie gemalt: Maßstab CAR_ISO beim Auto, sonst 1.
 
+const bale3dSolids = new Map(); // Art|Jahreszeit → Körperliste beider Stirnseiten
+
 /** Auto: { key, S, yaw, k, charred } aus dem Modell „top“ (beide Seiten, beide Enden); Farbe und Form aus der Lage wie drawMapCarIso. */
-export function carLook3d(c, season = 'summer') {
+export function carLook3d(c, season = 'summer', out = null) {
   const L = carLook(c);
   const col = colorOf(c);
   const sn = seasonKey(season);
-  return { key: `car|${L.kind}|${col}|${sn}`, S: carModel(L.kind, col, 'top', sn).S, yaw: L.angle, k: CAR_ISO, charred: !!c.charred };
+  const key = `car|${L.kind}|${col}|${sn}`;
+  const S = carModel(L.kind, col, 'top', sn).S;
+  const charred = !!c.charred;
+  if (out) {
+    out.key = key;
+    out.S = S;
+    out.yaw = L.angle;
+    out.k = CAR_ISO;
+    out.charred = charred;
+    return out;
+  }
+  return { key, S, yaw: L.angle, k: CAR_ISO, charred };
 }
 
 /** Parkbank: { key, S, yaw, k }. */
-export function benchLook3d(b, season = 'summer') {
+export function benchLook3d(b, season = 'summer', out = null) {
   const sn = seasonKey(season);
-  return { key: `bench|${sn}`, S: benchModel('top', sn).S, yaw: benchYaw(b), k: 1 };
+  const key = `bench|${sn}`;
+  const S = benchModel('top', sn).S;
+  const yaw = benchYaw(b);
+  if (out) {
+    out.key = key;
+    out.S = S;
+    out.yaw = yaw;
+    out.k = 1;
+    out.charred = false;
+    return out;
+  }
+  return { key, S, yaw, k: 1 };
 }
 
 /** Ballen: beide Stirnseiten mit Ringen (gemalt nur die vordere). */
-export function baleLook3d(b, season = 'summer') {
+export function baleLook3d(b, season = 'summer', out = null) {
   const sn = seasonKey(season);
-  const S = [...baleModel(b.kind, '+', sn).S, ...baleModel(b.kind, '-', sn).S.slice(1)];
-  return { key: `bale|${b.kind}|${sn}`, S, yaw: b.a, k: 1 };
+  const key = `bale|${b.kind}|${sn}`;
+  let S = bale3dSolids.get(key);
+  if (!S) {
+    S = [...baleModel(b.kind, '+', sn).S, ...baleModel(b.kind, '-', sn).S.slice(1)];
+    bale3dSolids.set(key, S);
+  }
+  if (out) {
+    out.key = key;
+    out.S = S;
+    out.yaw = b.a;
+    out.k = 1;
+    out.charred = false;
+    return out;
+  }
+  return { key, S, yaw: b.a, k: 1 };
 }
 
 let crate3dSolids = null;

@@ -874,9 +874,10 @@ export const FAMILIES = [
     geometry: (b) => fortGeometry(b.W, b.D, b.mask),
     team: false,
   },
-  // Fahne besetzter Häuser (Paket „Restliche Billboards“, mil3d.js): { kind: 'flag', x, y, poleH, yaw, color }, Teamfarbe je Instanz
+  // Fahne besetzter Häuser (Paket „Restliche Billboards“, mil3d.js): { kind: 'flag', x, y, poleH, yaw, color }, Teamfarbe je Instanz (bewegt im Wind → dynamisch)
   {
     name: 'mil',
+    dynamic: true,
     has: (b) => b.kind === 'flag',
     key: (b) => `flag|${b.poleH}`,
     geometry: (b) => houseFlagGeometry(b.poleH),
@@ -892,11 +893,12 @@ export const FAMILIES = [
     team: false,
   },
   // Schutt (rubble3d.js): zerstörte Stadtzellen { kind: 'cityruin', as, … } und { kind: 'ruin3d', x, y, w, h, as, burnt, hgt, sink } für eingestürzte
-  // Häuser der Kartenstadt und Wracks zerstörter Militärgebäude; sink 0 … 1 = Streckung der Höhe (Wrack sinkt in den letzten Sekunden ein)
+  // Häuser der Kartenstadt (statisch); sinkende Wracks zerstörter Militärgebäude nutzen 'wreckruin' (dynamisch)
   {
     name: 'ruin',
-    has: (b) => b.kind === 'cityruin' || b.kind === 'ruin3d',
-    key: (b) => rubbleKey(ruinSrc(b), !!b.burnt),
+    dynamic: (b) => b.kind === 'wreckruin',
+    has: (b) => b.kind === 'cityruin' || b.kind === 'ruin3d' || b.kind === 'wreckruin',
+    key: (b) => (b.kind === 'wreckruin' ? `w|${rubbleKey(ruinSrc(b), !!b.burnt)}` : rubbleKey(ruinSrc(b), !!b.burnt)),
     geometry: (b) => rubbleGeometry(ruinSrc(b), !!b.burnt),
     scaleZ: (b) => b.sink ?? 1,
     team: false,
@@ -932,18 +934,30 @@ export class Town3D {
     this.glassMats = new Map(); // Deckkraft → Material der halb durchsichtigen Sätze (fam.glass)
     this.group = new THREE.Group();
     this.group.name = 'stadthaeuser';
-    this.sets = new Map(); // Familie|Schlüssel → { mesh, n, cap, fam }
+    this.sets = new Map(); // Familie|Schlüssel → { mesh, n, cap, fam, dyn }
     this.count = 0;
+    this.staticCount = 0;
+    this.dynCount = 0;
     this.seen = new Set(); // Gegenstücke (fam.at), die in diesem Bild schon stehen
     this.lodZoom = 0.5; // darunter grobe Fern-Geometrie für Familien mit lod (setzt Renderer3D.setDetail)
     this.coarse = false;
+    this._keep = false; // Statische Instanzen-Cache: Gebäude stehen lassen, nur dynamische Sätze (Fahnen, sinkende Wracks) je Bild neu
   }
 
-  /** Bildanfang: Licht, Schnee, Nacht und Schattenstärke für alle Gebäude (setKitFrame), Zähler leeren; zoom schaltet grobe Fernformen. */
-  begin(frame, zoom) {
+  /** Bildanfang: Licht, Schnee, Nacht und Schattenstärke für alle Gebäude (setKitFrame), Zähler leeren; keepStatic behält statische Gebäude bei. */
+  begin(frame, zoom, keepStatic = false) {
     setKitFrame(this.material, frame);
     for (const m of this.glassMats.values()) setKitFrame(m, frame);
+    this._keep = keepStatic;
+    if (keepStatic) {
+      for (const s of this.sets.values()) if (s.dyn) s.n = 0;
+      this.dynCount = 0;
+      this.count = this.staticCount;
+      return;
+    }
     for (const s of this.sets.values()) s.n = 0;
+    this.staticCount = 0;
+    this.dynCount = 0;
     this.count = 0;
     this.seen.clear();
     this.coarse = zoom !== undefined && zoom < this.lodZoom;
@@ -957,7 +971,7 @@ export class Town3D {
   }
 
   /** Satz einer Variante, beim ersten Gebrauch angelegt; ist er voll, wird er verdoppelt. glass = Material eines halb durchsichtigen Satzes (kein Schatten). */
-  setOf(id, fam, geo, need, glass = null) {
+  setOf(id, fam, geo, need, glass = null, dyn = false) {
     let s = this.sets.get(id);
     if (s && need <= s.cap) return s;
     const cap = s ? s.cap * 2 : CAP0;
@@ -984,11 +998,18 @@ export class Town3D {
       s.mesh = mesh;
       s.cap = cap;
     } else {
-      s = { mesh, n: 0, cap, fam, glass: !!glass };
+      s = { mesh, n: 0, cap, fam, glass: !!glass, dyn };
       this.sets.set(id, s);
     }
     this.group.add(mesh);
     return s;
+  }
+
+  /** Passende Familie zu b (ohne Closure-Allokation von Array.prototype.find). */
+  familyOf(b) {
+    const fams = this.families;
+    for (let i = 0; i < fams.length; i++) if (fams[i].has(b)) return fams[i];
+    return null;
   }
 
   /**
@@ -996,7 +1017,7 @@ export class Town3D {
    * kein 3D-Gebäude gibt (dann malt der Renderer). Familien mit at: eine Anlage aus vielen Objekten steht einmal (weitere: true).
    */
   add(b, h) {
-    const fam = this.families.find((f) => f.has(b));
+    const fam = this.familyOf(b);
     if (!fam) return false;
     const coarse = !!(this.coarse && fam.lod);
     const geo = fam.geometry(b, coarse);
@@ -1007,17 +1028,20 @@ export class Town3D {
       this.seen.add(at);
     }
     if (typeof h === 'function') h = h(at);
+    const dyn = typeof fam.dynamic === 'function' ? !!fam.dynamic(b) : !!fam.dynamic;
     const id = coarse ? `${fam.name}|${fam.key(b)}|c` : `${fam.name}|${fam.key(b)}`;
-    this.place(id, fam, geo, b, at, h, null);
+    this.place(id, fam, geo, b, at, h, null, dyn);
     const gg = fam.glass?.(b);
-    if (gg) this.place(`${id}|glass`, fam, gg, b, at, h, this.glassMat(typeof fam.alpha === 'function' ? fam.alpha(b) : fam.alpha ?? 0.6));
-    this.count++;
+    if (gg) this.place(`${id}|glass`, fam, gg, b, at, h, this.glassMat(typeof fam.alpha === 'function' ? fam.alpha(b) : fam.alpha ?? 0.6), dyn);
+    if (dyn) this.dynCount++;
+    else this.staticCount++;
+    this.count = this.staticCount + this.dynCount;
     return true;
   }
 
   /** Eine Instanz in den Satz id (Geometrie geo, glass = Material eines halb durchsichtigen Satzes) schreiben. */
-  place(id, fam, geo, b, at, h, glass) {
-    const s = this.setOf(id, fam, geo, (this.sets.get(id)?.n ?? 0) + 1, glass);
+  place(id, fam, geo, b, at, h, glass, dyn = false) {
+    const s = this.setOf(id, fam, geo, (this.sets.get(id)?.n ?? 0) + 1, glass, dyn);
     const m = s.mesh.instanceMatrix.array;
     const o = s.n * 16;
     m.fill(0, o, o + 16);
@@ -1041,9 +1065,11 @@ export class Town3D {
     s.n++;
   }
 
-  /** Bildende: Zahl je Satz setzen, leere Sätze verstecken. */
+  /** Bildende: Zahl je Satz setzen, leere Sätze verstecken. Statische Sätze bei Cache-Treffer nicht neu hochladen. */
   end() {
+    const keep = this._keep;
     for (const s of this.sets.values()) {
+      if (keep && !s.dyn) continue;
       const m = s.mesh;
       m.count = s.n;
       m.visible = s.n > 0;

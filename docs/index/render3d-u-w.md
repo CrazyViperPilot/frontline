@@ -1,8 +1,31 @@
-# Symbol-Index render3d (Teil 4 von 4, ways3d.js bis wrecks3d.js)
+# Symbol-Index render3d (Teil 4 von 4, units3d.js bis wrecks3d.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render3d/`. Pfade relativ zu `js/render3d/`.
 
-## ways3d.js (Fortsetzung)
+## units3d.js (Fortsetzung)
+- class Units3D
+  - constructor()
+  - begin(light) – Bildanfang: Lichtrichtung (Welt, z oben, zur Sonne: Renderer.lightVec)
+  - setOf(key, baseGeo, shadow) – InstancedMesh für einen Modellteil (Wanne oder Turm) holen oder anlegen
+  - grow(s) – Kapazität eines Satzes verdoppeln, wenn mehr Instanzen als cap im Bild stehen
+  - push(s, x, y, z, yaw, teamSlot) – Eine Instanz in den Satz schreiben
+  - fxSetOf(key, baseGeo) – InstancedMesh für durchscheinende Teile (Rotoren, Nachbrenner) holen oder anleg…
+  - growFx(s)
+  - pushFx(s, x, y, z, yaw, sx, sy, sz)
+  - geoOf(partKey, type, look, turret) – Gemeinsame Team-Geometrie für Wanne oder Turm (alle 4 Teams einmal zerlegt, gec…
+  - show(u, h, lift, aim, now) – Einheit u in die Szene: Bodenhöhe h (Welt-px), lift über dem Boden, aim = Weltw…
+  - end() – Bildende: Instanzzahlen setzen, geänderte Bereiche hochladen, leere Sätze verst…
+  - stats() – Kennzahlen dieses Bildes: gezeigte Einheiten, aktive InstancedMesh-Sätze (= Dra…
+  - dispose()
+
+## ways3d.js (28 KB)
+- TILE
+- tileKey
+- tileIndex
+- PAD – Randtexel je Seite (Nähte, Filter)
+- LODS – Texel je Weltpixel (Stufe d), nach der Bildschirmdichte gewählt
+- lodFor(s, prev) – Stufe d für die Bildschirmdichte s (Gerätepixel je Weltpixel): kleinste Stufe,…
+- tileBytes(d) – Texturspeicher einer Kachel bei Stufe d (Bytes, mit Mipmaps)
 - tileTexel(tx, ty, d, x, y) – Bildpunkt (Texel, mit Rand) einer Weltlage in der Kachel (tx, ty) bei Stufe d:…
 - tileSize(d) – Kantenlänge der Leinwand einer Kachel bei Stufe d (Texel)
 - mapContentTiles(map) – Kacheln, die Wege, Gleise, Felder und Pflaster der Karte berühren (großzügig, m…

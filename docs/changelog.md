@@ -3,6 +3,7 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
+- v5.306: **Statische Instanzen-Cache 3D**: Gepufferter Ausschnitt-Cache für Bäume, Büsche/Felsen, Gebäude und Props spart ~86–91 % JS-Zeit in `objects3d` und 100 % statische GPU-Hochladungen bei stehender Kamera; allokationsfreie `*Look3d`-Pfade. Cache v345.
 - v5.305: **Zwei-Leinwände-Komposition 3D** (nur Leistung/Bild): Die WebGL-Leinwand liegt im DOM direkt hinter der durchsichtigen 2D-Oberflächenleinwand; Bodenmarken-Quad, Wetterschleier, Lichtstimmung und Lichter laufen rein auf der GPU ohne WebGL → Canvas2D-Kopien (`screen3d.js`, `renderer3d.js`, `kit3d.js`, `lights3d.js`). Cache v344.
 - v5.304: **Kamera nur 3D** (Technik): Die Kamera kennt nur noch die Ansicht schräg von oben; die Schalter für Draufsicht und gemalte Iso-Ansicht sind entfernt. `,` und `.` drehen im Spiel und im Editor immer stufenlos, die Knöpfe ⟲ ⟳ um 90°. Cache v343.
 - v5.303: **Alte Maler entfernen** (Darstellung): Frontline zeichnet nur noch in 3D; die gemalte Iso-Ansicht samt ihrer Maler ist entfernt (gut 10 000 Zeilen). Ohne WebGL2 zeigt das Spiel bzw. der Editor statt des Menüs die Meldung „3D-Grafik nicht verfügbar“ mit Hinweisen (Browser aktualisieren, Hardwarebeschleunigung, Schutzmodi). Cache v342.

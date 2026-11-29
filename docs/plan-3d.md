@@ -639,6 +639,22 @@ Schattenstufen); fremde Modelle bleiben nach dem MVP zu entscheiden.
   und `lights3dPass` (Fenster `GLOW` und Lichtflecken additiv mit Nebeldämpfung direkt im Shader) laufen alle nacheinander im selben
   WebGL-Bildpuffer bei erhaltenem Tiefenpuffer aus `objScene`. Auf der 2D-Leinwand darüber bleiben nur Schilder, Balken, Minen, Wegziel,
   Anzeigen und Editor-Hilfslinien.
+- Statische Instanzen-Cache 3D: gebaut (`js/render3d/renderer3d.js`, `trees3d.js`, `nature3d.js`, `town3d.js`, `props3d.js`,
+  `js/render/layers/isoitems.js`, `js/render/nature.js`, `js/render/props.js`, Test `test/staticcache3d.test.js`).
+  (1) *Gepufferter Ausschnitt-Cache (`STATIC_CACHE_MARGIN = 384` px):* `Trees3D` (Bäume), `Nature3D` (Büsche & Felsen; Tiere bleiben
+  dynamisch), `Town3D` (Kartenstadt, Stadtgebäude, Werke, Großbauten, Militär, Ausbauten, Baustellen, Ruinen; wehende Fahnen `flag`
+  und sinkende Gebäude-Wracks `wreckruin` bleiben dynamisch) und `Props3D` (Karten-Props, Autos, Bänke, Ballen; Kisten bleiben dynamisch)
+  behalten ihre `InstancedMesh`-Puffer (`keepStatic = true` in `begin()`/`end()`) solange der sichtbare Ausschnitt `R` im gepufferten
+  Rechteck bleibt und sich Jahreszeit, Zoom-LOD, Reliefversion, geräumte Zellen, Gebäude-/Prop-Stand oder erkundeter Nebel im Ausschnitt
+  nicht ändern. `isoObjects` überspringt gecachte Kategorien über `staticCacheMask` bereits vor `baseHeight`; Dampf, Schadensrauch,
+  Großbau-Ausstellungsstücke und wehende Fahnen laufen je Bild weiter.
+  (2) *Allokationsfreie Neuaufbauten:* `treeLook3d`, `bushLook3d`, `rockLook3d`, `carLook3d`, `benchLook3d` und `baleLook3d` unterstützen
+  ein wiederverwendetes Zielobjekt `out` (Ballen-Körperliste zwischengespeichert), `Trees3D`/`Nature3D` nutzen Direktindizes statt
+  Schlüssel-Strings, `Props3D.add` verzichtet auf `.map`/`.some`/`.forEach` und `Town3D.add` auf `.find`-Closures.
+  **Messung** (Node-Benchmark, Seed 7 Mitte, 1 280 × 800, 120 Bilder, vorher → nachher): stehend Zoom 1,0 `objects3d` **1,81 → 0,26 ms** (−85,6 %),
+  GPU-Hochladungen **93,0 → 0,0/Bild** (5 580 → **0/s** bei 60 FPS); stehend Zoom 0,5 `objects3d` **3,51 → 0,30 ms** (−91,5 %),
+  **123,0 → 0,0/Bild** (7 380 → **0/s**); Schwenk 8 px/Bild Zoom 1,0 `objects3d` **1,61 → 0,17 ms** (−89,4 %), **91,5 → 1,9/Bild**
+  (5 492 → **114/s**, −97,9 %).
 
 ## Stufe 1 – MVP (Entscheidung danach)
 Ziel: echte Partie mit `?three=1` in Iso: Gelände mit Licht und Schatten, alle Einheiten als 3D-Modelle, Bäume in 3D, der Rest als

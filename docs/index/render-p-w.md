@@ -3,8 +3,8 @@
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render/`. Pfade relativ zu `js/render/`.
 
 ## props.js (Fortsetzung)
-- benchLook3d(b, season) – Parkbank: { key, S, yaw, k }
-- baleLook3d(b, season) – Ballen: beide Stirnseiten mit Ringen (gemalt nur die vordere)
+- benchLook3d(b, season, out) – Parkbank: { key, S, yaw, k }
+- baleLook3d(b, season, out) – Ballen: beide Stirnseiten mit Ringen (gemalt nur die vordere)
 - crateSolids3d() – Versorgungskiste als Körper in Einheiten einer Kiste mit 16 Welt-Pixeln Kantenl…
 - drawCrateGlow(ctx, cam, x, y, s, glow) – Schimmer unter einer Kiste am Boden (glow 0 … 1): bleibt gemalt, auch wenn die…
 

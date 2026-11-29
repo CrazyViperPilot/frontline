@@ -3,6 +3,7 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
+- v5.293: **Grafik-Einstellungen** (§ Steuerung, nur Bild): Im Pausenmenü wechselt „Ansicht“ zwischen Iso und 3D, „Detail (3D)“ stellt grobe Bäume und weniger Regen, Schnee und Rauch ein; schwache Geräte starten mit Leistung, ohne Schatten und mit niedrigem Detail. Cache v336.
 - v5.292: **Pixelbudget in der Ansicht 3D** (§ Bildauflösung, nur Bild): In 3D hat ein Bild höchstens 2 Mio. Gerätepixel; Tablets mit großem, scharfem Bildschirm (iPad: ~3,9 Mio.) laufen damit flüssiger, Handys sehen unverändert aus. Cache v335.
 - v5.291: **Editor in 3D** (§9a „Editor“, Ansicht): Der Karteneditor zeigt die Karte wie das Spiel isometrisch oder in 3D (V bzw. Schaltfläche „Iso/3D“, gemerkt); in 3D formt der Geländepinsel das Höhennetz live, `,` `.` gehalten drehen stufenlos, Umschalt + Mausrad neigt, zwei Finger drehen. Die Draufsicht 2D des Editors ist entfernt; Furten zeigen im Editor ihren Kreis. Cache v334.
 - v5.290: **2D ausgebaut** (Steuerung, Ansicht): „2D von oben“ gibt es im Spiel nicht mehr; V und die Schaltfläche „Ansicht“ wechseln zwischen isometrisch und 3D (Test), jede Partie startet isometrisch, auch ältere Spielstände. Der Karteneditor behält vorerst seine 2D-Ansicht. Cache v332. Cache v333.

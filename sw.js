@@ -173,6 +173,8 @@ const ASSETS = [
   './js/render/fx.js',
   './js/render/isokit.js',
   './js/render/milbuild.js',
+  './js/render/milspec.js',
+  './js/render/cityspec.js',
   './js/render/airbase.js',
   './js/render/maptown.js',
   './js/render/paving.js',

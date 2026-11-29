@@ -6,7 +6,8 @@
 // die Farbe der Instanz (instanceColor), eine Geometrie je Art und Stufe für alle Teams. Glut, Flammen und heiße Ofentüren leuchten
 // selbst (emit, unbeleuchtet). Dampf der Kühltürme und Rauch bleiben gemalt (render/works.js drawWorksSteam), Förderbänder stehen still.
 import { Kit3D } from './kit3d.js';
-import { WORKS_KINDS, WORKS_PAL } from '../render/works.js';
+import { WORKS_PAL } from '../render/works.js';
+import { WORKS_KINDS } from '../render/cityspec.js';
 import { ASPH, CAR_COLORS, DECK, GLASS, SILL, clampLv, rnd, shade, tint } from '../render/isokit.js';
 
 const { E, CONCRETE, GRAVEL, BRICK, BRICKS, RAW, RUST, TANK, PIPE, GRASS, BRASS, OLIVE, HOT, COAL, BLUE, KTANK } = WORKS_PAL;

@@ -574,6 +574,11 @@ Schattenstufen); fremde Modelle bleiben nach dem MVP zu entscheiden.
 - Rezepte 3D: gebaut (Teil von „Doku und Rezepte“). `tools/preview3d.js` rendert Körperlisten mit three.js (Geometrie aus `solids3d.js`,
   Wurzelgruppe aus `camera3d.js`); `tools/unitpreview.mjs` und `tools/propspreview.mjs` zeigen damit standardmäßig 3D (`--gemalt` = Rückfall).
   `docs/rezept-einheiten.md`, `docs/rezepte/neue-einheit.md` und `neuer-prop.md` beschreiben nur noch 3D. Gebäude-Rezepte folgen mit „Gebäude ohne Maler“.
+- Gebäude ohne Maler: gebaut. `js/render/milspec.js` (`MIL_SPEC`: height, tall, site je Typ; Farben, Mauerteile, Varianten, `setMilWalls`)
+  und `js/render/cityspec.js` (`TOWN_TALL`, `WORKS_TALL`, `WORKS_KINDS`) aus den Malern gelöst; `mil3d.js` wählt die Geometrie über `BUILD3D`,
+  `iso.js buildingHeight` liest `MIL_SPEC.height` (statt `BUILD_H`). Rückfall: `milbuild.js` und `works.js` malen für Typen ohne Maler einen
+  Platzhalter (bisher: nichts bzw. das Baustoffwerk), `townhouses.js` hatte schon `plain`. Test `test/gebaeude-spec.test.js`. Offen: Großbauten
+  (`bigPlan` in `bigbuild.js` ist zugleich Plan der Teile für 3D), Fliegerhorst, Universität.
 - Messung auf echten Geräten (Daniel, 2026-11-29, v5.292, normale Partie): Pixel 8a flüssig; iPad Air M1 mit „Scharf“ (2 Mio. Pixel) nicht flüssig,
   mit „Leistung“ (1×) flüssig. Folge: `PIXEL_BUDGET_3D` 2 → 1,6 Mio. (iPad Air 1,25×, Pixel 8a unverändert 2×). Volle Karte mit 4 Spielern offen
   (Belastungstest `?stress=1`).

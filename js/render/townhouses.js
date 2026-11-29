@@ -12,17 +12,9 @@
 // Nur Zeichnen: liest b = { x, y, ck, level, color, variant } (ck = Zellenart der Stadt).
 import { box, FACE, lit, OUTLINE, poly, pyramid, acUnit, archWins, ASPH, awning, balcony, ball, bush, cap, car, CAR_COLORS, circle, clampLv, cobble, coneRoof, crate, cyl, disc, dish, door, fan, fanWin, fence, flagpole, flat, frustum, G, gable, groundRing, HEDGE, hip, k3, lamp, LAWN, LAWN2, ledge, mast, onFace, parapet, PATH, PAVE, PLAZA, plinth, ribs, rnd, roofSnowOn, seam, shade, shadow, snowy, stroke, tint, tree, van, vault, wallBand, WHITE, wins, winsAt } from './isokit.js';
 import { sprite, blit, spriteFrame } from './spritecache.js';
+import { TOWN_TALL } from './cityspec.js';
 
-// Höhe des höchsten Punkts über der Zellmitte im Iso-Bild (Weltpixel, hinten stehende Teile zählen höher): Größe des Bilds
-// und Höhe des Schilds darüber, je Art und Stufe
-export const TALL = {
-  res: [0, 39, 41, 81],
-  com: [0, 29, 56, 124],
-  market: [0, 36, 32, 59],
-  dc: [0, 28, 35, 84],
-  hospital: [0, 31, 39, 47],
-  heliport: [0, 39, 41, 43],
-};
+// Höhe des höchsten Punkts je Art und Stufe: cityspec.js TOWN_TALL (gemeinsam mit der Ansicht 3D)
 // Arten und Stufen, deren Bild die Teamfarbe zeigt (Fahnen, Bänder); nur diese bekommen je Team ein eigenes Bild
 export const TEAM_SHOWN = new Set(['com3', 'market3', 'dc3']);
 
@@ -904,7 +896,7 @@ export function beginTownFrame(ratio) {
   spriteFrame(dpr);
 }
 
-const tallOf = (ck, lv) => TALL[ck]?.[lv] ?? 40;
+const tallOf = (ck, lv) => TOWN_TALL[ck]?.[lv] ?? 40;
 const teamKey = (ck, lv, color) => (TEAM_SHOWN.has(ck + lv) ? color : '');
 
 /** Höhe (Weltpixel) über dem höchsten Teil, für das Schild darüber. */

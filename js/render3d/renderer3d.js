@@ -27,7 +27,7 @@ import { Sun3D, CATCH } from './sun3d.js';
 import { Trees3D } from './trees3d.js';
 import { Town3D } from './town3d.js';
 import { quarterMask, INNER, _quarter } from '../render/govquarter.js';
-import { isMilBuilding } from '../render/milbuild.js';
+import { isMilBuilding } from '../render/milspec.js';
 import { FORT_DIM, worksMask } from '../render/stronghold.js';
 import { houseFlagPole } from './mil3d.js';
 import { worksSteam } from '../render/works.js';

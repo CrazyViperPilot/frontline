@@ -1,24 +1,26 @@
 // Militärgebäude in 3D aus dem Baukasten (kit3d.js), Paket „Militärgebäude 3D“: FOB, Mörserstellung, Flugabwehr, Phalanx, Gefechtsturm
 // (mit Dachaufbau Mörser, Flak, SAM oder Antenne), Bohrer, Mauerstücke (16 Nachbarmasken), Tore (Einzeltor und Torhälften) und die
 // Baustellen aller Arten in Stufen, mit denselben Maßen, Farben und Bauteilen wie render/milbuild.js, dazu die Rückseiten, die gemalt nie
-// zu sehen sind. Örtliche Koordinaten ab der Mitte des Gebäudes: u = Welt-x, v = Welt-y, h = Höhe. Die Ansicht dreht in 3D, also hängen
-// Mauern und Tore von den Nachbarn in Weltrichtung ab (milVariant: Maske 1 = +x, 2 = +y, 4 = −x, 8 = −y), nicht von der Bilddrehung.
+// zu sehen sind. Typen, Höhen, Farben und Varianten aus render/milspec.js; ein neues Gebäude braucht hier nur seine Bau-Funktion und
+// einen Eintrag in BUILD3D (Rezept docs/rezepte/neues-gebaeude.md), keinen Maler. Örtliche Koordinaten ab der Mitte des Gebäudes:
+// u = Welt-x, v = Welt-y, h = Höhe. Die Ansicht dreht in 3D, also hängen Mauern und Tore von den Nachbarn in Weltrichtung ab (milVariant: Maske 1 = +x, 2 = +y, 4 = −x, 8 = −y), nicht von der Bilddrehung.
 // Gemalte Schatten und Ruß entfallen (Schattenkarte; beschädigte Gebäude sind eine dunklere Variante der Geometrie). Teamfarbe: Platzrand,
 // Bänder, Fahnen, Dächer und Kappen tragen aInfo.y = 97 und nehmen die Farbe der Instanz (instanceColor), eine Geometrie je Art und
 // Variante für alle Teams. Kein Rauch, keine Bewegung.
 import * as THREE from '../vendor/three/three.module.min.js';
 import { Kit3D } from './kit3d.js';
-import { MIL_DIM, isMilBuilding, milVariant, milDamaged } from '../render/milbuild.js';
+import {
+  SAND, HESCO, FILL, OLIVE, CANVAS, DIRT, GRAVEL, PAD, CONC, GUN, RED, STEEL, STEEL_HI, STEEL_DK, WARN, PIL_H, LEAF_TOP, LEAF_A0, WALL_H,
+  SITE_H, wallParts, isMilBuilding, milVariant, milDamaged,
+} from '../render/milspec.js';
 import { FORT_DIM, worksMask } from '../render/stronghold.js';
 import { BUILDINGS } from '../data/buildings.js';
 import { rnd, shade, tint } from '../render/isokit.js';
 
-const { SAND, HESCO, FILL, OLIVE, CANVAS, DIRT, GRAVEL, PAD, CONC, GUN, RED, STEEL, STEEL_HI, STEEL_DK, WARN, PIL_H, LEAF_TOP, LEAF_A0, WALL_H, SITE_H, wallParts } = MIL_DIM;
 const TEAM0 = '#3a6fb3'; // Platzhalter der Teamfarbe in der Geometrie (die Instanz tönt sie um)
 const TAU = Math.PI * 2;
 const DARK = 0.7; // beschädigte Gebäude: Farben so viel dunkler (gemalt: Ruß)
 
-export const MIL3D_TYPES = ['fob', 'wall', 'gate', 'mortar', 'aa', 'phalanx', 'tower', 'drill'];
 export { isMilBuilding, worksMask };
 
 /** Schlüssel der Variante eines Militärgebäudes b (game.buildings): Art, Variante (Mauer: Maske; Baustelle: Stufe), beschädigt. */
@@ -568,12 +570,29 @@ function darkened(geo) {
 }
 
 /**
+ * Bau-Funktion je Typ: (k = Kit3D, v = Variante aus milVariant) → Teile in k. Neuer Typ: Zeile hier und in render/milspec.js MIL_SPEC
+ * (Höhen); die Baustelle in Stufen baut site() für alle Typen.
+ */
+const BUILD3D = {
+  fob: (k) => fob(k),
+  mortar: (k) => mortar(k),
+  aa: (k) => aa(k),
+  phalanx: (k) => phalanx(k),
+  tower: (k, v) => tower(k, v === '-' ? null : v),
+  drill: (k) => drill(k),
+  wall: (k, v) => wall(k, Number(v) || 0),
+  gate: (k, v) => (v[0] === 'L' ? gateLeaf(k, v[1], v[2] === '+' ? 1 : -1) : gate(k, v || 'u')),
+};
+/** Militärgebäude mit 3D-Geometrie. */
+export const MIL3D_TYPES = Object.keys(BUILD3D);
+
+/**
  * Geometrie eines Militärgebäudes: type (fob, wall, gate, mortar, aa, phalanx, tower, drill), v = Variante aus milVariant (Mauer: Maske 0
  * … 15; Tor: 'u', 'v' oder 'Lu+' … 'Lv-'; Turm: Dachaufbau oder '-'; Baustelle: 's0' … 's8'), dmg = beschädigt. Mitte des Gebäudes =
  * Ursprung; je Variante einmal gebaut. null bei einer fremden Art.
  */
 export function milGeometry(type, v = '', dmg = 0) {
-  if (!MIL3D_TYPES.includes(type)) return null;
+  if (!BUILD3D[type]) return null;
   const key = `${type}|${v}|${dmg ? 1 : 0}`;
   let g = cache.get(key);
   if (g) return g;
@@ -584,16 +603,7 @@ export function milGeometry(type, v = '', dmg = 0) {
     k.fh = 0;
     if (/^s\d$/.test(v)) site(k, type, BUILDINGS[type].w, Number(v.slice(1)));
     else {
-      switch (type) {
-        case 'fob': fob(k); break;
-        case 'mortar': mortar(k); break;
-        case 'aa': aa(k); break;
-        case 'phalanx': phalanx(k); break;
-        case 'tower': tower(k, v === '-' ? null : v); break;
-        case 'drill': drill(k); break;
-        case 'wall': wall(k, Number(v) || 0); break;
-        case 'gate': if (v[0] === 'L') gateLeaf(k, v[1], v[2] === '+' ? 1 : -1); else gate(k, v || 'u'); break;
-      }
+      BUILD3D[type](k, v);
     }
     g = k.geometry();
   }

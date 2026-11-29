@@ -1,0 +1,1 @@
+**Gebäude ohne Maler** (Technik, nur für Entwickler): Typen, Höhen und Farben der Militär- und Stadtgebäude stehen in `js/render/milspec.js` bzw. `cityspec.js`; ein neues Gebäude braucht nur noch seine 3D-Geometrie, der gemalte Rückfall ohne WebGL zeigt dafür einen Platzhalter. Rezepte „Neues Gebäude“ und „Neue Stadtzellenart“ entsprechend.

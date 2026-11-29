@@ -1,11 +1,12 @@
 // Militärgebäude 3D (Paket „Militärgebäude 3D“, js/render3d/mil3d.js): alle Arten, Mauermasken, Tore, Baustufen und Ausbauten besetzter
-// Häuser als Geometrie des Baukastens: gültig, sparsam, im Umriss wie das gemalte Bild (milbuild.js), Teamfarbe nur von der Instanz.
+// Häuser als Geometrie des Baukastens: gültig, sparsam, im Umriss innerhalb der Maße aus milspec.js, Teamfarbe nur von der Instanz.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { KIT_MATS } from '../js/render3d/kit3d.js';
 import { FAMILIES } from '../js/render3d/town3d.js';
 import { MIL3D_TYPES, milGeometry, milGeometryOf, milKey, fortGeometry, worksMask } from '../js/render3d/mil3d.js';
-import { MIL_DIM, setMilWalls, milVariant, milDamaged, isMilBuilding } from '../js/render/milbuild.js';
+import * as MIL_DIM from '../js/render/milspec.js';
+import { setMilWalls, milVariant, milDamaged, isMilBuilding, MIL_TYPES, MIL_SPEC } from '../js/render/milspec.js';
 import { FORT_DIM } from '../js/render/stronghold.js';
 import { BUILDINGS } from '../js/data/buildings.js';
 import { ISO_K } from '../js/render/camera.js';
@@ -70,6 +71,9 @@ const BASE = {
 
 test('Militärgebäude 3D: jede Art und Variante ist gültige, sparsame Geometrie mit Teamfarbe und zwischengespeichert', () => {
   assert.deepEqual(MIL3D_TYPES.slice().sort(), Object.keys(BUILDINGS).sort());
+  // Gebäude ohne Maler: jeder Typ mit 3D-Geometrie hat seine Höhen in milspec.js (MIL_SPEC) und umgekehrt
+  assert.deepEqual([...MIL_TYPES].sort(), MIL3D_TYPES.slice().sort());
+  for (const [t, sp] of Object.entries(MIL_SPEC)) assert.ok(sp.height > 0 && sp.tall >= sp.height && sp.site > 0, `MIL_SPEC.${t}`);
   assert.equal(milGeometry('barracks', ''), null);
   for (const [type, vs] of Object.entries(BASE)) {
     for (const v of vs) {
@@ -84,7 +88,7 @@ test('Militärgebäude 3D: jede Art und Variante ist gültige, sparsame Geometri
   }
 });
 
-test('Militärgebäude 3D: Umriss wie das gemalte Bild (milbuild.js Bildmaße und Höhen)', () => {
+test('Militärgebäude 3D: Umriss innerhalb der Maße aus milspec.js (Bildrahmen des Rückfalls, Höhen)', () => {
   const { TALL } = MIL_DIM;
   for (const [type, vs] of Object.entries(BASE)) {
     const half = BUILDINGS[type].w * 16;

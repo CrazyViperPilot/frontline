@@ -11,8 +11,13 @@ Teil der Rezepte für Erweiterungen (Einstieg: `CLAUDE.md` im Wurzelordner, Absc
    Damit stehen Werkzeug, Preis, Größe, Strom, Name, Schild, Tipp, KI-Zielwert und alle Rollenlisten (Straßentransport, Infofeld,
    Warnschilder) fest.
    In `test/registry.test.js` die Art hinten an die feste `KINDS`-Liste hängen.
-2. Bild: Maler in `js/render/townhouses.js` (1 × 1, `TALL` und Maler), `js/render/works.js` (Werk 2 × 2, `WORKS_KINDS`)
-   oder `js/render/bigbuild.js` (Großbau, `BIG_KINDS` und Teile).
+2. Aussehen, nur in 3D (nichts wird gemalt; ohne WebGL zeigt der Rückfall einen Platzhalter):
+   - 1 × 1: Höhen je Stufe in `TOWN_TALL` (`js/render/cityspec.js`), Bau-Funktionen je Stufe in `BUILD` von `js/render3d/town3d.js`.
+   - Werk 2 × 2: Höhen in `WORKS_TALL` (`cityspec.js`, die Art steht damit in `WORKS_KINDS`), Bau-Funktion in `BUILD` von
+     `js/render3d/works3d.js`.
+   - Prüfen: `node --test test/gebaeude-spec.test.js test/kit3d.test.js`, Fotos `node tools/smoke-3d.mjs --only baukasten`.
+   - Großbau (`size` ≥ 2 außer Werk): noch nicht rein 3D. Der Plan der Teile (`BIG_KINDS`, `bigPlan` in `js/render/bigbuild.js`) gilt
+     für beide Darstellungen; Teile in 3D in `js/render3d/bigbuild3d.js`, neue Teilarten brauchen dort und im Plan einen Eintrag.
 3. Logik in `js/game/city/`, wenn die Art mehr tut als Arbeitsplätze und Strom: z. B. `totals` in `state.js` (Wohnen, Strom, Forschung).
    Werk: Eintrag in `CITY.chain` (`js/data/city.js`: `need` je Rohware, `to` je Ware; im Register `works: true`)
    und `WORK_ORDER` in `economy.js` (leitet sich aus dem Register ab).

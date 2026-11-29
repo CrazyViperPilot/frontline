@@ -1,7 +1,7 @@
 // Kern des Renderers: die Klasse Renderer (Konstruktor, Pixeldichte, Größe, ein Bild, gemeinsame Werte eines Bildes).
 // Die Zeichenebenen hängen als Methodengruppen an (Object.assign, Muster wie js/ai/ai.js).
 import { buildTerrain } from '../terrain.js';
-import { setMilWalls } from '../milbuild.js';
+import { setMilWalls } from '../milspec.js';
 import { seasonal } from '../season.js';
 import { setMapTown } from '../maptown.js';
 import { beginTownFrame } from '../townhouses.js';

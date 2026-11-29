@@ -1,8 +1,12 @@
-# Symbol-Index render (Teil 3 von 4, mapprops.js bis spritecache.js)
+# Symbol-Index render (Teil 3 von 4, mapprops.js bis reliefimg.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render/`. Pfade relativ zu `js/render/`.
 
 ## mapprops.js (Fortsetzung)
+- propLooks(g, team, all) – Aussehen der Props einer Partie für `team`: der Zustand, den das Team zuletzt g…
+- FLAG_MARK – Farbe des Fahnentuchs in den Körpern für die Ansicht 3D: render3d/props3d.js er…
+- propSolids3d(o, season) – Körper eines Props für die Ansicht 3D (render3d/props3d.js): { S, key, yaw } in…
+- propFlagColor(g, o) – Farbe der Fahne eines Props: in der Eroberung der Besitzer der nächsten Flagge…
 - drawPropIso(ctx, cam, o, season, flag) – Prop in Iso (Fuß am Weltpunkt)
 - drawPropShadowIso(ctx, cam, o, season, dpr) – Iso: Schatten eines Props, scharf begrenzt nach links unten
 - drawPropsTop(ctx, looks, inRect, zoom, season, flagOf) – 2D (Weltkoordinaten): erst alle Schatten, dann alle Props, damit kein Schatten…
@@ -92,18 +96,47 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - texFlat(g, pts, h, mat) – Foto auf eine waagrechte Iso-Fläche in Höhe h
 - texSlope(g, pts, mat, a, b, c) – Foto auf eine schräge Iso-Fläche (Dach): a und b sind zwei Weltpunkte [u, v, h]…
 
-## milbuild.js (35 KB)
-- setMilWalls(list) – Mauern und Tore merken (je Bild, für die Verbindungen zu den Nachbarn)
+## milbuild.js (31 KB)
 - drawMilIso(ctx, cam, b, color) – Iso-Bild eines Militärgebäudes (Ankerpunkt = Mitte des Grundrisses)
-- MIL_DIM – Farben, Höhen und Maße der Militärgebäude für render3d/mil3d.js (dieselben Wert…
-- isMilBuilding – Zuständig für b (Militärgebäude außer der Hauptstadt)?
-- milVariant(b) – Variante ohne Drehung der Ansicht (Mauer: Nachbarn in Weltrichtung 1 = +x, 2 =…
-- milDamaged – Beschädigt (unter halber Gesundheit, gemalt: Ruß)? 1 oder 0.
 
 ## milprops.js (17 KB)
 - isMilSingle(kind) – Gibt es ein Einzelstück-Modell für diese Art?
 - milModel(kind, v, d, w, rubble, flag, open) – Körper eines Einzelstücks in Modellrichtung (x entlang der Länge)
 - move
+
+## milspec.js (6.3 KB)
+- MIL_SPEC – Je Typ: height = Höhe des Hauptkörpers (Lebensbalken, Rauch, Antippen; iso.js b…
+- MIL_TYPES
+- SAND – Farben (gemalt und 3D gleich)
+- HESCO – Drahtkörbe mit Sand (Vlies khaki)
+- FILL – Sand oben in den Körben
+- OLIVE
+- CANVAS – Zeltplane
+- DIRT
+- GRAVEL
+- PAD – Betonplatte
+- CONC – Beton der Mauern
+- GUN
+- RED
+- STEEL
+- STEEL_HI
+- STEEL_DK
+- WARN
+- WALL_H – Maße von Mauer und Tor
+- PIL_H – Betonpfeiler (höher als die Mauer)
+- LEAF_TOP – Oberkante des Torflügels
+- LEAF_A0 – Flügel und Träger beginnen am Pfeiler (a = −16 … −8,6) und reichen bis zur Torf…
+- SITE_H – Höhe des fertigen Rohbaus je Typ auf der Baustelle (Weltpixel)
+- TALL – Höchster Punkt über der Gebäudemitte (Weltpixel, mit Reserve); unbekannt 40.
+- SITE_TALL(b) – Höchster Punkt einer Baustelle
+- milHeight(type) – Höhe des Hauptkörpers (iso.js buildingHeight); undefined, wenn kein Militärgebä…
+- wallParts(m) – Teile eines Mauerstücks: [u0, u1, v0, v1, Pfeiler?]
+- setMilWalls(list) – Mauern und Tore merken (je Bild, für die Verbindungen zu den Nachbarn)
+- siteStep(b) – Baustufe 0 … 8.
+- milVariantAt(b, rot) – Was das Bild bestimmt: Variante je Typ (Mauer: Nachbarn, Tor: Richtung, Turm: D…
+- milVariant(b) – Variante ohne Drehung der Ansicht (Mauer: Nachbarn in Weltrichtung 1 = +x, 2 =…
+- milDamaged(b) – Beschädigt (unter halber Gesundheit: Ruß bzw. dunkler)? 1 oder 0.
+- isMilBuilding(b) – Zuständig für b (Militärgebäude außer der Hauptstadt)?
 
 ## minimap.js (11 KB)
 - class Minimap
@@ -169,29 +202,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 
 ## reliefimg.js (5.0 KB)
 - reliefLayers(relief, width, height) – Ebenen für das Geländebild der Karte (Größe = Karte × RELIEF_SCALE): mat = Mate…
-
-## renderer.js (1.8 KB)
-- Renderer (aus core.js) – Haupt-Renderer (docs/archiv/verlauf.md §5 render/renderer.js)
-- MAX_DPR_SHARP (aus consts.js)
-- MAX_DPR_FAST (aus consts.js)
-- PIXEL_BUDGET_3D (aus consts.js)
-- makeFogLayer (aus fog.js)
-- fogTone (aus fog.js)
-- blur121 (aus fog.js)
-- updateFogLayer (aus fog.js)
-
-## season.js (6.1 KB)
-- seasonal(img, season, kind, f, variant) – Bild in der Jahreszeit (Sommer: das Bild selbst)
-- setRoofSnow(on)
-- roofSnowOn() – Liegt gerade Schnee (Iso-Stadt im Winter)? Für Rasen und Laub der Stadtgebäude…
-- snowy(color) – Dachfarbe unter Schnee (Hex-Farbe); ohne Schnee unverändert
-
-## spritecache.js (7.6 KB)
-- spriteDpr() – Gerätepixel je CSS-Pixel des laufenden Bilds (für den Maßstab der Bilder)
-- spriteMissed() – Fehlte in diesem Bild ein Bild (Budget)? Wer nur bei Bedarf neu zeichnet (Edito…
-- clearSprites() – Alle Bilder verwerfen (z. B. wenn die Materialfotos geladen sind, materials.js)…
-- spriteFrame(r) – Zu Beginn jedes Bilds aufrufen (Renderer): merkt die Gerätepixel, setzt das Zei…
-- sprite(key, scale, bounds, paint) – Bild der Variante `key` für `scale` Gerätepixel je Einheit
-- peek(key, scale) – Vorhandenes Bild der Variante `key` (Maßstab am nächsten an `scale`), ohne neu…
-- setBlitSink(fn) – Abgriff für blit setzen oder mit null lösen: sink(ctx, img, x, y, w, h) bekommt…
-- blit(ctx, e, x, y, f) – Eintrag e so zeichnen, dass sein Ankerpunkt bei (x, y) liegt; f = Zeichenkoordi…

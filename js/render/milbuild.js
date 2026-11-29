@@ -1,27 +1,19 @@
-// Militärgebäude in 2D und Iso (seit v5.21, PRD §9): FOB (Zentrale), Mauer, Tor, Mörser, Flugabwehr, Phalanx, Gefechtsturm
-// (mit Dachaufbau Mörser, Flak oder SAM), Bohrer und die Baustellen davon. Wie die Stadtgebäude wird jedes Bild über
-// spritecache.js einmal je Maßstab gemalt und danach nur kopiert; isometrisch für jede Drehung dasselbe Bild (Daniel dreht nie),
+// Militärgebäude gemalt, nur noch für den isometrischen Rückfall ohne WebGL (seit v5.21, PRD §9; die Ansicht 3D baut sie in
+// render3d/mil3d.js): FOB (Zentrale), Mauer, Tor, Mörser, Flugabwehr, Phalanx, Gefechtsturm (mit Dachaufbau Mörser, Flak oder SAM),
+// Bohrer und die Baustellen davon; Typen, Höhen, Farben und Varianten stehen in milspec.js, neue Typen ohne Maler zeigen einen
+// Platzhalter. Wie die Stadtgebäude wird jedes Bild über spritecache.js einmal je Maßstab gemalt und danach nur kopiert; isometrisch für jede Drehung dasselbe Bild (Daniel dreht nie),
 // nur Mauern und Tore richten sich nach ihren Nachbarn in Blickrichtung. Örtliche Koordinaten ab der Mitte des Gebäudes in
 // Weltpixeln (u = +x, v = +y), Bauteile aus isokit.js. Teamfarbe: Rand um den Platz, Dächer, Bänder und Fahnen.
 // Nur Zeichnen: liest b = { type, team, cx, cy, w, x, y, built, progress, hp, maxHp, roof, main }.
 import { poly, box, lit, OUTLINE, shade, tint, snowy, roofSnowOn, cyl, cap, circle, G, stroke, flat, shadow, wallBand, wins, door, parapet, vault, flagpole, acUnit, dish, mast, fence, lamp, car, rnd } from './isokit.js';
 import { sprite, blit, spriteDpr } from './spritecache.js';
 import { wallMat, texture } from './materials.js';
-
-const MIL_TYPES = new Set(['fob', 'wall', 'gate', 'mortar', 'aa', 'phalanx', 'tower', 'drill']);
+import {
+  SAND, HESCO, FILL, OLIVE, CANVAS, DIRT, GRAVEL, PAD, CONC, GUN, RED, STEEL, STEEL_HI, STEEL_DK, WARN, WALL_H, PIL_H, LEAF_TOP, LEAF_A0,
+  SITE_H, TALL, SITE_TALL, wallParts, siteStep, milVariantAt, milDamaged, isMilBuilding, milHeight,
+} from './milspec.js';
 
 const TAU = Math.PI * 2;
-const SAND = '#c4b088'; // Sandsäcke
-const HESCO = '#c4b892'; // Drahtkörbe mit Sand (Vlies khaki)
-const FILL = '#ab9a74'; // Sand oben in den Körben
-const OLIVE = '#5f6b3e';
-const CANVAS = '#6b7350'; // Zeltplane
-const DIRT = '#9b9480';
-const GRAVEL = '#a8a294';
-const PAD = '#b3b0a6'; // Betonplatte
-const CONC = '#b9bab2'; // Beton der Mauern
-const GUN = '#2c302b';
-const RED = '#c0392b';
 
 // ---------- Bauteile (Iso) ----------
 
@@ -442,24 +434,6 @@ function drill(g, T) {
   flagpole(g, 24, 22, 0, 16, T);
 }
 
-/** Teile eines Mauerstücks: [u0, u1, v0, v1, Pfeiler?]. Gerade Stücke sind eine durchgehende Wand, Ecken, Enden und Abzweige
- *  bekommen einen Pfeiler, von dem die Arme zu den Nachbarn gehen (Maske: 1 = +u, 2 = +v, 4 = −u, 8 = −v; Reihenfolge von hinten). */
-function wallParts(m) {
-  const t = 2.6;
-  const p = 3.6;
-  if (m === 0) return [[-12, 12, -t, t, false]]; // einzelnes Stück
-  if (m === 5) return [[-16, 16, -t, t, false]];
-  if (m === 10) return [[-t, t, -16, 16, false]];
-  const parts = [];
-  if (m & 8) parts.push([-t, t, -16, -p, false]);
-  if (m & 4) parts.push([-16, -p, -t, t, false]);
-  parts.push([-p, p, -p, p, true]);
-  if (m & 1) parts.push([p, 16, -t, t, false]);
-  if (m & 2) parts.push([-t, t, p, 16, false]);
-  return parts;
-}
-
-const WALL_H = 22;
 
 /** Mauerstück (1 × 1): Betonwände (T-Wall) mit Fuß, Fugen je Platte und Teamband, zu den Nachbarn hin verbunden. */
 function wall(g, T, m) {
@@ -503,13 +477,6 @@ function gate(g, T, along) {
 
 // Tor aus zwei Hälften (2 Felder breit): jede Hälfte malt ihren äußeren Betonpfeiler, einen schweren Stahlflügel und ihr Stück des
 // Querträgers; die Mitte des Tors bildet ein Riegelbalken, den beide Hälften je zur Hälfte malen.
-const STEEL = '#3f4852';
-const STEEL_HI = '#6c7883';
-const STEEL_DK = '#2b3138';
-const WARN = '#e3b422';
-const PIL_H = 31; // Betonpfeiler (höher als die Mauer)
-const LEAF_TOP = 24; // Oberkante des Flügels
-const LEAF_A0 = -8.6; // Flügel und Träger beginnen am Pfeiler (a = −16 … −8,6) und reichen bis zur Torfuge (a = 16)
 
 /** Tor-Hälfte (1 × 1) mit Partner: along = 'u'/'v' (Richtung des Paars), sgn = +1, wenn die andere Hälfte bei +u bzw. +v liegt. */
 function gateLeaf(g, T, along, sgn) {
@@ -622,70 +589,7 @@ function site(g, T, type, w, p) {
   }
 }
 
-/** Höhe des fertigen Rohbaus je Typ auf der Baustelle (Weltpixel). */
-const SITE_H = { fob: 14, wall: 20, gate: 20, mortar: 6, aa: 8, phalanx: 10, tower: 50, drill: 12 };
-
-// ---------- 2D von oben ----------
-// x = u, y = v; Licht von links oben, Schatten nach rechts unten (wie isokit.js).
-
 // ---------- Schnittstelle ----------
-
-const ROT = [[1, 0, 0, 1], [0, -1, 1, 0], [-1, 0, 0, -1], [0, 1, -1, 0]]; // wie camera.js
-let walls = new Set(); // "cx,cy" aller Mauern und Tore, vom Renderer je Bild gesetzt
-let leafGates = new Set(); // "cx,cy" der Torhälften (leaf gesetzt), für die Frage, ob die andere Hälfte steht
-
-/** Mauern und Tore merken (je Bild, für die Verbindungen zu den Nachbarn). */
-export function setMilWalls(list) {
-  walls = new Set();
-  leafGates = new Set();
-  for (const b of list) {
-    if (!b.alive || (b.type !== 'wall' && b.type !== 'gate')) continue;
-    walls.add(`${b.cx},${b.cy}`);
-    if (b.type === 'gate' && b.leaf !== undefined && b.built) leafGates.add(`${b.cx},${b.cy}`);
-  }
-}
-
-/** Nachbarn in örtlicher Richtung (nach Drehung der Ansicht): 1 = +u, 2 = +v, 4 = −u, 8 = −v. */
-function wallMask(b, rot) {
-  const [ra, rb, rc, rd] = ROT[rot] ?? ROT[0];
-  let m = 0;
-  for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
-    if (!walls.has(`${b.cx + dx},${b.cy + dy}`)) continue;
-    const lu = ra * dx + rb * dy;
-    const lv = rc * dx + rd * dy;
-    m |= lu > 0 ? 1 : lv > 0 ? 2 : lu < 0 ? 4 : 8;
-  }
-  return m;
-}
-
-const siteStep = (b) => Math.max(0, Math.min(8, Math.floor((b.progress || 0) * 8)));
-/** Was das Bild bestimmt: Variante je Typ (Mauer: Nachbarn, Tor: Richtung, Turm: Dachaufbau, Baustelle: Stufe). */
-function variant(b, rot) {
-  if (!b.built) return `s${siteStep(b)}`;
-  if (b.type === 'wall') return wallMask(b, rot);
-  if (b.type === 'gate' && b.leaf !== undefined) {
-    // Torhälfte: Partner in örtlicher Richtung (nach Drehung der Ansicht); fehlt er, wird sie wie ein altes Einzeltor gemalt
-    const k = b.leaf === 0 ? 1 : -1;
-    const dx = b.axis === 'y' ? 0 : k;
-    const dy = b.axis === 'y' ? k : 0;
-    if (leafGates.has(`${b.cx + dx},${b.cy + dy}`)) {
-      const [ra, rb, rc, rd] = ROT[rot] ?? ROT[0];
-      const lu = ra * dx + rb * dy;
-      const lv = rc * dx + rd * dy;
-      return lu ? `L${lu > 0 ? 'u+' : 'u-'}` : `L${lv > 0 ? 'v+' : 'v-'}`;
-    }
-  }
-  if (b.type === 'gate') {
-    const m = wallMask(b, rot);
-    return m & 5 || !(m & 10) ? 'u' : 'v';
-  }
-  if (b.type === 'tower') return b.roof ?? '-';
-  return '';
-}
-
-/** Höhe des höchsten Punkts im Iso-Bild über der Gebäudemitte (Weltpixel; gemessen, mit Reserve). */
-const TALL = { fob: 50, wall: 28, gate: 40, mortar: 22, aa: 30, phalanx: 28, tower: 74, drill: 72 };
-const SITE_TALL = (b) => (b.w >= 3 ? 56 : (SITE_H[b.type] ?? 30) + 8);
 
 function paintIsoMil(ctx, s, b, color, v) {
   const g = G(ctx, s);
@@ -703,21 +607,31 @@ function paintIsoMil(ctx, s, b, color, v) {
     case 'drill': return drill(g, T);
     case 'wall': return wall(g, T, v);
     case 'gate': return v[0] === 'L' ? gateLeaf(g, T, v[1], v[2] === '+' ? 1 : -1) : gate(g, T, v);
+    default: return placeholder(g, T, b);
   }
 }
 
-const damaged = (b) => (b.built && b.hp < b.maxHp * 0.5 ? 1 : 0);
-const isMil = (b) => MIL_TYPES.has(b.type) && !(b.main && b.type === 'fob');
+/**
+ * Platzhalter für Typen ohne eigenen Maler (neue Gebäude werden nur in 3D gebaut, render3d/mil3d.js): Betonplatte mit Rand in
+ * Teamfarbe und ein Kasten in Höhe des Hauptkörpers (milspec.js MIL_SPEC.height), oben in Teamfarbe. Nur im Rückfall ohne WebGL zu sehen.
+ */
+function placeholder(g, T, b) {
+  const e = b.w * 16 - 2;
+  pad(g, e, PAD, T);
+  const k = e * 0.6;
+  box(g, -k, k, -k, k, 0, milHeight(b.type) ?? 20, CONC, T);
+}
+
 
 /** Iso-Bild eines Militärgebäudes (Ankerpunkt = Mitte des Grundrisses). false = nicht zuständig (Hauptstadt, andere Typen). */
 export function drawMilIso(ctx, cam, b, color) {
-  if (!isMil(b)) return false;
-  const v = variant(b, cam.rot);
-  const dmg = damaged(b);
+  if (!isMilBuilding(b)) return false;
+  const v = milVariantAt(b, cam.rot);
+  const dmg = milDamaged(b);
   const snow = roofSnowOn() ? 1 : 0;
   const key = `mi|${b.type}|${v}|${color}|${snow}|${dmg}`;
   const half = b.w * 16;
-  const tall = b.built ? TALL[b.type] : SITE_TALL(b);
+  const tall = b.built ? TALL[b.type] ?? 40 : SITE_TALL(b);
   const bounds = [-half * 1.42 - 6, -tall - 4, half * 1.42 + 6, half * 0.71 + 6];
   const p = cam.worldToScreen(b.x, b.y);
   const z = cam.zoom;
@@ -738,17 +652,3 @@ export function drawMilIso(ctx, cam, b, color) {
 
   return true;
 }
-
-// ---------- Für die Ansicht 3D (render3d/mil3d.js) ----------
-
-/** Farben, Höhen und Maße der Militärgebäude für render3d/mil3d.js (dieselben Werte wie das gemalte Bild). */
-export const MIL_DIM = {
-  SAND, HESCO, FILL, OLIVE, CANVAS, DIRT, GRAVEL, PAD, CONC, GUN, RED, STEEL, STEEL_HI, STEEL_DK, WARN, PIL_H, LEAF_TOP, LEAF_A0, WALL_H,
-  SITE_H, TALL, SITE_TALL, wallParts,
-};
-/** Zuständig für b (Militärgebäude außer der Hauptstadt)? */
-export const isMilBuilding = isMil;
-/** Variante ohne Drehung der Ansicht (Mauer: Nachbarn in Weltrichtung 1 = +x, 2 = +y, 4 = −x, 8 = −y; Baustelle `s0` … `s8`; Turm: Dachaufbau). */
-export const milVariant = (b) => variant(b, 0);
-/** Beschädigt (unter halber Gesundheit, gemalt: Ruß)? 1 oder 0. */
-export const milDamaged = damaged;

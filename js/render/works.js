@@ -13,7 +13,9 @@ import { ASPH, CAR_COLORS, DECK, FACE, G, GLASS, OUTLINE, SILL, acUnit, band, bo
 import { sprite, blit, spriteDpr } from './spritecache.js';
 import { roofMat, withMat, texSlope } from './materials.js';
 
-export const WORKS_KINDS = ['bm', 'mun', 'fuel', 'steel', 'power', 'kero'];
+import { WORKS_KINDS, WORKS_TALL as TALL } from './cityspec.js';
+
+export { WORKS_KINDS };
 /** Boden unter dem fertigen Werk (sichtbar am Rand des Grundstücks). */
 export const WORKS_GROUND = { bm: '#b39a74', mun: '#8b9273', fuel: '#8f9398', steel: '#7a756f', power: '#b3afa4', kero: '#a3aaaf' };
 
@@ -1195,12 +1197,21 @@ function kero(g, lv, o) {
 // ---------- Schnittstelle ----------
 
 const ISO = { power, bm, mun, fuel, steel, kero };
-// Höhe des höchsten Punkts im Iso-Bild über der Mitte des Quadrats (Weltpixel, gemessen, hinten stehende Teile zählen mit ihrer
-// Lage höher): bestimmt die Größe des Bilds und die Höhe des Schilds darüber. Nach jeder Änderung an einer Anlage neu messen.
-const TALL = { power: [0, 128, 138, 148], bm: [0, 78, 84, 90], mun: [0, 50, 52, 52], fuel: [0, 48, 54, 81], steel: [0, 71, 77, 83], kero: [0, 53, 53, 88] };
+// Höhe des höchsten Punkts je Art und Stufe: cityspec.js WORKS_TALL (gemeinsam mit der Ansicht 3D).
+
+/**
+ * Platzhalter für Werke ohne eigenen Maler (neue Arten werden nur in 3D gebaut, render3d/works3d.js): Betonfläche, Halle mit
+ * Satteldach in Höhe der Stufe und ein Band in Teamfarbe. Nur im Rückfall ohne WebGL zu sehen.
+ */
+function placeholder(g, lv, o) {
+  flat(g, -E, E, -E, E, snowy(CONCRETE));
+  const h = 14 + lv * 6;
+  box(g, -34, 30, -26, 26, 0, h, BRICK);
+  wallBand(g, -34, 30, -26, 26, h - 4, h - 2, o.color);
+}
 
 function paintIso(ctx, s, kind, lv, color) {
-  ISO[kind](G(ctx, s), lv, { color });
+  (ISO[kind] ?? placeholder)(G(ctx, s), lv, { color });
 }
 
 /** Höhe (Weltpixel) über dem höchsten Teil, für das Schild darüber. */
@@ -1254,13 +1265,13 @@ export function drawWorksSteam(ctx, cam, b) {
 
 /** Isometrisch: das ganze Werk als Bild aus dem Zwischenspeicher (für jede Drehung dasselbe), Ankerpunkt = Mitte des Quadrats. */
 export function drawWorksIso(ctx, cam, b, season = 'summer') {
-  const kind = ISO[b.kind] ? b.kind : 'bm';
+  const kind = b.kind;
   const lv = clampLv(b.level);
   const key = `w|${kind}|${lv}|${b.color}|${season === 'winter' ? 1 : 0}`;
   const p = cam.worldToScreen(b.x, b.y);
   const z = cam.zoom;
   const dpr = spriteDpr();
-  const e = sprite(key, z * dpr, [-84, -(TALL[kind][lv] + 2), 84, 47], (c, s) => paintIso(c, s, kind, lv, b.color));
+  const e = sprite(key, z * dpr, [-84, -((TALL[kind]?.[lv] ?? 60) + 2), 84, 47], (c, s) => paintIso(c, s, kind, lv, b.color));
   if (e === false) return; // wird im nächsten Bild gemalt
   if (e) {
     blit(ctx, e, p.x, p.y, z);

@@ -517,7 +517,8 @@ async function baukasten() {
     await g.run(async () => {
       const THREE = await import('/js/vendor/three/three.module.min.js');
       const { Camera } = await import('/js/render/camera.js');
-      const { drawTownIso, beginTownFrame, TALL } = await import('/js/render/townhouses.js');
+      const { drawTownIso, beginTownFrame } = await import('/js/render/townhouses.js');
+      const { TOWN_TALL: TALL } = await import('/js/render/cityspec.js');
       const { setRoofSnow } = await import('/js/render/season.js');
       const { materialsReady } = await import('/js/render/materials.js');
       const { drawMood } = await import('/js/render/mood.js');
@@ -768,7 +769,8 @@ async function baukasten() {
       // Militärgebäude (Paket „Militärgebäude 3D“): kind 'mil' mit mil = { type, v, dmg } (v wie milVariant: Mauermaske, 'u'/'v'/'Lu+' …, Dachaufbau, 's0' … 's8');
       // gemalt über drawMilIso (Drehung 0), die Nachbarn der Mauer oder des Tors stellt setMilWalls aus der Variante nach.
       const mil3 = await import('/js/render3d/mil3d.js');
-      const { drawMilIso, setMilWalls } = await import('/js/render/milbuild.js');
+      const { drawMilIso } = await import('/js/render/milbuild.js');
+      const { setMilWalls } = await import('/js/render/milspec.js');
       const { BUILDINGS } = await import('/js/data/buildings.js');
       const milItem = ({ type, v, dmg }) => {
         const cx = X / 32 - BUILDINGS[type].w / 2;
@@ -1423,7 +1425,7 @@ async function city() {
       }
       // Ort mit den meisten Militärgebäuden der eigenen Seite im Bild (Paket „Militärgebäude 3D“): Mittelpunkt, Zahl, Arten und Baustellen
       const mspot = await g.run(async () => {
-        const { isMilBuilding } = await import('/js/render/milbuild.js');
+        const { isMilBuilding } = await import('/js/render/milspec.js');
         const s = window.__frontline.session();
         const mil = s.game.buildings.filter((b) => b.alive && b.team === 0 && isMilBuilding(b));
         const R = 420;

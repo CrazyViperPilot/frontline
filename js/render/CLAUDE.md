@@ -13,7 +13,8 @@ Gemalte Bilder laufen über `spritecache.js`, Bauteile aus `isokit.js`. Ebenen d
 - `unitpaint.js` – Einheiten und Wracks als 3D-Modelle (Familien in `units/`). `drawUnitIso`, `drawUnitTop`, `drawWreckIso`
 - `fx.js` – Explosion, Leuchtspur, Geschoss, Rauch, Feuer, Krater, Trümmer. `drawEffect`, `drawShell`, `drawWreckRubble`
 - `marks.js` – Auswahlring, Balken, Stern, Befehlsmarken, Sammelpunkt-Fahne. `drawSelectMark`, `drawGauge`, `drawMoveRing`
-- `milbuild.js` – alle Militärgebäude samt Baustellen. `drawMilIso`
+- `milbuild.js` – Militärgebäude gemalt (nur Rückfall ohne WebGL, Platzhalter für neue Typen). `drawMilIso`
+- `milspec.js`, `cityspec.js` – Typen, Höhen, Farben, Varianten der Militär- bzw. Stadtgebäude für 3D und Rückfall. `MIL_SPEC`, `WORKS_KINDS`
 - `townhouses.js`, `works.js`, `university.js`, `cityhall.js` – 1 × 1-Stadthäuser, Werke und Kraftwerk, Universität, Regierungsgebäude
 - `bigbuild.js`, `airbase.js`, `citysite.js` – Großbauten (Kaserne, Fabrikhalle), Fliegerhorst, Baustellen der Stadt
 - `govquarter.js` – Regierungsviertel um die Hauptstadt als Bodenbild und Iso-Gruppen. `quarterRect`, `quarterItems`

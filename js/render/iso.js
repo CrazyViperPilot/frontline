@@ -5,22 +5,12 @@ import { shade, tint, hexA, fitText } from './sprites.js';
 import { snowy } from './season.js';
 import { wallMat, flatMat, texture } from './materials.js';
 import { jetAlt, jetGrounded } from '../game/aircraft.js';
+import { milHeight } from './milspec.js';
 
 const OUTLINE = 'rgba(0,0,0,0.55)';
 
 /** Höhe (Bildschirm-Pixel bei Zoom 1) der Stadtgebäude und der Spielgebäude je Typ. */
 export const TOWN_H = { house: 46, hall: 60, tower: 118, factory: 92, station: 54, platform: 8, barracks: 26, vhall: 40, heliport: 18, clinic: 50 };
-const BUILD_H = {
-  // Militärgebäude: Höhe des Hauptkörpers der Bilder aus milbuild.js (seit v5.21), für Lebensbalken, Rauch und Antippen
-  fob: 40,
-  drill: 66,
-  mortar: 20,
-  tower: 70, // Gefechtsturm (Festung)
-  aa: 26,
-  phalanx: 27,
-  wall: 22,
-  gate: 24,
-};
 /** Flughöhe der Hubschrauber und Hebung normaler Einheiten über dem Boden (Bildschirm-Pixel bei Zoom 1). */
 const AIR_LIFT = 46;
 const GROUND_LIFT = 4;
@@ -31,7 +21,8 @@ export const flying = (u) => !!u.def.air && !u.parked && !jetGrounded(u) && !(u.
 export const unitLift = (u) => (u.parked ? GROUND_LIFT : u.def.jet ? GROUND_LIFT + (JET_LIFT - GROUND_LIFT) * jetAlt(u) : u.def.air ? GROUND_LIFT + (AIR_LIFT - GROUND_LIFT) * (u.heli ? u.heli.alt : 1) : GROUND_LIFT);
 /** Hauptstadt (Regierungsgebäude, cityhall.js): Höhe der Ebene für Lebensbalken und Klick aufs Dach (knapp über dem Kuppelscheitel). */
 export const CAPITAL_H = 84;
-export const buildingHeight = (b) => (b.main ? CAPITAL_H : BUILD_H[b.type] ?? 40);
+/** Höhe eines Gebäudes für Lebensbalken, Rauch und Antippen: Hauptstadt, Militärgebäude (milspec.js MIL_SPEC.height), sonst 40. */
+export const buildingHeight = (b) => (b.main ? CAPITAL_H : milHeight(b.type) ?? 40);
 
 /** Transform: Weltpunkt (wx, wy) landet im Bildschirmpunkt (sx, sy), Boden isometrisch, `scale` um diesen Punkt. */
 export function setIsoAt(ctx, cam, dpr, sx, sy, wx, wy, scale = 1) {

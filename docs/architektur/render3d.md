@@ -50,7 +50,8 @@ Licht und Schatten oder Achsen und Kamera der Ansicht 3D geht. Plan und Stand de
   einmal hochgeladen, Static-Cache gilt für beide), das Anzeige-Mesh verlässt `CAST`. Bei grober Anzeige wirft das Anzeige-Mesh selbst.
   `Town3D.stats()` zählt `shadowCalls`, `shadowTris`, `casters`.
 - Kleinkram je Stufe (`BALANCE.shadows3d.noCast`, auf Mittel: Bank, Ballen, Kiste, Farn): `Renderer3D.setShadows` → `setNoCast` in
-  `Props3D` und `Nature3D` schaltet ganze Sätze von `CAST` ab (Anzeige und Draw-Calls im Bild unverändert, auch für später angelegte Sätze).
+  `Props3D` und `Nature3D` schaltet ganze Sätze von `CAST` ab (Anzeige und Draw-Calls im Bild unverändert, auch für später angelegte Sätze);
+  `Renderer3D.noCast3d` lässt `isoShadows` für Bank, Ballen und Kiste dann den gemalten Fußschatten malen (Farn ohne).
 - `shadowSide`: `DoubleSide`, wo dünne, offene Teile werfen (Büsche, Bäume, Props, Einheiten, Wracks); `BackSide` (nur lichtabgewandte
   Flächen) für die geschlossenen Körper von Felsen, Tieren (`solidMat`) und Brücken. Materialien teilen sich alle Modelle eines Moduls.
 - Schatten-Signatur (`Sun3D.changed`): Stufe, Schattenkamera, Lichtrichtung und je sichtbarem Werfer Kennung, Ebenen, Geometrie, Material,

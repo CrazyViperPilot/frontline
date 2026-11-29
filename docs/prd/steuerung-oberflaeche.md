@@ -234,7 +234,8 @@
   stehen in der Ansicht 3D als 3D-Modelle (Laubbaum, Birke, Fichte, Kiefer; Herbstlaub, im Winter kahl bzw. verschneit, `trees3d.js`)
   und werfen ebenfalls echte Schatten, ebenso Soldaten (seit Paket „Rest nach 3D“), Gebäude, Büsche, Felsen und Props.
   Bäume und Gebäude werfen dabei mit ihrer groben Form (spart Dreiecke in der Schattenkarte, sieht man am Schatten nicht).
-  Auf „Mittel“ werfen Parkbänke, Heuballen, Versorgungskisten und Farne keinen Schatten (`BALANCE.shadows3d.noCast`). Steht das Bild
+  Auf „Mittel“ werfen Parkbänke, Heuballen, Versorgungskisten und Farne keinen 3D-Schatten (`BALANCE.shadows3d.noCast`); Bänke, Ballen
+  und Kisten bekommen dann den gemalten Fußschatten wie bei „Aus“, damit sie nicht schweben. Steht das Bild
   still und ist keine Einheit, kein Wrack, kein Tier und keine Kiste zu sehen, wird die Schattenkarte nicht neu gezeichnet.
   Wirkt sofort; reine Darstellung, nicht im Spielstand.
 - **Lichter (3D)** (`js/render3d/lights3d.js`, Werte `BALANCE.lights3d`): Abends und nachts leuchten in der Ansicht 3D Fenster, Laternen

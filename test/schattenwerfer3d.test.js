@@ -272,3 +272,28 @@ test('Schatten-Signatur im Renderer: ruhiges Bild ohne Einheiten zeichnet die Ka
   assert.equal(r.shadowRedraw, true, 'Einheit');
   r.dispose();
 });
+
+test('Schattenwerfer 3D: Bank, Ballen und Kiste ohne 3D-Schatten bekommen den gemalten Fußschatten', () => {
+  const { g, cam, r } = sceneRenderer('seed3-kartenstadt', 1, 'mid');
+  const park = g.map.town.parks[0];
+  const items = [
+    { t: 7, o: { x: park.x, y: park.y, a: 0 } },
+    { t: 14, o: { x: park.x + 40, y: park.y, r: 6, a: 0 } },
+    { t: 8, o: { x: park.x - 40, y: park.y, ground: true } },
+  ];
+  /** Zeichenaufrufe von isoShadows auf eine Attrappe des 2D-Kontexts. */
+  const calls = () => {
+    let n = 0;
+    const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => void n++), set: (t, k, v) => ((t[k] = v), true) });
+    frameFlags3D(r);
+    r.propShadow3d = r.natureShadow3d = r.treeShadow3d = true;
+    r.crateShadow2d = false;
+    r.isoShadows({ ctx, cam, dpr: 1, relief: null }, items);
+    return n;
+  };
+  const mid = calls();
+  r.setShadows('high');
+  const high = calls();
+  assert.ok(mid > high + 3, `Mittel malt Fußschatten (${mid} Aufrufe gegen ${high} auf Hoch)`);
+  r.dispose();
+});

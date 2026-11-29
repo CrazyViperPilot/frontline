@@ -112,8 +112,10 @@ export const isoItemMethods = {
       ctx.ellipse(p.x, p.y + 0.5 * z, 7.5 * z, 3 * z, 0, 0, Math.PI * 2);
       cam.unpin();
     }
-    // Ansicht 3D ohne Schattenkarte: die 3D-Kiste hat keinen gemalten Schatten im Bild mehr
-    if (this.crateShadow2d) for (const it of items) if (it.t === 8) {
+    // Ansicht 3D ohne Schattenkarte: die 3D-Kiste hat keinen gemalten Schatten im Bild mehr; ebenso mit Schattenkarte, wenn Kisten auf
+    // dieser Stufe nicht werfen (noCast3d, BALANCE.shadows3d.noCast: sonst schwebt die Kiste)
+    const noCast = this.propShadow3d ? this.noCast3d : null;
+    if (this.crateShadow2d || noCast?.has('crate')) for (const it of items) if (it.t === 8) {
       if (relief) cam.pin(this.baseHeight(it));
       const p = cam.worldToScreen(it.o.x, it.o.y);
       const z = cam.zoom;
@@ -127,8 +129,10 @@ export const isoItemMethods = {
     // Schatten der geparkten Autos, Bänke (seit v5.43) und Ballen (seit v5.44): Umriss von oben am Boden (props.js)
     for (const it of items) {
       if (it.t !== 6 && it.t !== 7 && it.t !== 14 && it.t !== 16) continue;
-      // Ansicht 3D mit Schattenkarte: das Mesh wirft ihn selbst (render3d/props3d.js; Busch und Fels der Karte: nature3d.js)
-      if ((it.t === 16 && (it.o.kind === 'bush' || it.o.kind === 'rock') ? this.natureShadow3d : this.propShadow3d)) continue;
+      // Ansicht 3D mit Schattenkarte: das Mesh wirft ihn selbst (render3d/props3d.js; Busch und Fels der Karte: nature3d.js), außer
+      // Bank und Ballen auf einer Stufe, auf der sie nicht werfen (noCast3d): dann gemalt wie ohne Schattenkarte
+      const nat = it.t === 16 && (it.o.kind === 'bush' || it.o.kind === 'rock');
+      if (nat ? this.natureShadow3d : this.propShadow3d && !(noCast && noCast.has(it.t === 7 ? 'bench' : it.t === 14 ? 'bale' : ''))) continue;
       if (relief) cam.pin(this.baseHeight(it));
       if (it.t === 6) drawMapCarShadowIso(ctx, cam, it.o, dpr);
       else if (it.t === 7) drawBenchShadowIso(ctx, cam, it.o, dpr);

@@ -685,6 +685,47 @@ Schattenstufen); fremde Modelle bleiben nach dem MVP zu entscheiden.
 |  | Zoom 1,0 schwenk | 78,6 | 75,6 | 593.558 | 265.888 | 11.788 | 28,88 → **28,88** |
 |  | Zoom 0,5 stehend | 88,0 | 85,0 | 887.620 | 301.808 | 13.786 | 22,00 → **22,00** |
 |  | Zoom 0,5 schwenk | 97,0 | 94,0 | 854.196 | 312.797 | 14.162 | 29,17 → **28,26** |
+- Schattenwerfer und Fernform 3D: gebaut (`js/render3d/town3d.js`, `nature3d.js`, `props3d.js`, `bridge3d.js`, `sun3d.js`, `renderer3d.js`,
+  Werte `BALANCE.shadows3d.noCast`, `BALANCE.detail3d.levels.*.bushLod`, Tests `test/schattenwerfer3d.test.js`, `test/perf3d.test.js`; `bench3d`
+  zählt jetzt auch die Dreiecke der Schattenkarte, Spalte „S-Drei“). (1) *Grober Gebäude-Werfer:* Familien mit `lod` (`town`, `works`, `maptown`)
+  bekommen bei feiner Anzeige je Satz ein `InstancedMesh` mit `coarse`-Geometrie nur auf `CAST`, `instanceMatrix` geteilt (ein Puffer, ein
+  Hochladen; Farbe braucht die Tiefenkarte nicht); das Anzeige-Mesh verlässt `CAST`. Seed-3-Kartenstadt (`Town3D.stats`): 51 Werfer,
+  Schattenkarte 573 542 → **281 760** Dreiecke bei gleichen 56 Draw-Calls. Preis: die groben Geometrien liegen zusätzlich im Speicher
+  (+3 bis +5 MB, Spalte KB). (2) *Kleinkram je Stufe:* auf Mittel verlassen Sätze von Bank, Ballen, Kiste und Farn die Ebene `CAST` (`setNoCast`
+  beim Stufenwechsel, auch für später angelegte Sätze), −1 bis −4 Draw-Calls der Schattenkarte. Gemalte Fußschatten für Bank, Ballen und
+  Kiste zurückgeholt (`isoShadows` über `noCast3d`): in der Nahsicht (Zoom 2,4) schwebte der Heuballen ohne Schatten sichtbar; Farne liegen
+  flach am Boden und bleiben ohne. (3) *`shadowSide`:* `BackSide` für `solidMat` (Felsen, Tiere) und Brücken (nur Kasten,
+  Zylinder, Prisma; Fahrbahnflächen liegen auf dem Gesimskasten): halb so viele Dreiecke gerastert; Felsfotos vorher/nachher mittlere
+  Abweichung 0,18 von 255, Brücke nur im bewegten Wasser verschieden, Hirsche mit vollem Schatten; keine Akne, kein Peter-Panning, `bias`
+  bleibt −0,0005. Büsche, Bäume, Props, Einheiten, Wracks bleiben `DoubleSide` (dünne, offene Teile). (4) *Busch-Fernform:* unter `bushLod`
+  (Hoch 0,55, Mittel 0,8, Niedrig immer) ohne 3D-Beeren (Beerenstrauch 460 → 180 Dreiecke), Farn 5 statt 9 Wedel (360 → 200), kahler Strauch
+  4 Ruten mit einer Verzweigung weniger, ohne Kugeln an den Spitzen (594 → 92, Beeren 794 → 92); belaubter Strauch und junge Fichte gleich.
+  Teil des Natur-Cache-Schlüssels (`bushLod`). (5) *BasicShadowMap* auf Mittel nur gemessen, nicht eingebaut: headless Chromium (Software-WebGL), Wald Zoom 0,8, je 20 Bilder,
+  zwei Durchgänge, ms je Bild: Karte je Bild PCF 663 / 704, Basic 755 / 674; Karte stehend PCF 724 / 593, Basic 577 / 559. Der Unterschied
+  liegt im Rauschen (der Rechner war zugleich mit `npm test` belegt); auf echter GPU filtert three r187 PCF in Hardware (`sampler2DShadow`),
+  dort ist noch weniger zu erwarten. Foto Mittel: Basic gibt treppige, harte Kanten an Mauer- und Dachschatten (Differenzbild nur an
+  Schattenrändern, mittlere Abweichung 0,27). Nicht einbauen.
+  (6) *Schatten-Signatur* (`Sun3D.changed`): Stufe, Schattenkamera, Licht, je sichtbarem Werfer Kennung, Ebenen, Geometrie, Material,
+  Zahl und `instanceMatrix.version`; dazu Neuaufbau einer statischen Schicht oder dynamische Werfer (Einheiten, Wracks, Tiere, Kisten,
+  Fahnen) → `needsUpdate`, sonst bleibt die Karte stehen (Pause, ruhiges Bild ohne Einheiten; jeder Stufenwechsel zeichnet neu).
+  `npm run bench3d`, 1 280 × 800, 120 Bilder, stehend (Schwenk ähnlich), vorher → nachher:
+
+| Szene, Zoom | Schatten-Draw Mittel | Schatten-Draw Hoch | S-Drei Mittel | S-Drei Hoch | Dreiecke Bild | KB |
+|---|---:|---:|---:|---:|---:|---:|
+| seed7-mitte 1,0 | 64 → **63** | 64 → 64 | 395.870 → **212.390** | 395.870 → **219.734** | 468.548 → 468.548 | 8.482 → 11.762 |
+| seed7-mitte 0,5 | 85 → **82** | 85 → 85 | 829.771 → **475.811** | 829.771 → **495.127** | 829.771 → 829.451 | 11.191 → 16.214 |
+| seed3-kartenstadt 1,0 | 67 → **66** | 67 → 67 | 386.096 → **233.214** | 386.096 → **248.718** | 485.920 → 485.920 | 8.725 → 12.073 |
+| seed3-kartenstadt 0,5 | 89 → **86** | 89 → 89 | 763.141 → **475.806** | 763.141 → **504.966** | 763.141 → 762.101 | 11.261 → 16.124 |
+| wald 1,0 | 32 → **29** | 32 → 32 | 208.582 → **158.171** | 208.582 → 203.131 | 354.116 → 354.116 | 2.718 → 3.631 |
+| wald 0,5 | 43 → **39** | 43 → 43 | 300.684 → **239.211** | 300.684 → **261.679** | 300.684 → **271.964** | 3.648 → 5.060 |
+| winter-bruecke 1,0 | 67 → **63** | 67 → 67 | 165.071 → **115.396** | 165.071 → **125.724** | 200.995 → 200.995 | 6.768 → 8.497 |
+| winter-bruecke 0,5 | 113 → **109** | 113 → 113 | 438.790 → **258.376** | 438.790 → **276.020** | 438.790 → **375.604** | 13.525 → 16.849 |
+| stress 1,0 | 76 → **75** | 76 → 76 | 518.500 → **343.697** | 518.500 → **352.673** | 596.294 → 596.294 | 9.230 → 12.401 |
+| stress 0,5 | 85 → **84** | 85 → 85 | 886.500 → **550.996** | 886.500 → **568.132** | 887.460 → 887.460 | 11.130 → 15.870 |
+
+  „S-Drei“ zählt Dreiecke der Geometrie; durch `BackSide` rastert die GPU bei Felsen, Tieren und Brücken davon nur die Hälfte. Fotos
+  (Stadt nah und fern, Park, Feld, Wald nah und fern, Fels, Tier, Brücke, Winter je Mittel und Hoch, vorher/nachher, Prüfskript über einen
+  Worktree des Ausgangsstands): außer den Bankschatten auf Mittel und der Busch-Fernform keine sichtbaren Unterschiede, keine Schattenlöcher.
 
 ## Stufe 1 – MVP (Entscheidung danach)
 Ziel: echte Partie mit `?three=1` in Iso: Gelände mit Licht und Schatten, alle Einheiten als 3D-Modelle, Bäume in 3D, der Rest als

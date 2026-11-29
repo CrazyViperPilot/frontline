@@ -414,6 +414,7 @@ export class Renderer3D extends Renderer {
     const off = BALANCE.shadows3d.noCast?.[this.sun.level] ?? [];
     this.nature3d.setNoCast(off);
     this.props3d.setNoCast(off);
+    this.noCast3d = new Set(off); // isoShadows: gemalter Fußschatten für Bank, Ballen, Kiste, die auf dieser Stufe nicht werfen
   }
 
   /** Aktuelle Schattenstufe. */

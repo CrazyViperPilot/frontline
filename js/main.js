@@ -16,7 +16,7 @@ import { Hud } from './ui/hud.js';
 import { CityPanel, MarketPanel } from './ui/citypanel.js';
 import { ResearchPanel } from './ui/researchpanel.js';
 import { FlowPanel } from './ui/flowpanel.js';
-import { showStartMenu, showPause, showHelp, showEnd, hideOverlay, readLowRes, readShadows, readDetail } from './ui/menu.js';
+import { showStartMenu, showPause, showHelp, showEnd, hideOverlay, readLowRes, readShadows, readDetail, readFrameCap } from './ui/menu.js';
 import { pickMood, MOOD_SETTINGS } from './render/mood.js';
 import { snapshotGame, restoreGame, SAVE_FORMAT } from './game/savegame.js';
 import { pack, unpack } from './core/snapshot.js';
@@ -95,7 +95,10 @@ function setLowRes(on) {
 let shadowLevel = readShadows();
 // Detail der Ansicht 3D (Pausenmenü „Detail (3D)“, ?detail=low|mid|high): grobe Bäume, Wetterteilchen, Rauchschwaden; wirkt sofort
 let detailLevel = readDetail();
-/** Pausenmenü „Grafik“: Bildauflösung, Schatten- und Detailstufe. */
+// Bildrate (Pausenmenü „Bildrate“, ?fps=30|60|off): höchstens so viele Bilder je Sekunde, Standard 60; wirkt sofort
+let frameCap = readFrameCap();
+const maxFps = () => BALANCE.frameCap.levels[frameCap];
+/** Pausenmenü „Grafik“: Bildauflösung, Schatten- und Detailstufe, Bildrate. */
 const displayCtl = {
   get: () => lowRes,
   set: (on) => setLowRes(on),
@@ -111,6 +114,13 @@ const displayCtl = {
     set(level) {
       detailLevel = level;
       session?.renderer.setDetail?.(level);
+    },
+  },
+  fps: {
+    get: () => frameCap,
+    set(level) {
+      frameCap = level;
+      if (session) session.loop.maxFps = maxFps();
     },
   },
 };
@@ -715,6 +725,7 @@ function buildSession(game, ai, opts, view) {
       if (reveal) game.fog[HUMAN].revealAll(); // Simulation setzt den Nebel alle 0,25 s neu
     },
     render: () => frame(s),
+    maxFps: maxFps(),
   });
   s.loop.speed = view?.speed ?? startSpeed();
   session = s;

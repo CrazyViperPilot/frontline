@@ -1,0 +1,1 @@
+**Drehen mit der Maus** (§ Steuerung): Mittlere Maustaste ziehen dreht die Ansicht (links/rechts) und neigt sie (hoch/runter), wie zwei Finger am Touchgerät; Verschieben weiter mit der rechten Taste, Pfeilen und Bildschirmrand.

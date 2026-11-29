@@ -5,6 +5,8 @@ const EDGE_PX = 10; // Randscrollen: Abstand zum Fensterrand
 const SCROLL_PX = 900; // Kamerageschwindigkeit in Bildschirm-Pixeln je Sekunde
 const TURN_SPEED = Math.PI / 2; // freie Kamera (Ansicht 3D): Drehen mit gehaltenem , oder . in Bogenmaß je Sekunde (90°/s)
 const TILT_WHEEL = 0.0009; // freie Kamera: Neigung je Einheit deltaY von Umschalt + Mausrad (eine Raste ≈ 5°)
+const ORBIT_TURN = 0.006; // mittlere Maustaste ziehen: Drehen in Bogenmaß je Pixel waagerecht (≈ 0,34°, 1000 px ≈ eine Umdrehung)
+const ORBIT_TILT = 0.004; // mittlere Maustaste ziehen: Neigen in Bogenmaß je Pixel senkrecht (nach oben steiler, wie Umschalt + Rad)
 
 export class Input {
   constructor({ canvas, minimap, camera, controller, hud = null, app = {} }) {
@@ -18,7 +20,7 @@ export class Input {
     this.touches = new Map(); // aktive Finger (pointerId → Client-Position), zwei Finger = Zoomen und Verschieben
     this.pinch = null; // {dist, cx, cy} der letzten Zweifingergeste
     this.rdown = null; // rechte Maustaste gedrückt {x, y, wx, wy, panning}: kurz = Befehl, ziehen = Karte schieben
-    this.pan = null; // mittlere Maustaste: Verschieben {x, y} (Client-Koordinaten)
+    this.pan = null; // mittlere Maustaste: Drehen und Neigen {x, y} (Client-Koordinaten, letzte Position)
     this.mmDrag = null; // Druck auf der Minimap
     this.keys = new Set();
     this.mouse = null; // Mausposition im Canvas (CSS-Pixel), nur wenn darüber
@@ -213,7 +215,10 @@ export class Input {
       }
     }
     if (this.pan) {
-      this.camera.pan(e.clientX - this.pan.x, e.clientY - this.pan.y);
+      // mittlere Maustaste ziehen: waagerecht drehen (um die Bildmitte, wie zwei Finger), senkrecht neigen
+      const cam = this.camera;
+      cam.turnBy((e.clientX - this.pan.x) * ORBIT_TURN);
+      cam.setTilt(cam.tilt - (e.clientY - this.pan.y) * ORBIT_TILT);
       this.pan = { x: e.clientX, y: e.clientY };
     }
     if (this.mmDrag !== null) this.minimapGo(e);

@@ -1,0 +1,1 @@
+**Bildrate begrenzen** (Pausenmenü „Grafik“, nur Darstellung): Neuer Schalter „Bildrate“ (30, 60, Frei), Standard höchstens 60 Bilder je Sekunde; schnelle Bildschirme (144 Hz) zeichnen nicht mehr unnötig oft, die Simulation läuft unverändert.

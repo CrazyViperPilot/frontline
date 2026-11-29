@@ -30,10 +30,11 @@
 | Entf | Gebäude abreißen |
 | Esc | Abbrechen / Auswahl aufheben |
 | Strg+0–9 / 0–9 | Gruppe speichern / wählen (2× = Kamera hin) |
-| Rechte Maustaste/Finger ziehen, Pfeiltasten, Bildschirmrand (10 px am Fensterrand, auch über Statusleiste und Bedienfeldern), mittlere Maustaste ziehen | Kamera bewegen |
+| Rechte Maustaste/Finger ziehen, Pfeiltasten, Bildschirmrand (10 px am Fensterrand, auch über Statusleiste und Bedienfeldern) | Kamera bewegen |
 | Mausrad | Zoom |
 | Ansicht | Spiel und Editor zeigen die Karte nur in 3D (three.js, WebGL2); kein Wechsel, Taste V frei. Ohne WebGL2 erscheint statt des Menüs die Meldung „3D-Grafik nicht verfügbar“ mit Hinweisen (Browser aktualisieren, Hardwarebeschleunigung, Schutzmodi) |
 | `,` / `.` / Knöpfe ⟲ ⟳ | `,` / `.` gedrückt halten = stufenlos drehen (90° je Sekunde), zwei Finger drehen die Karte mit, die Knöpfe drehen um 90° |
+| Mittlere Maustaste ziehen | Links/rechts dreht die Karte um die Bildmitte (≈ 0,34° je Pixel), hoch/runter neigt den Blick (hoch = steiler), wie zwei Finger am Touchgerät |
 | Umschalt + Mausrad | Blick neigen von 30° bis 60° (steiler); Drehung und Neigung merkt der Spielstand |
 | Leertaste / H | Kamera auf Auswahl / Hauptstadt |
 | P | Pause; `+` / `-` Spielgeschwindigkeit 1×–3× |
@@ -241,10 +242,14 @@
   **Explosionen als Licht:** Jede Explosion (nicht der Staub des Baggers) blitzt orange auf und glüht 0,45 s nach; der Schein breitet sich
   dabei aus und ist bei Treffern kleiner (Größe 0,75), bei zerstörten Gebäuden größer (1,7) als bei Granaten. Gleiche Stimmungsstufen,
   Sichtregel (Einschlagsort sichtbar) und Höchstzahl wie das Mündungsfeuer (`BALANCE.lights3d.flash.boom`).
-- **Grafik-Einstellungen** (Pausenmenü, nur Darstellung, je Gerät gemerkt, `js/ui/menu/prefs.js`, `pause.js`, Werte `BALANCE.graphics`, `BALANCE.detail3d`):
+- **Grafik-Einstellungen** (Pausenmenü, nur Darstellung, je Gerät gemerkt, `js/ui/menu/prefs.js`, `pause.js`, Werte `BALANCE.graphics`, `BALANCE.detail3d`, `BALANCE.frameCap`):
   - **Detail (3D)** (`?detail=low|mid|high`, gemerkt unter `frontline-detail3d`): „Hoch“ zeigt Bäume ab Zoom 0,55 und Gebäude (Kartenstadt,
     Stadthäuser, Werke) ab Zoom 0,5 abwärts grob, „Mittel“ ab 0,8 bzw. 0,7, „Niedrig“ immer grob; dazu 65 % bzw. 35 % der Regentropfen,
     Schneeflocken und Spritzer und 75 % bzw. 50 % der Schwaden je Rauch- und Dampfsäule. Wirkt sofort. Alle Bäume bleiben stehen (Wald ist Deckung, darf nicht verschwinden).
+  - **Bildrate** (`?fps=30|60|off`, gemerkt unter `frontline-bildrate`, Werte `BALANCE.frameCap`, `js/core/loop.js` `maxFps`): höchstens
+    30 oder 60 Bilder je Sekunde, „Frei“ so oft wie der Bildschirm. Standard 60 auf allen Geräten: Für ein Echtzeit-Strategiespiel reicht
+    das, auf 120- bis 144-Hz-Bildschirmen schont es Grafikkarte, Lüfter und Akku. Die Schleife lässt zu frühe Frames aus und hält den Takt
+    fest (Schnitt genau 60); die Simulation läuft unverändert schnell. Wirkt sofort; reine Darstellung, nicht im Spielstand.
   - **Schwache Geräte** (höchstens 4 Prozessorkerne oder 4 GB Speicher laut Browser; `?device=weak|phone|desktop` zum Prüfen): ohne
     gemerkte Wahl starten sie mit Bildauflösung „Leistung“, Schatten „Aus“ und Detail „Niedrig“; Handys (grober Zeiger) mit Schatten und
     Detail „Mittel“, Rechner mit „Hoch“. Eine gemerkte Wahl gilt immer vor der Erkennung.

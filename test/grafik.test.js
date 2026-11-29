@@ -3,7 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BALANCE } from '../js/data/balance.js';
-import { deviceClass, readDetail, writeDetail, readShadows, readLowRes, DETAIL_KEY } from '../js/ui/menu/prefs.js';
+import { deviceClass, readDetail, writeDetail, readShadows, readLowRes, readFrameCap, DETAIL_KEY, FPS_KEY } from '../js/ui/menu/prefs.js';
+import { createLoop } from '../js/core/loop.js';
 import { particleCount, MAX_RAIN } from '../js/render3d/weather3d.js';
 
 /** Browser-Umgebung nachstellen: URL-Suche, navigator, grober Zeiger, Speicher; danach alles zurück. */
@@ -69,4 +70,41 @@ test('Detailstufen: grob ab höherem Zoom und weniger Teilchen je niedriger', ()
   const full = particleCount(0.6, 1280, 800, 1300, tile, 400, MAX_RAIN);
   const few = particleCount(0.6, 1280, 800, 1300, tile, 400, MAX_RAIN, low.particles);
   assert.ok(full > 0 && Math.abs(few - full * low.particles) <= 1, `${few} gegen ${full}`);
+});
+
+test('Bildrate: Standard 60 auf allen Geräten, gemerkte Wahl und URL haben Vorrang', () => {
+  withEnv({ nav: strong }, () => assert.equal(readFrameCap(), '60'));
+  withEnv({ nav: strong, store: { [FPS_KEY]: 'off' } }, () => assert.equal(readFrameCap(), 'off'));
+  withEnv({ search: '?fps=30', nav: strong, store: { [FPS_KEY]: 'off' } }, () => assert.equal(readFrameCap(), '30'));
+  withEnv({ search: '?fps=999', nav: strong, store: { [FPS_KEY]: 'kaputt' } }, () => assert.equal(readFrameCap(), '60'));
+  for (const k of ['phone', 'desktop', 'weak']) assert.ok(BALANCE.frameCap[k] in BALANCE.frameCap.levels, k);
+});
+
+/** Schleife mit nachgestelltem requestAnimationFrame laufen lassen: `hz` Bildschirm, `secs` Sekunden; zählt render() und Schritte. */
+function runLoop(hz, maxFps, secs = 10) {
+  const keep = [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame];
+  let cb = null;
+  globalThis.requestAnimationFrame = (f) => ((cb = f), 1);
+  globalThis.cancelAnimationFrame = () => {};
+  let renders = 0;
+  let steps = 0;
+  try {
+    const loop = createLoop({ update: () => steps++, render: () => renders++, maxFps });
+    loop.start();
+    for (let i = 0; i <= hz * secs; i++) cb((i * 1000) / hz);
+    loop.stop();
+  } finally {
+    [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame] = keep;
+  }
+  return { fps: renders / secs, steps };
+}
+
+test('Bildrate: 144-Hz-Bildschirm zeichnet mit Grenze 60 genau 60 Bilder je Sekunde, die Simulation läuft gleich schnell', () => {
+  const free = runLoop(144, 0);
+  const cap = runLoop(144, 60);
+  assert.ok(Math.abs(free.fps - 144) < 1, `frei ${free.fps}`);
+  assert.ok(Math.abs(cap.fps - 60) < 1, `Grenze 60: ${cap.fps}`);
+  assert.ok(Math.abs(cap.steps - free.steps) <= 2, `Schritte ${cap.steps} gegen ${free.steps}`);
+  assert.ok(Math.abs(runLoop(60, 60).fps - 60) < 1, '60 Hz mit Grenze 60 verliert keine Bilder');
+  assert.ok(Math.abs(runLoop(144, 30).fps - 30) < 1, 'Grenze 30');
 });

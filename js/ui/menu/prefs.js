@@ -1,6 +1,6 @@
 // Gemerkte Einstellungen der Menüs (localStorage, jede Stelle mit try/catch: ohne Speicher gilt die Wahl nur für diese Sitzung):
 // Schlüssel der Startmenü-Schalter und die Lese-/Schreibfunktionen (Ein/Aus, Auswahl, Karte, Bildauflösung „Leistung“).
-// Exporte: *_KEY, deviceClass, readLowRes, writeLowRes, readShadows, writeShadows, readDetail, writeDetail, readMapSel, writeMapSel, readFlag, writeFlag, readChoice, writeChoice.
+// Exporte: *_KEY, deviceClass, readLowRes, writeLowRes, readShadows, writeShadows, readDetail, writeDetail, readFrameCap, writeFrameCap, readMapSel, writeMapSel, readFlag, writeFlag, readChoice, writeChoice.
 import { BALANCE } from '../../data/balance.js';
 
 const MAPSEL_KEY = 'frontline-kartenwahl';
@@ -73,6 +73,15 @@ export function readDetail() {
 /** Detailstufe merken (Pausenmenü). */
 export function writeDetail(level) {
   writeChoice(DETAIL_KEY, level);
+}
+export const FPS_KEY = 'frontline-bildrate'; // Pausenmenü: Bildrate ('30' | '60' | 'off', nur Darstellung)
+/** Bildrate: ?fps=30|60|off, sonst gemerkt, sonst je Geräteklasse (BALANCE.frameCap). */
+export function readFrameCap() {
+  return readLevel('fps', FPS_KEY, BALANCE.frameCap);
+}
+/** Bildrate merken (Pausenmenü). */
+export function writeFrameCap(level) {
+  writeChoice(FPS_KEY, level);
 }
 export function readMapSel() {
   try {

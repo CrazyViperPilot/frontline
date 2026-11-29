@@ -459,6 +459,14 @@ export const BALANCE = {
     desktop: 'high',
     weak: 'low',
   },
+  // Bildrate (Pausenmenü „Bildrate“, nur Darstellung): höchstens so viele Bilder je Sekunde (0 = frei, so schnell wie der Bildschirm).
+  // 60 reichen für ein Echtzeit-Strategiespiel und schonen Grafikkarte, Lüfter und Akku auf 120- bis 144-Hz-Bildschirmen.
+  frameCap: {
+    levels: { 30: 30, 60: 60, off: 0 },
+    phone: '60',
+    desktop: '60',
+    weak: '60',
+  },
   shadows3d: {
     levels: { off: null, mid: { size: 1024, radius: 1 }, high: { size: 2048, radius: 2 } },
     phone: 'mid',

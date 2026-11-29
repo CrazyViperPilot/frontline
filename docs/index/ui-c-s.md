@@ -84,13 +84,13 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - draw(f) – Graph als SVG: Spaltenköpfe, Linien (Breite = Menge je s), Knoten
   - destroy()
 
-## helptext.js (29 KB)
+## helptext.js (30 KB)
 - KEYS
 
 ## hud.js (0.8 KB)
 - Hud (aus core.js) – DOM-HUD (docs/archiv/verlauf.md §5 ui/hud.js, §11.4): Ressourcen, Punkte, Zone,…
 
-## input.js (16 KB)
+## input.js (17 KB)
 - class Input
   - constructor({ canvas, minimap, camera, controller, hud = null, app = {} })
   - destroy()
@@ -127,6 +127,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - readLowRes (aus prefs.js)
 - readShadows (aus prefs.js)
 - readDetail (aus prefs.js)
+- readFrameCap (aus prefs.js)
 - takeAccountLink (aus account.js)
 - wireAccount (aus account.js)
 - showStartMenu (aus start.js)
@@ -203,4 +204,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 
 ## stats.js (3.6 KB)
 - hm(sec) – Spielzeit in Sekunden als „12 min“ oder „2 h 05 min“
-- statsHtml(st) – HTML der Spielstatistik aus der Antwort von matchStats(): Kasse, Kennzahlen und…

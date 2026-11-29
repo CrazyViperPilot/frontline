@@ -54,8 +54,8 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - nearBattle(e) – Kampfeffekt im Bild der Kamera oder nahe eigener Einheiten/Gebäude (nur für die…
   - ambience()
 
-## core/loop.js (2.7 KB)
-- createLoop({ update, render, tickRate = 20, onFrame = null })
+## core/loop.js (3.9 KB)
+- createLoop({ update, render, tickRate = 20, onFrame = null, maxFps = 0 })
 
 ## core/rng.js (0.9 KB)
 - makeRng(seed)
@@ -79,7 +79,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - stackTarget(map, kind, x, y) – Einzelstück am Weltpunkt (x, y), auf das sich ein weiteres derselben Art stapel…
 - blockerName(b) – Name eines Hindernisses für die Meldung „Kein Platz: …“
 
-## main.js (31 KB)
+## main.js (32 KB)
 - (keine Exporte)
 
 ## version.js (0.0 KB)

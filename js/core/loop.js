@@ -1,29 +1,35 @@
 // Haupt-Schleife (docs/archiv/verlauf.md §5 core/loop.js): feste Schrittweite für update(), render() pro Frame. DOM: requestAnimationFrame.
 // Messanzeige (ui/perfmeter.js): setzt jemand loop.onFrame, misst die Schleife Simulations- und Bildzeit je Frame und ruft den Haken
 // am Bildende auf. Ohne Haken (null) läuft alles wie vorher, ohne Zeitmessung.
+// Bildrate (loop.maxFps, 0 = frei): Auf schnellen Bildschirmen (z. B. 144 Hz) fallen Frames aus, bis das nächste Bild fällig ist; der
+// Takt läuft in festen Abständen weiter, so bleibt der Schnitt genau bei maxFps, und die Simulation holt die Zeit wie gewohnt nach.
 
 const MAX_STEPS = 10; // max. Simulationsschritte pro Frame
+const CAP_SLACK = 0.2; // Bildrate: so viel eines Abstands darf ein Frame zu früh kommen (Zittern der Zeitstempel bei 60 Hz und Grenze 60)
 
 /**
- * @param {{ update(dt: number): void, render(): void, tickRate?: number, onFrame?: Function | null }} opts
- * @returns {{ start(): void, stop(): void, speed: number, paused: boolean, running: boolean, onFrame: Function | null }}
+ * @param {{ update(dt: number): void, render(): void, tickRate?: number, onFrame?: Function | null, maxFps?: number }} opts
+ * @returns {{ start(): void, stop(): void, speed: number, paused: boolean, running: boolean, onFrame: Function | null, maxFps: number }}
  */
-export function createLoop({ update, render, tickRate = 20, onFrame = null } = {}) {
+export function createLoop({ update, render, tickRate = 20, onFrame = null, maxFps = 0 } = {}) {
   const step = 1 / tickRate;
   let acc = 0;
   let last = null;
   let raf = 0;
+  let due = null; // Bildrate: Zeitpunkt (ms) des nächsten fälligen Bildes
 
   const loop = {
     speed: 1,
     paused: false,
     running: false,
     onFrame, // ({ now, simMs, steps, renderMs }) je Bild, nur mit Messanzeige; null = keine Messung
+    maxFps, // höchstens so viele Bilder je Sekunde, 0 = frei; jederzeit änderbar (Pausenmenü)
 
     start() {
       if (loop.running) return;
       loop.running = true;
       last = null;
+      due = null;
       raf = requestAnimationFrame(frame);
     },
 
@@ -51,6 +57,7 @@ export function createLoop({ update, render, tickRate = 20, onFrame = null } = {
   function frame(now) {
     if (!loop.running) return;
     raf = requestAnimationFrame(frame); // vor update/render: ein Fehler darin hält die Schleife nicht an
+    if (skipFrame(now)) return;
     // Nach Tab-Wechsel nicht den ganzen Abstand nachholen
     const elapsed = last === null ? 0 : Math.min((now - last) / 1000, 0.25);
     last = now;
@@ -78,6 +85,20 @@ export function createLoop({ update, render, tickRate = 20, onFrame = null } = {
       guard(render);
       guard(hook, { now, simMs, steps: n, renderMs: performance.now() - t0 });
     } else guard(render);
+  }
+
+  /** Bildrate: true, wenn dieser Frame vor dem nächsten fälligen Bild kommt; sonst den Takt um einen Abstand weiterschieben. */
+  function skipFrame(now) {
+    const cap = loop.maxFps;
+    if (!(cap > 0)) {
+      due = null;
+      return false;
+    }
+    const gap = 1000 / cap;
+    if (due !== null && now < due - gap * CAP_SLACK) return true;
+    // Fester Takt; nach einer Pause (Tab im Hintergrund, langsames Bild) neu ansetzen statt Bilder nachzuholen
+    due = due === null || now - due > gap ? now + gap : due + gap;
+    return false;
   }
 
   return loop;

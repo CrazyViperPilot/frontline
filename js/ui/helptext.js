@@ -133,11 +133,12 @@ export const KEYS = [
   ['Treibstoff', `Fahrzeuge verbrauchen Treibstoff nur beim Fahren · ohne Vorrat nur ${pct(BALANCE.fuelSlowMul)} % Tempo`],
   ['Esc', 'Abbrechen · Auswahl aufheben'],
   ['Strg + 0–9', 'Gruppe speichern · 0–9 wählt · zweimal drücken = Kamera hin'],
-  ['Pfeile / Rand', 'Kamera bewegen · Mausrad = Zoom · rechte oder mittlere Taste ziehen'],
+  ['Pfeile / Rand', 'Kamera bewegen · Mausrad = Zoom · rechte Taste ziehen'],
   ['Leertaste', 'Kamera auf Auswahl oder letzte Meldung · H = Hauptstadt'],
   ['+ / −', 'Spielgeschwindigkeit'],
   [', / .', 'Ansicht drehen: gedrückt halten = stufenlos, die Knöpfe ⟲ ⟳ oben drehen um 90°, zwei Finger drehen mit'],
   ['Umschalt + Mausrad', 'Blick neigen, von 30° (flach) bis 60° (steiler von oben)'],
+  ['Mittlere Taste ziehen', 'links/rechts dreht die Ansicht, hoch/runter neigt sie (wie zwei Finger)'],
   ['P', 'Pause · im Pausenmenü legt „Speichern unter …“ eine Kopie der Partie als neuen Stand mit eigenem Namen an; die Partie spielt darin weiter'],
   ['Y', `Baumodus der Stadt an/aus: Werkzeug rechts wählen (gruppiert: Grundlagen, Wohnen & Gewerbe, Ressourcen, Einheiten, Stadt, Fliegerhorst), ` +
     `auf der Karte ein Rechteck ziehen (mit der Maus zeigt die Vorschau unter dem Zeiger schon vorher, wo gebaut würde, rot = hier nicht) (wo nichts im Weg steht; mit Baugebiet im Startmenü (Standard an) nur im eigenen Gebiet (in der Eroberung immer nur im eigenen Viertel, ` +
@@ -212,7 +213,7 @@ export const KEYS = [
   ['F4', `Luftschlag (auch der Knopf „✈ Luftschlag“ rechts): Ziel oder Punkt anklicken; bis zu ${CITY.air.strike.maxJets} startbereite Jets mit ` +
     'Bodenwaffen (F-16, Su-27, A-10) starten, greifen an und landen danach wieder'],
   ['F2', 'Ton an/aus (auch der Lautsprecher-Knopf oben) · Lautstärke für Geräusche und Musik im Start- und Pausenmenü (P)'],
-  ['Grafik', 'im Pausenmenü (P): Bildauflösung, Schatten und Detail (Niedrig: grobe Bäume, weniger Regen, Schnee ' +
-    'und Rauch); schwache Geräte starten mit Leistung, ohne Schatten und mit niedrigem Detail'],
+  ['Grafik', 'im Pausenmenü (P): Bildauflösung, Schatten, Detail (Niedrig: grobe Bäume, weniger Regen, Schnee ' +
+    'und Rauch) und Bildrate (Standard höchstens 60 Bilder je Sekunde, Frei = so oft wie der Bildschirm); schwache Geräte starten mit Leistung, ohne Schatten und mit niedrigem Detail'],
   ['Minimap', 'Linksklick = Kamera, Rechtsklick = Bewegen'],
 ];

@@ -31,7 +31,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - stats() – Messung: Seiten, Vierecke, Leerungen
   - dispose()
 
-## bridge3d.js (16 KB)
+## bridge3d.js (17 KB)
 - bridgeSolids(b, season, o) – Körper einer Brücke in Brückenkoordinaten
 - postSolids() – Furtstange: Pfahl mit nassem Fuß, Holz, rot-weißen Bändern und dunkler Kappe, F…
 - bridgeState(b, season, relief) – Zustand einer Brücke, der das Netz bestimmt (Schlüssel) und was es dazu braucht

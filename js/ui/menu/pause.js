@@ -26,10 +26,10 @@ function pauseHtml(saveAs, account, display, audio) {
       ${display ? `<div class="field"><span class="flabel" title="Scharf: volle Pixeldichte (höchstens 2×, in 3D höchstens 1,6 Mio. Pixel). Leistung: 1× Pixel, schont schwache Geräte; wirkt sofort">Bildauflösung</span>
         <div class="seg"><button type="button" data-lowres="0">Scharf</button><button type="button" data-lowres="1">Leistung</button></div>
       </div>` : ''}
-      ${display?.shadows ? `<div class="field"><span class="flabel" title="Nur Ansicht 3D: Fahrzeuge und Bäume werfen echte Schatten aufs Gelände. Mittel schont Handys, Aus malt die Schatten wie in Iso; wirkt sofort">Schatten (3D)</span>
+      ${display?.shadows ? `<div class="field"><span class="flabel" title="Nur Ansicht 3D: Fahrzeuge und Bäume werfen echte Schatten aufs Gelände. Mittel schont Handys (ohne Schatten von Bänken, Ballen, Kisten, Farnen), Aus malt die Schatten wie in Iso; wirkt sofort">Schatten (3D)</span>
         <div class="seg"><button type="button" data-shadows="off">Aus</button><button type="button" data-shadows="mid">Mittel</button><button type="button" data-shadows="high">Hoch</button></div>
       </div>` : ''}
-      ${display?.detail ? `<div class="field"><span class="flabel" title="Nur Ansicht 3D: Niedrig zeigt Bäume immer in groben Formen und weniger Regen, Schnee und Rauch; schont schwache Geräte; wirkt sofort">Detail (3D)</span>
+      ${display?.detail ? `<div class="field"><span class="flabel" title="Nur Ansicht 3D: Niedrig zeigt Bäume und Büsche immer in groben Formen und weniger Regen, Schnee und Rauch; schont schwache Geräte; wirkt sofort">Detail (3D)</span>
         <div class="seg"><button type="button" data-detail="low">Niedrig</button><button type="button" data-detail="mid">Mittel</button><button type="button" data-detail="high">Hoch</button></div>
       </div>` : ''}
       ${display?.fps ? `<div class="field"><span class="flabel" title="Höchstens so viele Bilder je Sekunde. 60 reichen für ein Strategiespiel und schonen Grafikkarte, Lüfter und Akku auf schnellen Bildschirmen (120 bis 144 Hz); Frei zeichnet so oft wie der Bildschirm; wirkt sofort">Bildrate</span>

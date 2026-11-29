@@ -3,6 +3,7 @@
 // GPU ginge, nicht wie schnell sie es zeichnet (headless-Chromium rechnet mit Software-WebGL, Bildzeiten von dort sind wertlos):
 //   Draw    sichtbare Draw-Calls: Meshes, Linien, Punkte mit Instanzen auf Ebene 0 (Teilbaum sichtbar, count > 0, drawRange > 0)
 //   Schatten  Draw-Calls der Schattenkarte: dieselben auf Ebene CAST mit castShadow
+//   S-Drei  Dreiecke der Schattenkarte: trisOf(geo) × Instanzen der Werfer (Ebene CAST mit castShadow)
 //   Dreiecke  sichtbare Dreiecke: trisOf(geo) (Index und drawRange berücksichtigt) × Instanzen
 //   Ecken   position.count aller benutzten Geometrien (je Geometrie einmal, ohne Instanzen)
 //   KB      Geometriespeicher: Bytes der Attribute und des Index aller benutzten Geometrien (je Puffer einmal)
@@ -100,6 +101,7 @@ export function sceneStats(scene) {
   let draw = 0;
   let shadow = 0;
   let tris = 0;
+  let stris = 0;
   const geos = new Set();
   const visit = (o) => {
     if (!o.visible) return;
@@ -111,6 +113,7 @@ export function sceneStats(scene) {
         const cast = o.castShadow && o.layers.isEnabled(CAST);
         if (vis) draw++;
         if (cast) shadow++;
+        if (cast && o.isMesh) stris += trisOf(o.geometry) * n;
         if (vis && o.isMesh) tris += trisOf(o.geometry) * n;
         if (vis || cast) geos.add(o.geometry);
       }
@@ -127,7 +130,7 @@ export function sceneStats(scene) {
   }
   let bytes = 0;
   for (const a of arrays) bytes += a.byteLength;
-  return { draw, shadow, tris: Math.round(tris), verts, bytes };
+  return { draw, shadow, tris: Math.round(tris), stris: Math.round(stris), verts, bytes };
 }
 
 /** Ein Lauf: Kamera auf p, Zoom z, Bewegung; Aufwärmbild, dann frames Bilder. */
@@ -148,7 +151,7 @@ function runOnce(r, cam, p, zoom, motion, frames) {
     return performance.now() - t0;
   };
   frame(); // Aufwärmbild (Neuaufbau der statischen Schichten)
-  const sum = { draw: 0, shadow: 0, tris: 0, verts: 0, bytes: 0, uploads: 0, ms: 0 };
+  const sum = { draw: 0, shadow: 0, tris: 0, stris: 0, verts: 0, bytes: 0, uploads: 0, ms: 0 };
   const by = {};
   for (let i = 0; i < frames; i++) {
     if (motion === 'schwenk') cam.pan(PAN_PX, 0);
@@ -156,12 +159,12 @@ function runOnce(r, cam, p, zoom, motion, frames) {
     sum.ms += frame();
     sum.uploads += uploadsSince(r.objScene, snap, by);
     const s = sceneStats(r.objScene);
-    for (const k of ['draw', 'shadow', 'tris', 'verts', 'bytes']) sum[k] += s[k];
+    for (const k of ['draw', 'shadow', 'tris', 'stris', 'verts', 'bytes']) sum[k] += s[k];
   }
   const avg = (v, d = 0) => Math.round((v / frames) * 10 ** d) / 10 ** d;
   const uploadsBy = {};
   for (const k of Object.keys(by).sort()) uploadsBy[k] = avg(by[k], 2);
-  return { draw: avg(sum.draw, 1), shadow: avg(sum.shadow, 1), tris: avg(sum.tris), verts: avg(sum.verts), bytes: avg(sum.bytes), uploads: avg(sum.uploads, 2), ms: avg(sum.ms, 3), uploadsBy };
+  return { draw: avg(sum.draw, 1), shadow: avg(sum.shadow, 1), tris: avg(sum.tris), stris: avg(sum.stris), verts: avg(sum.verts), bytes: avg(sum.bytes), uploads: avg(sum.uploads, 2), ms: avg(sum.ms, 3), uploadsBy };
 }
 
 /** Alle Läufe. opts: frames (120), scenes (Namen, sonst alle), shadows ('off'). Ergebnis: Liste { scene, zoom, motion, … }. */
@@ -190,6 +193,7 @@ const COLS = [
   ['Draw', (r) => de(r.draw, 1)],
   ['Schatten', (r) => de(r.shadow, 1)],
   ['Dreiecke', (r) => r.tris.toLocaleString('de-DE')],
+  ['S-Drei', (r) => r.stris.toLocaleString('de-DE')],
   ['Ecken', (r) => r.verts.toLocaleString('de-DE')],
   ['KB', (r) => Math.round(r.bytes / 1024).toLocaleString('de-DE')],
   ['Upl/B', (r) => de(r.uploads, 2)],

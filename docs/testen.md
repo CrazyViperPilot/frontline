@@ -25,7 +25,7 @@ node tools/propspreview.mjs       # Props der Karte (Zäune, Mauern) in 3D: Somm
 npm run release                   # Versionen vergeben (nur beim Zusammenführen auf main, siehe „Zusammenarbeit“)
 npm run metrics                   # KI-Kennzahlen: 3 Seeds × 15 min KI gegen KI (~30 s), warnt bei groben Ausreißern; auch in der CI
 npm run econ -- --seeds 3,7,11 --min 25   # Wirtschaft je Team alle 5 Spielminuten (tools/econ.mjs, Optionen im Dateikopf); compare a.json b.json
-npm run bench3d                   # Leistungsmessung 3D in Node (~15 s): feste Szenen, Draw-Calls, Schatten, Dreiecke, Ecken, KB, Uploads je Bild, ms
+npm run bench3d                   # Leistungsmessung 3D in Node (~15 s): feste Szenen, Draw-Calls, Schatten, Dreiecke, Schatten-Dreiecke (S-Drei), Ecken, KB, Uploads je Bild, ms
 npm run bench3d -- --scene wald --frames 30 --by   # eine Szene, kürzer, Uploads nach Gruppe; --json maschinenlesbar, --shadows mid|high
 ```
 
@@ -71,7 +71,8 @@ npm run bench3d -- --scene wald --frames 30 --by   # eine Szene, kürzer, Upload
 - `test/doctables.test.js` meldet veraltete PRD-Tabellen.
 - `test/literals.test.js` (Regel 3) meldet Zahlenliterale in `js/ai` und `js/game` außer 0, 1, 2, 0,5; Technik-Ausnahmen je Datei mit Grund in `ALLOWED`.
 - `test/docs.test.js` meldet u. a. eine Themen-Datei ohne Eintrag in der Übersicht von PRD.md und einen zu großen Einstieg (über 20 000 Zeichen).
-- `test/perf3d.test.js` (Leistungs-Wache 3D): prüft deterministisch in Node ohne Browser die Grenzwerte fester 3D-Szenen (Seed-3-Kartenstadt ≤ 70 Draw-Calls / ≤ 620 000 Dreiecke, grob < 65 %; 200 Einheiten ≤ 12 Draw-Calls / ≤ 160 000 Dreiecke; 40 Wracks ≤ 20 Draw-Calls; Stadthäuser/Werke grob < 78 %).
+- `test/perf3d.test.js` (Leistungs-Wache 3D): prüft deterministisch in Node ohne Browser die Grenzwerte fester 3D-Szenen (Seed-3-Kartenstadt ≤ 70 Draw-Calls / ≤ 620 000 Dreiecke, grob < 65 %, Schattenkarte mit groben Werfern ≤ 300 000 Dreiecke und < 55 %; 200 Einheiten ≤ 12 Draw-Calls / ≤ 160 000 Dreiecke; 40 Wracks ≤ 20 Draw-Calls; Stadthäuser/Werke grob < 78 %).
+- `test/schattenwerfer3d.test.js` (Schattenwerfer und Fernform 3D): grober Gebäude-Werfer nur auf `CAST` mit geteilter Matrix, Kleinkram ohne Schatten auf Mittel, Busch-Fernform und Natur-Cache, Schatten-Signatur.
 - `test/bench3d.test.js` (Leistungsmessung 3D): Billboards und Brücken laden bei gleichem Zustand nichts hoch, Rauchtest von `tools/bench3d.mjs`.
 - Alle laufen auch in `npm test`.
 

@@ -1,8 +1,24 @@
-# Symbol-Index render3d (Teil 4 von 4, units3d.js bis wrecks3d.js)
+# Symbol-Index render3d (Teil 4 von 4, trees3d.js bis wrecks3d.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render3d/`. Pfade relativ zu `js/render3d/`.
 
-## units3d.js (Fortsetzung)
+## trees3d.js (Fortsetzung)
+- class Trees3D
+  - constructor()
+  - begin(light, season, zoom, keepStatic) – Bildanfang: Sonne (Welt, z oben), Jahreszeit, Zoom (gröbere Formen darunter); k…
+  - setOf(sp, shape, bare, lod) – Satz (InstancedMesh) einer Form, beim ersten Gebrauch angelegt
+  - add(L, x, y, h) – Baum (Aussehen L aus treeLook3d) am Weltpunkt (x, y) auf Höhe h
+  - end() – Bildende: Zahl der Bäume je Form setzen, leere Formen verstecken
+  - stats() – Sichtbare Formen (= Draw-Calls ohne Schattenkarte) und Bäume, je Art
+  - dispose()
+
+## units3d.js (21 KB)
+- ISO_SCALE – wie unitpaint.js: Modelle in Iso etwas größer als ihre Grundfläche
+- teamSlotOf(team) – Teamindex für aTeam (0..3 Team, 4 neutral, 5 Ausstellungsstück)
+- unitTexturesReady() – Sind die Lackfotos der Einheiten (armor, paint) geladen?
+- rotorGeometry(n) – Hauptrotor (Einheitsradius 1 in der xy-Ebene): durchscheinende Unschärfe-Scheib…
+- tailRotorGeometry() – Heckrotor (Einheitsradius 1 in der xz-Ebene, parallel zum Heckausleger): Unschä…
+- flameGeometry(flameSpec) – Nachbrenner-Flamme (Einheitslänge 1 entlang −x, Einheitsbreite 1 in y und z): g…
 - class Units3D
   - constructor()
   - begin(light) – Bildanfang: Lichtrichtung (Welt, z oben, zur Sonne: Renderer.lightVec)

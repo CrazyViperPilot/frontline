@@ -167,7 +167,6 @@ export class Renderer3D extends Renderer {
     // Sonne mit Schattenkarte und Schattenfänger auf dem Höhennetz des Bodens (sun3d.js); Stufe setzt main.js (setShadows)
     this.sun = new Sun3D(gl, this.objScene, this.objRoot, this.ground3d);
     this.shadow3d = false; // drawUnitIsoAt: gemalte Einheitenschatten weglassen (nur während „Objekte“ mit Schattenkarte)
-    this.setShadows(opts.shadows ?? 'off');
     this.billboards = new Billboards(gl);
     this.objScene.add(this.billboards.mesh);
     this.units3d = new Units3D(); // Einheiten als InstancedMesh (units3d.js), gezeigt über unit3d aus drawUnitIsoAt
@@ -207,6 +206,7 @@ export class Renderer3D extends Renderer {
     this.objRoot.add(this.bridges3d.group);
     this.bridge3d = this.ford3d = null; // nur während des Durchlaufs „Objekte“ gesetzt
     this.bridge3dGround = null; // isoGround: null = Brücken gemalt, 'foam' = nur Gischt am Fuß der Stützen (Mesh mit Schattenkarte), 'foam+shadow' = dazu gemalter Schatten
+    this.setShadows(opts.shadows ?? 'off'); // nach Natur und Props: die Stufe schaltet deren Kleinkram aus der Schattenkarte (noCast)
     // Nebel: eigene Szene über allem (ohne Tiefentest), gleiche Geometrie wie der Boden
     this.fogScene = new THREE.Scene();
     this.fogRoot = makeWorldRoot();
@@ -374,6 +374,7 @@ export class Renderer3D extends Renderer {
     this._ford3d = (p) => this.bridges3d.ford(p, RELIEF.water);
     // Statische Instanzen-Cache (Gepufferter Ausschnitt: Bäume, Büsche/Felsen, Gebäude, Props nicht je Bild neu bauen/hochladen)
     this.staticCacheMask = 0; // Bitmaske für isoObjects (1 Bäume, 2 Natur, 4 Gebäude, 8 Props)
+    this.shadowRedraw = false; // Schattenkarte in diesem Bild neu gezeichnet (Signatur geändert, Sun3D.changed)
     this._sc = {
       rect: null,
       map: null,
@@ -387,6 +388,7 @@ export class Renderer3D extends Renderer {
       rot4: -1,
       treeStamp: NaN,
       bushSmall: null,
+      bushLod: null,
       natureStamp: NaN,
       townCoarse: null,
       townStamp: NaN,
@@ -403,9 +405,15 @@ export class Renderer3D extends Renderer {
     this.resize();
   }
 
-  /** Schattenstufe 'off' | 'mid' | 'high' (BALANCE.shadows3d), sofort wirksam; Aus: gemalte Schatten wie in Iso. */
+  /**
+   * Schattenstufe 'off' | 'mid' | 'high' (BALANCE.shadows3d), sofort wirksam; Aus: gemalte Schatten wie in Iso. Kleinkram ohne Schatten
+   * auf der Stufe (BALANCE.shadows3d.noCast: Bank, Ballen, Kiste, Farn) verlässt mit ganzen Sätzen die Ebene CAST, die Anzeige bleibt.
+   */
   setShadows(level) {
     this.sun.setLevel(level);
+    const off = BALANCE.shadows3d.noCast?.[this.sun.level] ?? [];
+    this.nature3d.setNoCast(off);
+    this.props3d.setNoCast(off);
   }
 
   /** Aktuelle Schattenstufe. */
@@ -418,6 +426,7 @@ export class Renderer3D extends Renderer {
     const L = BALANCE.detail3d.levels[level] ?? BALANCE.detail3d.levels.high;
     this.detail = L === BALANCE.detail3d.levels[level] ? level : 'high';
     this.trees3d.lodZoom = L.treeLod;
+    this.nature3d.lodZoom = L.bushLod;
     this.towns3d.lodZoom = L.buildLod;
     this.weather3d.particles = L.particles;
     this.fx3d.smoke = L.smoke;
@@ -863,7 +872,8 @@ export class Renderer3D extends Renderer {
     const treesDirty = baseDirty || seasonDirty || cache.treeLod !== treeLod || cache.rot4 !== rot4 || cache.treeStamp !== treeSt;
     const bushSmall = cam.zoom < 0.6;
     const natSt = mixH(clrSt, prpSt);
-    const natureDirty = baseDirty || seasonDirty || cache.bushSmall !== bushSmall || cache.natureStamp !== natSt;
+    const bushLod = cam.zoom < this.nature3d.lodZoom;
+    const natureDirty = baseDirty || seasonDirty || cache.bushSmall !== bushSmall || cache.bushLod !== bushLod || cache.natureStamp !== natSt;
     const townCoarse = cam.zoom < this.towns3d.lodZoom;
     const twnSt = this._townStamp(f, fogSt);
     const townDirty = baseDirty || cache.townCoarse !== townCoarse || cache.townStamp !== twnSt;
@@ -873,7 +883,7 @@ export class Renderer3D extends Renderer {
     this.trees3d.begin(light, season, cam.zoom, !treesDirty);
     // Stadthäuser: Sonne, Schnee, Nacht und Schattenstärke wie Boden und Schattenfänger; Höhe wie das Billboard (baseHeight)
     this.towns3d.begin({ light, snow: season === 'winter' ? 1 : 0, night: this.night3d, shade: BALANCE.shadows3d.opacity[this.mood ?? 'none'] ?? BALANCE.shadows3d.opacity.none }, cam.zoom, !townDirty);
-    this.nature3d.begin(light, season, !natureDirty);
+    this.nature3d.begin(light, season, !natureDirty, cam.zoom);
     this.props3d.begin(light, !propsDirty);
     // Brücken und Furtstangen (bridge3d.js): Brücke auf Fahrbahnhöhe über dem Wasser, Furtstange im Wasser
     this.bridges3d.begin(light);
@@ -902,6 +912,7 @@ export class Renderer3D extends Renderer {
       cache.rot4 = rot4;
       cache.treeStamp = treeSt;
       cache.bushSmall = bushSmall;
+      cache.bushLod = bushLod;
       cache.natureStamp = natSt;
       cache.townCoarse = townCoarse;
       cache.townStamp = twnSt;
@@ -985,7 +996,13 @@ export class Renderer3D extends Renderer {
         // 2. Schattenkarte und Schattenfänger (Ebene CATCH, Tiefe vorher leeren gegen Z-Kampf mit dem Gelände)
         this.sun.setMood(this.mood);
         this.sun.update(this.cam3, light, relief);
-        gl.shadowMap.needsUpdate = true;
+        // Schattenkarte nur neu, wenn sich etwas ändert (Signatur: Kamera, Licht, Stufe, Werfer), eine statische Schicht neu gebaut ist
+        // oder dynamische Werfer im Bild stehen; trifft praktisch nur bei Pause oder ruhigem Bild ohne Einheiten
+        const moved = this.sun.changed(this.objScene, light);
+        const rebuilt = treesDirty || natureDirty || townDirty || propsDirty;
+        const dyn = this.units3d.count > 0 || this.wrecks3d.count > 0 || this.towns3d.dynCount > 0 || this.nature3d.counts.animal > 0 || (this.props3d.counts.crate ?? 0) > 0;
+        this.shadowRedraw = moved || rebuilt || dyn;
+        if (this.shadowRedraw) gl.shadowMap.needsUpdate = true;
         gl.clearDepth();
         this.cam3.layers.set(CATCH);
         gl.render(this.objScene, this.cam3);

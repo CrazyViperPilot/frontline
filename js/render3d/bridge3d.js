@@ -215,7 +215,7 @@ export class Bridge3D {
   constructor() {
     this.uLight = { value: new THREE.Vector3(0, 0, 1) };
     this.mat = new THREE.ShaderMaterial({ uniforms: { uLight: this.uLight, uS: { value: HEIGHT_SCALE }, uAlpha: { value: 1 } }, vertexShader: VS, fragmentShader: FS, vertexColors: true });
-    this.mat.shadowSide = THREE.DoubleSide;
+    this.mat.shadowSide = THREE.BackSide; // nur geschlossene Körper (Kasten, Zylinder, Prisma): lichtabgewandte Flächen reichen
     this.group = new THREE.Group();
     this.group.name = 'bridges';
     this.entries = new Map(); // Brücke → { key, mesh, seen, water, Zustand (st*), Matrix (m*) }

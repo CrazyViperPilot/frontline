@@ -447,13 +447,14 @@ export const BALANCE = {
     // nur Chrome). Gilt nur für die Standardwerte, eine gemerkte Wahl bleibt; Bildauflösung startet dann mit „Leistung“.
     weak: { cores: 4, memoryGB: 4 },
   },
-  // Detail (3D): treeLod = Zoom, unter dem Bäume die groben Formen zeigen (99: immer grob); particles = Anteil der Regentropfen,
+  // Detail (3D): treeLod = Zoom, unter dem Bäume die groben Formen zeigen (99: immer grob); bushLod = ebenso für Büsche (Fernform ohne
+  // 3D-Beeren, Farn mit 5 statt 9 Wedeln, kahle Sträucher mit 4 statt 7 Ruten); particles = Anteil der Regentropfen,
   // Schneeflocken und Spritzer; smoke = Anteil der Schwaden je Rauch- und Dampfsäule (mindestens 2)
   detail3d: {
     levels: {
-      low: { treeLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5 },
-      mid: { treeLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75 },
-      high: { treeLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1 },
+      low: { treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5 },
+      mid: { treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75 },
+      high: { treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1 },
     },
     phone: 'mid',
     desktop: 'high',
@@ -476,6 +477,11 @@ export const BALANCE = {
     snap: 128,
     opacity: { none: 0.4, day: 0.42, morning: 0.36, evening: 0.36, night: 0.2 },
     bias: -0.0005,
+    // Kleinkram ohne Schatten (Paket „Schattenwerfer und Fernform 3D“): Arten, deren ganze Sätze auf dieser Stufe nicht in die
+    // Schattenkarte kommen (Ebene CAST aus, im Bild unverändert, kein zusätzlicher Draw-Call). bench Parkbank, bale Heuballen, crate
+    // Versorgungskiste (Props3D), fern Farn (Nature3D). Stufe fehlt: alles wirft. Auf Mittel (1024 Texel) sind ihre Schatten nur ein
+    // paar Texel groß, kosten aber je Satz einen Draw-Call in der Karte.
+    noCast: { mid: ['bench', 'bale', 'crate', 'fern'] },
   },
   // Tag und Nacht der Ansicht 3D (rein optisch, render3d/lights3d.js, Durchlauf „Lichter“ nach der Lichtstimmung, additiv).
   // elev: Sonnenhöhe je Lichtstimmung (z-Anteil des Lichtvektors; ohne Stimmung wie render/ground.js LIGHT_ELEV 0,62): morgens und

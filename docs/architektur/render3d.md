@@ -34,7 +34,7 @@ Licht und Schatten oder Achsen und Kamera der Ansicht 3D geht. Plan und Stand de
 - Hochladen nur bei Änderung: statische Schichten über den Ausschnitt-Cache (`STATIC_CACHE_MARGIN`); `Billboards.end()` ohne Vierecke nur
   `visible = false`; `Bridge3D` merkt je Brücke Zustand (Schaden, Wiederaufbau, Jahreszeit, Relief samt Version, Fahrbahnhöhe) und Matrix, die
   Furtstangen ihre Lage, und setzt `needsUpdate` nur bei echter Änderung. Dreiecke zählt `trisOf(geo)` (`solids3d.js`, Index und `drawRange`).
-- Messen: `npm run bench3d` (`tools/bench3d.mjs`) zählt in Node je Szene Draw-Calls (Ebene 0 und `CAST`), Dreiecke, Ecken, Geometriespeicher und
+- Messen: `npm run bench3d` (`tools/bench3d.mjs`) zählt in Node je Szene Draw-Calls (Ebene 0 und `CAST`), Dreiecke (Bild und Schattenkarte), Ecken, Geometriespeicher und
   Hochladungen je Bild (Attribut-Versionen) der `objScene`; Node-Umgebung für `Renderer3D` (Attrappen) in `tools/node3d.mjs`, auch für Tests.
 - Deckende WebGL-Leinwand (`alpha: false`, ohne Kantenglättung) im DOM direkt hinter `#view`/`#edview`; ein WebGL2-Kontext. `Renderer3D.syncRelief` setzt `camera.relief = reliefOf(map)`, Karten ohne Höhengelände bekommen ein flaches `Relief`.
 
@@ -44,7 +44,18 @@ Licht und Schatten oder Achsen und Kamera der Ansicht 3D geht. Plan und Stand de
 - Schattenfänger statt Boden-Shader (käme ein Bild zu spät): in „Objekte“ nach dem Bodenmarken-Quad Tiefe löschen, Render 1 mit Ebene
   `CATCH` (Karte aus Werfern auf `CAST`, Fänger = Bodennetz mit `ShadowMaterial`), Tiefe löschen, Render 2 Ebene 0.
 - Karte: Bildecken × Geländehöhen im Lichtraum + `margin`, Größe auf `snap` gerundet, Mitte aufs Texel-Raster.
-- Werfer: `castShadow`, `layers.enable(CAST)` (Bäume: grobe Form). Empfangen: nur Baukasten (`lights: true`).
+- Werfer: `castShadow`, `layers.enable(CAST)`. Empfangen: nur Baukasten (`lights: true`).
+- Grobe Werfer (Paket „Schattenwerfer und Fernform 3D“): Bäume und Gebäudefamilien mit `lod` (`town`, `works`, `maptown`) werfen bei feiner
+  Anzeige über ein eigenes `InstancedMesh` mit der groben Form nur auf `CAST`; `instanceMatrix` ist mit dem Anzeige-Mesh geteilt (ein Puffer,
+  einmal hochgeladen, Static-Cache gilt für beide), das Anzeige-Mesh verlässt `CAST`. Bei grober Anzeige wirft das Anzeige-Mesh selbst.
+  `Town3D.stats()` zählt `shadowCalls`, `shadowTris`, `casters`.
+- Kleinkram je Stufe (`BALANCE.shadows3d.noCast`, auf Mittel: Bank, Ballen, Kiste, Farn): `Renderer3D.setShadows` → `setNoCast` in
+  `Props3D` und `Nature3D` schaltet ganze Sätze von `CAST` ab (Anzeige und Draw-Calls im Bild unverändert, auch für später angelegte Sätze).
+- `shadowSide`: `DoubleSide`, wo dünne, offene Teile werfen (Büsche, Bäume, Props, Einheiten, Wracks); `BackSide` (nur lichtabgewandte
+  Flächen) für die geschlossenen Körper von Felsen, Tieren (`solidMat`) und Brücken. Materialien teilen sich alle Modelle eines Moduls.
+- Schatten-Signatur (`Sun3D.changed`): Stufe, Schattenkamera, Lichtrichtung und je sichtbarem Werfer Kennung, Ebenen, Geometrie, Material,
+  Instanzzahl und `instanceMatrix.version`. `gl.shadowMap.needsUpdate` nur bei geänderter Signatur, neu gebauter statischer Schicht oder
+  dynamischen Werfern im Bild (Einheiten, Wracks, Tiere, Kisten, wehende Fahnen, `Renderer3D.shadowRedraw`); sonst bleibt die Karte stehen.
 
 ## Achsen (`camera3d.js`)
 - Kinder einer Wurzelgruppe (`groundRoot`, `objRoot`) liegen in Weltkoordinaten: x, y wie im Spiel, z = Höhe in Welt-px.

@@ -128,9 +128,12 @@ function frond(G, a, len, rise) {
 // ---------- Arten (Maße wie nature.js, Iso-Bildhöhe = Welthöhe) ----------
 
 const BUILD = {
-  /** Strauch: dunkler Kern, ein Kranz Laubbüschel, zwei höhere innen, oben einer; Beerenstrauch dazu rote Beeren außen. */
-  shrub(G, r, bare, berries = false) {
-    if (bare) return BUILD.twigs(G, r, berries);
+  /**
+   * Strauch: dunkler Kern, ein Kranz Laubbüschel, zwei höhere innen, oben einer; Beerenstrauch dazu rote Beeren außen.
+   * lod (Fernform, Detail (3D) bushLod): ohne 3D-Beeren (die Palette färbt den Beerenstrauch weiter), kahl mit weniger Ruten.
+   */
+  shrub(G, r, bare, lod = false, berries = false) {
+    if (bare) return BUILD.twigs(G, r, berries, lod);
     G.blob([0, 0, RB * 0.45], RB * 0.95, RB * 0.95, RB * 0.48, 0, 0.06, 0.12, 1);
     const ks = [];
     const n = 6 + (r() < 0.5 ? 1 : 0);
@@ -146,7 +149,7 @@ const BUILD = {
       ks.push([Math.cos(a) * d, Math.sin(a) * d, RB * (0.78 + r() * 0.14), RB * (0.4 + r() * 0.1)]);
     }
     ks.forEach(([x, y, z, br], i) => G.blob([x, y, z], br, br, br * 0.8, 0, 0.36 + (z / RB - 0.45) * 0.5, 0.16, i * 7 + 3));
-    if (!berries) return;
+    if (!berries || lod) return;
     const col = hex(BUSH_COLORS.berry.summer);
     for (let i = 0; i < 14; i++) {
       const [x, y, z, br] = ks[(r() * ks.length) | 0];
@@ -156,23 +159,27 @@ const BUILD = {
       ball(G, [x + Math.cos(a) * hz * br * 0.92, y + Math.sin(a) * hz * br * 0.92, z + up * br * 0.8], 0.75, 0.75, 0.75, col);
     }
   },
-  berry(G, r, bare) {
-    BUILD.shrub(G, r, bare, true);
+  berry(G, r, bare, lod) {
+    BUILD.shrub(G, r, bare, lod, true);
   },
-  /** Kahler Strauch (Winter): Rutenbündel rundum, Schneehügel am Fuß, Schnee und (Beerenstrauch) Hagebutten an den Spitzen. */
-  twigs(G, r, berries) {
+  /**
+   * Kahler Strauch (Winter): Rutenbündel rundum, Schneehügel am Fuß, Schnee und (Beerenstrauch) Hagebutten an den Spitzen.
+   * lod: 4 Ruten mit einer Verzweigung weniger, gröberer Schneehügel, keine Kugeln an den Spitzen.
+   */
+  twigs(G, r, berries, lod = false) {
     const col = hex(BUSH_COLORS.twig);
     const tips = [];
-    const n = 7;
+    const n = lod ? 4 : 7;
     const a0 = r() * TAU;
     for (let i = 0; i < n; i++) {
       const yaw = a0 + (i / n) * TAU + (r() - 0.5) * 0.5;
       const up = 0.6 + r() * 0.28;
       const hz = Math.sqrt(1 - up * up);
-      twig(G, r, [(r() - 0.5) * 2, (r() - 0.5) * 2, -1], [Math.cos(yaw) * hz, Math.sin(yaw) * hz, up], RB * (0.5 + r() * 0.22), 0.42, 2, col, tips);
+      twig(G, r, [(r() - 0.5) * 2, (r() - 0.5) * 2, -1], [Math.cos(yaw) * hz, Math.sin(yaw) * hz, up], RB * (0.5 + r() * 0.22), lod ? 0.5 : 0.42, lod ? 1 : 2, col, tips);
     }
     const snow = hex(BUSH_COLORS.snow);
-    ball(G, [0, 0, -RB * 0.08], RB * 0.85, RB * 0.8, RB * 0.3, snow, 1);
+    ball(G, [0, 0, -RB * 0.08], RB * 0.85, RB * 0.8, RB * 0.3, snow, lod ? 0 : 1);
+    if (lod) return;
     const berry = hex(BUSH_COLORS.berry.winter);
     for (const t of tips) {
       const u = r();
@@ -180,9 +187,9 @@ const BUILD = {
       else if (berries && u < 0.7) ball(G, t, 0.7, 0.7, 0.7, berry);
     }
   },
-  /** Farn: neun Wedel rundum, leicht unregelmäßig. */
-  fern(G, r) {
-    const n = 9;
+  /** Farn: neun Wedel rundum, leicht unregelmäßig; lod: fünf (etwas breiter verteilt, gleiche Länge). */
+  fern(G, r, bare, lod = false) {
+    const n = lod ? 5 : 9;
     const a0 = r() * TAU;
     for (let i = 0; i < n; i++) frond(G, a0 + (i / n) * TAU + (r() - 0.5) * 0.3, RB * (0.85 + r() * 0.4), 0.9 + r() * 0.2);
   },
@@ -205,14 +212,15 @@ const BUILD = {
 
 const geoCache = new Map();
 
-/** Geometrie einer Buschform (Art, Form, kahl im Winter: nur Strauch und Beeren), einmal gebaut. */
-export function bushGeometry(kind, shape, bare = false) {
+/** Geometrie einer Buschform (Art, Form, kahl im Winter: nur Strauch und Beeren, lod: Fernform, junge Fichte gleich), einmal gebaut. */
+export function bushGeometry(kind, shape, bare = false, lod = false) {
   const kahl = bare && (kind === 'shrub' || kind === 'berry');
-  const key = `${kind}|${shape}|${kahl ? 1 : 0}`;
+  const grob = lod && kind !== 'sapling' && (kind !== 'shrub' || kahl); // belaubter Strauch hat nichts zu sparen: gleiche Geometrie
+  const key = `${kind}|${shape}|${kahl ? 1 : 0}|${grob ? 1 : 0}`;
   let g = geoCache.get(key);
   if (!g) {
     const G = new Geo();
-    BUILD[kind](G, rng(7001 + BUSH_KINDS3D.indexOf(kind) * 389 + shape * 151), kahl);
+    BUILD[kind](G, rng(7001 + BUSH_KINDS3D.indexOf(kind) * 389 + shape * 151), kahl, grob);
     g = G.build();
     geoCache.set(key, g);
   }
@@ -279,20 +287,38 @@ export class Nature3D {
       fragmentShader: SOLID_FS,
       vertexColors: true,
     });
-    this.solidMat.shadowSide = THREE.DoubleSide;
+    // Felsen und Tiere sind geschlossene Körper (Kasten, Zylinder, Kugel; der Felsboden liegt auf dem Gelände): Schattenkarte nur mit
+    // den lichtabgewandten Flächen (halb so viele Dreiecke gerastert, Tiefe am Rücken des Körpers, kaum Akne am Fuß)
+    this.solidMat.shadowSide = THREE.BackSide;
     this.group = new THREE.Group();
     this.group.name = 'natur';
     this.sets = new Map(); // Schlüssel → { mesh, pal, n, cap, art, dyn }
-    this._bushSets = new Array(16); // Direktzugriff: 4 Arten × 2 Formen × kahl
+    this._bushSets = new Array(32); // Direktzugriff: 4 Arten × 2 Formen × kahl × Fernform
     this._rockSets = new Array(12); // Direktzugriff: 4 Varianten × 3 Jahreszeiten
     this.rows = new Map(PALETTES.map((P, i) => [P, i]));
     this.season = 'summer';
+    this.lod = false; // Büsche in der Fernform (bushGeometry lod), gesetzt in begin
+    this.lodZoom = 0.55; // darunter Fernform (Detail (3D): BALANCE.detail3d.levels[…].bushLod, setzt Renderer3D.setDetail)
     this.counts = { bush: 0, rock: 0, animal: 0 };
     this._keep = false; // Statische Instanzen-Cache: Büsche und Felsen stehen lassen, nur Tiere je Bild neu
+    this.noCast = new Set(); // Arten ohne Schatten auf der Schattenstufe (BALANCE.shadows3d.noCast, setzt Renderer3D.setShadows)
   }
 
-  /** Bildanfang: Sonne (Welt, z oben), Jahreszeit; keepStatic behält Büsche und Felsen bei (Tiere immer neu). */
-  begin(light, season, keepStatic = false) {
+  /** Arten ohne Schatten (Liste der Art-Namen, z. B. 'fern'): ganze Sätze verlassen die Ebene CAST, neue Sätze ebenso. */
+  setNoCast(arts) {
+    this.noCast = new Set(arts);
+    for (const s of this.sets.values()) this.castLayer(s);
+  }
+
+  /** Ebene CAST eines Satzes nach noCast setzen (nur Sätze, die werfen). */
+  castLayer(s) {
+    if (!s.cast) return;
+    if (this.noCast.has(s.art)) s.mesh.layers.disable(CAST);
+    else s.mesh.layers.enable(CAST);
+  }
+
+  /** Bildanfang: Sonne (Welt, z oben), Jahreszeit, Zoom (Fernform darunter); keepStatic behält Büsche und Felsen bei (Tiere immer neu). */
+  begin(light, season, keepStatic = false, zoom = 1) {
     this.uLight.value.set(light[0], light[1], light[2]).normalize();
     this.uSnow.value = season === 'winter' ? 1 : 0;
     this.season = season;
@@ -301,6 +327,7 @@ export class Nature3D {
       for (const s of this.sets.values()) if (s.dyn) s.n = 0;
       this.counts.animal = 0;
     } else {
+      this.lod = zoom < this.lodZoom;
       for (const s of this.sets.values()) s.n = 0;
       this.counts.bush = 0;
       this.counts.rock = 0;
@@ -324,12 +351,10 @@ export class Nature3D {
     mesh.frustumCulled = false;
     mesh.count = 0;
     mesh.visible = false;
-    if (cast) {
-      mesh.castShadow = true;
-      mesh.layers.enable(CAST);
-    }
+    mesh.castShadow = cast;
     this.group.add(mesh);
-    s = { mesh, pal: palAttr, n: 0, cap, art, own: pal, dyn: art === 'animal' };
+    s = { mesh, pal: palAttr, n: 0, cap, art, own: pal, dyn: art === 'animal', cast };
+    this.castLayer(s);
     this.sets.set(key, s);
     return s;
   }
@@ -366,10 +391,11 @@ export class Nature3D {
   bush(L, x, y, h) {
     const shape = L.shape % BUSH_SHAPES;
     const bare = this.season === 'winter' && (L.kind === 'shrub' || L.kind === 'berry');
-    const idx = ((BUSH_IDX[L.kind] ?? 0) << 2) | ((shape & 1) << 1) | (bare ? 1 : 0);
+    const lod = this.lod && L.kind !== 'sapling'; // junge Fichte hat keine Fernform (eigener Satz spräche nur Draw-Calls)
+    const idx = ((BUSH_IDX[L.kind] ?? 0) << 3) | ((shape & 1) << 2) | (bare ? 2 : 0) | (lod ? 1 : 0);
     let s = this._bushSets[idx];
     if (!s) {
-      s = this.setOf(`b|${L.kind}|${shape}|${bare ? 1 : 0}`, L.kind, () => bushGeometry(L.kind, shape, bare), { mat: this.bushMat, cap: CAP_BUSH, pal: true });
+      s = this.setOf(`b|${L.kind}|${shape}|${bare ? 1 : 0}|${lod ? 1 : 0}`, L.kind, () => bushGeometry(L.kind, shape, bare, lod), { mat: this.bushMat, cap: CAP_BUSH, pal: true });
       this._bushSets[idx] = s;
     }
     const ok = this.put(s, x, y, h, (((L.h >>> 17) % 360) * Math.PI) / 180, L.size, this.rows.get(L.P) ?? 0);

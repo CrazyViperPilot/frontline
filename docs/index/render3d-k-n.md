@@ -120,7 +120,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - houseFlagGeometry(poleH) – Fahne eines besetzten Hauses als 3D-Körper (Mast am Ursprung, Höhe poleH, golde…
 - houseFlagPole(h) – Weltlage und Masthöhe der Fahne eines besetzten Hauses (linke vordere Ecke wie…
 
-## nature3d.js (18 KB)
+## nature3d.js (20 KB)
 - BUSH_SHAPES – Formen je Buschart in 3D
 - BUSH_KINDS3D
 - PALETTES

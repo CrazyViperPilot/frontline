@@ -88,13 +88,13 @@ test('Leistungsmessung 3D: Rauchtest bench3d (alle Spalten, kurze Bildzahl)', ()
   assert.equal(rows.length, ZOOMS.length * MOTIONS.length);
   for (const r of rows) {
     assert.equal(r.scene, 'winter-bruecke');
-    for (const k of ['draw', 'shadow', 'tris', 'verts', 'bytes', 'uploads', 'ms']) assert.ok(Number.isFinite(r[k]) && r[k] >= 0, `${k} fehlt`);
+    for (const k of ['draw', 'shadow', 'tris', 'stris', 'verts', 'bytes', 'uploads', 'ms']) assert.ok(Number.isFinite(r[k]) && r[k] >= 0, `${k} fehlt`);
     assert.ok(r.draw > 0 && r.tris > 0 && r.verts > 0 && r.bytes > 0);
     assert.equal(typeof r.uploadsBy, 'object');
   }
   // Stehend bei Zoom 1 ohne Einheiten im Bild: keine Hochladung (Brücken, Billboards, statische Schichten)
   assert.equal(rows.find((r) => r.zoom === 1 && r.motion === 'stehend').uploads, 0);
   const txt = formatBench(rows, true);
-  for (const h of ['Draw', 'Schatten', 'Dreiecke', 'Ecken', 'KB', 'Upl/B', 'ms']) assert.ok(txt.includes(h), `Spalte ${h}`);
+  for (const h of ['Draw', 'Schatten', 'Dreiecke', 'S-Drei', 'Ecken', 'KB', 'Upl/B', 'ms']) assert.ok(txt.includes(h), `Spalte ${h}`);
   assert.deepEqual(parseArgs(['--frames', '5', '--scene', 'wald,stress', '--json']), { frames: 5, scenes: ['wald', 'stress'], shadows: 'off', json: true, by: false });
 });

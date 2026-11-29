@@ -31,6 +31,16 @@ const _q0 = new THREE.Vector3();
 const _q1 = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
 
+/** Werfer unter o (nur sichtbare Teilbäume) in die Signatur a. */
+function sigWalk(o, a) {
+  if (!o.visible) return;
+  if (o.isMesh && o.castShadow) {
+    a.push(o.id, o.layers.mask, o.geometry.id, o.material.id, o.isInstancedMesh ? o.count : 1, o.instanceMatrix ? o.instanceMatrix.version : -1);
+  }
+  const ch = o.children;
+  for (let i = 0; i < ch.length; i++) sigWalk(ch[i], a);
+}
+
 export class Sun3D {
   /** gl: THREE.WebGLRenderer; scene: Szene der Objekte; root: Wurzelgruppe (Weltkoordinaten); ground: Ground3D (Kacheln) oder BufferGeometry. */
   constructor(gl, scene, root, ground) {
@@ -77,6 +87,8 @@ export class Sun3D {
     this.cfg = null;
     this.span = null; // Höhenbereich des Geländes { lo, hi, relief, version }
     this.info = null; // letzte Anpassung (Messung, Prüfskript): { w, h, texel }
+    this._sig = []; // Schatten-Signatur des letzten Bilds (changed)
+    this._sigNext = [];
     this.setLevel('off');
   }
 
@@ -101,6 +113,7 @@ export class Sun3D {
       sh.radius = cfg.radius;
     }
     this.catcherMat.needsUpdate = true;
+    if (this._sig) this._sig.length = 0; // nach jedem Stufenwechsel die Karte neu zeichnen (Aus verwirft sie, changed vergleicht nur Bilder mit Sonne)
   }
 
   get on() {
@@ -192,6 +205,29 @@ export class Sun3D {
     c.far = 2 * hd + 20;
     c.updateProjectionMatrix();
     this.info = { w: 2 * hw, h: 2 * hh, texel: Math.max(tr, tu), cr, cu };
+  }
+
+  /**
+   * Schatten-Signatur (Paket „Schattenwerfer und Fernform 3D“) nach update: Stufe, Schattenkamera (Lage, Ziel, Ausdehnung), Lichtrichtung
+   * light und je sichtbarem Werfer der Szene scene (Mesh mit castShadow, Teilbaum sichtbar) Kennung, Ebenen, Geometrie, Material,
+   * Instanzzahl und Version der instanceMatrix. true, wenn sie sich seit dem letzten Aufruf geändert hat (Schattenkarte neu zeichnen).
+   * Dynamische Werfer (Einheiten, Wracks, Tiere, Kisten, wehende Fahnen) laden ihre Matrizen je Bild hoch und ändern sie so jedes Mal.
+   */
+  changed(scene, light) {
+    const a = this._sigNext;
+    a.length = 0;
+    const L = this.light;
+    const c = L.shadow.camera;
+    const p = L.position;
+    const t = L.target.position;
+    a.push(this.cfg?.size ?? 0, this.cfg?.radius ?? 0, p.x, p.y, p.z, t.x, t.y, t.z, c.left, c.right, c.top, c.bottom, c.near, c.far, light[0], light[1], light[2]);
+    sigWalk(scene, a);
+    const b = this._sig;
+    let diff = a.length !== b.length;
+    for (let i = 0; !diff && i < a.length; i++) diff = a[i] !== b[i];
+    this._sig = a;
+    this._sigNext = b;
+    return diff;
   }
 
   dispose() {

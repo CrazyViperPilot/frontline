@@ -935,7 +935,7 @@ export class Town3D {
     this.glassMats = new Map(); // Deckkraft → Material der halb durchsichtigen Sätze (fam.glass)
     this.group = new THREE.Group();
     this.group.name = 'stadthaeuser';
-    this.sets = new Map(); // Familie|Schlüssel → { mesh, n, cap, fam, dyn }
+    this.sets = new Map(); // Familie|Schlüssel → { mesh, caster, n, cap, fam, dyn }
     this.count = 0;
     this.staticCount = 0;
     this.dynCount = 0;
@@ -971,10 +971,17 @@ export class Town3D {
     return m;
   }
 
-  /** Satz einer Variante, beim ersten Gebrauch angelegt; ist er voll, wird er verdoppelt. glass = Material eines halb durchsichtigen Satzes (kein Schatten). */
-  setOf(id, fam, geo, need, glass = null, dyn = false) {
+  /**
+   * Satz einer Variante, beim ersten Gebrauch angelegt; ist er voll, wird er verdoppelt. glass = Material eines halb durchsichtigen Satzes
+   * (kein Schatten). b, coarse: Gebäude und Fernform des Satzes; Familien mit lod bekommen bei feiner Anzeige einen groben Werfer
+   * (Paket „Schattenwerfer und Fernform 3D“): eigenes InstancedMesh mit fam.geometry(b, true) nur auf Ebene CAST, instanceMatrix geteilt
+   * (ein Puffer, einmal hochgeladen; die Schattenkarte braucht keine Farbe). Das Anzeige-Mesh verlässt dann CAST.
+   */
+  setOf(id, fam, geo, need, glass = null, dyn = false, b = null, coarse = false) {
     let s = this.sets.get(id);
     if (s && need <= s.cap) return s;
+    const cg = s ? s.caster?.geometry ?? null : !glass && fam.lod && !coarse && b ? fam.geometry(b, true) : null;
+    const castGeo = cg && cg !== geo && trisOf(cg) < trisOf(geo) ? cg : null;
     const cap = s ? s.cap * 2 : CAP0;
     const hasCol = !!(fam.team || fam.color);
     const mesh = new THREE.InstancedMesh(geo, glass ?? this.material, cap);
@@ -985,24 +992,40 @@ export class Town3D {
     }
     mesh.frustumCulled = false;
     mesh.layers.enable(GLOW); // Lichter-Durchlauf: Fenster und Lampen noch einmal (lights3d.js)
-    mesh.castShadow = !glass; // durchscheinende Teile werfen keinen Schatten (gemalt ein schwacher)
+    mesh.castShadow = !glass && !castGeo; // durchscheinende Teile werfen keinen Schatten (gemalt ein schwacher), sonst ggf. der grobe Werfer
     mesh.receiveShadow = true;
-    if (!glass) mesh.layers.enable(CAST);
-    else mesh.renderOrder = 5; // nach den undurchsichtigen Körpern, vor den Billboards (renderOrder 10)
+    if (!glass && !castGeo) mesh.layers.enable(CAST);
+    else if (glass) mesh.renderOrder = 5; // nach den undurchsichtigen Körpern, vor den Billboards (renderOrder 10)
     mesh.count = 0;
     mesh.visible = false;
+    let caster = null;
+    if (castGeo) {
+      caster = new THREE.InstancedMesh(castGeo, this.material, cap);
+      caster.instanceMatrix = mesh.instanceMatrix;
+      caster.frustumCulled = false;
+      caster.layers.set(CAST);
+      caster.castShadow = true;
+      caster.count = 0;
+      caster.visible = false;
+    }
     if (s) {
       mesh.instanceMatrix.array.set(s.mesh.instanceMatrix.array.subarray(0, s.n * 16));
       if (hasCol) mesh.instanceColor.array.set(s.mesh.instanceColor.array.subarray(0, s.n * 3));
       this.group.remove(s.mesh);
       s.mesh.dispose();
+      if (s.caster) {
+        this.group.remove(s.caster);
+        s.caster.dispose();
+      }
       s.mesh = mesh;
+      s.caster = caster;
       s.cap = cap;
     } else {
-      s = { mesh, n: 0, cap, fam, glass: !!glass, dyn };
+      s = { mesh, caster, n: 0, cap, fam, glass: !!glass, dyn };
       this.sets.set(id, s);
     }
     this.group.add(mesh);
+    if (caster) this.group.add(caster);
     return s;
   }
 
@@ -1031,7 +1054,7 @@ export class Town3D {
     if (typeof h === 'function') h = h(at);
     const dyn = typeof fam.dynamic === 'function' ? !!fam.dynamic(b) : !!fam.dynamic;
     const id = coarse ? `${fam.name}|${fam.key(b)}|c` : `${fam.name}|${fam.key(b)}`;
-    this.place(id, fam, geo, b, at, h, null, dyn);
+    this.place(id, fam, geo, b, at, h, null, dyn, coarse);
     const gg = fam.glass?.(b);
     if (gg) this.place(`${id}|glass`, fam, gg, b, at, h, this.glassMat(typeof fam.alpha === 'function' ? fam.alpha(b) : fam.alpha ?? 0.6), dyn);
     if (dyn) this.dynCount++;
@@ -1040,9 +1063,9 @@ export class Town3D {
     return true;
   }
 
-  /** Eine Instanz in den Satz id (Geometrie geo, glass = Material eines halb durchsichtigen Satzes) schreiben. */
-  place(id, fam, geo, b, at, h, glass, dyn = false) {
-    const s = this.setOf(id, fam, geo, (this.sets.get(id)?.n ?? 0) + 1, glass, dyn);
+  /** Eine Instanz in den Satz id (Geometrie geo, glass = Material eines halb durchsichtigen Satzes, coarse = Fernform) schreiben. */
+  place(id, fam, geo, b, at, h, glass, dyn = false, coarse = false) {
+    const s = this.setOf(id, fam, geo, (this.sets.get(id)?.n ?? 0) + 1, glass, dyn, b, coarse);
     const m = s.mesh.instanceMatrix.array;
     const o = s.n * 16;
     m.fill(0, o, o + 16);
@@ -1074,10 +1097,14 @@ export class Town3D {
       const m = s.mesh;
       m.count = s.n;
       m.visible = s.n > 0;
+      if (s.caster) {
+        s.caster.count = s.n;
+        s.caster.visible = s.n > 0;
+      }
       if (!s.n) continue;
       m.instanceMatrix.clearUpdateRanges();
       m.instanceMatrix.addUpdateRange(0, s.n * 16);
-      m.instanceMatrix.needsUpdate = true;
+      m.instanceMatrix.needsUpdate = true; // geteilt mit dem Werfer: ein Hochladen
       if (m.instanceColor) {
         m.instanceColor.clearUpdateRanges();
         m.instanceColor.addUpdateRange(0, s.n * 3);
@@ -1086,20 +1113,32 @@ export class Town3D {
     }
   }
 
-  /** Gebäude, sichtbare Varianten (= Draw-Calls ohne Schattenkarte) und Dreiecke im Bild; name: nur eine Familie (Standard alle). */
+  /**
+   * Gebäude, sichtbare Varianten (= Draw-Calls ohne Schattenkarte) und Dreiecke im Bild, dazu Draw-Calls und Dreiecke der Schattenkarte
+   * (shadowCalls, shadowTris: grober Werfer oder das Anzeige-Mesh selbst, ohne Glas) und Zahl der groben Werfer (casters); name: nur eine Familie.
+   */
   stats(name) {
-    const out = { houses: 0, calls: 0, tris: 0 };
+    const out = { houses: 0, calls: 0, tris: 0, shadowCalls: 0, shadowTris: 0, casters: 0 };
     for (const s of this.sets.values()) {
       if (!s.n || (name && s.fam.name !== name)) continue;
       if (!s.glass) out.houses += s.n;
       out.calls++;
       out.tris += trisOf(s.mesh.geometry) * s.n;
+      if (s.glass) continue;
+      const c = s.caster ?? s.mesh;
+      out.shadowCalls++;
+      out.shadowTris += trisOf(c.geometry) * s.n;
+      if (s.caster) out.casters++;
     }
     return out;
   }
 
   dispose() {
-    for (const s of this.sets.values()) s.mesh.dispose(); // Geometrie gehört dem Zwischenspeicher (townGeometry, worksGeometry)
+    for (const s of this.sets.values()) {
+      s.mesh.dispose();
+      s.caster?.dispose();
+    }
+    // Geometrie gehört dem Zwischenspeicher (townGeometry, worksGeometry)
     this.material.dispose();
     for (const m of this.glassMats.values()) m.dispose();
   }

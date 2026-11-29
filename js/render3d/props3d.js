@@ -173,6 +173,20 @@ export class Props3D {
     this._keep = false; // Statische Instanzen-Cache: Props/Autos/Bänke/Ballen stehen lassen, nur Kisten je Bild neu
     this._tmpSets = []; // wiederverwendete Liste für Mehrteil-Props (spart .map/.some/.forEach)
     this._crateM = { key: 'crate', S: null, yaw: 0, k: 1 };
+    this.noCast = new Set(); // Arten ohne Schatten auf der Schattenstufe (BALANCE.shadows3d.noCast, setzt Renderer3D.setShadows)
+  }
+
+  /** Arten ohne Schatten (art aus add: 'bench', 'bale', 'crate' …): ganze Sätze verlassen die Ebene CAST, neue Sätze ebenso. */
+  setNoCast(arts) {
+    this.noCast = new Set(arts);
+    for (const s of this.sets.values()) this.castLayer(s);
+  }
+
+  /** Ebene CAST eines Satzes nach noCast setzen (nur undurchsichtige Sätze werfen). */
+  castLayer(s) {
+    if (!s.cast) return;
+    if (this.noCast.has(s.art)) s.mesh.layers.disable(CAST);
+    else s.mesh.layers.enable(CAST);
   }
 
   /** Bildanfang: Sonne (Welt, z oben); keepStatic behält statische Props bei (Kisten immer neu). */
@@ -195,7 +209,8 @@ export class Props3D {
     return m;
   }
 
-  setOf(f, cap, dyn = false) {
+  /** Satz einer Form (art: Art des ersten Modells, für noCast), beim ersten Gebrauch angelegt. */
+  setOf(f, cap, dyn = false, art = 'prop') {
     const key = dyn ? `d|${f.setKey}` : f.setKey;
     let s = this.sets.get(key);
     if (s) return s;
@@ -208,12 +223,10 @@ export class Props3D {
     mesh.frustumCulled = false;
     mesh.count = 0;
     mesh.visible = false;
-    if (f.alpha >= 1) {
-      mesh.castShadow = true;
-      mesh.layers.enable(CAST);
-    }
+    mesh.castShadow = f.alpha >= 1;
     this.group.add(mesh);
-    s = { mesh, n: 0, cap, team: f.team, dyn };
+    s = { mesh, n: 0, cap, team: f.team, dyn, art, cast: f.alpha >= 1 };
+    this.castLayer(s);
     this.sets.set(key, s);
     return s;
   }
@@ -239,7 +252,7 @@ export class Props3D {
     const sets = this._tmpSets;
     sets.length = len;
     for (let i = 0; i < len; i++) {
-      const s = this.setOf(list[i], cap, dyn);
+      const s = this.setOf(list[i], cap, dyn, art);
       if (s.n >= s.cap) return false;
       sets[i] = s;
     }
@@ -269,7 +282,6 @@ export class Props3D {
       a[o + 15] = 1;
       if (s.team) s.mesh.instanceColor.array.set(this.rgbOfFlag(flag ?? '#e8e6dc'), s.n * 3);
       s.n++;
-      s.art = art;
     }
     this.counts[art] = (this.counts[art] ?? 0) + 1;
     return true;

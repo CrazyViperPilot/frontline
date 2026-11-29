@@ -233,6 +233,9 @@
   Rechner) mit feinerer, weicherer Schattenkarte, „Mittel“ (Standard auf Handys) gröber, „Aus“ malt die Schatten wie in Iso. Bäume
   stehen in der Ansicht 3D als 3D-Modelle (Laubbaum, Birke, Fichte, Kiefer; Herbstlaub, im Winter kahl bzw. verschneit, `trees3d.js`)
   und werfen ebenfalls echte Schatten, ebenso Soldaten (seit Paket „Rest nach 3D“), Gebäude, Büsche, Felsen und Props.
+  Bäume und Gebäude werfen dabei mit ihrer groben Form (spart Dreiecke in der Schattenkarte, sieht man am Schatten nicht).
+  Auf „Mittel“ werfen Parkbänke, Heuballen, Versorgungskisten und Farne keinen Schatten (`BALANCE.shadows3d.noCast`). Steht das Bild
+  still und ist keine Einheit, kein Wrack, kein Tier und keine Kiste zu sehen, wird die Schattenkarte nicht neu gezeichnet.
   Wirkt sofort; reine Darstellung, nicht im Spielstand.
 - **Lichter (3D)** (`js/render3d/lights3d.js`, Werte `BALANCE.lights3d`): Abends und nachts leuchten in der Ansicht 3D Fenster, Laternen
   und Lichtflecken der Häuser über der Lichtstimmung. **Mündungsfeuer als Licht:** Jeder Schuss (Kanone, Gewehr und MG, Flugabwehr,
@@ -243,8 +246,9 @@
   dabei aus und ist bei Treffern kleiner (Größe 0,75), bei zerstörten Gebäuden größer (1,7) als bei Granaten. Gleiche Stimmungsstufen,
   Sichtregel (Einschlagsort sichtbar) und Höchstzahl wie das Mündungsfeuer (`BALANCE.lights3d.flash.boom`).
 - **Grafik-Einstellungen** (Pausenmenü, nur Darstellung, je Gerät gemerkt, `js/ui/menu/prefs.js`, `pause.js`, Werte `BALANCE.graphics`, `BALANCE.detail3d`, `BALANCE.frameCap`):
-  - **Detail (3D)** (`?detail=low|mid|high`, gemerkt unter `frontline-detail3d`): „Hoch“ zeigt Bäume ab Zoom 0,55 und Gebäude (Kartenstadt,
-    Stadthäuser, Werke) ab Zoom 0,5 abwärts grob, „Mittel“ ab 0,8 bzw. 0,7, „Niedrig“ immer grob; dazu 65 % bzw. 35 % der Regentropfen,
+  - **Detail (3D)** (`?detail=low|mid|high`, gemerkt unter `frontline-detail3d`): „Hoch“ zeigt Bäume und Büsche ab Zoom 0,55 und Gebäude (Kartenstadt,
+    Stadthäuser, Werke) ab Zoom 0,5 abwärts grob, „Mittel“ ab 0,8 bzw. 0,7, „Niedrig“ immer grob (Büsche grob: ohne 3D-Beeren, Farn mit
+    5 statt 9 Wedeln, kahle Sträucher im Winter mit 4 statt 7 Ruten; `BALANCE.detail3d.levels.*.bushLod`); dazu 65 % bzw. 35 % der Regentropfen,
     Schneeflocken und Spritzer und 75 % bzw. 50 % der Schwaden je Rauch- und Dampfsäule. Wirkt sofort. Alle Bäume bleiben stehen (Wald ist Deckung, darf nicht verschwinden).
   - **Bildrate** (`?fps=30|60|off`, gemerkt unter `frontline-bildrate`, Werte `BALANCE.frameCap`, `js/core/loop.js` `maxFps`): höchstens
     30 oder 60 Bilder je Sekunde, „Frei“ so oft wie der Bildschirm. Standard 60 auf allen Geräten: Für ein Echtzeit-Strategiespiel reicht

@@ -72,7 +72,7 @@ export function serve() {
  * im Startmenü bleiben), device ('desktop', 'tablet', 'phone': Bildschirm, Pixeldichte und Touch des Geräts; width/height/scale
  * gelten dann nicht). Fehler im Browser (Konsole, Seite) sammelt `errors`; Netzwerkfehler externer Adressen zählen nicht.
  */
-export async function openGame({ seed = 3, query = '', scale = 1, out = '.smoke', width = 1280, height = 800, start = true, device = 'desktop' } = {}) {
+export async function openGame({ seed = 3, query = '', scale = 1, out = '.smoke', width = 1280, height = 800, start = true, device = 'desktop', beforeGoto = null } = {}) {
   const { chromium, devices } = await loadPlaywright();
   if (!(device in DEVICES)) throw new Error(`unbekanntes Gerät „${device}“ (${Object.keys(DEVICES).join(', ')})`);
   const { srv, port } = await serve();
@@ -92,6 +92,7 @@ export async function openGame({ seed = 3, query = '', scale = 1, out = '.smoke'
   await mkdir(out, { recursive: true });
   // Geräteklasse nach dem Profil festlegen (Standardwerte der Grafik), sonst gälte der Container mit ≤ 4 Kernen als schwaches Gerät
   const cls = /(^|&)device=/.test(query) ? '' : `&device=${touch ? 'phone' : 'desktop'}`;
+  await beforeGoto?.(page); // z. B. Code-Abdeckung starten (page.coverage)
   await page.goto(`http://127.0.0.1:${port}/?debug=1&seed=${seed}${cls}${query ? '&' + query : ''}`);
   await page.waitForTimeout(1000);
   /** Knopf drücken: auf Touch-Geräten tippen, sonst klicken. */

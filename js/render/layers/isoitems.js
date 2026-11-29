@@ -1,25 +1,20 @@
-// Renderer, Isometrische Ansicht, Objekte: Liste der Zeichenobjekte, Schatten, Reihenfolge, Stadtteile und Einheiten einzeln.
+// Renderer, Objekte: Liste der Zeichenobjekte nach Tiefe, Schatten ohne Schattenkarte, Übergabe an die 3D-Hooks (render3d/renderer3d.js).
 // Methoden der Klasse Renderer (layers/core.js), eingehängt über Object.assign (isoItemMethods).
 import { treeGone } from '../../game/city/clearing.js';
-import { drawUnit, drawUnitSymbol, drawAnimalSide } from '../sprites.js';
-import { setIsoAt, setUprightAt, drawTree, drawRock, unitLift, flying } from '../iso.js';
-import { isCapital, quarterItems, drawQuarterIso } from '../govquarter.js';
-import { drawTownBuilding, drawTeamBuilding, drawCar, drawBench, drawRubble, drawCrate, drawWreckBox } from '../isobuild.js';
+import { drawUnitSymbol } from '../sprites.js';
+import { setIsoAt, setUprightAt, unitLift, flying } from '../iso.js';
+import { isCapital, quarterItems } from '../govquarter.js';
 import { parkDeco } from '../terrain.js';
-import { houseYardTrees, houseYardIso } from '../maptown.js';
-import { drawUnitSprite, drawWreckSprite } from '../isosprites.js';
-import { drawMapCarIso, drawMapCarShadowIso, drawBenchIso, drawBenchShadowIso, drawCrateIso, drawCrateGlow, drawBaleIso, drawBaleShadowIso } from '../props.js';
+import { houseYardTrees } from '../maptown.js';
+import { drawMapCarShadowIso, drawBenchShadowIso, drawCrateGlow, drawBaleShadowIso } from '../props.js';
 import { fieldBales } from '../fields.js';
-import { propLooks, drawPropIso, drawPropShadowIso, propFlagColor } from '../mapprops.js';
-import { drawTreeIso, drawBushIso, drawRockIso, natureShadowIso, drawAnimalIso } from '../nature.js';
+import { propLooks, drawPropShadowIso } from '../mapprops.js';
+import { natureShadowIso } from '../nature.js';
 import { scarAlpha } from '../../game/scars.js';
-import { setRoofSnow } from '../season.js';
-import { fordPosts, drawFordPostIso } from '../bridge.js';
-import { drawHouseWorksIso, drawHouseFlagIso } from '../stronghold.js';
+import { fordPosts } from '../bridge.js';
 import { drawUnitShadowIso } from '../unitpaint.js';
 import { cityBuildings } from '../citylayer.js';
-import { townLift } from '../townhouses.js';
-import { drawWorksSteam, WORKS_KINDS } from '../works.js';
+import { WORKS_KINDS } from '../cityspec.js';
 import { showUnit } from '../bigplan.js';
 import { ISO_PAD, SC } from './consts.js';
 
@@ -133,7 +128,7 @@ export const isoItemMethods = {
     for (const it of items) {
       if (it.t !== 6 && it.t !== 7 && it.t !== 14 && it.t !== 16) continue;
       // Ansicht 3D mit Schattenkarte: das Mesh wirft ihn selbst (render3d/props3d.js; Busch und Fels der Karte: nature3d.js)
-      if ((it.t === 16 && (it.o.kind === 'bush' || it.o.kind === 'rock') ? this.natureShadow3d && this.props3dOn : this.propShadow3d)) continue;
+      if ((it.t === 16 && (it.o.kind === 'bush' || it.o.kind === 'rock') ? this.natureShadow3d : this.propShadow3d)) continue;
       if (relief) cam.pin(this.baseHeight(it));
       if (it.t === 6) drawMapCarShadowIso(ctx, cam, it.o, dpr);
       else if (it.t === 7) drawBenchShadowIso(ctx, cam, it.o, dpr);
@@ -143,259 +138,93 @@ export const isoItemMethods = {
     }
   },
 
-  /** Iso: die Objekte nach Tiefe, jedes eben auf seiner Geländehöhe (Gebäude auf der tiefsten Ecke, damit nichts schwebt). */
+  /**
+   * Objekte nach Tiefe in die 3D-Szene (Durchlauf „Objekte“ von render3d/renderer3d.js): jeder Eintrag über seinen 3D-Hook (tree3d,
+   * prop3d, mil3d …), Höhe aus der Geländehöhe (Gebäude auf der tiefsten Ecke). Gemalt werden hier nur noch Bodenmarken der
+   * Oberfläche: Schimmer der Kisten und Baustellen-Marken des eigenen Teams.
+   */
   isoObjects(f, items) {
     const { ctx, g, cam, team, dpr, z, now, relief } = f;
-    const [ia, , ic] = cam.isoMatrix(1); // Blickrichtung der Tiere im Bild
     const glow = 0.6 + 0.4 * Math.sin(now / 350);
-    const onItem = this.onIsoItem; // Ansicht 3D: merkt Fußpunkt (x, y, h) für faules clipDepth, pin/unpin nur bei 2D-Rückfall
-    if (onItem) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const onItem = this.onIsoItem; // merkt Fußpunkt (x, y, h) für faules clipDepth; pin/unpin nur für Gemaltes
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     for (const it of items) {
       const h = relief ? this.baseHeight(it) : 0;
-      if (onItem) onItem(it.o, h);
-      else {
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        if (relief) cam.pin(h);
-      }
-      if (it.t === 0) this.drawTownItemIso(f, it.o, h);
-      else if (it.t === 1) {
-        // 3D (render3d/trees3d.js, nur im Durchlauf „Objekte“ der Ansicht 3D), sonst gemalt (nature.js), sonst Ersatz
-        if (!this.tree3d?.(it.o)) {
-          if (onItem && relief) cam.pin(h);
-          if (!drawTreeIso(ctx, cam, it.o, this.season)) { drawTree(ctx, cam, it.o, this.season); this.markScratchFull?.(); }
-        }
-      }
-      else if (it.t === 2) {
-        if (!this.rock3d?.(it.o)) {
-          if (onItem && relief) cam.pin(h);
-          if (!drawRockIso(ctx, cam, it.o, this.season)) { drawRock(ctx, cam, it.o); this.markScratchFull?.(); }
-        }
-      } // 3D: render3d/nature3d.js
-      else if (it.t === 13) {
-        if (!this.bush3d?.(it.o)) {
-          if (onItem && relief) cam.pin(h);
-          drawBushIso(ctx, cam, it.o, this.season);
-        }
-      }
-      // Auto, Bank, Ballen, Prop der Karte, Kiste: 3D (render3d/props3d.js über prop3d, crate3d, nur im Durchlauf „Objekte“ der Ansicht 3D), sonst gemalt (props.js, seit v5.43)
-      else if (it.t === 6) {
-        if (!this.prop3d?.(6, it.o)) {
-          if (onItem && relief) cam.pin(h);
-          if (!drawMapCarIso(ctx, cam, it.o, this.season)) { drawCar(ctx, cam, it.o); this.markScratchFull?.(); }
-        }
-      }
-      else if (it.t === 7) {
-        if (!this.prop3d?.(7, it.o)) {
-          if (onItem && relief) cam.pin(h);
-          if (!drawBenchIso(ctx, cam, it.o, this.season)) { drawBench(ctx, cam, it.o); this.markScratchFull?.(); }
-        }
-      }
-      else if (it.t === 14) {
-        if (!this.prop3d?.(14, it.o)) {
-          if (onItem && relief) cam.pin(h);
-          drawBaleIso(ctx, cam, it.o, this.season);
-        }
-      }
-      else if (it.t === 16) {
-        if (!this.prop3d?.(16, it.o)) {
-          if (onItem && relief) cam.pin(h);
-          drawPropIso(ctx, cam, it.o, this.season, propFlagColor(g, it.o));
-        }
-      } // Zäune, Mauern … (mapprops.js)
+      onItem?.(it.o, h);
+      const o = it.o;
+      if (it.t === 0) this.drawTownItemIso(f, o, h);
+      else if (it.t === 1) this.tree3d?.(o); // render3d/trees3d.js
+      else if (it.t === 2) this.rock3d?.(o); // render3d/nature3d.js
+      else if (it.t === 13) this.bush3d?.(o);
+      else if (it.t === 11) this.animal3d?.(o, now);
+      else if (it.t === 6 || it.t === 7 || it.t === 14 || it.t === 16) this.prop3d?.(it.t, o); // Auto, Bank, Ballen, Prop der Karte (render3d/props3d.js)
       else if (it.t === 8) {
-        const s = it.o.ground ? 16 : 13;
-        if (this.crate3d?.(it.o.x, it.o.y, s, 0)) {
-          if (it.o.ground && glow > 0) {
-            if (onItem && relief) cam.pin(h);
-            drawCrateGlow(ctx, cam, it.o.x, it.o.y, s, glow); // Schimmer bleibt gemalt
-            if (this.markScratch) {
-              const p = cam.worldToScreen(it.o.x, it.o.y);
-              const rx = s * 1.4 * z;
-              const ry = s * 0.7 * z;
-              this.markScratch(p.x - rx, p.y - ry, p.x + rx, p.y + ry);
-            }
-          }
-        } else {
-          if (onItem && relief) cam.pin(h);
-          const gl = it.o.ground ? glow : 0;
-          if (drawCrateIso(ctx, cam, it.o.x, it.o.y, s, 0, gl)) {
-            if (gl > 0 && this.markScratch) {
-              const p = cam.worldToScreen(it.o.x, it.o.y);
-              const rx = s * 1.4 * z;
-              const ry = s * 0.7 * z;
-              this.markScratch(p.x - rx, p.y - ry, p.x + rx, p.y + ry);
-            }
-          } else {
-            drawCrate(ctx, cam, it.o.x, it.o.y, s, 0, gl);
-            this.markScratchFull?.();
+        const s = o.ground ? 16 : 13;
+        this.crate3d?.(o.x, o.y, s, 0);
+        if (o.ground && glow > 0) {
+          if (relief) cam.pin(h);
+          drawCrateGlow(ctx, cam, o.x, o.y, s, glow); // Schimmer am Boden bleibt gemalt (Oberfläche)
+          if (this.markScratch) {
+            const p = cam.worldToScreen(o.x, o.y);
+            this.markScratch(p.x - s * 1.4 * z, p.y - s * 0.7 * z, p.x + s * 1.4 * z, p.y + s * 0.7 * z);
           }
         }
-      }
-      else if (it.t === 12) {
-        if (!this.ford3d?.(it.o)) {
-          if (onItem && relief) cam.pin(h);
-          drawFordPostIso(ctx, cam, it.o);
-        }
-      } // 3D: render3d/bridge3d.js
-      else if (it.t === 17) this.bridge3d?.(it.o); // Brücke (nur Ansicht 3D, sonst im Durchlauf „Boden“ gemalt)
-      else if (it.t === 15) {
-        if (!this.quarter3d?.(it.o)) {
-          if (onItem && relief) cam.pin(h);
-          drawQuarterIso(ctx, cam, it.o, g.teams[it.o.b.team].color, this.season);
-        }
-      } // Regierungsviertel (3D: render3d/gov3d.js)
-      else if (it.t === 11) {
-        const a = it.o;
-        if (!this.animal3d?.(a, now)) {
-          if (onItem && relief) cam.pin(h);
-          const p = cam.worldToScreen(a.x, a.y);
-          if (!drawAnimalIso(ctx, cam, a, p, now)) {
-            drawAnimalSide(ctx, a, p.x, p.y, z * 1.1, ia * Math.cos(a.angle) + ic * Math.sin(a.angle) >= 0);
-            this.markScratchFull?.();
-          }
-        }
-      } else if (it.t === 9 || it.t === 10) {
-        const w = it.o;
-        const fade = scarAlpha(w, g.time, SC.wreckLife, SC.wreckFade);
-        if (it.t === 10) {
-          const rb = { x: w.x, y: w.y, w: w.w, h: w.h, kind: w.small ? 'wall' : 'wreck', hgt: w.small ? 18 : 36 };
-          if (!this.ruin3d?.(rb, !w.small, fade)) {
-            if (onItem && relief) cam.pin(h);
-            ctx.globalAlpha = fade;
-            drawRubble(ctx, cam, rb, !w.small); // 3D: render3d/rubble3d.js (sinkt statt zu verblassen)
-            ctx.globalAlpha = 1;
-          }
-        } else if (!this.wreck3d?.(w, fade)) {
-          if (onItem && relief) cam.pin(h);
-          ctx.globalAlpha = fade;
-          if (!drawWreckSprite(ctx, cam, w, cam.worldToScreen(w.x, w.y))) { drawWreckBox(ctx, cam, w); this.markScratchFull?.(); }
-          ctx.globalAlpha = 1;
-        }
-      }
-      else if (it.t === 4) {
-        const b = it.o;
-        const fc = g.teams[b.team].color;
-        // 3D (nur im Durchlauf „Objekte“ der Ansicht 3D): Regierungsgebäude render3d/gov3d.js, übrige Militärgebäude render3d/mil3d.js, sonst gemalt
-        if (!(isCapital(b) && this.hall3d?.(b, fc)) && !this.mil3d?.(b, fc)) {
-          if (onItem && relief) cam.pin(h);
-          setRoofSnow(this.season === 'winter'); // Winter: Schnee auf Dächern und Wällen (milbuild.js)
-          drawTeamBuilding(ctx, cam, b, fc);
-          setRoofSnow(false);
-          this.markScratchFull?.();
-        }
-        if (!b.built && b.team === team) {
-          if (onItem && relief && cam.pinned === null) cam.pin(h);
-          const p = cam.worldToScreen(b.x, b.y);
-          setUprightAt(ctx, cam, dpr, p.x, p.y, b.x, b.y);
-          this.drawSiteMarks(ctx, b, z);
+      } else if (it.t === 12) this.ford3d?.(o); // Furtstange (render3d/bridge3d.js)
+      else if (it.t === 17) this.bridge3d?.(o); // Brücke
+      else if (it.t === 15) this.quarter3d?.(o); // Regierungsviertel (render3d/gov3d.js)
+      else if (it.t === 9) this.wreck3d?.(o, scarAlpha(o, g.time, SC.wreckLife, SC.wreckFade));
+      else if (it.t === 10) {
+        const fade = scarAlpha(o, g.time, SC.wreckLife, SC.wreckFade);
+        this.ruin3d?.({ x: o.x, y: o.y, w: o.w, h: o.h, kind: o.small ? 'wall' : 'wreck', hgt: o.small ? 18 : 36 }, !o.small, fade); // sinkt ein (rubble3d.js)
+      } else if (it.t === 4) {
+        const fc = g.teams[o.team].color;
+        if (!(isCapital(o) && this.hall3d?.(o, fc))) this.mil3d?.(o, fc); // Regierungsgebäude gov3d.js, sonst Militärgebäude mil3d.js
+        if (!o.built && o.team === team) {
+          if (relief) cam.pin(h);
+          const p = cam.worldToScreen(o.x, o.y);
+          setUprightAt(ctx, cam, dpr, p.x, p.y, o.x, o.y);
+          this.drawSiteMarks(ctx, o, z);
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           if (this.markScratch) {
-            const rad = Math.max(b.w, b.h) * 40 * z + 24;
+            const rad = Math.max(o.w, o.h) * 40 * z + 24;
             this.markScratch(p.x - rad, p.y - rad, p.x + rad, p.y + rad);
           }
         }
       } else {
-        this.drawUnitIsoAt(f, it.o, h);
-        if (it.o.crate) {
-          const lift = unitLift(it.o) + 14;
-          if (!this.crate3d?.(it.o.x, it.o.y, 10, lift)) {
-            if (onItem && relief && cam.pinned === null) cam.pin(h);
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            if (!drawCrateIso(ctx, cam, it.o.x, it.o.y, 10, lift)) {
-              drawCrate(ctx, cam, it.o.x, it.o.y, 10, lift); // Kiste auf dem Rücken
-              this.markScratchFull?.();
-            }
-          }
-        }
+        this.drawUnitIsoAt(f, o, h);
+        if (o.crate) this.crate3d?.(o.x, o.y, 10, unitLift(o) + 14); // Kiste auf dem Rücken
       }
-      if (!onItem || cam.pinned !== null) cam.unpin();
+      if (cam.pinned !== null) cam.unpin();
     }
   },
 
-  /** Iso: Gebäude der Stadt bzw. Kartenstadt (Ruine als Schutt, ausgebautes Haus mit Sandsäcken und Fahne, Rauch bei Schaden). */
-  drawTownItemIso(f, o, h = null) {
-    const { ctx, g, cam, known, relief } = f;
-    const on3d = !!this.onIsoItem;
+  /** Gebäude der Stadt bzw. Kartenstadt in 3D (Ruine als Schutt, ausgebautes Haus mit Sandsäcken und Fahne, Rauch bei Schaden). */
+  drawTownItemIso(f, o) {
+    const { g, known } = f;
     const hs = g.houseBySrc?.get(o);
     if (hs && hs.ruined && known(hs.x, hs.y)) {
-      if (!this.ruin3d?.(o, false)) {
-        if (on3d && relief && cam.pinned === null) cam.pin(h);
-        drawRubble(ctx, cam, o); // 3D: render3d/rubble3d.js
-      }
+      this.ruin3d?.(o, false); // render3d/rubble3d.js
       return;
     }
-    setRoofSnow(this.season === 'winter'); // Winter: Schnee auf den Dächern der Stadt
-    const fort = hs && this.fortShown(hs, known) ? hs : null; // besetztes oder ausgebautes Haus (seit v5.48, stronghold.js)
-    const body = fort ? houseYardIso(o, cam.rot | 0) : null; // Altbau mit Hof: Säcke vor der Hofmauer, Fahne an ihrer Ecke
-    const fort3d = !!(fort && (this.restbilder3dOn ? this.fort3d?.(fort) : !body && this.fort3d?.(fort))); // Ausbauten als Mesh (render3d/mil3d.js, inkl. Altbau-Hof in 3D)
-    if (fort && !fort3d) {
-      if (on3d && relief && cam.pinned === null) cam.pin(h);
-      drawHouseWorksIso(ctx, cam, fort, 'back', body); // Draht hinter dem Haus
-    }
-    // 3D (render3d/town3d.js house3d, nur im Durchlauf „Objekte“ der Ansicht 3D): Stadthaus 1 × 1, Werk oder Großbau (bigpart, uni) als Mesh, sonst gemalt
+    const fort = hs && this.fortShown(hs, known) ? hs : null; // besetztes oder ausgebautes Haus (seit v5.48)
+    if (fort) this.fort3d?.(fort); // Ausbauten als Mesh (render3d/mil3d.js, inkl. Altbau-Hof)
+    // Stadthaus 1 × 1, Werk, Großbau (bigpart, uni), Baustelle oder Haus der Kartenstadt als Mesh (render3d/town3d.js)
     const mesh = this.house3d?.(o) ?? false;
-    if (mesh && WORKS_KINDS.includes(o.kind) && !this.steam3d?.(o)) {
-      if (on3d && relief && cam.pinned === null) cam.pin(h);
-      drawWorksSteam(ctx, cam, o); // Dampf der Kühltürme: 3D-Teilchen (fx3d.js) oder gemalt
-    }
-    const show3d = !mesh && this.restbilder3dOn && o.part?.t === 'unit' && !!this.unit3d?.(f, showUnit(o.part), null, 0); // Ausstellungsstück als 3D-Einheit
-    if (!mesh && !show3d) {
-      let drawn = false;
-      if (o.part?.t === 'tree') {
-        drawn = !!this.tree3d?.(o.part); // Bäume der Großbauten: trees3d oder gemalt
-        if (!drawn) {
-          if (on3d && relief && cam.pinned === null) cam.pin(h);
-          drawn = !!drawTreeIso(ctx, cam, o.part, this.season);
-        }
-      }
-      if (!drawn) {
-        if (on3d && relief && cam.pinned === null) cam.pin(h);
-        drawTownBuilding(ctx, cam, o, this.season);
-        this.markScratchFull?.();
-      }
-    }
-    if (fort) {
-      if (!fort3d) {
-        if (on3d && relief && cam.pinned === null) cam.pin(h);
-        drawHouseWorksIso(ctx, cam, fort, 'front', body); // Sandsäcke, MG-Nest, Draht davor
-      }
-      if (fort.occupants.length && fort.team >= 0) {
-        const fc = g.teams[fort.team]?.color ?? '#888';
-        if (!this.flag3d?.(fort, fc, f.now / 1000)) {
-          if (on3d && relief && cam.pinned === null) cam.pin(h);
-          drawHouseFlagIso(ctx, cam, fort, fc, f.now / 1000, body);
-          this.markScratchFull?.();
-        }
-      }
-    }
-    setRoofSnow(false);
-    if (o.damage > 0.25 && !this.citySmoke3d?.(o)) {
-      // beschädigtes Stadtgebäude (Stadt-Teil): Rauch über dem Dach (in 3D über fx3d.js)
-      if (on3d && relief && cam.pinned === null) cam.pin(h);
-      const p = cam.worldToScreen(o.x, o.y);
-      const k = cam.zoom;
-      const up = o.kind === 'town' ? townLift(o.ck, o.level) - 52 : 0; // 1 × 1: Rauch ab dem Dach (seit v5.14)
-      ctx.save();
-      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-      ctx.fillStyle = `rgba(40,36,34,${Math.min(0.75, o.damage).toFixed(2)})`;
-      for (const [dx, dy, r] of [[0, -46, 10], [6, -60, 13], [-4, -76, 16]]) {
-        ctx.beginPath();
-        ctx.arc(p.x + dx * k, p.y + (dy - up) * k, r * k, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-      this.markScratch?.(p.x - 24 * k, p.y - (95 + up) * k, p.x + 24 * k, p.y - (32 + up) * k);
-    }
+    if (mesh && WORKS_KINDS.includes(o.kind)) this.steam3d?.(o); // Dampf der Kühltürme als Teilchen (fx3d.js)
+    if (!mesh && o.part?.t === 'unit') this.unit3d?.(f, showUnit(o.part), null, 0); // Ausstellungsstück als 3D-Einheit
+    else if (!mesh && o.part?.t === 'tree') this.tree3d?.(o.part); // Bäume der Großbauten
+    if (fort && fort.occupants.length && fort.team >= 0) this.flag3d?.(fort, g.teams[fort.team]?.color ?? '#888', f.now / 1000);
+    if (o.damage > 0.25) this.citySmoke3d?.(o); // beschädigtes Stadtgebäude: Rauch über dem Dach (fx3d.js)
   },
 
-  /** Iso: eine Einheit mit Schatten am Boden (gemaltes Modell, sonst einfache Form aufrecht). */
+  /** Eine Einheit in 3D (render3d/units3d.js); weit herausgezoomt ein Symbol in Teamfarbe, ohne Schattenkarte ein gemalter Schatten. */
   drawUnitIsoAt(f, u, h = null) {
     const { ctx, g, cam, dpr, z, now, relief } = f;
     const lift = unitLift(u);
     const sc = 1.35;
     if (f.lodUnit(u)) {
       // Detailstufe: Symbol in Teamfarbe. Bodeneinheiten liegen auf dem Boden, Luftfahrzeuge schweben (Richtung auf dem Bild)
-      if (this.onIsoItem && relief && h !== null && cam.pinned === null) cam.pin(h);
+      if (relief && h !== null && cam.pinned === null) cam.pin(h);
       const p = cam.worldToScreen(u.x, u.y);
       const color = g.teams[u.team].color;
       const a = u.angle || 0;
@@ -412,18 +241,14 @@ export const isoItemMethods = {
       this.markScratch?.(p.x - 14, py - 14, p.x + 14, py + 14);
       return;
     }
-    const aim = this.aimOf(u);
-    // 3D (render3d/renderer3d.js unit3d): Körper (sowie Rotoren und Nachbrenner bei restbilder3dOn) als Mesh in der Szene
-    const shown = this.unit3d?.(f, u, aim, lift) ?? false; // false | true (Mesh mit eigenem Schatten)
-    const mesh = !!shown;
-    const needShadow = !(shown === true && this.shadow3d);
-    const needSprite = !(mesh && (this.restbilder3dOn || !u.def.air));
-    if (!needShadow && !needSprite) return; // 3D-Einheit komplett als Mesh mit eigenem Schatten: kein 2D-Aufwand
-    if (this.onIsoItem && relief && h !== null && cam.pinned === null) cam.pin(h);
+    // Körper, Rotoren und Nachbrenner als Mesh in der Szene (render3d/renderer3d.js unit3d)
+    const shown = this.unit3d?.(f, u, this.aimOf(u), lift) ?? false;
+    if (!shown || this.shadow3d) return; // mit Schattenkarte wirft das Mesh seinen Schatten selbst
+    // Schatten „Aus“: Umriss des Modells am Boden (unitpaint.js), sonst Ellipse
+    if (relief && h !== null && cam.pinned === null) cam.pin(h);
     const p = cam.worldToScreen(u.x, u.y);
-    // Schatten am Boden: Umriss des Modells (seit v5.27, unitpaint.js), sonst Ellipse; 3D mit Schattenkarte: das Mesh wirft ihn selbst
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (needShadow && !drawUnitShadowIso(ctx, cam, u, p, dpr, now)) {
+    if (!drawUnitShadowIso(ctx, cam, u, p, dpr, now)) {
       const rx = u.def.radius * z * (u.def.air ? 1.5 : 1.2);
       const ry = u.def.radius * z * (u.def.air ? 0.7 : 0.5);
       ctx.fillStyle = 'rgba(0,0,0,0.28)';
@@ -432,19 +257,5 @@ export const isoItemMethods = {
       ctx.fill();
       this.markScratch?.(p.x - rx, p.y + 1 - ry, p.x + rx, p.y + 1 + ry);
     }
-    if (!needSprite) return;
-    if (drawUnitSprite(ctx, cam, u, { x: p.x, y: p.y }, aim, lift, now, !mesh)) {
-      if (this.markScratch && u.def.air) {
-        const py = p.y - cam.heightPx(lift);
-        const rad = 80 * z + 16;
-        this.markScratch(p.x - rad, py - rad, p.x + rad, py + rad);
-      }
-      return;
-    }
-    if (mesh) return;
-    setIsoAt(ctx, cam, dpr, p.x, p.y - cam.heightPx(lift), u.x, u.y, sc);
-    drawUnit(ctx, u, g.teams[u.team].color, z * sc, aim, now, true);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.markScratchFull?.();
   },
 };

@@ -58,7 +58,7 @@ test('Ausstellungsstücke der Großbauten: alle Einheitenmodelle aus bigPlan üb
       if (p.t !== 'unit') continue;
       const u = showUnit(p);
       assert.equal(teamSlotOf(u.team), 5, `${kind}/${p.unit}: falscher Team-Slot`);
-      const res = units.show(u, 10, 0, null, 0, true);
+      const res = units.show(u, 10, 0, null, 0);
       assert.ok(res, `${kind}/${p.unit}: Units3D.show() muss wahr liefern`);
       n++;
     }
@@ -124,7 +124,7 @@ test('Rotoren und Nachbrenner: gültige Geometrie (keine NaN, Umriss, Eckenzahl)
     assert.ok(box.min.x < 0 && box.max.x <= 1e-6, `${name}: zeigt nach −x`);
   }
 
-  // Units3D: Hubschrauber und fliegende Jets erzeugen fxSets bei fxOn = true, 0 bei fxOn = false
+  // Units3D: Hubschrauber und fliegende Jets erzeugen Rotoren und Nachbrenner (fxSets)
   const units = new Units3D();
   const sample = [
     { id: 1, type: 'littlebird', team: 0, x: 100, y: 100, angle: 0.4 },
@@ -137,19 +137,13 @@ test('Rotoren und Nachbrenner: gültige Geometrie (keine NaN, Umriss, Eckenzahl)
     { id: 8, type: 'a10', team: 1, x: 380, y: 100, angle: 0.8, jet: { phase: 'fly', alt: 1 } },
   ];
   units.begin([0.5, -0.5, 0.7]);
-  for (const u of sample) assert.ok(units.show(u, 0, 40, null, 1234, true));
+  for (const u of sample) assert.ok(units.show(u, 0, 40, null, 1234));
   units.end();
   let fxInst = 0;
   for (const s of units.fxSets.values()) fxInst += s.n;
   // littlebird(1+1) + gunship(1+1) + transporter(2) + fpv(4) + f16(1) + f22(2) + u2(1) + a10(2) = 16
   assert.equal(fxInst, 16, `erwartet 16 Rotor-/Nachbrenner-Instanzen, bekam ${fxInst}`);
 
-  units.begin([0.5, -0.5, 0.7]);
-  for (const u of sample) assert.ok(units.show(u, 0, 40, null, 1234, false));
-  units.end();
-  let fxOff = 0;
-  for (const s of units.fxSets.values()) fxOff += s.n;
-  assert.equal(fxOff, 0, 'fxOn = false darf keine Rotor-/Nachbrenner-Instanzen schreiben');
   units.dispose();
 });
 

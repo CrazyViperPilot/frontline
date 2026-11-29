@@ -1,10 +1,9 @@
-// 3D-Renderer (Plan „3D mit three.js“, Ansicht „3D“ bzw. ?three=1): Unterklasse von Renderer mit derselben Schnittstelle (render(view),
-// resize, setMaxDpr, perf, mood, season, revealAll, cityUi, dpr, canvas). Er besitzt einen THREE.WebGLRenderer auf einer eigenen,
-// nicht eingehängten Leinwand. In der Ansicht 3D (camera.iso && camera.three) laufen die Iso-Durchläufe wie bisher (ISO_PASSES),
-// einzelne aber ersetzt (isoSwap, layers/passes.js): „Gelände“ malt three (ground3d.js), „Objekte“ ebenfalls (Billboards aus den
-// gemalten Bildern, billboards.js, später 3D-Körper). Jedes three-Bild wird an seiner Stelle in die 2D-Leinwand kopiert (wie früher
-// der WebGL-Boden aus ground.js), so bleiben Bodenmarken, Nebel, Wetter, Lichtstimmung und Balken in ihrer Reihenfolge unverändert.
-// In 2D und Iso zeichnet er genau wie Renderer.
+// 3D-Renderer (Plan „3D mit three.js“), die einzige Darstellung des Spiels und des Editors: Unterklasse von Renderer mit derselben
+// Schnittstelle (render(view), resize, setMaxDpr, perf, mood, season, revealAll, cityUi, dpr, canvas). Er besitzt einen
+// THREE.WebGLRenderer auf einer eigenen, nicht eingehängten Leinwand. Die Durchläufe (ISO_PASSES, layers/passes.js) laufen in ihrer
+// Reihenfolge, Gelände, Objekte, Effekte, Nebel, Wetter und Lichter ersetzt three (isoSwap); jedes three-Bild wird an seiner Stelle in
+// die 2D-Leinwand kopiert, so bleiben Bodenmarken, Schilder, Balken und Anzeigen (Oberfläche) in ihrer Reihenfolge. Karten ohne
+// Höhengelände bekommen ein flaches (Relief ohne Höhen).
 import * as THREE from '../vendor/three/three.module.min.js';
 import { Renderer, PIXEL_BUDGET_3D } from '../render/renderer.js';
 import { buildTerrain } from '../render/terrain.js';
@@ -38,13 +37,15 @@ import { Nature3D } from './nature3d.js';
 import { Props3D } from './props3d.js';
 import { Bridge3D } from './bridge3d.js';
 import { Ways3D } from './ways3d.js';
-import { RELIEF, reliefOf } from '../game/relief.js';
+import { RELIEF, Relief, reliefOf } from '../game/relief.js';
 import { propSolids3d, propFlagColor } from '../render/mapprops.js';
 import { carLook3d, benchLook3d, baleLook3d } from '../render/props.js';
 import { bushLook3d, rockLook3d, animalLook3d } from '../render/nature.js';
 import { BALANCE } from '../data/balance.js';
 import { treeLook3d } from '../render/nature.js';
 import { probePoints, buildTestCubes } from './testscene.js';
+
+const FLAT = new WeakMap(); // Karte ohne Höhengelände → flaches Relief (einmal je Karte)
 
 const BG = 0x0d110d; // Hintergrund wie der Iso-Boden außerhalb der Karte (layers/isoview.js BG_RGB)
 
@@ -55,7 +56,6 @@ export class Renderer3D extends Renderer {
    */
   constructor(canvas, game, camera, team, gl, opts = {}) {
     super(canvas, game, camera, team);
-    if (opts.cubes) camera.three = camera.iso; // Prüfszene: gleich in 3D
     this.gl = gl;
     this.three = true; // main.js: dieser Renderer kann die Ansicht 3D
     this.cam3 = makeIsoCamera();
@@ -67,7 +67,6 @@ export class Renderer3D extends Renderer {
     this.groundRoot.add(this.ground3d.group);
     this.ways3d = new Ways3D(gl, this.ground3d); // Straßen, Wege, Gleise, Felder, Pflaster als Kacheltexturen auf dem Höhennetz, Schienen als Körper (ways3d.js)
     this.groundRoot.add(this.ways3d.group);
-    this.ways3dOn = true; // false: Straßen, Wege, Gleise, Felder und Pflaster wie in Iso gemalt (Prüfskript: Vergleich und Messung)
     this.ways3dShown = false; // isoGround, drawCityGround: gemalte Bodenschicht weglassen, wenn dieses Bild sie in 3D zeigt
     // Objekte: 3D-Körper unter objRoot, Billboards in Clip-Koordinaten; Bild durchsichtig
     this.objScene = new THREE.Scene();
@@ -85,50 +84,36 @@ export class Renderer3D extends Renderer {
     this.wrecks3d = new Wrecks3D(); // Fahrzeugwracks als verkohlte Meshes (wrecks3d.js), gezeigt über wreck3d aus isoObjects
     this.objRoot.add(this.wrecks3d.group);
     this.wreck3d = null; // nur während des Durchlaufs „Objekte“ gesetzt
-    this.wrecks3dOn = true; // false: Fahrzeugwracks wie in Iso als verkohltes Billboard (Prüfskript: Vergleich und Messung)
     this.trees3d = new Trees3D(); // Bäume als InstancedMesh je Form (trees3d.js), gezeigt über tree3d aus isoObjects
     this.objRoot.add(this.trees3d.group);
     this.tree3d = null; // nur während des Durchlaufs „Objekte“ gesetzt
-    this.trees3dOn = true; // false: Bäume wie in Iso als gemalte Billboards (Prüfskript: Vergleich Iso/3D, Messung)
     this.treeShadow3d = false; // isoShadows: gemalte Baumschatten weglassen (3D-Bäume werfen sie selbst)
     this.towns3d = new Town3D(); // Stadthäuser 1 × 1 und Werke als InstancedMesh je Variante (town3d.js), gezeigt über house3d aus drawTownItemIso
     this.objRoot.add(this.towns3d.group);
     this.house3d = null; // nur während des Durchlaufs „Objekte“ gesetzt
-    this.towns3dOn = true; // false: Stadthäuser wie in Iso als gemalte Billboards (Prüfskript: Messung vorher/nachher)
-    this.works3dOn = true; // false: Werke und Kraftwerk gemalt
-    this.big3dOn = true; // false: Großbauten (Kaserne, Fabrikhalle, Lagerhalle, Güterbahnhof, Universität), Regierungsgebäude und -viertel gemalt
     this.hall3d = null; // nur während des Durchlaufs „Objekte“ gesetzt (Regierungsgebäude, gov3d.js)
     this.quarter3d = null; // ebenso (Regierungsviertel)
-    this.airbase3dOn = true; // false: Fliegerhorst (Stellplatz, Tower, Kerosintank, Munitionslager; airbase3d.js) gemalt
-    this.mil3dOn = true; // false: Militärgebäude (FOB, Mauer, Tor, Mörser, Flugabwehr, Phalanx, Turm, Bohrer, Baustellen) gemalt
     this.mil3d = null; // nur während des Durchlaufs „Objekte“ gesetzt (mil3d.js)
     this.fort3d = null; // ebenso: Ausbauten besetzter Häuser (Sandsäcke, MG-Nest, Draht; stronghold.js), schaltet auch mil3dOn
-    this.restbilder3dOn = true; // false: Ausstellungsstücke, Altbau-Hof, Fahne, Rotoren/Nachbrenner, Kühlturm-Dampf und Stadtrauch wie vorher gemalt
     this.flag3d = this.steam3d = this.citySmoke3d = null; // nur während des Durchlaufs „Objekte“ gesetzt
     this.fxExtra = []; // Dampf der Kühltürme und Rauch beschädigter Stadtgebäude für fx3dPass
-    this.site3dOn = true; // false: Baustellen der Stadt (site3d.js, alle Größen und Bauabschnitte) gemalt
-    this.ruin3dOn = true; // false: Schutt (zerstörte Stadtzellen, eingestürzte Häuser der Kartenstadt, Wracks zerstörter Militärgebäude; rubble3d.js) gemalt
     this.ruin3d = null; // nur während des Durchlaufs „Objekte“ gesetzt: Schutt der Kartenstadt und der Wracks (isoitems.js)
-    this.maptown3dOn = true; // false: Kartenstadt (Häuser, Hallen, Fabriken, Mauern, Zug, Bahnhof, Turm, Mast) und Leitungen gemalt
     this.wires3d = new Wires3D(); // Hochspannungsleitung als Linien (maptown3d.js), statt des gemalten Durchlaufs „Leitungen“
     this.objRoot.add(this.wires3d.group);
     this.wires3dShown = false; // drawPowerWires: gemalte Leitungen weglassen, wenn dieses Bild sie in 3D zeigt
     this.nature3d = new Nature3D(); // Büsche, Felsen, Tiere als InstancedMesh je Form (nature3d.js), gezeigt über bush3d, rock3d, animal3d
     this.objRoot.add(this.nature3d.group);
     this.bush3d = this.rock3d = this.animal3d = null; // nur während des Durchlaufs „Objekte“ gesetzt
-    this.nature3dOn = true; // false: Büsche, Felsen, Tiere wie in Iso gemalt (Prüfskript: Vergleich und Messung)
     this.natureShadow3d = false; // isoShadows: gemalte Schatten der Büsche und Felsen weglassen (3D wirft sie selbst)
     this.animalShadow2d = false; // isoShadows: Fußschatten der 3D-Tiere gemalt (ohne Schattenkarte)
     this.props3d = new Props3D(); // Props der Karte, Autos, Bänke, Ballen, Kisten als InstancedMesh je Form (props3d.js), gezeigt über prop3d, crate3d
     this.objRoot.add(this.props3d.group);
     this.prop3d = this.crate3d = null; // nur während des Durchlaufs „Objekte“ gesetzt
-    this.props3dOn = true; // false: Props wie in Iso gemalt (Prüfskript: Vergleich und Messung)
     this.propShadow3d = false; // isoShadows: gemalte Schatten der Props weglassen (3D wirft sie selbst)
     this.crateShadow2d = false; // isoShadows: Fußschatten der 3D-Kisten gemalt (ohne Schattenkarte)
     this.bridges3d = new Bridge3D(); // Brücken und Furtstangen (bridge3d.js), gezeigt über bridge3d (Brücke) und ford3d (Furtstange)
     this.objRoot.add(this.bridges3d.group);
     this.bridge3d = this.ford3d = null; // nur während des Durchlaufs „Objekte“ gesetzt
-    this.bridge3dOn = true; // false: Brücken und Furtstangen gemalt (Prüfskript: Vergleich und Messung)
     this.bridge3dGround = null; // isoGround: null = Brücken gemalt, 'foam' = nur Gischt am Fuß der Stützen (Mesh mit Schattenkarte), 'foam+shadow' = dazu gemalter Schatten
     // Nebel: eigene Szene über allem (ohne Tiefentest), gleiche Geometrie wie der Boden
     this.fogScene = new THREE.Scene();
@@ -142,14 +127,12 @@ export class Renderer3D extends Renderer {
     this.fxScene.add(this.fxRoot);
     this.fx3d = new Fx3D();
     this.fxRoot.add(this.fx3d.mesh);
-    this.fx3dOn = true;
     // Wetter: eigene Szene nach „Nebel“, Tiefentest gegen den Tiefenpuffer aus „Objekte“ (weather3d.js); false: Regen, Schnee, Nebel gemalt wie in Iso
     this.weatherScene = new THREE.Scene();
     this.weatherRoot = makeWorldRoot();
     this.weatherScene.add(this.weatherRoot);
     this.weather3d = new Weather3D(this.ground3d.uniforms.uNoise.value);
     this.weatherRoot.add(this.weather3d.group);
-    this.weather3dOn = true;
     this.setDetail(opts.detail ?? 'high'); // Detail (3D), Stufe setzt main.js (Pausenmenü)
     // Lichter: eigene Szene nach „Wetter“, additiv über der Lichtstimmung (lights3d.js); false: Fenster nur unter der Stimmung wie bisher
     this.lightsScene = new THREE.Scene();
@@ -158,8 +141,6 @@ export class Renderer3D extends Renderer {
     this.lights3d = new Lights3D(this.fog3d);
     this.sun.light.layers.enable(GLOW); // gleiche Lichter im Lichter-Durchlauf: Baukasten-Programm bleibt dasselbe
     this.lightsRoot.add(this.lights3d.group);
-    this.lights3dOn = true;
-    this.mood3dOn = true; // false: Sonnenhöhe und Nachtfenster wie ohne Stimmung (Prüfskript: Vergleich Iso/3D)
     this.wet = 0; // Nässe des Bodens und der Dächer dieses Bildes (0 … 1), aus dem Wetter
     this.scratch = null; // 2D-Leinwand für alles, was im Durchlauf „Objekte“ nicht über blit läuft (liegt über den Billboards)
     this.sctx = null;
@@ -231,12 +212,11 @@ export class Renderer3D extends Renderer {
     this._lowest = (x, y, r) => (this._relief ? Math.min(this._relief.displayAt(x - r, y - r), this._relief.displayAt(x + r, y - r), this._relief.displayAt(x - r, y + r), this._relief.displayAt(x + r, y + r)) : 0);
     this._bigLowest = (p) => this._lowest(p.x, p.y, p.size / 2);
     this._tree3d = (t) => this.trees3d.add(treeLook3d(t, this._season), t.x, t.y, this._curH);
-    this._unit3d = (f, u, aim, lift) => this.units3d.show(u, this._curH, lift, aim, f.now, this.restbilder3dOn);
+    this._unit3d = (f, u, aim, lift) => this.units3d.show(u, this._curH, lift, aim, f.now);
     this._wreck3d = (w, fade) => this.wrecks3d.show(w, this._curH, fade);
     this._house3d = (o) => {
-      if (o.kind === 'bigpart') return (o.part?.t === 'ab' ? this.airbase3dOn : this.big3dOn) && this.towns3d.add(o, this._bigLowest);
-      const on = o.kind === 'town' ? this.towns3dOn : o.kind === 'site' ? this.site3dOn : o.kind === 'cityruin' ? this.ruin3dOn : o.kind === 'uni' ? this.big3dOn : hasMapTown3d(o) ? this.maptown3dOn : this.works3dOn;
-      return on && this.towns3d.add(o, this._curH);
+      if (o.kind === 'bigpart') return this.towns3d.add(o, this._bigLowest);
+      return this.towns3d.add(o, this._curH);
     };
     this._ruin3d = (r, burnt, sink = 1) => this.towns3d.add({ kind: 'ruin3d', x: r.x, y: r.y, w: r.w, h: r.h, as: r.kind, hgt: r.hgt, burnt, sink: Math.max(0.05, sink) }, this._curH);
     this._hall3d = (b, color) => this.towns3d.add({ kind: 'cityhall', x: b.x, y: b.y, color }, this._curH);
@@ -279,8 +259,8 @@ export class Renderer3D extends Renderer {
       if (t === 6) return this.props3d.add(carLook3d(o, season), o.x, o.y, h, null, 'car');
       if (t === 7) return this.props3d.add(benchLook3d(o, season), o.x, o.y, h, null, 'bench');
       if (t === 14) return this.props3d.add(baleLook3d(o, season), o.x, o.y, h, null, 'bale');
-      if (t === 13) return this.nature3dOn && this.nature3d.bush(bushLook3d(o, season), o.x, o.y, h);
-      if (t === 2) return this.nature3dOn && this.nature3d.rock(rockLook3d(o, season), o.x, o.y, h);
+      if (t === 13) return this.nature3d.bush(bushLook3d(o, season), o.x, o.y, h);
+      if (t === 2) return this.nature3d.rock(rockLook3d(o, season), o.x, o.y, h);
       return false;
     };
     this._crate3d = (x, y, s, base) => this.props3d.crate(x, y, s, base, this._curH);
@@ -322,12 +302,8 @@ export class Renderer3D extends Renderer {
     this.fx3d.smoke = L.smoke;
   }
 
-  /**
-   * Ansicht 3D: Pixeldichte so, dass das Bild höchstens PIXEL_BUDGET_3D Gerätepixel hat (mindestens 1×), in Schritten von 0,05.
-   * 2D und Iso: keine weitere Grenze.
-   */
+  /** Pixeldichte so, dass das Bild höchstens PIXEL_BUDGET_3D Gerätepixel hat (mindestens 1×), in Schritten von 0,05. */
   dprLimit(cssW, cssH) {
-    if (!(this.camera.iso && this.camera.three)) return Infinity;
     const fit = Math.sqrt(PIXEL_BUDGET_3D / Math.max(1, cssW * cssH));
     return Math.max(1, Math.floor(fit * 20) / 20);
   }
@@ -340,48 +316,47 @@ export class Renderer3D extends Renderer {
     this.gl.setSize(this.cssW, this.cssH, false);
   }
 
-  /**
-   * Gelände der Karte: in der Ansicht 3D reicht das Relief ohne den klassischen WebGL-Boden (getGround legt sonst einen zweiten
-   * WebGL-Kontext samt eigenem Bodennetz an, den 3D nicht nutzt). In 2D und Iso wie Renderer (Kontext entsteht dort erst beim Wechsel).
-   */
+  /** Gelände der Karte (ohne Höhengelände ein flaches, je Karte einmal angelegt). */
   syncRelief() {
-    if (this.camera.iso && this.camera.three) {
-      this.camera.relief = reliefOf(this.game.map);
-      return;
+    const map = this.game.map;
+    let r = reliefOf(map);
+    if (!r) {
+      r = FLAT.get(map) ?? new Relief();
+      FLAT.set(map, r);
     }
-    super.syncRelief();
+    this.camera.relief = r;
   }
 
-  /** Ein Bild: 2D und Iso wie Renderer; Ansicht 3D mit den Ersatz-Durchläufen (swaps). */
+  /** Ein Bild mit den Ersatz-Durchläufen (swaps). */
   render(view = null) {
-    const on = this.camera.iso && this.camera.three;
-    if (on !== this.budgetOn) {
-      this.budgetOn = on; // Wechsel 2D/Iso ↔ 3D: Pixelbudget (dprLimit) neu anwenden
+    if (!this.budgetOn) {
+      this.budgetOn = true; // erstes Bild: Pixelbudget (dprLimit) anwenden
       this.resize();
     }
-    this.isoSwap = on ? this.swaps : null;
-    this.treeShadow3d = on && this.trees3dOn && this.sun.on && !this.cubes;
-    this.natureShadow3d = on && this.nature3dOn && this.sun.on && !this.cubes;
-    this.animalShadow2d = on && this.nature3dOn && !this.sun.on && !this.cubes;
-    this.propShadow3d = on && this.props3dOn && this.sun.on && !this.cubes;
-    this.crateShadow2d = on && this.props3dOn && !this.sun.on && !this.cubes;
-    this.bridge3dGround = on && this.bridge3dOn && !this.cubes ? (this.sun.on ? 'foam' : 'foam+shadow') : null; // Brücken und Furtstangen: Mesh im Durchlauf „Objekte“ (nur mit Relief, isoGround und isoItems prüfen es)
-    this.wet = on && this.weather3dOn && !this.cubes ? weatherShares(this.game.weather).wet : 0;
+    this.isoSwap = this.swaps;
+    const sun = this.sun.on && !this.cubes;
+    this.treeShadow3d = sun;
+    this.natureShadow3d = sun;
+    this.animalShadow2d = !this.sun.on && !this.cubes;
+    this.propShadow3d = sun;
+    this.crateShadow2d = !this.sun.on && !this.cubes;
+    this.bridge3dGround = !this.cubes ? (this.sun.on ? 'foam' : 'foam+shadow') : null; // Brücken und Furtstangen: Mesh im Durchlauf „Objekte“
+    this.wet = !this.cubes ? weatherShares(this.game.weather).wet : 0;
     setKitWet(this.wet);
     this.frame3d = false; // Kamera für dieses Bild noch nicht gesetzt
     this.wires3dShown = false;
     this.ways3dShown = false; // setzt terrain3d, wenn die Bodenschicht in diesem Bild aus three kommt
     super.render(view); // gleicht auch Relief und Größe ab
-    if (on && this.cubes) this.markProbes();
+    if (this.cubes) this.markProbes();
   }
 
   /**
-   * Lichtrichtung: in der Ansicht 3D mit der Sonnenhöhe der Lichtstimmung (BALANCE.lights3d.elev: morgens und abends flacher, längere
-   * Schatten); sonst wie Renderer (relief.js). Gleiche Himmelsrichtung, also gleiche Seite hell wie gemalt.
+   * Lichtrichtung mit der Sonnenhöhe der Lichtstimmung (BALANCE.lights3d.elev: morgens und abends flacher, längere Schatten);
+   * Himmelsrichtung wie relief.js lightVec.
    */
   lightVec() {
     const v = super.lightVec();
-    const e = this.camera.three && this.camera.iso && this.mood3dOn && !this.cubes ? elevOf(this.mood) : null;
+    const e = !this.cubes ? elevOf(this.mood) : null;
     if (e === null || Math.abs(e - v[2]) < 1e-9) return v;
     const k = Math.sqrt(1 - e * e) / Math.hypot(v[0], v[1]);
     return [v[0] * k, v[1] * k, e];
@@ -389,13 +364,12 @@ export class Renderer3D extends Renderer {
 
   /** Nachtanteil der Fenster dieses Bildes (0 … 1, kit3d uNight) aus der Lichtstimmung. */
   get night3d() {
-    if (!this.mood3dOn) return this.mood === 'night' ? 1 : 0;
-    return nightOf(this.mood);
+        return nightOf(this.mood);
   }
 
   /** Altbau-Hof (render/maptown.js drawHouseYard): ohne gemalten Schlagschatten, wenn das Haus ein Mesh ist und seinen Schatten selbst wirft. */
   get houseYard3d() {
-    return this.camera.iso && this.camera.three && this.maptown3dOn && !this.cubes;
+    return !this.cubes;
   }
 
   /** three-Kamera einmal je Bild aus Camera setzen. */
@@ -421,7 +395,7 @@ export class Renderer3D extends Renderer {
     this.sync3d();
     if (!this.terrainGL) this.terrainGL = seasonal(buildTerrain(f.g.map, 'gl'), this.season);
     this.ground3d.update(relief, this.terrainGL, this.lightVec(), f.now / 1000, this.season === 'winter' ? 1 : 0, this.cam3, this.mood, this.wet); // Wasser: Blick und Stimmung; Nässe bei Regen
-    this.ways3dShown = this.ways3dOn && !this.cubes;
+    this.ways3dShown = !this.cubes;
     this.ways3d.group.visible = this.ways3dShown;
     if (this.ways3dShown) this.ways3d.update(this, f); // Kacheln im Bild nachmalen (nur bei Änderung), Schienen
     if (this.cubes) this.syncCubes();
@@ -471,41 +445,37 @@ export class Renderer3D extends Renderer {
     this.shadow3d = sun;
     this.trees3d.begin(light, this.season, cam.zoom);
     const season = this.season;
-    this.tree3d = this.trees3dOn ? this._tree3d : null;
+    this.tree3d = this._tree3d;
     this.fxExtra.length = 0;
     this.unit3d = this._unit3d;
-    this.wreck3d = this.wrecks3dOn ? this._wreck3d : null;
+    this.wreck3d = this._wreck3d;
     // Stadthäuser: Sonne, Schnee, Nacht und Schattenstärke wie Boden und Schattenfänger; Höhe wie das Billboard (baseHeight)
     this.towns3d.begin({ light, snow: season === 'winter' ? 1 : 0, night: this.night3d, shade: BALANCE.shadows3d.opacity[this.mood ?? 'none'] ?? BALANCE.shadows3d.opacity.none }, cam.zoom);
     // Großbauten (bigbuild3d.js, gov3d.js): eine Anlage aus vielen Objekten der Tiefenliste steht einmal, auf der tiefsten Ecke ihres Quadrats
     this.house3d = this._house3d;
     // Schutt (rubble3d.js): eingestürzte Häuser der Kartenstadt und Wracks zerstörter Militärgebäude; sink 0 … 1 = Streckung der Höhe (Wrack sinkt am Ende ein)
-    this.ruin3d = this.ruin3dOn ? this._ruin3d : null;
-    this.hall3d = this.big3dOn ? this._hall3d : null;
-    this.mil3d = this.mil3dOn ? this._mil3d : null;
-    this.fort3d = this.mil3dOn ? this._fort3d : null;
-    this.flag3d = this.mil3dOn && this.restbilder3dOn ? this._flag3d : null;
-    this.steam3d = this.fx3dOn && this.restbilder3dOn && relief ? this._steam3d : null;
-    this.citySmoke3d = this.fx3dOn && this.restbilder3dOn && relief ? this._citySmoke3d : null;
-    this.quarter3d = this.big3dOn ? this._quarter3d : null;
+    this.ruin3d = this._ruin3d;
+    this.hall3d = this._hall3d;
+    this.mil3d = this._mil3d;
+    this.fort3d = this._fort3d;
+    this.flag3d = this._flag3d;
+    this.steam3d = relief ? this._steam3d : null;
+    this.citySmoke3d = relief ? this._citySmoke3d : null;
+    this.quarter3d = this._quarter3d;
     // Hochspannungsleitung (feste Karten): Linien von Mast zu Mast mit dem Gelände am Mast, gezeichnet mit den Objekten (Tiefentest)
-    const net = this.maptown3dOn ? mapPylons(this.game.map) : null;
+    const net = mapPylons(this.game.map);
     this.wires3dShown = !!net?.size && !this.cubes;
     this.wires3d.mesh.visible = false;
     if (this.wires3dShown) this.wires3d.update(net, (x, y) => (relief ? relief.displayAt(x, y) : 0), (x, y) => f.inRect(x, y, 700));
     // Büsche, Felsen, Tiere (nature3d.js): Höhe wie das Billboard
     this.nature3d.begin(light, season);
-    if (this.nature3dOn) {
-      this.bush3d = this._bush3d;
-      this.rock3d = this._rock3d;
-      this.animal3d = this._animal3d;
-    }
+    this.bush3d = this._bush3d;
+    this.rock3d = this._rock3d;
+    this.animal3d = this._animal3d;
     // Props (props3d.js): Höhe wie das Billboard; Auto, Bank, Ballen, Kisten und Props der Karte; Busch und Fels der Karte über nature3d
     this.props3d.begin(light);
-    if (this.props3dOn) {
-      this.prop3d = this._prop3d;
-      this.crate3d = this._crate3d;
-    }
+    this.prop3d = this._prop3d;
+    this.crate3d = this._crate3d;
     // Brücken und Furtstangen (bridge3d.js): Brücke auf Fahrbahnhöhe über dem Wasser, Furtstange im Wasser
     this.bridges3d.begin(light);
     if (this.bridge3dGround && relief) {
@@ -585,10 +555,9 @@ export class Renderer3D extends Renderer {
     }
   }
 
-  /** Durchlauf „Nebel“: Kriegsnebel auf dem Höhennetz in three (fog3d.js); ohne Relief wie bisher. */
+  /** Durchlauf „Nebel“: Kriegsnebel auf dem Höhennetz in three (fog3d.js). */
   fog3dPass(f) {
     if (f.reveal) return;
-    if (!f.relief) return this.isoFog(f);
     this.sync3d();
     this.fog3d.update(this.fogData(f.g.fog[f.team]), f.now / 1000);
     // nur Farbe löschen: die Tiefe aus „Objekte“ braucht das Wetter danach (Nebel selbst testet keine Tiefe)
@@ -606,10 +575,9 @@ export class Renderer3D extends Renderer {
 
   /**
    * Durchlauf „Wetter“: Regen, Schnee und Nebelbänke als Teilchen in three (weather3d.js) mit Tiefentest gegen „Objekte“, dazu der
-   * gemalte Schleier (eine Fläche) und die Lichtstimmung. Ohne Relief oder mit weather3dOn = false wie in Iso (drawSky).
+   * gemalte Schleier (eine Fläche) und die Lichtstimmung. Ohne Relief nie (flaches Relief).
    */
   weather3dPass(f) {
-    if (!this.weather3dOn || !f.relief) return this.drawSky(f);
     const { ctx, dpr } = f;
     const cam = this.camera;
     const sh = this.weather3d.update(cam, f.relief, f.g.weather, f.now / 1000, dpr);
@@ -643,10 +611,9 @@ export class Renderer3D extends Renderer {
    * Durchlauf „Lichter“ (nach „Wetter“, also über der Lichtstimmung): leuchtende Fenster und Lampen der Gebäude (Ebene GLOW, Baukasten
    * mit setKitGlow, Tiefentest gegen „Objekte“), Lichtflecken der Laternen und Häuser, Maske aus dem Kriegsnebel; additiv („lighter“)
    * in die 2D-Leinwand. Fenster und Laternen nur bei Stimmungen mit glow (Abend, Nacht); Mündungsfeuer (flashSources) bei jeder
-   * Stimmung, tags schwächer (BALANCE.lights3d.flash.mood). Nur mit Relief.
+   * Stimmung, tags schwächer (BALANCE.lights3d.flash.mood).
    */
   lights3dPass(f) {
-    if (!this.lights3dOn || !f.relief) return;
     const k = glowOf(this.mood);
     const cam = this.camera;
     const c = cam.screenToWorldFlat(this.cssW / 2, this.cssH / 2); // Bildmitte (Lichtflecken nach Abstand gekürzt)
@@ -657,7 +624,7 @@ export class Renderer3D extends Renderer {
     if (!(k > 0) && !flashes.length) return;
     this.sync3d();
     const relief = f.relief;
-    const has3d = (o) => (o.kind === 'town' ? this.towns3dOn : this.maptown3dOn && hasMapTown3d(o));
+    const has3d = (o) => o.kind === 'town' || hasMapTown3d(o);
     const list = k > 0 ? lightSources(f.items, c.x, c.y, has3d) : [];
     for (const p of flashes) p.mul = fk;
     this.lights3d.update(flashes.concat(list), k, (x, y) => relief.displayAt(x, y), !f.reveal); // Mündungsfeuer zuerst (Platz im Puffer)
@@ -690,10 +657,9 @@ export class Renderer3D extends Renderer {
   /**
    * Durchlauf „Effekte“: Bodenteile gemalt (Zielringe, Feuerschein, Druckringe), dann Feuerbälle, Leuchtspuren, Granaten, Rauch und
    * Feuer als Teilchen in three (fx3d.js) über dem Bild, verdeckt von dem, was in „Objekte“ davor steht (Tiefenpuffer bleibt stehen);
-   * danach Minen und Wegziel gemalt. Ohne Relief oder mit fx3dOn = false wie in Iso.
+   * danach Minen und Wegziel gemalt. 
    */
   fx3dPass(f) {
-    if (!this.fx3dOn || !f.relief) return this.isoEffects(f);
     this.sync3d();
     const g = this.game;
     const relief = f.relief;

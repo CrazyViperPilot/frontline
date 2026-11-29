@@ -16,6 +16,7 @@ Start, Pause, Hilfe, Ende und Konto; Einstieg mit Re-Exporten ist `../menu.js`. 
 - `account-flow.js` – Formulare, Knöpfe, Statistik des Kontos. `makeSubmit`, `makeClick`, `makeRun`
 - `prefs.js` – gemerkte Einstellungen (localStorage, Schlüssel `frontline-…`). `readFlag`, `writeFlag`, `readChoice`, `readLowRes`
 - `common.js` – Overlay zeigen und schließen, Vollbild, Auswahllisten. `show`, `hideOverlay`, `esc`, `volRow`
+- `nowebgl.js` – Prüfung auf WebGL2 und Meldung „3D-Grafik nicht verfügbar“ (Spiel und Editor). `hasWebGL2`, `showNoWebGL2`
 
 ## Besonderheiten
 - Neue Option im Startmenü: Standard in `BALANCE.menuDefaults`, dann Zustand, HTML, Einstellungen (eigener Schlüssel) und `showStartMenu`.

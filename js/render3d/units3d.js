@@ -464,10 +464,9 @@ export class Units3D {
 
   /**
    * Einheit u in die Szene: Bodenhöhe h (Welt-px), lift über dem Boden, aim = Weltwinkel zum Ziel oder null, now (ms) für die Haltung.
-   * fxOn: Rotoren und Nachbrenner als 3D-Meshes anhängen (true in 3D, false für Vergleich mit 2D-Zwischenleinwand).
    * false = kein Modell (dann malt der Renderer wie bisher), sonst true (Mesh mit eigenem Schatten).
    */
-  show(u, h, lift, aim, now, fxOn = true) {
+  show(u, h, lift, aim, now) {
     const look = unitLook(u, now);
     const m = unitModel(u.type, 0, look);
     if (!m) return false;
@@ -487,7 +486,7 @@ export class Units3D {
       const ty = u.y + Math.sin(face) * m.turret.x * ISO_SCALE;
       this.push(tSet, tx, ty, z, aim ?? face, slot);
     }
-    if (fxOn) {
+    {
       const cf = Math.cos(face);
       const sf = Math.sin(face);
       if (m.rotors) {

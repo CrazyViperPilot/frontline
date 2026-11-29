@@ -8,7 +8,7 @@ import { AI } from './ai/ai.js';
 import { createLoop } from './core/loop.js';
 import { Sound } from './audio/sound.js';
 import { Camera, TILT_MIN, TILT_MAX } from './render/camera.js';
-import { Renderer, MAX_DPR_SHARP, MAX_DPR_FAST } from './render/renderer.js';
+import { MAX_DPR_SHARP, MAX_DPR_FAST } from './render/renderer.js';
 import { Minimap } from './render/minimap.js';
 import { Controller } from './ui/controller.js';
 import { Input } from './ui/input.js';
@@ -26,6 +26,7 @@ import { GAME_VERSION } from './version.js';
 import { WEATHER_NAMES, WEATHER_SETTINGS } from './game/weather.js';
 import { strikeJets } from './game/airstrike.js';
 import { PerfMeter, PerfPanel, watchInput } from './ui/perfmeter.js';
+import { hasWebGL2, showNoWebGL2 } from './ui/menu/nowebgl.js';
 
 const params = new URLSearchParams(location.search);
 const DEBUG = params.get('debug') === '1';
@@ -44,21 +45,14 @@ const STRESS_ARG = Number.parseInt(params.get('stress'), 10);
 const STRESS_MIN = !params.has('stress') ? 0 : STRESS_ARG > 1 ? Math.min(30, STRESS_ARG) : 10;
 const SPEEDS = DEBUG ? [1, 2, 3, 5, 10] : [1, 2, 3];
 const HUMAN = 0; // Blau
-// Ansicht 3D mit three.js (Plan docs/plan-3d.md) ist die einzige Ansicht (Paket „Iso aus dem Wechsel“: kein Wechsel mehr über V).
-// Schlägt das Laden von three.js fehl oder fehlt WebGL, zeichnet der klassische Renderer isometrisch (gemalt); ?three=0 erzwingt das
-// zum Prüfen; &cubes=1 zeigt die Prüfwürfel (tools/smoke-3d.mjs).
-const THREE_OFF = params.get('three') === '0';
-let R3D = null; // Modul render3d/renderer3d.js, beim Start geladen
-/** three.js-Renderer nachladen (einmal); null, wenn es nicht geht. */
-async function load3D() {
-  if (THREE_OFF) return null;
-  R3D ??= await import('./render3d/renderer3d.js').catch((e) => (console.warn('3D nicht geladen:', e?.message ?? e), null));
-  return R3D;
-}
-await load3D();
-/** Renderer der Partie: mit geladenem three.js der 3D-Renderer (zeichnet nur in der Ansicht 3D mit three), sonst der klassische. */
+// Ansicht 3D mit three.js ist die einzige Darstellung (Paket „Alte Maler entfernen“): three.js lädt beim Start. Ohne WebGL2 oder
+// wenn three.js nicht lädt, zeigt das Spiel statt des Menüs eine Meldung (ui/menu/nowebgl.js). &cubes=1 zeigt die Prüfwürfel (tools/smoke-3d.mjs).
+let R3D = null; // Modul render3d/renderer3d.js
+let noGL = hasWebGL2() ? '' : 'kein WebGL2-Kontext';
+if (!noGL) R3D = await import('./render3d/renderer3d.js').catch((e) => ((noGL = `three.js nicht geladen (${e?.message ?? e})`), null));
+/** Renderer der Partie (3D); null, wenn WebGL2 doch nicht angelegt werden kann. */
 function makeRenderer(game, camera) {
-  return R3D?.make3D(canvas, game, camera, HUMAN, { cubes: params.get('cubes') === '1', shadows: shadowLevel, detail: detailLevel }) ?? new Renderer(canvas, game, camera, HUMAN);
+  return R3D.make3D(canvas, game, camera, HUMAN, { cubes: params.get('cubes') === '1', shadows: shadowLevel, detail: detailLevel });
 }
 const AI_TEAM = 1; // Rot
 
@@ -101,28 +95,24 @@ function setLowRes(on) {
 let shadowLevel = readShadows();
 // Detail der Ansicht 3D (Pausenmenü „Detail (3D)“, ?detail=low|mid|high): grobe Bäume, Wetterteilchen, Rauchschwaden; wirkt sofort
 let detailLevel = readDetail();
-/** Pausenmenü „Grafik“: Bildauflösung und, wenn die Ansicht 3D möglich ist, Schatten- und Detailstufe. */
+/** Pausenmenü „Grafik“: Bildauflösung, Schatten- und Detailstufe. */
 const displayCtl = {
   get: () => lowRes,
   set: (on) => setLowRes(on),
-  shadows: THREE_OFF
-    ? null
-    : {
-        get: () => shadowLevel,
-        set(level) {
-          shadowLevel = level;
-          session?.renderer.setShadows?.(level);
-        },
-      },
-  detail: THREE_OFF
-    ? null
-    : {
-        get: () => detailLevel,
-        set(level) {
-          detailLevel = level;
-          session?.renderer.setDetail?.(level);
-        },
-      },
+  shadows: {
+    get: () => shadowLevel,
+    set(level) {
+      shadowLevel = level;
+      session?.renderer.setShadows?.(level);
+    },
+  },
+  detail: {
+    get: () => detailLevel,
+    set(level) {
+      detailLevel = level;
+      session?.renderer.setDetail?.(level);
+    },
+  },
 };
 
 function nearestSpeedIndex(v) {
@@ -323,6 +313,7 @@ async function resumeGame(rec) {
   // Gewertet bleibt, wer das Token des Standes noch im Vorrat hat (MS2); sonst läuft die Partie ungewertet weiter
   const match = DEBUG ? null : matchResume(rec.meta.match);
   buildSession(game, ai, settings, body.view);
+  if (!session) return; // ohne WebGL2 kein Spiel (Meldung steht)
   session.match = match;
   if (!DEBUG) session.hud.pushMessage(match ? 'Gewertete Partie: der Endstand zählt für die Kasse.' : 'Fortgesetzte Partien zählen nicht für die Kasse.');
   // Die Partie schreibt ab jetzt in diesen Stand
@@ -363,7 +354,7 @@ function perfInfo() {
   for (const u of s.game.units) if (u.alive) units++;
   for (const b of s.game.buildings) if (b.alive) buildings++;
   const c = s.renderer.canvas;
-  return { view: s.camera.three ? '3D' : 'Iso', units, buildings, dpr: s.renderer.dpr, canvas: `${c.width}×${c.height}` };
+  return { view: '3D', units, buildings, dpr: s.renderer.dpr, canvas: `${c.width}×${c.height}` };
 }
 
 /** Messung in einer Partie anschalten oder abschalten: Renderer (Ebenen) und Schleife (Simulation, Bildzeit). */
@@ -621,6 +612,7 @@ function startGame(start) {
   }
   const ai = diffs.map((d, i) => new AI(game, AI_TEAM + i, d)); // eine KI je Computergegner
   buildSession(game, ai, opts, null);
+  if (!session) return; // ohne WebGL2 kein Spiel (Meldung steht)
   session.match = match;
   if (!DEBUG && !match) session.hud.pushMessage(UNRATED_NOTE);
 }
@@ -649,6 +641,7 @@ async function startStress() {
   }
   hideOverlay(overlay);
   buildSession(game, ai, opts, null);
+  if (!session) return; // ohne WebGL2 kein Spiel (Meldung steht)
   session.stress = true;
   const secs = Math.round((performance.now() - t0) / 1000);
   session.hud.pushMessage(`Belastungstest: ${STRESS_MIN} Spielminuten in ${secs} s vorgespult, ${game.units.length} Einheiten, ${game.buildings.length} Gebäude; Messanzeige F3`);
@@ -665,9 +658,9 @@ function buildSession(game, ai, opts, view) {
     if (Number.isFinite(view.tilt)) camera.tilt = Math.min(TILT_MAX, Math.max(TILT_MIN, view.tilt));
     camera.zoom = view.zoom ?? 1;
   }
-  camera.three = !!R3D;
+  camera.three = true;
   const renderer = makeRenderer(game, camera);
-  if (!renderer.three) camera.three = false; // ohne three.js oder WebGL: isometrisch (gemalt)
+  if (!renderer) return void showNoWebGL2(overlay, 'WebGL2-Zeichenfläche ließ sich nicht anlegen'); // Prüfung bestand, Anlegen scheiterte
   const moodSetting = DEBUG && MOOD_SETTINGS.includes(params.get('mood')) ? params.get('mood') : opts.mood ?? 'off';
   renderer.mood = pickMood(moodSetting, seed, game.weather.season); // nur Optik, ?debug=1&mood=night
   const controller = new Controller(game, HUMAN, camera);
@@ -734,7 +727,8 @@ function buildSession(game, ai, opts, view) {
 }
 
 if (perfOn) showPerf(true); // ?perf=1 oder gemerkt: Messfeld gleich beim Start
-if (STRESS_MIN) startStress();
+if (noGL) showNoWebGL2(overlay, noGL); // ohne WebGL2 kein Spiel (ui/menu/nowebgl.js)
+else if (STRESS_MIN) startStress();
 else showStartMenu(overlay, startGame, { resume: resumeOffer });
 
 // Beim Verlassen/Wegwischen der App sichern (lokal sicher, Webspace, wenn die Zeit reicht)

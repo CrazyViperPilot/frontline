@@ -1,15 +1,15 @@
 // Karteneditor (editor.html): alle Kartenelemente frei platzieren, ohne Spiegelung. Zeichnet mit denselben Funktionen wie das Spiel,
-// immer isometrisch über den Spiel-Renderer mit einem leeren Hilfsspiel (nur Karte), in 3D über render3d/renderer3d.js
+// immer in 3D über den Spiel-Renderer (render3d/renderer3d.js) mit einem leeren Hilfsspiel (nur Karte)
 // wie im Spiel (Gelände formen live, freie Kamera: , und . gehalten drehen, Umschalt + Mausrad neigt, zwei Finger drehen).
-// Die Draufsicht 2D gibt es nicht mehr (Paket „Editor in 3D“), den Wechsel nach Iso auch nicht (Paket „Iso aus dem Wechsel“, Plan
-// docs/plan-3d.md): Iso zeichnet nur noch ohne WebGL oder mit ?three=0.
+// Die Draufsicht 2D und die gemalte Iso-Ansicht gibt es nicht mehr (Pakete „Editor in 3D“, „Alte Maler entfernen“, Plan
+// docs/plan-3d.md); ohne WebGL2 zeigt der Editor eine Meldung.
 // URL: ?new=1 (leere Karte) · ?map=ID (gespeicherte Karte) · ?seed=N (Zufallskarte als Ausgangspunkt)
 import { BALANCE } from '../data/balance.js';
 import { makeRng } from '../core/rng.js';
 import { generateMap } from '../game/map.js';
 import { drawMapObjects, invalidateTerrain } from '../render/terrain.js';
 import { Camera, ISO_K } from '../render/camera.js';
-import { Renderer } from '../render/renderer.js';
+import { hasWebGL2, showNoWebGL2 } from '../ui/menu/nowebgl.js';
 import { setIsoGround, TOWN_H } from '../render/iso.js';
 import { readShadows, readDetail } from '../ui/menu/prefs.js';
 import { Game } from '../game/game.js';
@@ -109,8 +109,6 @@ const RAISE_RATE = 150;
 // Freie Kamera der Ansicht 3D wie im Spiel (ui/input.js): Drehen mit gehaltenem , oder . (Bogenmaß je Sekunde), Neigen mit Umschalt + Mausrad
 const TURN_SPEED = Math.PI / 2;
 const TILT_WHEEL = 0.0009;
-// Ansicht immer 3D; ?three=0 zeichnet zum Prüfen isometrisch (gemalt), ebenso ohne WebGL
-const THREE_OFF = new URLSearchParams(location.search).get('three') === '0';
 const H_MAX = RELIEF.min + 255 * RELIEF.q;
 
 const $ = (s) => document.querySelector(s);
@@ -254,12 +252,9 @@ function fit() {
   st.needDraw = true;
 }
 
-let R3D = null; // Modul render3d/renderer3d.js, beim Start geladen (fehlt es, zeichnet der Editor isometrisch)
-async function load3D() {
-  if (THREE_OFF) return null;
-  R3D ??= await import('../render3d/renderer3d.js').catch((e) => (console.warn('3D nicht geladen:', e?.message ?? e), null));
-  return R3D;
-}
+// Darstellung nur in 3D (three.js, WebGL2); ohne WebGL2 zeigt der Editor eine Meldung (ui/menu/nowebgl.js)
+let noGL = hasWebGL2() ? '' : 'kein WebGL2-Kontext';
+const R3D = noGL ? null : await import('../render3d/renderer3d.js').catch((e) => ((noGL = `three.js nicht geladen (${e?.message ?? e})`), null));
 
 function rotateView(dir) {
   st.cam.rotate(dir);
@@ -753,8 +748,8 @@ function placeCopy(k, copy) {
 // ---- Zeichnen --------------------------------------------------------------------
 
 /**
- * Hilfsspiel nur mit Karte: der Spiel-Renderer zeichnet damit die isometrische Ansicht bzw. 3D (ohne Einheiten und Gebäude des Spiels).
- * Mit geladenem three.js der 3D-Renderer (zeichnet Iso wie Renderer und 3D mit three), sonst der klassische.
+ * Hilfsspiel nur mit Karte: der 3D-Renderer des Spiels zeichnet damit die Karte (ohne Einheiten und Gebäude des Spiels); null, wenn
+ * sich keine WebGL2-Zeichenfläche anlegen lässt.
  */
 function makeRenderer() {
   const game = new Game({ seed: 1, map: st.map });
@@ -763,8 +758,8 @@ function makeRenderer() {
   game.crates = []; // Kisten zeichnet der Editor selbst (sie ändern sich beim Bearbeiten)
   game.animals = []; // Tiere gibt es erst im Spiel
   game.entities.clear();
-  const r = R3D?.make3D(canvas, game, st.cam, 0, { shadows: readShadows(), detail: readDetail() }) ?? new Renderer(canvas, game, st.cam, 0);
-  r.revealAll = true;
+  const r = R3D.make3D(canvas, game, st.cam, 0, { shadows: readShadows(), detail: readDetail() });
+  if (r) r.revealAll = true;
   return r;
 }
 
@@ -2205,12 +2200,18 @@ setTool('select');
   if (params.has('map') && isFixedMap(params.get('map')) && map) say('Feste Karte geöffnet: Speichern legt eine eigene Kopie an.');
   else if (params.has('map') && !st.id) say('Karte nicht gefunden, neue Karte begonnen.', true);
 })();
-st.cam.iso = true; // der Editor zeigt die Karte immer schräg von oben (3D, Rückfall Iso)
-if (await load3D()) st.cam.three = true;
-st.renderer = makeRenderer();
-if (st.cam.three && !st.renderer.three) st.cam.three = false; // kein WebGL: Iso
-syncButtons();
-resize();
-fit();
-requestAnimationFrame(tick);
+st.cam.iso = true; // der Editor zeigt die Karte immer in 3D
+st.cam.three = true;
+st.renderer = noGL ? null : makeRenderer();
+if (!st.renderer) {
+  const o = document.createElement('div');
+  o.className = 'overlay';
+  document.body.append(o);
+  showNoWebGL2(o, noGL || 'WebGL2-Zeichenfläche ließ sich nicht anlegen');
+} else {
+  syncButtons();
+  resize();
+  fit();
+  requestAnimationFrame(tick);
+}
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});

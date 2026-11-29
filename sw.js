@@ -264,6 +264,7 @@ const ASSETS = [
   './js/ui/menu.js',
   './js/ui/menu/common.js',
   './js/ui/menu/prefs.js',
+  './js/ui/menu/nowebgl.js',
   './js/ui/menu/account-html.js',
   './js/ui/menu/account-flow.js',
   './js/ui/menu/account.js',

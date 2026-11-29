@@ -1,4 +1,4 @@
-# Frontline – Plan „3D mit three.js“
+# Frontline – Plan „3D mit three.js“ (abgeschlossen, v5.304)
 
 Daniel, 2026-11-26: Das Spiel soll besser aussehen; Darstellung auf three.js (WebGL, GPU) umstellen. Kompletter Plan, Reihenfolge so,
 dass am Anfang ein MVP steht, an dem wir entscheiden, ob es gut funktioniert. Modelle: Haiku (Aufwand high), wo es geht, sonst Sonnet
@@ -606,6 +606,8 @@ Schattenstufen); fremde Modelle bleiben nach dem MVP zu entscheiden.
   Eingabe und Editor drehen mit `,` `.` immer stufenlos und neigen mit Umschalt + Rad; der Spielstand speichert `view.iso` nicht mehr.
   Tests: `camera.test.js` neu (Grundstellung, Mitte in der Karte, centerOn, Hin- und Rückweg), `freecam.test.js` ohne „klassisch“,
   `river`/`pickupai` mit echter Kamera statt Attrappe ohne Iso.
+- **Umbau abgeschlossen** (Daniel, 2026-11-29, v5.304): Spiel in 3D auf Pixel 8a, iPad Air M1 und Laptop „alles super“. Damit sind alle Pakete
+  des Plans gebaut oder entfallen; Frontline zeichnet nur noch in 3D (Regel 12 der `CLAUDE.md`).
 - Messung auf echten Geräten (Daniel, 2026-11-29, v5.292, normale Partie): Pixel 8a flüssig; iPad Air M1 mit „Scharf“ (2 Mio. Pixel) nicht flüssig,
   mit „Leistung“ (1×) flüssig. Folge: `PIXEL_BUDGET_3D` 2 → 1,6 Mio. (iPad Air 1,25×, Pixel 8a unverändert 2×). Volle Karte mit 4 Spielern offen
   (Belastungstest `?stress=1`).

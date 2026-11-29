@@ -65,6 +65,7 @@ npm run econ -- --seeds 3,7,11 --min 25   # Wirtschaft je Team alle 5 Spielminut
 - `test/doctables.test.js` meldet veraltete PRD-Tabellen.
 - `test/literals.test.js` (Regel 3) meldet Zahlenliterale in `js/ai` und `js/game` außer 0, 1, 2, 0,5; Technik-Ausnahmen je Datei mit Grund in `ALLOWED`.
 - `test/docs.test.js` meldet u. a. eine Themen-Datei ohne Eintrag in der Übersicht von PRD.md und einen zu großen Einstieg (über 20 000 Zeichen).
+- `test/perf3d.test.js` (Leistungs-Wache 3D): prüft deterministisch in Node ohne Browser die Grenzwerte fester 3D-Szenen (Seed-3-Kartenstadt ≤ 70 Draw-Calls / ≤ 620 000 Dreiecke, grob < 65 %; 200 Einheiten ≤ 12 Draw-Calls / ≤ 160 000 Dreiecke; 40 Wracks ≤ 20 Draw-Calls; Stadthäuser/Werke grob < 78 %).
 - Alle laufen auch in `npm test`.
 
 ## Browserfehler nachstellen

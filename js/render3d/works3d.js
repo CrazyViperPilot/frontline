@@ -844,14 +844,14 @@ export const worksKey = (kind, level) => `${kind}|${clampLv(level)}`;
  * Geometrie des Werks (Art, Stufe 1 bis 3) wie works.js paintIso, je Variante einmal gebaut; null, wenn es keins gibt.
  * Ankerpunkt = Mitte des Quadrats am Boden; die Teile in Teamfarbe tragen TEAM0 und werden von der Instanz getönt.
  */
-export function worksGeometry(kind, level) {
+export function worksGeometry(kind, level, coarse = false) {
   const f = BUILD[kind];
   if (!f) return null;
   const lv = clampLv(level);
-  const key = worksKey(kind, lv);
+  const key = coarse ? `${worksKey(kind, lv)}|c` : worksKey(kind, lv);
   let g = cache.get(key);
   if (!g) {
-    const k = new Kit3D();
+    const k = new Kit3D({ coarse });
     k.fh = 0.01;
     f(k, lv);
     g = k.geometry();

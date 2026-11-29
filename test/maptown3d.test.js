@@ -8,7 +8,7 @@ import { generateMap } from '../js/game/map.js';
 import { FIXED_MAPS } from '../js/data/maps/index.js';
 import { setMapTown, mapPylons, q8 } from '../js/render/maptown.js';
 import { PYLON_TALL, PLANT_TALL } from '../js/render/landmarks.js';
-import { hasMapTown3d, mapTownGeometry, mapTownKey, mapTownScale, mapTownYaw, Wires3D, MAP_KINDS } from '../js/render3d/maptown3d.js';
+import { hasMapTown3d, mapTownGeometry, mapTownKey, mapTownScale, mapTownYaw, mapTownColor, Wires3D, MAP_KINDS } from '../js/render3d/maptown3d.js';
 import { KIT_MATS } from '../js/render3d/kit3d.js';
 
 // Bildhöhen der gemalten Bilder (maptown.js HOUSE_TALL, TALL; Wachturm 115 · k, Zug 36)
@@ -109,17 +109,33 @@ test('Kartenstadt 3D: jede Variante ist gültige Geometrie, begrenzt in Dreiecke
   }
 });
 
-test('Kartenstadt 3D: Häuser teilen eine Geometrie je Stil und Farbe, Instanz streckt sie auf das Maß', () => {
+test('Kartenstadt 3D: Häuser teilen ≤ 8 Geometrien über Instanzfarbe, grobe Fernform spart Dreiecke', () => {
   const [, map] = maps[0];
   setMapTown(map);
   const houses = map.town.buildings.filter((b) => b.kind === 'house');
   const keys = new Set(houses.map(mapTownKey));
-  assert.ok(keys.size <= 30, `${keys.size} Hausgeometrien`);
-  assert.ok(houses.length > keys.size * 4, 'zu wenig geteilt');
+  assert.ok(keys.size <= 8, `${keys.size} Hausgeometrien (erwartet ≤ 8)`);
+  assert.ok(houses.length > keys.size * 20, 'zu wenig geteilt');
+  const cols = new Set(houses.map(mapTownColor));
+  assert.ok(cols.size >= 8, `nur ${cols.size} Hausfarben`);
+  let fine = 0;
+  let coarse = 0;
   for (const b of houses) {
     const [sx, sy] = mapTownScale(b);
     assert.ok(sx > 0.7 && sx < 1.2 && sy > 0.7 && sy < 1.2, `Streckung ${sx} ${sy}`);
     assert.equal(mapTownYaw(b), b.w >= b.h ? 0 : -Math.PI / 2);
+    fine += mapTownGeometry(b, false).getAttribute('position').count / 3;
+    const gc = mapTownGeometry(b, true);
+    coarse += gc.getAttribute('position').count / 3;
+  }
+  assert.ok(coarse < fine * 0.55, `grob ${coarse} gegen fein ${fine}`);
+  // Gültigkeit der groben Geometrie je Hausvariante
+  const seen = new Set();
+  for (const b of houses) {
+    const k = mapTownKey(b);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    check(`${k}|c`, mapTownGeometry(b, true));
   }
 });
 

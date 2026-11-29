@@ -451,9 +451,9 @@ export const BALANCE = {
   // Schneeflocken und Spritzer; smoke = Anteil der Schwaden je Rauch- und Dampfsäule (mindestens 2)
   detail3d: {
     levels: {
-      low: { treeLod: 99, particles: 0.35, smoke: 0.5 },
-      mid: { treeLod: 0.8, particles: 0.65, smoke: 0.75 },
-      high: { treeLod: 0.55, particles: 1, smoke: 1 },
+      low: { treeLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5 },
+      mid: { treeLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75 },
+      high: { treeLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1 },
     },
     phone: 'mid',
     desktop: 'high',

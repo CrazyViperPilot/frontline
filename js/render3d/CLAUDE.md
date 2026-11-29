@@ -30,7 +30,7 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `ways3d.js` – Bodenschicht: Straßen, Wege, Gleise, Felder, Pflaster auf Boden-Kacheln, Schienen als Körper (`ways3dOn`). `Ways3D`, `railGeometry`
 - `weather3d.js` – Wetter in 3D: Regen mit Ringen, Schnee, Nebelbänke (Teilchen, Tiefentest), nasser Boden (`weather3dOn`). `Weather3D`, `weatherShares`, `wetGround`
 - `lights3d.js` – Tag und Nacht: Durchlauf „Lichter“ (Fenster, Laternen, Schein von Schüssen und Explosionen, Nebelmaske). `Lights3D`, `lightSources`, `flashSources`, `GLOW`
-- `maptown3d.js` – Kartenstadt (Häuser, Hallen, Fabriken, Mauern, Zug, Turm, Mast), Leitung als Linien. `mapTownGeometry`, `Wires3D`
+- `maptown3d.js` – Kartenstadt (Instanzfarbe, LOD), Leitung als Linien. `mapTownGeometry`, `mapTownColor`, `Wires3D`
 
 ## Besonderheiten
 - 3D-Gegenstück eines Iso-Malers: Hook im Maler (`house3d`, `tree3d`, `bush3d` …, nur im Durchlauf „Objekte“), Schalter `…3dOn` im Renderer.

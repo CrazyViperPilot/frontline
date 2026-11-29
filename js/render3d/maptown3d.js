@@ -85,12 +85,14 @@ function yardWall(k, f, a0, b0, a1, b1) {
   const R = alongA ? f.R(Math.min(a0, a1), Math.max(a0, a1), b0 - t, b0 + t) : f.R(a0 - t, a0 + t, Math.min(b0, b1), Math.max(b0, b1));
   k.box(...R, 0, 1.7, ALT_STONE, tint(ALT_STONE, 0.3), { mat: null });
   const len = Math.hypot(a1 - a0, b1 - b0);
-  const n = Math.max(1, Math.round(len / 3));
   const P = (a, b, h) => [...f.at(a, b), h];
-  for (let i = 1; i < n; i++) {
-    const a = a0 + ((a1 - a0) * i) / n;
-    const b = b0 + ((b1 - b0) * i) / n;
-    k.rod(P(a, b, 1.7), P(a, b, 4.1), 0.4, '#262a2e');
+  if (!k.coarse) {
+    const n = Math.max(1, Math.round(len / 3));
+    for (let i = 1; i < n; i++) {
+      const a = a0 + ((a1 - a0) * i) / n;
+      const b = b0 + ((b1 - b0) * i) / n;
+      k.rod(P(a, b, 1.7), P(a, b, 4.1), 0.4, '#262a2e');
+    }
   }
   k.rod(P(a0, b0, 4.1), P(a1, b1, 4.1), 0.5, '#262a2e');
   for (const [a, b] of [[a0, b0], [a1, b1]]) k.box(...f.R(a - 1, a + 1, b - 1, b + 1), 0, 4.8, ALT_STONE, tint(ALT_STONE, 0.3), { mat: null });
@@ -101,11 +103,10 @@ function altbau(k, o) {
   const f = frame(o.long);
   const p = altPlan(o);
   const { ha0, ha1, hb0, hb1 } = p;
-  const wall = ALT_WALL[o.c % ALT_WALL.length];
   const roof = ALT_ROOF[o.c % ALT_ROOF.length];
   const H = ALT_H;
   const R = f.R;
-  const light = tint(wall, 0.3);
+  const light = '#ece6da';
   // Hofmauer ringsum, Tor am Weg
   const dA = p.dA;
   yardWall(k, f, p.ya0, p.yb0, p.ya1, p.yb0);
@@ -113,18 +114,22 @@ function altbau(k, o) {
   yardWall(k, f, p.ya1, p.yb0, p.ya1, p.yb1);
   yardWall(k, f, p.ya0, p.yb1, dA - 3.2, p.yb1);
   yardWall(k, f, dA + 3.2, p.yb1, p.ya1, p.yb1);
-  // Hauskörper: Putz, Rustika im Erdgeschoss (Band), Steinsockel
-  k.box(...R(ha0, ha1, hb0, hb1), 0, H, wall, wall, { top: false });
-  k.wallBand(...R(ha0, ha1, hb0, hb1), 3, 11, shade(wall, 0.07));
+  // Hauskörper: Putz (Wandfarbe je Instanz über instanceColor), Rustika im Erdgeschoss (Band), Steinsockel
+  k.tint = true;
+  k.box(...R(ha0, ha1, hb0, hb1), 0, H, '#ffffff', '#ffffff', { top: false });
+  k.wallBand(...R(ha0, ha1, hb0, hb1), 3, 11, '#ededed');
+  k.tint = false;
   k.wallBand(...R(ha0, ha1, hb0, hb1), 0, 3, ALT_STONE);
-  // Eckquader: abwechselnd lange und kurze Steine an allen vier Hausecken
-  for (let h = 3, i = 0; h < H - 2.6; h += 2.3, i++) {
-    const t = Math.min(H - 2.2, h + 1.95);
-    const w = i % 2 ? 2.2 : 3.6;
-    for (const [face, plane, a, dir] of [
-      [f.face.b1, hb1, ha0, 1], [f.face.b1, hb1, ha1, -1], [f.face.b0, hb0, ha0, 1], [f.face.b0, hb0, ha1, -1],
-      [f.face.a1, ha1, hb1, -1], [f.face.a1, ha1, hb0, 1], [f.face.a0, ha0, hb1, -1], [f.face.a0, ha0, hb0, 1],
-    ]) k.facePanel(face, plane, Math.min(a, a + dir * w), Math.max(a, a + dir * w), h, t, ALT_QUOIN, 0.08, { mat: null, snow: false });
+  // Eckquader: abwechselnd lange und kurze Steine an allen vier Hausecken (entfällt in grob)
+  if (!k.coarse) {
+    for (let h = 3, i = 0; h < H - 2.6; h += 2.3, i++) {
+      const t = Math.min(H - 2.2, h + 1.95);
+      const w = i % 2 ? 2.2 : 3.6;
+      for (const [face, plane, a, dir] of [
+        [f.face.b1, hb1, ha0, 1], [f.face.b1, hb1, ha1, -1], [f.face.b0, hb0, ha0, 1], [f.face.b0, hb0, ha1, -1],
+        [f.face.a1, ha1, hb1, -1], [f.face.a1, ha1, hb0, 1], [f.face.a0, ha0, hb1, -1], [f.face.a0, ha0, hb0, 1],
+      ]) k.facePanel(face, plane, Math.min(a, a + dir * w), Math.max(a, a + dir * w), h, t, ALT_QUOIN, 0.08, { mat: null, snow: false });
+    }
   }
   // Fenster auf allen Wänden: beleuchtet nach der Variante wv, unregelmäßig
   const ws = { cross: true, lit: 0.34, frame: '#f4f0e6' };
@@ -133,11 +138,13 @@ function altbau(k, o) {
   k.winsAt(f.face.b1, hb1, p.side, [[13.8, 20.2], [24.6, 30.6]], 4, { ...ws, seed: seed + 1 });
   k.winsAt(f.face.b0, hb0, p.side, [[4.2, 8.8], [13.8, 20.2], [24.6, 30.6]], 4, { ...ws, seed: seed + 3 });
   for (const [face, plane, s] of [[f.face.a1, ha1, 2], [f.face.a0, ha0, 4]]) k.winsAt(face, plane, p.end, [[4.2, 8.8], [13.8, 20.2], [24.6, 30.6]], 4, { ...ws, seed: seed + s });
-  for (const [, face, plane] of wallsOf(f, ha0, ha1, hb0, hb1)) {
-    const at = face === f.face.b1 || face === f.face.b0 ? p.side : p.end;
-    for (const a of at) k.facePanel(face, plane, a - 2.9, a + 2.9, 20.6, 21.7, light, 0.07, NOWIN); // Fensterverdachung
-    for (const h of [4.2, 13.8, 24.6]) {
-      for (const a of face === f.face.b1 && h === 4.2 ? at.filter((_, i) => i !== p.mid) : at) fbox(k, face, plane, a - 2.8, a + 2.8, 0.9, h - 1.05, h - 0.45, '#cfc8b8', '#d9d3c6', { mat: null }); // Fensterbank
+  if (!k.coarse) {
+    for (const [, face, plane] of wallsOf(f, ha0, ha1, hb0, hb1)) {
+      const at = face === f.face.b1 || face === f.face.b0 ? p.side : p.end;
+      for (const a of at) k.facePanel(face, plane, a - 2.9, a + 2.9, 20.6, 21.7, light, 0.07, NOWIN); // Fensterverdachung
+      for (const h of [4.2, 13.8, 24.6]) {
+        for (const a of face === f.face.b1 && h === 4.2 ? at.filter((_, i) => i !== p.mid) : at) fbox(k, face, plane, a - 2.8, a + 2.8, 0.9, h - 1.05, h - 0.45, '#cfc8b8', '#d9d3c6', { mat: null }); // Fensterbank
+      }
     }
   }
   // Gesimse: Gurt über dem Erdgeschoss, Stockwerksband, Traufgesims
@@ -168,9 +175,11 @@ function altbau(k, o) {
     for (const a of p.dormers) {
       const hf = slope(bf);
       const B = sgn > 0 ? [bf - 6.5, bf] : [bf, bf + 6.5];
-      k.box(...R(a - 3.2, a + 3.2, B[0], B[1]), hf - 1.2, hf + 5.8, wall, wall, { top: false });
+      k.tint = true;
+      k.box(...R(a - 3.2, a + 3.2, B[0], B[1]), hf - 1.2, hf + 5.8, '#ffffff', '#ffffff', { top: false });
+      k.tint = false;
       k.winsAt(face, bf, [a], [[hf + 0.6, hf + 4.8]], 3.4, { seed: p.wv * 31 + 5, lit: 0.5, cross: true });
-      k.gable(f.cross, ...R(a - 3.2, a + 3.2, B[0], B[1]), hf + 5.8, 2.8, roof, wall, 0.9);
+      k.gable(f.cross, ...R(a - 3.2, a + 3.2, B[0], B[1]), hf + 5.8, 2.8, roof, light, 0.9);
     }
   }
 }
@@ -203,9 +212,13 @@ function klinker(k, o) {
   const acc = SHUTTER[o.c % SHUTTER.length];
   const H = 33;
   const R = f.R;
-  k.box(...R(a0, a1, b0, b1), 0, H, wall, wall, { top: false });
+  k.tint = true;
+  k.box(...R(a0, a1, b0, b1), 0, H, '#ffffff', '#ffffff', { top: false });
+  k.tint = false;
   k.plinth(...R(a0, a1, b0, b1), '#6f6a66', 2);
-  for (const h of [11, 22]) k.wallBand(...R(a0, a1, b0, b1), h - 0.5, h + 0.5, tint(wall, 0.18));
+  k.tint = true;
+  for (const h of [11, 22]) k.wallBand(...R(a0, a1, b0, b1), h - 0.5, h + 0.5, '#ffffff');
+  k.tint = false;
   const side = spots(a0, a1, 10, 6);
   const end = spots(b0, b1, 10, 6);
   const balc = side.length >= 4 ? [1, side.length - 2] : [0];
@@ -313,10 +326,12 @@ function neubau(k, o) {
   const acc = NEU_ACC[o.c % NEU_ACC.length];
   const H = 36;
   const R = f.R;
-  k.box(...R(a0, a1, b0, b1), 0, H, wall, wall, { top: false });
-  k.wallBand(...R(a0, a1, b0, b1), 0, 11.6, shade(wall, 0.12));
-  k.plinth(...R(a0, a1, b0, b1), wall, 1.2);
-  for (const h of [12, 24]) k.ledge(...R(a0, a1, b0, b1), h, shade(wall, 0.13), 0.35, 0.7);
+  k.tint = true;
+  k.box(...R(a0, a1, b0, b1), 0, H, '#ffffff', '#ffffff', { top: false });
+  k.wallBand(...R(a0, a1, b0, b1), 0, 11.6, '#e0e0e0');
+  k.plinth(...R(a0, a1, b0, b1), '#ffffff', 1.2);
+  for (const h of [12, 24]) k.ledge(...R(a0, a1, b0, b1), h, '#dedede', 0.35, 0.7);
+  k.tint = false;
   // Treppenhaus: Glasband in der Mitte beider Stirnseiten
   const bm = (b0 + b1) / 2;
   for (const [face, plane] of [[f.face.a1, a1], [f.face.a0, a0]]) {
@@ -341,9 +356,10 @@ function neubau(k, o) {
   k.door(f.face.b1, b1, dA, 4.6, 9, '#3a4650');
   k.box(...R(dA - 5, dA + 5, b1, b1 + 4), 10, 10.8, acc, acc, { mat: null });
   // Flachdach mit Attika und Technik
-  const top = tint(wall, 0.1);
-  k.box(...R(a0 - 0.5, a1 + 0.5, b0 - 0.5, b1 + 0.5), H, H + 1.4, top, top, { top: false });
-  k.parapet(...R(a0 - 0.5, a1 + 0.5, b0 - 0.5, b1 + 0.5), H + 1.4, top);
+  k.tint = true;
+  k.box(...R(a0 - 0.5, a1 + 0.5, b0 - 0.5, b1 + 0.5), H, H + 1.4, '#ffffff', '#ffffff', { top: false });
+  k.tint = false;
+  k.parapet(...R(a0 - 0.5, a1 + 0.5, b0 - 0.5, b1 + 0.5), H + 1.4, tint(wall, 0.1));
   const r = H;
   if (o.c === 0) {
     for (let b = b0 + 5; b < b1 - 8; b += 8) {
@@ -372,10 +388,14 @@ function gehoeft(k, o) {
   const barn = BARN[o.c % BARN.length];
   // Wohnhaus
   const H = 21;
-  k.box(...R(a0, split, b0, b1), 0, H, wall, wall, { top: false });
+  k.tint = true;
+  k.box(...R(a0, split, b0, b1), 0, H, '#ffffff', '#ffffff', { top: false });
+  k.tint = false;
   k.wallBand(...R(a0, split, b0, b1), 0, 3, '#b3a58c');
   k.plinth(...R(a0, split, b0, b1), '#8d8574', 1.4);
-  k.ledge(...R(a0, split, b0, b1), 10.8, shade(wall, 0.14), 0.3, 0.5);
+  k.tint = true;
+  k.ledge(...R(a0, split, b0, b1), 10.8, '#dbdbdb', 0.3, 0.5);
+  k.tint = false;
   const front = spots(a0, split, 9.5, 6);
   k.winsAt(f.face.b1, b1, front, [[3.6, 8.6], [13.6, 18.6]], 3.6, { seed: o.seed, shutter: SHUTTER[o.c % 4], cross: true, skip: (i, r) => r === 0 && i === 0 });
   k.winsAt(f.face.b0, b0, front, [[3.6, 8.6], [13.6, 18.6]], 3.6, { seed: o.seed + 6, shutter: SHUTTER[o.c % 4], cross: true });
@@ -1004,9 +1024,22 @@ function computePlan(b) {
     const [HA, HB] = HOUSE_BASE;
     const qa = Math.max(q8(b.w), q8(b.h));
     const qb = Math.min(q8(b.w), q8(b.h));
-    const key = `house|${info.style}|${info.c}`;
-    const o = plan(HA, HB, 0, { ...info, long: 'u', seed: info.style === 'alt' ? (info.c % 8) << 3 : seedOf(key) });
-    return { key, yaw, sx: qa / HA, sy: qb / HB, build: (kit) => HOUSE_STYLES[info.style](kit, o) };
+    const st = info.style;
+    // Wandfarbe über instanceColor (TINT_WIN in kit3d.js): 8 statt 30 Hausgeometrien (alt: Schiefer/Ziegel, neu: 3 Dächer, sonst 1 je Stil)
+    const vc = st === 'alt' ? info.c & 1 : st === 'neu' ? info.c % 3 : 0;
+    const color =
+      st === 'alt'
+        ? ALT_WALL[info.c % ALT_WALL.length]
+        : st === 'klinker'
+          ? BRICK[info.c % BRICK.length]
+          : st === 'neu'
+            ? NEU_WALL[info.c % NEU_WALL.length]
+            : st === 'farm'
+              ? PLASTER[(info.c + 2) % PLASTER.length]
+              : '#ffffff';
+    const key = st === 'alt' || st === 'neu' ? `house|${st}|${vc}` : `house|${st}`;
+    const o = plan(HA, HB, 0, { ...info, c: vc, long: 'u', seed: st === 'alt' ? vc << 3 : seedOf(key) });
+    return { key, yaw, sx: qa / HA, sy: qb / HB, color, build: (kit) => HOUSE_STYLES[st](kit, o) };
   }
   if (kind === 'hall' || kind === 'factory') {
     const key = `${kind}|${info.c % 3}|${info.c2 % 4}|${kind === 'hall' && info.vault ? 1 : 0}|${A}|${B}`;
@@ -1043,6 +1076,9 @@ const cache = new Map(); // Schlüssel → BufferGeometry
 /** Schlüssel der Geometrie eines Gebäudes der Karte (gleiche Geometrie = gleicher Draw-Call). */
 export const mapTownKey = (b) => planOf(b).key;
 
+/** Instanzfarbe (Tönung für Häuser der Kartenstadt, sonst weiß) für Town3D instanceColor. */
+export const mapTownColor = (b) => planOf(b).color ?? '#ffffff';
+
 /** Drehung der Instanz um z (Bogenmaß): Längsachse in y, Zug und Bahnsteig mit ihrem Winkel, Mast quer zur Leitung (ang = Richtung der Traversen). */
 export function mapTownYaw(b, ang = 0) {
   return b.kind === 'pylon' ? ang : planOf(b).yaw ?? 0;
@@ -1054,13 +1090,14 @@ export function mapTownScale(b) {
   return p.sx ? [p.sx, p.sy] : null;
 }
 
-/** Geometrie (Ankerpunkt = Mitte am Boden) des Gebäudes b der Karte, je Schlüssel einmal gebaut; null, wenn es keine gibt. */
-export function mapTownGeometry(b) {
+/** Geometrie (Ankerpunkt = Mitte am Boden) des Gebäudes b der Karte, je Schlüssel einmal gebaut; coarse = grobe Fernform; null, wenn es keine gibt. */
+export function mapTownGeometry(b, coarse = false) {
   if (!hasMapTown3d(b)) return null;
   const pl = planOf(b);
-  let g = cache.get(pl.key);
+  const ck = coarse ? `${pl.key}|c` : pl.key;
+  let g = cache.get(ck);
   if (!g) {
-    const kit = new Kit3D();
+    const kit = new Kit3D({ coarse });
     pl.build(kit);
     g = kit.geometry();
     if (pl.scale && pl.scale !== 1) {
@@ -1068,7 +1105,7 @@ export function mapTownGeometry(b) {
       g.computeBoundingBox();
       g.computeBoundingSphere();
     }
-    cache.set(pl.key, g);
+    cache.set(ck, g);
   }
   return g;
 }

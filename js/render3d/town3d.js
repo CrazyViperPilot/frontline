@@ -24,7 +24,7 @@ import { milGeometryOf, milKey, fortGeometry, houseFlagGeometry } from './mil3d.
 import { airbaseKey, airbaseGeometry, airbaseGlass, airbaseAlpha } from './airbase3d.js';
 import { siteKey, siteGeometry } from './site3d.js';
 import { rubbleKey, rubbleGeometry, ruinSrc } from './rubble3d.js';
-import { hasMapTown3d, mapTownKey, mapTownGeometry, mapTownYaw, mapTownScale } from './maptown3d.js';
+import { hasMapTown3d, mapTownKey, mapTownGeometry, mapTownYaw, mapTownScale, mapTownColor } from './maptown3d.js';
 import { pylonYaw } from '../render/maptown.js';
 
 // ---------- Gemeinsames ----------
@@ -772,14 +772,14 @@ export function townKey(ck, level, variant, color = '') {
  * Geometrie des Stadthauses (Zellenart ck, Stufe, Farbvariante, Teamfarbe) wie townhouses.js paintIso (o.v, o.seed, o.color), je
  * Variante einmal gebaut; null, wenn es kein 3D-Haus gibt. Ankerpunkt = Zellmitte am Boden.
  */
-export function townGeometry(ck, level, variant, color = '#888888') {
+export function townGeometry(ck, level, variant, color = '#888888', coarse = false) {
   const lv = clampLv(level);
   const f = BUILD[ck]?.[lv - 1];
   if (!f) return null;
-  const key = townKey(ck, lv, variant, color);
+  const key = coarse ? `${townKey(ck, lv, variant, color)}|c` : townKey(ck, lv, variant, color);
   let g = cache.get(key);
   if (!g) {
-    const k = new Kit3D();
+    const k = new Kit3D({ coarse });
     const v = variant % 3;
     f(k, { v, seed: v * 7 + 11, color }); // gemalt: Bild je variant % 3 (Schlüssel in drawTownIso)
     g = k.geometry();
@@ -791,8 +791,9 @@ export function townGeometry(ck, level, variant, color = '#888888') {
 const CAP0 = 16; // erste Größe eines Satzes (wächst bei Bedarf auf das Doppelte)
 
 /**
- * Gebäudefamilien: name (für stats), has(b): gehört das Objekt (cityBuildings) dazu, key(b), geometry(b) (null: gemalt lassen),
- * team: true = Teamfarbe je Instanz (instanceColor) statt je Geometrie, yaw(b) (wahlfrei) = Drehung der Instanz um z (Bogenmaß), scale(b) (wahlfrei) = Streckung [x, y] vor der Drehung,
+ * Gebäudefamilien: name (für stats), has(b): gehört das Objekt (cityBuildings) dazu, key(b), geometry(b, coarse) (null: gemalt lassen),
+ * team: true = Teamfarbe je Instanz (instanceColor) statt je Geometrie, color(b) (wahlfrei) = Instanzfarbe (z. B. Kartenstadt-Hausfarbe),
+ * lod: true = grobe Fern-Geometrie bei Zoom < lodZoom, yaw(b) (wahlfrei) = Drehung der Instanz um z (Bogenmaß), scale(b) (wahlfrei) = Streckung [x, y] vor der Drehung,
  * glass(b) (wahlfrei) = Geometrie der halb durchsichtigen Teile (eigener Satz „…|glass“, Deckkraft alpha: Zahl oder Funktion von b, ohne Schatten),
  * scaleZ(b) (wahlfrei) = Streckung der Höhe 0 … 1 (Standard 1; Schutt sinkt am Ende seiner Lebensdauer ein). Neue Familie (Großbauten, Militär …): eine Zeile hier.
  */
@@ -801,15 +802,17 @@ export const FAMILIES = [
     name: 'town',
     has: (b) => b.kind === 'town',
     key: (b) => townKey(b.ck, b.level, b.variant, b.color),
-    geometry: (b) => townGeometry(b.ck, b.level, b.variant, b.color),
+    geometry: (b, coarse) => townGeometry(b.ck, b.level, b.variant, b.color, coarse),
     team: false,
+    lod: true,
   },
   {
     name: 'works',
     has: (b) => hasWorks3d(b.kind),
     key: (b) => worksKey(b.kind, b.level),
-    geometry: (b) => worksGeometry(b.kind, b.level),
+    geometry: (b, coarse) => worksGeometry(b.kind, b.level, coarse),
     team: true,
+    lod: true,
   },
   // Großbauten (Paket „Großbauten 3D“, name 'big' für stats): at(b) = Gegenstück, das den Ort und die Teamfarbe der Instanz trägt und
   // nur einmal je Bild gezeigt wird (Kaserne, Fabrikhalle … bestehen aus vielen Körpern, jeder ein Objekt der Tiefenliste)
@@ -904,8 +907,10 @@ export const FAMILIES = [
     key: mapTownKey,
     geometry: mapTownGeometry,
     team: false,
+    color: mapTownColor, // Häuser: Wandfarbe je Instanz (TINT_WIN), 8 statt 30 Hausgeometrien
+    lod: true,
     yaw: (b) => mapTownYaw(b, b.kind === 'pylon' ? pylonYaw(b) : 0), // Mast quer zur Leitung, Zug und Bahnsteig mit ihrem Winkel, Längsachse in y
-    scale: mapTownScale, // Häuser: eine Geometrie je Stil und Farbe, gestreckt auf das Maß des Hauses
+    scale: mapTownScale, // Häuser: eine Geometrie je Stil, gestreckt auf das Maß des Hauses
   },
 ];
 
@@ -930,15 +935,18 @@ export class Town3D {
     this.sets = new Map(); // Familie|Schlüssel → { mesh, n, cap, fam }
     this.count = 0;
     this.seen = new Set(); // Gegenstücke (fam.at), die in diesem Bild schon stehen
+    this.lodZoom = 0.5; // darunter grobe Fern-Geometrie für Familien mit lod (setzt Renderer3D.setDetail)
+    this.coarse = false;
   }
 
-  /** Bildanfang: Licht, Schnee, Nacht und Schattenstärke für alle Gebäude (setKitFrame), Zähler leeren. */
-  begin(frame) {
+  /** Bildanfang: Licht, Schnee, Nacht und Schattenstärke für alle Gebäude (setKitFrame), Zähler leeren; zoom schaltet grobe Fernformen. */
+  begin(frame, zoom) {
     setKitFrame(this.material, frame);
     for (const m of this.glassMats.values()) setKitFrame(m, frame);
     for (const s of this.sets.values()) s.n = 0;
     this.count = 0;
     this.seen.clear();
+    this.coarse = zoom !== undefined && zoom < this.lodZoom;
   }
 
   /** Material der halb durchsichtigen Sätze mit Deckkraft alpha (je Wert eines, beim ersten Gebrauch angelegt). */
@@ -953,9 +961,10 @@ export class Town3D {
     let s = this.sets.get(id);
     if (s && need <= s.cap) return s;
     const cap = s ? s.cap * 2 : CAP0;
+    const hasCol = !!(fam.team || fam.color);
     const mesh = new THREE.InstancedMesh(geo, glass ?? this.material, cap);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    if (fam.team) {
+    if (hasCol) {
       mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
       mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
     }
@@ -969,7 +978,7 @@ export class Town3D {
     mesh.visible = false;
     if (s) {
       mesh.instanceMatrix.array.set(s.mesh.instanceMatrix.array.subarray(0, s.n * 16));
-      if (fam.team) mesh.instanceColor.array.set(s.mesh.instanceColor.array.subarray(0, s.n * 3));
+      if (hasCol) mesh.instanceColor.array.set(s.mesh.instanceColor.array.subarray(0, s.n * 3));
       this.group.remove(s.mesh);
       s.mesh.dispose();
       s.mesh = mesh;
@@ -989,7 +998,8 @@ export class Town3D {
   add(b, h) {
     const fam = this.families.find((f) => f.has(b));
     if (!fam) return false;
-    const geo = fam.geometry(b);
+    const coarse = !!(this.coarse && fam.lod);
+    const geo = fam.geometry(b, coarse);
     if (!geo) return false;
     const at = fam.at ? fam.at(b) : b;
     if (fam.at) {
@@ -997,7 +1007,7 @@ export class Town3D {
       this.seen.add(at);
     }
     if (typeof h === 'function') h = h(at);
-    const id = `${fam.name}|${fam.key(b)}`;
+    const id = coarse ? `${fam.name}|${fam.key(b)}|c` : `${fam.name}|${fam.key(b)}`;
     this.place(id, fam, geo, b, at, h, null);
     const gg = fam.glass?.(b);
     if (gg) this.place(`${id}|glass`, fam, gg, b, at, h, this.glassMat(typeof fam.alpha === 'function' ? fam.alpha(b) : fam.alpha ?? 0.6));
@@ -1027,7 +1037,7 @@ export class Town3D {
     m[o + 12] = at.x;
     m[o + 13] = at.y;
     m[o + 14] = h;
-    if (fam.team) s.mesh.instanceColor.array.set(rgbOfTeam(at.color ?? b.color), s.n * 3);
+    if (fam.team || fam.color) s.mesh.instanceColor.array.set(rgbOfTeam(fam.color ? fam.color(b) : at.color ?? b.color), s.n * 3);
     s.n++;
   }
 

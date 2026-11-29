@@ -580,6 +580,14 @@ Schattenstufen); fremde Modelle bleiben nach dem MVP zu entscheiden.
   `boomTime`, `boomKMax`; Test in `test/lights3d.test.js`). Schein am Einschlag, 0,45 s, breitet sich aus (0,7 → 1 × r), Größe aus `SIZE`
   (`render/fx.js`: Treffer 0,75, Granate 1, Gebäude 1,7), Baggerstaub (`dig`) ohne Licht; Sichtregel und Höchstzahl wie Mündungsfeuer. Foto
   nachts gestellt (Treffer, Granate, Gebäude, später Treffer), keine Fehler.
+- Kartenstadt Instanzfarbe & Gebäude-LOD: gebaut (`js/render3d/kit3d.js` `TINT_WIN` + `Kit3D({ coarse })`, `maptown3d.js` `mapTownColor`,
+  `town3d.js`, `works3d.js`, `renderer3d.js`, Werte `BALANCE.detail3d.levels.*.buildLod`, Tests `test/maptown3d.test.js`, `test/grafik.test.js`).
+  (1) Kartenstadt-Häuser tragen ihre Wandfarbe über `instanceColor` (`TINT_WIN`: `vCol · vTeam`), wodurch die 30 Stil×Farbe-Hausgeometrien
+  auf **8** sinken (−73 % Haus-Draw-Calls, −22 ohne bzw. −44 mit Schattenkarte in Städten).
+  (2) Grobe Fern-Geometrie (`Kit3D({ coarse: true })`, gesteuert über `Detail (3D)` `buildLod`: Hoch < 0,5, Mittel < 0,7, Niedrig immer) spart
+  Fensterkreuze/-rahmen, vereinfachte Balkone, Zaunpfosten, Wandrippen, halbierte Zylindersegmente sowie bei Altbauten Hofgitter-Stäbe,
+  Eckquader und Fensterbänke: Seed-3-Kartenstadt −58,8 % Dreiecke (392 506 → 161 606), Wohnen 3 −31 %, Rechenzentrum 3 −43,7 %, Werke bis −25 %.
+- Leistungs-Wache 3D: gebaut (`test/perf3d.test.js`, Grenzwerte in `docs/testen.md`), läuft deterministisch in Node im Rahmen von `npm test`.
 
 ## Stufe 1 – MVP (Entscheidung danach)
 Ziel: echte Partie mit `?three=1` in Iso: Gelände mit Licht und Schatten, alle Einheiten als 3D-Modelle, Bäume in 3D, der Rest als
@@ -649,7 +657,7 @@ Familie; bis dahin bleiben die Billboards.
 | 3D als Standard | `?three=1` wird Standard, klassisch als Rückfall ohne WebGL; Hilfe (`helptext.js`, `start-html.js`), PRD (`docs/prd/steuerung-oberflaeche.md`), Änderungseintrag | Sonnet | Grafik-Einstellungen, Daniels Abnahme | `npm test`, Smoke alle Geräte grün |
 | Alte Maler entfernen | Iso-Maler, die nur noch das klassische Bild bedienen, löschen oder auf Minimap/HUD-Symbole beschränken; dazu der Rest der 2D-Ansicht (Stand „2D aus dem Wechsel“: Editor-2D, `camera.js`/`controller.js`, `drawPropsTop`, `drawUnitTop`); `sw.js`, Ordner-`CLAUDE.md`, `npm run index` | Sonnet | 3D als Standard (eine Version Wartezeit) | keine toten Exporte; `npm test` grün |
 | Doku und Rezepte | `ARCHITEKTUR.md` (Schichten, Bild), Feature-Landkarte, Rezepte `neue-einheit.md`, `rezept-einheiten.md`, `neues-gebaeude.md`, `neuer-prop.md` auf 3D | Sonnet | Alte Maler entfernen | Rezepte an einem Beispiel nachvollzogen |
-| Leistungs-Wache | Test oder Skript, das Draw-Calls, Dreiecke und Bildrate einer festen Szene meldet und bei Verschlechterung warnt (`npm run smoke -- --3d`) | Haiku | 3D als Standard | läuft in CI-fähiger Form, Grenzwerte in `docs/testen.md` |
+| Leistungs-Wache | **Gebaut** (siehe Stand): `test/perf3d.test.js` prüft Draw-Calls, Dreiecke und grobe Fernform fester Szenen deterministisch in Node (`npm test`) | Haiku | 3D als Standard | läuft in CI-fähiger Form, Grenzwerte in `docs/testen.md` |
 
 ## Arbeitsweise
 - Ein Paket je Sitzung, Name wie in den Tabellen. Vor jedem Paket `git pull origin main`; Eintrag als Datei unter `docs/changes/` erst ab

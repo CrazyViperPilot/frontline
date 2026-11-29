@@ -242,9 +242,9 @@
   Sichtregel (Einschlagsort sichtbar) und Höchstzahl wie das Mündungsfeuer (`BALANCE.lights3d.flash.boom`).
 - **Grafik-Einstellungen** (Pausenmenü, nur Darstellung, je Gerät gemerkt, `js/ui/menu/prefs.js`, `pause.js`, Werte `BALANCE.graphics`, `BALANCE.detail3d`):
   - **Ansicht** Iso/3D: wie Taste V (ohne WebGL bleibt Iso); nur, wenn die Ansicht 3D möglich ist.
-  - **Detail (3D)** (`?detail=low|mid|high`, gemerkt unter `frontline-detail3d`): „Hoch“ zeigt Bäume ab Zoom 0,55 abwärts grob, „Mittel“
-    ab 0,8, „Niedrig“ immer grob; dazu 65 % bzw. 35 % der Regentropfen, Schneeflocken und Spritzer und 75 % bzw. 50 % der Schwaden je
-    Rauch- und Dampfsäule. Wirkt sofort. Alle Bäume bleiben stehen (Wald ist Deckung, darf nicht verschwinden).
+  - **Detail (3D)** (`?detail=low|mid|high`, gemerkt unter `frontline-detail3d`): „Hoch“ zeigt Bäume ab Zoom 0,55 und Gebäude (Kartenstadt,
+    Stadthäuser, Werke) ab Zoom 0,5 abwärts grob, „Mittel“ ab 0,8 bzw. 0,7, „Niedrig“ immer grob; dazu 65 % bzw. 35 % der Regentropfen,
+    Schneeflocken und Spritzer und 75 % bzw. 50 % der Schwaden je Rauch- und Dampfsäule. Wirkt sofort. Alle Bäume bleiben stehen (Wald ist Deckung, darf nicht verschwinden).
   - **Schwache Geräte** (höchstens 4 Prozessorkerne oder 4 GB Speicher laut Browser; `?device=weak|phone|desktop` zum Prüfen): ohne
     gemerkte Wahl starten sie mit Bildauflösung „Leistung“, Schatten „Aus“ und Detail „Niedrig“; Handys (grober Zeiger) mit Schatten und
     Detail „Mittel“, Rechner mit „Hoch“. Eine gemerkte Wahl gilt immer vor der Erkennung.

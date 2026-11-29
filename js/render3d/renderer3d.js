@@ -317,6 +317,7 @@ export class Renderer3D extends Renderer {
     const L = BALANCE.detail3d.levels[level] ?? BALANCE.detail3d.levels.high;
     this.detail = L === BALANCE.detail3d.levels[level] ? level : 'high';
     this.trees3d.lodZoom = L.treeLod;
+    this.towns3d.lodZoom = L.buildLod;
     this.weather3d.particles = L.particles;
     this.fx3d.smoke = L.smoke;
   }
@@ -475,7 +476,7 @@ export class Renderer3D extends Renderer {
     this.unit3d = this._unit3d;
     this.wreck3d = this.wrecks3dOn ? this._wreck3d : null;
     // Stadthäuser: Sonne, Schnee, Nacht und Schattenstärke wie Boden und Schattenfänger; Höhe wie das Billboard (baseHeight)
-    this.towns3d.begin({ light, snow: season === 'winter' ? 1 : 0, night: this.night3d, shade: BALANCE.shadows3d.opacity[this.mood ?? 'none'] ?? BALANCE.shadows3d.opacity.none });
+    this.towns3d.begin({ light, snow: season === 'winter' ? 1 : 0, night: this.night3d, shade: BALANCE.shadows3d.opacity[this.mood ?? 'none'] ?? BALANCE.shadows3d.opacity.none }, cam.zoom);
     // Großbauten (bigbuild3d.js, gov3d.js): eine Anlage aus vielen Objekten der Tiefenliste steht einmal, auf der tiefsten Ecke ihres Quadrats
     this.house3d = this._house3d;
     // Schutt (rubble3d.js): eingestürzte Häuser der Kartenstadt und Wracks zerstörter Militärgebäude; sink 0 … 1 = Streckung der Höhe (Wrack sinkt am Ende ein)

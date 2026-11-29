@@ -27,6 +27,7 @@ export const KIT_MATS = ['plaster', 'brick', 'concrete', 'tile', 'metal', 'wood'
 const MAT_INDEX = new Map(KIT_MATS.map((m, i) => [m, i + 1]));
 const NO_WIN = 99; // aInfo.y für alles, was kein Fenster ist
 export const TEAM_WIN = 97; // aInfo.y für Flächen in Teamfarbe (Werke): der Shader nimmt die Farbe der Instanz (instanceColor)
+export const TINT_WIN = 96; // aInfo.y für getönte Flächen (Kartenstadt): der Shader multipliziert Eckfarbe · instanceColor
 const WARM = '#f3d885'; // beleuchtetes Fenster (wie isokit.js)
 export const NIGHT_MORE = 2.5; // nachts brennt Licht in so viel mehr Fenstern (Faktor auf den Anteil)
 export const GLOW_NIGHT = 1.6; // Leuchtwert (aInfo.y) für Licht nur bei Nacht: Schaufenster, Laternen, Glaskanzeln
@@ -65,13 +66,15 @@ function uvAxes(n) {
 
 /** Sammelt die Dreiecke eines Gebäudes (alle Teile, ein Puffer). */
 export class Kit3D {
-  constructor() {
+  constructor(opts = {}) {
     this.p = [];
     this.n = [];
     this.c = [];
     this.t = [];
     this.i = [];
     this.team = false; // true: Teile in Teamfarbe (aInfo.y = TEAM_WIN), mit der Farbe der Instanz getönt
+    this.tint = false; // true: Flächen werden mit instanceColor multipliziert (aInfo.y = TINT_WIN, Kartenstadt-Hausfarbe)
+    this.coarse = !!opts.coarse; // true: grobe Fern-Geometrie (spart Fensterkreuze, Rahmen, Zaunpfosten, Rippen, Segmentzahl)
   }
 
   get tris() {
@@ -89,11 +92,12 @@ export class Kit3D {
   /**
    * aInfo einer Fläche aus den Optionen o (mat: Name oder null, win: Fensterwert, snow: false = nie Schnee, ground: Bodenfläche,
    * bare: Bodenfläche ohne Schnee in voller Farbe wie die gemalten Werke, emit: leuchtet selbst, ohne Licht, Schnee und Schatten
-   * (Glut, Flammen)). Ist this.team gesetzt, trägt die Fläche die Teamfarbe der Instanz (Werke).
+   * (Glut, Flammen)). Ist this.team gesetzt, trägt die Fläche die Teamfarbe der Instanz (Werke); bei this.tint/o.tint TINT_WIN.
    */
   info(o) {
     const z = o.emit ? 4 : o.bare ? 3 : o.snow === false ? 0 : o.ground ? 2 : 1;
-    return [o.mat ? MAT_INDEX.get(o.mat) ?? 0 : 0, o.win ?? (this.team ? TEAM_WIN : NO_WIN), z];
+    const w = o.win ?? (this.team ? TEAM_WIN : (o.tint ?? this.tint) ? TINT_WIN : NO_WIN);
+    return [o.mat ? MAT_INDEX.get(o.mat) ?? 0 : 0, w, z];
   }
 
   /**
@@ -189,10 +193,10 @@ export class Kit3D {
         if (o.skip?.(i, r)) return;
         const x0 = a - ww / 2;
         const x1 = a + ww / 2;
-        if (o.frame !== false) this.facePanel(face, plane, x0 - 0.45, x1 + 0.45, h0 - 0.6, h1 + 0.45, o.frame ?? SILL, 0.08, { snow: false });
+        if (o.frame !== false && !this.coarse) this.facePanel(face, plane, x0 - 0.45, x1 + 0.45, h0 - 0.6, h1 + 0.45, o.frame ?? SILL, 0.08, { snow: false });
         const win = rnd((o.seed ?? 0) + i * 31 + r * 17 + FACE_SEED[face]) / litShare;
         this.facePanel(face, plane, x0, x1, h0, h1, win <= 1 ? WARM : glass, 0.14, { win, snow: false });
-        if (o.cross) this.facePanel(face, plane, a - 0.22, a + 0.22, h0, h1, '#ebe8e0', 0.2, { snow: false });
+        if (o.cross && !this.coarse) this.facePanel(face, plane, a - 0.22, a + 0.22, h0, h1, '#ebe8e0', 0.2, { snow: false });
         if (o.shutter) {
           this.facePanel(face, plane, x0 - 1.5, x0 - 0.45, h0, h1, o.shutter, 0.16, { snow: false });
           this.facePanel(face, plane, x1 + 0.45, x1 + 1.5, h0, h1, o.shutter, 0.16, { snow: false });
@@ -296,6 +300,10 @@ export class Kit3D {
       const P1 = p(b, z0, d1);
       this.box(Math.min(P0[0], P1[0]), Math.max(P0[0], P1[0]), Math.min(P0[1], P1[1]), Math.max(P0[1], P1[1]), z0, z1, col, col, { mat: null, snow: col === slab });
     };
+    if (this.coarse) {
+      box(a0, a1, 0, d, h - 1, h + 4.2, rail);
+      return;
+    }
     box(a0, a1, 0, d, h - 1, h, slab);
     box(a0, a1, d - 0.35, d, h, h + 4.2, rail);
     box(a0, a0 + 0.35, 0, d, h, h + 4.2, rail);
@@ -307,7 +315,8 @@ export class Kit3D {
    * r1 = 0 ergibt eine Spitze (Kegel).
    */
   frustum(u, v, r0, r1, h0, h1, col, o = {}) {
-    const n = o.n ?? 16;
+    const n0 = o.n ?? 16;
+    const n = this.coarse ? Math.max(6, Math.round(n0 * 0.5)) : n0;
     const C = colOf(col);
     const info = this.info({ mat: o.mat ?? null, snow: o.snow, win: o.win }); // o.win: Leuchtwert (Glaskanzel nachts, GLOW_NIGHT)
     const slope = (r0 - r1) / (h1 - h0 || 1);
@@ -645,7 +654,8 @@ export class Kit3D {
     const col = '#4a5056';
     const sides = [[[u0, v1], [u1, v1]], [[u1, v1], [u1, v0]], [[u1, v0], [u0, v0]], [[u0, v0], [u0, v1]]];
     for (const [[a0, b0], [a1, b1]] of sides) {
-      for (const hh of [h, h * 0.55]) this.rod([a0, b0, hh], [a1, b1, hh], 0.3, col);
+      for (const hh of this.coarse ? [h] : [h, h * 0.55]) this.rod([a0, b0, hh], [a1, b1, hh], 0.3, col);
+      if (this.coarse) continue;
       const n = Math.max(1, Math.round(Math.hypot(a1 - a0, b1 - b0) / 4.5));
       for (let j = 0; j < n; j++) {
         const t = j / n;
@@ -656,6 +666,7 @@ export class Kit3D {
 
   /** Senkrechte Rippen der Metallverkleidung auf allen vier Wänden (wie isokit.ribs), etwas dunkler als die Wand col. */
   ribs(u0, u1, v0, v1, h0, h1, step = 1.8, col = '#5a636b') {
+    if (this.coarse) return;
     const c = shade(col, 0.16);
     for (let a = u0 + step; a < u1 - 0.3; a += step) {
       this.facePanel('s', v1, a - 0.25, a + 0.25, h0, h1, c, 0.08, { mat: null, snow: false });
@@ -1122,7 +1133,7 @@ varying vec3 vInfo;
 varying vec3 vTeam;
 void main() {
   vec3 n = normalize(vN);
-  vec3 c = abs(vInfo.y - ${TEAM_WIN.toFixed(1)}) < 0.5 ? vTeam : vCol;
+  vec3 c = abs(vInfo.y - ${TEAM_WIN.toFixed(1)}) < 0.5 ? vTeam : abs(vInfo.y - ${TINT_WIN.toFixed(1)}) < 0.5 ? vCol * vTeam : vCol;
   // Schnee auf allem, was nach oben zeigt (Dächer, Rasen), gemischt wie season.js snowy (info.z: 0 nie, 1 Dach, 2 Boden, 3 Boden ohne Schnee, 4 Glut)
   c = mix(c, uSnowCol, uSnow * (vInfo.z > 2.5 ? 0.0 : min(vInfo.z, 1.0)) * smoothstep(0.2, 0.45, n.z) * ${SNOW_MIX.toFixed(2)});
   int m = int(vInfo.x + 0.5) - 1;

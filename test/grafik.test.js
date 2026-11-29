@@ -62,6 +62,7 @@ test('Detail: gemerkte Wahl schlägt Gerät, URL schlägt alles, Unsinn fällt a
 test('Detailstufen: grob ab höherem Zoom und weniger Teilchen je niedriger', () => {
   const { low, mid, high } = BALANCE.detail3d.levels;
   assert.ok(low.treeLod >= mid.treeLod && mid.treeLod >= high.treeLod);
+  assert.ok(low.buildLod >= mid.buildLod && mid.buildLod >= high.buildLod);
   assert.ok(low.particles < mid.particles && mid.particles < high.particles && high.particles === 1);
   assert.ok(low.smoke < mid.smoke && mid.smoke <= high.smoke && high.smoke === 1);
   const tile = [0, 0, 4000, 4000];

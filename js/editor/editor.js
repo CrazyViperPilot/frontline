@@ -14,7 +14,6 @@ import { setIsoGround, TOWN_H } from '../render/iso.js';
 import { readShadows, readDetail } from '../ui/menu/prefs.js';
 import { Game } from '../game/game.js';
 import { createEmptyMap, normalizeMap, checkMap, accessRoutes, describeMap, loadMap, saveMap, isFixedMap, MAX_SPAWNS, MAX_FLAGS, PYLON_LINES, MAX_CRATES, MAX_FIELDS, FIELD_CROPS, MAX_FORDS, MAX_BRIDGES, BRIDGE_LEN, MAX_PAVING, PLAZA_SIZE, WALK_W, MAX_PROPS } from '../game/mapdata.js';
-import { drawMapIso } from '../render/maptown.js';
 import { spriteMissed } from '../render/spritecache.js';
 import { RIVER_SIZE, riverHeight } from '../game/landscape.js';
 import { bridgeShape } from '../game/river.js';
@@ -951,8 +950,6 @@ function draw() {
  */
 function drawGhost(world, px) {
   if (!st.hover || st.gesture || !st.pointer) return;
-  const cam = st.cam;
-  const d = st.renderer.dpr;
   const t = st.tool;
   const { x, y } = st.pointer;
   if (LINE_TOOLS.has(t)) {
@@ -976,17 +973,7 @@ function drawGhost(world, px) {
   ctx.globalAlpha = 0.6;
   world(o.x, o.y);
   drawMapObjects(ctx, tmp, 1, true, makeRng(77)); // Bodenteil (Plätze, Felder, Parks, Wald- und Felsfläche)
-  if (gh.k === 'building') {
-    ctx.setTransform(d, 0, 0, d, 0, 0);
-    cam.pinAt(o.x, o.y);
-    drawMapIso(ctx, cam, o);
-    cam.unpin();
-    const key = `${o.kind}|${o.x}|${o.y}|${o.w}|${o.h}|${cam.rot}`;
-    if (st.ghostKey !== key) {
-      st.ghostKey = key;
-      st.needDraw = true; // ein Bild später nochmal: neue Gebäudebilder entstehen erst im nächsten Bild (spritecache)
-    }
-  }
+  // Gebäude der Kartenstadt: nur der Fußabdruck (unten); das Haus selbst steht nach dem Setzen in 3D
   // Fußabdruck gestrichelt: genau die Fläche, die das Objekt belegt; rot, wenn dort kein Platz ist (Stapeln: Umriss des Stapels)
   world(o.x, o.y);
   ctx.globalAlpha = 0.9;

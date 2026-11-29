@@ -13,7 +13,6 @@ import { clamp, hashXY } from './color.js';
 
 const TAU = Math.PI * 2;
 export const ease = (k) => 1 - (1 - k) * (1 - k); // erst schnell, dann langsam
-const OUTLINE = 'rgba(0,0,0,0.65)';
 
 /** Kleiner Zufallsgenerator je Narbe bzw. Effekt (gleiche Form in jedem Bild). */
 export function scarRng(seed) {
@@ -132,28 +131,6 @@ function explosionTop(ctx, e, z, k) {
   ctx.globalAlpha = 1;
   if (S >= 1) debris(ctx, P, e.x, e.y, k, S, (d, t) => [Math.cos(d.a) * d.v * t * 70 * S, Math.sin(d.a) * d.v * t * 70 * S]);
   sparks(ctx, P, e.x, e.y, k, S, 1 / z, (sp, t) => [Math.cos(sp.a) * sp.v * t * 60 * S, Math.sin(sp.a) * sp.v * t * 60 * S]);
-}
-
-/** Explosion aufrecht (Iso, Bildschirmkoordinaten): Feuerball steigt, Rauch darüber, Funken und Brocken im Bogen. f = Pixel je Einheit. */
-function explosionUp(ctx, e, px, py, f, k) {
-  const S = SIZE[e.snd] ?? 1;
-  const P = partsOf(e);
-  const q = ease(k);
-  const cy = py - S * f * (5 + 15 * q); // Mitte des Feuerballs
-  for (const s of P.smoke) {
-    const d = S * f * (4 + 13 * q) * s.d;
-    blob(ctx, '#3b3733', px + Math.cos(s.a) * d + k * S * f * 7, cy - S * f * (5 + 16 * k) * (0.4 + s.up * 0.6) + Math.sin(s.a) * d * 0.45, S * f * (7 + 14 * q) * s.s, smokeIn(k), PUFF);
-  }
-  if (k < 0.25) blob(ctx, '#fff6d8', px, cy, S * f * (16 + 20 * k), 1 - k / 0.25);
-  P.fire.forEach((fl, i) => {
-    const d = S * f * (2 + 10 * q) * fl.d;
-    blob(ctx, fireCol(k, i), px + Math.cos(fl.a) * d, cy + Math.sin(fl.a) * d * 0.6 - fl.up * S * f * 5 * q, S * f * (4.5 + 7 * q) * fl.s, 0.95 * Math.pow(1 - k, 1.2), PUFF);
-  });
-  if (k < 0.4) blob(ctx, '#fff3c0', px, cy, S * f * (5 + 5 * k), 1 - k / 0.4);
-  ctx.globalAlpha = 1;
-  const arc = (v, up, t, sp) => [Math.cos(v.a) * v.v * t * sp * S * f, (-up * t * 46 + 40 * t * t) * S * f];
-  if (S >= 1) debris(ctx, P, px, cy, k, S * f, (d, t) => arc(d, d.up * 1.2, t, 56));
-  sparks(ctx, P, px, cy, k, S, 1, (sp, t) => arc(sp, sp.up, t, 52));
 }
 
 /** Funken: kurze, glühende Striche entlang ihrer Bahn (pos(sp, t) = Versatz zur Zeit t). w = Pixelbreite in Zeicheneinheiten. */
@@ -375,42 +352,6 @@ export const GUN_H = 9;
 export const HIT_H = 6;
 export const AIRBURST_H = 72;
 
-/**
- * Aufrechte Teile eines Effekts in Iso (Transformation dpr, Bildschirmkoordinaten): Feuerball, Rauch und Funken der Explosion,
- * Leuchtspur in Mündungshöhe, Mündungsfeuer, Abfangen in der Luft. at(x, y) liefert den Bildschirmpunkt am Boden (Gelände, Brücke).
- */
-export function drawEffectUp(ctx, e, cam, at = (x, y) => cam.worldToScreen(x, y)) {
-  const f = cam.zoom;
-  const k = clamp(e.t / e.life, 0, 1);
-  const p = at(e.x, e.y);
-  ctx.save();
-  switch (e.type) {
-    case 'explosion':
-      explosionUp(ctx, e, p.x, p.y, f, k);
-      break;
-    case 'tracer':
-    case 'shell': {
-      const q = at(e.x2 ?? e.x, e.y2 ?? e.y);
-      const px = Math.max(0.8, f * 0.9);
-      if (e.type === 'shell') projectile(ctx, p.x, p.y - GUN_H * f, q.x, q.y - HIT_H * f, k, px, e.snd);
-      else tracer(ctx, p.x, p.y - GUN_H * f, q.x, q.y - HIT_H * f, k, px, FLAK.test(e.snd ?? ''));
-      break;
-    }
-    case 'intercept':
-      intercept(ctx, p.x, p.y - AIRBURST_H * f, k, 10 * f, Math.max(0.8, f));
-      break;
-    case 'muzzle': {
-      const q = at(e.x2 ?? e.x, e.y2 ?? e.y);
-      const far = Math.hypot(q.x - p.x, q.y - p.y) > 2 && e.snd !== 'mortar';
-      muzzle(ctx, p.x, p.y - GUN_H * f, far ? Math.atan2(q.y - p.y, q.x - p.x) : -Math.PI / 2, k, 4.2 * f);
-      break;
-    }
-    default:
-      break;
-  }
-  ctx.restore();
-}
-
 // ---------- Mörsergranate ----------
 
 export const ARC = (f) => 14 + 90 * Math.sin(Math.PI * f); // Flughöhe über dem Boden (wie der Iso-Renderer seit v4.x)
@@ -435,174 +376,7 @@ export function drawShellTarget(ctx, s, zoom = 1) {
   ctx.restore();
 }
 
-/**
- * Granate an pts (Bildschirm- bzw. Weltpunkte der Flugbahn, ältester zuerst, letzter = Kopf): graue Rauchspur, Glühen am Heck,
- * dunkler Granatkörper entlang der Flugrichtung. u = Größe (Zeicheneinheiten je Einheit), lw = ein Pixel.
- */
-function shellBody(ctx, pts, u, lw) {
-  const n = pts.length;
-  const [hx, hy] = pts[n - 1];
-  const [qx, qy] = pts[Math.max(0, n - 2)];
-  ribbon(ctx, pts, 6 * u, 1.4 * u, 0.6);
-  const ang = Math.atan2(hy - qy, hx - qx);
-  blob(ctx, '#ffc35c', hx - Math.cos(ang) * 2.2 * u, hy - Math.sin(ang) * 2.2 * u, 3.4 * u, 0.9);
-  ctx.globalAlpha = 1;
-  ctx.save();
-  ctx.translate(hx, hy);
-  ctx.rotate(ang);
-  ctx.fillStyle = '#2e302b';
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 0.8 * lw;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 3 * u, 1.35 * u, 0, 0, TAU);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,0.35)';
-  ctx.beginPath();
-  ctx.ellipse(0.4 * u, -0.5 * u, 1.6 * u, 0.4 * u, 0, 0, TAU);
-  ctx.fill();
-  ctx.restore();
-}
-
-/** Punkte der Flugbahn kurz vor f (ältester zuerst) als [x, y] über proj(x, y, f). */
-function trail(s, f, proj) {
-  const pts = [];
-  for (let i = 6; i >= 0; i--) {
-    const fi = f - i * 0.028;
-    if (fi < 0) continue;
-    pts.push(proj(s.sx + (s.tx - s.sx) * fi, s.sy + (s.ty - s.sy) * fi, fi));
-  }
-  if (pts.length < 2) pts.unshift(proj(s.sx, s.sy, 0));
-  return pts;
-}
-
-/**
- * Mörsergranate in der Luft von oben (2D, Weltkoordinaten): Zielring, Schatten am Boden (je höher, desto weiter versetzt und
- * blasser), darüber die Granate mit Rauchspur, im Scheitel etwas größer.
- */
-export function drawShell(ctx, s, zoom = 1) {
-  const z = zoom || 1;
-  drawShellTarget(ctx, s, z);
-  const f = s.duration ? clamp(s.t / s.duration, 0, 1) : 0;
-  const h = ARC(f);
-  const u = Math.max(1, 1.2 / z) * (1 + 0.35 * Math.sin(Math.PI * f));
-  ctx.save();
-  ctx.fillStyle = `rgba(0,0,0,${0.28 - 0.14 * (h / 104)})`;
-  ctx.beginPath();
-  ctx.ellipse(s.x + h * 0.22, s.y + h * 0.3, 2.6 * u, 1.3 * u, Math.atan2(s.ty - s.sy, s.tx - s.sx), 0, TAU);
-  ctx.fill();
-  shellBody(ctx, trail(s, f, (x, y) => [x, y]), u, 1 / z);
-  ctx.restore();
-}
-
-/** Mörsergranate in Iso (Bildschirmkoordinaten, Transformation dpr): Bogen über dem Boden mit Rauchspur. at wie drawEffectUp. */
-export function drawShellIso(ctx, cam, s, at = (x, y) => cam.worldToScreen(x, y)) {
-  const z = cam.zoom;
-  const f = s.duration ? clamp(s.t / s.duration, 0, 1) : 0;
-  ctx.save();
-  shellBody(ctx, trail(s, f, (x, y, fi) => {
-    const p = at(x, y);
-    return [p.x, p.y - ARC(fi) * z];
-  }), Math.max(1, 1.15 * z), 1);
-  ctx.restore();
-}
-
 // ---------- Rauch und Feuer ----------
-
-/**
- * Rauchsäule: weiche, von links oben beleuchtete Schwaden steigen vom Fußpunkt (x, y), treiben mit dem Wind nach rechts, werden
- * größer und heller. s = Grundgröße (Einheiten der aktuellen Transformation), k = Stärke 0–1, t = Zeit in s, seed je Quelle.
- */
-export function drawSmoke(ctx, x, y, s, k, t, seed) {
-  const n = 4 + Math.round(5 * k);
-  const off = (Math.abs(seed) % 997) / 997;
-  const list = [];
-  for (let i = 0; i < n; i++) list.push((t * 0.22 + i / n + off) % 1);
-  list.sort((a, b) => b - a); // alte (hohe) Schwaden zuerst, die jungen dunklen am Fuß davor
-  ctx.save();
-  for (const ph of list) {
-    const r = s * (0.6 + 1.8 * ph);
-    const px = x + s * (2.2 * ph + 0.4 * Math.sin(ph * 6 + off * 40));
-    const py = y - s * 6.2 * ph;
-    const a = (0.45 + 0.5 * k) * Math.pow(1 - ph, 1.05) * Math.min(1, ph * 7);
-    blob(ctx, ph < 0.2 ? '#2e2c29' : ph < 0.5 ? '#54504c' : '#8a8782', px, py, r * 1.25, a, LIT);
-  }
-  ctx.restore();
-}
-
-/**
- * Staubwolke am arbeitenden Bagger (seit v5.77): graubraune Schwaden, die am Boden quellen und leicht steigen, unten dichter.
- * s = Größe, k = Dichte 0–1 (Einblenden zu Arbeitsbeginn), t = Zeit in s, seed je Bagger.
- */
-export function drawDust(ctx, x, y, s, k, t, seed) {
-  const off = ((Math.abs(seed) % 997) / 997) * TAU;
-  ctx.save();
-  // ruhiger Kern am Boden, damit die Wolke auch zwischen zwei Schwaden dicht bleibt
-  blob(ctx, '#8f8170', x, y - s * 0.1, s * 0.8, 0.7 * k, LIT);
-  for (let i = 0; i < 7; i++) {
-    const ph = (t * 0.55 + i / 7 + off / TAU) % 1; // jede Schwade quillt auf, steigt ein wenig und verblasst
-    const g = off + i * 0.9;
-    const px = x + Math.cos(g) * s * (0.2 + 0.7 * ph);
-    const py = y + Math.sin(g) * s * 0.3 - s * 0.8 * ph;
-    const a = 0.85 * k * (1 - ph) * Math.min(1, ph * 5);
-    blob(ctx, i % 3 === 0 ? '#7e715f' : i % 3 === 1 ? '#a39580' : '#c2b6a2', px, py, s * (0.5 + 0.6 * ph), a, LIT);
-  }
-  ctx.restore();
-}
-
-/**
- * Nebelwand (Fähigkeit): dichte, helle Schwaden, die sich langsam am Ort wälzen statt aufzusteigen; unten grauer, oben fast weiß.
- * s = Größe eines Teils der Wand, k = Dichte 0–1 (Auf- und Abklingen), t = Zeit in s, seed je Teil.
- */
-export function drawSmokeScreen(ctx, x, y, s, k, t, seed) {
-  const off = ((Math.abs(seed) % 997) / 997) * TAU;
-  ctx.save();
-  for (let i = 0; i < 4; i++) {
-    const g = off + i * 1.7 + t * 0.15 * (i % 2 ? 1 : -1);
-    const px = x + Math.cos(g) * s * 0.45 + Math.sin(t * 0.4 + i) * s * 0.1;
-    const py = y + Math.sin(g) * s * 0.3 - s * (0.15 + 0.12 * i);
-    blob(ctx, i < 2 ? '#b9b6ae' : '#e4e1da', px, py, s * (1.05 + 0.2 * Math.sin(t * 0.7 + i * 2 + off)), 0.55 * k, LIT);
-  }
-  ctx.restore();
-}
-
-/** Feuer am Fußpunkt (x, y): Lichtschein, vier flackernde Flammenzungen (rot, orange, gelb) und aufsteigende Funken. */
-export function drawFire(ctx, x, y, s, t, seed) {
-  const off = (Math.abs(seed) % 101) * 0.7;
-  ctx.save();
-  blob(ctx, '#ff9a3c', x, y - s * 0.5, s * 2.1, 0.26 + 0.07 * Math.sin(t * 13 + off));
-  ctx.globalAlpha = 1;
-  const tongue = (fx, w, h, sway, col, a) => {
-    ctx.globalAlpha = a;
-    ctx.fillStyle = col;
-    ctx.beginPath();
-    ctx.moveTo(fx - w, y);
-    ctx.quadraticCurveTo(fx - w * 1.05, y - h * 0.55, fx + sway, y - h);
-    ctx.quadraticCurveTo(fx + w * 1.05, y - h * 0.55, fx + w, y);
-    ctx.closePath();
-    ctx.fill();
-  };
-  for (let i = 0; i < 4; i++) {
-    const c = Math.abs(i - 1.5);
-    const fl = 0.7 + 0.3 * Math.sin(t * (9 + i * 2.7) + off + i * 1.7);
-    const h = s * (1.55 - c * 0.38) * fl;
-    const w = s * (0.34 - c * 0.06);
-    const fx = x + (i - 1.5) * s * 0.3;
-    const sway = Math.sin(t * 7 + i * 1.3 + off) * s * 0.14;
-    tongue(fx, w, h, sway, '#d2401a', 0.85);
-    tongue(fx, w * 0.72, h * 0.74, sway * 0.8, '#f2862a', 0.85);
-    tongue(fx, w * 0.42, h * 0.46, sway * 0.6, '#ffd66e', 0.9);
-  }
-  ctx.fillStyle = '#ffb347';
-  for (let j = 0; j < 4; j++) {
-    const ph = (t * 0.55 + j / 4 + off) % 1;
-    ctx.globalAlpha = (1 - ph) * 0.9;
-    ctx.beginPath();
-    ctx.arc(x + Math.sin(j * 2.3 + off + ph * 3) * s * 0.5 + ph * s * 0.4, y - s * (1 + 3 * ph), Math.max(0.35, s * 0.07) * (1 - ph * 0.6), 0, TAU);
-    ctx.fill();
-  }
-  ctx.restore();
-}
 
 // ---------- Krater und Brandflecken ----------
 
@@ -685,98 +459,6 @@ export function drawCrater(ctx, c, a = 1) {
     ctx.translate(x + Math.cos(g) * d, y + Math.sin(g) * d);
     ctx.rotate(rnd() * TAU);
     ctx.fillRect(-s / 2, -s / 3, s, s * 0.7);
-    ctx.restore();
-  }
-  ctx.restore();
-}
-
-/**
- * Gebäudetrümmer von oben (Weltkoordinaten): verkohlter Boden, Schutthügel mit heller Lichtseite, eine stehende Mauerecke,
- * verkohlte Balken und verstreute Brocken; Mauern und Tore (small) nur ein Betonschutthaufen; eingestürzte Stadthäuser (ruin)
- * staubig mit Ziegeln, Holzbalken und einer Mauerecke in der Wandfarbe (wall).
- */
-export function drawWreckRubble(ctx, w, a = 1) {
-  const rnd = scarRng(w.id);
-  const x0 = w.x - w.w / 2;
-  const y0 = w.y - w.h / 2;
-  const W = w.w;
-  const H = w.h;
-  ctx.save();
-  ctx.globalAlpha = a;
-  // Boden: verkohlt bzw. Betonstaub, unregelmäßiger Rand
-  ctx.fillStyle = w.small ? '#7d786f' : w.ruin ? '#7a7367' : '#34302b';
-  ctx.beginPath();
-  const edge = () => 2 + rnd() * 4;
-  const pts = [];
-  for (let i = 0; i < 8; i++) pts.push([x0 + (W * i) / 8, y0 + edge()]);
-  for (let i = 0; i < 8; i++) pts.push([x0 + W - edge(), y0 + (H * i) / 8]);
-  for (let i = 8; i > 0; i--) pts.push([x0 + (W * i) / 8, y0 + H - edge()]);
-  for (let i = 8; i > 0; i--) pts.push([x0 + edge(), y0 + (H * i) / 8]);
-  pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
-  ctx.closePath();
-  ctx.fill();
-  const cols = w.small ? ['#9b958a', '#868076', '#aaa498'] : w.ruin ? ['#a39c90', '#8f887c', '#b3aa9b', '#9a6a52'] : ['#6b655c', '#5a554e', '#7a736a', '#8a7f70'];
-  // Schutthügel: Schatten rechts unten, Körper, Lichtseite links oben
-  const n = w.small ? 2 : clamp(Math.round((W * H) / 2600), 3, 8);
-  for (let i = 0; i < n; i++) {
-    const r = Math.min(W, H) * (w.small ? 0.3 : 0.12 + rnd() * 0.12);
-    const cx = x0 + r + rnd() * Math.max(1, W - 2 * r);
-    const cy = y0 + r + rnd() * Math.max(1, H - 2 * r);
-    const col = cols[i % cols.length];
-    const seed = rnd() * 1e6;
-    const heap = (dx, dy, k, fill) => {
-      const rr = scarRng(seed);
-      ctx.fillStyle = fill;
-      lobes(ctx, rr, cx + dx, cy + dy, r * k, 0.45, 11);
-      ctx.fill();
-    };
-    heap(r * 0.18, r * 0.22, 1, 'rgba(0,0,0,0.35)');
-    heap(0, 0, 1, col);
-    heap(-r * 0.2, -r * 0.22, 0.58, tint(col, 0.2));
-  }
-  if (!w.small) {
-    // Mauerecke: zwei Wandstücke an einer Ecke, oben hell, Bruchkante gezackt
-    const ex = rnd() < 0.5 ? x0 + 4 : x0 + W - 4;
-    const ey = rnd() < 0.5 ? y0 + 4 : y0 + H - 4;
-    const sx = ex < w.x ? 1 : -1;
-    const sy = ey < w.y ? 1 : -1;
-    const lx = W * (0.35 + rnd() * 0.25);
-    const ly = H * (0.3 + rnd() * 0.25);
-    ctx.lineCap = 'butt';
-    const wall = w.wall ?? '#8c867b';
-    for (const [col, wd] of [['rgba(0,0,0,0.4)', 7], [wall, 5], [tint(wall, 0.3), 2]]) {
-      ctx.strokeStyle = col;
-      ctx.lineWidth = wd;
-      ctx.beginPath();
-      ctx.moveTo(ex + sx * lx, ey);
-      ctx.lineTo(ex, ey);
-      ctx.lineTo(ex, ey + sy * ly);
-      ctx.stroke();
-    }
-    // Balken: verkohlt, bei eingestürzten Häusern Holz
-    ctx.strokeStyle = w.ruin ? '#5b4631' : '#1e1a16';
-    ctx.lineWidth = 2.4;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    for (let i = 0; i < 4; i++) {
-      const bx = x0 + 8 + rnd() * (W - 16);
-      const by = y0 + 8 + rnd() * (H - 16);
-      const g = rnd() * Math.PI;
-      const l = Math.min(W, H) * (0.18 + rnd() * 0.2);
-      ctx.moveTo(bx, by);
-      ctx.lineTo(bx + Math.cos(g) * l, by + Math.sin(g) * l);
-    }
-    ctx.stroke();
-  }
-  // Brocken
-  const m = clamp(Math.round((W * H) / 450), 6, 26);
-  for (let i = 0; i < m; i++) {
-    const s = 2 + rnd() * Math.min(7, W * 0.08);
-    ctx.fillStyle = i % 4 ? cols[i % cols.length] : w.small || w.ruin ? '#cfc9bd' : '#3f3a34';
-    ctx.save();
-    ctx.translate(x0 + 3 + rnd() * (W - 6), y0 + 3 + rnd() * (H - 6));
-    ctx.rotate(rnd() * TAU);
-    ctx.fillRect(-s / 2, -s / 3, s, s * 0.66);
     ctx.restore();
   }
   ctx.restore();

@@ -61,11 +61,6 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 
 ## fx3d.js (28 KB)
 - SOFT – Formen (Fragment-Shader)
-- LIT – weiche Schwade, zur Sonne hin hell (Rauchsäulen)
-- PUFF – Wolke mit festerem Rand (Feuerball, Explosionsrauch, Flakwolke)
-- FLAME – Flammenzunge vom Fuß A zur Spitze B
-- CHUNK – Brocken: Rechteck 2r × 1,2r
-- LINE – Strich mit runden Enden, Breite von A nach B verlaufend
 - DISC – Scheibe mit hartem Rand (Glut, Funken des Feuers)
 - class Fx3D
   - constructor()
@@ -116,10 +111,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - waterStats() – Zählung fürs Prüfskript: Dreiecke des Wassers (0 = kein Wasser im Netz)
   - dispose()
 
-## kit3d.js (63 KB)
+## kit3d.js (62 KB)
 - KIT_MATS – Materialfotos der Gebäude in der Reihenfolge der Texturebenen (aInfo.x − 1)
-- TEAM_WIN – aInfo.y für Flächen in Teamfarbe (Werke): der Shader nimmt die Farbe der Instan…
-- TINT_WIN – aInfo.y für getönte Flächen (Kartenstadt): der Shader multipliziert Eckfarbe ·…
 - NIGHT_MORE – nachts brennt Licht in so viel mehr Fenstern (Faktor auf den Anteil)
 - GLOW_NIGHT – Leuchtwert (aInfo.y) für Licht nur bei Nacht: Schaufenster, Laternen, Glaskanze…
-- onFace(face, plane) – Punkt auf einer Wand: 's' (Ebene v = plane, nach +v), 'n' (nach −v), 'e' (Ebene…

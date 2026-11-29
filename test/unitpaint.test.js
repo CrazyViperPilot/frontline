@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { UNITS } from '../js/data/units.js';
-import { unitModel, unitModelTypes, unitLook, drawUnitIso, drawUnitTop, drawWreckIso, PAINT, paintOf, teamKey, SHOWROOM } from '../js/render/unitpaint.js';
+import { unitModel, unitModelTypes, unitLook, PAINT, paintOf, teamKey, SHOWROOM } from '../js/render/unitpaint.js';
 
 function checkSolids(name, solids) {
   assert.ok(solids.length > 0, `${name}: keine Körper`);
@@ -118,11 +118,3 @@ test('Teams unterscheiden sich in der Farbe, Gehbilder in der Haltung', () => {
   assert.notEqual(legs(unitModel('rifleman', 0, { frame: 0 })), legs(unitModel('rifleman', 0, { frame: 2 })));
 });
 
-test('ohne Canvas zeichnen die Funktionen nichts und melden false', () => {
-  const cam = { zoom: 1, rot: 0 };
-  const u = { id: 1, type: 'tank', team: 0, x: 0, y: 0, angle: 0, def: UNITS.tank };
-  assert.equal(drawUnitIso({}, cam, u, { x: 0, y: 0 }), false);
-  assert.equal(drawUnitTop({}, u, 1), false);
-  assert.equal(drawWreckIso({}, cam, { type: 'tank', angle: 0 }, { x: 0, y: 0 }), false);
-  assert.equal(drawUnitIso({}, cam, { ...u, type: 'unbekannt' }, { x: 0, y: 0 }), false);
-});

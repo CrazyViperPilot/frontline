@@ -15,7 +15,6 @@ import { laneGrid } from '../game/roads.js';
 import { groundPattern, patternMatrix, drawCityRails } from './ways.js';
 import { railList } from './terrain.js';
 import { siteStep, siteTall, siteWall } from './citysite.js';
-import { drawWreckRubble } from './fx.js';
 import { mix, hashXY } from './color.js';
 
 // Grundstücke in der Farbe der Zellenart (wie die Werkzeugleiste): Wohnen grün, Gewerbe blau, Werke erdig, Markt gold, Militär oliv

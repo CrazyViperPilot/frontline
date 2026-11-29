@@ -3,10 +3,8 @@
 // lesbaren Farben (Iso und 2D, ohne Canvas direkt auf die Zeichenfläche). Der Fortschrittsbalken steht über eigenen Baustellen.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { drawSiteIso, siteStep, siteTall, siteWall } from '../js/render/citysite.js';
+import { siteStep, siteTall, siteWall } from '../js/render/citysite.js';
 import { cityBuildings, drawCityBadges } from '../js/render/citylayer.js';
-import { drawTownBuilding } from '../js/render/isobuild.js';
-import { drawWreckRubble } from '../js/render/fx.js';
 import { Game } from '../js/game/game.js';
 import { CITY } from '../js/data/city.js';
 import { canZone, sizeOf } from '../js/game/city/cells.js';
@@ -53,21 +51,6 @@ test('Bauabschnitt aus dem Fortschritt: fünf Stufen, Ränder und kaputte Werte'
   for (const n of [1, 2, 3, 4, 5]) for (let s = 0; s < 5; s++) assert.ok(siteTall(n, s) > 0 && siteTall(n, s) < 90, `${n} ${s}`);
 });
 
-test('Baustellen zeichnen in jeder Größe, jedem Abschnitt, jeder Variante und Jahreszeit (Iso)', () => {
-  for (const [ck, n] of [['res', 1], ['com', 1], ['market', 1], ['power', 2], ['uni', 3], ['barracks', 4], ['factory', 5]]) {
-    for (let step = 0; step < 5; step++) {
-      for (let variant = 0; variant < 3; variant++) {
-        const b = { x: 900, y: 1400, n, step, variant, ck, zone: CITY_COLORS[ck], wall: siteWall(ck, variant) };
-        for (const season of ['summer', 'winter']) {
-          const { ctx, calls } = fakeCtx();
-          assert.equal(drawSiteIso(ctx, cam(), b, season), true);
-          assert.ok(calls.length > 40, `${ck} Abschnitt ${step}: ${calls.length} Aufrufe`);
-        }
-      }
-    }
-  }
-});
-
 test('Stadt: wachsende Zellen sind Baustellen, zerstörte Schutt, Straßen nie; Großbau nur einmal über die Mitte', () => {
   const g = new Game({ seed: 3 });
   g.teams[0].money = 1e7;
@@ -106,17 +89,6 @@ test('Stadt: wachsende Zellen sind Baustellen, zerstörte Schutt, Straßen nie; 
     }
   }
   assert.ok(!all().some((o) => (o.kind === 'site' || o.kind === 'cityruin') && o.ck === 'road'), 'Straßen sind nie Baustellen');
-  // Ruine und Baustellen zeichnen (Iso über drawTownBuilding, 2D Schutt)
-  for (const o of objs) {
-    const { ctx, calls } = fakeCtx();
-    drawTownBuilding(ctx, cam(), o, 'summer');
-    assert.ok(calls.length > 20, `${o.kind}: ${calls.length} Aufrufe`);
-    if (o.kind === 'cityruin') {
-      const top = fakeCtx();
-      drawWreckRubble(top.ctx, o);
-      assert.ok(top.calls.length > 20);
-    }
-  }
   // Fortschrittsbalken über den eigenen Baustellen (nur dort: andere Zellen liegen außerhalb des Ausschnitts)
   const sites = new Set(objs.filter((o) => o.kind === 'site').map((o) => `${o.x},${o.y}`));
   const inRect = (x, y) => sites.has(`${x},${y}`);

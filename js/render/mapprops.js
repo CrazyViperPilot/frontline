@@ -15,7 +15,7 @@ import { indModel, isIndSingle } from './indprops.js';
 import { civModel, isCivSingle, DELEGATE, DELEGATE_AS } from './civprops.js';
 import { refModel, isRefSingle } from './refprops.js';
 
-const { paintSolids, boundsOf, viewAngle, sectorOf } = PAINT;
+const { paintSolids, viewAngle, sectorOf } = PAINT;
 const TAU = Math.PI * 2;
 const TILE = BALANCE.map.tile;
 const COLS = BALANCE.map.width / TILE;
@@ -24,7 +24,7 @@ const VARIANTS = 3;
 const DETAILS = 4; // Einzelheiten je Kachel (Steine der Mauer, Trümmer)
 const AREA = 512; // Gebiet gleicher Farbe (px)
 const SHADOW_ISO = 0.28; // Iso: Schatten je Höhe nach links unten (wie isokit.shadow der Gebäude)
-const SHADOW_TOP = 0.22; // 2D: je Höhe nach rechts unten
+ // 2D: je Höhe nach rechts unten
 const SHADOW_A = 0.26; // Deckkraft der Schatten (wie Infanterie, unitpaint.js)
 const EMPTY = [];
 const EIGHTHS = 8; // Drehungen eines Einzelstücks (rot × 45°) und Bildrichtungen in Iso
@@ -295,24 +295,6 @@ function viewYaw(cam, o) {
 }
 
 /** Prop in Iso (Fuß am Weltpunkt). flag: Farbe der Fahne (propFlagColor). Ohne Bild (Budget dieses Bilds) direkt gemalt. */
-export function drawPropIso(ctx, cam, o, season = 'summer', flag = null) {
-  const del = DELEGATE[o.kind]; // Auto, Bank, Ballen, Busch, Fels: vorhandener Maler (civprops.js)
-  if (del) return del.iso(ctx, cam, o, season) !== false;
-  const m = modelOf(o, season, flag);
-  if (!m.S.length) return true;
-  const { sec, yaw } = viewYaw(cam, o);
-  const f = cam.zoom;
-  const e = sprite(`mp|${m.key}|${sec}`, f * spriteDpr(), boundsOf(m, m.S, yaw, true), (cx, s) => paintSolids(cx, m.S, yaw, { iso: true, s }));
-  const p = cam.worldToScreen(o.x, o.y);
-  if (e) blit(ctx, e, p.x, p.y, f);
-  else {
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    paintSolids(ctx, m.S, yaw, { iso: true, s: f });
-    ctx.restore();
-  }
-  return true;
-}
 
 /** Iso: Schatten eines Props, scharf begrenzt nach links unten. */
 export function drawPropShadowIso(ctx, cam, o, season = 'summer', dpr = 1) {
@@ -339,39 +321,6 @@ export function drawPropShadowIso(ctx, cam, o, season = 'summer', dpr = 1) {
  * 2D (Weltkoordinaten): erst alle Schatten, dann alle Props, damit kein Schatten über einem Nachbarn liegt. flagOf(o): Farbe der
  * Fahne (propFlagColor) oder fehlt (weiß).
  */
-export function drawPropsTop(ctx, looks, inRect, zoom = 1, season = 'summer', flagOf = null) {
-  const sc = zoom * spriteDpr();
-  const shown = looks.filter((o) => inRect(o.x, o.y, o.single ? TILE * 2 : TILE));
-  // Einzelstücke: Schatten je Drehung (der Schatten fällt immer nach rechts unten), Bild gedreht
-  const ang = (o) => (o.single ? o.a : 0);
-  ctx.globalAlpha = SHADOW_A;
-  for (const o of shown) {
-    if (DELEGATE[o.kind]) continue; // zeichnen ihren Schatten selbst
-    const m = modelOf(o, season, o.flag ? NEUTRAL_FLAG : null);
-    if (!m.S.length) continue;
-    const a = ang(o);
-    const e = sprite(`mpts|${m.key}|${Math.round(a * 100)}`, sc, shadowBounds(m, a, false, SHADOW_TOP, SHADOW_TOP), (cx, s) => paintShadow(cx, m.S, a, s, false, SHADOW_TOP, SHADOW_TOP));
-    if (e) blit(ctx, e, o.x, o.y, 1);
-  }
-  ctx.globalAlpha = 1;
-  for (const o of shown) {
-    if (DELEGATE[o.kind]) {
-      DELEGATE[o.kind].top(ctx, o, zoom, season);
-      continue;
-    }
-    const m = modelOf(o, season, o.flag ? (flagOf?.(o) ?? NEUTRAL_FLAG) : null);
-    if (!m.S.length) continue;
-    const a = ang(o);
-    const e = sprite(`mpt|${m.key}|${Math.round(a * 100)}`, sc, boundsOf(m, m.S, a, false), (cx, s) => paintSolids(cx, m.S, a, { iso: false, s }));
-    if (e) blit(ctx, e, o.x, o.y, 1);
-    else {
-      ctx.save();
-      ctx.translate(o.x, o.y);
-      paintSolids(ctx, m.S, a, { iso: false, s: 1 });
-      ctx.restore();
-    }
-  }
-}
 
 // ---------- Minimap ----------
 

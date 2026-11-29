@@ -9,7 +9,7 @@ const CURB = '#6d6e69';
 const JOINT = 16; // Fugenabstand der Platten (px)
 
 /** Platz p (Rechteck, evtl. gedreht) mit Plattenfugen und dunklerer Kante. */
-export function drawPlaza(ctx, p, S = 1) {
+function drawPlaza(ctx, p, S = 1) {
   const w = p.w * S;
   const h = p.h * S;
   ctx.save();
@@ -39,7 +39,7 @@ export function drawPlaza(ctx, p, S = 1) {
 }
 
 /** Bürgersteig r (Strecke x1/y1 → x2/y2, Breite w) mit Bordstein an beiden Kanten und Querfugen. */
-export function drawWalk(ctx, r, S = 1) {
+function drawWalk(ctx, r, S = 1) {
   const dx = r.x2 - r.x1;
   const dy = r.y2 - r.y1;
   const len = Math.hypot(dx, dy);

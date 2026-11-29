@@ -419,51 +419,6 @@ export function fordPosts(map, relief) {
  * Furtstange isometrisch: nasser Holzpfahl aus dem Wasser, darüber rot-weiße Bänder und eine Kappe, im Wasser Spiegelung und
  * zwei Kräuselringe; Kamera auf die Wasserhöhe gepinnt, Transformation dpr.
  */
-export function drawFordPostIso(ctx, cam, p) {
-  const z = cam.zoom;
-  const s = cam.worldToScreen(p.x, p.y);
-  const w = Math.max(1.6, 3.2 * z);
-  ctx.lineCap = 'butt';
-  ctx.strokeStyle = 'rgba(200,64,47,0.22)'; // Spiegelung der Bänder im Wasser
-  ctx.lineWidth = w;
-  ctx.beginPath();
-  ctx.moveTo(s.x, s.y + 1 * z);
-  ctx.lineTo(s.x, s.y + POST_H * 0.45 * z);
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,255,255,0.4)'; // Kräuselung am Pfahl
-  ctx.lineWidth = Math.max(0.8, 1.1 * z);
-  ctx.beginPath();
-  ctx.ellipse(s.x, s.y, 4.5 * z, 2.2 * z, 0, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,255,255,0.2)';
-  ctx.beginPath();
-  ctx.ellipse(s.x + 1 * z, s.y + 0.6 * z, 8 * z, 4 * z, 0, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.lineWidth = w;
-  const seg = (h0, h1, c) => {
-    ctx.strokeStyle = c;
-    ctx.beginPath();
-    ctx.moveTo(s.x, s.y - h0 * z);
-    ctx.lineTo(s.x, s.y - h1 * z);
-    ctx.stroke();
-  };
-  seg(0, POST_H * 0.18, '#3e3122'); // nass
-  seg(POST_H * 0.18, POST_H * 0.42, '#5b4630');
-  seg(POST_H * 0.42, POST_H * 0.58, '#f2efe6');
-  seg(POST_H * 0.58, POST_H * 0.74, '#c8402f');
-  seg(POST_H * 0.74, POST_H * 0.9, '#f2efe6');
-  seg(POST_H * 0.9, POST_H, '#c8402f');
-  ctx.lineWidth = Math.max(0.5, 0.7 * z); // Licht von links
-  ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-  ctx.beginPath();
-  ctx.moveTo(s.x - w * 0.28, s.y - POST_H * 0.2 * z);
-  ctx.lineTo(s.x - w * 0.28, s.y - POST_H * z);
-  ctx.stroke();
-  ctx.fillStyle = '#2f2a24'; // Kappe
-  ctx.beginPath();
-  ctx.ellipse(s.x, s.y - POST_H * z, w * 0.62, w * 0.3, 0, 0, Math.PI * 2);
-  ctx.fill();
-}
 
 /** Lebens- bzw. Baubalken über der Brückenmitte; (x, y) = Bildschirmpunkt (CSS-Pixel, Transformation dpr). */
 export function drawBridgeBar(ctx, x, y, b) {

@@ -21,11 +21,11 @@ import { ease, SIZE, partsOf, fireCol, smokeIn, MISSILE, FLAK, GUN_H, HIT_H, AIR
 const TAU = Math.PI * 2;
 // Formen (Fragment-Shader)
 export const SOFT = 0; // weich, gleichmäßig (Licht, Blitz, Schein)
-export const LIT = 1; // weiche Schwade, zur Sonne hin hell (Rauchsäulen)
-export const PUFF = 2; // Wolke mit festerem Rand (Feuerball, Explosionsrauch, Flakwolke)
-export const FLAME = 3; // Flammenzunge vom Fuß A zur Spitze B
-export const CHUNK = 4; // Brocken: Rechteck 2r × 1,2r
-export const LINE = 5; // Strich mit runden Enden, Breite von A nach B verlaufend
+const LIT = 1; // weiche Schwade, zur Sonne hin hell (Rauchsäulen)
+const PUFF = 2; // Wolke mit festerem Rand (Feuerball, Explosionsrauch, Flakwolke)
+const FLAME = 3; // Flammenzunge vom Fuß A zur Spitze B
+const CHUNK = 4; // Brocken: Rechteck 2r × 1,2r
+const LINE = 5; // Strich mit runden Enden, Breite von A nach B verlaufend
 export const DISC = 6; // Scheibe mit hartem Rand (Glut, Funken des Feuers)
 
 const START = 4096; // Teilchen zu Beginn (50 Explosionen ≈ 1 500); wächst bei Bedarf (verdoppelt, neue Geometrie)

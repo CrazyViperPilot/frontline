@@ -1,29 +1,28 @@
-// Neues Aussehen nur in 3D (CLAUDE.md Regel 12, Paket „Rest nach 3D“): Die gemalten Maler in js/render/ sind nur noch der Rückfall
-// ohne WebGL und bekommen keine neuen Arten mehr. Neue Gebäude, Werke, Teilarten bauen allein ihre 3D-Geometrie (js/render3d/); im
-// Rückfall zeigen sie einen Platzhalter. Dieser Test hält die Listen der gemalten Arten fest; wächst eine, ist dort ein Maler dazugekommen.
+// Aussehen nur in 3D (CLAUDE.md Regel 12, Pakete „Rest nach 3D“ und „Alte Maler entfernen“): Gebäude, Einheiten, Props, Natur und
+// Effekte baut allein js/render3d/; die gemalten Iso-Maler gibt es nicht mehr. In js/render/ bleiben nur Daten (Pläne, Maße, Farben,
+// Körperlisten), die Bodenschicht (Texturen für den 3D-Boden), Schatten für „Schatten Aus“ und die Oberfläche (Balken, Marken, Schilder).
+// Wächst die Liste der …Iso-Exporte, ist dort wieder ein Maler dazugekommen: stattdessen Geometrie in js/render3d/ bauen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const src = (f) => readFileSync(fileURLToPath(new URL(`../js/render/${f}`, import.meta.url)), 'utf8');
-const between = (s, a, b) => s.slice(s.indexOf(a), s.indexOf(b, s.indexOf(a)));
-const MSG = 'Neues Aussehen nur in 3D (CLAUDE.md Regel 12): Geometrie in js/render3d/ statt eines Malers; der Rückfall zeigt einen Platzhalter';
+const dir = fileURLToPath(new URL('../js/render/', import.meta.url));
+const MSG = 'Neues Aussehen nur in 3D (CLAUDE.md Regel 12): Geometrie in js/render3d/ bauen, keinen Iso-Maler in js/render/';
 
-test('Militärgebäude: gemalt nur die alten Typen (milbuild.js)', () => {
-  const body = between(src('milbuild.js'), 'function paintIsoMil(', '\n}\n');
-  const cases = [...body.matchAll(/case '([a-z]+)'/g)].map((m) => m[1]).sort();
-  assert.deepEqual(cases, ['aa', 'drill', 'fob', 'gate', 'mortar', 'phalanx', 'tower', 'wall'], MSG);
+test('die alten Maler-Dateien sind weg', () => {
+  for (const f of ['milbuild.js', 'airbase.js', 'isosprites.js']) assert.ok(!existsSync(dir + f), `${f} ist wieder da`);
 });
 
-test('Werke und 1 × 1-Häuser: gemalt nur die alten Arten (works.js, townhouses.js)', () => {
-  assert.deepEqual([...new Set(between(src('works.js'), 'const ISO = {', '}').slice('const ISO = {'.length).match(/[a-z]+/g))].sort(), ['bm', 'fuel', 'kero', 'mun', 'power', 'steel'], MSG);
-  const town = [...between(src('townhouses.js'), 'const ISO = {', '};').matchAll(/^\s+([a-z]+):/gm)].map((m) => m[1]).sort();
-  assert.deepEqual(town, ['com', 'dc', 'heliport', 'hospital', 'market', 'res'], MSG);
-});
-
-test('Großbauten: gemalt nur die alten Teilarten (bigbuild.js drawBigPart)', () => {
-  const body = between(src('bigbuild.js'), 'export function drawBigPart(', '\n}\n');
-  const types = [...new Set([...body.matchAll(/p\.t [!=]== '([a-z]+)'/g)].map((m) => m[1]))].sort();
-  assert.deepEqual(types, ['ab', 'box', 'cyl', 'flag'], MSG);
+test('js/render exportiert keine neuen …Iso-Maler (nur Schatten und Brückengischt)', () => {
+  const found = [];
+  const walk = (d) => {
+    for (const n of readdirSync(d, { withFileTypes: true })) {
+      if (n.isDirectory()) walk(d + n.name + '/');
+      else if (n.name.endsWith('.js')) for (const m of readFileSync(d + n.name, 'utf8').matchAll(/^export (?:async )?function (\w+Iso)\b/gm)) found.push(m[1]);
+    }
+  };
+  walk(dir);
+  const ALLOWED = ['drawBaleShadowIso', 'drawBenchShadowIso', 'drawBridgeIso', 'drawMapCarShadowIso', 'drawPropShadowIso', 'drawUnitShadowIso', 'natureShadowIso'];
+  assert.deepEqual(found.filter((n) => !ALLOWED.includes(n)).sort(), [], MSG);
 });

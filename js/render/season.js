@@ -110,9 +110,6 @@ export function seasonal(img, season, kind = 'ground', f = 1, variant = 0) {
 const ROOF_SNOW = 0.72;
 let roofSnow = false;
 const roofCache = new Map();
-export function setRoofSnow(on) {
-  roofSnow = !!on;
-}
 /** Liegt gerade Schnee (Iso-Stadt im Winter)? Für Rasen und Laub der Stadtgebäude (townhouses.js). */
 export const roofSnowOn = () => roofSnow;
 /** Dachfarbe unter Schnee (Hex-Farbe); ohne Schnee unverändert. */

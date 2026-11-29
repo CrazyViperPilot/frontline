@@ -9,23 +9,12 @@
 import { PAINT } from './unitpaint.js';
 import { sprite, blit, spriteDpr } from './spritecache.js';
 import { setIsoAt } from './iso.js';
-import { box as kbox, FACE, flat, G, lit, onFace, OUTLINE, poly, stroke } from './isokit.js';
 import { hashXY } from './color.js';
 
 const TAU = Math.PI * 2;
-const K = Math.SQRT1_2;
-const { box, cyl, loft, prX, prY, on, fine, paintSolids, boundsOf, viewAngle, sectorOf, nearKeys, getSprite, mix } = PAINT;
+const { box, cyl, loft, prX, prY, on, fine, paintSolids, boundsOf, mix } = PAINT;
 const SNOW = '#eef2f4';
 const seasonKey = (season) => (season === 'winter' ? 'w' : 's');
-
-/** Gruppen nacheinander malen (innerhalb einer Gruppe sortiert der Mini-Renderer nach der Tiefe). */
-function paintGroups(ctx, groups, yaw, view) {
-  for (const grp of groups) if (grp.length) paintSolids(ctx, grp, yaw, view);
-}
-
-/** Welche Seite (+y) und welches Ende (+x) eines Modells im Iso-Bild vorn liegen, wenn es um yaw gedreht ist. */
-const nearSide = (yaw) => (Math.cos(yaw) - Math.sin(yaw) > 0 ? 1 : -1);
-const nearEnd = (yaw) => (Math.cos(yaw) + Math.sin(yaw) > 0 ? 1 : -1);
 
 /** Iso: Umriss von oben (Bild key) flach auf dem Boden unter (x, y), um angle gedreht, k Welt-Pixel je Modelleinheit. */
 function groundShadow(ctx, cam, dpr, e, x, y, angle, k, alpha) {
@@ -39,31 +28,11 @@ function groundShadow(ctx, cam, dpr, e, x, y, angle, k, alpha) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
-/** 2D: Modellbild e (und Schatten sh) bei (x, y), um angle gedreht, k Welt-Pixel je Modelleinheit; ohne Canvas direkt malen. */
-function placeTop(ctx, e, sh, x, y, angle, k, off, direct) {
-  ctx.save();
-  ctx.translate(x, y);
-  if (sh) {
-    ctx.save();
-    ctx.translate(off, off * 1.2);
-    ctx.rotate(angle);
-    ctx.scale(k, k);
-    ctx.globalAlpha = 0.3;
-    blit(ctx, sh, 0, 0, 1);
-    ctx.restore();
-  }
-  ctx.rotate(angle);
-  ctx.scale(k, k);
-  if (e) blit(ctx, e, 0, 0, 1);
-  else direct(ctx);
-  ctx.restore();
-}
-
 // ---------- Geparkte Autos ----------
 // Modellkoordinaten: x nach vorn, y nach rechts, z nach oben (Modelleinheiten; im Bild × CAR_ISO bzw. × CAR_TOP Welt-Pixel).
 
 const CAR_ISO = 1.5; // Iso: wie die Einheiten etwas größer als die Grundfläche (so groß wie die früheren Bild-Autos)
-const CAR_TOP = 1.35; // 2D
+ // 2D
 const CAR_PICK = ['sedan', 'sedan', 'sedan', 'estate', 'estate', 'hatch', 'hatch', 'van'];
 const TYRE = '#1f2123';
 const RIM = '#a9afb3';
@@ -233,29 +202,6 @@ function carLook(c) {
 
 const colorOf = (c) => (typeof c.color === 'string' && /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : '#b8b8b0');
 
-/** Geparktes Auto der Karte in Iso (Fuß am Weltpunkt). false = noch kein Bild (der Renderer zeichnet solange den einfachen Ersatz). */
-export function drawMapCarIso(ctx, cam, c, season = 'summer') {
-  const L = carLook(c);
-  const col = colorOf(c);
-  const sec = sectorOf(viewAngle(cam, L.angle), 4);
-  const yaw = (sec / 4) * TAU;
-  const sn = seasonKey(season);
-  const m = carModel(L.kind, col, `${nearSide(yaw) > 0 ? '+' : '-'}${nearEnd(yaw) > 0 ? '+' : '-'}`, sn);
-  const f = cam.zoom * CAR_ISO;
-  const ch = !!c.charred; // ausgebrannt (Props der Karte, mapprops.js)
-  const e = sprite(`mc|${L.kind}|${col}|${sn}|${sec}${ch ? '|x' : ''}`, f * spriteDpr(), boundsOf(m, m.S, yaw, true), (cx, s) => paintGroups(cx, m.groups, yaw, { iso: true, s, charred: ch }));
-  if (e === false) return false;
-  const p = cam.worldToScreen(c.x, c.y);
-  if (e) blit(ctx, e, p.x, p.y, f);
-  else {
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    paintGroups(ctx, m.groups, yaw, { iso: true, s: f, charred: ch });
-    ctx.restore();
-  }
-  return true;
-}
-
 /** Iso: Schatten eines Autos (Umriss von oben am Boden). false = noch kein Bild. */
 export function drawMapCarShadowIso(ctx, cam, c, dpr) {
   const L = carLook(c);
@@ -266,29 +212,12 @@ export function drawMapCarShadowIso(ctx, cam, c, dpr) {
   return true;
 }
 
-/** Geparktes Auto von oben (2D, Weltkoordinaten, Kamera-Transformation gesetzt). false = noch kein Bild. */
-export function drawMapCarTop(ctx, c, zoom = 1, season = 'summer') {
-  const L = carLook(c);
-  const col = colorOf(c);
-  const sn = seasonKey(season);
-  const m = carModel(L.kind, col, 'top', sn);
-  const sc = zoom * spriteDpr() * CAR_TOP;
-  const b = boundsOf(m, m.S, 0, false);
-  const ch = !!c.charred;
-  const e = sprite(`mct|${L.kind}|${col}|${sn}${ch ? '|x' : ''}`, sc, b, (cx, s) => paintSolids(cx, m.S, 0, { iso: false, s, charred: ch }));
-  if (e === false) return false;
-  const ms = carModel(L.kind, '#808080', 'top', 's');
-  const sh = sprite(`mcs|${L.kind}`, sc, boundsOf(ms, ms.S, 0, false), (cx, s) => paintSolids(cx, ms.S, 0, { iso: false, s, shadow: true }));
-  placeTop(ctx, e, sh, c.x, c.y, L.angle, CAR_TOP, 2.2, (cx) => paintSolids(cx, m.S, 0, { iso: false, s: zoom * CAR_TOP, charred: ch }));
-  return true;
-}
-
 // ---------- Parkbänke ----------
 // Modell in Welt-Pixeln: x entlang der Bank, y nach hinten (Lehne, zeigt vom Rundweg weg nach außen), z nach oben.
 
 const IRON = '#2f3336';
 const WOOD = '#a7784a';
-const BENCH_N = 16; // Richtungen in Iso
+ // Richtungen in Iso
 
 const benchModels = new Map();
 
@@ -334,47 +263,12 @@ function benchModel(v, season) {
 /** Drehung des Modells: Längsachse entlang des Rundwegs, Lehne (+y) nach außen (b.rx, b.ry). */
 const benchYaw = (b) => Math.atan2(-b.rx, b.ry);
 
-/** Parkbank in Iso (Fuß am Weltpunkt), in 16 Richtungen. false = noch kein Bild. */
-export function drawBenchIso(ctx, cam, b, season = 'summer') {
-  const sec = sectorOf(viewAngle(cam, benchYaw(b)), BENCH_N);
-  const yaw = (sec / BENCH_N) * TAU;
-  const sn = seasonKey(season);
-  const m = benchModel(nearSide(yaw) > 0 ? 'bn' : 'bf', sn);
-  const f = cam.zoom;
-  const make = (k) => `bk|${sn}|${k}`;
-  const e = getSprite(make(sec), f * spriteDpr(), boundsOf(m, m.S, yaw, true), (cx, s) => paintGroups(cx, m.groups, yaw, { iso: true, s }), nearKeys(make, sec, BENCH_N));
-  if (e === false) return false;
-  const p = cam.worldToScreen(b.x, b.y);
-  if (e) blit(ctx, e, p.x, p.y, f);
-  else {
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    paintGroups(ctx, m.groups, yaw, { iso: true, s: f });
-    ctx.restore();
-  }
-  return true;
-}
-
 /** Iso: Schatten einer Bank (Umriss von oben am Boden). false = noch kein Bild. */
 export function drawBenchShadowIso(ctx, cam, b, dpr) {
   const m = benchModel('top', 's');
   const e = sprite('bks', cam.zoom * spriteDpr(), boundsOf(m, m.S, 0, false), (cx, s) => paintSolids(cx, m.S, 0, { iso: false, s, shadow: true }));
   if (!e) return false;
   groundShadow(ctx, cam, dpr, e, b.x, b.y, benchYaw(b), 1, 0.26);
-  return true;
-}
-
-/** Parkbank von oben (2D, Weltkoordinaten). false = noch kein Bild. */
-export function drawBenchTop(ctx, b, zoom = 1, season = 'summer') {
-  const sn = seasonKey(season);
-  const m = benchModel('top', sn);
-  const sc = zoom * spriteDpr();
-  const bounds = boundsOf(m, m.S, 0, false);
-  const e = sprite(`bkt|${sn}`, sc, bounds, (cx, s) => paintSolids(cx, m.S, 0, { iso: false, s }));
-  if (e === false) return false;
-  const ms = benchModel('top', 's');
-  const sh = sprite('bks', sc, boundsOf(ms, ms.S, 0, false), (cx, s) => paintSolids(cx, ms.S, 0, { iso: false, s, shadow: true }));
-  placeTop(ctx, e, sh, b.x, b.y, benchYaw(b), 1, 1.6, (cx) => paintSolids(cx, m.S, 0, { iso: false, s: zoom }));
   return true;
 }
 
@@ -385,7 +279,7 @@ const HAY = '#c2a65a';
 const STRAW = '#dcc88a';
 const BALE_R = 6.2;
 const BALE_L = 10.5;
-const BALE_N = 8; // Richtungen in Iso (der Ballen sieht von beiden Enden gleich aus)
+ // Richtungen in Iso (der Ballen sieht von beiden Enden gleich aus)
 
 const baleModels = new Map();
 
@@ -414,46 +308,12 @@ function baleModel(kind, v, season) {
   return m;
 }
 
-/** Ballen in Iso (Fuß am Weltpunkt) in 8 Richtungen. false = noch kein Bild. */
-export function drawBaleIso(ctx, cam, b, season = 'summer') {
-  const sec = sectorOf(viewAngle(cam, b.a), BALE_N);
-  const yaw = (sec / BALE_N) * TAU;
-  const sn = seasonKey(season);
-  const m = baleModel(b.kind, nearEnd(yaw) > 0 ? '+' : '-', sn);
-  const f = cam.zoom;
-  const make = (k) => `bl|${b.kind}|${sn}|${k}`;
-  const e = getSprite(make(sec), f * spriteDpr(), boundsOf(m, m.S, yaw, true), (cx, s) => paintSolids(cx, m.S, yaw, { iso: true, s }), nearKeys(make, sec, BALE_N));
-  if (e === false) return false;
-  const p = cam.worldToScreen(b.x, b.y);
-  if (e) blit(ctx, e, p.x, p.y, f);
-  else {
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    paintSolids(ctx, m.S, yaw, { iso: true, s: f });
-    ctx.restore();
-  }
-  return true;
-}
-
 /** Iso: Schatten eines Ballens (Umriss von oben am Boden). false = noch kein Bild. */
 export function drawBaleShadowIso(ctx, cam, b, dpr) {
   const m = baleModel('hay', 'top', 's');
   const e = sprite('bls', cam.zoom * spriteDpr(), boundsOf(m, m.S, 0, false), (cx, s) => paintSolids(cx, m.S, 0, { iso: false, s, shadow: true }));
   if (!e) return false;
   groundShadow(ctx, cam, dpr, e, b.x, b.y, b.a, 1, 0.3);
-  return true;
-}
-
-/** Ballen von oben (2D, Weltkoordinaten). false = noch kein Bild. */
-export function drawBaleTop(ctx, b, zoom = 1, season = 'summer') {
-  const sn = seasonKey(season);
-  const m = baleModel(b.kind, 'top', sn);
-  const sc = zoom * spriteDpr();
-  const e = sprite(`blt|${b.kind}|${sn}`, sc, boundsOf(m, m.S, 0, false), (cx, s) => paintSolids(cx, m.S, 0, { iso: false, s }));
-  if (e === false) return false;
-  const ms = baleModel('hay', 'top', 's');
-  const sh = sprite('bls', sc, boundsOf(ms, ms.S, 0, false), (cx, s) => paintSolids(cx, ms.S, 0, { iso: false, s, shadow: true }));
-  placeTop(ctx, e, sh, b.x, b.y, b.a, 1, 2.2, (cx) => paintSolids(cx, m.S, 0, { iso: false, s: zoom }));
   return true;
 }
 
@@ -469,83 +329,6 @@ const SEAL = '#e8b830';
 const STENCIL = '#e1dbbb';
 const CA = 8; // halbe Kantenlänge
 const CH = 11.5; // Höhe
-
-/** Kiste isometrisch: Gurte laufen in der Welt entlang y, in der Ansicht also entlang v (gerade Drehung) oder u (ungerade). */
-function crateIso(g, odd, shadowOn) {
-  const { P } = g;
-  const A = CA;
-  const H = CH;
-  if (shadowOn) flat(g, -A + 0.3, A + 1.2, -A + 0.6, A + 3.4, 'rgba(0,0,0,0.26)');
-  kbox(g, -A, A, -A, A, 0, H, CRATE, CRATE);
-  // Fugen der Bretter auf beiden sichtbaren Seiten
-  for (const h of [H / 3, (2 * H) / 3]) stroke(g, [P(-A, A, h), P(A, A, h), P(A, -A, h)], 'rgba(28,32,14,0.42)', 0.28);
-  // Rahmenleisten an den Kanten der sichtbaren Seiten
-  const fr = 1.35;
-  for (const face of ['s', 'e']) {
-    const pt = onFace(g, face, A);
-    const c = lit(BATTEN, ...FACE[face]);
-    const q = (a0, a1, h0, h1) => poly(g, [pt(a0, h0, 0.04), pt(a1, h0, 0.04), pt(a1, h1, 0.04), pt(a0, h1, 0.04)], c, null);
-    q(-A, -A + fr, 0, H);
-    q(A - fr, A, 0, H);
-    q(-A, A, 0, fr);
-    q(-A, A, H - fr, H);
-  }
-  // Deckel: dunkler Rand, hellere Füllung mit Fugen
-  const T = (u, v) => P(u, v, H + 0.02);
-  poly(g, [T(-A, -A), T(A, -A), T(A, A), T(-A, A)], lit(BATTEN, ...FACE.top), null);
-  const i = A - fr;
-  poly(g, [T(-i, -i), T(i, -i), T(i, i), T(-i, i)], lit(CRATE_LID, ...FACE.top), null);
-  for (const a of [-2.2, 2.2]) stroke(g, odd ? [T(a, -i), T(a, i)] : [T(-i, a), T(i, a)], 'rgba(30,36,14,0.35)', 0.22);
-  // Spanngurte über den Deckel und die vordere Seite, in der sie liegen
-  const strapFace = odd ? 'e' : 's';
-  const sp = onFace(g, strapFace, A);
-  const sc = lit(STRAP, ...FACE[strapFace]);
-  for (const [a0, a1] of [[-3.7, -2.35], [2.35, 3.7]]) {
-    const top = odd ? [T(-A, a0), T(A, a0), T(A, a1), T(-A, a1)] : [T(a0, -A), T(a1, -A), T(a1, A), T(a0, A)];
-    poly(g, top, lit(STRAP, ...FACE.top), null);
-    poly(g, [sp(a0, 0, 0.08), sp(a1, 0, 0.08), sp(a1, H, 0.08), sp(a0, H, 0.08)], sc, null);
-    poly(g, [sp(a0, 4.6, 0.12), sp(a1, 4.6, 0.12), sp(a1, 5.6, 0.12), sp(a0, 5.6, 0.12)], lit('#8c8f86', ...FACE[strapFace]), null); // Schnalle
-  }
-  // Schablonen-Aufdruck auf der anderen Seite
-  const stFace = odd ? 's' : 'e';
-  const st = onFace(g, stFace, A);
-  const stc = lit(STENCIL, ...FACE[stFace]);
-  for (const [w, h0] of [[3.4, 7.0], [2.4, 5.5], [3.0, 4.0]]) poly(g, [st(-w, h0, 0.06), st(w, h0, 0.06), st(w, h0 + 0.75, 0.06), st(-w, h0 + 0.75, 0.06)], stc, null);
-  // gelbe Plombe in der Mitte
-  kbox(g, -1.1, 1.1, -1.1, 1.1, H, H + 0.6, SEAL, SEAL, 'rgba(60,44,0,0.6)');
-  // Umriss
-  stroke(g, [P(-A, A, 0), P(A, A, 0), P(A, -A, 0), P(A, -A, H), P(-A, -A, H), P(-A, A, H), P(-A, A, 0)], OUTLINE, 0.5);
-}
-
-const CRATE_ISO_BOUNDS = [-(CA + CA + 3.4) * K - 1.5, -(2 * CA) * K * 0.5 - CH - 2, (CA + 1.2 + CA) * K + 1.5, (CA + 1.2 + CA + 3.4) * K * 0.5 + 1.5];
-
-/**
- * Versorgungskiste in Iso: Kantenlänge s (Welt-Pixel), base = Höhe über dem Boden (auf dem Rücken eines Trägers), glow = liegt am
- * Boden (pulsierender Schimmer, damit man sie findet). false = noch kein Bild.
- */
-export function drawCrateIso(ctx, cam, x, y, s = 16, base = 0, glow = 0) {
-  const odd = (cam.rot | 0) % 2 === 1 ? 1 : 0;
-  const sh = base > 0 ? 0 : 1;
-  const f = (cam.zoom * s) / 16;
-  const e = sprite(`cr|${odd}|${sh}`, f * spriteDpr(), CRATE_ISO_BOUNDS, (cx, sc) => crateIso(G(cx, sc), odd, sh));
-  if (e === false) return false;
-  const p = cam.worldToScreen(x, y);
-  if (glow > 0) {
-    ctx.fillStyle = `rgba(232,184,48,${(0.22 * glow).toFixed(3)})`;
-    ctx.beginPath();
-    ctx.ellipse(p.x, p.y, s * 1.4 * cam.zoom, s * 0.7 * cam.zoom, 0, 0, TAU);
-    ctx.fill();
-  }
-  const py = p.y - base * cam.zoom;
-  if (e) blit(ctx, e, p.x, py, f);
-  else {
-    ctx.save();
-    ctx.translate(p.x, py);
-    crateIso(G(ctx, f), odd, sh);
-    ctx.restore();
-  }
-  return true;
-}
 
 // ---------- Ansicht 3D (render3d/props3d.js) ----------
 // Dieselben Modelle als ganze Körperlisten (nicht je Blickrichtung), Stellung wie gemalt: Maßstab CAR_ISO beim Auto, sonst 1.

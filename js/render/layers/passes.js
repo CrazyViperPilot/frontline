@@ -6,9 +6,9 @@
 // Importiert core.js nicht (kein Zyklus); core.js hängt die Methoden ein, auf die run über r zugreift.
 import { drawCityBadges } from '../citylayer.js';
 
-/** Iso: Gelände, Boden, Bodenmarken, Objekte nach Tiefe (Sortierung, Schatten, Zeichnen), Schilder, Flieger, Effekte, Nebel, Wetter, Balken, Anzeigen. */
+/** Gelände, Boden, Bodenmarken, Objekte nach Tiefe (Sortierung, Schatten, 3D-Szene), Schilder, Effekte, Nebel, Wetter, Lichter, Balken, Anzeigen. */
 export const ISO_PASSES = [
-  { name: 'Gelände', run: (r, f) => r.isoTerrain(f) }, // Höhennetz bzw. flaches Bodenbild (3D: render3d/ground3d.js)
+  { name: 'Gelände', run: (r, f) => r.terrain3d(f) }, // Höhennetz in three (render3d/ground3d.js)
   { name: 'Boden', run: (r, f) => r.isoGround(f) },
   { name: 'Markierungen', run: (r, f) => r.isoMarks(f) },
   {
@@ -20,8 +20,7 @@ export const ISO_PASSES = [
     },
   },
   { name: 'Schatten', run: (r, f) => r.isoShadows(f, f.items) },
-  { name: 'Objekte', run: (r, f) => r.isoObjects(f, f.items) },
-  { name: 'Leitungen', run: (r, f) => r.drawPowerWires(f) }, // Hochspannungsleitungen über allen Objekten (feste Karten)
+  { name: 'Objekte', run: (r, f) => r.objects3d(f) }, // 3D-Szene, Luftfahrzeuge mit Tiefe (render3d/renderer3d.js)
   {
     name: 'Schilder', // Stadt: Schilder über den Dächern (über allen Gebäuden)
     run: (r, f) => {
@@ -29,16 +28,10 @@ export const ISO_PASSES = [
       drawCityBadges(r, f.ctx, f.team, f.known, f.inRect, true);
     },
   },
-  {
-    name: 'Flieger',
-    run: (r, f) => {
-      for (const u of f.air) r.drawUnitIsoAt(f, u);
-    },
-  },
-  { name: 'Effekte', run: (r, f) => r.isoEffects(f) },
-  { name: 'Nebel', run: (r, f) => r.isoFog(f) },
-  { name: 'Wetter', run: (r, f) => r.drawSky(f) },
-  { name: 'Lichter', run: null }, // nur Ansicht 3D (render3d/lights3d.js): Fenster und Laternen über der Lichtstimmung
+  { name: 'Effekte', run: (r, f) => r.fx3dPass(f) }, // Teilchen in three (render3d/fx3d.js)
+  { name: 'Nebel', run: (r, f) => r.fog3dPass(f) }, // Kriegsnebel auf dem Höhennetz (render3d/fog3d.js)
+  { name: 'Wetter', run: (r, f) => r.weather3dPass(f) }, // Regen, Schnee, Nebelbänke, Lichtstimmung (render3d/weather3d.js)
+  { name: 'Lichter', run: (r, f) => r.lights3dPass(f) }, // Fenster, Laternen, Schein (render3d/lights3d.js)
   { name: 'Balken', run: (r, f) => r.isoBars(f) },
   { name: 'Anzeigen', run: (r, f) => r.isoScreen(f) },
 ];

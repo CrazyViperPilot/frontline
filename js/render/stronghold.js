@@ -5,14 +5,10 @@
 // Sandsäcken, MG auf Dreibein mit Munitionskiste) und Stacheldraht in Rollen auf Pfählen mit Abstand ums Haus (Durchgang vorn). Ausbauten
 // bleiben, wenn die Besatzung geht, und verschwinden mit dem Einsturz. Iso je Drehung zwei Bilder (hinter und vor dem Haus) über
 // spritecache.js, 2D ein Bild von oben; die Fahne wird jedes Bild neu gezeichnet. Nur Bild.
-import { sprite, blit, spriteDpr } from './spritecache.js';
-import { G, box, poly, stroke, snowy, roofSnowOn, shade, tint } from './isokit.js';
-import { ISO_K } from './camera.js';
 
 const BAG = '#b9a477'; // Sandsack (Jute)
 const BAG_TOP = '#ccb88b';
 const WIRE = '#9a9ea4'; // verzinkter Draht, hell gegen Gras und Erde
-const WIRE_DARK = 'rgba(30,32,34,0.55)';
 const POST = '#6b5338';
 const MG = '#2b2e30';
 const BOX = '#58613f'; // Munitionskiste
@@ -51,222 +47,30 @@ function wallBags(axis, at, a0, a1, gapMid = true) {
 }
 
 /** Ein Sack: Quader mit abgesetzter Oberseite und Naht (fein). */
-function bag(g, [u0, u1, v0, v1], h0) {
-  box(g, u0, u1, v0, v1, h0, h0 + BAG_H, BAG, snowy(BAG_TOP), 'rgba(70,56,34,0.75)');
-  if (g.fine) {
-    const { P } = g;
-    const um = (u0 + u1) / 2;
-    const vm = (v0 + v1) / 2;
-    // Naht quer über die Oberseite (Abbindung)
-    if (u1 - u0 > v1 - v0) stroke(g, [P(um, v0, h0 + BAG_H), P(um, v1, h0 + BAG_H)], 'rgba(90,72,44,0.45)', 0.25);
-    else stroke(g, [P(u0, vm, h0 + BAG_H), P(u1, vm, h0 + BAG_H)], 'rgba(90,72,44,0.45)', 0.25);
-  }
-}
 
 /** Stacheldraht von (u0, v0) nach (u1, v1): Pfähle, Rolle als Schraube um die Linie; gap = halber Durchgang in der Mitte (0 = keiner). */
-function wireRun(g, u0, v0, u1, v1, gap = 0) {
-  const { P } = g;
-  const len = Math.hypot(u1 - u0, v1 - v0);
-  const du = (u1 - u0) / len;
-  const dv = (v1 - v0) / len;
-  const open = (t) => gap > 0 && Math.abs(t - len / 2) < gap;
-  const posts = Math.max(2, Math.round(len / 12));
-  for (let k = 0; k <= posts; k++) {
-    const t = (k / posts) * len;
-    if (open(t)) continue;
-    stroke(g, [P(u0 + du * t, v0 + dv * t, 0), P(u0 + du * t, v0 + dv * t, 5.4)], POST, 0.6);
-  }
-  // Schatten der Rolle am Boden (versetzt nach rechts unten), mit Lücke wie der Draht
-  const half = gap > 0 ? [[0, len / 2 - gap], [len / 2 + gap, len]] : [[0, len]];
-  for (const [a, b] of half) {
-    const sh = (t) => P(u0 + du * t + 1.2, v0 + dv * t + 1.2, 0);
-    stroke(g, [sh(a), sh(b)], 'rgba(0,0,0,0.16)', 3.2);
-  }
-  const step = g.fine ? 0.5 : 0.9;
-  let pts = [];
-  const flush = () => {
-    if (pts.length > 1) {
-      stroke(g, pts, WIRE_DARK, 0.62);
-      stroke(g, pts, WIRE, 0.34);
-    }
-    pts = [];
-  };
-  for (let t = 0; t <= len + 1e-6; t += step) {
-    if (open(t)) {
-      flush();
-      continue;
-    }
-    const th = (t / 3.2) * Math.PI * 2; // eine Windung je 3,2
-    const side = Math.cos(th) * 2;
-    pts.push(P(u0 + du * t - dv * side, v0 + dv * t + du * side, 2.5 + Math.sin(th) * 2.2));
-  }
-  flush();
-}
 
 /** MG-Nest bei (u, v): Ring aus Säcken mit Zugang zum Haus (−u, −v), MG auf Dreibein nach +u, Munitionskiste. */
-function mgNest(g, u, v) {
-  const { P } = g;
-  const ring = [];
-  for (let k = 0; k < 10; k++) {
-    const a = (k / 10) * Math.PI * 2 + 0.31;
-    if (Math.cos(a - Math.PI * 1.25) > 0.82) continue; // Zugang zum Haus
-    ring.push([u + Math.cos(a) * 4.8, v + Math.sin(a) * 4.8]);
-  }
-  ring.sort((a, b) => a[0] + a[1] - (b[0] + b[1]));
-  const back = ring.filter(([a, b]) => a + b <= u + v);
-  const front = ring.filter(([a, b]) => a + b > u + v);
-  const sack = ([a, b]) => box(g, a - 1.4, a + 1.4, b - 1.4, b + 1.4, 0, 2.6, BAG, snowy(BAG_TOP), 'rgba(70,56,34,0.75)');
-  back.forEach(sack);
-  // Boden im Nest, Kiste, Dreibein, MG
-  poly(g, [P(u - 3.2, v - 3.2, 0.05), P(u + 3.2, v - 3.2, 0.05), P(u + 3.2, v + 3.2, 0.05), P(u - 3.2, v + 3.2, 0.05)], 'rgba(60,48,30,0.35)', null);
-  box(g, u - 2.6, u - 0.8, v + 0.6, v + 1.8, 0, 1.3, BOX, tint(BOX, 0.12));
-  for (const [a, b] of [[-1.3, -1], [-1.3, 1], [1.4, 0]]) stroke(g, [P(u, v, 3.1), P(u + a, v + b, 0)], MG, 0.32);
-  box(g, u - 0.9, u + 1.2, v - 0.4, v + 0.4, 3, 3.9, MG, tint(MG, 0.15), null);
-  stroke(g, [P(u + 1.2, v, 3.45), P(u + 6.4, v, 3.6)], MG, 0.42); // Lauf
-  stroke(g, [P(u + 5.2, v, 3.58), P(u + 5.4, v - 0.6, 2.9), P(u + 5.6, v + 0.6, 2.9)], MG, 0.22); // Zweibein vorn
-  if (g.fine) stroke(g, [P(u - 0.3, v + 0.4, 3.3), P(u - 1.6, v + 1.2, 1.3)], '#b8952f', 0.3); // Gurt
-  front.forEach(sack);
-}
 
 /** Bild hinter dem Haus (part 'back': Draht der hinteren Seiten) oder davor ('front': Säcke, MG-Nest, vorderer Draht). */
-function paintIso(c, s, W, D, mask, part) {
-  const g = G(c, s);
-  const U = W / 2;
-  const V = D / 2;
-  if (part === 'back') {
-    if (mask & 4) {
-      wireRun(g, -U - OFF, -V - OFF, U + OFF, -V - OFF);
-      wireRun(g, -U - OFF, -V - OFF, -U - OFF, V + OFF);
-    }
-    return;
-  }
-  if (mask & 1) {
-    // vordere Wände (+u rechts, +v links), Ecke geschlossen; erst die untere Lage, dann die obere, je von hinten nach vorn
-    const a = wallBags('u', U + BAG_D / 2 + 0.1, -V, V);
-    const b = wallBags('v', V + BAG_D / 2 + 0.1, -U, U + BAG_D + 0.1);
-    for (let layer = 0; layer < 2; layer++) {
-      const all = [...a[layer], ...b[layer]].sort((p, q) => p[0] + p[1] + p[2] + p[3] - (q[0] + q[1] + q[2] + q[3]));
-      for (const r of all) bag(g, r, layer * BAG_H);
-    }
-  }
-  if (mask & 2) mgNest(g, U + 8, V + 8);
-  if (mask & 4) {
-    wireRun(g, U + OFF, -V - OFF, U + OFF, V + OFF);
-    wireRun(g, -U - OFF, V + OFF, U + OFF, V + OFF, 6);
-  }
-}
 
 /** Bildausmaße eines Teils in Einheiten um die Hausmitte (Iso). */
-function boundsIso(W, D) {
-  const u = W / 2 + OFF + 4;
-  const v = D / 2 + OFF + 4;
-  const K = ISO_K;
-  return [(-u - v) * K - 4, (-u - v) * K * 0.5 - 10, (u + v) * K + 4, (u + v) * K * 0.5 + 4];
-}
 
 /** Bildschirmpunkt der Hausmitte; body (Altbau mit Hof, maptown.houseYardIso): Mitte der Hofmauer. */
-function at(cam, h, body) {
-  const q = cam.worldToScreen(h.x, h.y);
-  if (!body) return q;
-  const [dx, dy] = G(null, cam.zoom).P(body.cu, body.cv, 0);
-  return { x: q.x + dx, y: q.y + dy };
-}
 
 /**
  * Ausbauten eines Hauses isometrisch (Ankerpunkt = Hausmitte am Boden, Kamera mit Geländehöhe gesetzt): part 'back' vor dem Haus
  * zeichnen, 'front' danach. h: Haus aus garrison.js (pw, ph, works); body: Hofmauer eines Altbaus (Säcke außen davor, Lücke am Tor),
  * sonst null.
  */
-export function drawHouseWorksIso(ctx, cam, h, part, body = null) {
-  const mask = worksMask(h);
-  if (!mask || (part === 'back' && !(mask & 4))) return false;
-  const odd = cam.rot % 2 === 1;
-  const W = body ? body.W : q8(odd ? h.ph : h.pw);
-  const D = body ? body.D : q8(odd ? h.pw : h.ph);
-  const snow = roofSnowOn() ? 1 : 0;
-  const q = at(cam, h, body);
-  const z = cam.zoom;
-  const dpr = spriteDpr();
-  const e = sprite(`hw|${part}|${W}|${D}|${mask}|${snow}`, z * dpr, boundsIso(W, D), (c, s) => paintIso(c, s, W, D, mask, part));
-  if (e === false) return false;
-  if (e) {
-    blit(ctx, e, q.x, q.y, z);
-    return true;
-  }
-  ctx.save();
-  ctx.translate(q.x, q.y);
-  ctx.scale(1 / dpr, 1 / dpr);
-  paintIso(ctx, z * dpr, W, D, mask, part);
-  ctx.restore();
-  return true;
-}
 
 /** Fahne (Bildschirm-Pixel, jedes Bild neu): Mast von (x, y) bis top nach oben, Tuch nach links, flattert mit der Zeit t (s). */
-function flag(ctx, x, y, top, k, color, t, seed) {
-  ctx.save();
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = 'rgba(0,0,0,0.25)';
-  ctx.lineWidth = 1.6 * k;
-  ctx.beginPath();
-  ctx.moveTo(x + 0.8 * k, y);
-  ctx.lineTo(x + 0.8 * k, y - top + 1);
-  ctx.stroke();
-  ctx.strokeStyle = '#d8d8d2';
-  ctx.lineWidth = 1.1 * k;
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.lineTo(x, y - top - 1.5 * k);
-  ctx.stroke();
-  ctx.fillStyle = '#e8c547';
-  ctx.beginPath();
-  ctx.arc(x, y - top - 1.8 * k, 1.1 * k, 0, Math.PI * 2);
-  ctx.fill();
-  // Tuch in 5 Streifen, die Welle läuft vom Mast weg
-  const L = 13 * k;
-  const H = 8 * k;
-  const n = 5;
-  const wave = (i) => Math.sin(t * 5.2 + seed - i * 1.15) * 1.3 * k * (i / n);
-  for (let i = 0; i < n; i++) {
-    const xa = x - (L * i) / n;
-    const xb = x - (L * (i + 1)) / n;
-    const ya = y - top + wave(i);
-    const yb = y - top + wave(i + 1);
-    ctx.fillStyle = i % 2 ? shade(color, 0.12) : color;
-    ctx.beginPath();
-    ctx.moveTo(xa + 0.2, ya);
-    ctx.lineTo(xb, yb);
-    ctx.lineTo(xb, yb + H);
-    ctx.lineTo(xa + 0.2, ya + H);
-    ctx.closePath();
-    ctx.fill();
-  }
-  ctx.strokeStyle = 'rgba(0,0,0,0.35)';
-  ctx.lineWidth = 0.6;
-  ctx.beginPath();
-  ctx.moveTo(x, y - top);
-  for (let i = 1; i <= n; i++) ctx.lineTo(x - (L * i) / n, y - top + wave(i));
-  ctx.lineTo(x - L, y - top + wave(n) + H);
-  for (let i = n - 1; i >= 0; i--) ctx.lineTo(x - (L * i) / n, y - top + wave(i) + H);
-  ctx.stroke();
-  ctx.restore();
-}
 
 const POLE = { house: 40, hall: 50, factory: 58, station: 46 };
 
 /** Fahne am besetzten Haus (Iso): Mast an der linken Ecke des Hauses (außen; Altbau: an der Hofmauer, body), jede Drehung. */
-export function drawHouseFlagIso(ctx, cam, h, color, t, body = null) {
-  const odd = cam.rot % 2 === 1;
-  const U = (body ? body.W : odd ? h.ph : h.pw) / 2;
-  const V = (body ? body.D : odd ? h.pw : h.ph) / 2;
-  const q = at(cam, h, body);
-  const z = cam.zoom;
-  const [px, py] = G(ctx, z).P(-U - 4, V + 4, 0);
-  flag(ctx, q.x + px, q.y + py, (POLE[h.type] ?? 44) * z, z, color, t, -h.id * 0.7);
-  return true;
-}
 
 // ---------- 2D von oben ----------
-
 
 // ---------- Für die Ansicht 3D (render3d/mil3d.js fortGeometry) ----------
 

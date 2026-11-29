@@ -8,8 +8,8 @@ import { Game } from '../js/game/game.js';
 import { CITY } from '../js/data/city.js';
 import { nearMain } from '../js/game/city/cells.js';
 import { Camera } from '../js/render/camera.js';
-import { quarterRect, quarterItems, quarterMask, isCapital, drawQuarterGround, drawQuarterIso, FOOT, INNER, _quarter } from '../js/render/govquarter.js';
-import { drawCityHallIso, DOME_TOP } from '../js/render/cityhall.js';
+import { quarterRect, quarterItems, quarterMask, isCapital, drawQuarterGround, FOOT, INNER, _quarter } from '../js/render/govquarter.js';
+import { DOME_TOP } from '../js/render/cityhall.js';
 import { CAPITAL_H } from '../js/render/iso.js';
 
 /** Zeichenfläche, die jeden Aufruf annimmt und prüft, dass alle Zahlen endlich und alle Farben lesbar sind. */
@@ -112,33 +112,6 @@ test('fremdes Gebäude im Viertel: nur seine Gruppe entfällt; ohne Raster zeich
   assert.ok(items.every((o) => !(o.x > b.x + FOOT && o.y > b.y + FOOT)), 'Gruppe Südost entfällt');
   assert.notEqual(quarterMask(g.grid, b), full);
   assert.equal(quarterItems(null, b).length, 8);
-});
-
-test('alles zeichnet ohne Canvas: Boden, Gruppen, 2D, Regierungsgebäude (beide Teams, jede Drehung, Sommer/Winter, Schaden)', () => {
-  for (const b0 of capitals) {
-    for (const season of ['summer', 'autumn', 'winter']) {
-      for (const hp of [b0.maxHp, b0.maxHp * 0.4, 0]) {
-        const b = { ...b0, hp };
-        for (const zoom of [1.6, 0.35]) {
-          const { ctx, calls } = fakeCtx();
-          const cam0 = { rot: 0, zoom, worldToScreen: (x, y) => ({ x: (x - y) * 0.7 * zoom, y: (x + y) * 0.35 * zoom }) };
-          drawQuarterGround(ctx, cam0, b, '#3d8bfd', season, 2);
-          assert.ok(calls.includes('fillRect') && calls.includes('fill'), 'Boden');
-          for (let rot = 0; rot < 4; rot++) {
-            const cam = { rot, zoom, worldToScreen: (x, y) => ({ x: (x - y) * 0.7 * zoom, y: (x + y) * 0.35 * zoom }) };
-            for (const o of quarterItems(game.grid, b)) {
-              const { ctx, calls } = fakeCtx();
-              drawQuarterIso(ctx, cam, o, '#e5484d', season);
-              assert.ok(calls.length > 10, `Gruppe ${o.gi} Drehung ${rot}`);
-            }
-            const { ctx, calls } = fakeCtx();
-            drawCityHallIso(ctx, cam, b, '#3d8bfd');
-            assert.ok(calls.length > 50, 'Regierungsgebäude Iso');
-          }
-        }
-      }
-    }
-  }
 });
 
 test('Höhe: Lebensbalken und Klick aufs Dach knapp über dem Kuppelscheitel', () => {

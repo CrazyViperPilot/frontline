@@ -5,7 +5,6 @@ import { BALANCE } from '../../data/balance.js';
 export const TILE = BALANCE.map.tile;
 export const W = BALANCE.map.width;
 export const H = BALANCE.map.height;
-export const BG = '#0d110d';
 // Bildauflösung (Einstellung im Start- und Pausenmenü, nur Darstellung): höchste Pixeldichte je Stufe. „Scharf“ 2 (Standard), „Leistung“ 1.
 export const MAX_DPR_SHARP = 2;
 export const MAX_DPR_FAST = 1;

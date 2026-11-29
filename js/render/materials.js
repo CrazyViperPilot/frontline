@@ -24,6 +24,11 @@ export const MATS = {
 
 const img = {}; // Material → geladenes Bild
 let pending = 0;
+
+/** Sind die Fotos geladen? (Vorschau-Werkzeuge warten darauf.) */
+export const materialsReady = () => pending === 0 && Object.keys(img).length > 0;
+
+/** Sind die Fotos geladen? (Vorschau-Werkzeuge warten darauf.) */
 if (typeof Image !== 'undefined' && typeof document !== 'undefined') {
   for (const [name, m] of Object.entries(MATS)) {
     const im = new Image();
@@ -40,7 +45,6 @@ if (typeof Image !== 'undefined' && typeof document !== 'undefined') {
 }
 
 /** Sind die Fotos geladen (sonst malt texture() nichts)? */
-export const materialsReady = () => pending === 0 && Object.keys(img).length > 0;
 
 const patterns = new WeakMap(); // Zeichenkontext → Map(Material → CanvasPattern)
 function patternOf(ctx, name) {
@@ -53,15 +57,6 @@ function patternOf(ctx, name) {
 let forced; // undefined: raten; null: kein Foto; sonst Material
 
 /** fn mit festem Wandmaterial malen (null: ohne Foto), z. B. Holzkisten, Container, Autos. */
-export function withMat(mat, fn) {
-  const was = forced;
-  forced = mat;
-  try {
-    return fn();
-  } finally {
-    forced = was;
-  }
-}
 
 const hsl = (hex) => {
   const v = parseInt(hex.slice(1), 16);
@@ -93,17 +88,6 @@ export function wallMat(color) {
 }
 
 let forcedRoof; // wie forced, nur für Dächer (withRoof)
-
-/** fn mit festem Dachmaterial malen (null: ohne Foto), z. B. Blechdächer von Hallen. */
-export function withRoof(mat, fn) {
-  const was = forcedRoof;
-  forcedRoof = mat;
-  try {
-    return fn();
-  } finally {
-    forcedRoof = was;
-  }
-}
 
 /** Material eines geneigten Dachs: Dachziegel (dunkle wirken wie Schiefer), sonst def; withRoof() geht vor. */
 export function roofMat(color, def = 'tile') {
@@ -195,17 +179,3 @@ export function texFlat(g, pts, h, mat) {
   texture(g, pts, mat, P(0, 0, h), P(1, 0, h), P(0, 1, h));
 }
 
-/**
- * Foto auf eine schräge Iso-Fläche (Dach): a und b sind zwei Weltpunkte [u, v, h] entlang des Firsts (Bild-x), c ein Weltpunkt an
- * der Traufe unter a (Bild-y läuft den Hang hinab), damit die Ziegelreihen dem First folgen.
- */
-export function texSlope(g, pts, mat, a, b, c) {
-  if (!mat || !img[mat]) return;
-  const { P } = g;
-  const la = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1;
-  const lc = Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]) || 1;
-  const O = P(...a);
-  const B = P(...b);
-  const C = P(...c);
-  texture(g, pts, mat, O, [O[0] + (B[0] - O[0]) / la, O[1] + (B[1] - O[1]) / la], [O[0] + (C[0] - O[0]) / lc, O[1] + (C[1] - O[1]) / lc]);
-}

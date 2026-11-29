@@ -6,7 +6,7 @@
 import { CITY } from '../data/city.js';
 import { UNITS } from '../data/units.js';
 import { SHOWROOM } from './unitpaint.js';
-import { shade, tint } from './sprites.js';
+import { shade } from './sprites.js';
 
 const TAU = Math.PI * 2;
 
@@ -60,7 +60,7 @@ const CAMO_COL = ['rgba(84,100,60,0.62)', 'rgba(150,132,96,0.55)', 'rgba(62,64,5
  * Boden eines Bausteins als Liste { t: 'rect' | 'line' | 'poly', …, c, w?, fine?, grass? } (örtlich, Zeichenfolge; gleiche Farben
  * hintereinander zeichnet bigbuild.js in einem Pfad). fine = nur bei genug Zoom, grass = im Winter Schnee.
  */
-export function airbaseGround(k, lv, half) {
+function airbaseGround(k, lv, half) {
   const g = [];
   const h = half - 3;
   const rect = (x0, y0, x1, y1, c, o = {}) => g.push({ t: 'rect', x0, y0, x1, y1, c, ...o });
@@ -214,8 +214,7 @@ export const BIG_KINDS = new Set(['barracks', 'factory', 'stand', 'atc', 'ktank'
 /** Bausteine des Fliegerhorsts (seit v5.42 gemalt, airbase.js). */
 const AIRBASE = new Set(['stand', 'atc', 'ktank', 'mdepot']);
 /** Fahrzeuge auf Höfen (seit v5.11): Länge, Breite, Höhe der Wanne (Weltpixel). */
-export const VEH = { tank: { l: 32, w: 17, h: 7 }, apc: { l: 28, w: 15, h: 10 }, truck: { l: 30, w: 13, h: 15 }, jeep: { l: 19, w: 11, h: 9 } };
-export const VEH_COLOR = '#5f6b3e';
+const VEH = { tank: { l: 32, w: 17, h: 7 }, apc: { l: 28, w: 15, h: 10 }, truck: { l: 30, w: 13, h: 15 }, jeep: { l: 19, w: 11, h: 9 } };
 
 // ---- Anlagen: Boden und Körper je Art und Stufe (lokal, Mitte 0/0) ----
 

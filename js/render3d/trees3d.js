@@ -17,7 +17,7 @@ import { CAST } from './sun3d.js';
 
 const R = 16; // Bezugsradius (wie nature.js)
 export const TREE_SHAPES = 2; // Formen je Art in 3D (die Drehung je Baum sorgt für weitere Vielfalt)
-export const LOD_ZOOM = 0.55; // darunter gröbere Formen (bis ~1500 Bäume im Bild, Messung Seed 7); Detail (3D) setzt lodZoom
+const LOD_ZOOM = 0.55; // darunter gröbere Formen (bis ~1500 Bäume im Bild, Messung Seed 7); Detail (3D) setzt lodZoom
 export const TREE_SPECIES = ['broad', 'birch', 'spruce', 'pine'];
 const CAP = 4096; // Bäume je Form und Bild; darüber malt der Renderer den Baum wie bisher
 const TAU = Math.PI * 2;

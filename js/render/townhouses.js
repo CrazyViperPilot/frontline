@@ -10,8 +10,8 @@
 // Örtliche Koordinaten: u = Welt-x, v = Welt-y ab der Zellmitte (Zelle ±32, Grundstücksrand ab ±27), h = Höhe. Iso sichtbar sind
 // die Wand nach +v (links, Fläche 's'), die Wand nach +u (rechts, Fläche 'e') und das Dach; Licht von links oben.
 // Nur Zeichnen: liest b = { x, y, ck, level, color, variant } (ck = Zellenart der Stadt).
-import { box, FACE, lit, OUTLINE, poly, pyramid, acUnit, archWins, ASPH, awning, balcony, ball, bush, cap, car, CAR_COLORS, circle, clampLv, cobble, coneRoof, crate, cyl, disc, dish, door, fan, fanWin, fence, flagpole, flat, frustum, G, gable, groundRing, HEDGE, hip, k3, lamp, LAWN, LAWN2, ledge, mast, onFace, parapet, PATH, PAVE, PLAZA, plinth, ribs, rnd, roofSnowOn, seam, shade, shadow, snowy, stroke, tint, tree, van, vault, wallBand, WHITE, wins, winsAt } from './isokit.js';
-import { sprite, blit, spriteFrame } from './spritecache.js';
+import { ball, clampLv, coneRoof, WHITE } from './isokit.js';
+import { spriteFrame } from './spritecache.js';
 import { TOWN_TALL } from './cityspec.js';
 
 // Höhe des höchsten Punkts je Art und Stufe: cityspec.js TOWN_TALL (gemeinsam mit der Ansicht 3D)
@@ -21,29 +21,6 @@ export const TEAM_SHOWN = new Set(['com3', 'market3', 'dc3']);
 // ---------- Grundformen (isometrisch, örtliche Koordinaten) ----------
 
 /** Schaufenster als Glasband mit Pfosten, Auslagen und Glastür bei doorAt. */
-function storefront(g, face, plane, a0, a1, h0, h1, step, doorAt, seed = 0) {
-  const pt = onFace(g, face, plane);
-  poly(g, [pt(a0 - 0.5, h0 - 0.6), pt(a1 + 0.5, h0 - 0.6), pt(a1 + 0.5, h1 + 0.5), pt(a0 - 0.5, h1 + 0.5)], lit('#3c3f42', ...FACE[face]), null);
-  poly(g, [pt(a0, h0), pt(a1, h0), pt(a1, h1), pt(a0, h1)], lit('#5a7f99', ...FACE[face]), null);
-  if (g.fine) {
-    // Auslagen: bunte Waren im unteren Teil, warmes Licht dahinter
-    const n = Math.max(2, Math.round((a1 - a0) / 2.2));
-    for (let i = 0; i < n; i++) {
-      const a = a0 + ((a1 - a0) * (i + 0.5)) / n;
-      if (doorAt !== null && Math.abs(a - doorAt) < 2.6) continue;
-      const c = ['#e2b04a', '#c8574a', '#6aa35a', '#e8e2d2', '#4f86b8'][(seed + i * 3) % 5];
-      poly(g, [pt(a - 0.7, h0), pt(a + 0.7, h0), pt(a + 0.7, h0 + 1.6 + rnd(seed + i) * 1.6), pt(a - 0.7, h0 + 1.6 + rnd(seed + i) * 1.6)], lit(c, ...FACE[face]), null);
-    }
-    poly(g, [pt(a0, h1), pt(a0 + (a1 - a0) * 0.3, h1), pt(a0, h0 + (h1 - h0) * 0.2)], 'rgba(255,255,255,0.14)', null);
-  }
-  const segs = [];
-  for (let a = a0 + step; a < a1 - 0.5; a += step) segs.push(a);
-  for (const a of segs) stroke(g, [pt(a, h0), pt(a, h1)], 'rgba(40,44,48,0.7)', 0.6);
-  if (doorAt !== null) {
-    poly(g, [pt(doorAt - 1.7, 0), pt(doorAt + 1.7, 0), pt(doorAt + 1.7, h1 - 0.8), pt(doorAt - 1.7, h1 - 0.8)], lit('#2a3c4a', ...FACE[face]), OUTLINE);
-    if (g.fine) stroke(g, [pt(doorAt, 0), pt(doorAt, h1 - 0.8)], 'rgba(200,205,210,0.7)', 0.5);
-  }
-}
 
 // ---------- Wohnen ----------
 
@@ -52,136 +29,12 @@ export const RES_ROOF = ['#b4513a', '#56606a', '#8e5a3e'];
 export const RES_ACC = ['#4f86b8', '#5f9a52', '#d08a3a'];
 
 /** Hecke hinten und links am Grundstück. */
-function hedges(g) {
-  const H = snowy(HEDGE);
-  box(g, -25, 25, -25, -22.8, 0, 4, HEDGE, H);
-  box(g, -25, -22.8, -22.8, 25, 0, 4, HEDGE, H);
-}
-
-function lawn(g, stripes = true) {
-  flat(g, -25, 25, -25, 25, snowy(LAWN));
-  if (stripes && g.fine && !roofSnowOn()) for (const k of [-17.5, -7.5, 2.5, 12.5]) flat(g, k, k + 5, -25, 25, LAWN2);
-}
 
 /** Stufe 1: Einfamilienhaus mit Satteldach, Fensterläden, Garage, Auto in der Einfahrt und Garten. */
-function res1(g, o) {
-  const wall = RES_WALL[o.v];
-  const acc = RES_ACC[o.v];
-  lawn(g);
-  flat(g, -6, -1.6, 6, 25, PATH);
-  flat(g, 11, 23, 3, 25, PAVE);
-  hedges(g);
-  tree(g, 17, -17, 1, o.v + 1);
-  shadow(g, -16, 8, -12, 6, 24);
-  shadow(g, 11, 23, -10, 3, 9);
-  box(g, -16, 8, -12, 6, 0, 15, wall);
-  plinth(g, -16, 8, -12, 6, wall);
-  winsAt(g, 's', 6, [-12, 3.5], [[3.6, 9.6]], 3.4, { seed: o.seed, shutter: acc, cross: true });
-  door(g, 's', 6, -4, 3.4, 9.2, shade(acc, 0.25));
-  winsAt(g, 'e', 8, [-7.5, 1.5], [[3.6, 9.6]], 3.4, { seed: o.seed + 3, shutter: acc, cross: true });
-  box(g, -6.8, -1.2, 6, 8.4, 10, 10.8, '#e6e2d8');
-  gable(g, 'u', -16, 8, -12, 6, 15, 11, RES_ROOF[o.v], wall, () => box(g, -11, -8.6, -9.6, -7.2, 15, 29.5, '#a0574a', '#6f3d33'));
-  winsAt(g, 'e', 8, [-3], [[16.2, 20.6]], 2.6, { seed: o.seed + 5 });
-  // Garage mit Sektionaltor
-  box(g, 11, 23, -10, 3, 0, 9, tint(wall, 0.08), '#a9a7a0');
-  const { P } = g;
-  poly(g, [P(12.4, 3, 0), P(21.6, 3, 0), P(21.6, 3, 7.2), P(12.4, 3, 7.2)], lit('#d4d6d6', ...FACE.s), OUTLINE);
-  if (g.fine) for (const h of [1.8, 3.6, 5.4]) stroke(g, [P(12.4, 3, h), P(21.6, 3, h)], 'rgba(0,0,0,0.18)', 0.5);
-  car(g, 17, 14, 'v', CAR_COLORS[o.seed % CAR_COLORS.length]);
-  bush(g, -19.5, 19.5, 1.1, o.v);
-  bush(g, 6, 20, 0.8, o.v + 2);
-}
 
 /** Stufe 2: Doppelhaus mit Walmdach, zwei Eingängen, Balkonen und Dachfenstern. */
-function res2(g, o) {
-  const wall = RES_WALL[o.v];
-  const acc = RES_ACC[o.v];
-  lawn(g);
-  flat(g, -7, 3, 9, 25, PATH);
-  flat(g, 18.4, 24.6, -6, 25, PAVE);
-  hedges(g);
-  tree(g, 19, -19, 0.95, o.v);
-  shadow(g, -20, 16, -14, 9, 32);
-  box(g, -20, 16, -14, 9, 0, 22, wall);
-  plinth(g, -20, 16, -14, 9, wall);
-  ledge(g, -20, 16, -14, 9, 11.2);
-  winsAt(g, 's', 9, [-16.2, -10.8, 7.8, 12.6], [[3.6, 9.2]], 3.2, { seed: o.seed, cross: true });
-  door(g, 's', 9, -5, 3.2, 8.8, shade(acc, 0.2));
-  door(g, 's', 9, 1, 3.2, 8.8, shade(acc, 0.2));
-  box(g, -7.4, 3.4, 9, 11.6, 9.6, 10.4, '#e6e2d8');
-  winsAt(g, 's', 9, [-5, 1], [[14.6, 19.6]], 2.2, { seed: o.seed + 1 });
-  winsAt(g, 's', 9, [-15.4, -11.6, 6.6, 10.4], [[12.4, 20]], 2.4, { seed: o.seed + 2, lit: 0.3 });
-  balcony(g, 's', 9, -18, -9, 12, 3, acc);
-  balcony(g, 's', 9, 4, 13, 12, 3, acc);
-  wins(g, 'e', 16, -14, 9, 3, [[3.6, 9.2], [13.6, 19.6]], 3.2, { seed: o.seed + 4, cross: true });
-  hip(g, -20, 16, -14, 9, 22, 10, RES_ROOF[o.v], () => box(g, -9, -6.6, -8.5, -6.1, 24, 33, '#a0574a', '#6f3d33'));
-  // Dachfenster auf der vorderen Dachfläche
-  const { P } = g;
-  for (const u of [-12, 7]) {
-    const a = [u - 2, 10.2, 22.9];
-    const b = [u + 2, 10.2, 22.9];
-    poly(g, [P(a[0], 6.2, 24.6), P(b[0], 6.2, 24.6), P(b[0], 3.4, 26.8), P(a[0], 3.4, 26.8)], '#3d566d', 'rgba(230,230,225,0.7)');
-  }
-  car(g, 21.5, 8, 'v', CAR_COLORS[(o.seed + 2) % CAR_COLORS.length]);
-  tree(g, -20, 19.5, 0.9, o.v + 2);
-  bush(g, 10, 20.5, 0.9, o.v);
-}
 
 /** Stufe 3: Wohnblock mit fünf Geschossen, Balkonen je Wohnung, Eingang mit Vordach; Dach mit Solarzellen, Grün oder Technik. */
-function res3(g, o) {
-  const wall = RES_WALL[o.v];
-  const acc = RES_ACC[o.v];
-  const H = 60;
-  flat(g, -25, 25, -25, 25, PAVE);
-  flat(g, -25, 25, 17, 25, snowy(LAWN));
-  flat(g, 21.5, 25, -25, 17, snowy(LAWN));
-  tree(g, 22.5, -21, 0.85, o.v);
-  shadow(g, -21, 18, -20, 13, H);
-  box(g, -21, 18, -20, 13, 0, H, wall);
-  wallBand(g, -21, 18, -20, 13, 0, 11, shade(wall, 0.12)); // Erdgeschoss etwas dunkler
-  plinth(g, -21, 18, -20, 13, wall, 1.2);
-  for (const h of [12, 24, 36, 48]) ledge(g, -21, 18, -20, 13, h, 'rgba(0,0,0,0.14)', 0.7);
-  const rows = [[3.6, 9.4], [15.4, 21.2], [27.4, 33.2], [39.4, 45.2], [51.4, 57.2]];
-  wins(g, 'e', 18, -20, 13, 4, rows, 3.6, { seed: o.seed, lit: 0.28 });
-  // Vorderseite: Eingang, Fenster, Balkontüren, Balkone
-  storefront(g, 's', 13, -4.6, 1.6, 0.6, 8.6, 3.1, -1.5, o.seed);
-  box(g, -6.4, 3.4, 13, 16.8, 8.8, 9.6, '#e6e2d8');
-  winsAt(g, 's', 13, [-17.5, -11, 7.5, 14], [[3.6, 9.2]], 3.2, { seed: o.seed + 1 });
-  const cols = [-13, -1.5, 10];
-  for (let k = 1; k <= 4; k++) {
-    const h = 12 * k;
-    winsAt(g, 's', 13, [-19, -7.25, 4.25, 15.8], [[h + 3.4, h + 9.2]], 2.8, { seed: o.seed + k * 5, lit: 0.3 });
-    winsAt(g, 's', 13, cols, [[h + 1.2, h + 9.8]], 3.2, { seed: o.seed + k * 9, lit: 0.25, frame: false });
-    for (const c of cols) balcony(g, 's', 13, c - 3.7, c + 3.7, h + 0.6, 3, acc);
-  }
-  // Dach
-  box(g, -21.6, 18.6, -20.6, 13.6, H, H + 1.6, tint(wall, 0.1));
-  parapet(g, -21.6, 18.6, -20.6, 13.6, H + 1.6, tint(wall, 0.1));
-  const R = H + 0.3;
-  if (o.v === 0) {
-    // Solarzellen in Reihen, schräg zur Sonne
-    const { P } = g;
-    for (const v0 of [-15, -8.5, -2]) {
-      poly(g, [P(-3, v0, R + 0.4), P(14, v0, R + 0.4), P(14, v0 + 4.6, R + 2.4), P(-3, v0 + 4.6, R + 2.4)], '#2b4a78', 'rgba(170,190,215,0.8)');
-      if (g.fine) for (let u = 1; u < 14; u += 4.2) stroke(g, [P(u, v0, R + 0.4), P(u, v0 + 4.6, R + 2.4)], 'rgba(170,190,215,0.55)', 0.4);
-    }
-  } else if (o.v === 1) {
-    // Gründach mit Beeten
-    flat(g, -2, 16.4, -18.4, 11.4, snowy('#7aa556'), R);
-    for (const [u, v] of [[2, -14], [9, -6], [4, 4], [12, 7]]) bush(g, u, v, 0.55, k3(u + v));
-    flat(g, -2, 16.4, -2, 0, '#b9b2a2', R + 0.05);
-  } else {
-    for (const [u, v] of [[2, -12], [9, -12], [5, -2]]) acUnit(g, u, v, R, 2.6);
-  }
-  box(g, -15, -6, -16, -8, R, R + 7.5, tint(wall, 0.06), '#a29f97');
-  // Vorplatz: Bäume, Fahrräder
-  tree(g, -21, 21, 0.85, o.v + 1);
-  tree(g, 21.5, 21, 0.75, o.v + 2);
-  if (g.fine) {
-    const { P } = g;
-    for (const u of [5.5, 7.5, 9.5]) stroke(g, [P(u, 15.5, 0.2), P(u, 17.8, 0.2), P(u, 17.8, 2.4)], '#3e4a56', 0.7);
-  }
-}
 
 // ---------- Gewerbe ----------
 
@@ -190,157 +43,16 @@ export const COM_AWN = [['#c8423a', '#f3eee4'], ['#3f8a4f', '#f3eee4'], ['#3a6fb
 export const COM_GLASS = ['#4b7aa3', '#3d8580', '#86694a'];
 
 /** Café-Tisch mit Sonnenschirm. */
-function cafe(g, u, v, cols) {
-  cyl(g, u, v, 1.4, 0, 2.6, '#e9e6de');
-  box(g, u - 2.8, u - 1.8, v - 0.6, v + 0.6, 0, 1.6, '#7a5a3e');
-  box(g, u + 1.8, u + 2.8, v - 0.6, v + 0.6, 0, 1.6, '#7a5a3e');
-  const { P } = g;
-  stroke(g, [P(u, v, 2.6), P(u, v, 7.4)], '#6d6a62', 0.6);
-  frustum(g, u, v, 4.6, 0.3, 6.6, 8.6, cols[0], false);
-}
 
 /** Werbeschild auf dem Dach: zwei Stützen und eine Tafel zur Straße (+v). */
-function billboard(g, u0, u1, v, h, hh, col) {
-  const { P } = g;
-  for (const u of [u0 + 1.5, u1 - 1.5]) stroke(g, [P(u, v, h), P(u, v, h + 2.4)], '#55595d', 1);
-  poly(g, [P(u0, v + 0.2, h + 2.4), P(u1, v + 0.2, h + 2.4), P(u1, v + 0.2, h + 2.4 + hh), P(u0, v + 0.2, h + 2.4 + hh)], lit(col, ...FACE.s), OUTLINE);
-  poly(g, [P(u0 + 1, v + 0.3, h + 3.6), P(u1 - 1, v + 0.3, h + 3.6), P(u1 - 1, v + 0.3, h + 1.4 + hh), P(u0 + 1, v + 0.3, h + 1.4 + hh)], lit(tint(col, 0.75), ...FACE.s), null);
-  if (g.fine) {
-    poly(g, [P(u0 + 2, v + 0.4, h + 4.6), P(u0 + (u1 - u0) * 0.6, v + 0.4, h + 4.6), P(u0 + (u1 - u0) * 0.6, v + 0.4, h + 6), P(u0 + 2, v + 0.4, h + 6)], lit(shade(col, 0.2), ...FACE.s), null);
-  }
-}
 
 /** Stufe 1: Laden mit Schaufenstern, gestreifter Markise, Schild, Café-Tischen und Parkplatz. */
-function com1(g, o) {
-  const wall = COM_FACADE[o.v];
-  const aw = COM_AWN[o.v];
-  flat(g, -25, 25, -25, 25, PLAZA);
-  flat(g, 15, 25, -25, 2, ASPH);
-  const { P } = g;
-  for (const v of [-16.5, -8]) stroke(g, [P(15.5, v, 0), P(24.5, v, 0)], 'rgba(240,240,235,0.8)', 0.6);
-  car(g, 20, -20.6, 'u', CAR_COLORS[(o.seed + 1) % CAR_COLORS.length]);
-  car(g, 20, -12.2, 'u', CAR_COLORS[(o.seed + 4) % CAR_COLORS.length]);
-  shadow(g, -18, 12, -18, 4, 14);
-  box(g, -18, 12, -18, 4, 0, 14, wall);
-  plinth(g, -18, 12, -18, 4, wall, 1);
-  storefront(g, 's', 4, -16.5, 10.5, 1.2, 9.8, 3.4, -3, o.seed);
-  storefront(g, 'e', 12, -15.5, 1, 1.2, 9.8, 3.3, null, o.seed + 3);
-  // Schild über den Schaufenstern
-  poly(g, [P(-17.4, 4, 10.8), P(11.4, 4, 10.8), P(11.4, 4, 13.4), P(-17.4, 4, 13.4)], lit(aw[0], ...FACE.s), OUTLINE);
-  if (g.fine) for (let u = -13; u < 8; u += 2.6) poly(g, [P(u, 4.1, 11.6), P(u + 1.7, 4.1, 11.6), P(u + 1.7, 4.1, 12.6), P(u, 4.1, 12.6)], '#f6f1e6', null);
-  awning(g, 's', 4, -17.2, 11.2, 10.6, 5, 2.3, aw, 12);
-  parapet(g, -18, 12, -18, 4, 14, tint(wall, 0.05));
-  acUnit(g, -9, -10, 12.8, 2.5);
-  acUnit(g, 2, -12, 12.8, 1.8);
-  for (const u of [-12.5, -2.5, 7.5]) cafe(g, u, 15.5, aw);
-  bush(g, -21.5, 21, 0.9, o.v);
-  bush(g, 13, 21.5, 0.8, o.v + 1);
-}
 
 /** Stufe 2: Geschäftshaus mit zwei Läden im Erdgeschoss, zwei Bürogeschossen, Gesimsen und Werbetafel auf dem Dach. */
-function com2(g, o) {
-  const wall = COM_FACADE[o.v];
-  const H = 38;
-  flat(g, -25, 25, -25, 25, PLAZA);
-  shadow(g, -21, 18, -19, 11, H);
-  box(g, -21, 18, -19, 11, 0, H, wall);
-  plinth(g, -21, 18, -19, 11, wall, 1);
-  storefront(g, 's', 11, -19.4, -3.2, 1.2, 10.4, 3.2, -11, o.seed);
-  storefront(g, 's', 11, 0.6, 16.4, 1.2, 10.4, 3.2, 8.5, o.seed + 2);
-  storefront(g, 'e', 18, -17.5, 9.5, 1.2, 10.4, 3.4, null, o.seed + 5);
-  wallBand(g, -21, 18, -19, 11, 12.2, 14.2, tint(wall, 0.35)); // Gesims über den Läden
-  wins(g, 's', 11, -21, 18, 7, [[16.6, 23.6], [27.2, 34.2]], 3.2, { seed: o.seed, lit: 0.3, cross: true });
-  wins(g, 'e', 18, -19, 11, 5, [[16.6, 23.6], [27.2, 34.2]], 3.2, { seed: o.seed + 9, lit: 0.3, cross: true });
-  awning(g, 's', 11, -19.8, -2.8, 11.6, 4.6, 2.2, COM_AWN[o.v], 8);
-  awning(g, 's', 11, 0.2, 16.8, 11.6, 4.6, 2.2, COM_AWN[(o.v + 1) % 3], 8);
-  box(g, -21.6, 18.6, -19.6, 11.6, H, H + 1.6, tint(wall, 0.3));
-  parapet(g, -21.6, 18.6, -19.6, 11.6, H + 1.6, tint(wall, 0.3));
-  acUnit(g, -12, -12, H + 0.3, 2.8);
-  acUnit(g, -4, -12, H + 0.3, 2.8);
-  billboard(g, 2, 16, -16, H + 0.3, 7.5, ['#d9442f', '#2f74c0', '#e0a92e'][o.seed % 3]);
-  lamp(g, -22.5, 19);
-  lamp(g, 21, 19);
-  bush(g, 21.5, -21.5, 0.9, o.v);
-}
 
 /** Glasfassade: Spiegelung (oben heller), Geschossbänder, Pfosten, einzelne helle Fenster, helle Eckkante. */
-function curtain(g, u0, u1, v0, v1, h0, h1, gl, seed) {
-  const { P, ctx } = g;
-  const faces = [
-    ['s', [P(u0, v1, h0), P(u1, v1, h0), P(u1, v1, h1), P(u0, v1, h1)], (a, h) => P(a, v1, h), u0, u1],
-    ['e', [P(u1, v0, h0), P(u1, v1, h0), P(u1, v1, h1), P(u1, v0, h1)], (a, h) => P(u1, a, h), v0, v1],
-  ];
-  for (const [f, pts, pt, a0, a1] of faces) {
-    const top = pts[2][1];
-    const bot = pts[0][1];
-    const grad = ctx.createLinearGradient(0, top, 0, bot);
-    grad.addColorStop(0, lit(tint(gl, 0.45), ...FACE[f]));
-    grad.addColorStop(0.55, lit(gl, ...FACE[f]));
-    grad.addColorStop(1, lit(shade(gl, 0.2), ...FACE[f]));
-    poly(g, pts, grad, OUTLINE);
-    const fl = 7.4;
-    const cols = Math.max(2, Math.round((a1 - a0) / 3.4));
-    if (g.fine) {
-      // einzelne beleuchtete Felder
-      for (let h = h0, r = 0; h < h1 - 2; h += fl, r++) {
-        for (let c = 0; c < cols; c++) {
-          if (rnd(seed + r * 41 + c * 7 + (f === 's' ? 0 : 3)) > 0.12) continue;
-          const b0 = a0 + ((a1 - a0) * c) / cols;
-          const b1 = a0 + ((a1 - a0) * (c + 1)) / cols;
-          poly(g, [pt(b0, h + 0.6), pt(b1, h + 0.6), pt(b1, h + fl - 0.6), pt(b0, h + fl - 0.6)], f === 's' ? 'rgba(243,216,133,0.75)' : 'rgba(214,190,115,0.7)', null);
-        }
-      }
-      for (let c = 1; c < cols; c++) {
-        const a = a0 + ((a1 - a0) * c) / cols;
-        stroke(g, [pt(a, h0), pt(a, h1)], 'rgba(20,30,40,0.22)', 0.45);
-      }
-    }
-    for (let h = h0 + fl; h < h1 - 1; h += fl) stroke(g, [pt(a0, h), pt(a1, h)], 'rgba(225,232,238,0.55)', 0.7);
-  }
-  stroke(g, [P(u1, v1, h0), P(u1, v1, h1)], 'rgba(235,240,245,0.85)', 1.1);
-  poly(g, [P(u0, v0, h1), P(u1, v0, h1), P(u1, v1, h1), P(u0, v1, h1)], lit('#9ea4a8', ...FACE.top), OUTLINE);
-}
 
 /** Stufe 3: Bürohochhaus aus Glas auf einem Sockel mit Lobby, Krone mit Band in Teamfarbe, Antenne, Fahnen auf dem Vorplatz. */
-function com3(g, o) {
-  const gl = COM_GLASS[o.v];
-  const H = 96;
-  flat(g, -25, 25, -25, 25, '#d8d1c2');
-  if (g.fine) {
-    const { P } = g;
-    for (let k = -20; k <= 20; k += 8) {
-      stroke(g, [P(k, -25, 0), P(k, 25, 0)], 'rgba(0,0,0,0.06)', 0.5);
-      stroke(g, [P(-25, k, 0), P(25, k, 0)], 'rgba(0,0,0,0.06)', 0.5);
-    }
-  }
-  shadow(g, -21, 19, -19, 13, H, 0.22);
-  // Sockel mit Lobby
-  box(g, -21, 19, -19, 13, 0, 9, '#cfd2d2', '#a6b08f');
-  storefront(g, 's', 13, -19.5, 17.5, 0.6, 7.6, 4.1, -1.5, o.seed);
-  storefront(g, 'e', 19, -17.5, 11.5, 0.6, 7.6, 4.1, null, o.seed + 4);
-  if (g.fine) for (const [u, v] of [[16, -16], [16, 10.5], [-18, 10.5]]) bush(g, u, v, 0.45, o.v);
-  curtain(g, -15, 13, -15, 9, 9, H, gl, o.seed);
-  // Krone: Technikgeschoss, Band in Teamfarbe, Antenne
-  box(g, -13, 11, -13, 7, H, H + 5, '#c8ccd0', '#a9aeb3');
-  wallBand(g, -13, 11, -13, 7, H + 3, H + 4.4, o.color);
-  if (g.fine) {
-    const { P } = g;
-    for (let a = -11; a < 11; a += 1.6) stroke(g, [P(a, 7, H + 0.6), P(a, 7, H + 2.6)], 'rgba(0,0,0,0.25)', 0.4);
-  }
-  const { P, ctx, z } = g;
-  stroke(g, [P(-5, -5, H + 5), P(-5, -5, H + 22)], '#5d6266', 1.1);
-  stroke(g, [P(4, -9, H + 5), P(4, -9, H + 13)], '#5d6266', 0.8);
-  const [ax, ay] = P(-5, -5, H + 22);
-  ctx.fillStyle = '#ff4a3a';
-  ctx.beginPath();
-  ctx.arc(ax, ay, Math.max(1, 1.3 * z), 0, Math.PI * 2);
-  ctx.fill();
-  // Vordach am Eingang, Fahnen und Bäume auf dem Vorplatz
-  box(g, -6.5, 3.5, 13, 17.5, 7.2, 8, '#e1e4e5');
-  for (const u of [-18, -14, -10]) flagpole(g, u, 21.5, 0, 15, o.color);
-  tree(g, 18, 21, 0.85, o.v);
-  tree(g, 22, -21, 0.8, o.v + 1);
-}
 
 // ---------- Weitere Grundformen ----------
 
@@ -351,171 +63,20 @@ export const MARKET_ROOF = '#6e9d8e'; // Kupfer mit Patina
 export const MARKET_WALL = ['#b8664c', '#d6c29a', '#c9a27e'];
 
 /** Marktstand: Tisch mit Waren, Pfosten und gestreiftes Zeltdach (First entlang u). */
-function stall(g, u, v, cols, seed) {
-  const hw = 4.2;
-  const hd = 2.6;
-  const { P } = g;
-  flat(g, u - hw, u + hw, v - hd, v + hd + 1.8, 'rgba(0,0,0,0.16)');
-  stroke(g, [P(u - hw, v - hd, 0), P(u - hw, v - hd, 6.6)], '#6b5a48', 0.7);
-  box(g, u - hw + 0.6, u + hw - 0.6, v - hd + 0.7, v + hd - 0.7, 0, 3, '#8a6242', '#a57a52');
-  for (let k = 0; k < 4; k++) {
-    const a = u - hw + 1.6 + k * 1.9;
-    const c = ['#e2b04a', '#c8574a', '#6aa35a', '#e8892e', '#9b59b6', '#f0e6c8'][(seed + k) % 6];
-    box(g, a - 0.75, a + 0.75, v - 1, v + 1, 3, 3.8, c, tint(c, 0.18), null);
-  }
-  for (const [a, b] of [[u + hw, v - hd], [u - hw, v + hd], [u + hw, v + hd]]) stroke(g, [P(a, b, 0), P(a, b, 6.6)], '#6b5a48', 0.7);
-  const n = 6;
-  const H = 6.6;
-  const T = 8.8;
-  for (const side of [-1, 1]) {
-    for (let k = 0; k < n; k++) {
-      const a0 = u - hw - 0.4 + ((2 * hw + 0.8) * k) / n;
-      const a1 = u - hw - 0.4 + ((2 * hw + 0.8) * (k + 1)) / n;
-      poly(g, [P(a0, v + side * (hd + 0.5), H), P(a1, v + side * (hd + 0.5), H), P(a1, v, T), P(a0, v, T)], lit(cols[k % 2], 0, side * 2.2, hd), null);
-    }
-  }
-  poly(g, [P(u + hw + 0.4, v - hd - 0.5, H), P(u + hw + 0.4, v + hd + 0.5, H), P(u + hw + 0.4, v, T)], lit(cols[0], ...FACE.e), null);
-  stroke(g, [P(u - hw - 0.4, v + hd + 0.5, H), P(u + hw + 0.4, v + hd + 0.5, H), P(u + hw + 0.4, v, T), P(u + hw + 0.4, v - hd - 0.5, H)], OUTLINE, 0.6);
-}
 
 /** Brunnen: Becken mit Wasser, Säule mit Schale und Strahl. */
-function fountain(g, u, v, r) {
-  const { ctx, z, P } = g;
-  flat(g, u - r, u + r, v - r, v + r + 1.2, 'rgba(0,0,0,0.12)');
-  cyl(g, u, v, r, 0, 1.8, '#bdb6a6', false);
-  const [x, y] = P(u, v, 1.8);
-  ctx.fillStyle = '#ddd7ca';
-  ctx.beginPath();
-  ctx.ellipse(x, y, r * z, (r * z) / 2, 0, 0, Math.PI * 2);
-  ctx.fill();
-  const grad = ctx.createLinearGradient(x - r * z, y, x + r * z, y);
-  grad.addColorStop(0, '#8cc1e2');
-  grad.addColorStop(1, '#4f8fbf');
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.ellipse(x, y + 0.15 * z, (r - 0.8) * z, ((r - 0.8) * z) / 2, 0, 0, Math.PI * 2);
-  ctx.fill();
-  cyl(g, u, v, 0.7, 1.5, 4.8, '#cfc8b8');
-  frustum(g, u, v, 0.8, 2.3, 4.5, 5.3, '#cfc8b8');
-  const [sx, sy] = P(u, v, 7.4);
-  ctx.fillStyle = 'rgba(205,232,250,0.85)';
-  ctx.beginPath();
-  ctx.ellipse(sx, sy, 0.9 * z, 1.9 * z, 0, 0, Math.PI * 2);
-  ctx.fill();
-}
 
 /** Uhr an einer Wand. */
-function clockFace(g, face, plane, a, h, r) {
-  disc(g, face, plane, a, h, r + 0.5, lit('#3b3f44', ...FACE[face]), null, 0.12);
-  disc(g, face, plane, a, h, r, '#f4f1e6', null, 0.2);
-  const pt = onFace(g, face, plane);
-  stroke(g, [pt(a, h, 0.25), pt(a, h + r * 0.75, 0.25)], '#2b2b2b', 0.55);
-  stroke(g, [pt(a, h, 0.25), pt(a + r * 0.5, h - r * 0.2, 0.25)], '#2b2b2b', 0.7);
-}
 
 /** Uhrturm mit Gesims, Uhren an beiden sichtbaren Seiten, Zeltdach, goldener Kugel und Fahne in Teamfarbe. */
-function clockTower(g, u0, u1, v0, v1, H, wall, team) {
-  const um = (u0 + u1) / 2;
-  const vm = (v0 + v1) / 2;
-  shadow(g, u0, u1, v0, v1, H + 10);
-  box(g, u0, u1, v0, v1, 0, H, wall);
-  plinth(g, u0, u1, v0, v1, wall);
-  ledge(g, u0, u1, v0, v1, H * 0.36, 'rgba(255,255,255,0.35)', 0.9);
-  ledge(g, u0, u1, v0, v1, H * 0.68, 'rgba(255,255,255,0.35)', 0.9);
-  archWins(g, 's', v1, [um], H * 0.4, H * 0.58, 2.6, { seed: 3 });
-  archWins(g, 'e', u1, [vm], H * 0.4, H * 0.58, 2.6, { seed: 4 });
-  door(g, 's', v1, um, 3, 6.5, '#5b3b22');
-  box(g, u0 - 0.7, u1 + 0.7, v0 - 0.7, v1 + 0.7, H, H + 1.2, tint(wall, 0.3));
-  clockFace(g, 's', v1, um, H * 0.84, 2.7);
-  clockFace(g, 'e', u1, vm, H * 0.84, 2.7);
-  const rh = 11;
-  pyramid(g, um, vm, (u1 - u0) / 2 + 0.9, H + 1.2, rh, MARKET_ROOF);
-  const [bx, by] = g.P(um, vm, H + 1.2 + rh + 0.8);
-  ball(g.ctx, bx, by, 1.3 * g.z, '#e3b43a');
-  flagpole(g, um, vm, H + rh + 3, 8, team);
-}
 
 /** Stufe 1: Wochenmarkt mit vier Ständen um einen Brunnen. */
-function market1(g, o) {
-  cobble(g);
-  tree(g, -21, -21, 0.85, o.v);
-  stall(g, -12, -13, STALL[0], o.seed);
-  stall(g, 12, -13, STALL[1 + (o.v % 2)], o.seed + 1);
-  lamp(g, 20, -20);
-  fountain(g, 0, 0, 5);
-  stall(g, -12, 12, STALL[3], o.seed + 2);
-  lamp(g, -20, 20);
-  crate(g, 19.5, -2.5);
-  crate(g, 19.5, 0.2);
-  crate(g, 22.2, -1.2, 1, 1.8);
-  stall(g, 12, 12, STALL[4], o.seed + 3);
-  tree(g, 21.5, 21.5, 0.75, o.v + 1);
-}
 
 /** Markthalle mit Tonnendach, Rundbogenfenstern, großem Tor und Fächerfenster im Giebel. */
-function hall(g, u0, u1, v0, v1, H, rh, wall, seed) {
-  const vm = (v0 + v1) / 2;
-  shadow(g, u0, u1, v0, v1, H + rh);
-  box(g, u0, u1, v0, v1, 0, H, wall);
-  plinth(g, u0, u1, v0, v1, wall);
-  const n = Math.max(3, Math.round((u1 - u0) / 7));
-  const step = (u1 - u0) / n;
-  const doorAt = u0 + step * Math.floor(n / 2) + step / 2;
-  const at = [];
-  for (let k = 0; k < n; k++) if (u0 + step * (k + 0.5) !== doorAt) at.push(u0 + step * (k + 0.5));
-  archWins(g, 's', v1, at, 2.8, H - 4, 3.2, { seed });
-  archWins(g, 'e', u1, [v0 + (v1 - v0) * 0.2, v1 - (v1 - v0) * 0.2], 2.8, H - 6.5, 2.8, { seed: seed + 2 });
-  // Tor: Rundbogen mit Flügeln
-  const pt = onFace(g, 's', v1);
-  const R = 3.2;
-  const gate = (e) => {
-    const pts = [pt(doorAt - R - e, 0), pt(doorAt + R + e, 0)];
-    for (let k = 0; k <= 8; k++) {
-      const t = (k / 8) * Math.PI;
-      pts.push(pt(doorAt + (R + e) * Math.cos(t), H - 5 + (R + e) * Math.sin(t)));
-    }
-    return pts;
-  };
-  poly(g, gate(0.8), lit(tint(wall, 0.45), ...FACE.s), null);
-  poly(g, gate(0), lit('#5c4330', ...FACE.s), OUTLINE);
-  if (g.fine) stroke(g, [pt(doorAt, 0), pt(doorAt, H - 5 + R)], 'rgba(0,0,0,0.3)', 0.5);
-  wallBand(g, u0, u1, v0, v1, H - 1.2, H, tint(wall, 0.4)); // Gesims
-  vault(g, 'u', u0, u1, v0, v1, H, rh, MARKET_ROOF, wall);
-  fanWin(g, 'e', u1, vm, H, Math.min(rh, (v1 - v0) / 2) * 0.72);
-  // Oberlicht am First
-  const { P } = g;
-  const top = H + rh;
-  poly(g, [P(u0 + 2, vm - 1.6, top - 0.15), P(u1 - 2, vm - 1.6, top - 0.15), P(u1 - 2, vm + 1.6, top - 0.25), P(u0 + 2, vm + 1.6, top - 0.25)], '#9cc3d5', 'rgba(60,80,90,0.5)');
-}
 
 /** Stufe 2: Markthalle, davor Stände unter Markisen. */
-function market2(g, o) {
-  const wall = MARKET_WALL[o.v];
-  cobble(g);
-  hall(g, -21, 11, -20, 4, 11, 8, wall, o.seed);
-  tree(g, 21, -21, 0.8, o.v);
-  stall(g, 19, -9, STALL[(o.v + 1) % 5], o.seed + 1);
-  lamp(g, -22, 7.5);
-  stall(g, -13, 14, STALL[0], o.seed + 2);
-  stall(g, 3, 14, STALL[(o.v + 3) % 5], o.seed + 3);
-  crate(g, 16, 6.5);
-  crate(g, 18.6, 6.5, 1, 1.8);
-  tree(g, 21.5, 15, 0.8, o.v + 1);
-}
 
 /** Stufe 3: Markthalle mit Uhrturm und Fahne. */
-function market3(g, o) {
-  const wall = MARKET_WALL[o.v];
-  cobble(g, '#d6caae');
-  hall(g, -23, 7, -16, 8, 12, 8.5, wall, o.seed);
-  clockTower(g, 12, 21, -24, -15, 34, tint(wall, 0.1), o.color);
-  stall(g, 18, -4, STALL[(o.v + 2) % 5], o.seed + 1);
-  lamp(g, 10.5, 11);
-  stall(g, -15, 16, STALL[0], o.seed + 2);
-  stall(g, 1, 16, STALL[(o.v + 1) % 5], o.seed + 3);
-  tree(g, 20, 13, 0.75, o.v);
-  tree(g, 21.5, 21.5, 0.7, o.v + 2);
-}
 
 // ---------- Rechenzentrum ----------
 
@@ -524,91 +85,18 @@ export const DC_RIM = '#4b535a';
 export const DC_LED = '#5ae4ec';
 
 /** Leuchtband (ohne Schattierung, wirkt selbstleuchtend). */
-function glowBand(g, u0, u1, v0, v1, h0, h1, color = DC_LED) {
-  const { P } = g;
-  poly(g, [P(u0, v1, h0), P(u1, v1, h0), P(u1, v1, h1), P(u0, v1, h1)], color, null);
-  poly(g, [P(u1, v0, h0), P(u1, v1, h0), P(u1, v1, h1), P(u1, v0, h1)], shade(color, 0.14), null);
-}
 
 /** Notstrom-Aggregat: Container mit Lüftungsschlitzen und Auspuff. */
-function generator(g, u, v) {
-  box(g, u - 4, u + 4, v - 2, v + 2, 0, 5, '#6b7d5c', '#7d8f6c');
-  if (g.fine) {
-    const { P } = g;
-    for (let a = u - 3; a < u + 3.6; a += 1.2) stroke(g, [P(a, v + 2, 0.8), P(a, v + 2, 4.2)], 'rgba(0,0,0,0.2)', 0.4);
-  }
-  cyl(g, u - 2.6, v - 0.6, 0.6, 5, 9, '#5d6064');
-}
 
 /** Rückkühler: Kasten mit zwei Lüftern oben. */
-function chiller(g, u, v, h = 0) {
-  box(g, u - 3.2, u + 3.2, v - 2.1, v + 2.1, h, h + 3.4, '#cfd3d6', '#bfc4c8');
-  fan(g, u - 1.6, v, h + 3.4, 1.3);
-  fan(g, u + 1.6, v, h + 3.4, 1.3);
-}
 
 /** Halle des Rechenzentrums: Metallverkleidung mit Rippen, Leuchtband, Flachdach mit Brüstung. */
-function dcHall(g, u0, u1, v0, v1, H) {
-  shadow(g, u0, u1, v0, v1, H);
-  box(g, u0, u1, v0, v1, 0, H, DC_WALL, '#6b737a');
-  ribs(g, u0, u1, v0, v1, 0.8, H - 3.4);
-  glowBand(g, u0, u1, v0, v1, H - 3, H - 2.2);
-  box(g, u0 - 0.4, u1 + 0.4, v0 - 0.4, v1 + 0.4, H, H + 1.2, DC_RIM);
-  parapet(g, u0 - 0.4, u1 + 0.4, v0 - 0.4, v1 + 0.4, H + 1.2, DC_RIM, '#7c8287');
-  // Eingang mit Vordach
-  storefront(g, 's', v1, u0 + 3, u0 + 9, 0.4, 6.8, 3, u0 + 6, 7);
-  box(g, u0 + 2.2, u0 + 9.8, v1, v1 + 3, 6.8, 7.5, '#d5d8da');
-}
 
 /** Stufe 1: Datenhalle mit Lüftern, Notstrom und Zaun. */
-function dc1(g, o) {
-  flat(g, -25, 25, -25, 25, '#c3c5bf');
-  flat(g, -25, 25, 13, 25, snowy(LAWN));
-  fence(g, -24, 24, -24, 24, 'back');
-  dcHall(g, -19, 9, -17, 5, 12);
-  for (const v of [-12, -5]) for (const u of [-13, -5, 3]) fan(g, u, v, 12.4, 2.2);
-  generator(g, 16, -19);
-  car(g, 17, 3, 'v', CAR_COLORS[(o.seed + 3) % CAR_COLORS.length]);
-  bush(g, -18, 19, 0.9, o.v);
-  bush(g, 6, 19.5, 0.8, o.v + 1);
-  fence(g, -24, 24, -24, 24, 'front');
-}
 
 /** Stufe 2: größere Halle, Antenne auf dem Dach, Rückkühler daneben. */
-function dc2(g, o) {
-  flat(g, -25, 25, -25, 25, '#c3c5bf');
-  flat(g, -25, 25, 15, 25, snowy(LAWN));
-  fence(g, -24, 24, -24, 24, 'back');
-  dcHall(g, -22, 10, -21, 6, 16);
-  for (const v of [-16, -9]) for (const u of [-17, -10, -3, 4]) fan(g, u, v, 16.4, 2.2);
-  dish(g, 4, 0, 16.4, 3.6);
-  chiller(g, 18, -16);
-  chiller(g, 18, -7);
-  chiller(g, 18, 2);
-  generator(g, 15, 11);
-  bush(g, -19, 20, 0.9, o.v);
-  fence(g, -24, 24, -24, 24, 'front');
-}
 
 /** Stufe 3: Halle mit gläsernem Leitstand auf dem Dach, Gittermast, Kühler und Dieseltanks. */
-function dc3(g, o) {
-  flat(g, -25, 25, -25, 25, '#c3c5bf');
-  fence(g, -24, 24, -24, 24, 'back');
-  const H = 18;
-  dcHall(g, -23, 9, -22, 6, H);
-  curtain(g, -23, -9, -22, -8, H + 0.3, H + 16, '#3e6f8f', o.seed);
-  wallBand(g, -23, -9, -22, -8, H + 13.6, H + 14.6, o.color);
-  mast(g, -16, -15, H + 16, 70, 2.2, 0.5);
-  for (const [u, v] of [[-3, -17], [4, -17], [-3, -10], [4, -10], [-17, -3], [-10, -3], [-3, -3], [4, -3]]) fan(g, u, v, H + 0.4, 2.2);
-  chiller(g, 17, -16);
-  chiller(g, 17, -7);
-  dish(g, 17, 1, 0, 3.4);
-  for (const [u, v] of [[15.5, 13], [21, 18]]) {
-    cyl(g, u, v, 2.8, 0, 7, '#d8d6cf');
-    if (g.fine) seam(g, u, v, 2.8, 3.5);
-  }
-  fence(g, -24, 24, -24, 24, 'front');
-}
 
 // ---------- Krankenhaus ----------
 
@@ -616,276 +104,45 @@ export const HOSP = '#f1f0ec';
 export const RED = '#d8313b';
 
 /** Fensterband (Klinik): durchgehendes Glas mit Pfosten, einzelne Felder hell. */
-function ribbon(g, face, plane, a0, a1, h0, h1, seed = 0) {
-  const pt = onFace(g, face, plane);
-  poly(g, [pt(a0, h0), pt(a1, h0), pt(a1, h1), pt(a0, h1)], lit('#46637d', ...FACE[face]), null);
-  if (!g.fine) return;
-  const n = Math.max(2, Math.round((a1 - a0) / 2.6));
-  for (let k = 0; k < n; k++) {
-    const b0 = a0 + ((a1 - a0) * k) / n;
-    const b1 = a0 + ((a1 - a0) * (k + 1)) / n;
-    if (rnd(seed + k * 7 + (face === 's' ? 0 : 3)) < 0.22) poly(g, [pt(b0, h0), pt(b1, h0), pt(b1, h1), pt(b0, h1)], face === 's' ? 'rgba(243,216,133,0.8)' : 'rgba(214,190,115,0.75)', null);
-    if (k) stroke(g, [pt(b0, h0), pt(b0, h1)], 'rgba(235,235,230,0.8)', 0.45);
-  }
-  poly(g, [pt(a0, h1), pt(a0 + (a1 - a0) * 0.22, h1), pt(a0, h0)], 'rgba(255,255,255,0.12)', null);
-}
 
 /** Schild auf dem Dach: weiße Tafel mit rotem Kreuz zur Straße (+v). */
-function roofSign(g, u0, u1, v, h, hh) {
-  const { P } = g;
-  for (const u of [u0 + 1, u1 - 1]) stroke(g, [P(u, v, h), P(u, v, h + 1.2)], '#7d8186', 0.8);
-  box(g, u0, u1, v - 0.5, v + 0.5, h + 1.2, h + 1.2 + hh, '#f6f5f1');
-  const pt = onFace(g, 's', v + 0.5);
-  const a = (u0 + u1) / 2;
-  const c = h + 1.2 + hh / 2;
-  const s = hh * 0.36;
-  const t = s * 0.36;
-  poly(g, [pt(a - s, c - t), pt(a + s, c - t), pt(a + s, c + t), pt(a - s, c + t)], RED, null);
-  poly(g, [pt(a - t, c - s), pt(a + t, c - s), pt(a + t, c + s), pt(a - t, c + s)], RED, null);
-}
 
 /** Rotes Kreuz flach auf dem Dach (weißes Feld). */
-function roofCross(g, u, v, h, s) {
-  const t = s * 0.34;
-  flat(g, u - s - 1, u + s + 1, v - s - 1, v + s + 1, '#fbfaf7', h);
-  flat(g, u - s, u + s, v - t, v + t, RED, h);
-  flat(g, u - t, u + t, v - s, v + s, RED, h);
-}
 
 /** Hubschrauber-Landeplatz (Boden oder Dach): dunkle Scheibe, weißer Ring, „H“, Randlichter. */
-function helipad(g, u, v, r, h = 0) {
-  poly(g, groundRing(g, u, v, r + 1, h), '#8f8e86', null);
-  poly(g, groundRing(g, u, v, r, h), '#45484c', null);
-  poly(g, groundRing(g, u, v, r * 0.86, h), '#ecebe4', null);
-  poly(g, groundRing(g, u, v, r * 0.76, h), '#45484c', null);
-  const b = r * 0.38;
-  const w = r * 0.27;
-  const t = r * 0.075;
-  const m = '#f2f0e6';
-  flat(g, u - w - t, u - w + t, v - b, v + b, m, h);
-  flat(g, u + w - t, u + w + t, v - b, v + b, m, h);
-  flat(g, u - w, u + w, v - t, v + t, m, h);
-  if (!g.fine) return;
-  for (let k = 0; k < 12; k++) {
-    const a = (k / 12) * Math.PI * 2;
-    const [x, y] = g.P(u + (r + 0.45) * Math.cos(a), v + (r + 0.45) * Math.sin(a), h);
-    circle(g.ctx, x, y, Math.max(0.6, 0.55 * g.z), k % 2 ? '#ffe27a' : '#8af08f');
-  }
-}
 
 /** Klinikbau: weiß, Fensterbänder je Geschoss, Flachdach mit Brüstung. */
-function clinic(g, u0, u1, v0, v1, floors, seed) {
-  const H = floors * 7;
-  shadow(g, u0, u1, v0, v1, H);
-  box(g, u0, u1, v0, v1, 0, H, HOSP, '#d9d8d2');
-  plinth(g, u0, u1, v0, v1, '#c9c7c0', 1);
-  for (let f = 0; f < floors; f++) {
-    const h0 = f * 7 + 2.4;
-    ribbon(g, 's', v1, u0 + 1.6, u1 - 1.6, h0, h0 + 3.4, seed + f * 11);
-    ribbon(g, 'e', u1, v0 + 1.6, v1 - 1.6, h0, h0 + 3.4, seed + f * 13);
-    if (f) ledge(g, u0, u1, v0, v1, f * 7, 'rgba(0,0,0,0.08)', 0.6);
-  }
-  box(g, u0 - 0.4, u1 + 0.4, v0 - 0.4, v1 + 0.4, H, H + 1.6, '#e3e2dc');
-  parapet(g, u0 - 0.4, u1 + 0.4, v0 - 0.4, v1 + 0.4, H + 1.6, '#e3e2dc', '#c9c8c1');
-  return H;
-}
 
 /** Eingangshalle aus Glas mit Vordach auf Stützen. */
-function lobby(g, u0, u1, v0, v1, H, seed) {
-  shadow(g, u0, u1, v0, v1, H);
-  box(g, u0, u1, v0, v1, 0, H, '#e8e7e2');
-  storefront(g, 's', v1, u0 + 1, u1 - 1, 0.4, H - 1.4, 3, (u0 + u1) / 2, seed);
-  storefront(g, 'e', u1, v0 + 1, v1 - 1, 0.4, H - 1.4, 3, null, seed + 1);
-  box(g, u0 - 0.3, u1 + 0.3, v0 - 0.3, v1 + 0.3, H, H + 0.8, '#d9d8d2');
-}
-
-function canopy(g, u0, u1, v0, v1, h) {
-  const { P } = g;
-  for (const u of [u0 + 0.8, u1 - 0.8]) stroke(g, [P(u, v1 - 0.8, 0), P(u, v1 - 0.8, h)], '#9aa0a5', 0.8);
-  box(g, u0, u1, v0, v1, h, h + 0.8, '#eceae4');
-}
 
 /** Stufe 1: Klinik mit zwei Geschossen, Vordach, Schild und Krankenwagen. */
-function hosp1(g, o) {
-  lawn(g, false);
-  flat(g, -25, 25, 9, 25, '#c9c4b8');
-  flat(g, 3, 25, 11, 25, ASPH);
-  const { P } = g;
-  for (const u of [8, 13, 18]) stroke(g, [P(u, 12, 0), P(u, 18, 0)], 'rgba(240,240,235,0.8)', 0.5);
-  tree(g, 21, -20, 0.85, o.v);
-  const H = clinic(g, -19, 13, -17, 4, 2, o.seed);
-  roofCross(g, -9, -7, H + 0.35, 4);
-  roofSign(g, 1, 10, 3, H + 1.6, 5.5);
-  canopy(g, -9, 1, 4, 9, 6.2);
-  van(g, 10.5, 15, 'u', '#f4f3ef', RED, true);
-  tree(g, -21, 20, 0.85, o.v + 1);
-  bush(g, -12, 21, 0.8, o.v + 2);
-}
 
 /** Stufe 2: drei Geschosse, gläserne Eingangshalle, zwei Krankenwagen. */
-function hosp2(g, o) {
-  lawn(g, false);
-  flat(g, -25, 25, 10, 25, '#c9c4b8');
-  flat(g, 9, 25, 3, 25, ASPH);
-  tree(g, 21, -21, 0.8, o.v);
-  const H = clinic(g, -21, 15, -19, 1, 3, o.seed);
-  roofCross(g, -10, -9, H + 0.35, 4.5);
-  roofSign(g, 5, 13.5, 0.5, H + 1.6, 6);
-  lobby(g, -12, 4, 1, 9, 7.5, o.seed);
-  canopy(g, -9, 1, 9, 14, 6);
-  van(g, 14.5, 9, 'v', '#f4f3ef', RED, true);
-  van(g, 20.5, 9, 'v', '#f4f3ef', RED, false);
-  tree(g, -21, 19, 0.85, o.v + 1);
-  bush(g, 5, 21, 0.8, o.v);
-}
 
 /** Stufe 3: vier Geschosse mit Hubschrauber-Landeplatz auf dem Dach. */
-function hosp3(g, o) {
-  lawn(g, false);
-  flat(g, -25, 25, 10, 25, '#c9c4b8');
-  flat(g, 9, 25, 3, 25, ASPH);
-  const H = clinic(g, -22, 16, -21, 1, 4, o.seed);
-  helipad(g, -8, -10, 7.6, H + 0.35);
-  box(g, 7, 13, -18, -12, H + 0.3, H + 4.5, '#e3e2dc', '#c9c8c1');
-  roofSign(g, 6, 14.5, 0.5, H + 1.6, 6);
-  lobby(g, -12, 4, 1, 9, 7.5, o.seed);
-  canopy(g, -9, 1, 9, 14, 6);
-  van(g, 14.5, 9, 'v', '#f4f3ef', RED, true);
-  van(g, 20.5, 9, 'v', '#f4f3ef', RED, true);
-  tree(g, -21, 19, 0.85, o.v + 1);
-  tree(g, 21.5, -21.5, 0.75, o.v);
-  bush(g, 5, 21, 0.8, o.v);
-}
 
 // ---------- Heliport ----------
 
 export const APRON = '#b7b5ac';
 
-function apron(g) {
-  flat(g, -25, 25, -25, 25, APRON);
-  if (!g.fine) return;
-  const { P } = g;
-  for (let k = -15; k <= 15; k += 10) {
-    stroke(g, [P(k, -25, 0), P(k, 25, 0)], 'rgba(0,0,0,0.08)', 0.5);
-    stroke(g, [P(-25, k, 0), P(25, k, 0)], 'rgba(0,0,0,0.08)', 0.5);
-  }
-}
-
 /** Kontrollturm: schmaler Schaft, Glaskanzel, Dach mit Antenne. */
-function ctlTower(g, u, v, H) {
-  shadow(g, u - 3.2, u + 3.2, v - 3.2, v + 3.2, H + 6);
-  box(g, u - 3.2, u + 3.2, v - 3.2, v + 3.2, 0, H, '#dcd8ce');
-  winsAt(g, 's', v + 3.2, [u], [[H * 0.3, H * 0.3 + 2.4], [H * 0.62, H * 0.62 + 2.4]], 1.8, { seed: 5 });
-  door(g, 'e', u + 3.2, v, 2.2, 4.6, '#55606a');
-  box(g, u - 4.4, u + 4.4, v - 4.4, v + 4.4, H, H + 0.8, '#cfcbc1');
-  box(g, u - 4.1, u + 4.1, v - 4.1, v + 4.1, H + 0.8, H + 4.8, '#3f6684', '#3f6684');
-  if (g.fine) {
-    const { P } = g;
-    for (let a = -4.1 + 2.05; a < 4.1; a += 2.05) {
-      stroke(g, [P(u + a, v + 4.1, H + 0.8), P(u + a, v + 4.1, H + 4.8)], 'rgba(225,230,235,0.75)', 0.45);
-      stroke(g, [P(u + 4.1, v + a, H + 0.8), P(u + 4.1, v + a, H + 4.8)], 'rgba(225,230,235,0.75)', 0.45);
-    }
-  }
-  box(g, u - 4.7, u + 4.7, v - 4.7, v + 4.7, H + 4.8, H + 5.8, '#eceae4');
-  const { P } = g;
-  stroke(g, [P(u + 1.5, v - 1.5, H + 5.8), P(u + 1.5, v - 1.5, H + 11)], '#55595d', 0.7);
-  const [x, y] = P(u + 1.5, v - 1.5, H + 11.3);
-  circle(g.ctx, x, y, Math.max(0.8, 1 * g.z), '#ff4a3a');
-}
 
 /** Windsack an einem Mast (orange und weiß gestreift). */
-function windsock(g, u, v) {
-  const { P } = g;
-  stroke(g, [P(u, v, 0), P(u, v, 9.5)], '#cfd2d4', 0.8);
-  const seg = [[0, 1.3], [1.6, 1.15], [3.2, 0.95], [4.8, 0.75], [6.2, 0.6]];
-  for (let k = 0; k < seg.length - 1; k++) {
-    const [a0, r0] = seg[k];
-    const [a1, r1] = seg[k + 1];
-    const d = 0.25; // hängt etwas durch
-    poly(g, [P(u + a0, v, 9.2 + r0 - a0 * d * 0.3), P(u + a1, v, 9.2 + r1 - a1 * d * 0.3 - 0.2), P(u + a1, v, 9.2 - r1 - a1 * d * 0.3 - 0.2), P(u + a0, v, 9.2 - r0 - a0 * d * 0.3)], k % 2 ? '#f4f1ea' : '#f07a2a', 'rgba(60,40,30,0.4)');
-  }
-}
 
 /** Treibstofftank (stehend, mit Ring). */
-function fuelTank(g, u, v, r, h) {
-  cyl(g, u, v, r, 0, h, '#d9d6cc');
-  if (g.fine) seam(g, u, v, r, h * 0.5);
-  cap(g, u, v, r, h, '#d9d6cc', 0.35);
-}
 
 /** Hangar mit Tonnendach (First entlang v) und großem Tor nach vorn. */
-function hangar(g, u0, u1, v0, v1, H, rh, seed) {
-  shadow(g, u0, u1, v0, v1, H + rh);
-  box(g, u0, u1, v0, v1, 0, H, '#c9cbc6', '#b4b7b2');
-  ribs(g, u0, u1, v0, v1, 0.6, H - 0.4, 2.2);
-  vault(g, 'v', u0, u1, v0, v1, H, rh, '#8d9aa4', '#c9cbc6');
-  const pt = onFace(g, 's', v1);
-  const a0 = u0 + 2;
-  const a1 = u1 - 2;
-  poly(g, [pt(a0, 0), pt(a1, 0), pt(a1, H + rh * 0.55), pt(a0, H + rh * 0.55)], lit('#7d8a93', ...FACE.s), OUTLINE);
-  if (g.fine) for (let a = a0 + 2.3; a < a1 - 0.5; a += 2.3) stroke(g, [pt(a, 0), pt(a, H + rh * 0.55)], 'rgba(0,0,0,0.22)', 0.5);
-  winsAt(g, 'e', u1, [v0 + 3.5, v0 + 8], [[3, 5.6]], 2.4, { seed });
-}
 
 /** Stufe 1: Landeplatz, Kontrollturm und Windsack. */
-function heli1(g, o) {
-  apron(g);
-  ctlTower(g, -19, -19, 12);
-  windsock(g, 18, -21);
-  helipad(g, 3, 3, 14.5);
-  void o;
-}
 
 /** Stufe 2: dazu Tanklager und ein höherer Turm. */
-function heli2(g, o) {
-  apron(g);
-  ctlTower(g, -19, -19, 14);
-  windsock(g, 18, -21);
-  helipad(g, 3, 3, 14.5);
-  fuelTank(g, -20.5, 13.5, 2.8, 6);
-  fuelTank(g, -14.5, 19.5, 2.8, 6);
-  void o;
-}
 
 /** Stufe 3: Hangar, Kontrollturm, Tanklager, Landeplatz nach vorn verschoben. */
-function heli3(g, o) {
-  apron(g);
-  ctlTower(g, -19, -19, 16);
-  hangar(g, 6, 24, -24, -8, 8, 6.5, o.seed);
-  helipad(g, -4, 6, 13.5);
-  fuelTank(g, -21.5, 17, 2.6, 6);
-  fuelTank(g, -17, 21.5, 2.6, 6);
-  windsock(g, 19, 13);
-}
 
 // ---------- Ablauf ----------
 
-const ISO = {
-  res: [res1, res2, res3],
-  com: [com1, com2, com3],
-  market: [market1, market2, market3],
-  dc: [dc1, dc2, dc3],
-  hospital: [hosp1, hosp2, hosp3],
-  heliport: [heli1, heli2, heli3],
-};
-
 /** Ersatz für Arten ohne eigenes Bild (noch nicht gezeichnet): schlichter Quader mit Flachdach. */
-function plain(g, lv, o) {
-  const wall = '#c9c4b8';
-  const s = 14 + lv * 3;
-  shadow(g, -s, s, -s, s, 12 + lv * 6);
-  box(g, -s, s, -s, s, 0, 12 + lv * 6, wall);
-  parapet(g, -s, s, -s, s, 12 + lv * 6, wall);
-  void o;
-}
 
-function paintIso(ctx, s, b, lv) {
-  const g = G(ctx, s);
-  const o = { v: b.variant % 3, seed: b.variant * 7 + 11, color: b.color };
-  const f = ISO[b.ck]?.[lv - 1];
-  if (f) f(g, o);
-  else plain(g, lv, o);
-}
 // ---------- Schnittstelle ----------
 
 let dpr = 1;
@@ -897,7 +154,6 @@ export function beginTownFrame(ratio) {
 }
 
 const tallOf = (ck, lv) => TOWN_TALL[ck]?.[lv] ?? 40;
-const teamKey = (ck, lv, color) => (TEAM_SHOWN.has(ck + lv) ? color : '');
 
 /** Höhe (Weltpixel) über dem höchsten Teil, für das Schild darüber. */
 export function townLift(ck, level) {
@@ -905,24 +161,6 @@ export function townLift(ck, level) {
 }
 
 /** Isometrisch: Gebäude b als Bild aus dem Zwischenspeicher (für jede Drehung dasselbe), Ankerpunkt = Zellmitte am Boden. */
-export function drawTownIso(ctx, cam, b, season = 'summer') {
-  const lv = clampLv(b.level);
-  const tall = tallOf(b.ck, lv);
-  const key = `i|${b.ck}|${lv}|${b.variant % 3}|${teamKey(b.ck, lv, b.color)}|${season === 'winter' ? 1 : 0}`;
-  const p = cam.worldToScreen(b.x, b.y);
-  const z = cam.zoom;
-  const e = sprite(key, z * dpr, [-41, -(tall + 1), 39, 21], (c, s) => paintIso(c, s, b, lv)); // Ausmaße gemessen (alle Varianten)
-  if (e === false) return; // wird im nächsten Bild gemalt
-  if (e) {
-    blit(ctx, e, p.x, p.y, z);
-    return;
-  }
-  ctx.save();
-  ctx.translate(p.x, p.y);
-  ctx.scale(1 / dpr, 1 / dpr);
-  paintIso(ctx, z * dpr, b, lv);
-  ctx.restore();
-}
 
 void ball;
 void coneRoof;

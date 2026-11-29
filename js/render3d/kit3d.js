@@ -20,14 +20,13 @@ import { MATS, wallMat, roofMat, flatMat } from '../render/materials.js';
 import { rgbOf } from '../render/color.js';
 import { shade, tint, GLASS, SILL, LEAF, rnd } from '../render/isokit.js';
 import { HEIGHT_SCALE } from './camera3d.js';
-import { CAST } from './sun3d.js';
 
 /** Materialfotos der Gebäude in der Reihenfolge der Texturebenen (aInfo.x − 1). */
 export const KIT_MATS = ['plaster', 'brick', 'concrete', 'tile', 'metal', 'wood', 'gravel', 'paint'];
 const MAT_INDEX = new Map(KIT_MATS.map((m, i) => [m, i + 1]));
 const NO_WIN = 99; // aInfo.y für alles, was kein Fenster ist
-export const TEAM_WIN = 97; // aInfo.y für Flächen in Teamfarbe (Werke): der Shader nimmt die Farbe der Instanz (instanceColor)
-export const TINT_WIN = 96; // aInfo.y für getönte Flächen (Kartenstadt): der Shader multipliziert Eckfarbe · instanceColor
+const TEAM_WIN = 97; // aInfo.y für Flächen in Teamfarbe (Werke): der Shader nimmt die Farbe der Instanz (instanceColor)
+const TINT_WIN = 96; // aInfo.y für getönte Flächen (Kartenstadt): der Shader multipliziert Eckfarbe · instanceColor
 const WARM = '#f3d885'; // beleuchtetes Fenster (wie isokit.js)
 export const NIGHT_MORE = 2.5; // nachts brennt Licht in so viel mehr Fenstern (Faktor auf den Anteil)
 export const GLOW_NIGHT = 1.6; // Leuchtwert (aInfo.y) für Licht nur bei Nacht: Schaufenster, Laternen, Glaskanzeln
@@ -47,7 +46,7 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 
 /** Punkt auf einer Wand: 's' (Ebene v = plane, nach +v), 'n' (nach −v), 'e' (Ebene u = plane, nach +u), 'w' (nach −u); off ragt heraus. */
-export function onFace(face, plane) {
+function onFace(face, plane) {
   switch (face) {
     case 's': return (a, h, off = 0) => [a, plane + off, h];
     case 'n': return (a, h, off = 0) => [a, plane - off, h];
@@ -1218,7 +1217,6 @@ function textures() {
 }
 
 /** Sind die Materialfotos als Textur bereit? (Prüfteil wartet darauf.) */
-export const kitTexturesReady = () => texReady;
 
 const v3 = (c) => new THREE.Vector3(...c.map((x) => x / 255));
 
@@ -1293,22 +1291,5 @@ export function setKitFrame(mat, { light, snow = 0, night = 0, shade = 0.4 }) {
 }
 
 /** Mesh eines Gebäudes: wirft und empfängt Schatten (Ebene CAST für die Schattenkarte). */
-export function kitMesh(geometry, material) {
-  const m = new THREE.Mesh(geometry, material);
-  m.castShadow = true;
-  m.receiveShadow = true;
-  m.layers.enable(CAST);
-  return m;
-}
 
 /** Mesh eines Werks mit Teamfarbe (Prüfteil, Fotos): InstancedMesh mit einer Instanz; die Teile mit TEAM_WIN nehmen die Farbe color. */
-export function kitTeamMesh(geometry, material, color) {
-  const m = new THREE.InstancedMesh(geometry, material, 1);
-  m.setMatrixAt(0, new THREE.Matrix4());
-  m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(colOf(color)), 3);
-  m.frustumCulled = false;
-  m.castShadow = true;
-  m.receiveShadow = true;
-  m.layers.enable(CAST);
-  return m;
-}

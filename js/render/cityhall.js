@@ -6,9 +6,6 @@
 // Der Bau ist vierfach symmetrisch: Iso zeichnet für jede Drehung der Karte dasselbe Bild. Bilder je Maßstab über spritecache.js,
 // unter Zoom 0,42 ohne Fenster, Säulen und Rippen.
 // Nur Zeichnen (liest b.x, b.y, b.hp, b.maxHp und die Teamfarbe), keine Spielregeln; Fußabdruck bleibt die FOB (3 × 3 Kacheln = ±48).
-import { G, poly, box, lit, FACE, DETAIL, OUTLINE, shade, snowy, roofSnowOn, cyl, flagpole, parapet, circle } from './isokit.js';
-import { sprite, blit, spriteDpr } from './spritecache.js';
-import { setRoofSnow } from './season.js';
 
 const MARBLE = '#f1ece1'; // Hauptbau
 const TRIM = '#fbf8f1'; // Säulen, Gesims, Treppen
@@ -38,334 +35,27 @@ export const DOME_TOP = M.drum2H + DOME_C;
 const LANTERN_H = DOME_TOP + 8.6; // Oberkante der Laterne mit Ring
 
 /** Säulenportikus mit Freitreppe und Dreiecksgiebel an der Seite (axis 'u'/'v', Richtung s = ±1). */
-function portico(g, axis, s, color) {
-  const { P } = g;
-  const W = M.portW;
-  // Rechteck in Achsen-Koordinaten (a entlang der Achse, b quer) als Quader
-  const ab = (a0, a1, b0, b1, h0, h1, wall, top = wall) => {
-    const [lo, hi] = s > 0 ? [a0, a1] : [-a1, -a0];
-    if (axis === 'u') box(g, lo, hi, b0, b1, h0, h1, wall, top);
-    else box(g, b0, b1, lo, hi, h0, h1, wall, top);
-  };
-  // Freitreppe: drei Stufen von der Terrasse herab
-  ab(M.pod, M.pod + 3, -W - 3, W + 3, 0, M.podH * 0.67, TRIM);
-  ab(M.pod + 3, M.pod + 6, -W - 4.5, W + 4.5, 0, M.podH * 0.34, TRIM);
-  ab(M.pod + 6, M.pod + 9, -W - 6, W + 6, 0, 0.9, TRIM);
-  // Säulen (sechs), hinten zuerst
-  if (g.z >= DETAIL) {
-    const a = s * (M.port - 2);
-    const cols = [-12.5, -7.5, -2.5, 2.5, 7.5, 12.5].map((b) => (axis === 'u' ? [a, b] : [b, a]));
-    cols.sort((p, q) => p[0] + p[1] - q[0] - q[1]);
-    for (const [u, v] of cols) box(g, u - 1.3, u + 1.3, v - 1.3, v + 1.3, M.podH, M.colH, TRIM, TRIM, 'rgba(60,50,40,0.3)');
-  } else ab(M.body, M.port, -W, W, M.podH, M.colH, shade(TRIM, 0.08));
-  // Gebälk mit Fries in Teamfarbe, Giebel
-  ab(M.body, M.port, -W - 0.5, W + 0.5, M.colH, M.colH + 3.4, TRIM);
-  const h = M.colH + 3.4;
-  const rh = 8;
-  const [lo, hi] = s > 0 ? [M.body, M.port] : [-M.port, -M.body];
-  const R = snowy(LEAD);
-  if (axis === 'u') {
-    poly(g, [P(lo, -W, h), P(hi, -W, h), P(hi, 0, h + rh), P(lo, 0, h + rh)], lit(R, 0, -rh, W));
-    poly(g, [P(lo, 0, h + rh), P(hi, 0, h + rh), P(hi, W, h), P(lo, W, h)], lit(R, 0, rh, W));
-    if (s > 0) {
-      poly(g, [P(hi, -W, h), P(hi, W, h), P(hi, 0, h + rh)], lit(TRIM, ...FACE.e));
-      tympanum(g, 'e', hi, h, rh, W, color);
-    }
-  } else {
-    poly(g, [P(-W, lo, h), P(-W, hi, h), P(0, hi, h + rh), P(0, lo, h + rh)], lit(R, -rh, 0, W));
-    poly(g, [P(0, lo, h + rh), P(0, hi, h + rh), P(W, hi, h), P(W, lo, h)], lit(R, rh, 0, W));
-    if (s > 0) {
-      poly(g, [P(-W, hi, h), P(W, hi, h), P(0, hi, h + rh)], lit(TRIM, ...FACE.s));
-      tympanum(g, 's', hi, h, rh, W, color);
-    }
-  }
-}
 
 /** Giebelfeld: Rand und Wappenschild in Teamfarbe. */
-function tympanum(g, face, plane, h, rh, W, color) {
-  if (g.z < DETAIL) return;
-  const { P } = g;
-  const pt = face === 's' ? (a, hh) => P(a, plane + 0.2, hh) : (a, hh) => P(plane + 0.2, a, hh);
-  poly(g, [pt(-W + 3, h + 0.8), pt(W - 3, h + 0.8), pt(0, h + rh - 1.6)], lit(shade(TRIM, 0.07), ...FACE[face]), 'rgba(60,50,40,0.3)');
-  poly(g, [pt(-2, h + 1.4), pt(2, h + 1.4), pt(2, h + 4.4), pt(0, h + 5.6), pt(-2, h + 4.4)], lit(color, ...FACE[face]), 'rgba(0,0,0,0.35)');
-}
 
 /** Wand des Hauptbaus (sichtbare Seite): Rundbogenfenster in zwei Geschossen neben dem Portikus, Banner in Teamfarbe, Tür. */
-function facade(g, face, color) {
-  const { P, ctx, z } = g;
-  const c = M.body + 0.15;
-  const pt = face === 's' ? (a, h) => P(a, c, h) : (a, h) => P(c, a, h);
-  const quad = (a0, a1, h0, h1, col) => poly(g, [pt(a0, h0), pt(a1, h0), pt(a1, h1), pt(a0, h1)], col, null);
-  // Tür hinter dem Portikus
-  quad(-3, 3, M.podH, M.podH + 9, lit('#5a4430', ...FACE[face]));
-  if (z < DETAIL) return;
-  const glass = lit(WINDOW, ...FACE[face]);
-  for (const a of [-26.5, -19.5, 19.5, 26.5]) {
-    for (const [h0, h1] of [[M.podH + 4, M.podH + 9.5], [M.podH + 13, M.podH + 18.5]]) {
-      quad(a - 1.6, a + 1.6, h0, h1, glass);
-      const [mx, my] = pt(a, h1);
-      const [rx] = pt(a + 1.6, h1);
-      const rr = Math.abs(rx - mx);
-      ctx.beginPath();
-      ctx.ellipse(mx, my - 0.2 * z, rr, rr * 1.3, 0, Math.PI, 0);
-      ctx.fillStyle = glass;
-      ctx.fill();
-      quad(a - 2.1, a + 2.1, h0 - 0.9, h0, lit(TRIM, ...FACE[face])); // Sims
-    }
-  }
-  for (const a of [-23, 23]) {
-    quad(a - 1.5, a + 1.5, M.podH + 5, M.bodyH - 1.2, lit(color, ...FACE[face])); // Banner zwischen den Fenstern
-    quad(a - 1.5, a + 1.5, M.podH + 5, M.podH + 6.2, lit(shade(color, 0.3), ...FACE[face]));
-  }
-  // Pilaster an den Ecken und Geschossgesims
-  quad(-M.body, -M.body + 1.6, M.podH, M.bodyH, lit(TRIM, ...FACE[face]));
-  quad(M.body - 1.6, M.body, M.podH, M.bodyH, lit(TRIM, ...FACE[face]));
-  quad(-M.body, M.body, M.podH + 11, M.podH + 11.8, lit(TRIM, ...FACE[face]));
-}
 
 /** Tambour mit Säulenkranz: zurückgesetzte Wand, helle Säulen auf der vorderen Hälfte. */
-function drum(g) {
-  const { P, ctx, z } = g;
-  cyl(g, 0, 0, M.drum - 1.6, M.atticH, M.drumH, '#d9d6cf', false);
-  if (z >= DETAIL) {
-    const [cx, y0] = P(0, 0, M.atticH);
-    const [, y1] = P(0, 0, M.drumH);
-    const R = M.drum * z;
-    const n = 16;
-    for (let i = 0; i < n; i++) {
-      const a = ((i + 0.5) / n) * Math.PI * 2;
-      const sx = Math.cos(a); // nach rechts im Bild
-      const sy = Math.sin(a); // nach vorn
-      if (sy < -0.05) continue; // Rückseite
-      const x = cx + sx * R;
-      const dy = (R / 2) * sy;
-      const w = Math.max(0.5, R * 0.075 * Math.sqrt(Math.max(0, 1 - sx * sx)) + 0.35 * z);
-      const grad = ctx.createLinearGradient(x - w, 0, x + w, 0);
-      grad.addColorStop(0, '#ffffff');
-      grad.addColorStop(1, sx > 0.4 ? '#c9ccc9' : '#ece9e2');
-      ctx.fillStyle = grad;
-      ctx.fillRect(x - w, y1 + dy, w * 2, y0 - y1);
-    }
-  } else cyl(g, 0, 0, M.drum, M.atticH, M.drumH, TRIM, false);
-  // Sockel und Ring
-  cyl(g, 0, 0, M.drum + 0.6, M.atticH, M.atticH + 1.4, TRIM, false);
-  cyl(g, 0, 0, M.ring, M.drumH, M.ringH, TRIM);
-  cyl(g, 0, 0, M.drum2, M.ringH, M.drum2H, MARBLE);
-  if (z >= DETAIL) {
-    // kleine Fenster in der Attika des Tambours
-    const [cx, ya] = P(0, 0, M.ringH);
-    const [, yb] = P(0, 0, M.drum2H);
-    const R = M.drum2 * z;
-    ctx.fillStyle = WINDOW;
-    for (let i = 0; i < 7; i++) {
-      const t = -0.82 + (1.64 * i) / 6;
-      const x = cx + t * R;
-      const dy = (R / 2) * Math.sqrt(1 - t * t);
-      const w = R * 0.07 * Math.sqrt(1 - t * t);
-      ctx.fillRect(x - w, yb + dy + (ya - yb) * 0.25, w * 2, (ya - yb) * 0.5);
-    }
-  }
-}
 
 /** Kuppel: weiß, etwas höher als eine Halbkugel, mit goldenen Rippen. */
-function domeShape(g) {
-  const { P, ctx, z } = g;
-  const r = M.dome;
-  const T = M.tallDome;
-  const [cx, cy] = P(0, 0, M.drum2H);
-  const R = r * z;
-  const C = roofSnowOn() ? ['#ffffff', '#eef1f4', '#b3bcc4'] : DOME;
-  const grad = ctx.createRadialGradient(cx - R * 0.4, cy - R * 0.95, R * 0.08, cx - R * 0.1, cy - R * 0.45, R * 1.5);
-  grad.addColorStop(0, C[0]);
-  grad.addColorStop(0.5, C[1]);
-  grad.addColorStop(1, C[2]);
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, R, R / 2, 0, 0, Math.PI);
-  ctx.ellipse(cx, cy, R, R * 1.118 * T, 0, Math.PI, Math.PI * 2);
-  ctx.closePath();
-  ctx.fillStyle = grad;
-  ctx.fill();
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = Math.max(0.6, 0.9 * z);
-  ctx.stroke();
-  if (z < DETAIL) return;
-  // Rippen: Meridiane der vorderen Hälfte (Kuppel als gestreckte Halbkugel)
-  ctx.strokeStyle = 'rgba(196,150,52,0.75)';
-  ctx.lineWidth = Math.max(0.5, 0.75 * z);
-  for (let k = 0; k < 12; k++) {
-    const a = (k / 12) * Math.PI * 2 + Math.PI / 12;
-    if (Math.cos(a) + Math.sin(a) < -0.3) continue;
-    ctx.beginPath();
-    for (let j = 0; j <= 10; j++) {
-      const f = (j / 10) * (Math.PI / 2);
-      const [x, y] = P(r * Math.cos(a) * Math.cos(f), r * Math.sin(a) * Math.cos(f), M.drum2H + DOME_C * Math.sin(f));
-      if (j) ctx.lineTo(x, y);
-      else ctx.moveTo(x, y);
-    }
-    ctx.stroke();
-  }
-  // Fensterreihe (Lukarnen) am Kuppelfuß
-  ctx.fillStyle = 'rgba(70,95,120,0.8)';
-  for (let k = 0; k < 8; k++) {
-    const a = (k / 8) * Math.PI * 2;
-    if (Math.cos(a) + Math.sin(a) < 0.3) continue;
-    const [x, y] = P(r * 0.93 * Math.cos(a), r * 0.93 * Math.sin(a), M.drum2H + 3.2);
-    ctx.fillRect(x - 0.6 * z, y - 1.1 * z, 1.2 * z, 2.2 * z);
-  }
-}
 
 /** Laterne auf der Kuppel mit goldener Haube und Mast mit großer Fahne in Teamfarbe. */
-function lantern(g, color) {
-  const { P, ctx, z } = g;
-  const h0 = DOME_TOP - 1.2;
-  cyl(g, 0, 0, M.lantern, h0, LANTERN_H - 1.1, TRIM);
-  if (z >= DETAIL) {
-    const [cx, y0] = P(0, 0, h0 + 1);
-    const [, y1] = P(0, 0, LANTERN_H - 2);
-    ctx.fillStyle = WINDOW;
-    for (const t of [-0.5, 0, 0.5]) ctx.fillRect(cx + t * M.lantern * z - 0.45 * z, y1, 0.9 * z, y0 - y1);
-  }
-  cyl(g, 0, 0, M.lantern + 0.8, LANTERN_H - 1.1, LANTERN_H, TRIM);
-  // goldene Haube
-  const [cx, cy] = P(0, 0, LANTERN_H);
-  const R = M.lantern * z;
-  const gr = ctx.createRadialGradient(cx - R * 0.4, cy - R * 0.9, R * 0.1, cx, cy - R * 0.3, R * 1.4);
-  gr.addColorStop(0, '#fff2bf');
-  gr.addColorStop(0.5, GOLD);
-  gr.addColorStop(1, '#9a7420');
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, R, R / 2, 0, 0, Math.PI);
-  ctx.ellipse(cx, cy, R, R * 1.4, 0, Math.PI, Math.PI * 2);
-  ctx.closePath();
-  ctx.fillStyle = gr;
-  ctx.fill();
-  // Mast mit Fahne
-  const [mx, my0] = P(0, 0, LANTERN_H + 4);
-  const [, my1] = P(0, 0, M.mastH);
-  ctx.strokeStyle = '#dcdedb';
-  ctx.lineWidth = Math.max(1, 1.5 * z);
-  ctx.beginPath();
-  ctx.moveTo(mx, my0);
-  ctx.lineTo(mx, my1);
-  ctx.stroke();
-  const big = Math.max(1, 0.7 / (z / spriteDpr())); // weit herausgezoomt größer, damit die Hauptstadt erkennbar bleibt
-  wave(ctx, mx, my1 + 1.5 * z, 20 * z * big, 12 * z * big, color);
-  circle(ctx, mx, my1, Math.max(1, 1.5 * z), GOLD);
-}
 
 /** Wehende Fahne ab (x, y) nach rechts. */
-function wave(ctx, x, y, w, h, color) {
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.quadraticCurveTo(x + w * 0.5, y - h * 0.22, x + w, y + h * 0.08);
-  ctx.lineTo(x + w, y + h * 1.08);
-  ctx.quadraticCurveTo(x + w * 0.5, y + h * 0.78, x, y + h);
-  ctx.closePath();
-  ctx.fillStyle = color;
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(0,0,0,0.35)';
-  ctx.lineWidth = 0.8;
-  ctx.stroke();
-}
 
 /** Balustrade auf dem Gesims (sichtbare Seiten): Sockel, Docken als Striche, Handlauf. */
-function balustrade(g) {
-  const { P } = g;
-  const a = M.body;
-  box(g, -a, a, -a, a, M.cornH, M.atticH, TRIM);
-  parapet(g, -a, a, -a, a, M.atticH, TRIM, ROOF, 1.5);
-  if (g.z < DETAIL) return;
-  const dark = 'rgba(90,80,60,0.35)';
-  g.ctx.lineWidth = Math.max(0.5, 0.6 * g.z);
-  g.ctx.strokeStyle = dark;
-  g.ctx.beginPath();
-  for (let t = -a + 2; t < a - 1; t += 2.2) {
-    for (const [p, q] of [[P(t, a, M.cornH + 0.9), P(t, a, M.atticH - 0.9)], [P(a, t, M.cornH + 0.9), P(a, t, M.atticH - 0.9)]]) {
-      g.ctx.moveTo(p[0], p[1]);
-      g.ctx.lineTo(q[0], q[1]);
-    }
-  }
-  g.ctx.stroke();
-}
 
 /** Iso-Bild in Bildkoordinaten (Mitte im Ursprung). dmg = 0 … 1 (dunkler). */
-function paintIso(g, color, dmg) {
-  const { P } = g;
-  const p = M.pod;
-  // Schatten nach links unten
-  g.ctx.beginPath();
-  for (const [s, h] of [[M.body, M.bodyH], [M.drum, DOME_TOP]]) {
-    const d = Math.min(26, h * 0.3);
-    [P(-s, -s), P(s, -s), P(s, s + d), P(-s, s + d)].forEach(([x, y], i) => (i ? g.ctx.lineTo(x, y) : g.ctx.moveTo(x, y)));
-    g.ctx.closePath();
-  }
-  g.ctx.fillStyle = 'rgba(0,0,0,0.18)';
-  g.ctx.fill('nonzero');
-  // Terrasse
-  box(g, -p, p, -p, p, 0, M.podH, TERRACE, snowy(shade(TERRACE, 0.03)));
-  // hintere Portiken (größtenteils verdeckt)
-  portico(g, 'u', -1, color);
-  portico(g, 'v', -1, color);
-  // Hauptbau
-  box(g, -M.body, M.body, -M.body, M.body, M.podH, M.bodyH, MARBLE);
-  facade(g, 's', color);
-  facade(g, 'e', color);
-  box(g, -M.corn, M.corn, -M.corn, M.corn, M.bodyH, M.cornH, TRIM);
-  balustrade(g);
-  // Eckfahnen hinten, Tambour, Kuppel, Laterne, Eckfahnen seitlich
-  const F = M.body - 3;
-  flagpole(g, -F, -F, M.atticH, 14, color);
-  drum(g);
-  domeShape(g);
-  lantern(g, color);
-  flagpole(g, F, -F, M.atticH, 14, color);
-  flagpole(g, -F, F, M.atticH, 14, color);
-  // vordere Portiken, vordere Eckfahne
-  portico(g, 'u', 1, color);
-  portico(g, 'v', 1, color);
-  flagpole(g, F, F, M.atticH, 14, color);
-  if (dmg > 0) {
-    const a = `rgba(0,0,0,${(dmg * 0.42).toFixed(2)})`;
-    const q = (face, c, a0, a1, h0, h1) =>
-      poly(g, face === 's' ? [P(a0, c, h0), P(a1, c, h0), P(a1, c, h1), P(a0, c, h1)] : [P(c, a0, h0), P(c, a1, h0), P(c, a1, h1), P(c, a0, h1)], a, null);
-    for (const f of ['s', 'e']) {
-      q(f, p, -p, p, 0, M.podH);
-      q(f, M.body, -M.body, M.body, M.podH, M.atticH);
-      q(f, M.port + 0.1, -M.portW, M.portW, M.podH, M.colH + 3.4);
-    }
-  }
-}
-
-const dmgOf = (b) => (b.maxHp > 0 && b.hp < b.maxHp ? Math.round((1 - Math.max(0, b.hp) / b.maxHp) * 8) / 8 : 0);
 
 /**
  * Isometrisch: das Regierungsgebäude als Bild aus dem Zwischenspeicher, gleich für jede Drehung (vierfach symmetrisch).
  * b = Haupt-FOB (Mitte b.x, b.y), color = Teamfarbe. Schnee auf den Dächern folgt setRoofSnow (Renderer).
  */
-export function drawCityHallIso(ctx, cam, b, color) {
-  const winter = roofSnowOn();
-  const dmg = dmgOf(b);
-  const key = `ch|${color}|${winter ? 1 : 0}|${dmg}`;
-  const paint = (c, s) => {
-    const was = roofSnowOn();
-    setRoofSnow(winter);
-    paintIso(G(c, s), color, dmg);
-    setRoofSnow(was);
-  };
-  const p = cam.worldToScreen(b.x, b.y);
-  const dpr = spriteDpr();
-  const e = sprite(key, cam.zoom * dpr, [-72, -(M.mastH + 4), 76, 42], paint);
-  if (e === false) return;
-  if (e) {
-    blit(ctx, e, p.x, p.y, cam.zoom);
-    return;
-  }
-  ctx.save();
-  ctx.translate(p.x, p.y);
-  ctx.scale(1 / dpr, 1 / dpr);
-  paint(ctx, cam.zoom * dpr);
-  ctx.restore();
-}
 
 // ---------- 2D von oben ----------
 

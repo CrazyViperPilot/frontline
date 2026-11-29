@@ -168,7 +168,7 @@ export function solidsToGeometry(solids, opts = {}) {
  * aPaint (Farbrolle 0 … 6, Mischanteil t zur Grundfarbe), aUv (Modell-px für Lackfotos), aMat (0 ohne, 1 armor, 2 paint).
  * solidsByTeam: [S0, S1, S2, S3] der 4 Teams; palettes: [team][role] = [r, g, b] (0 … 255).
  */
-export function teamSolidsToGeometry(solidsByTeam, palettes) {
+function teamSolidsToGeometry(solidsByTeam, palettes) {
   const pos = [];
   const nor = [];
   const col = [];

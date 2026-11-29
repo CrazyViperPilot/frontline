@@ -3,8 +3,8 @@
 // kaputte Werte; der Renderer zeigt ein Haus nur, wenn man es sehen darf (eigenes, erkannte Besatzung, erkundetes leeres mit Ausbau).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { worksMask, drawHouseWorksIso, drawHouseFlagIso } from '../js/render/stronghold.js';
-import { setRoofSnow } from '../js/render/season.js';
+import { worksMask } from '../js/render/stronghold.js';
+
 import { Renderer } from '../js/render/renderer.js';
 
 /** Zeichenfläche, die jeden Aufruf annimmt und prüft, dass alle Zahlen endlich und alle Farben lesbar sind. */
@@ -40,38 +40,6 @@ test('Ausbauten als Bitmaske', () => {
   WORKS.forEach((w, n) => assert.equal(worksMask({ works: w }), n));
   assert.equal(worksMask(null), 0);
   assert.equal(worksMask({}), 0);
-});
-
-test('Iso: jede Kombination, Größe, Drehung und Jahreszeit; hinter dem Haus nur Draht, ohne Ausbau nichts', () => {
-  for (const [pw, ph, type] of [[92, 68, 'house'], [48, 44, 'house'], [150, 110, 'factory'], [120, 70, 'station']]) {
-    for (const [n, w] of WORKS.entries()) {
-      for (const snow of [false, true]) {
-        setRoofSnow(snow);
-        for (let rot = 0; rot < 4; rot++) {
-          const h = house(w, pw, ph, type);
-          const front = fakeCtx();
-          assert.equal(drawHouseWorksIso(front.ctx, cam(rot), h, 'front'), n > 0, `vorn ${n}`);
-          if (n) assert.ok(front.calls.length > 20, `vorn ${n}: ${front.calls.length} Aufrufe`);
-          const back = fakeCtx();
-          assert.equal(drawHouseWorksIso(back.ctx, cam(rot), h, 'back'), (n & 4) > 0, `hinten ${n}`);
-          if (!(n & 4)) assert.equal(back.calls.length, 0);
-        }
-      }
-    }
-  }
-  setRoofSnow(false);
-});
-
-test('Fahne in Iso zu jeder Zeit', () => {
-  for (const t of [0, 1.7, 12345.6]) {
-    for (const type of ['house', 'hall', 'factory', 'station']) {
-      for (let rot = 0; rot < 4; rot++) {
-        const { ctx, calls } = fakeCtx();
-        assert.equal(drawHouseFlagIso(ctx, cam(rot), house({}, 90, 70, type), '#3b82f6', t), true);
-        assert.ok(calls.length > 8);
-      }
-    }
-  }
 });
 
 test('Renderer zeigt besetzte und ausgebaute Häuser nur, wenn man sie sehen darf', () => {

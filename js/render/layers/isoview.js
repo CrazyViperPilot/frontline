@@ -1,33 +1,19 @@
 // Renderer, Isometrische Ansicht, Ebenen: Bild, Boden, Markierungen, Effekte, Nebel, Lebensbalken, Bildschirmanzeigen.
 // Die Objekte (Sortierung, Schatten, Einzelzeichnung) stehen in layers/isoitems.js.
 // Methoden der Klasse Renderer (layers/core.js), eingehängt über Object.assign (isoViewMethods).
-import { buildTerrain, railList } from '../terrain.js';
+import { railList } from '../terrain.js';
 import { drawStar } from '../sprites.js';
 import { setIsoGround, setUprightAt, unitLift, buildingHeight, TOWN_H } from '../iso.js';
 import { scarAlpha } from '../../game/scars.js';
-import { seasonal } from '../season.js';
 import { drawBridgeIso, drawBridgeBar, bridgeBar } from '../bridge.js';
 import { drawPark, drawHouseYard } from '../maptown.js';
 import { drawPaving } from '../paving.js';
-import {
-  drawShellIso,
-  drawShellTarget,
-  drawEffect,
-  drawEffectUp,
-  drawCrater,
-  drawSmoke,
-  drawSmokeScreen,
-  drawDust,
-  drawFire,
-  drawMine,
-} from '../fx.js';
+import { drawShellTarget, drawEffect, drawCrater } from '../fx.js';
 import { drawCityGround } from '../citylayer.js';
 import { drawWays } from '../ways.js';
-import { TILE, W, H, BG, SMALL_FX, HP_OFFSET, STAR_UP, STAR_R, ISO_PAD, SC } from './consts.js';
-import { updateFogLayer } from './fog.js';
+import { TILE, SMALL_FX, HP_OFFSET, STAR_UP, STAR_R, ISO_PAD, SC } from './consts.js';
 import { ISO_PASSES, runPasses } from './passes.js';
 
-const BG_RGB = [13, 17, 13];
 const ISO_STAR_UP = 0; // Iso: zusätzlich angehoben (Welt-px), über dem Kopf der Figur
 
 export const isoViewMethods = {
@@ -40,33 +26,6 @@ export const isoViewMethods = {
   renderIso(f) {
     f.relief = f.cam.relief; // gesetzt nur mit WebGL-Boden
     runPasses(this, ISO_PASSES, f, this.isoSwap); // Durchläufe und Messung: layers/passes.js; isoSwap: von three übernommen
-  },
-
-  /** Iso, Gelände: Höhennetz (WebGL, ground.js) oder ohne Relief das flache Bodenbild; deckt die ganze Leinwand. */
-  isoTerrain(f) {
-    const { ctx, g, cam, dpr, now, R, relief } = f;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.imageSmoothingEnabled = true;
-    if (relief) {
-      if (!this.terrainGL) this.terrainGL = seasonal(buildTerrain(g.map, 'gl'), this.season);
-      const snow = this.season === 'winter' ? 1 : 0;
-      const img = this.ground.render(cam, this.cssW, this.cssH, dpr, relief, this.terrainGL, this.lightVec(), now / 1000, BG_RGB, snow);
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(img, 0, 0);
-    } else {
-      if (!this.terrainIso) this.terrainIso = seasonal(buildTerrain(g.map, 'iso'), this.season);
-      ctx.fillStyle = BG;
-      ctx.fillRect(0, 0, this.cssW, this.cssH);
-      setIsoGround(ctx, cam, dpr);
-      const S = this.terrainIso.width / W;
-      const x0 = Math.max(0, R.x0);
-      const y0 = Math.max(0, R.y0);
-      const x1 = Math.min(W, R.x1);
-      const y1 = Math.min(H, R.y1);
-      if (x1 > x0 && y1 > y0) {
-        ctx.drawImage(this.terrainIso, x0 * S, y0 * S, (x1 - x0) * S, (y1 - y0) * S, x0, y0, x1 - x0, y1 - y0);
-      }
-    }
   },
 
   /** Iso, Boden auf dem Gelände: Parks, Wege, Krater, Brücken, Stadtstraßen, Zone und Hot Zone. */
@@ -135,17 +94,6 @@ export const isoViewMethods = {
     this.drawRallies(f);
   },
 
-  /**
-   * Iso, Effekte (seit v5.34, fx.js): Zielringe, Lichtschein und Druckringe in der Bodenebene, danach aufrecht Granaten im Bogen,
-   * Feuerbälle, Leuchtspuren und Mündungsfeuer; Rauch, Feuer, Nebelwände und Minen; zuletzt das Wegziel. Ansicht 3D: den aufrechten
-   * Teil ersetzt render3d/fx3d.js (Renderer3D.fx3dPass), Boden, Minen und Wegziel bleiben gemalt.
-   */
-  isoEffects(f) {
-    const { shells, ups } = this.isoFxGround(f);
-    this.isoFxUp(f, shells, ups);
-    this.isoMoveMark(f);
-  },
-
   /** Effekte in der Bodenebene (Zielringe der Granaten, Feuerschein, Druckring); liefert die sichtbaren Granaten und Effekte. */
   isoFxGround(f) {
     const { ctx, cam, dpr, z, relief } = f;
@@ -175,55 +123,12 @@ export const isoViewMethods = {
     return f.lodFx ? list.filter((q) => !(q.unit || q.dust)) : list;
   },
 
-  /** Aufrechte Effekte gemalt: Granaten im Bogen, Feuerbälle, Leuchtspuren, Mündungsfeuer, dann Rauch, Feuer, Nebelwände, Minen. */
-  isoFxUp(f, shells, ups) {
-    const { ctx, cam, dpr, z, now } = f;
-    const at = (x, y) => this.screenAt(x, y);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    for (const p of shells) drawShellIso(ctx, cam, p, at);
-    for (const e of ups) drawEffectUp(ctx, e, cam, at);
-    const t = now / 1000;
-    for (const q of this.isoSmokes(f)) {
-      const p = cam.worldToScreen(q.x, q.y);
-      const y = p.y - cam.heightPx(q.lift);
-      if (q.mine) {
-        drawMine(ctx, p.x, y, z * 0.6);
-        continue;
-      }
-      if (q.screen) {
-        drawSmokeScreen(ctx, p.x, y, q.s * z, q.k, t, q.seed);
-        continue;
-      }
-      if (q.dust) {
-        drawDust(ctx, p.x, y, q.s * z, q.k, t, q.seed);
-        continue;
-      }
-      if (q.fire) drawFire(ctx, p.x, y, q.s * 0.7 * z, t, q.seed);
-      drawSmoke(ctx, p.x, y, q.s * z, q.k, t, q.seed);
-    }
-  },
-
   /** Wegziel des letzten Befehls am Boden. */
   isoMoveMark(f) {
     const { ctx, cam, dpr, now, z, v, relief } = f;
     if (relief && v.moveMarker) this.groundAt(ctx, v.moveMarker.x, v.moveMarker.y);
     else setIsoGround(ctx, cam, dpr); // ohne Gelände: flache Bodenebene
     this.drawMoveMarker(ctx, v.moveMarker, now, z, relief ? (x, y) => this.groundAt(ctx, x, y) : null);
-  },
-
-  /** Iso, Nebel des Krieges über allem (mit Gelände aus WebGL, Wolken ziehen seit v5.49). */
-  isoFog(f) {
-    const { ctx, g, cam, team, dpr, now, relief } = f;
-    if (f.reveal) return;
-    if (relief) {
-      const img = this.ground.renderFog(cam, this.cssW, this.cssH, dpr, relief, this.fogData(g.fog[team]), now / 1000);
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(img, 0, 0);
-    } else {
-      setIsoGround(ctx, cam, dpr);
-      updateFogLayer(this.fogLayer, g.fog[team], false);
-      ctx.drawImage(this.fogLayer.canvas, 0, 0, this.fogLayer.canvas.width, this.fogLayer.canvas.height, 0, 0, W, H);
-    }
   },
 
   /** Iso, Balken und Warnzeichen aufrecht über den Objekten. */

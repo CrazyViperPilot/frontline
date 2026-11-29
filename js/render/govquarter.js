@@ -16,8 +16,7 @@
 import { CITY } from '../data/city.js';
 import { ROT } from './camera.js';
 import { sprite, blit, spriteDpr } from './spritecache.js';
-import { setRoofSnow, roofSnowOn } from './season.js';
-import { G, poly, box, lit, FACE, DETAIL, pyramid, flat, shadow, plinth, ledge, wallBand, wins, door, hip, parapet, tree, car, lamp, flagpole, acUnit, cyl, stroke, circle, rectF, polyF, DECK, HEDGE } from './isokit.js';
+import { circle, rectF, polyF, HEDGE } from './isokit.js';
 
 const TILE = 32;
 export const FOOT = 48; // halber Fußabdruck der Hauptstadt (3 × 3 Kacheln)
@@ -364,259 +363,33 @@ export function quarterItems(grid, b) {
 // ---------- Teile (isometrisch, Bildkoordinaten u, v ab dem Ankerpunkt der Gruppe) ----------
 
 /** Klassisches Ministerium: Sandstein, zwei Geschosse mit Sprossenfenstern, Gesims, Walmdach, Eingang mit Säulen. */
-function minAIso(g, [u0, u1, v0, v1], color) {
-  const H = 20;
-  shadow(g, u0, u1, v0, v1, H + 8);
-  box(g, u0, u1, v0, v1, 0, H, SAND);
-  plinth(g, u0, u1, v0, v1, SAND, 2.2);
-  if (g.z >= DETAIL) {
-    for (const [face, plane, a0, a1] of [['s', v1, u0, u1], ['e', u1, v0, v1]]) {
-      const n = Math.max(3, Math.round((a1 - a0) / 6.4)) | 1;
-      const mid = (n - 1) / 2;
-      wins(g, face, plane, a0 + 2, a1 - 2, n, [[4, 8.6], [11.6, 16.4]], 2.5, { cross: true, frame: STONE, seed: n * 7, lit: 0.15, skip: (i, r) => r === 0 && i === mid });
-      door(g, face, plane, (a0 + a1) / 2, 3.6, 7, '#4f3b2b');
-    }
-    ledge(g, u0, u1, v0, v1, 10.2, 'rgba(255,255,255,0.45)', 0.9);
-  }
-  box(g, u0 - 0.8, u1 + 0.8, v0 - 0.8, v1 + 0.8, H, H + 1.4, STONE);
-  hip(g, u0, u1, v0, v1, H + 1.4, 9, RED, () => {
-    const um = (u0 + u1) / 2;
-    const vm = (v0 + v1) / 2;
-    flagpole(g, um, vm, H + 8, 13, color);
-  });
-}
 
 /** Modernes Ministerium: weißer Bau mit Fensterbändern, Glasfoyer, Band in Teamfarbe, Flachdach mit Technik. */
-function minBIso(g, [u0, u1, v0, v1], color) {
-  const H = 25;
-  shadow(g, u0, u1, v0, v1, H + 4);
-  box(g, u0, u1, v0, v1, 0, H, MOD, DECK);
-  const { P } = g;
-  for (const [face, plane, a0, a1] of [['s', v1, u0, u1], ['e', u1, v0, v1]]) {
-    const q = (b0, b1, h0, h1, col) => poly(g, face === 's' ? [P(b0, plane, h0), P(b1, plane, h0), P(b1, plane, h1), P(b0, plane, h1)] : [P(plane, b0, h0), P(plane, b1, h0), P(plane, b1, h1), P(plane, b0, h1)], col, null);
-    const glass = lit(MGLASS, ...FACE[face]);
-    q(a0 + (a1 - a0) * 0.3, a1 - (a1 - a0) * 0.3, 0, 5.5, lit('#2c4256', ...FACE[face])); // Glasfoyer
-    for (const h of [8, 13.5, 19]) q(a0 + 1.8, a1 - 1.8, h, h + 3.4, glass); // Fensterbänder
-    if (g.fine) {
-      const pt = face === 's' ? (a, h) => P(a, plane, h) : (a, h) => P(plane, a, h);
-      for (let a = a0 + 4; a < a1 - 2; a += 3.6) stroke(g, [pt(a, 8), pt(a, 22.4)], 'rgba(235,240,242,0.55)', 0.45);
-    }
-  }
-  wallBand(g, u0, u1, v0, v1, H - 2.6, H, color);
-  parapet(g, u0, u1, v0, v1, H, MOD, DECK);
-  if (g.z >= DETAIL) {
-    acUnit(g, u0 + 9, v0 + 9, H - 1.3, 2.6);
-    acUnit(g, u1 - 10, v0 + 12, H - 1.3, 2.2);
-    box(g, u1 - 14, u1 - 6, v1 - 12, v1 - 5, H - 1.3, H + 4, '#cfd2d0'); // Treppenhaus
-  }
-}
 
 /** Wache: flacher Bau mit Band in Teamfarbe, Fenstern und Tür. */
-function guardIso(g, [u0, u1, v0, v1], color) {
-  const H = 9;
-  shadow(g, u0, u1, v0, v1, H);
-  box(g, u0, u1, v0, v1, 0, H, GUARD, DECK);
-  if (g.z >= DETAIL) {
-    for (const [face, plane, a0, a1] of [['s', v1, u0, u1], ['e', u1, v0, v1]]) {
-      wins(g, face, plane, a0 + 1.5, a1 - 1.5, Math.max(2, Math.round((a1 - a0) / 6)), [[3.2, 6.4]], 2.8, { frame: false, lit: 0.4, seed: 3 });
-    }
-  }
-  wallBand(g, u0, u1, v0, v1, H - 1.8, H, color);
-  parapet(g, u0, u1, v0, v1, H + 0.6, GUARD, DECK, 0.8);
-}
 
 /** Schilderhaus: kleines Häuschen mit Spitzdach, rot-weiß. */
-function boothIso(g, [u0, u1, v0, v1], color) {
-  shadow(g, u0, u1, v0, v1, 9);
-  box(g, u0, u1, v0, v1, 0, 7.5, '#f1efe8');
-  wallBand(g, u0, u1, v0, v1, 2.5, 4, color);
-  pyramid(g, (u0 + u1) / 2, (v0 + v1) / 2, (u1 - u0) / 2 + 0.6, 7.5, 3, '#5c6670');
-}
 
 /** Schranke: Pfosten und rot-weiß gestreifter Arm. */
-function barrierIso(g, u, v, u2, v2) {
-  const { P, ctx, z } = g;
-  box(g, u - 1, u + 1, v - 1, v + 1, 0, 4.2, '#d9d6cc');
-  const h = 3.6;
-  const n = 6;
-  ctx.lineCap = 'butt';
-  for (let i = 0; i < n; i++) {
-    const a = P(u + ((u2 - u) * i) / n, v + ((v2 - v) * i) / n, h);
-    const b = P(u + ((u2 - u) * (i + 1)) / n, v + ((v2 - v) * (i + 1)) / n, h);
-    ctx.strokeStyle = i % 2 ? '#f4f2ec' : '#d33a2c';
-    ctx.lineWidth = Math.max(0.8, 1.2 * z);
-    ctx.beginPath();
-    ctx.moveTo(a[0], a[1]);
-    ctx.lineTo(b[0], b[1]);
-    ctx.stroke();
-  }
-  ctx.lineCap = 'round';
-}
 
 /** Obelisk auf gestuftem Sockel mit goldener Spitze. */
-function obeliskIso(g, u, v) {
-  const { P } = g;
-  const s = 'rgba(0,0,0,0.2)';
-  flat(g, u - 4, u + 4, v - 4, v + 13, s); // Schatten
-  box(g, u - 5, u + 5, v - 5, v + 5, 0, 1.6, STONE);
-  box(g, u - 3.6, u + 3.6, v - 3.6, v + 3.6, 1.6, 5, '#e9e3d4');
-  const w0 = 2.3;
-  const w1 = 1.5;
-  const h0 = 5;
-  const h1 = 27;
-  const col = '#ece6d6';
-  poly(g, [P(u - w0, v + w0, h0), P(u + w0, v + w0, h0), P(u + w1, v + w1, h1), P(u - w1, v + w1, h1)], lit(col, ...FACE.s));
-  poly(g, [P(u + w0, v - w0, h0), P(u + w0, v + w0, h0), P(u + w1, v + w1, h1), P(u + w1, v - w1, h1)], lit(col, ...FACE.e));
-  pyramid(g, u, v, w1, h1, 3.6, GOLD);
-}
 
 /** Fahnenmast mit Sockel und Fahne in Teamfarbe. */
-function flagIso(g, u, v, color) {
-  box(g, u - 1.2, u + 1.2, v - 1.2, v + 1.2, 0, 1.2, STONE);
-  flagpole(g, u, v, 1.2, 22, color);
-}
 
 /** Springbrunnen: runde Steinschale, Wasser, Mittelschale mit Fontäne. */
-function fountainIso(g, u, v, winter) {
-  const { P, ctx, z } = g;
-  cyl(g, u, v, 12.5, 0, 2.6, STONE, false);
-  const [cx, cy] = P(u, v, 2.4);
-  const R = 11.3 * z;
-  const water = ctx.createLinearGradient(cx - R, cy - R / 2, cx + R, cy + R / 2);
-  water.addColorStop(0, winter ? '#e6f0f5' : '#8fd0ea');
-  water.addColorStop(1, winter ? '#a9c3d0' : '#3b86ad');
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, R, R / 2, 0, 0, Math.PI * 2);
-  ctx.fillStyle = water;
-  ctx.fill();
-  cyl(g, u, v, 2.2, 1.2, 6, STONE);
-  cyl(g, u, v, 4.6, 6, 7.2, STONE);
-  if (winter) return;
-  // Fontäne: Strahl nach oben und Bögen in die Schale
-  const [tx, ty] = P(u, v, 13.5);
-  const [bx, by] = P(u, v, 7.2);
-  ctx.strokeStyle = 'rgba(235,248,255,0.85)';
-  ctx.lineWidth = Math.max(0.8, 1.4 * z);
-  ctx.beginPath();
-  ctx.moveTo(bx, by);
-  ctx.lineTo(tx, ty);
-  ctx.stroke();
-  ctx.lineWidth = Math.max(0.6, 0.9 * z);
-  ctx.strokeStyle = 'rgba(225,245,255,0.7)';
-  ctx.beginPath();
-  for (const [du, dv] of [[1, 0], [0, 1], [-1, 0], [0, -1], [0.7, 0.7], [-0.7, 0.7]]) {
-    const [ex, ey] = P(u + du * 8, v + dv * 8, 2.6);
-    ctx.moveTo(tx, ty);
-    ctx.quadraticCurveTo(tx + (ex - tx) * 0.6, ty - 3 * z, ex, ey);
-  }
-  ctx.stroke();
-}
 
 /** Parkbank entlang der Achse ('u'/'v'). */
-function benchIso(g, u, v, ax) {
-  const [hu, hv] = ax === 'u' ? [3, 0.9] : [0.9, 3];
-  box(g, u - hu, u + hu, v - hv, v + hv, 0.9, 1.8, '#8a6a46', '#9c7a52');
-}
 
 /** Laterne mit Banner in Teamfarbe. */
-function lampIso(g, u, v, color) {
-  const { P, ctx, z } = g;
-  lamp(g, u, v, 13);
-  const [x, y] = P(u, v, 12);
-  ctx.fillStyle = color;
-  ctx.fillRect(x + 0.5 * z, y, 2.6 * z, 6.4 * z);
-  ctx.fillStyle = 'rgba(0,0,0,0.25)';
-  ctx.fillRect(x + 2.3 * z, y, 0.8 * z, 6.4 * z);
-}
 
 /** Ein Teil im Bild zeichnen: p = Plan-Eintrag, r = Drehung Anlage → Bild, (au, av) = Anker der Gruppe im Bild. */
-function partIso(g, p, r, au, av, color, winter) {
-  const pt = (x, y) => {
-    const [u, v] = tv(r, x, y);
-    return [u - au, v - av];
-  };
-  const rc = () => {
-    const [u0, u1, v0, v1] = tRect(r, p.x0, p.x1, p.y0, p.y1);
-    return [u0 - au, u1 - au, v0 - av, v1 - av];
-  };
-  const [u, v] = pt(p.x, p.y);
-  switch (p.k) {
-    case 'minA': return minAIso(g, rc(), color);
-    case 'minB': return minBIso(g, rc(), color);
-    case 'guard': return guardIso(g, rc(), color);
-    case 'booth': return boothIso(g, rc(), color);
-    case 'barrier': {
-      const [u2, v2] = pt(p.x2, p.y2);
-      return barrierIso(g, u, v, u2, v2);
-    }
-    case 'obelisk': return obeliskIso(g, u, v);
-    case 'flag': return flagIso(g, u, v, color);
-    case 'fountain': return fountainIso(g, u, v, winter);
-    case 'bench': return g.z >= DETAIL && benchIso(g, u, v, tAxis(r, p.ax));
-    case 'tree': return tree(g, u, v, p.s, p.t);
-    case 'car': return car(g, u, v, tAxis(r, p.ax), p.c);
-    case 'lamp': return g.z >= DETAIL && lampIso(g, u, v, color);
-  }
-}
 
 /** Tiefe eines Teils im Bild (Mitte). */
-function depthOf(p, r) {
-  const [u, v] = tv(r, p.x, p.y);
-  return u + v;
-}
 
 // Höchster Punkt der Teile einer Gruppe (Weltpixel): Fahnen 23, Bäume 23, Ministerium mit Dach und Fahne 43
 const TALL = 46;
 
 /** Iso: eine Gruppe des Viertels (Objekt aus quarterItems) als Bild aus dem Zwischenspeicher. */
-export function drawQuarterIso(ctx, cam, o, color, season = 'summer') {
-  const { b, gi } = o;
-  const t = turnOf(b);
-  const r = (cam.rot + t) % 4; // Anlage → Bild: erst die Drehung der Anlage (Team), dann die der Kamera
-  const rect = groupRect(gi);
-  const [au, av] = tv(cam.rot, (rect.x0 + rect.x1) / 2, (rect.y0 + rect.y1) / 2);
-  const winter = season === 'winter';
-  const parts = GROUPS[t][gi];
-  if (!parts.length) return;
-  const K = Math.SQRT1_2;
-  // Bildgrenzen: Ecken des Gruppenrechtecks im Bild, dazu Höhe und Schatten
-  let x0 = Infinity;
-  let x1 = -Infinity;
-  let y0 = Infinity;
-  let y1 = -Infinity;
-  for (const [x, y] of [[rect.x0, rect.y0], [rect.x1, rect.y0], [rect.x0, rect.y1], [rect.x1, rect.y1]]) {
-    const [u, v] = tv(cam.rot, x, y);
-    const sx = (u - au - (v - av)) * K;
-    const sy = (u - au + (v - av)) * K * 0.5;
-    x0 = Math.min(x0, sx);
-    x1 = Math.max(x1, sx);
-    y0 = Math.min(y0, sy);
-    y1 = Math.max(y1, sy);
-  }
-  const bounds = [x0 - 14, y0 - TALL - 6, x1 + 16, y1 + 12];
-  const key = `gqi|${gi}|${r}|${t}|${color}|${winter ? 1 : 0}`;
-  const paint = (c, s) => {
-    const was = roofSnowOn();
-    setRoofSnow(winter);
-    const g = G(c, s);
-    const order = parts.slice().sort((a, bb) => depthOf(a, r) - depthOf(bb, r));
-    for (const p of order) partIso(g, p, r, au, av, color, winter);
-    setRoofSnow(was);
-  };
-  const p = cam.worldToScreen(o.x, o.y);
-  const dpr = spriteDpr();
-  const e = sprite(key, cam.zoom * dpr, bounds, paint);
-  if (e === false) return;
-  if (e) {
-    blit(ctx, e, p.x, p.y, cam.zoom);
-    return;
-  }
-  ctx.save();
-  ctx.translate(p.x, p.y);
-  ctx.scale(1 / dpr, 1 / dpr);
-  paint(ctx, cam.zoom * dpr);
-  ctx.restore();
-}
 
 // ---------- 2D von oben (Weltkoordinaten ab der Mitte, Schatten nach rechts unten) ----------
 

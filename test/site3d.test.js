@@ -7,7 +7,7 @@ import { FAMILIES, Town3D } from '../js/render3d/town3d.js';
 import { siteKey, siteGeometry } from '../js/render3d/site3d.js';
 import { rubbleKey, rubbleGeometry, ruinSrc } from '../js/render3d/rubble3d.js';
 import { SITE_DIM, siteWall } from '../js/render/citysite.js';
-import { rubblePlan, rubbleVariant, RUBBLE_VARIANTS, drawRubble } from '../js/render/isobuild.js';
+import { rubblePlan, rubbleVariant, RUBBLE_VARIANTS } from '../js/render/isobuild.js';
 import { KIND_COLOR as CITY_COLORS } from '../js/data/citykinds.js';
 import { ISO_K } from '../js/render/camera.js';
 
@@ -197,19 +197,6 @@ test('rubblePlan: rein, deterministisch, nur 16 Varianten, Plan hängt nur an Ar
   const burnt = rubblePlan({ x: 0, y: 0, w: 96, h: 96, kind: 'wreck', hgt: 36 }, true, 3);
   assert.ok(burnt.pieces.some((p) => p.post) && burnt.wall === '#69635a');
   assert.ok(!rubblePlan({ x: 0, y: 0, w: 32, h: 32, kind: 'wall', hgt: 18 }, false, 3).pieces.some((p) => p.t === 'box'), 'Mauer ohne Mauerecke');
-});
-
-test('drawRubble malt aus dem Plan: ein Bild je Variante, Zahl der Teile wie im Plan', () => {
-  const calls = [];
-  const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : (...a) => calls.push([k, ...a])), set: (t, k, v) => ((t[k] = v), true) });
-  const cam = { rot: 0, zoom: 1, depth: (x, y) => x + y, worldToScreen: (x, y) => ({ x: (x - y) * 0.7, y: (x + y) * 0.35 }) };
-  const b = { x: 500, y: 700, w: 96, h: 96, kind: 'wreck', hgt: 36 };
-  drawRubble(ctx, cam, b, true);
-  const n1 = calls.length;
-  assert.ok(n1 > 50, 'es wurde gemalt');
-  calls.length = 0;
-  drawRubble(ctx, cam, { ...b }, true);
-  assert.equal(calls.length, n1, 'gleiche Eingabe, gleiches Bild');
 });
 
 test('Schutt 3D: Haus, Halle, Fabrik, Bahnhof, Wrack und Mauer, mit und ohne Ruß, alle 16 Varianten gültig, sparsam, innerhalb des Maßes', () => {

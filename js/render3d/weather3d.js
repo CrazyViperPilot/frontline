@@ -19,7 +19,6 @@ import { BALANCE } from '../data/balance.js';
 import { FINE_N, RELIEF } from '../game/relief.js';
 
 const W = BALANCE.map.width;
-const STEP = RELIEF.step;
 export const MAX_RAIN = 6000; // Tropfen im Puffer (Kachel größer als das Bild: nur ein Teil ist sichtbar)
 export const MAX_SNOW = 5000;
 export const MAX_SPLASH = 2600;

@@ -1,7 +1,7 @@
 // 3D-Renderer (Plan „3D mit three.js“), die einzige Darstellung des Spiels und des Editors: Unterklasse von Renderer mit derselben
 // Schnittstelle (render(view), resize, setMaxDpr, perf, mood, season, revealAll, cityUi, dpr, canvas). Er besitzt einen
 // THREE.WebGLRenderer auf einer eigenen, nicht eingehängten Leinwand. Die Durchläufe (ISO_PASSES, layers/passes.js) laufen in ihrer
-// Reihenfolge, Gelände, Objekte, Effekte, Nebel, Wetter und Lichter ersetzt three (isoSwap); jedes three-Bild wird an seiner Stelle in
+// Reihenfolge, Gelände, Objekte, Effekte, Nebel, Wetter und Lichter zeichnet three; jedes three-Bild wird an seiner Stelle in
 // die 2D-Leinwand kopiert, so bleiben Bodenmarken, Schilder, Balken und Anzeigen (Oberfläche) in ihrer Reihenfolge. Karten ohne
 // Höhengelände bekommen ein flaches (Relief ohne Höhen).
 import * as THREE from '../vendor/three/three.module.min.js';
@@ -268,17 +268,8 @@ export class Renderer3D extends Renderer {
     this._ford3d = (p) => this.bridges3d.ford(p, RELIEF.water);
     this.cubes = !!opts.cubes;
     this.probes = null; // Prüfpunkte der Würfel (testscene.js), beim ersten 3D-Bild
-    const sw = [
-      ['Gelände', (r, f) => r.terrain3d(f)],
-      ['Objekte', (r, f) => r.objects3d(f)],
-      ['Flieger', null], // Luftfahrzeuge zeichnet „Objekte“ mit (Tiefe statt „immer obenauf“)
-      ['Effekte', (r, f) => r.fx3dPass(f)],
-      ['Nebel', (r, f) => r.fog3dPass(f)],
-      ['Wetter', (r, f) => r.weather3dPass(f)],
-      ['Lichter', (r, f) => r.lights3dPass(f)],
-    ];
-    if (this.cubes) for (const n of ['Boden', 'Schatten', 'Objekte', 'Wetter', 'Lichter']) sw.push([n, null]);
-    this.swaps = new Map(sw); // Iso-Durchlauf → Ersatz (null = auslassen)
+    // Prüfszene (?cubes=1): nur Gelände, Würfel und Nebel (Durchläufe auslassen, layers/passes.js runPasses)
+    this.swaps = this.cubes ? new Map(['Boden', 'Schatten', 'Objekte', 'Wetter', 'Lichter'].map((n) => [n, null])) : null;
     this.resize();
   }
 
@@ -388,10 +379,9 @@ export class Renderer3D extends Renderer {
     ctx.drawImage(this.gl.domElement, 0, 0);
   }
 
-  /** Durchlauf „Gelände“: Höhennetz in three (ground3d.js); ohne Relief das flache Bodenbild wie bisher. */
+  /** Durchlauf „Gelände“: Höhennetz in three (ground3d.js). */
   terrain3d(f) {
     const { relief } = f;
-    if (!relief) return this.isoTerrain(f);
     this.sync3d();
     if (!this.terrainGL) this.terrainGL = seasonal(buildTerrain(f.g.map, 'gl'), this.season);
     this.ground3d.update(relief, this.terrainGL, this.lightVec(), f.now / 1000, this.season === 'winter' ? 1 : 0, this.cam3, this.mood, this.wet); // Wasser: Blick und Stimmung; Nässe bei Regen

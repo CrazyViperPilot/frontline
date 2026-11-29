@@ -36,6 +36,10 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## help.js (0.7 KB)
 - showHelp(root) – Hilfe mit allen Tasten
 
+## nowebgl.js (1.7 KB)
+- hasWebGL2() – Kann der Browser WebGL2 anlegen? (Eigene Prüfleinwand, wird sofort wieder freig…
+- showNoWebGL2(root, why) – Meldung „3D-Grafik nicht verfügbar“ im Overlay root; why = kurzer technischer G…
+
 ## pause.js (9.4 KB)
 - showPause(root, onResume, onQuit, onSave, audio, saveAs, account, display) – Pausenmenü: onResume() bei „Weiter“, onQuit() bei „Zum Startmenü“
 

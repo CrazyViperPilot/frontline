@@ -1,8 +1,6 @@
 // Renderer, gemeinsame Methoden für Iso und 3D (früher auch die 2D-Ansicht): Regierungsviertel-Boden, Sammelpunkte, Zielrichtung,
 // sichtbare Effekte, Himmel, Balken-Regel, Bildschirmnotizen. Methoden der Klasse Renderer (layers/core.js), eingehängt über Object.assign (topMethods).
 import { isCapital, drawQuarterGround } from '../govquarter.js';
-import { drawWeather } from '../weatherfx.js';
-import { drawMood } from '../mood.js';
 
 // Turm und Waffe zeichnen (aimOf, nur Darstellung): Drehtempo in rad/s (Fahrzeuge, Infanterie) und Haltezeit nach Zielverlust in ms
 const AIM_TURN = 4;
@@ -83,14 +81,6 @@ export const topMethods = {
       if (!f.inRect(p.x, p.y, 80) && !f.inRect(p.tx, p.ty, 80)) continue;
       yield p;
     }
-  },
-
-  /** Regen, Schnee und Nebel, dann die Lichtstimmung über der Welt (Bildschirmkoordinaten, Iso und 3D). */
-  drawSky(f) {
-    const { ctx, dpr } = f;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawWeather(ctx, f.g.weather, this.cssW, this.cssH, f.now, f.cam);
-    drawMood(ctx, this.mood, this.cssW, this.cssH); // Lichtstimmung (mood.js)
   },
 
   /** Lebensbalken bei Auswahl, Hover oder Schaden. */

@@ -270,7 +270,6 @@ export function addLineKinds(defs) {
 export const isFenceKind = (kind) => !!KINDS[kind];
 
 /** Höhe einer Art (px), für den Schatten in 2D. */
-export const fenceHeight = (kind) => KINDS[kind]?.h ?? 0;
 
 /**
  * Körper einer Kachel. mask: verbundene Nachbarn (Bits LINE_DIRS); ohne Nachbarn entlang along ('x' oder 'y'). gate: 0 keins,

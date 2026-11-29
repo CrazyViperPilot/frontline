@@ -22,7 +22,6 @@ const CFG = BALANCE.shadows3d;
 export const CATCH = 1;
 export const CAST = 2;
 /** Stufen in der Reihenfolge des Pausenmenüs. */
-export const SHADOW_LEVELS = ['off', 'mid', 'high'];
 const TOP = 160; // Welt-px über dem höchsten Gelände, bis zu der Werfer (Hubschrauber, Jets im Tiefflug) noch in der Karte liegen
 
 const _a = new THREE.Vector3();

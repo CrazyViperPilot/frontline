@@ -19,6 +19,9 @@ export const MIL_SPEC = {
   drill: { height: 66, tall: 72, site: 12 },
 };
 export const MIL_TYPES = new Set(Object.keys(MIL_SPEC));
+/** Höchster Punkt über der Gebäudemitte (Weltpixel, mit Reserve): Umriss-Test der 3D-Geometrie. */
+export const TALL = Object.fromEntries(Object.entries(MIL_SPEC).map(([k, sp]) => [k, sp.tall]));
+/** Höchster Punkt über der Gebäudemitte (Weltpixel, mit Reserve): Umriss-Test der 3D-Geometrie. */
 
 // Farben (gemalt und 3D gleich)
 export const SAND = '#c4b088'; // Sandsäcke
@@ -45,10 +48,6 @@ export const LEAF_A0 = -8.6; // Flügel und Träger beginnen am Pfeiler (a = −
 
 /** Höhe des fertigen Rohbaus je Typ auf der Baustelle (Weltpixel). */
 export const SITE_H = Object.fromEntries(Object.entries(MIL_SPEC).map(([k, s]) => [k, s.site]));
-/** Höchster Punkt über der Gebäudemitte (Weltpixel, mit Reserve); unbekannt 40. */
-export const TALL = Object.fromEntries(Object.entries(MIL_SPEC).map(([k, s]) => [k, s.tall]));
-/** Höchster Punkt einer Baustelle. */
-export const SITE_TALL = (b) => (b.w >= 3 ? 56 : (SITE_H[b.type] ?? 30) + 8);
 /** Höhe des Hauptkörpers (iso.js buildingHeight); undefined, wenn kein Militärgebäude. */
 export const milHeight = (type) => MIL_SPEC[type]?.height;
 
@@ -100,13 +99,13 @@ function wallMask(b, rot) {
 }
 
 /** Baustufe 0 … 8. */
-export const siteStep = (b) => Math.max(0, Math.min(8, Math.floor((b.progress || 0) * 8)));
+const siteStep = (b) => Math.max(0, Math.min(8, Math.floor((b.progress || 0) * 8)));
 
 /**
  * Was das Bild bestimmt: Variante je Typ (Mauer: Nachbarn, Tor: Richtung, Turm: Dachaufbau, Baustelle: Stufe `s0` … `s8`).
  * rot = Drehung der gemalten Ansicht (0 … 3); die Ansicht 3D nimmt 0 (Weltrichtung).
  */
-export function milVariantAt(b, rot) {
+function milVariantAt(b, rot) {
   if (!b.built) return `s${siteStep(b)}`;
   if (b.type === 'wall') return wallMask(b, rot);
   if (b.type === 'gate' && b.leaf !== undefined) {

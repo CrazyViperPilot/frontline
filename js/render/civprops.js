@@ -5,8 +5,8 @@
 import { PAINT } from './unitpaint.js';
 import { hashXY } from './color.js';
 import { addLineKinds, rnd, tilt, snowy } from './fences.js';
-import { drawMapCarIso, drawMapCarShadowIso, drawMapCarTop, drawBenchIso, drawBenchShadowIso, drawBenchTop, drawBaleIso, drawBaleShadowIso, drawBaleTop } from './props.js';
-import { drawBushIso, drawBushTop, drawRockIso, drawRockTop, natureShadowIso } from './nature.js';
+import { drawMapCarShadowIso, drawBenchShadowIso, drawBaleShadowIso } from './props.js';
+import { natureShadowIso } from './nature.js';
 
 const { box, cyl, prY, prZ, ball, on, fine, mix } = PAINT;
 const HALF = 16;
@@ -248,8 +248,8 @@ const asBush = (o) => ({ x: o.x, y: o.y, r: 9 + o.d });
 const asRock = (o) => ({ x: o.x, y: o.y, r: 11 + o.d * 1.5 });
 
 /**
- * Props, die ein vorhandener Maler zeichnet: { iso(ctx, cam, o, season), shadow(ctx, cam, o, dpr), top(ctx, o, zoom, season) }.
- * Busch und Fels werfen den runden Schatten der Natur (nature.js).
+ * Props mit vorhandenem Modell (Auto, Bank, Ballen, Busch, Fels): gemalter Schatten { shadow(ctx, cam, o, dpr) } für „Schatten Aus“;
+ * Busch und Fels werfen den runden Schatten der Natur (nature.js). Den Körper baut die Ansicht 3D (DELEGATE_AS).
  */
 const natureShadow = (t, as) => (ctx, cam, o) => {
   ctx.beginPath();
@@ -259,34 +259,22 @@ const natureShadow = (t, as) => (ctx, cam, o) => {
 };
 export const DELEGATE = {
   civ_car: {
-    iso: (ctx, cam, o, season) => drawMapCarIso(ctx, cam, asCar(o, o.rubble), season),
     shadow: (ctx, cam, o, dpr) => drawMapCarShadowIso(ctx, cam, asCar(o, o.rubble), dpr),
-    top: (ctx, o, zoom, season) => drawMapCarTop(ctx, asCar(o, o.rubble), zoom, season),
   },
   burnt_car: {
-    iso: (ctx, cam, o, season) => drawMapCarIso(ctx, cam, asCar(o, true), season),
     shadow: (ctx, cam, o, dpr) => drawMapCarShadowIso(ctx, cam, asCar(o, true), dpr),
-    top: (ctx, o, zoom, season) => drawMapCarTop(ctx, asCar(o, true), zoom, season),
   },
   bench: {
-    iso: (ctx, cam, o, season) => drawBenchIso(ctx, cam, asBench(o), season),
     shadow: (ctx, cam, o, dpr) => drawBenchShadowIso(ctx, cam, asBench(o), dpr),
-    top: (ctx, o, zoom, season) => drawBenchTop(ctx, asBench(o), zoom, season),
   },
   hay_bale: {
-    iso: (ctx, cam, o, season) => drawBaleIso(ctx, cam, asBale(o), season),
     shadow: (ctx, cam, o, dpr) => drawBaleShadowIso(ctx, cam, asBale(o), dpr),
-    top: (ctx, o, zoom, season) => drawBaleTop(ctx, asBale(o), zoom, season),
   },
   bush: {
-    iso: (ctx, cam, o, season) => drawBushIso(ctx, cam, asBush(o), season),
     shadow: natureShadow(13, asBush),
-    top: (ctx, o, zoom, season) => drawBushTop(ctx, asBush(o), season, zoom),
   },
   rock: {
-    iso: (ctx, cam, o, season) => drawRockIso(ctx, cam, asRock(o), season),
     shadow: natureShadow(2, asRock),
-    top: (ctx, o, zoom, season) => drawRockTop(ctx, asRock(o), season, zoom),
   },
 };
 

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { generateMap } from '../js/game/map.js';
 import { reliefOf } from '../js/game/relief.js';
 import { buildFields, drawFieldLayers, fieldBales } from '../js/render/fields.js';
-import { drawBaleIso, drawBaleShadowIso, drawBaleTop } from '../js/render/props.js';
+import { drawBaleShadowIso } from '../js/render/props.js';
 import { BALANCE } from '../js/data/balance.js';
 
 /** Pfad ohne Canvas: zählt Punkte und merkt sich nicht endliche. */
@@ -144,23 +144,3 @@ test('Ballen: fest je Feld, im Feld, nicht übereinander; Weiden Heu, Weizen Str
   assert.ok(hay > 0 && straw > 0, `${hay} Heu, ${straw} Stroh`);
 });
 
-test('Ballen zeichnen in 16 Richtungen, jeder Drehung und Jahreszeit (Iso und 2D)', () => {
-  const camOf = (rot, zoom = 1.3) => ({ rot, zoom, worldToScreen: (x, y) => ({ x: x * 0.7, y: y * 0.35 }) });
-  for (const kind of ['hay', 'straw']) {
-    for (let i = 0; i < 16; i++) {
-      const b = { x: 800 + i * 37, y: 1200 - i * 11, a: (i / 16) * Math.PI * 2, kind };
-      for (const season of SEASONS) {
-        for (const rot of [0, 1, 2, 3]) {
-          const { ctx, calls } = fakeCtx();
-          assert.equal(drawBaleIso(ctx, camOf(rot), b, season), true);
-          assert.ok(calls.length > 10, `${kind} ${i} Drehung ${rot}: ${calls.length} Aufrufe`);
-          // ohne Canvas gibt es kein Schattenbild: false, der Renderer lässt den Schatten weg
-          assert.equal(drawBaleShadowIso(ctx, camOf(rot), b, 2), false);
-        }
-        const { ctx, calls } = fakeCtx();
-        assert.equal(drawBaleTop(ctx, b, 0.9, season), true);
-        assert.ok(calls.length > 5, `${kind} ${i} 2D`);
-      }
-    }
-  }
-});

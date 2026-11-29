@@ -6,7 +6,11 @@ import assert from 'node:assert/strict';
 import { Kit3D, KIT_MATS } from '../js/render3d/kit3d.js';
 import { townGeometry, hasTown3d, townKey, FAMILIES } from '../js/render3d/town3d.js';
 import { worksGeometry, worksKey, hasWorks3d } from '../js/render3d/works3d.js';
-import { WORKS_KINDS, worksBox, worksTall } from '../js/render/works.js';
+import { WORKS_KINDS, WORKS_TALL } from '../js/render/cityspec.js';
+import { clampLv } from '../js/render/isokit.js';
+// Rahmen des früher gemalten Werks bei Maßstab 1 [x0, y0, x1, y1] und höchster Punkt (cityspec.js WORKS_TALL)
+const worksTall = (kind, level) => WORKS_TALL[kind][clampLv(level)];
+const worksBox = (kind, level) => [-84, -(worksTall(kind, level) + 2), 84, 47];
 import { TEAM_SHOWN } from '../js/render/townhouses.js';
 import { TOWN_TALL as TALL } from '../js/render/cityspec.js';
 import { BIG3D_KINDS, bigGeometry, uniGeometry, bigKey, uniKey, hasBig3d, isBig3dPart } from '../js/render3d/bigbuild3d.js';

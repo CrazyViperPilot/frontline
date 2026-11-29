@@ -1,1 +1,0 @@
-**Rezepte 3D** (Werkzeuge, nur für Entwickler): Die Vorschau von Einheiten (`node tools/unitpreview.mjs`) und Props (`node tools/propspreview.mjs`) zeigt die Modelle jetzt in 3D wie im Spiel (`--gemalt` für den Rückfall); die Rezepte für neue Einheiten und Props kennen nur noch 3D.

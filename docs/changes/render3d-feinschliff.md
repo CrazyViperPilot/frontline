@@ -1,1 +1,0 @@
-**Ansicht 3D schneller**: Kartenstadt-Häuser teilen 8 statt 30 Draw-Calls über Instanzfarbe, Gebäude nutzen grobe Fernformen bei niedrigem Detail/Zoom (`Detail (3D)`), Leistungs-Wache 3D (`test/perf3d.test.js`) ergänzt.

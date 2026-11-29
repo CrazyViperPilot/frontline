@@ -1,1 +1,0 @@
-**Iso aus dem Wechsel** (Steuerung „Ansicht“): Spiel und Editor zeigen die Karte immer in 3D; Taste V, der Knopf „Iso/3D“ und „Ansicht“ im Pausenmenü entfallen. Nur ohne WebGL zeichnet das Spiel noch isometrisch (gemalt).

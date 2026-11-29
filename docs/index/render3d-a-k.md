@@ -111,7 +111,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - waterStats() – Zählung fürs Prüfskript: Dreiecke des Wassers (0 = kein Wasser im Netz)
   - dispose()
 
-## kit3d.js (62 KB)
+## kit3d.js (64 KB)
 - KIT_MATS – Materialfotos der Gebäude in der Reihenfolge der Texturebenen (aInfo.x − 1)
 - NIGHT_MORE – nachts brennt Licht in so viel mehr Fenstern (Faktor auf den Anteil)
 - GLOW_NIGHT – Leuchtwert (aInfo.y) für Licht nur bei Nacht: Schaufenster, Laternen, Glaskanze…

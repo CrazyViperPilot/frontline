@@ -630,6 +630,15 @@ Schattenstufen); fremde Modelle bleiben nach dem MVP zu entscheiden.
   Fensterkreuze/-rahmen, vereinfachte Balkone, Zaunpfosten, Wandrippen, halbierte Zylindersegmente sowie bei Altbauten Hofgitter-Stäbe,
   Eckquader und Fensterbänke: Seed-3-Kartenstadt −58,8 % Dreiecke (392 506 → 161 606), Wohnen 3 −31 %, Rechenzentrum 3 −43,7 %, Werke bis −25 %.
 - Leistungs-Wache 3D: gebaut (`test/perf3d.test.js`, Grenzwerte in `docs/testen.md`), läuft deterministisch in Node im Rahmen von `npm test`.
+- Zwei-Leinwände-Komposition 3D: gebaut (`js/render3d/screen3d.js`, `renderer3d.js`, `kit3d.js`, `lights3d.js`, `css/style.css`, Test
+  `test/screen3d.test.js`). Die deckende WebGL-Leinwand (`gl.domElement`, `.gl3d`, `alpha: false`, `pointer-events: none`) hängt im DOM
+  direkt hinter der durchsichtigen 2D-Oberflächenleinwand (`#view` bzw. `#edview`). Alle bis zu 6 `ctx.drawImage(gl.domElement, …)`-Rücklesungen
+  je Bild sind entfallen (**0** je Bild): `isoGround`, `isoMarks`, `isoShadows` und `isoFxGround` malen in eine 2D-Bodenmarken-Leinwand
+  (`decalCanvas`), die als ein bildschirmfüllendes Quad direkt über `groundScene` und unter Schattenfänger/`objScene` gemischt wird;
+  `fxScene`, `fogScene`, Wetterschleier (`screen3d.drawVeil`), `weatherScene`, Lichtstimmung (`screen3d.drawMood`, pixelgleich zu `mood.js`)
+  und `lights3dPass` (Fenster `GLOW` und Lichtflecken additiv mit Nebeldämpfung direkt im Shader) laufen alle nacheinander im selben
+  WebGL-Bildpuffer bei erhaltenem Tiefenpuffer aus `objScene`. Auf der 2D-Leinwand darüber bleiben nur Schilder, Balken, Minen, Wegziel,
+  Anzeigen und Editor-Hilfslinien.
 
 ## Stufe 1 – MVP (Entscheidung danach)
 Ziel: echte Partie mit `?three=1` in Iso: Gelände mit Licht und Schatten, alle Einheiten als 3D-Modelle, Bäume in 3D, der Rest als

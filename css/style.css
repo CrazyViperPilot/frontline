@@ -33,7 +33,17 @@ html, body {
 button { font-family: inherit; }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* Spielfeld: Vollbild-Canvas, das HUD liegt darüber */
+/* Spielfeld: WebGL-Leinwand (.gl3d) direkt hinter der durchsichtigen 2D-Oberflächenleinwand (#view), das HUD liegt darüber */
+.gl3d {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: var(--bg);
+  pointer-events: none;
+  touch-action: none;
+}
 #view {
   position: fixed;
   inset: 0;

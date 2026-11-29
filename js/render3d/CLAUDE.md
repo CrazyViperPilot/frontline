@@ -24,14 +24,15 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `gov3d.js` – Regierungsgebäude und Regierungsviertel (Teamdrehung, Gruppenmaske). `hallGeometry`, `quarterGeometry`
 - `mil3d.js` – Militärgebäude (FOB, Mauer, Tor, Mörser, Flak, Phalanx, Turm, Bohrer, Baustellen), Ausbauten. `milGeometry`, `fortGeometry`
 - `airbase3d.js` – Fliegerhorst (Stellplatz, Shelter, Tower, Tank, Depot), Dach/Röhre durchsichtig. `airbaseGeometry`, `airbaseGlass`
-- `site3d.js` – Baustellen der Stadt (5 Abschnitte, n = 1 bis 3, Gerüst, Kran, Planen). `siteGeometry`, `siteKey`
-- `rubble3d.js` – Schutt (Kartenstadt, Stadtzellen, Gebäude-Wracks) aus `rubblePlan`, 16 Varianten. `rubbleGeometry`, `rubbleKey`
-- `bridge3d.js` – Brücken (Pfeiler, Fahrbahn, Geländer, zerstört, Wiederaufbau) und Furtstangen. `Bridge3D`, `bridgeSolids`
-- `ways3d.js` – Bodenschicht: Straßen, Wege, Gleise, Felder, Pflaster auf Boden-Kacheln, Schienen als Körper. `Ways3D`, `railGeometry`
-- `weather3d.js` – Wetter in 3D: Regen mit Ringen, Schnee, Nebelbänke (Teilchen, Tiefentest), nasser Boden. `Weather3D`, `weatherShares`, `wetGround`
-- `lights3d.js` – Tag und Nacht: Durchlauf „Lichter“ (Fenster, Laternen, Schein von Schüssen und Explosionen, Nebelmaske). `Lights3D`, `lightSources`, `flashSources`, `GLOW`
-- `maptown3d.js` – Kartenstadt (Instanzfarbe, LOD), Leitung als Linien. `mapTownGeometry`, `mapTownColor`, `Wires3D`
+- `site3d.js` – Baustellen der Stadt (5 Abschnitte, Gerüst, Kran, Planen). `siteGeometry`, `siteKey`
+- `rubble3d.js` – Schutt (Kartenstadt, Stadtzellen, Wracks), 16 Varianten. `rubbleGeometry`, `rubbleKey`
+- `bridge3d.js` – Brücken (Pfeiler, Fahrbahn, Geländer, zerstört, Bau) und Furtstangen. `Bridge3D`, `bridgeSolids`
+- `ways3d.js` – Bodenschicht: Straßen, Wege, Gleise, Felder, Pflaster, Schienen. `Ways3D`, `railGeometry`
+- `weather3d.js` – Wetter in 3D: Regen, Schnee, Nebelbänke, nasser Boden. `Weather3D`, `weatherShares`, `wetGround`
+- `lights3d.js` – Tag/Nacht: Durchlauf „Lichter“ (Fenster, Laternen, Schein, Nebeldämpfung). `Lights3D`, `lightSources`, `flashSources`, `GLOW`
+- `screen3d.js` – Zwei Leinwände: Bodenmarken-Quad, Wetterschleier, Lichtstimmung in WebGL. `Screen3D`, `composeVeil`
+- `maptown3d.js` – Kartenstadt (Instanzfarbe, LOD), Leitungen. `mapTownGeometry`, `mapTownColor`, `Wires3D`
 
 ## Besonderheiten
 - Aussehen nur hier (Regel 12). Hooks (`house3d`, `mil3d` …) im Durchlauf „Objekte“ (`layers/isoitems.js`).
-- Schichtung, Hooks, Licht und Schatten, Achsen: `docs/architektur/render3d.md`.
+- Schichtung, Hooks, Licht/Schatten, Achsen: `docs/architektur/render3d.md`.

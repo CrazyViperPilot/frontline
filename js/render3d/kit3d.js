@@ -16,10 +16,14 @@
 // Umlaufsinn: gegen den Uhrzeiger um die Außennormale in Spielachsen (three spiegelt selbst, camera3d.js); poly() dreht nach dem
 // Normalenhinweis um. Nur Darstellung, liest nichts vom Spiel.
 import * as THREE from '../vendor/three/three.module.min.js';
+import { BALANCE } from '../data/balance.js';
+import { FOG_EXPLORED_ALPHA } from '../render/ground.js';
 import { MATS, wallMat, roofMat, flatMat } from '../render/materials.js';
 import { rgbOf } from '../render/color.js';
 import { shade, tint, GLASS, SILL, LEAF, rnd } from '../render/isokit.js';
 import { HEIGHT_SCALE } from './camera3d.js';
+
+const MAP_W = BALANCE.map.width;
 
 /** Materialfotos der Gebäude in der Reihenfolge der Texturebenen (aInfo.x − 1). */
 export const KIT_MATS = ['plaster', 'brick', 'concrete', 'tile', 'metal', 'wood', 'gravel', 'paint'];
@@ -1078,6 +1082,7 @@ varying vec3 vCol;
 varying vec2 vUv;
 varying vec3 vInfo;
 varying vec3 vTeam;
+varying vec2 vWorld;
 void main() {
   #include <beginnormal_vertex>
   #include <defaultnormal_vertex>
@@ -1085,6 +1090,12 @@ void main() {
   #include <project_vertex>
   #include <worldpos_vertex>
   #include <shadowmap_vertex>
+  vec4 wp = vec4(transformed, 1.0);
+  #ifdef USE_INSTANCING
+  wp = instanceMatrix * wp;
+  #endif
+  wp = modelMatrix * wp;
+  vWorld = wp.xz;
   vec3 r = mat3(modelMatrix) * normal; // three-Raum → zurück in Spielachsen (wie units3d.js)
   #ifdef USE_INSTANCING
   mat3 mI = mat3(instanceMatrix); // Instanz um z gedreht und in x, y gestreckt (Kartenstadt 3D): Normale mit der Gegenstreckung
@@ -1123,14 +1134,31 @@ uniform vec3 uWarm;
 uniform vec3 uNightGlow;
 uniform float uOpacity;
 uniform vec3 uGlowCol; // Farbe des Lichts im Lichter-Durchlauf
-uniform float uGlow; // Lichter-Durchlauf (setKitGlow): > 0 nur leuchtende Fenster und Lampen in dieser Stärke, sonst schwarz
+uniform float uGlow; // Lichter-Durchlauf (setKitGlow): > 0 nur leuchtende Fenster und Lampen additiv in dieser Stärke
+uniform sampler2D uFog; // Kriegsnebel-Textur (fog3d.js), im Lichter-Durchlauf zum Dämpfen
+uniform float uFogOn;
 uniform float uWet; // Nässe 0 … 1 (Regen), eine gemeinsame Uniform für alle Kit-Materialien (setKitWet)
 varying vec3 vN;
 varying vec3 vCol;
 varying vec2 vUv;
 varying vec3 vInfo;
 varying vec3 vTeam;
+varying vec2 vWorld;
 void main() {
+  // beleuchtete Fenster: am Tag warm wie gemalt, nachts heller und mehr davon (Wert ≤ 1 + (NIGHT_MORE − 1) · uNight)
+  float on = 1.0 - step(1.0 + ${(NIGHT_MORE - 1).toFixed(2)} * uNight, vInfo.y);
+  if (uGlow > 0.0) {
+    if (on < 0.5) discard;
+    float visMul = 1.0;
+    if (uFogOn > 0.5) {
+      vec4 fg = texture2D(uFog, vWorld / ${MAP_W.toFixed(1)});
+      float vis = smoothstep(0.3, 0.7, fg.r);
+      float unk = 1.0 - smoothstep(0.3, 0.7, fg.g);
+      visMul = 1.0 - (1.0 - vis) * (${(FOG_EXPLORED_ALPHA / 255).toFixed(4)} + ${(1 - FOG_EXPLORED_ALPHA / 255).toFixed(4)} * unk);
+    }
+    gl_FragColor = vec4(uGlowCol * uGlow * visMul, 0.0); // rein additiv direkt in den WebGL-Bildpuffer
+    return;
+  }
   vec3 n = normalize(vN);
   vec3 c = abs(vInfo.y - ${TEAM_WIN.toFixed(1)}) < 0.5 ? vTeam : abs(vInfo.y - ${TINT_WIN.toFixed(1)}) < 0.5 ? vCol * vTeam : vCol;
   // Schnee auf allem, was nach oben zeigt (Dächer, Rasen), gemischt wie season.js snowy (info.z: 0 nie, 1 Dach, 2 Boden, 3 Boden ohne Schnee, 4 Glut)
@@ -1153,12 +1181,6 @@ void main() {
     float sp = max(dot(reflect(-uLight, n), eye), 0.0);
     c *= 1.0 - 0.14 * uWet;
     c += vec3(1.0, 0.97, 0.9) * uWet * (0.16 * pow(sp, 12.0) + 0.3 * pow(sp, 60.0)) * (0.35 + 0.65 * smoothstep(0.15, 0.5, n.z));
-  }
-  // beleuchtete Fenster: am Tag warm wie gemalt, nachts heller und mehr davon (Wert ≤ 1 + (NIGHT_MORE − 1) · uNight)
-  float on = 1.0 - step(1.0 + ${(NIGHT_MORE - 1).toFixed(2)} * uNight, vInfo.y);
-  if (uGlow > 0.0) {
-    gl_FragColor = vec4(uGlowCol * uGlow * on, on); // vormultipliert, additiv über der Lichtstimmung (lights3d.js)
-    return;
   }
   c = mix(c, mix(uWarm * (0.84 + 0.16 * d), uNightGlow, uNight), on);
   gl_FragColor = vec4(c, uOpacity);
@@ -1226,13 +1248,34 @@ export const setKitWet = (v) => (kitWet.value = v);
 
 const kitGlow = { value: 0 };
 const kitGlowCol = { value: new THREE.Vector3(1, 1, 1) };
+const kitFog = { value: null };
+const kitFogOn = { value: 0 };
 /**
- * Lichter-Durchlauf (renderer3d.js lights3dPass): v > 0 zeichnen alle Gebäude nur ihre leuchtenden Fenster und Lampen in Stärke v und
- * Farbe rgb (0 … 255), sonst 0.
+ * Lichter-Durchlauf (renderer3d.js lights3dPass): v > 0 zeichnen alle Gebäude nur ihre leuchtenden Fenster und Lampen additiv in
+ * Stärke v und Farbe rgb (0 … 255) direkt in den WebGL-Bildpuffer (mit optionaler Nebeldämpfung über fogTex), sonst 0.
  */
-export const setKitGlow = (v, rgb = null) => {
+export const setKitGlow = (v, rgb = null, fogTex = null, fogOn = false) => {
   kitGlow.value = v;
   if (rgb) kitGlowCol.value.set(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255);
+  kitFog.value = fogTex;
+  kitFogOn.value = v > 0 && fogOn && fogTex ? 1 : 0;
+  const on = v > 0;
+  for (const mat of materials) {
+    if (on) {
+      mat.transparent = true;
+      mat.depthWrite = false;
+      mat.blending = THREE.CustomBlending;
+      mat.blendSrc = THREE.OneFactor;
+      mat.blendDst = THREE.OneFactor;
+      mat.blendSrcAlpha = THREE.ZeroFactor;
+      mat.blendDstAlpha = THREE.OneFactor;
+    } else {
+      const op = mat.uniforms.uOpacity.value;
+      mat.transparent = op < 1;
+      mat.depthWrite = op >= 1;
+      mat.blending = THREE.NormalBlending;
+    }
+  }
 };
 
 /**
@@ -1260,6 +1303,8 @@ export function makeKitMaterial({ opacity = 1 } = {}) {
         uWet: { value: 0 },
         uGlow: { value: 0 },
         uGlowCol: { value: new THREE.Vector3(1, 1, 1) },
+        uFog: { value: null },
+        uFogOn: { value: 0 },
       },
     ]),
     vertexShader: VS,
@@ -1272,6 +1317,8 @@ export function makeKitMaterial({ opacity = 1 } = {}) {
   mat.uniforms.uWet = kitWet; // eine Uniform für alle (merge klont)
   mat.uniforms.uGlow = kitGlow;
   mat.uniforms.uGlowCol = kitGlowCol;
+  mat.uniforms.uFog = kitFog;
+  mat.uniforms.uFogOn = kitFogOn;
   mat.uniforms.uTex.value = textures();
   mat.uniforms.uTexOn.value = texReady ? 1 : 0;
   materials.add(mat);

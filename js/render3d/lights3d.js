@@ -10,6 +10,7 @@
 // Echte Lichtquellen in allen Shadern (Boden, Einheiten, Bäume) wären teurer; die Flecken geben den Schein der Laternen auf allem darunter.
 import * as THREE from '../vendor/three/three.module.min.js';
 import { BALANCE } from '../data/balance.js';
+import { FOG_EXPLORED_ALPHA } from '../render/ground.js';
 import { HEIGHT_SCALE } from './camera3d.js';
 import { FLAK, SIZE } from '../render/fx.js';
 
@@ -17,6 +18,7 @@ import { FLAK, SIZE } from '../render/fx.js';
 export const GLOW = 3;
 
 const CFG = BALANCE.lights3d;
+const MAP_W = BALANCE.map.width;
 const CAP = 256; // Platz im InstancedMesh (max bleibt darunter)
 
 const VS = `
@@ -24,23 +26,34 @@ attribute vec4 aLight; // Weltmitte x, y, Höhe, Radius (Welt-px)
 attribute vec4 aCol;   // Farbe 0–1 · Stärke, Form (0 Fleck am Boden, 1 Leuchtkopf)
 uniform float uS;
 varying vec2 vUv;
+varying vec2 vPos;
 varying vec4 vCol;
 void main() {
   vUv = position.xy;
   vCol = aCol;
   vec3 w = vec3(aLight.xy + position.xy * aLight.w, aLight.z);
+  vPos = w.xy;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(w, 1.0);
 }`;
 
 const FS = `
+uniform sampler2D uFog;
+uniform float uFogOn;
 varying vec2 vUv;
+varying vec2 vPos;
 varying vec4 vCol;
 void main() {
   float r2 = dot(vUv, vUv);
   if (r2 >= 1.0) discard;
   float f = vCol.a > 0.5 ? 1.0 - smoothstep(0.35, 1.0, sqrt(r2)) : (1.0 - r2) * (1.0 - r2) * (0.55 + 0.45 * (1.0 - sqrt(r2)));
   vec3 c = vCol.rgb * f;
-  gl_FragColor = vec4(c, max(c.r, max(c.g, c.b))); // vormultipliert
+  if (uFogOn > 0.5) {
+    vec4 fg = texture2D(uFog, vPos / ${MAP_W.toFixed(1)});
+    float vis = smoothstep(0.3, 0.7, fg.r);
+    float unk = 1.0 - smoothstep(0.3, 0.7, fg.g);
+    c *= 1.0 - (1.0 - vis) * (${(FOG_EXPLORED_ALPHA / 255).toFixed(4)} + ${(1 - FOG_EXPLORED_ALPHA / 255).toFixed(4)} * unk);
+  }
+  gl_FragColor = vec4(c, 0.0); // rein additiv direkt in den WebGL-Bildpuffer
 }`;
 
 /** Stärke des Lichter-Durchlaufs für eine Lichtstimmung (0 = aus). */
@@ -126,7 +139,11 @@ export class Lights3D {
     geo.instanceCount = 0;
     this.geometry = geo;
     this.material = new THREE.ShaderMaterial({
-      uniforms: { uS: { value: HEIGHT_SCALE } },
+      uniforms: {
+        uS: { value: HEIGHT_SCALE },
+        uFog: fog3d.uniforms?.uFog ?? { value: null },
+        uFogOn: { value: 0 },
+      },
       vertexShader: VS,
       fragmentShader: FS,
       transparent: true,
@@ -136,13 +153,13 @@ export class Lights3D {
       blending: THREE.CustomBlending,
       blendSrc: THREE.OneFactor,
       blendDst: THREE.OneFactor,
-      blendSrcAlpha: THREE.OneFactor,
+      blendSrcAlpha: THREE.ZeroFactor,
       blendDstAlpha: THREE.OneFactor,
     });
     this.mesh = new THREE.Mesh(geo, this.material);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 1;
-    // Maske: Nebel-Shader, Bild × (1 − Deckkraft)
+    // Maske (Kachel-Referenz für Tests; die Nebeldämpfung erfolgt direkt im Lichter-Shader, ohne den Bildpuffer noch einmal abzudunkeln)
     this.maskMaterial = new THREE.ShaderMaterial({
       uniforms: fog3d.uniforms,
       vertexShader: fog3d.material.vertexShader,
@@ -176,12 +193,12 @@ export class Lights3D {
     }
     this.group = new THREE.Group();
     this.group.name = 'lichter';
-    this.group.add(this.mesh, this.mask);
+    this.group.add(this.mesh);
     this.count = 0;
   }
 
   /**
-   * Lichtquellen setzen (lightSources), Stärke k der Stimmung, ground(x, y) = Geländehöhe; fog: Maske an (false bei aufgedecktem Nebel).
+   * Lichtquellen setzen (lightSources), Stärke k der Stimmung, ground(x, y) = Geländehöhe; fog: Nebeldämpfung an (false bei aufgedecktem Nebel).
    * Rückgabe: Zahl der Scheiben (Flecken und Leuchtköpfe).
    */
   update(list, k, ground, fog = true) {
@@ -208,6 +225,7 @@ export class Lights3D {
     this.aCol.addUpdateRange(0, n * 4);
     this.aCol.needsUpdate = true;
     this.mask.visible = fog;
+    this.material.uniforms.uFogOn.value = fog && this.material.uniforms.uFog.value ? 1 : 0;
     return (this.count = n);
   }
 

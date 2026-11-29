@@ -1,9 +1,9 @@
-// 3D-Renderer (Plan „3D mit three.js“), die einzige Darstellung des Spiels und des Editors: Unterklasse von Renderer mit derselben
-// Schnittstelle (render(view), resize, setMaxDpr, perf, mood, season, revealAll, cityUi, dpr, canvas). Er besitzt einen
-// THREE.WebGLRenderer auf einer eigenen, nicht eingehängten Leinwand. Die Durchläufe (ISO_PASSES, layers/passes.js) laufen in ihrer
-// Reihenfolge, Gelände, Objekte, Effekte, Nebel, Wetter und Lichter zeichnet three; jedes three-Bild wird an seiner Stelle in
-// die 2D-Leinwand kopiert, so bleiben Bodenmarken, Schilder, Balken und Anzeigen (Oberfläche) in ihrer Reihenfolge. Karten ohne
-// Höhengelände bekommen ein flaches (Relief ohne Höhen).
+// 3D-Renderer (Plan „3D mit three.js“, Zwei-Leinwände-Komposition), die einzige Darstellung des Spiels und des Editors: Unterklasse
+// von Renderer mit derselben Schnittstelle (render(view), resize, setMaxDpr, perf, mood, season, revealAll, cityUi, dpr, canvas).
+// Die WebGL-Leinwand (gl.domElement) liegt direkt im DOM hinter der durchsichtigen 2D-Oberflächenleinwand: Gelände, Bodenmarken-Quad,
+// Schattenfänger, Objekte, Effekte, Nebel, Wetter, Lichtstimmung und Lichter laufen rein auf der GPU ohne WebGL → Canvas2D-Kopien;
+// auf der 2D-Leinwand darüber bleiben nur Schilder, Balken, Minen, Wegziel, Ziehrahmen und Anzeigen. Karten ohne Höhengelände bekommen
+// ein flaches (Relief ohne Höhen).
 import * as THREE from '../vendor/three/three.module.min.js';
 import { Renderer, PIXEL_BUDGET_3D } from '../render/renderer.js';
 import { buildTerrain } from '../render/terrain.js';
@@ -18,7 +18,7 @@ import { Fog3D } from './fog3d.js';
 import { Weather3D, weatherShares } from './weather3d.js';
 import { setKitWet, setKitGlow } from './kit3d.js';
 import { Lights3D, GLOW, glowOf, nightOf, elevOf, lightSources, flashSources, flashOf } from './lights3d.js';
-import { drawMood } from '../render/mood.js';
+import { Screen3D } from './screen3d.js';
 import { Fx3D, effect3d, shell3d, smoke3d, steam3d, citySmoke3d } from './fx3d.js';
 import { drawMine } from '../render/fx.js';
 import { bridgeUnder } from '../game/river.js';
@@ -141,6 +141,16 @@ export class Renderer3D extends Renderer {
     this.lights3d = new Lights3D(this.fog3d);
     this.sun.light.layers.enable(GLOW); // gleiche Lichter im Lichter-Durchlauf: Baukasten-Programm bleibt dasselbe
     this.lightsRoot.add(this.lights3d.group);
+    // Zwei Leinwände: WebGL-Leinwand direkt hinter der durchsichtigen 2D-Oberflächenleinwand ins DOM einhängen
+    const dom = gl.domElement;
+    if (dom && canvas?.parentNode) {
+      dom.className = 'gl3d';
+      canvas.parentNode.insertBefore(dom, canvas);
+      canvas.style.background = 'transparent';
+    }
+    this.screen3d = new Screen3D(); // Bodenmarken-Quad, Wetterschleier und Lichtstimmung direkt in WebGL
+    this.decalCanvas = null; // 2D-Zwischenleinwand für isoGround, isoMarks, isoShadows und isoFxGround (als Quad in WebGL)
+    this.dctx = null;
     this.wet = 0; // Nässe des Bodens und der Dächer dieses Bildes (0 … 1), aus dem Wetter
     this.scratch = null; // 2D-Leinwand für alles, was im Durchlauf „Objekte“ nicht über blit läuft (liegt über den Billboards)
     this.sctx = null;
@@ -373,16 +383,27 @@ export class Renderer3D extends Renderer {
     this.frame3d = true;
   }
 
-  /** three-Bild an seine Stelle in die 2D-Leinwand kopieren (gleiche Größe in Gerätepixeln). */
-  copy3d(ctx) {
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(this.gl.domElement, 0, 0);
-  }
-
-  /** Durchlauf „Gelände“: Höhennetz in three (ground3d.js). */
+  /** Durchlauf „Gelände“: 2D-Oberfläche und Bodenmarken-Leinwand leeren, Höhennetz in three (ground3d.js); danach malen Boden/Markierungen/Schatten in decalCanvas. */
   terrain3d(f) {
     const { relief } = f;
     this.sync3d();
+    const { width: cw, height: ch } = this.canvas;
+    // Durchsichtige 2D-Oberflächenleinwand für dieses Bild leeren
+    this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    this.ctx.clearRect(0, 0, cw, ch);
+    if (!this.cubes) {
+      const dc = (this.decalCanvas ??= document.createElement('canvas'));
+      const resized = dc.width !== cw || dc.height !== ch;
+      if (resized) {
+        dc.width = cw;
+        dc.height = ch;
+      }
+      const dctx = (this.dctx ??= dc.getContext('2d'));
+      if (!resized) {
+        dctx.setTransform(1, 0, 0, 1, 0, 0);
+        dctx.clearRect(0, 0, cw, ch);
+      }
+    }
     if (!this.terrainGL) this.terrainGL = seasonal(buildTerrain(f.g.map, 'gl'), this.season);
     this.ground3d.update(relief, this.terrainGL, this.lightVec(), f.now / 1000, this.season === 'winter' ? 1 : 0, this.cam3, this.mood, this.wet); // Wasser: Blick und Stimmung; Nässe bei Regen
     this.ways3dShown = !this.cubes;
@@ -390,17 +411,24 @@ export class Renderer3D extends Renderer {
     if (this.ways3dShown) this.ways3d.update(this, f); // Kacheln im Bild nachmalen (nur bei Änderung), Schienen
     if (this.cubes) this.syncCubes();
     this.gl.setClearColor(BG, 1);
+    this.gl.autoClear = true;
     this.gl.render(this.groundScene, this.cam3);
-    this.copy3d(f.ctx);
+    if (!this.cubes) f.ctx = this.dctx; // Boden, Markierungen und Schatten malen in decalCanvas statt auf die 2D-Oberfläche
   }
 
   /**
-   * Durchlauf „Objekte“: die Objekte nach Tiefe wie isoObjects, aber jedes gemalte Bild (blit) wird ein Billboard mit der Tiefe
-   * seines Fußpunkts. Was nicht über blit läuft, landet in einer eigenen 2D-Leinwand und kommt danach obenauf.
+   * Durchlauf „Objekte“: Bodenmarken-Leinwand (samt isoFxGround) als Quad über das Gelände blenden, optional Schattenfänger (Tiefe
+   * löschen), dann Objekte nach Tiefe (3D-Körper und Billboards) direkt in denselben WebGL-Bildpuffer. Was nicht über blit läuft,
+   * landet in der 2D-Zwischenleinwand scratch und kommt oben auf die durchsichtige 2D-Oberfläche.
    */
   objects3d(f) {
     this.sync3d();
-    const ctx = f.ctx;
+    // Bodenteile der Effekte (Zielringe, Feuerschein, Druckring) noch in die Bodenmarken-Leinwand unter die Objekte
+    if (this.dctx) {
+      f.ctx = this.dctx;
+      f._fxGround = this.isoFxGround(f);
+    }
+    const ctx = (f.ctx = this.ctx);
     const { width: cw, height: ch } = this.canvas;
     const sc = (this.scratch ??= document.createElement('canvas'));
     if (sc.width !== cw || sc.height !== ch) {
@@ -509,24 +537,27 @@ export class Renderer3D extends Renderer {
     this.bridges3d.end();
     bb.end();
     const gl = this.gl;
-    gl.setClearColor(0x000000, 0);
-    if (sun) {
-      // 1. Schattenkarte und Schattenfänger (Ebene CATCH), 2. Tiefe löschen, 3. Objekte (Ebene 0) wie ohne Schatten
-      this.sun.setMood(this.mood);
-      this.sun.update(this.cam3, light, relief);
-      gl.shadowMap.needsUpdate = true;
-      this.cam3.layers.set(CATCH);
-      gl.render(this.objScene, this.cam3);
-      this.cam3.layers.set(0);
-      gl.autoClear = false;
-      gl.clearDepth();
-      try {
+    gl.autoClear = false;
+    try {
+      // 1. Bodenmarken (isoGround, isoMarks, isoShadows, isoFxGround) als Quad über das Gelände blenden
+      if (this.decalCanvas) this.screen3d.drawDecals(gl, this.decalCanvas);
+      if (sun) {
+        // 2. Schattenkarte und Schattenfänger (Ebene CATCH, Tiefe vorher leeren gegen Z-Kampf mit dem Gelände)
+        this.sun.setMood(this.mood);
+        this.sun.update(this.cam3, light, relief);
+        gl.shadowMap.needsUpdate = true;
+        gl.clearDepth();
+        this.cam3.layers.set(CATCH);
         gl.render(this.objScene, this.cam3);
-      } finally {
-        gl.autoClear = true;
+        this.cam3.layers.set(0);
       }
-    } else gl.render(this.objScene, this.cam3);
-    this.copy3d(ctx);
+      // 3. Tiefe leeren und Objekte (Ebene 0) direkt in denselben WebGL-Bildpuffer zeichnen; Tiefe bleibt für Effekte/Wetter/Lichter
+      gl.clearDepth();
+      gl.render(this.objScene, this.cam3);
+    } finally {
+      this.cam3.layers.set(0);
+      gl.autoClear = true;
+    }
     if (this.scratchDirty) {
       const sx = this.scratchX0;
       const sy = this.scratchY0;
@@ -545,63 +576,47 @@ export class Renderer3D extends Renderer {
     }
   }
 
-  /** Durchlauf „Nebel“: Kriegsnebel auf dem Höhennetz in three (fog3d.js). */
+  /** Durchlauf „Nebel“: Kriegsnebel auf dem Höhennetz direkt in den WebGL-Bildpuffer (fog3d.js; Tiefe aus „Objekte“ bleibt). */
   fog3dPass(f) {
     if (f.reveal) return;
     this.sync3d();
     this.fog3d.update(this.fogData(f.g.fog[f.team]), f.now / 1000);
-    // nur Farbe löschen: die Tiefe aus „Objekte“ braucht das Wetter danach (Nebel selbst testet keine Tiefe)
     const gl = this.gl;
-    gl.setClearColor(0x000000, 0);
     gl.autoClear = false;
-    gl.clear(true, false, false);
     try {
       gl.render(this.fogScene, this.cam3);
     } finally {
       gl.autoClear = true;
     }
-    this.copy3d(f.ctx);
   }
 
   /**
-   * Durchlauf „Wetter“: Regen, Schnee und Nebelbänke als Teilchen in three (weather3d.js) mit Tiefentest gegen „Objekte“, dazu der
-   * gemalte Schleier (eine Fläche) und die Lichtstimmung. Ohne Relief nie (flaches Relief).
+   * Durchlauf „Wetter“: Wetterschleier, Regen/Schnee/Nebelbänke (weather3d.js, Tiefentest gegen „Objekte“) und Lichtstimmung
+   * (screen3d.js, pixelgleich zu mood.js) direkt im WebGL-Bildpuffer.
    */
   weather3dPass(f) {
-    const { ctx, dpr } = f;
     const cam = this.camera;
-    const sh = this.weather3d.update(cam, f.relief, f.g.weather, f.now / 1000, dpr);
+    const gl = this.gl;
+    const sh = this.weather3d.update(cam, f.relief, f.g.weather, f.now / 1000, f.dpr);
     if (sh.rain + sh.snow + sh.fog > 0.01) {
       this.sync3d();
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const veil = (rgb, a) => {
-        ctx.fillStyle = `rgba(${rgb},${Math.min(1, a).toFixed(3)})`;
-        ctx.fillRect(0, 0, this.cssW, this.cssH);
-      };
-      if (sh.rain > 0.01) veil('22,32,48', 0.2 * sh.rain); // trübes Licht unter den Wolken
-      if (sh.snow > 0.01) veil('218,227,238', 0.12 * sh.snow);
-      if (sh.fog > 0.01) veil('198,206,208', 0.1 * sh.fog);
+      this.screen3d.drawVeil(gl, sh);
       this.weatherRoot.updateMatrixWorld();
-      const gl = this.gl;
-      gl.setClearColor(0x000000, 0);
       gl.autoClear = false;
-      gl.clear(true, false, false); // Tiefe aus „Objekte“ bleibt: Gebäude, Einheiten und Bäume davor verdecken
       try {
         gl.render(this.weatherScene, this.cam3);
       } finally {
         gl.autoClear = true;
       }
-      this.copy3d(ctx);
     }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawMood(ctx, this.mood, this.cssW, this.cssH); // Lichtstimmung (mood.js), wie drawSky
+    this.screen3d.drawMood(gl, this.mood, this.cssW, this.cssH);
   }
 
   /**
    * Durchlauf „Lichter“ (nach „Wetter“, also über der Lichtstimmung): leuchtende Fenster und Lampen der Gebäude (Ebene GLOW, Baukasten
-   * mit setKitGlow, Tiefentest gegen „Objekte“), Lichtflecken der Laternen und Häuser, Maske aus dem Kriegsnebel; additiv („lighter“)
-   * in die 2D-Leinwand. Fenster und Laternen nur bei Stimmungen mit glow (Abend, Nacht); Mündungsfeuer (flashSources) bei jeder
-   * Stimmung, tags schwächer (BALANCE.lights3d.flash.mood).
+   * mit setKitGlow, Tiefentest gegen „Objekte“) und Lichtflecken der Laternen/Häuser/Mündungsfeuer rein additiv direkt in den
+   * WebGL-Bildpuffer (Nebeldämpfung im Shader). Fenster und Laternen nur bei Stimmungen mit glow (Abend, Nacht); Mündungsfeuer
+   * (flashSources) bei jeder Stimmung, tags schwächer (BALANCE.lights3d.flash.mood).
    */
   lights3dPass(f) {
     const k = glowOf(this.mood);
@@ -620,14 +635,12 @@ export class Renderer3D extends Renderer {
     this.lights3d.update(flashes.concat(list), k, (x, y) => relief.displayAt(x, y), !f.reveal); // Mündungsfeuer zuerst (Platz im Puffer)
     this.lightsRoot.updateMatrixWorld();
     const gl = this.gl;
-    gl.setClearColor(0x000000, 0);
     gl.autoClear = false;
-    gl.clear(true, false, false); // Tiefe aus „Objekte“ bleibt
     try {
       if (k > 0) {
-        setKitGlow(BALANCE.lights3d.windows * k, BALANCE.lights3d.windowColor);
+        setKitGlow(BALANCE.lights3d.windows * k, BALANCE.lights3d.windowColor, this.fog3d.uniforms.uFog.value, !f.reveal);
         this.cam3.layers.set(GLOW);
-        gl.render(this.objScene, this.cam3); // Schattenkarte nicht neu (autoUpdate aus)
+        gl.render(this.objScene, this.cam3); // Schattenkarte nicht neu (autoUpdate aus), additiv + Tiefentest gegen „Objekte“
         this.cam3.layers.set(0);
         setKitGlow(0);
       }
@@ -637,17 +650,12 @@ export class Renderer3D extends Renderer {
       this.cam3.layers.set(0);
       gl.autoClear = true;
     }
-    const ctx = f.ctx;
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    this.copy3d(ctx);
-    ctx.restore();
   }
 
   /**
-   * Durchlauf „Effekte“: Bodenteile gemalt (Zielringe, Feuerschein, Druckringe), dann Feuerbälle, Leuchtspuren, Granaten, Rauch und
-   * Feuer als Teilchen in three (fx3d.js) über dem Bild, verdeckt von dem, was in „Objekte“ davor steht (Tiefenpuffer bleibt stehen);
-   * danach Minen und Wegziel gemalt. 
+   * Durchlauf „Effekte“: Bodenteile (isoFxGround) wurden bereits vor „Objekte“ in decalCanvas gemalt; hier laufen Feuerbälle,
+   * Leuchtspuren, Granaten, Rauch und Feuer als Teilchen in three (fx3d.js) direkt im WebGL-Bildpuffer mit Tiefentest gegen „Objekte“,
+   * danach Minen und Wegziel auf der 2D-Oberfläche.
    */
   fx3dPass(f) {
     this.sync3d();
@@ -657,7 +665,8 @@ export class Renderer3D extends Renderer {
       const br = g.bridges?.length ? bridgeUnder(g, x, y) : null; // auf einer Brücke: ihre Fahrbahn (wie screenAt)
       return br ? br.deckH : relief.displayAt(x, y);
     };
-    const { shells, ups } = this.isoFxGround(f);
+    const { shells, ups } = f._fxGround ?? this.isoFxGround(f);
+    f._fxGround = null;
     const smokes = this.isoSmokes(f);
     const fx = this.fx3d;
     this.fxRoot.updateMatrixWorld();
@@ -668,21 +677,15 @@ export class Renderer3D extends Renderer {
     for (const q of smokes) smoke3d(fx, q, t, ground);
     for (const q of this.fxExtra) (q.kind === 'steam' ? steam3d : citySmoke3d)(fx, q, t);
     fx.end();
-    const box = fx.rect(this.camera.viewW, this.camera.viewH, f.dpr);
-    if (box) {
-      // nur Farbe löschen: die Tiefe aus „Objekte“ verdeckt Effekte hinter Häusern, Einheiten und Bäumen
+    if (fx.n > 0) {
+      // Farbe und Tiefe aus „Objekte“ bleiben stehen: 3D-Körper davor verdecken Effekte
       const gl = this.gl;
-      gl.setClearColor(0x000000, 0);
       gl.autoClear = false;
-      gl.clear(true, false, false);
       try {
         gl.render(this.fxScene, this.cam3);
       } finally {
         gl.autoClear = true;
       }
-      // nur das Rechteck der Teilchen kopieren (meist ein kleiner Teil des Bildes)
-      f.ctx.setTransform(1, 0, 0, 1, 0, 0);
-      f.ctx.drawImage(gl.domElement, box.x, box.y, box.w, box.h, box.x, box.y, box.w, box.h);
     }
     const { ctx, cam, dpr, z } = f;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -720,7 +723,7 @@ export class Renderer3D extends Renderer {
     ctx.stroke();
   }
 
-  /** Partie beendet: WebGL-Kontext und Grafikspeicher freigeben. */
+  /** Partie beendet: WebGL-Leinwand aus dem DOM nehmen, Kontext und Grafikspeicher freigeben. */
   dispose() {
     this.ground3d.dispose();
     this.fx3d.dispose();
@@ -736,7 +739,10 @@ export class Renderer3D extends Renderer {
     this.fog3d.dispose();
     this.weather3d.dispose();
     this.lights3d.dispose();
+    this.screen3d.dispose();
     this.sun.dispose();
+    this.gl.domElement?.remove?.();
+    if (this.canvas?.style) this.canvas.style.background = '';
     this.gl.dispose();
     this.gl.forceContextLoss();
   }
@@ -756,11 +762,11 @@ export class Renderer3D extends Renderer {
   }
 }
 
-/** 3D-Renderer bauen (eigene, nicht eingehängte Leinwand). Ohne WebGL (oder bei einem Fehler) null: main.js zeichnet dann klassisch. */
+/** 3D-Renderer bauen (deckende WebGL-Leinwand direkt hinter der 2D-Oberflächenleinwand). Ohne WebGL (oder bei einem Fehler) null. */
 export function make3D(canvas, game, camera, team, opts = {}) {
   try {
     // ohne Kantenglättung: wie der alte WebGL-Boden; MSAA kostete im Software-WebGL das Doppelte, bei Pixeldichte 2 kaum sichtbar
-    const gl = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
+    const gl = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: false, alpha: false, powerPreference: 'high-performance' });
     return new Renderer3D(canvas, game, camera, team, gl, opts);
   } catch (e) {
     console.warn('3D nicht verfügbar, zeichne klassisch:', e?.message ?? e);

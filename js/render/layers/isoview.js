@@ -136,8 +136,8 @@ export const isoViewMethods = {
     const { ctx, g, cam, team, dpr, z, sel, hover, relief, inRect, shown } = f;
     const PAD = ISO_PAD;
     const upright = (wx, wy, lift) => {
-      const p = cam.worldToScreen(wx, wy);
-      setUprightAt(ctx, cam, dpr, p.x, p.y - cam.heightPx(lift), wx, wy);
+      const p = cam.projectUp(wx, wy, lift); // mit Perspektive die echte Lage des Punkts lift über dem Boden
+      setUprightAt(ctx, cam, dpr, p.x, p.y, wx, wy);
     };
     for (const u of g.units) {
       if (!u.alive || u.house || !shown(u) || !inRect(u.x, u.y, PAD)) continue;
@@ -175,17 +175,17 @@ export const isoViewMethods = {
     for (const b of g.bridges ?? []) {
       if (!bridgeBar(b) || !inRect(b.x, b.y, PAD)) continue;
       cam.pin(b.deckH);
-      const p = cam.worldToScreen(b.x, b.y);
+      const p = cam.projectUp(b.x, b.y, (34 * Math.max(0.6, z)) / z);
       cam.unpin();
-      drawBridgeBar(ctx, p.x, p.y - 34 * Math.max(0.6, z) * cam.heightK(), b);
+      drawBridgeBar(ctx, p.x, p.y, b);
     }
     for (const h of g.garrisoned ?? []) {
       if (!inRect(h.x, h.y, PAD) || !(h.team === team || f.reveal || g.sees(team, h))) continue;
       if (relief) cam.pin(this.baseHeight({ t: 0, o: h.src }));
-      const p = cam.worldToScreen(h.x, h.y);
+      const p = cam.projectUp(h.x, h.y, (TOWN_H[h.type] || 40) + 20);
       if (h.team === team) this.drawWindows(ctx, h, cam); // Feuerbereich (seit v5.67), mit derselben Höhe wie das Haus
       cam.unpin();
-      this.drawGarrison(ctx, p.x, p.y - cam.heightPx((TOWN_H[h.type] || 40) + 20), h);
+      this.drawGarrison(ctx, p.x, p.y, h);
     }
 
     if (v.placement) {

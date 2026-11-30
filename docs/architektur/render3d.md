@@ -69,6 +69,14 @@ Licht und Schatten oder Achsen und Kamera der Ansicht 3D geht. Plan und Stand de
 - Wurzelgruppe: three X = x, three Y = z · `HEIGHT_SCALE` (oben; `render/camera.js`, seit Paket „Echte Höhen“ 1, früher 1/cos 30°), three Z = y. Spiegelnd; three kehrt den Umlaufsinn
   selbst um. Flächen in Bild- oder Clip-Koordinaten (Billboards, Erdschnitt) brauchen `side: DoubleSide`.
 - Kamera orthografisch, 30° nach unten, Blick entlang −`camera.depthDir()`, Drehung aus `ROT[cam.rot]`; Bildbreite = viewW / zoom.
+- Perspektive (Paket „Perspektive“, `camera.fov` > 0, im Spiel `BALANCE.camera3d.fov`): `PerspectiveCamera` (`makePerspCamera`) im Abstand
+  `camera.dist()` = viewH / (2 · zoom · tan(fov/2)) vor dem Kartenpunkt der Bildmitte; dort gilt der Zoom. `camera.project(x, y, h)` ist dieselbe
+  Zentralprojektion, `screenToWorldAt(sx, sy, h)` der Sichtstrahl gegen die Ebene h, `projectUp` für Balken und Schilder, `groundMatrixAt` und
+  `setIsoGround(…, ax, ay)` die örtliche Bodenebene an einem Punkt. Ohne Angabe (`new Camera()`, Editor, Tests) bleibt fov = 0 und alles bitgleich.
+- Bodenmarken mit Perspektive: Boden, Markierungen, Schatten und Bodenteile der Effekte malen mit der parallelen Bodenmarken-Kamera
+  (`Renderer3D.decalView`, `decalPass`) in eine Leinwand, die den ganzen sichtbaren Boden umfasst (höchstens `DECAL_AREA` Bildflächen);
+  `screen3d.drawDecalsProjected` legt sie als projizierte Textur auf die Boden-Kacheln (Leinwandstelle affin aus x, y, Höhe). Die Maler
+  bleiben unverändert; was im Bild aufrecht steht (Balken, Schilder), rechnet mit der perspektivischen Kamera.
   Ergebnis: `projectWorld(x, y, h)` = `camera.worldToScreen(x, y)` (Prüfung `tools/smoke-3d.mjs`, unter 1 px).
 - Freie Kamera (nur `three`): Drehung `rot · 90° + turn` (`camera.axes()` statt `ROT[rot]`, `turn` in ±45°, `rot` = nächste Vierteldrehung für die
   Wahl gemalter Bilder), Neigung `tilt` 30° … 60° (`tiltNow`, Boden `squash` = sin, Höhen `heightK` = cos · `HEIGHT_SCALE`, `heightPx(h)`); Bild → Welt mit Gelände

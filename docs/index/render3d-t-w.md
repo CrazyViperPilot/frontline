@@ -3,6 +3,8 @@
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render3d/`. Pfade relativ zu `js/render3d/`.
 
 ## trees3d.js (Fortsetzung)
+- paletteTexture(pals) – Palettentextur: je Zeile eine Laubpalette, Spalten Tiefe, Schatten, Mitte, Lich…
+- leafTexture()
 - class Trees3D
   - constructor()
   - begin(light, season, zoom, keepStatic) – Bildanfang: Sonne (Welt, z oben), Jahreszeit, Zoom (gröbere Formen darunter); k…
@@ -62,7 +64,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - stats() – Zähler fürs Prüfskript: Kacheln im Bild, gezeichnet, malte dieses Bild, Wartesc…
   - dispose()
 
-## weather3d.js (23 KB)
+## weather3d.js (24 KB)
 - MAX_RAIN – Tropfen im Puffer (Kachel größer als das Bild: nur ein Teil ist sichtbar)
 - MAX_SNOW
 - MAX_SPLASH

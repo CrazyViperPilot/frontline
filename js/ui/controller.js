@@ -20,6 +20,12 @@ const DOUBLE_MS = 350; // Doppelklick auf einen Typ = alle dieses Typs im Bild
 const GROUP_DOUBLE_MS = 500; // Gruppentaste zweimal = Kamera hin
 const PICK_PX = 16; // Trefferradius in Bildschirm-Pixeln
 
+/**
+ * Weltpunkt, dessen Dach (up Welt-px über dem Boden am Punkt x, y) im Bildpunkt (sx, sy) erscheint: parallel wie bisher (Bildpunkt
+ * um die Dachhöhe nach unten, dann Gelände), mit Perspektive längs des Sichtstrahls auf der Höhe des Dachs.
+ */
+const roofAt = (cam, sx, sy, up, x, y) => (cam.fov ? cam.screenToWorldAt(sx, sy, cam.groundH(x, y) + up) : cam.screenToWorld(sx, sy + cam.heightPx(up)));
+
 const HOTKEY_ALIAS = { Y: 'Z' }; // Flugabwehr auch mit Y
 
 const LOADED = 0.5; // ab dieser Ladung gilt ein LKW als beladen
@@ -128,9 +134,9 @@ export class Controller {
     let bestD = Infinity;
     for (const u of this.game.units) {
       if (!u.alive || u.house || !pred(u)) continue; // Besatzer wählt man über ihr Haus
-      const p = cam.worldToScreen(u.x, u.y);
-      const d = Math.hypot(p.x - sp.x, p.y - cam.heightPx(unitLift(u)) - sp.y); // Höhe im Bild: freie Kamera neigt (camera.heightPx)
-      if (d <= PICK_PX + u.def.radius * cam.zoom * 0.9 && d < bestD) {
+      const p = cam.projectUp(u.x, u.y, unitLift(u)); // Lage im Bild mit Flughöhe (Neigung, Perspektive)
+      const d = Math.hypot(p.x - sp.x, p.y - sp.y);
+      if (d <= PICK_PX + u.def.radius * cam.scaleAt(u.x, u.y) * 0.9 && d < bestD) {
         best = u;
         bestD = d;
       }
@@ -145,7 +151,7 @@ export class Controller {
     const sp = cam.worldToScreen(wx, wy);
     for (const e of this.game.buildings) {
       if (!e.alive || !pred(e)) continue;
-      const roof = cam.screenToWorld(sp.x, sp.y + cam.heightPx(buildingHeight(e)));
+      const roof = roofAt(cam, sp.x, sp.y, buildingHeight(e), e.x, e.y);
       const hw = (e.w * BALANCE.map.tile) / 2;
       const hh = (e.h * BALANCE.map.tile) / 2;
       if (Math.abs(roof.x - e.x) <= hw && Math.abs(roof.y - e.y) <= hh) return e;
@@ -162,7 +168,7 @@ export class Controller {
     const sp = cam.worldToScreen(wx, wy);
     for (const h of houses) {
       if (!h.alive || !pred(h)) continue;
-      const roof = cam.screenToWorld(sp.x, sp.y + cam.heightPx(TOWN_H[h.type] || 40));
+      const roof = roofAt(cam, sp.x, sp.y, TOWN_H[h.type] || 40, h.x, h.y);
       if (inside(h, roof.x, roof.y)) return h;
     }
     return null;
@@ -197,9 +203,9 @@ export class Controller {
       if (c.state !== 'ground') continue;
       const m = mem?.get(c.id);
       if (!g.isVisible(this.team, c.x, c.y) && !(m && m.x === c.x && m.y === c.y)) continue;
-      const p = cam.worldToScreen(c.x, c.y);
-      const d = Math.hypot(p.x - sp.x, p.y - cam.heightPx(8) - sp.y); // Mitte der Kiste über dem Boden
-      if (d <= PICK_PX + 10 * cam.zoom && d < bd) {
+      const p = cam.projectUp(c.x, c.y, 8); // Mitte der Kiste über dem Boden
+      const d = Math.hypot(p.x - sp.x, p.y - sp.y);
+      if (d <= PICK_PX + 10 * cam.scaleAt(c.x, c.y) && d < bd) {
         best = c;
         bd = d;
       }
@@ -216,7 +222,7 @@ export class Controller {
     const cam = this.camera;
     const sp = cam.worldToScreen(wx, wy);
     for (const lift of [TOWN_H.house * 0.6, TOWN_H.hall, TOWN_H.factory * 0.8]) {
-      const p = cam.screenToWorld(sp.x, sp.y + cam.heightPx(lift));
+      const p = roofAt(cam, sp.x, sp.y, lift, wx, wy);
       const e = own(cityEntityAt(g, p.x, p.y));
       if (e) return e;
     }
@@ -278,9 +284,8 @@ export class Controller {
     const sy1 = Math.max(rect.y1, rect.y2);
     const units = this.game.units.filter((u) => {
       if (!u.alive || u.team !== this.team) return false;
-      const p = cam.worldToScreen(u.x, u.y);
-      const y = p.y - cam.heightPx(unitLift(u));
-      return p.x >= sx0 && p.x <= sx1 && y >= sy0 && y <= sy1;
+      const p = cam.projectUp(u.x, u.y, unitLift(u)); // Lage im Bild mit Flughöhe (Neigung, Perspektive)
+      return p.x >= sx0 && p.x <= sx1 && p.y >= sy0 && p.y <= sy1;
     });
     const sel = this.view.selection;
     if (!units.length) {

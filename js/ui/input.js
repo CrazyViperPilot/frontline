@@ -144,8 +144,8 @@ export class Input {
     const last = this.pinch;
     this.pinch = { dist, cx, cy, ang };
     if (!last) return;
-    this.camera.pan(cx - last.cx, cy - last.cy);
     const r = this.canvas.getBoundingClientRect();
+    this.camera.pan(cx - last.cx, cy - last.cy, cx - r.left, cy - r.top); // mit Perspektive folgt der Boden unter den Fingern
     this.camera.zoomAt(dist / last.dist, cx - r.left, cy - r.top);
     let da = ang - last.ang; // zwei Finger drehen die Karte mit
     if (da > Math.PI) da -= 2 * Math.PI;
@@ -214,7 +214,7 @@ export class Input {
     if (r) {
       if (!r.panning && Math.hypot(e.clientX - r.x, e.clientY - r.y) >= DRAG_PX) r.panning = true;
       if (r.panning) {
-        this.camera.pan(e.clientX - r.x, e.clientY - r.y);
+        this.camera.pan(e.clientX - r.x, e.clientY - r.y, p.x, p.y); // mit Perspektive folgt der Boden unter der Maus
         r.x = e.clientX;
         r.y = e.clientY;
       }
@@ -247,7 +247,7 @@ export class Input {
       }
       if (d.dragging) this.controller.setDragBox({ x1: d.sx, y1: d.sy, x2: p.x, y2: p.y });
       else if (d.panning) {
-        this.camera.pan(e.clientX - d.cx, e.clientY - d.cy);
+        this.camera.pan(e.clientX - d.cx, e.clientY - d.cy, p.x, p.y); // mit Perspektive folgt der Boden unter dem Finger
         d.cx = e.clientX;
         d.cy = e.clientY;
       }

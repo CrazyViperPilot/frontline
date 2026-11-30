@@ -5,7 +5,8 @@
 // Die Wurzelgruppe bildet sie auf three ab: X = x, Y = h · HEIGHT_SCALE (oben, render/camera.js, seit Paket „Echte Höhen“ 1), Z = y.
 // Diese Abbildung spiegelt (Determinante < 0);
 // three dreht dafür den Umlaufsinn der Dreiecke selbst um (frontFaceCW), Rückseiten bleiben richtig weggelassen.
-// Die Kamera ist orthografisch, schaut 30° nach unten und blickt entlang −depthDir (depthDir zeigt zum Betrachter, wie camera.depthDir).
+// Die Kamera ist orthografisch (camera.fov = 0) oder perspektivisch (Paket „Perspektive“, makePerspCamera, gleiche Formeln wie camera.project),
+// schaut 30° … 60° nach unten und blickt entlang −depthDir (depthDir zeigt zum Betrachter, wie camera.depthDir).
 // Eine Höhe h hebt im Bild h · zoom · cos(Neigung) · HEIGHT_SCALE Pixel, genau wie camera.heightPx und camera.lift (relief.displayAt).
 import * as THREE from '../vendor/three/three.module.min.js';
 import { ROT, HEIGHT_SCALE } from '../render/camera.js';
@@ -14,6 +15,10 @@ const TILT = Math.PI / 6; // Neigung der Iso-Ansicht: Blick 30° unter die Waagr
 /** Höhenfaktor der Wurzelgruppe (render/camera.js; 1 = echte Maße). Die Shader nutzen ihn für die Normalen (uS). */
 export { HEIGHT_SCALE };
 const DIST = 20000; // Abstand der Kamera vom Kartenpunkt der Bildmitte (Welt-px); Tiefenbereich ±DIST um diesen Punkt
+// Perspektive: Nah- und Fernebene als Vielfaches des Abstands (Kamera steht mindestens dist · sin 30° hoch, nichts ragt so weit auf;
+// der flachste Strahl am oberen Bildrand trifft den Boden spätestens bei etwa 2 · dist)
+const NEAR_K = 0.08;
+const FAR_K = 8;
 
 /** Wurzelgruppe: Kinder in Weltkoordinaten (x, y, h), siehe Kopf der Datei. */
 export function makeWorldRoot() {
@@ -28,6 +33,11 @@ export function makeWorldRoot() {
 /** Orthografische three-Kamera; syncIsoCamera setzt sie jedes Bild. */
 export function makeIsoCamera() {
   return new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 2 * DIST);
+}
+
+/** Perspektivische three-Kamera (Paket „Perspektive“, camera.fov > 0); syncIsoCamera setzt sie jedes Bild. */
+export function makePerspCamera() {
+  return new THREE.PerspectiveCamera(20, 1, 1, 2 * DIST);
 }
 
 const _r = new THREE.Vector3();
@@ -55,6 +65,18 @@ export function syncIsoCamera(cam3, cam) {
   _u.crossVectors(_b, _r); // rechts × oben = zum Betrachter (rechtshändig)
   _m.makeBasis(_r, _u, _b);
   cam3.quaternion.setFromRotationMatrix(_m);
+  if (cam3.isPerspectiveCamera) {
+    // Perspektive (camera.js project): Abstand camera.dist() vor dem Kartenpunkt der Bildmitte, senkrechter Bildwinkel camera.fov
+    const d = cam.dist();
+    cam3.position.set(cam.x + _b.x * d, _b.y * d, cam.y + _b.z * d);
+    cam3.fov = (cam.fov * 180) / Math.PI;
+    cam3.aspect = cam.viewW / cam.viewH;
+    cam3.near = d * NEAR_K;
+    cam3.far = d * FAR_K;
+    cam3.updateProjectionMatrix();
+    cam3.updateMatrixWorld(true);
+    return;
+  }
   cam3.position.set(cam.x + _b.x * DIST, _b.y * DIST, cam.y + _b.z * DIST);
   const hw = cam.viewW / (2 * cam.zoom);
   const hh = cam.viewH / (2 * cam.zoom);

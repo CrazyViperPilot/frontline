@@ -9,7 +9,7 @@ import { Renderer, PIXEL_BUDGET_3D } from '../render/renderer.js';
 import { buildTerrain, parkDeco } from '../render/terrain.js';
 import { seasonal } from '../render/season.js';
 import { setBlitSink } from '../render/spritecache.js';
-import { makeWorldRoot, makeIsoCamera, syncIsoCamera, projectWorld, clipDepth } from './camera3d.js';
+import { makeWorldRoot, makeIsoCamera, makePerspCamera, syncIsoCamera, projectWorld, clipDepth } from './camera3d.js';
 import { Ground3D } from './ground3d.js';
 import { Billboards } from './billboards.js';
 import { Units3D } from './units3d.js';
@@ -38,6 +38,7 @@ import { Props3D } from './props3d.js';
 import { Bridge3D } from './bridge3d.js';
 import { Ways3D } from './ways3d.js';
 import { RELIEF, Relief, reliefOf } from '../game/relief.js';
+import { Camera, HEIGHT_SCALE } from '../render/camera.js';
 import { treeGone } from '../game/city/clearing.js';
 import { propLooks, propSolids3d, propFlagColor } from '../render/mapprops.js';
 import { carLook3d, benchLook3d, baleLook3d } from '../render/props.js';
@@ -55,6 +56,9 @@ import { probePoints, buildTestCubes } from './testscene.js';
 const FLAT = new WeakMap(); // Karte ohne Höhengelände → flaches Relief (einmal je Karte)
 
 const BG = 0x0d110d; // Hintergrund wie der Iso-Boden außerhalb der Karte (layers/isoview.js BG_RGB)
+// Perspektive: Bodenmarken-Leinwand höchstens so viele Bildflächen groß (sonst gröber gemalt) und Rand in CSS-Pixeln
+const DECAL_AREA = 2.6;
+const DECAL_PAD = 4;
 export const STATIC_CACHE_MARGIN = 384; // Puffer-Rand um den sichtbaren Ausschnitt (Welt-px) für statische Instanzen
 
 const mixH = (h, v) => (Math.imul(h ^ (v | 0), 16777619) >>> 0);
@@ -150,7 +154,11 @@ export class Renderer3D extends Renderer {
     super(canvas, game, camera, team);
     this.gl = gl;
     this.three = true; // main.js: dieser Renderer kann die Ansicht 3D
-    this.cam3 = makeIsoCamera();
+    // Perspektive (Paket „Perspektive“): opts.fov in Grad (main.js aus BALANCE.camera3d.fov); ohne Angabe parallel (Editor)
+    camera.fov = opts.fov > 0 ? (opts.fov * Math.PI) / 180 : 0;
+    this.cam3o = makeIsoCamera();
+    this.cam3p = makePerspCamera();
+    this.cam3 = camera.fov > 0 ? this.cam3p : this.cam3o;
     // Boden: eigene Szene, eigenes Bild (deckend)
     this.groundScene = new THREE.Scene();
     this.groundRoot = makeWorldRoot(); // Kinder in Weltkoordinaten (x, y, Höhe), camera3d.js
@@ -241,6 +249,9 @@ export class Renderer3D extends Renderer {
       canvas.style.background = 'transparent';
     }
     this.screen3d = new Screen3D(); // Bodenmarken-Quad, Wetterschleier und Lichtstimmung direkt in WebGL
+    this.screen3d.initProjected(this.ground3d, makeWorldRoot()); // Perspektive: Bodenmarken als projizierte Textur auf dem Gelände
+    this.decalCam = null; // Perspektive: parallele Bodenmarken-Kamera (decalView), malt die Bodenmarken-Leinwand
+    this.decalUV = null; // Perspektive: Leinwandstelle [U, V] der Weltpunkte (x, y, Höhe), siehe screen3d.drawDecalsProjected
     this.decalCanvas = null; // 2D-Zwischenleinwand für isoGround, isoMarks, isoShadows und isoFxGround (als Quad in WebGL)
     this.dctx = null;
     this.wet = 0; // Nässe des Bodens und der Dächer dieses Bildes (0 … 1), aus dem Wetter
@@ -401,7 +412,14 @@ export class Renderer3D extends Renderer {
     this.cubes = !!opts.cubes;
     this.probes = null; // Prüfpunkte der Würfel (testscene.js), beim ersten 3D-Bild
     // Prüfszene (?cubes=1): nur Gelände, Würfel und Nebel (Durchläufe auslassen, layers/passes.js runPasses)
-    this.swaps = this.cubes ? new Map(['Boden', 'Schatten', 'Objekte', 'Wetter', 'Lichter'].map((n) => [n, null])) : null;
+    // Perspektive: Boden, Markierungen und Schatten malen mit der parallelen Bodenmarken-Kamera (decalPass)
+    this.swaps = this.cubes
+      ? new Map(['Boden', 'Schatten', 'Objekte', 'Wetter', 'Lichter'].map((n) => [n, null]))
+      : new Map([
+          ['Boden', (r, f) => r.decalPass(f, () => r.isoGround(f))],
+          ['Markierungen', (r, f) => r.decalPass(f, () => r.isoMarks(f))],
+          ['Schatten', (r, f) => r.decalPass(f, () => r.isoShadows(f, f.items))],
+        ]);
     this.resize();
   }
 
@@ -506,6 +524,7 @@ export class Renderer3D extends Renderer {
   /** three-Kamera einmal je Bild aus Camera setzen. */
   sync3d() {
     if (this.frame3d) return;
+    this.cam3 = this.camera.fov > 0 ? this.cam3p : this.cam3o; // Perspektive oder parallel (camera.fov)
     syncIsoCamera(this.cam3, this.camera);
     this.groundRoot.updateMatrixWorld();
     this.objRoot.updateMatrixWorld();
@@ -523,15 +542,19 @@ export class Renderer3D extends Renderer {
     this.ctx.clearRect(0, 0, cw, ch);
     if (!this.cubes) {
       const dc = (this.decalCanvas ??= document.createElement('canvas'));
-      const resized = dc.width !== cw || dc.height !== ch;
+      // Perspektive: Leinwand so groß wie der Ausschnitt der parallelen Bodenmarken-Kamera (decalView), sonst wie das Bild
+      const v = this.camera.fov > 0 ? this.decalView(f.dpr) : null;
+      const dw = v ? v.w : cw;
+      const dh = v ? v.h : ch;
+      const resized = dc.width !== dw || dc.height !== dh;
       if (resized) {
-        dc.width = cw;
-        dc.height = ch;
+        dc.width = dw;
+        dc.height = dh;
       }
       const dctx = (this.dctx ??= dc.getContext('2d'));
       if (!resized) {
         dctx.setTransform(1, 0, 0, 1, 0, 0);
-        dctx.clearRect(0, 0, cw, ch);
+        dctx.clearRect(0, 0, dw, dh);
       }
     }
     if (!this.terrainGL) this.terrainGL = seasonal(buildTerrain(f.g.map, 'gl'), this.season);
@@ -544,6 +567,87 @@ export class Renderer3D extends Renderer {
     this.gl.autoClear = true;
     this.gl.render(this.groundScene, this.cam3);
     if (!this.cubes) f.ctx = this.dctx; // Boden, Markierungen und Schatten malen in decalCanvas statt auf die 2D-Oberfläche
+  }
+
+  /**
+   * Perspektive (Paket „Perspektive“): parallele Bodenmarken-Kamera decalCam so setzen, dass ihr Ausschnitt alles Gelände zeigt, das die
+   * perspektivische Kamera sieht (Bildecken auf der tiefsten und höchsten Geländehöhe). Auf Höhe der Bildmitte gleicher Maßstab; ist die
+   * Leinwand größer als DECAL_AREA Bildflächen, malt sie gröber. Setzt decalUV (Leinwandstelle der Weltpunkte) und liefert die
+   * Leinwandgröße in Gerätepixeln { w, h }.
+   */
+  decalView(dpr) {
+    const cam = this.camera;
+    const d = (this.decalCam ??= new Camera(cam.mapW, cam.mapH));
+    d.mapW = cam.mapW;
+    d.mapH = cam.mapH;
+    d.rot = cam.rot;
+    d.turn = cam.turn;
+    d.tilt = cam.tilt;
+    d.zoom = cam.zoom;
+    d.relief = cam.relief;
+    d.pinned = null;
+    d.fov = 0;
+    d.x = cam.x;
+    d.y = cam.y;
+    d.viewW = cam.viewW;
+    d.viewH = cam.viewH;
+    const r = cam.relief;
+    const hs = r ? [Math.min(0, Math.max(r.lo, RELIEF.water)), Math.max(0, r.hi)] : [0];
+    let u0 = Infinity, v0 = Infinity, u1 = -Infinity, v1 = -Infinity;
+    for (const [sx, sy] of [[0, 0], [cam.viewW, 0], [cam.viewW, cam.viewH], [0, cam.viewH]]) {
+      for (const h of hs) {
+        const w = cam.screenToWorldAt(sx, sy, h);
+        const q = d.project(w.x, w.y, h);
+        u0 = Math.min(u0, q.x);
+        u1 = Math.max(u1, q.x);
+        v0 = Math.min(v0, q.y);
+        v1 = Math.max(v1, q.y);
+      }
+    }
+    const W = cam.viewW;
+    const H = cam.viewH;
+    // Größe begrenzen: um die Bildmitte verkleinern (paralleler Maßstab wirkt linear um die Mitte)
+    const area = (u1 - u0) * (v1 - v0);
+    const k = area > DECAL_AREA * W * H ? Math.sqrt((DECAL_AREA * W * H) / area) : 1;
+    if (k < 1) {
+      d.zoom *= k;
+      u0 = W / 2 + (u0 - W / 2) * k;
+      u1 = W / 2 + (u1 - W / 2) * k;
+      v0 = H / 2 + (v0 - H / 2) * k;
+      v1 = H / 2 + (v1 - H / 2) * k;
+    }
+    u0 = Math.floor(u0 - DECAL_PAD);
+    v0 = Math.floor(v0 - DECAL_PAD);
+    u1 = Math.ceil(u1 + DECAL_PAD);
+    v1 = Math.ceil(v1 + DECAL_PAD);
+    const c = d.screenToWorldFlat((u0 + u1) / 2, (v0 + v1) / 2);
+    d.x = c.x; // ohne clamp: die Mitte darf außerhalb der Karte liegen
+    d.y = c.y;
+    d.viewW = u1 - u0;
+    d.viewH = v1 - v0;
+    // Leinwandstelle: Bildpunkt der parallelen Kamera / Größe (v von unten, Leinwandtextur mit flipY)
+    const F = d.frame();
+    const z = d.zoom;
+    const cx = (F.Rx * d.x + F.Ry * d.y) * z;
+    const ct = (F.Tx * d.x + F.Ty * d.y) * z * F.s;
+    const U = [(z * F.Rx) / d.viewW, (z * F.Ry) / d.viewW, 0, (d.viewW / 2 - cx) / d.viewW];
+    const V = [(-z * F.s * F.Tx) / d.viewH, (-z * F.s * F.Ty) / d.viewH, (z * F.c * HEIGHT_SCALE) / d.viewH, 1 - (d.viewH / 2 - ct) / d.viewH];
+    this.decalUV = [U, V];
+    return { w: Math.max(1, Math.round(d.viewW * dpr)), h: Math.max(1, Math.round(d.viewH * dpr)) };
+  }
+
+  /** Perspektive: fn mit der parallelen Bodenmarken-Kamera ausführen (camera und f.cam getauscht), sonst unverändert. */
+  decalPass(f, fn) {
+    const main = this.camera;
+    if (!(main.fov > 0) || !this.decalCam || f.ctx !== this.dctx) return fn();
+    this.camera = this.decalCam;
+    f.cam = this.decalCam;
+    try {
+      return fn();
+    } finally {
+      this.camera = main;
+      f.cam = main;
+    }
   }
 
   /** Statischen Instanzen-Cache für alle vier statischen Schichten sofort verwerfen (z. B. nach direkter Kartenänderung). */
@@ -815,7 +919,7 @@ export class Renderer3D extends Renderer {
     // Bodenteile der Effekte (Zielringe, Feuerschein, Druckring) noch in die Bodenmarken-Leinwand unter die Objekte
     if (this.dctx) {
       f.ctx = this.dctx;
-      f._fxGround = this.isoFxGround(f);
+      f._fxGround = this.decalPass(f, () => this.isoFxGround(f));
     }
     const ctx = (f.ctx = this.ctx);
     const { width: cw, height: ch } = this.canvas;
@@ -992,7 +1096,9 @@ export class Renderer3D extends Renderer {
     gl.autoClear = false;
     try {
       // 1. Bodenmarken (isoGround, isoMarks, isoShadows, isoFxGround) als Quad über das Gelände blenden
-      if (this.decalCanvas) this.screen3d.drawDecals(gl, this.decalCanvas);
+      if (this.decalCanvas && this.camera.fov > 0 && this.decalUV) {
+        this.screen3d.drawDecalsProjected(gl, this.decalCanvas, this.cam3, this.decalUV[0], this.decalUV[1]); // Perspektive
+      } else if (this.decalCanvas) this.screen3d.drawDecals(gl, this.decalCanvas);
       if (sun) {
         // 2. Schattenkarte und Schattenfänger (Ebene CATCH, Tiefe vorher leeren gegen Z-Kampf mit dem Gelände)
         this.sun.setMood(this.mood);
@@ -1149,8 +1255,8 @@ export class Renderer3D extends Renderer {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     for (const q of smokes) {
       if (!q.mine) continue;
-      const p = cam.worldToScreen(q.x, q.y);
-      drawMine(ctx, p.x, p.y - cam.heightPx(q.lift), z * 0.6);
+      const p = cam.projectUp(q.x, q.y, q.lift);
+      drawMine(ctx, p.x, p.y, z * 0.6);
     }
     this.isoMoveMark(f);
   }
@@ -1211,11 +1317,15 @@ export class Renderer3D extends Renderer {
    */
   probe() {
     if (!this.probes) return [];
+    this.cam3 = this.camera.fov > 0 ? this.cam3p : this.cam3o;
     syncIsoCamera(this.cam3, this.camera);
     return this.probes.map((p) => {
       const a = projectWorld(this.groundRoot, this.cam3, this.camera, p.x, p.y, p.h);
       const b = this.camera.worldToScreen(p.x, p.y);
-      return { name: p.name, x: p.x, y: p.y, h: p.h, three: a, cam: b, d: Math.hypot(a.x - b.x, a.y - b.y) };
+      // im Bild (± 100 px): nur dort zählt die Abweichung (mit Perspektive liegen ferne Kartenecken hinter oder neben der Kamera)
+      const c = this.camera;
+      const vis = b.x > -100 && b.x < c.viewW + 100 && b.y > -100 && b.y < c.viewH + 100 && c.scaleAt(p.x, p.y, p.h) > 0 && c.scaleAt(p.x, p.y, p.h) < c.zoom * 20;
+      return { name: p.name, x: p.x, y: p.y, h: p.h, three: a, cam: b, d: Math.hypot(a.x - b.x, a.y - b.y), vis };
     });
   }
 }

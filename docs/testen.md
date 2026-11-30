@@ -101,6 +101,8 @@ npm run bench3d -- --scene wald --frames 30 --by   # eine Szene, kürzer, Upload
   `?debug=1&fog=1`, `?debug=1&weather=winter&wx=snow`.
 - Ansicht: Partien und Editor zeichnen nur in 3D (three.js, WebGL2); ohne WebGL2 erscheint die Meldung „3D-Grafik nicht verfügbar“
   (`js/ui/menu/nowebgl.js`). `?three=…` und `?gl=0` wirken nicht mehr.
+- Kamera: `?fov=0` zeichnet parallel ohne Perspektive wie vor Paket „Perspektive“, `?fov=N` mit N Grad Bildwinkel
+  (Standard `BALANCE.camera3d.fov`). Karteneditor und Node-Tests (`new Camera()`) rechnen ohne Angabe parallel.
 - Belastungstest: `?stress=1` (10 Spielminuten) bzw. `?stress=N` (1 bis 30) startet statt des Startmenüs eine Eroberung mit 4 KIs
   (auch Blau), spult vor (Fortschritt im Bild; im Container 3 min ≈ 9 s, 10 min ≈ 30 s), deckt die Karte auf, wertet und speichert nie.
   Seed 7 (oder `?seed=`). Auf dem Gerät messen: `…/?stress=1&perf=1`, dann über der eigenen Stadt und herausgezoomt F3 lesen.

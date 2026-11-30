@@ -22,9 +22,12 @@ export const CAPITAL_H = 84;
 /** Höhe eines Gebäudes für Lebensbalken, Rauch und Antippen: Hauptstadt, Militärgebäude (milspec.js MIL_SPEC.height), sonst 40. */
 export const buildingHeight = (b) => (b.main ? CAPITAL_H : milHeight(b.type) ?? 40);
 
-/** Transform: Weltpunkt (wx, wy) landet im Bildschirmpunkt (sx, sy), Boden isometrisch, `scale` um diesen Punkt. */
+/**
+ * Transform: Weltpunkt (wx, wy) landet im Bildschirmpunkt (sx, sy), Boden isometrisch, `scale` um diesen Punkt. Mit Perspektive
+ * (camera.fov) die örtliche Bodenebene an diesem Punkt (camera.groundMatrixAt), nah größer, fern kleiner.
+ */
 export function setIsoAt(ctx, cam, dpr, sx, sy, wx, wy, scale = 1) {
-  const [a, b, c, d] = cam.isoMatrix(cam.zoom * scale);
+  const [a, b, c, d] = cam.fov ? cam.groundMatrixAt(wx, wy, cam.groundH(wx, wy), cam.zoom * scale) : cam.isoMatrix(cam.zoom * scale);
   ctx.setTransform(dpr * a, dpr * b, dpr * c, dpr * d, dpr * (sx - (a * wx + c * wy)), dpr * (sy - (b * wx + d * wy)));
 }
 
@@ -34,8 +37,20 @@ export function setUprightAt(ctx, cam, dpr, sx, sy, wx, wy) {
   ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * (sx - z * wx), dpr * (sy - z * wy));
 }
 
-/** Bodenebene der ganzen Welt isometrisch (Gelände, Zone, Nebel …); mit Gelände auf der festen Höhe von cam.pin() (sonst 0). */
-export function setIsoGround(ctx, cam, dpr) {
+/**
+ * Bodenebene der ganzen Welt isometrisch (Gelände, Zone, Nebel …); mit Gelände auf der festen Höhe von cam.pin() (sonst 0).
+ * Mit Perspektive (camera.fov) gibt es keine Bodenebene für die ganze Welt: dann die örtliche Ebene am Weltpunkt (ax, ay), Standard die
+ * Bildmitte (genau dort, ringsum genähert; für Marken an einem Punkt wie groundAt). Große Bodenbilder malt die parallele
+ * Bodenmarken-Kamera (render3d/renderer3d.js decalPass).
+ */
+export function setIsoGround(ctx, cam, dpr, ax = cam.x, ay = cam.y) {
+  if (cam.fov) {
+    const h = cam.relief && cam.pinned !== null ? cam.pinned : 0;
+    const [a, b, c, d] = cam.groundMatrixAt(ax, ay, h);
+    const p = cam.project(ax, ay, h);
+    ctx.setTransform(dpr * a, dpr * b, dpr * c, dpr * d, dpr * (p.x - (a * ax + c * ay)), dpr * (p.y - (b * ax + d * ay)));
+    return;
+  }
   const o = cam.worldToScreenFlat(0, 0);
   if (cam.relief && cam.pinned !== null) o.y -= cam.heightPx(cam.pinned);
   const [a, b, c, d] = cam.isoMatrix();

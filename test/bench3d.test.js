@@ -1,6 +1,7 @@
 // Leistungsmessung 3D (tools/bench3d.mjs, tools/node3d.mjs): Billboards und Brücken laden ohne Änderung nichts hoch,
 // mit Schaden, Jahreszeit, Relief und bewegter Furtstange schon; Rauchtest des Messwerkzeugs (alle Spalten, kurze Bildzahl).
 import test from 'node:test';
+import { BALANCE } from '../js/data/balance.js';
 import assert from 'node:assert/strict';
 import { Game } from '../js/game/game.js';
 import { Billboards } from '../js/render3d/billboards.js';
@@ -96,5 +97,5 @@ test('Leistungsmessung 3D: Rauchtest bench3d (alle Spalten, kurze Bildzahl)', ()
   assert.equal(rows.find((r) => r.zoom === 1 && r.motion === 'stehend').uploads, 0);
   const txt = formatBench(rows, true);
   for (const h of ['Draw', 'Schatten', 'Dreiecke', 'S-Drei', 'Ecken', 'KB', 'Upl/B', 'ms']) assert.ok(txt.includes(h), `Spalte ${h}`);
-  assert.deepEqual(parseArgs(['--frames', '5', '--scene', 'wald,stress', '--json']), { frames: 5, scenes: ['wald', 'stress'], shadows: 'off', json: true, by: false });
+  assert.deepEqual(parseArgs(['--frames', '5', '--scene', 'wald,stress', '--json']), { frames: 5, scenes: ['wald', 'stress'], shadows: 'off', fov: BALANCE.camera3d.fov, json: true, by: false });
 });

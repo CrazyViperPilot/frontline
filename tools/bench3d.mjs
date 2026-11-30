@@ -12,7 +12,8 @@
 // Bis auf ms sind alle Zahlen je Seed gleich (Spiel steht still, Zeit läuft 16 ms je Bild). Mittel über die N Bilder.
 //
 // Aufruf (im Repo-Wurzelordner):
-//   npm run bench3d -- [--frames 120] [--scene seed7-mitte,wald] [--shadows off|mid|high] [--by] [--json]
+//   npm run bench3d -- [--frames 120] [--scene seed7-mitte,wald] [--shadows off|mid|high] [--fov 20] [--by] [--json]
+// --fov: Bildwinkel der Kamera in Grad (Standard wie im Spiel BALANCE.camera3d.fov; 0 = parallel).
 // --by: Hochladungen je Bild nach Gruppe (Name des nächsten benannten Elternteils, z. B. bridges, billboards, einheiten).
 // --json: eine Zeile JSON (Liste der Läufe mit allen Spalten und uploadsBy) statt der Tabellen.
 import { performance } from 'node:perf_hooks';
@@ -20,6 +21,7 @@ import { pathToFileURL } from 'node:url';
 import { Game } from '../js/game/game.js';
 import { addUnitWreck } from '../js/game/scars.js';
 import { Camera } from '../js/render/camera.js';
+import { BALANCE } from '../js/data/balance.js';
 import { CAST } from '../js/render3d/sun3d.js';
 import { trisOf } from '../js/render3d/solids3d.js';
 import { makeRenderer3D, frameFlags3D, snapshotVersions, uploadsSince } from './node3d.mjs';
@@ -167,14 +169,14 @@ function runOnce(r, cam, p, zoom, motion, frames) {
   return { draw: avg(sum.draw, 1), shadow: avg(sum.shadow, 1), tris: avg(sum.tris), stris: avg(sum.stris), verts: avg(sum.verts), bytes: avg(sum.bytes), uploads: avg(sum.uploads, 2), ms: avg(sum.ms, 3), uploadsBy };
 }
 
-/** Alle Läufe. opts: frames (120), scenes (Namen, sonst alle), shadows ('off'). Ergebnis: Liste { scene, zoom, motion, … }. */
-export function runBench({ frames = 120, scenes = null, shadows = 'off' } = {}) {
+/** Alle Läufe. opts: frames (120), scenes (Namen, sonst alle), shadows ('off'), fov (Grad, Standard wie im Spiel). Ergebnis: Liste { scene, zoom, motion, … }. */
+export function runBench({ frames = 120, scenes = null, shadows = 'off', fov = BALANCE.camera3d.fov } = {}) {
   const out = [];
   for (const sc of SCENES) {
     if (scenes && !scenes.includes(sc.name)) continue;
     const g = sc.make();
     const cam = new Camera(g.map.width, g.map.height);
-    const r = makeRenderer3D(g, cam, { shadows });
+    const r = makeRenderer3D(g, cam, { shadows, fov });
     cam.resize(1280, 800);
     if (sc.season) r.season = sc.season;
     if (sc.reveal) r.revealAll = true;
@@ -215,12 +217,13 @@ export function formatBench(rows, by = false) {
 
 /** Befehlszeile lesen. */
 export function parseArgs(argv) {
-  const o = { frames: 120, scenes: null, shadows: 'off', json: false, by: false };
+  const o = { frames: 120, scenes: null, shadows: 'off', fov: BALANCE.camera3d.fov, json: false, by: false };
   for (let k = 0; k < argv.length; k++) {
     const a = argv[k];
     if (a === '--frames') o.frames = Math.max(1, Number.parseInt(argv[++k], 10) || 120);
     else if (a === '--scene') o.scenes = argv[++k].split(',');
     else if (a === '--shadows') o.shadows = argv[++k];
+    else if (a === '--fov') o.fov = Math.max(0, Number(argv[++k]) || 0);
     else if (a === '--json') o.json = true;
     else if (a === '--by') o.by = true;
   }

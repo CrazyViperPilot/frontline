@@ -80,7 +80,7 @@ export const reliefMethods = {
     const br = this.game.bridges?.length ? bridgeUnder(this.game, x, y) : null; // auf einer Brücke: ihre Fahrbahn
     if (br) cam.pin(br.deckH);
     else cam.pinAt(x, y);
-    setIsoGround(ctx, cam, this.dpr);
+    setIsoGround(ctx, cam, this.dpr, x, y); // mit Perspektive die Bodenebene genau an diesem Punkt
     cam.unpin();
   },
 
@@ -132,8 +132,8 @@ export const reliefMethods = {
   /** Isometrisch: danach zeichnen Weltkoordinaten (x, y) aufrecht um den Bildschirmpunkt dieses Weltpunkts, `lift` Pixel höher. */
   uprightAtWorld(ctx, wx, wy, lift) {
     const cam = this.camera;
-    const p = cam.worldToScreen(wx, wy);
-    setUprightAt(ctx, cam, this.dpr, p.x, p.y - cam.heightPx(lift), wx, wy);
+    const p = cam.projectUp(wx, wy, lift); // mit Perspektive die echte Lage des Punkts lift über dem Boden
+    setUprightAt(ctx, cam, this.dpr, p.x, p.y, wx, wy);
   },
 
   /** Bäume und Felsen für Wald- und Felshindernisse (deterministisch aus der Karte). */

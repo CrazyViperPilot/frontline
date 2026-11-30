@@ -50,14 +50,23 @@ export function weatherShares(w) {
 
 /**
  * Bildachsen der Ansicht: Mitte (cx, cy), a = rechts im Bild, b = zum Betrachter (Einheitsvektoren), halbe Bildbreite hw und -höhe hh in
- * Welt-px (viewW / 2 / Zoom). Gleiche Formeln wie camera3d.js syncIsoCamera.
+ * Welt-px (viewW / 2 / Zoom; mit Perspektive so groß, dass der Kasten die Bildecken am Boden einschließt). Gleiche Formeln wie camera3d.js.
  */
 export function viewFrame(cam) {
   const [ra, rb, rc, rd] = ROT[cam.rot];
   const k = Math.SQRT1_2;
   const R = [(ra - rc) * k, (rb - rd) * k];
   const T = [(ra + rc) * k, (rb + rd) * k];
-  return { cx: cam.x, cy: cam.y, R, T, hw: cam.viewW / (2 * cam.zoom), hh: cam.viewH / (2 * cam.zoom), ca: cam.x * R[0] + cam.y * R[1], cb: cam.x * T[0] + cam.y * T[1] };
+  let hw = cam.viewW / (2 * cam.zoom);
+  let hh = cam.viewH / (2 * cam.zoom);
+  if (cam.fov > 0) {
+    // Perspektive: der Boden im Bild ist ein Trapez, fern breiter und tiefer; Kasten so weit, dass er die Bildecken am Boden einschließt
+    for (const p of cam.visibleQuad()) {
+      hw = Math.max(hw, Math.abs((p.x - cam.x) * R[0] + (p.y - cam.y) * R[1]));
+      hh = Math.max(hh, Math.abs((p.x - cam.x) * T[0] + (p.y - cam.y) * T[1]) / 2);
+    }
+  }
+  return { cx: cam.x, cy: cam.y, R, T, hw, hh, ca: cam.x * R[0] + cam.y * R[1], cb: cam.x * T[0] + cam.y * T[1] };
 }
 
 /** Geländehöhe (Mindest- und Höchstwert) im Bildausschnitt: Raster aus Stichproben über den Bodenausschnitt, zweimal (Höhe verschiebt den Ausschnitt). */

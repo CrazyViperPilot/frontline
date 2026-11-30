@@ -52,7 +52,8 @@ let noGL = hasWebGL2() ? '' : 'kein WebGL2-Kontext';
 if (!noGL) R3D = await import('./render3d/renderer3d.js').catch((e) => ((noGL = `three.js nicht geladen (${e?.message ?? e})`), null));
 /** Renderer der Partie (3D); null, wenn WebGL2 doch nicht angelegt werden kann. */
 function makeRenderer(game, camera) {
-  return R3D.make3D(canvas, game, camera, HUMAN, { cubes: params.get('cubes') === '1', shadows: shadowLevel, detail: detailLevel });
+  const fov = params.has('fov') ? Number(params.get('fov')) || 0 : BALANCE.camera3d.fov; // Perspektive (Grad); ?fov=0 parallel wie früher
+  return R3D.make3D(canvas, game, camera, HUMAN, { cubes: params.get('cubes') === '1', shadows: shadowLevel, detail: detailLevel, fov });
 }
 const AI_TEAM = 1; // Rot
 

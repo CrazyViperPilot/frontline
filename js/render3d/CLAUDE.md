@@ -14,7 +14,7 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `props3d.js` – Props der Karte, Autos, Bänke, Ballen, Kisten je Form instanziert (`prop3d`, `crate3d`). `Props3D`, `formsOf`
 - `sun3d.js` – Sonne, Schattenkarte über dem Ausschnitt, gekachelter Schattenfänger, Stufen. `Sun3D`, `CATCH`, `CAST`
 - `billboards.js` – gemalte Bilder (`blit`) als Vierecke aus einem Atlas (≤ 4 Seiten). `Billboards`
-- `camera3d.js` – three-Kamera aus `Camera`: `makeWorldRoot`, `syncIsoCamera`, `projectWorld`, `clipDepth`
+- `camera3d.js` – three-Kamera aus `Camera` (parallel oder perspektivisch): `makeWorldRoot`, `makePerspCamera`, `syncIsoCamera`, `projectWorld`
 - `testscene.js` – Prüfwürfel (`?cubes=1`). `probePoints`, `buildTestCubes`
 - `solids3d.js` – Körperliste → Geometrie: `solidsToGeometry`, `teamSolidsToGeometry`, `modelGeometry`, `modelTeamGeometry`
 - `index3d.js` – gleiche Ecken bitgenau zusammenlegen, Index setzen. `indexGeometry`, `joinIndex`
@@ -31,7 +31,7 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `ways3d.js` – Bodenschicht: Straßen, Wege, Gleise, Felder, Pflaster, Schienen. `Ways3D`, `railGeometry`
 - `weather3d.js` – Wetter in 3D: Regen, Schnee, Nebelbänke, nasser Boden. `Weather3D`, `weatherShares`, `wetGround`
 - `lights3d.js` – Tag/Nacht: Durchlauf „Lichter“ (Fenster, Laternen, Schein, Nebeldämpfung). `Lights3D`, `lightSources`, `flashSources`, `GLOW`
-- `screen3d.js` – Zwei Leinwände: Bodenmarken-Quad, Wetterschleier, Lichtstimmung in WebGL. `Screen3D`, `composeVeil`
+- `screen3d.js` – Bodenmarken (Quad bzw. projiziert), Wetterschleier, Lichtstimmung in WebGL. `Screen3D`, `composeVeil`
 - `maptown3d.js` – Kartenstadt (Instanzfarbe, LOD), Leitungen. `mapTownGeometry`, `mapTownColor`, `Wires3D`
 
 ## Besonderheiten

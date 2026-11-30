@@ -241,17 +241,19 @@ export const isoItemMethods = {
       const p = cam.worldToScreen(u.x, u.y);
       const color = g.teams[u.team].color;
       const a = u.angle || 0;
-      const py = p.y - cam.heightPx(lift);
+      const pu = cam.projectUp(u.x, u.y, lift); // mit Perspektive die echte Lage über dem Boden
+      const px = pu.x;
+      const py = pu.y;
       if (flying(u)) {
         const q = cam.worldToScreen(u.x + Math.cos(a) * 20, u.y + Math.sin(a) * 20);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        drawUnitSymbol(ctx, p.x, py, Math.atan2(q.y - p.y, q.x - p.x), color, 1, true);
+        drawUnitSymbol(ctx, px, py, Math.atan2(q.y - p.y, q.x - p.x), color, 1, true);
       } else {
-        setIsoAt(ctx, cam, dpr, p.x, py, u.x, u.y, sc);
+        setIsoAt(ctx, cam, dpr, px, py, u.x, u.y, sc);
         drawUnitSymbol(ctx, u.x, u.y, a, color, z * sc, false);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
-      this.markScratch?.(p.x - 14, py - 14, p.x + 14, py + 14);
+      this.markScratch?.(px - 14, py - 14, px + 14, py + 14);
       return;
     }
     // Körper, Rotoren und Nachbrenner als Mesh in der Szene (render3d/renderer3d.js unit3d)

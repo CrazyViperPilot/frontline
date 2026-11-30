@@ -447,6 +447,9 @@ export const BALANCE = {
     // nur Chrome). Gilt nur für die Standardwerte, eine gemerkte Wahl bleibt; Bildauflösung startet dann mit „Leistung“.
     weak: { cores: 4, memoryGB: 4 },
   },
+  // Kamera der Ansicht 3D (nur Bild, Paket „Perspektive“): fov = senkrechter Bildwinkel in Grad. Ferne Dinge werden kleiner, nahe größer;
+  // auf Höhe der Bildmitte bleibt der Maßstab wie beim Zoom. 0 = parallel ohne Fluchtpunkte (wie früher; Karteneditor, Tests, ?fov=0).
+  camera3d: { fov: 20 },
   // Detail (3D): treeLod = Zoom, unter dem Bäume die groben Formen zeigen (99: immer grob); bushLod = ebenso für Büsche (Fernform ohne
   // 3D-Beeren, Farn mit 5 statt 9 Wedeln, kahle Sträucher mit 4 statt 7 Ruten); particles = Anteil der Regentropfen,
   // Schneeflocken und Spritzer; smoke = Anteil der Schwaden je Rauch- und Dampfsäule (mindestens 2)

@@ -1,6 +1,8 @@
 // Bildschirm-Durchläufe für die Zwei-Leinwände-Komposition (Plan „3D mit three.js“, Paket „Zwei-Leinwände-Komposition 3D“):
 //   1. Bodenmarken (`drawDecals`): die 2D-Zwischenleinwand aus isoGround, isoMarks, isoShadows und isoFxGround als ein
-//      bildschirmfüllendes Viereck direkt über groundScene und unter Schattenfänger/Objekten in WebGL gemischt.
+//      bildschirmfüllendes Viereck direkt über groundScene und unter Schattenfänger/Objekten in WebGL gemischt. Mit Perspektive
+//      (Paket „Perspektive“, `drawDecalsProjected`) ist die Leinwand parallel gemalt (Bodenmarken-Kamera des Renderers) und liegt als
+//      projizierte Textur auf den Boden-Kacheln: jede Ecke (x, y, Höhe) liest die Stelle, an der die parallele Kamera sie gemalt hat.
 //   2. Wetterschleier (`drawVeil`): Regen-, Schnee- und Nebelschleier in einem Durchlauf vor den Wetterteilchen.
 //   3. Lichtstimmung (`drawMood`): Multiplikation, radialer Lichtschein („lighter“) und Vignette genau wie render/mood.js,
 //      direkt im WebGL-Bildpuffer vor dem Durchlauf „Lichter“ (Fenster und Laternen leuchten darüber).
@@ -19,6 +21,24 @@ const FS_DECAL = `
 uniform sampler2D uTex;
 varying vec2 vUv;
 void main() {
+  gl_FragColor = texture2D(uTex, vUv);
+}`;
+
+// Projizierte Bodenmarken: Lage aus dem Höhennetz (position = x, y, sichtbare Höhe), Leinwandstelle affin aus (x, y, Höhe)
+const VS_PROJ = `
+uniform vec4 uU;
+uniform vec4 uV;
+varying vec2 vUv;
+void main() {
+  vUv = vec2(dot(uU.xyz, position) + uU.w, dot(uV.xyz, position) + uV.w);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`;
+
+const FS_PROJ = `
+uniform sampler2D uTex;
+varying vec2 vUv;
+void main() {
+  if (vUv.x < 0.0 || vUv.x > 1.0 || vUv.y < 0.0 || vUv.y > 1.0) discard;
   gl_FragColor = texture2D(uTex, vUv);
 }`;
 
@@ -213,6 +233,70 @@ export class Screen3D {
     }
   }
 
+  /**
+   * Perspektive: Boden-Kacheln für die projizierten Bodenmarken (geteilte Geometrie wie Fog3D) unter root (makeWorldRoot) anlegen.
+   * ground3d: Ground3D; root: Wurzelgruppe in Weltkoordinaten, die dieser Durchlauf selbst in eine eigene Szene hängt.
+   */
+  initProjected(ground3d, root) {
+    this.projMat = new THREE.ShaderMaterial({
+      uniforms: { uTex: { value: null }, uU: { value: new THREE.Vector4() }, uV: { value: new THREE.Vector4() } },
+      vertexShader: VS_PROJ,
+      fragmentShader: FS_PROJ,
+      transparent: true,
+      premultipliedAlpha: true,
+      depthTest: false,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+      blendSrcAlpha: THREE.ZeroFactor,
+      blendDstAlpha: THREE.OneFactor,
+    });
+    this.projScene = new THREE.Scene();
+    this.projScene.add(root);
+    const tiles = ground3d.tiles ?? [{ geo: ground3d.mesh.geometry }];
+    for (const tile of tiles) {
+      const m = new THREE.Mesh(tile.geo, this.projMat);
+      m.frustumCulled = !!ground3d.tiles;
+      m.matrixAutoUpdate = false;
+      root.add(m);
+    }
+    this.projRoot = root;
+  }
+
+  /**
+   * Perspektive: Bodenmarken-Leinwand (parallel gemalt) hochladen und als projizierte Textur auf die Boden-Kacheln legen.
+   * U, V: Leinwandstelle u = U·(x, y, h) + U.w, v = V·(x, y, h) + V.w (Renderer3D, aus der Bodenmarken-Kamera), cam3: three-Kamera.
+   */
+  drawDecalsProjected(gl, canvas, cam3, U, V) {
+    if (!canvas || !canvas.width || !canvas.height || !this.projMat) return;
+    if (!this.projTex || this.projW !== canvas.width || this.projH !== canvas.height) {
+      this.projTex?.dispose();
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.minFilter = THREE.LinearFilter; // Texel liegen nicht mehr genau auf Bildpixeln
+      tex.magFilter = THREE.LinearFilter;
+      tex.generateMipmaps = false;
+      tex.colorSpace = THREE.NoColorSpace;
+      tex.premultiplyAlpha = true;
+      this.projTex = tex;
+      this.projW = canvas.width;
+      this.projH = canvas.height;
+      this.projMat.uniforms.uTex.value = tex;
+    }
+    this.projTex.needsUpdate = true;
+    this.projMat.uniforms.uU.value.set(U[0], U[1], U[2], U[3]);
+    this.projMat.uniforms.uV.value.set(V[0], V[1], V[2], V[3]);
+    this.projRoot.updateMatrixWorld();
+    const prev = gl.autoClear;
+    gl.autoClear = false;
+    try {
+      gl.render(this.projScene, cam3);
+    } finally {
+      gl.autoClear = prev;
+    }
+  }
+
   /** 2D-Bodenmarken-Leinwand hochladen und über das Gelände blenden. */
   drawDecals(gl, canvas) {
     if (!canvas || !canvas.width || !canvas.height) return;
@@ -272,6 +356,8 @@ export class Screen3D {
   dispose() {
     this.decalTex?.dispose();
     this.decal.mat.dispose();
+    this.projMat?.dispose();
+    this.projTex?.dispose();
     this.veil.mat.dispose();
     this.mult.mat.dispose();
     this.glow.mat.dispose();

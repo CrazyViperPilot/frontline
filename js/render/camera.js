@@ -47,6 +47,110 @@ export class Camera {
     // (Karten ohne Gelände: flaches Relief); ohne Relief (Tests) liegt der Boden auf Höhe 0.
     this.relief = null;
     this.pinned = null; // feste Geländehöhe für das gerade gezeichnete Objekt (pin/unpin), sonst null
+    // Perspektive (Paket „Perspektive“): senkrechter Bildwinkel im Bogenmaß; 0 = parallel (orthografisch, rechnet wie früher).
+    // Der Renderer der Ansicht 3D setzt ihn im Spiel (BALANCE.camera3d.fov); Tests und Editor bleiben ohne Angabe parallel.
+    // Maßstab: auf Höhe der Bildmitte (Kartenpunkt cam.x, cam.y, Höhe 0) gilt weiter zoom Pixel je Welt-px, davor größer, dahinter kleiner.
+    this.fov = 0;
+  }
+
+  /** Perspektive an (fov > 0)? */
+  persp() {
+    return this.fov > 0;
+  }
+
+  /** Abstand der Kamera vom Kartenpunkt der Bildmitte (Welt-px, Perspektive): halbe Bildhöhe = Abstand · tan(fov/2) · zoom. */
+  dist() {
+    return this.viewH / (2 * this.zoom * Math.tan(this.fov / 2));
+  }
+
+  /**
+   * Blickrahmen der Perspektive in Welt-px (Höhen mit HEIGHT_SCALE): R rechts im Bild (Boden), T zum Betrachter (Boden), Neigung c = cos,
+   * s = sin. Bildraum eines Abstands d = (dx, dy, h'): x = d·R, y (nach unten) = s·(d·T) − c·h', z (zum Betrachter) = c·(d·T) + s·h'.
+   */
+  frame() {
+    const [ra, rb, rc, rd] = this.axes();
+    const c = Math.cos(this.tilt);
+    const s = Math.sin(this.tilt);
+    return { Rx: (ra - rc) * ISO_K, Ry: (rb - rd) * ISO_K, Tx: (ra + rc) * ISO_K, Ty: (rb + rd) * ISO_K, c, s };
+  }
+
+  /**
+   * Bildpunkt (CSS-Pixel) des Weltpunkts (x, y) auf der Höhe h (Welt-px über null, wie relief.displayAt). Parallel genau wie
+   * worldToScreenFlat und dann um heightPx(h) angehoben; mit Perspektive die echte Zentralprojektion (w: Abstand längs des Blicks).
+   */
+  project(x, y, h = 0) {
+    if (!this.fov) {
+      const p = this.worldToScreenFlat(x, y);
+      if (h) p.y -= this.heightPx(h);
+      return p;
+    }
+    const F = this.frame();
+    const dx = x - this.x;
+    const dy = y - this.y;
+    const hh = h * HEIGHT_SCALE;
+    const t = dx * F.Tx + dy * F.Ty;
+    const D = this.dist();
+    const w = D - (F.c * t + F.s * hh); // Abstand vor der Kamera längs des Blicks
+    const k = (this.zoom * D) / Math.max(w, D * 1e-3);
+    return { x: this.viewW / 2 + (dx * F.Rx + dy * F.Ry) * k, y: this.viewH / 2 + (F.s * t - F.c * hh) * k };
+  }
+
+  /** Höhe des Bodens am Weltpunkt für worldToScreen: Gelände (oder die feste Höhe von pin), ohne Gelände 0. */
+  groundH(x, y) {
+    if (!this.relief) return 0;
+    return this.pinned ?? this.relief.displayAt(x, y);
+  }
+
+  /** Bildpunkt eines Punkts up Welt-px über dem Boden am Weltpunkt (Balken, Schilder, Dächer): parallel worldToScreen − heightPx(up). */
+  projectUp(x, y, up) {
+    if (!this.fov) {
+      const p = this.worldToScreen(x, y);
+      if (up) p.y -= this.heightPx(up);
+      return p;
+    }
+    return this.project(x, y, this.groundH(x, y) + up);
+  }
+
+  /**
+   * Weltpunkt (x, y) auf der Höhe h, der im Bildpunkt (sx, sy) erscheint (Sichtstrahl gegen die waagrechte Ebene h). Parallel wie
+   * screenToWorldFlat(sx, sy + heightPx(h)).
+   */
+  screenToWorldAt(sx, sy, h = 0) {
+    if (!this.fov) return this.screenToWorldFlat(sx, h ? sy + this.heightPx(h) : sy);
+    const F = this.frame();
+    const D = this.dist();
+    const px = (sx - this.viewW / 2) / this.zoom;
+    const py = (sy - this.viewH / 2) / this.zoom;
+    // Strahl P(λ) = Kamera + λ · v, Kamera = D · (c·T, s), v = px·R + py·(s·T, −c) − D·(c·T, s); λ = 1 auf der Ebene durch die Bildmitte
+    const vh = -py * F.c - D * F.s;
+    const lam = (h * HEIGHT_SCALE - D * F.s) / (Math.abs(vh) < 1e-9 ? -1e-9 : vh);
+    const gt = D * F.c + lam * (py * F.s - D * F.c); // Anteil längs T
+    const gr = lam * px; // Anteil längs R
+    return { x: this.x + gr * F.Rx + gt * F.Tx, y: this.y + gr * F.Ry + gt * F.Ty };
+  }
+
+  /**
+   * Bodenebene am Weltpunkt (x, y) auf der Höhe h als Matrix [a, b, c, d] für ctx.setTransform (Maßstab z statt zoom): parallel
+   * isoMatrix, mit Perspektive die örtliche Näherung (Ableitung der Projektion; für Marken bis etwa 100 Welt-px genau genug).
+   */
+  groundMatrixAt(x, y, h = 0, z = this.zoom) {
+    if (!this.fov) return this.isoMatrix(z);
+    const e = 1;
+    const ax = this.project(x - e, y, h);
+    const bx = this.project(x + e, y, h);
+    const ay = this.project(x, y - e, h);
+    const by = this.project(x, y + e, h);
+    const k = z / this.zoom / (2 * e);
+    return [(bx.x - ax.x) * k, (bx.y - ax.y) * k, (by.x - ay.x) * k, (by.y - ay.y) * k];
+  }
+
+  /** Maßstab (Bildschirm-px je Welt-px) am Weltpunkt auf der Höhe h: parallel zoom, mit Perspektive davor größer, dahinter kleiner. */
+  scaleAt(x, y, h = 0) {
+    if (!this.fov) return this.zoom;
+    const F = this.frame();
+    const t = (x - this.x) * F.Tx + (y - this.y) * F.Ty;
+    const D = this.dist();
+    return (this.zoom * D) / Math.max(D - (F.c * t + F.s * h * HEIGHT_SCALE), D * 1e-3);
   }
 
   /** Freie Kamera wirksam (Zusatzdrehung oder andere Neigung als 30°)? */
@@ -133,6 +237,7 @@ export class Camera {
   }
 
   worldToScreen(x, y) {
+    if (this.fov) return this.project(x, y, this.groundH(x, y));
     const p = this.worldToScreenFlat(x, y);
     if (this.relief) p.y -= this.lift(x, y);
     return p;
@@ -140,6 +245,7 @@ export class Camera {
 
   /** Wie worldToScreen, aber ohne Gelände (Boden auf Höhe 0). */
   worldToScreenFlat(x, y) {
+    if (this.fov) return this.project(x, y, 0);
     const dx = x - this.x;
     const dy = y - this.y;
     const [ra, rb, rc, rd] = this.axes();
@@ -164,8 +270,8 @@ export class Camera {
    */
   rayToGround(sx, sy) {
     const r = this.relief;
-    const p0 = this.screenToWorldFlat(sx, sy);
-    const p1 = this.screenToWorldFlat(sx, sy + this.heightPx(1));
+    const p0 = this.screenToWorldAt(sx, sy, 0);
+    const p1 = this.screenToWorldAt(sx, sy, 1); // Punkt der Höhe 1 auf demselben Sichtstrahl (auch mit Perspektive eine Gerade)
     const vx = p1.x - p0.x;
     const vy = p1.y - p0.y;
     const f = (h) => r.displayAt(p0.x + h * vx, p0.y + h * vy) - h; // > 0: Strahl unter dem Gelände
@@ -194,6 +300,7 @@ export class Camera {
 
   /** Umkehrung von worldToScreenFlat (Boden auf Höhe 0). */
   screenToWorldFlat(sx, sy) {
+    if (this.fov) return this.screenToWorldAt(sx, sy, 0);
     const px = (sx - this.viewW / 2) / this.zoom;
     const py = (sy - this.viewH / 2) / this.zoom;
     // Umkehrung von ISO: rx = px/(2K) + py/K, ry = −px/(2K) + py/K, dann zurückdrehen (transponierte Drehmatrix)
@@ -268,10 +375,17 @@ export class Camera {
     this.clamp();
   }
 
-  /** Verschiebt um Bildschirm-Pixel (Inhalt folgt der Maus). */
-  pan(dxScreen, dyScreen) {
-    const a = this.screenToWorldFlat(this.viewW / 2, this.viewH / 2);
-    const b = this.screenToWorldFlat(this.viewW / 2 - dxScreen, this.viewH / 2 - dyScreen);
+  /**
+   * Verschiebt um Bildschirm-Pixel (Inhalt folgt der Maus). Mit Perspektive folgt der Boden unter dem Bildpunkt (sx, sy) (Maus, Finger)
+   * genau; parallel ist das überall gleich (Bildmitte).
+   */
+  pan(dxScreen, dyScreen, sx = this.viewW / 2, sy = this.viewH / 2) {
+    if (!this.fov) {
+      sx = this.viewW / 2;
+      sy = this.viewH / 2;
+    }
+    const a = this.screenToWorldFlat(sx, sy);
+    const b = this.screenToWorldFlat(sx - dxScreen, sy - dyScreen);
     this.x += b.x - a.x;
     this.y += b.y - a.y;
     this.clamp();
@@ -284,7 +398,7 @@ export class Camera {
     this.zoom = clamp(this.zoom * factor, this.zoomMin, this.zoomMax);
     // Kamera so setzen, dass der Weltpunkt (mit seiner Geländehöhe) wieder unter (sx, sy) liegt
     this.x = this.y = 0;
-    const now = this.screenToWorldFlat(sx, sy + this.heightPx(h));
+    const now = this.screenToWorldAt(sx, sy, h);
     this.x = before.x - now.x;
     this.y = before.y - now.y;
     this.clamp();
@@ -317,7 +431,14 @@ export class Camera {
    */
   visibleRect() {
     const q = this.visibleQuad();
-    if (this.relief) {
+    if (this.relief && this.fov) {
+      // Perspektive: jede Bildecke sieht Gelände zwischen der höchsten und der tiefsten Höhe (Sichtstrahl gegen beide Ebenen)
+      const w = this.viewW;
+      const h = this.viewH;
+      const hi = Math.max(0, this.relief.hi);
+      const lo = Math.min(0, Math.max(this.relief.lo, -20));
+      for (const [sx, sy] of [[0, 0], [w, 0], [w, h], [0, h]]) q.push(this.screenToWorldAt(sx, sy, hi), this.screenToWorldAt(sx, sy, lo));
+    } else if (this.relief) {
       const w = this.viewW;
       const h = this.viewH;
       const up = this.heightPx(Math.max(0, this.relief.hi));

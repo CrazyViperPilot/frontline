@@ -36,6 +36,7 @@
 | `,` / `.` / Knöpfe ⟲ ⟳ | `,` / `.` gedrückt halten = stufenlos drehen (90° je Sekunde), zwei Finger drehen die Karte mit, die Knöpfe drehen um 90° |
 | Mittlere Maustaste oder Alt + rechte Maustaste ziehen | Links/rechts dreht die Karte um die Bildmitte (≈ 0,34° je Pixel), hoch/runter neigt den Blick (hoch = steiler), wie zwei Finger am Touchgerät |
 | Umschalt + Mausrad | Blick neigen von 30° bis 60° (steiler); Körper in echten Maßen, Höhen nicht gestreckt (Paket „Echte Höhen“); Drehung und Neigung merkt der Spielstand |
+| Perspektive | Die Kamera sieht mit leichter Perspektive (Bildwinkel `BALANCE.camera3d.fov`, 20°): Nahes größer, Fernes kleiner, Kanten laufen zusammen; auf Höhe der Bildmitte gilt der Zoom. `?fov=0` parallel wie früher |
 | Leertaste / H | Kamera auf Auswahl / Hauptstadt |
 | P | Pause; `+` / `-` Spielgeschwindigkeit 1×–3× |
 | F2 / Lautsprecher-Knopf oben | Ton an/aus (wird gemerkt, §14) |

@@ -65,7 +65,7 @@ async function camera() {
       for (const zoom of ZOOMS) {
         await view(g, rot, zoom);
         await g.page.waitForTimeout(400);
-        const res = await g.run(() => window.__frontline.session().renderer.probe());
+        const res = (await g.run(() => window.__frontline.session().renderer.probe())).filter((p) => p.vis !== false); // nur Würfel im Bild
         if (!res.length) throw new Error('keine Prüfwürfel');
         const worst = res.reduce((a, b) => (b.d > a.d ? b : a));
         if (worst.d >= LIMIT || !Number.isFinite(worst.d)) fail++;

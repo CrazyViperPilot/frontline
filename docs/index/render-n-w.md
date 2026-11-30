@@ -1,6 +1,19 @@
-# Symbol-Index render (Teil 3 von 3, props.js bis works.js)
+# Symbol-Index render (Teil 3 von 3, nature.js bis works.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render/`. Pfade relativ zu `js/render/`.
+
+## nature.js (Fortsetzung)
+- TREE_COLORS – Farben der Bäume für die Ansicht 3D: alle Laubpaletten (Reihenfolge fest), Rind…
+- leafCanvas() – Kachelbares Blattmuster in Grau (128 = neutral) für den Mischmodus „overlay“
+- bushLook3d(b, season, out) – Aussehen eines Buschs für die Ansicht 3D (render3d/nature3d.js), gleich gewürfe…
+- BUSH_COLORS – Farben der Büsche für die Ansicht 3D: Farn je Jahreszeit, Beeren, Ruten, Schnee
+- natureShadowIso(ctx, cam, o, t) – Hängt den Schatten eines Baums (t 1), Felsens (2) oder Buschs (13) als Ellipse…
+- rockLook3d(o, season, out) – Fels für die Ansicht 3D: Variante v, Blickwinkel yaw in der Welt (wie drawRockI…
+- animalLook3d(a, now) – Tier für die Ansicht 3D: Haltung wie drawAnimalIso (Gehbild, Galopp, Äsen), Sch…
+- natureModels() – Für Tests: alle Felsen- und Tiermodelle (Körper) bauen, ohne zu malen
+
+## paving.js (2.9 KB)
+- drawPaving(ctx, town, S, inRect, at) – Alle Plätze und Bürgersteige einer Kartenstadt
 
 ## props.js (21 KB)
 - drawMapCarShadowIso(ctx, cam, c, dpr) – Iso: Schatten eines Autos (Umriss von oben am Boden)

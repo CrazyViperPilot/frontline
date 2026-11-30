@@ -1411,10 +1411,10 @@ export function drawCityBadges(ren, ctx, team, known, inRect, iso) {
     let by;
     let bw;
     if (iso) {
-      const p = cam.worldToScreen(r.x, r.y);
       const lift = whole ? (BIG_KINDS.has(k) ? Math.min(150, bigTop(k, lv) * 0.7) + 14 : WORKS_KINDS.includes(k) ? worksLift(k, lv) : BIG_LIFT[lv] ?? 110) : townLift(k, lv);
+      const p = cam.projectUp(r.x, r.y, lift); // mit Perspektive die echte Lage über dem Dach
       bx = p.x - px / 2;
-      by = p.y - cam.heightPx(lift) - px;
+      by = p.y - px;
       bw = px;
     } else {
       bw = px / z;
@@ -1447,11 +1447,11 @@ function siteBar(ren, ctx, c, i, r, n, iso) {
   if (iso) {
     const cam = ren.camera;
     const z = cam.zoom;
-    const p = cam.worldToScreen(r.x, r.y);
     w = Math.max(22, Math.min(46, 34 * z)) * (n > 1 ? 1.5 : 1);
     h = Math.max(3, Math.min(6, 4.2 * z));
+    const p = cam.projectUp(r.x, r.y, siteTall(n, siteStep(grow)) + 5);
     x = p.x - w / 2;
-    y = p.y - cam.heightPx(siteTall(n, siteStep(grow)) + 5) - h;
+    y = p.y - h;
     pad = 1;
   } else {
     const z = ren.camera.zoom;

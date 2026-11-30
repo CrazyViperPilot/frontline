@@ -80,6 +80,22 @@ export class Camera {
     return this.tilt === TILT0 ? 1 : Math.cos(this.tilt) / Math.cos(TILT0);
   }
 
+  /**
+   * Gemalter Bodenschatten mit fester Sonne (Paket „Sonne fest“): Bildversatz (sx, sy) in Pixeln, wie er bei Drehung 0 und Neigung 30°
+   * aussieht, für die jetzige Kamera. Der Versatz liegt fest auf dem Boden und dreht und staucht mit ihm; bei Drehung 0 und 30° unverändert.
+   */
+  sunShift(sx, sy) {
+    if (this.rot === 0 && !this.free()) return { x: sx, y: sy };
+    const a = sx / ISO_K;
+    const b = (2 * sy) / ISO_K;
+    const wx = (a + b) / 2; // Bodenversatz in Weltachsen (bei Drehung 0 = Kamerarahmen)
+    const wy = (b - a) / 2;
+    const [ra, rb, rc, rd] = this.axes();
+    const cx = ra * wx + rb * wy;
+    const cy = rc * wx + rd * wy;
+    return { x: (cx - cy) * ISO_K, y: (cx + cy) * ISO_K * this.squash() };
+  }
+
   /** Bildschirmpixel, um die eine Höhe h (Welt-px) einen Punkt anhebt (h · zoom bei Neigung 30°). */
   heightPx(h) {
     return h * this.zoom * this.heightK();

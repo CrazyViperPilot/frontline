@@ -6,7 +6,7 @@ import { makeRng } from '../../core/rng.js';
 import { setIsoGround, setUprightAt } from '../iso.js';
 import { forestKind, forestSpecies } from '../nature.js';
 import { reliefOf, RELIEF } from '../../game/relief.js';
-import { LIGHT_ELEV } from '../ground.js';
+import { LIGHT_ELEV, LIGHT_AZ } from '../ground.js';
 import { bridgeUnder } from '../../game/river.js';
 import { W, H } from './consts.js';
 import { blur121, nextFogStamp } from './fog.js';
@@ -95,13 +95,13 @@ export const reliefMethods = {
     return p;
   },
 
-  /** Lichtrichtung (Welt, z nach oben) für den WebGL-Boden: kommt von rechts oben im Bild, wie die Schatten der Gebäude. */
+  /**
+   * Lichtrichtung (Welt, z nach oben, zur Sonne) für Boden, Körper und Schattenkarte: feste Himmelsrichtung LIGHT_AZ (Paket „Sonne fest“),
+   * dreht nicht mit der Kamera. Bei Drehung 0 von rechts oben im Bild; wer die Karte dreht, sieht die Schatten mit dem Boden drehen.
+   */
   lightVec() {
-    const [, , rc, rd] = this.camera.axes(); // freie Kamera (Ansicht 3D): dreht stufenlos mit
-    // Bildschirm „rechts oben“ entspricht der Weltrichtung (−rc, −rd); etwas nach rechts gedreht, damit Kämme nicht flach wirken
-    const a = Math.atan2(-rd, -rc) + 0.35;
     const k = Math.sqrt(1 - LIGHT_ELEV * LIGHT_ELEV);
-    return [Math.cos(a) * k, Math.sin(a) * k, LIGHT_ELEV];
+    return [Math.cos(LIGHT_AZ) * k, Math.sin(LIGHT_AZ) * k, LIGHT_ELEV];
   },
 
   /**

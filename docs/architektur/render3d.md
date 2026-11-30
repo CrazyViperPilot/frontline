@@ -39,7 +39,8 @@ Licht und Schatten oder Achsen und Kamera der Ansicht 3D geht. Plan und Stand de
 - Deckende WebGL-Leinwand (`alpha: false`, ohne Kantenglättung) im DOM direkt hinter `#view`/`#edview`; ein WebGL2-Kontext. `Renderer3D.syncRelief` setzt `camera.relief = reliefOf(map)`, Karten ohne Höhengelände bekommen ein flaches `Relief`.
 
 ## Licht und Schatten (`sun3d.js`)
-- Sonne = `lightVec` (wie Bodenlicht, Gebäudeschatten; dreht mit der Kamera), in 3D mit der Höhe der Lichtstimmung (`BALANCE.lights3d.elev`). Farbe der Stimmung: `screen3d.drawMood` (pixelgleich zu `render/mood.js`).
+- Sonne = `lightVec` (wie Bodenlicht): feste Himmelsrichtung `LIGHT_AZ` (`render/ground.js`), dreht nicht mit der Kamera (Paket „Sonne fest“;
+  bei Drehung 0 Licht von rechts oben im Bild). Gemalte Schatten der Stufe „Aus“ folgen ihr über `camera.sunShift` bzw. `sunSkew` (`mapprops.js`), in 3D mit der Höhe der Lichtstimmung (`BALANCE.lights3d.elev`). Farbe der Stimmung: `screen3d.drawMood` (pixelgleich zu `render/mood.js`).
 - Lichter (`lights3d.js`, Durchlauf „Lichter“ nach „Wetter“): Gebäude (Ebene `GLOW`) noch einmal mit `setKitGlow` (nur leuchtende Fenster und Lampen, `discard` für alles andere, additiv) und Lichtflecken der Laternen/Häuser/Mündungsfeuer (Scheiben, Tiefentest gegen „Objekte“) rein additiv direkt in den WebGL-Bildpuffer; Kriegsnebel-Dämpfung (`1 − fogAlpha`) erfolgt direkt in beiden Shadern.
 - Schattenfänger statt Boden-Shader (käme ein Bild zu spät): in „Objekte“ nach dem Bodenmarken-Quad Tiefe löschen, Render 1 mit Ebene
   `CATCH` (Karte aus Werfern auf `CAST`, Fänger = Bodennetz mit `ShadowMaterial`), Tiefe löschen, Render 2 Ebene 0.

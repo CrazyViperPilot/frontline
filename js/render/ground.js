@@ -8,6 +8,9 @@ import { DETAIL_N } from './groundtex.js';
 const W = BALANCE.map.width;
 export const SKIRT_BOTTOM = -190; // Unterkante des Erdschnitts am Kartenrand
 export const LIGHT_ELEV = 0.62; // Lichthöhe (z-Anteil des Lichtvektors)
+// Himmelsrichtung der Sonne in der Welt (Bogenmaß, atan2 des Lichtvektors): fest, dreht nicht mit der Kamera (Paket „Sonne fest“).
+// Bei Drehung 0 kommt das Licht von rechts oben im Bild, um 0,35 nach rechts gedreht, damit Kämme nicht flach wirken.
+export const LIGHT_AZ = -Math.PI / 2 + 0.35;
 export const FOG_EXPLORED_ALPHA = 150; // Nebel über Erkundetem: abgedunkelt, nicht schwarz (0 … 255)
 
 // Rauschen kommt aus einer kachelbaren Textur (noiseTexture), das ist auf Handys viel billiger als sin()-Hashes:

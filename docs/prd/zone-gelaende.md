@@ -80,7 +80,7 @@
   **Mindestens 3 getrennte Zugänge** führen von jedem Start in die Zone (Pfadsuche mit Sperrung des gefundenen Weges, 340 px breit, außerhalb von Start und Zone);
   sonst verwirft der Generator den Versuch.
   Wald, Bäume und Fabrikgelände stehen nur auf ebenem Grund.
-- **Darstellung:** Iso mit WebGL: echtes Höhennetz (Feinraster), Licht von rechts oben wie die Gebäudeschatten, Felsblöcke an steilen Hängen und auf Gipfeln, Geröll am Fuß, Sandufer, Wasser mit Tiefe,
+- **Darstellung:** Iso mit WebGL: echtes Höhennetz (Feinraster), Licht aus fester Himmelsrichtung (bei Drehung 0 von rechts oben, dreht nicht mit der Kamera) wie die Gebäudeschatten, Felsblöcke an steilen Hängen und auf Gipfeln, Geröll am Fuß, Sandufer, Wasser mit Tiefe,
   Wellen und hellem Saum, Erdschnitt am Kartenrand; Einheiten, Gebäude (auf ihrer tiefsten Ecke), Kreise und Linien stehen auf dem Gelände.
   Die Wiese hat großflächig saftige, trockene und kahle Erdflecken, aus der Nähe Halme, Grasbüschel mit Licht und Schatten, Steinchen und Blütengruppen
   (weiß, gelb, violett) aus einer kachelbaren Detailtextur in zwei Maßstäben; im Winter bleiben davon nur leichte Schneewellen.

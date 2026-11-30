@@ -1,7 +1,7 @@
 // Props der Karte (Zäune, Mauern …; Spielwerte js/data/props.js, Zustand js/game/props.js) in Iso und 2D: Aussehen je Prop
 // (Verbindungen der Kacheln, Zustand heil/Trümmer, Tor, Variante aus der Lage, Jahreszeit), Bild über spritecache.js je Blickrichtung
-// und Maßstab einmal gemalt, Schatten als scharfer Umriss in Lichtrichtung (wie Gebäude: Iso nach links unten, 2D nach rechts unten,
-// länger je höher). Modelle der Kacheln: fences.js. Nur Darstellung.
+// und Maßstab einmal gemalt, Schatten als scharfer Umriss in Lichtrichtung (Iso bei Drehung 0 nach links unten und mit
+// fester Sonne mit dem Boden gedreht, 2D nach rechts unten, länger je höher). Modelle der Kacheln: fences.js. Nur Darstellung.
 import { PAINT } from './unitpaint.js';
 import { sprite, blit, spriteDpr } from './spritecache.js';
 import { hashXY } from './color.js';
@@ -23,7 +23,8 @@ const ROWS = BALANCE.map.height / TILE;
 const VARIANTS = 3;
 const DETAILS = 4; // Einzelheiten je Kachel (Steine der Mauer, Trümmer)
 const AREA = 512; // Gebiet gleicher Farbe (px)
-const SHADOW_ISO = 0.28; // Iso: Schatten je Höhe nach links unten (wie isokit.shadow der Gebäude)
+const SHADOW_ISO = 0.28; // Iso: Schatten je Höhe, bei Drehung 0 nach links unten (wie isokit.shadow der Gebäude)
+const SUN_STEPS = 32; // Iso: Schattenrichtung in so vielen Stufen je Umdrehung (feste Sonne, ein Bild je Stufe im Sprite-Cache)
  // 2D: je Höhe nach rechts unten
 const SHADOW_A = 0.26; // Deckkraft der Schatten (wie Infanterie, unitpaint.js)
 const EMPTY = [];
@@ -259,7 +260,7 @@ function paintShadow(ctx, S, yaw, s, iso, kx, ky) {
 
 function shadowBounds(m, yaw, iso, kx, ky) {
   const memo = (m.sbnd ??= new Map());
-  const key = `${iso ? 'i' : 't'}${Math.round(yaw * 1000)}`;
+  const key = `${iso ? 'i' : 't'}${Math.round(yaw * 1000)}|${Math.round(kx * 1000)}|${Math.round(ky * 1000)}`;
   let b = memo.get(key);
   if (b) return b;
   const cs = Math.cos(yaw);
@@ -296,7 +297,19 @@ function viewYaw(cam, o) {
 
 /** Prop in Iso (Fuß am Weltpunkt). flag: Farbe der Fahne (propFlagColor). Ohne Bild (Budget dieses Bilds) direkt gemalt. */
 
-/** Iso: Schatten eines Props, scharf begrenzt nach links unten. */
+/**
+ * Iso: Schattenversatz je Höhe im Kamerarahmen bei fester Sonne (Paket „Sonne fest“): bei Drehung 0 (0, SHADOW_ISO), sonst mit dem Boden
+ * gedreht, auf SUN_STEPS Richtungen gerundet. step: Stufe für den Bildschlüssel.
+ */
+function sunSkew(cam) {
+  const [, rb, , rd] = cam.axes(); // Weltrichtung (0, 1) im Kamerarahmen
+  const step = ((Math.round((Math.atan2(rd, rb) / TAU) * SUN_STEPS) % SUN_STEPS) + SUN_STEPS) % SUN_STEPS;
+  const t = (step / SUN_STEPS) * TAU;
+  const r = (v) => Math.round(v * 1e12) / 1e12; // Vierteldrehungen genau (cos 90° = 0)
+  return { step, kx: r(Math.cos(t)) * SHADOW_ISO, ky: r(Math.sin(t)) * SHADOW_ISO };
+}
+
+/** Iso: Schatten eines Props, scharf begrenzt in Richtung der festen Sonne (bei Drehung 0 nach links unten). */
 export function drawPropShadowIso(ctx, cam, o, season = 'summer', dpr = 1) {
   const del = DELEGATE[o.kind];
   if (del) {
@@ -307,7 +320,8 @@ export function drawPropShadowIso(ctx, cam, o, season = 'summer', dpr = 1) {
   if (!m.S.length) return;
   const { sec, yaw } = viewYaw(cam, o);
   const f = cam.zoom;
-  const e = sprite(`mps|${m.key}|${sec}`, f * spriteDpr(), shadowBounds(m, yaw, true, 0, SHADOW_ISO), (cx, s) => paintShadow(cx, m.S, yaw, s, true, 0, SHADOW_ISO));
+  const { step, kx, ky } = sunSkew(cam);
+  const e = sprite(`mps|${m.key}|${sec}|${step}`, f * spriteDpr(), shadowBounds(m, yaw, true, kx, ky), (cx, s) => paintShadow(cx, m.S, yaw, s, true, kx, ky));
   if (!e) return;
   const p = cam.worldToScreen(o.x, o.y);
   ctx.globalAlpha = SHADOW_A;

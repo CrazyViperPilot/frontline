@@ -184,3 +184,32 @@ test('Balken, Sterne und Schilder heben über camera.heightPx, nicht über die H
   c.setTilt(60 * DEG);
   assert.ok(Math.abs(c.heightPx(100) - (100 * 0.5) / Math.cos(TILT0)) < 1e-9);
 });
+
+// Paket „Sonne fest“: die Sonne steht fest in der Welt; gemalte Bodenschatten (camera.sunShift) drehen mit dem Boden.
+test('Sonne fest: lightVec hängt nicht an der Kamera, sunShift bei Drehung 0 unverändert und sonst mit dem Boden gedreht', async () => {
+  const { reliefMethods } = await import('../js/render/layers/relief.js');
+  const c = cam();
+  const r = { camera: c };
+  const v0 = reliefMethods.lightVec.call(r);
+  for (const a of YAWS) {
+    for (const t of TILTS) {
+      setView(c, a, t);
+      assert.deepEqual(reliefMethods.lightVec.call(r), v0, 'Lichtrichtung dreht nicht mit');
+    }
+  }
+  c.rot = 0;
+  c.turn = 0;
+  c.tilt = TILT0;
+  assert.deepEqual(c.sunShift(-6, 1.5), { x: -6, y: 1.5 }, 'Drehung 0, 30°: bitgleich');
+  // Der Versatz entspricht einem festen Weltversatz: Bild des Bodenpunkts p + w minus Bild von p, bei jeder Drehung und Neigung
+  const w0 = { x: (-6 / ISO_K + 3 / ISO_K) / 2, y: (3 / ISO_K + 6 / ISO_K) / 2 }; // Weltversatz, der bei Drehung 0 (-6, 1,5) px ergibt
+  for (const a of YAWS) {
+    for (const t of TILTS) {
+      setView(c, a, t);
+      const p = c.worldToScreenFlat(3000, 3000);
+      const q = c.worldToScreenFlat(3000 + w0.x, 3000 + w0.y);
+      const d = c.sunShift(-6, 1.5);
+      assert.ok(Math.abs(d.x - (q.x - p.x)) < 1e-9 && Math.abs(d.y - (q.y - p.y)) < 1e-9, `Drehung ${a}, Neigung ${t}`);
+    }
+  }
+});

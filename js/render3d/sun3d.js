@@ -1,6 +1,6 @@
 // Licht und Schatten der Ansicht 3D (Plan „3D mit three.js“, Paket „Licht und Schatten“): Sonne als DirectionalLight mit Schattenkarte.
-// Richtung = Renderer.lightVec (wie Boden-Shader und gemalte Gebäudeschatten: Licht von rechts oben im Bild, dreht mit der Kamera in
-// 90°-Schritten), Deckkraft je Lichtstimmung (BALANCE.shadows3d.opacity); die Farbe der Stimmung legt drawMood danach über alles.
+// Richtung = Renderer.lightVec (wie Boden-Shader: feste Himmelsrichtung LIGHT_AZ in der Welt, bei Drehung 0 Licht von rechts oben im
+// Bild; dreht nicht mit der Kamera, Paket „Sonne fest“), Deckkraft je Lichtstimmung (BALANCE.shadows3d.opacity); die Farbe der Stimmung legt drawMood danach über alles.
 //
 // Aufbau (Begründung in js/render3d/CLAUDE.md): Boden und Objekte sind getrennte gl.render-Aufrufe, die Einheiten stehen aber erst im
 // Durchlauf „Objekte“ an ihrem Platz. Darum fängt ein Schattenfänger die Schatten im Objekt-Bild: dasselbe Höhennetz wie der Boden

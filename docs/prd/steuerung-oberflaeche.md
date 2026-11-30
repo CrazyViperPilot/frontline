@@ -229,7 +229,8 @@
   mit hoher Pixeldichte (Tablets) zeichnen mit entsprechend kleinerer Pixeldichte (mindestens 1×), Handys bleiben unverändert.
 - **Schatten (3D)** (Pausenmenü, nur wenn die Ansicht 3D möglich ist, `?shadows=off|mid|high`, gemerkt unter `frontline-schatten3d`,
   `js/ui/menu/prefs.js`, `pause.js`, Werte `BALANCE.shadows3d`): In der Ansicht 3D werfen Fahrzeuge und Luftfahrzeuge echte
-  Schatten aufs Gelände, auch am Hang (Sonne aus derselben Richtung wie das Bodenlicht, `js/render3d/sun3d.js`). „Hoch“ (Standard am
+  Schatten aufs Gelände, auch am Hang (Sonne aus derselben Richtung wie das Bodenlicht, `js/render3d/sun3d.js`). Die Sonne steht fest in der
+  Welt (bei Drehung 0 von rechts oben): Wer die Karte dreht, sieht Licht und Schatten mit ihr wandern, auch die gemalten Schatten der Stufe „Aus“. „Hoch“ (Standard am
   Rechner) mit feinerer, weicherer Schattenkarte, „Mittel“ (Standard auf Handys) gröber, „Aus“ malt die Schatten wie in Iso. Bäume
   stehen in der Ansicht 3D als 3D-Modelle (Laubbaum, Birke, Fichte, Kiefer; Herbstlaub, im Winter kahl bzw. verschneit, `trees3d.js`)
   und werfen ebenfalls echte Schatten, ebenso Soldaten (seit Paket „Rest nach 3D“), Gebäude, Büsche, Felsen und Props.

@@ -233,7 +233,8 @@ const SHADOW_W = { broad: 1.18, birch: 0.88, spruce: 0.82, pine: 1.0 };
 
 /**
  * Hängt den Schatten eines Baums (t 1), Felsens (2) oder Buschs (13) als Ellipse an den laufenden Pfad (Bildschirmkoordinaten).
- * Schatten fallen nach links unten wie bei den Gebäuden; der Renderer füllt alle zusammen vor den Objekten.
+ * Schatten fallen bei Drehung 0 nach links unten, mit fester Sonne (camera.sunShift) dreht der Versatz mit dem Boden; der Renderer füllt
+ * alle zusammen vor den Objekten.
  */
 export function natureShadowIso(ctx, cam, o, t) {
   const p = cam.worldToScreen(o.x, o.y);
@@ -250,8 +251,9 @@ export function natureShadowIso(ctx, cam, o, t) {
     w = o.r * z;
     dx = -0.3;
   }
-  const cx = p.x + dx * w;
-  const cy = p.y + 0.12 * w;
+  const d = cam.sunShift(dx * w, 0.12 * w);
+  const cx = p.x + d.x;
+  const cy = p.y + d.y;
   const rx = 1.2 * w;
   const rot = -0.1;
   ctx.moveTo(cx + rx * Math.cos(rot), cy + rx * Math.sin(rot));

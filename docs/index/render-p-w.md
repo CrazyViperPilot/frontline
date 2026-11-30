@@ -3,6 +3,9 @@
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render/`. Pfade relativ zu `js/render/`.
 
 ## props.js (Fortsetzung)
+- drawBenchShadowIso(ctx, cam, b, dpr) – Iso: Schatten einer Bank (Umriss von oben am Boden)
+- drawBaleShadowIso(ctx, cam, b, dpr) – Iso: Schatten eines Ballens (Umriss von oben am Boden)
+- carLook3d(c, season, out) – Auto: { key, S, yaw, k, charred, tint } aus dem Modell „top“ (beide Seiten, bei…
 - benchLook3d(b, season, out) – Parkbank: { key, S, yaw, k }
 - baleLook3d(b, season, out) – Ballen: beide Stirnseiten mit Ringen (gemalt nur die vordere)
 - crateSolids3d() – Versorgungskiste als Körper in Einheiten einer Kiste mit 16 Welt-Pixeln Kantenl…

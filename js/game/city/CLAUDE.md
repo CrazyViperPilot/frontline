@@ -9,7 +9,7 @@ Regeln: PRD §15 (`docs/prd/stadt*.md`), Werte `js/data/city.js`, `citykinds.js`
 - `roadnet.js` – Straßennetz und Anschlüsse. `mainRoadReach`, `connectRoad`, `connectEdge`, `importReach`
 - `create.js` – Erzeugung und Startviertel. `createCity`, `ownCells`
 - `clearing.js` – Bäume fällen, Abriss. `demolish`, `treeGone`, `clearableAt`
-- `commands.js` – Befehle `city`, `cityUpgrade`, `trade`. `cmdCity`, `cmdCityUpgrade`, `cmdTrade`
+- `commands.js` – Befehle `city`, `cityUpgrade`, `trade`. `cmdCity`, `digCityCell`, `cmdCityUpgrade`, `cmdTrade`
 - `economy.js` – Wirtschaftsschritt mit Einfuhr und Werken. `updateCity`
 - `care.js` – Heilen und Reparieren. `careOf`, `updateCare`
 

@@ -146,8 +146,8 @@ export const KEYS = [
     `nur auf erkundetem Gelände, nicht näher als ${CITY.build.enemyR} px an sichtbaren Feinden oder gegnerischen Gebäuden, nicht in der Konfliktzone; Gebäude nur an einer Straße, ` +
     `die mit dem Lager der Hauptstadt verbunden ist (Großbau: eine Randzelle genügt; Gleise, Bahn und Rollfeld zählen dafür nicht, Waren fahren nur auf Straßen; Stellplatz: ` +
     `an der Bahn, Tower steht frei, Heliport: an einer Straße oder einem Rollfeld mit Bahn), also erst Straßen ziehen; Straßen dürfen auch außerhalb liegen; ` +
-    `dunkle Zellen sind gesperrt; belegte Zellen werden nicht überbaut, erst räumen; Räumen fällt auch Bäume und Wald und reißt leere Häuser, Hallen und Fabriken der Karte ab, ` +
-    `dort kann man danach bauen; die großen Blöcke der Konfliktzone (11 × 11 Zellen) bieten Platz für einen Fliegerhorst); zwei Finger schieben weiter; das Spiel läuft weiter · ` +
+    `dunkle Zellen sind gesperrt; belegte Zellen werden nicht überbaut, erst räumen; Räumen entfernt eigene Stadtzellen überall, fällt Bäume und Wald und reißt leere Häuser, Hallen und Fabriken der Karte ` +
+    `aber nur im erlaubten Baugebiet bzw. eigenen Viertel ab (nicht in der Konfliktzone, im Nebel, bei Feinden oder in fremden Vierteln; in der Konfliktzone räumt der Bagger)); zwei Finger schieben weiter; das Spiel läuft weiter · ` +
     `Ausgebildete Einheiten brauchen freie Einwohner (Soldat ${CITY.crew.default}, Panzer ${CITY.crew.tank}, Hubschrauber ${CITY.crew.gunship}) · ` +
     `Bewohner in der Konfliktzone fliehen bei Beschuss · Werke verarbeiten eingeführte Rohwaren (siehe „Einfuhr (Stadt)“), Fahrzeuge kosten Stahl · Eigenes Stadtgebäude antippen: ` +
     `Infos und Aktionen (Markt: Handel, T; Abreißen, Entf) · Mit fertigem Markt öffnet Tippen auf die Geldanzeige oben das Marktmenü · ` +

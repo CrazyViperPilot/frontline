@@ -4,7 +4,7 @@
 // Gegnerische Gebäude zerstört er langsam mit seiner Schaufel (Waffe, combat.js). Seit dem Paket „Straßen“ räumt er Schutt
 // zerstörter Straßen (die Straße ist wieder da) und reißt gegnerische Straßen ab. Kein DOM, deterministisch.
 import { BALANCE } from '../data/balance.js';
-import { cmdCity } from './city/commands.js';
+import { digCityCell } from './city/commands.js';
 import { driveTo, setIdle } from './movement.js';
 import { MAP_ROAD } from './roads.js';
 import { clearable, clearRubble } from './roadwar.js';
@@ -83,7 +83,7 @@ function dig(game, team, i) {
   if (!c) return false;
   const q = i % c.cols;
   const r = (i - q) / c.cols;
-  return cmdCity(game, team, { type: 'city', kind: 'erase', c0: q, r0: r, c1: q, r1: r, demolish: true }).ok;
+  return digCityCell(game, team, q, r);
 }
 
 /** Bagger einen Schritt: zur nächsten Zelle fahren, arbeiten, räumen (in game.update nach dem Bauen). */

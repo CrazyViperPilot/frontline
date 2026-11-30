@@ -333,3 +333,47 @@ test('mit Schalter (seit v5.90): Gebiet reicht buildingClaim Zellen um Stadtgeb�
   for (const [dq, dr] of [[1, 1], [2, 1], [1, 2], [2, 2]]) assert.equal(c.claim[(r + dr) * c.cols + q + dq], 1, `Zelle +${dq}/+${dr}`);
   assert.equal(c.claim[r * c.cols + q + R], 1, `${R} Zellen daneben im Gebiet`);
 });
+
+test('Räumen von Kartenhäusern und Bäumen achtet Baugebiet und Eroberung, Bagger räumt vor Ort weiter', () => {
+  // Eroberung + Baugebiet: Räumen über die ganze Karte darf keine Häuser in der Zone oder fremde Viertel löschen
+  const g = new Game({ seed: 3, conquest: true, players: 2, buildRules: true });
+  const c = g.city[0];
+  const zoneHousesBefore = g.houses.filter((h) => c.inZone[Math.floor(h.y / c.cell) * c.cols + Math.floor(h.x / c.cell)]).length;
+  assert.ok(zoneHousesBefore > 50, 'Konfliktzone hat Kartenhäuser');
+  const hZone = g.houses.find((h) => c.inZone[Math.floor(h.y / c.cell) * c.cols + Math.floor(h.x / c.cell)]);
+  const hq = Math.floor(hZone.x / c.cell);
+  const hr = Math.floor(hZone.y / c.cell);
+  const rZone = g.issue(0, { type: 'city', kind: 'erase', c0: hq, r0: hr, c1: hq, r1: hr });
+  assert.equal(rZone.ok, false, 'Räumen in Konfliktzone abgelehnt');
+  assert.equal(rZone.reason, BUILD_BLOCK.zone);
+
+  // Fremdes Viertel: auch ohne buildRules in der Eroberung gesperrt
+  const gNoRules = new Game({ seed: 3, conquest: true, players: 2, buildRules: false });
+  const c1 = gNoRules.city[1];
+  const foeBlocked = find(gNoRules.city[0], (j) => c1.own[j] && gNoRules.city[0].blocked[j]);
+  assert.ok(foeBlocked >= 0, 'gesperrte Zelle im fremden Viertel');
+  const rQuarter = cmd(gNoRules, 0, 'erase', foeBlocked);
+  assert.equal(rQuarter.ok, false, 'Räumen im fremden Viertel abgelehnt');
+  assert.equal(rQuarter.reason, BUILD_BLOCK.quarter);
+
+  // Eigenes Viertel im Nebel gesperrt, nach Aufdecken erlaubt (eigene Stadtzellen bleiben immer abreißbar)
+  const treeCell = find(c, (j) => c.own[j] && c.blocked[j] && !g.fog[0].isExplored(...cellXY(c, j)));
+  assert.ok(treeCell >= 0, 'unerkundete blockierte Zelle im eigenen Viertel');
+  const rFog = cmd(g, 0, 'erase', treeCell);
+  assert.equal(rFog.ok, false, 'Räumen im Kriegsnebel abgelehnt');
+  assert.equal(rFog.reason, BUILD_BLOCK.unexplored);
+
+  // Große Fläche über die ganze Karte: alle Zonen-Häuser bleiben unangetastet
+  reveal(g);
+  g.issue(0, { type: 'city', kind: 'erase', c0: 0, r0: 0, c1: c.cols - 1, r1: c.rows - 1 });
+  const zoneHousesAfter = g.houses.filter((h) => c.inZone[Math.floor(h.y / c.cell) * c.cols + Math.floor(h.x / c.cell)]).length;
+  assert.equal(zoneHousesAfter, zoneHousesBefore, 'kein Haus in der Konfliktzone wurde geräumt');
+
+  // Bagger vor Ort in der Konfliktzone darf leeres Kartenhaus weiter abreißen
+  const ex = g.spawnUnit('excavator', 0, hZone.x, hZone.y);
+  const digRes = g.issue(0, { type: 'dig', ids: [ex.id], c0: hq, r0: hr, c1: hq, r1: hr });
+  assert.equal(digRes.ok, true, 'Bagger nimmt Auftrag in der Konfliktzone an');
+  for (let k = 0; k < 200; k++) g.update(0.1);
+  assert.equal(g.houses.includes(hZone), false, 'Bagger hat das Haus vor Ort geräumt');
+});
+

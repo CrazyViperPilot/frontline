@@ -61,11 +61,11 @@ Licht und Schatten oder Achsen und Kamera der Ansicht 3D geht. Plan und Stand de
 
 ## Achsen (`camera3d.js`)
 - Kinder einer Wurzelgruppe (`groundRoot`, `objRoot`) liegen in Weltkoordinaten: x, y wie im Spiel, z = Höhe in Welt-px.
-- Wurzelgruppe: three X = x, three Y = z · 1/cos 30° (`HEIGHT_SCALE`, oben), three Z = y. Spiegelnd; three kehrt den Umlaufsinn
+- Wurzelgruppe: three X = x, three Y = z · `HEIGHT_SCALE` (oben; `render/camera.js`, seit Paket „Echte Höhen“ 1, früher 1/cos 30°), three Z = y. Spiegelnd; three kehrt den Umlaufsinn
   selbst um. Flächen in Bild- oder Clip-Koordinaten (Billboards, Erdschnitt) brauchen `side: DoubleSide`.
 - Kamera orthografisch, 30° nach unten, Blick entlang −`camera.depthDir()`, Drehung aus `ROT[cam.rot]`; Bildbreite = viewW / zoom.
   Ergebnis: `projectWorld(x, y, h)` = `camera.worldToScreen(x, y)` (Prüfung `tools/smoke-3d.mjs`, unter 1 px).
 - Freie Kamera (nur `three`): Drehung `rot · 90° + turn` (`camera.axes()` statt `ROT[rot]`, `turn` in ±45°, `rot` = nächste Vierteldrehung für die
-  Wahl gemalter Bilder), Neigung `tilt` 30° … 60° (`tiltNow`, Boden `squash` = sin, Höhen `heightK` = cos/cos 30°, `heightPx(h)`); Bild → Welt mit Gelände
-  über den Sichtstrahl (`rayToGround`, vorderste Fläche). Bei turn 0 und 30° rechnet alles bitgleich wie vorher (Test `test/freecam.test.js`).
+  Wahl gemalter Bilder), Neigung `tilt` 30° … 60° (`tiltNow`, Boden `squash` = sin, Höhen `heightK` = cos · `HEIGHT_SCALE`, `heightPx(h)`); Bild → Welt mit Gelände
+  über den Sichtstrahl (`rayToGround`, vorderste Fläche). Bei turn 0 und 30° rechnet der Boden bitgleich wie vorher (Test `test/freecam.test.js`).
 - Pixeldichte: `gl.setPixelRatio(dpr)`.

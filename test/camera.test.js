@@ -23,7 +23,7 @@ test('neue Kamera: keine Schalter iso/three, Grundstellung Drehung 0, Neigung 30
   assert.equal('three' in c, false);
   assert.deepEqual(c.axes(), ROT[0]);
   assert.equal(c.squash(), 0.5);
-  assert.equal(c.heightPx(10), 10);
+  assert.ok(Math.abs(c.heightPx(10) - 10 * Math.cos(Math.PI / 6)) < 1e-12); // echte Höhen (Paket „Echte Höhen“): h · cos 30°
   const p = c.worldToScreen(c.x + 100, c.y);
   assert.ok(Math.abs(p.x - (c.viewW / 2 + 100 * Math.SQRT1_2)) < 1e-9 && Math.abs(p.y - (c.viewH / 2 + 50 * Math.SQRT1_2)) < 1e-9);
 });

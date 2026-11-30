@@ -28,7 +28,8 @@ export const M = {
   lantern: 3.4, mastH: 122, // Laterne und Fahnenmast (Spitze)
 };
 // Die Kuppel ist ein gestrecktes Rotationsellipsoid: Halbachse c senkrecht, damit ihr Umriss im Bild (Halbachse 1,118 · r bei einer
-// Halbkugel) tallDome-mal so hoch wird: √(r²/4 + c²) = 1,118 · r · tallDome.
+// Halbkugel) tallDome-mal so hoch wird: √(r²/4 + c²) = 1,118 · r · tallDome. Gerechnet mit Höhen 1 : 1 im Bild (vor Paket „Echte Höhen“);
+// seitdem hebt eine Höhe nur cos 30° ≈ 0,87 davon, die Kuppel bleibt aber als gewollt hohe Form wie sie ist.
 const DOME_C = M.dome * Math.sqrt(1.25 * M.tallDome ** 2 - 0.25);
 /** Scheitel der Kuppel (≈ 77 Weltpixel), darauf die Laterne. */
 export const DOME_TOP = M.drum2H + DOME_C;

@@ -2,7 +2,8 @@
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render/`. Pfade relativ zu `js/render/`.
 
-## props.js (Fortsetzung)
+## props.js (21 KB)
+- drawMapCarShadowIso(ctx, cam, c, dpr) – Iso: Schatten eines Autos (Umriss von oben am Boden)
 - drawBenchShadowIso(ctx, cam, b, dpr) – Iso: Schatten einer Bank (Umriss von oben am Boden)
 - drawBaleShadowIso(ctx, cam, b, dpr) – Iso: Schatten eines Ballens (Umriss von oben am Boden)
 - carLook3d(c, season, out) – Auto: { key, S, yaw, k, charred, tint } aus dem Modell „top“ (beide Seiten, bei…

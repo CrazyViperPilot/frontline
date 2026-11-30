@@ -2,16 +2,17 @@
 // Pixel für Pixel nach. Camera bleibt die einzige Wahrheit; die three-Kamera wird jedes Bild daraus gesetzt.
 //
 // Achsen: Kinder der Wurzelgruppe (makeWorldRoot) liegen in Weltkoordinaten (x, y, h) = (Welt x, Welt y, Höhe in Welt-px nach oben).
-// Die Wurzelgruppe bildet sie auf three ab: X = x, Y = h · HEIGHT_SCALE (oben), Z = y. Diese Abbildung spiegelt (Determinante < 0);
+// Die Wurzelgruppe bildet sie auf three ab: X = x, Y = h · HEIGHT_SCALE (oben, render/camera.js, seit Paket „Echte Höhen“ 1), Z = y.
+// Diese Abbildung spiegelt (Determinante < 0);
 // three dreht dafür den Umlaufsinn der Dreiecke selbst um (frontFaceCW), Rückseiten bleiben richtig weggelassen.
 // Die Kamera ist orthografisch, schaut 30° nach unten und blickt entlang −depthDir (depthDir zeigt zum Betrachter, wie camera.depthDir).
-// Höhen werden um 1/cos 30° gestreckt, damit h · zoom Pixel anhebt wie camera.lift (relief.displayAt).
+// Eine Höhe h hebt im Bild h · zoom · cos(Neigung) · HEIGHT_SCALE Pixel, genau wie camera.heightPx und camera.lift (relief.displayAt).
 import * as THREE from '../vendor/three/three.module.min.js';
-import { ROT } from '../render/camera.js';
+import { ROT, HEIGHT_SCALE } from '../render/camera.js';
 
 const TILT = Math.PI / 6; // Neigung der Iso-Ansicht: Blick 30° unter die Waagrechte (Boden in der Tiefe halb so hoch)
-/** Höhenfaktor der Wurzelgruppe: 1/cos 30° ≈ 1,1547, damit eine Höhe h im Bild h · zoom Pixel hebt. */
-export const HEIGHT_SCALE = 1 / Math.cos(TILT);
+/** Höhenfaktor der Wurzelgruppe (render/camera.js; 1 = echte Maße). Die Shader nutzen ihn für die Normalen (uS). */
+export { HEIGHT_SCALE };
 const DIST = 20000; // Abstand der Kamera vom Kartenpunkt der Bildmitte (Welt-px); Tiefenbereich ±DIST um diesen Punkt
 
 /** Wurzelgruppe: Kinder in Weltkoordinaten (x, y, h), siehe Kopf der Datei. */
@@ -46,7 +47,7 @@ export function syncIsoCamera(cam3, cam) {
   const ry = (rb - rd) * k;
   const tx = (ra + rc) * k;
   const ty = (rb + rd) * k;
-  const tilt = cam.tiltNow?.() ?? TILT; // freie Kamera: Neigung 30° … 60°; Höhen bleiben um HEIGHT_SCALE gestreckt (camera.heightK)
+  const tilt = cam.tiltNow?.() ?? TILT; // freie Kamera: Neigung 30° … 60°; Höhen mit HEIGHT_SCALE (camera.heightK)
   const c = Math.cos(tilt);
   const s = Math.sin(tilt);
   _r.set(rx, 0, ry); // three: X = x, Z = y

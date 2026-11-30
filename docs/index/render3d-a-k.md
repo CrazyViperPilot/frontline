@@ -45,8 +45,8 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - stats() – Im Bild: Zahl der Brücken und Furtstangen, sichtbare Netze (= Draw-Calls ohne S…
   - dispose()
 
-## camera3d.js (4.1 KB)
-- HEIGHT_SCALE – Höhenfaktor der Wurzelgruppe: 1/cos 30° ≈ 1,1547, damit eine Höhe h im Bild h ·…
+## camera3d.js (4.2 KB)
+- HEIGHT_SCALE – Höhenfaktor der Wurzelgruppe (render/camera.js; 1 = echte Maße)
 - makeWorldRoot() – Wurzelgruppe: Kinder in Weltkoordinaten (x, y, h), siehe Kopf der Datei
 - makeIsoCamera() – Orthografische three-Kamera; syncIsoCamera setzt sie jedes Bild
 - syncIsoCamera(cam3, cam) – three-Kamera aus Camera setzen: Mitte (x, y) auf Höhe 0, Zoom, Drehung (ROT bzw…

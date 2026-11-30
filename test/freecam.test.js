@@ -1,7 +1,7 @@
 // Freie Kamera (Paket „Freie Kamera“, js/render/camera.js, js/render3d/camera3d.js): stufenlose Drehung und Neigung 30° … 60° nur in der
-// Ansicht 3D. Prüft: klassisch und 3D ohne Zusatz rechnen bitgleich wie vorher (ROT, Neigung 30°), Bild ↔ Welt hin und zurück in
-// 8 Drehwinkeln und 3 Neigungen, isoMatrix passt zu worldToScreenFlat, Höhen im Bild, Sichtstrahl gegen das Gelände, three-Kamera
-// bildet camera.worldToScreen nach.
+// Ansicht 3D. Prüft: ohne Zusatz rechnet der Boden bitgleich wie vorher (ROT, Neigung 30°), Höhen echt (h · cos Neigung),
+// Bild ↔ Welt hin und zurück in 8 Drehwinkeln und 3 Neigungen, isoMatrix passt zu worldToScreenFlat, Höhen im Bild, Sichtstrahl gegen
+// das Gelände, three-Kamera bildet camera.worldToScreen nach; feste Sonne (Paket „Sonne fest“).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Camera, ROT, ISO_K, TILT0, TILT_MIN, TILT_MAX } from '../js/render/camera.js';
@@ -45,7 +45,7 @@ function oldFlat(c, x, y) {
 
 const PTS = [[3000, 3000], [3100, 2950], [2800, 3333.5], [3517, 3044], [2701.25, 2600]];
 
-test('ohne Zusatzdrehung und bei 30° rechnet die Kamera bitgleich wie die Iso-Formel von früher', () => {
+test('ohne Zusatzdrehung und bei 30° rechnet die Kamera den Boden bitgleich wie die Iso-Formel von früher, Höhen echt', () => {
   for (let rot = 0; rot < 4; rot++) {
     const c = cam({ zoom: 0.7 });
     c.rot = rot;
@@ -55,7 +55,7 @@ test('ohne Zusatzdrehung und bei 30° rechnet die Kamera bitgleich wie die Iso-F
       assert.equal(a.x, b.x);
       assert.equal(a.y, b.y);
     }
-    assert.equal(c.heightPx(10), 10 * c.zoom);
+    assert.ok(Math.abs(c.heightPx(10) - 10 * c.zoom * Math.cos(TILT0)) < 1e-12); // Paket „Echte Höhen“: ohne Streckung 1/cos 30°
     assert.deepEqual(c.axes(), ROT[rot]);
   }
 });
@@ -79,7 +79,7 @@ test('Bild ↔ Welt hin und zurück in 8 Drehwinkeln und 3 Neigungen (Boden), is
       }
       // Bodenstauchung und Höhe im Bild
       assert.ok(Math.abs(c.squash() - Math.sin(t)) < 1e-12);
-      assert.ok(Math.abs(c.heightPx(30) - (30 * 0.8 * Math.cos(t)) / Math.cos(TILT0)) < 1e-9);
+      assert.ok(Math.abs(c.heightPx(30) - 30 * 0.8 * Math.cos(t)) < 1e-9);
     }
   }
 });
@@ -179,10 +179,10 @@ test('Balken, Sterne und Schilder heben über camera.heightPx, nicht über die H
     const src = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
     assert.ok(!/lift \* (z|cam\.zoom)\b|pinned \* cam\.zoom|\) \+ 20\) \* z/.test(src), `${f} rechnet eine Höhe mit fester Neigung`);
   }
-  // Höhe im Bild bei 60°: kleiner als bei 30° (cos 60° / cos 30°)
+  // Höhe im Bild bei 60°: h · cos 60° (echte Höhen, kleiner als bei 30°)
   const c = cam({ zoom: 1 });
   c.setTilt(60 * DEG);
-  assert.ok(Math.abs(c.heightPx(100) - (100 * 0.5) / Math.cos(TILT0)) < 1e-9);
+  assert.ok(Math.abs(c.heightPx(100) - 100 * 0.5) < 1e-9);
 });
 
 // Paket „Sonne fest“: die Sonne steht fest in der Welt; gemalte Bodenschatten (camera.sunShift) drehen mit dem Boden.

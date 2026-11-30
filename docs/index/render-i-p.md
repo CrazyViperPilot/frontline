@@ -1,8 +1,9 @@
-# Symbol-Index render (Teil 2 von 3, iso.js bis props.js)
+# Symbol-Index render (Teil 2 von 3, iso.js bis paving.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render/`. Pfade relativ zu `js/render/`.
 
 ## iso.js (Fortsetzung)
+- CAPITAL_H – Hauptstadt (Regierungsgebäude, cityhall.js): Höhe der Ebene für Lebensbalken un…
 - buildingHeight(b) – Höhe eines Gebäudes für Lebensbalken, Rauch und Antippen: Hauptstadt, Militärge…
 - setIsoAt(ctx, cam, dpr, sx, sy, wx, wy, scale) – Transform: Weltpunkt (wx, wy) landet im Bildschirmpunkt (sx, sy), Boden isometr…
 - setUprightAt(ctx, cam, dpr, sx, sy, wx, wy) – Transform: aufrecht (nicht verzerrt), Weltpunkt (wx, wy) landet in (sx, sy); Ma…
@@ -226,6 +227,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 
 ## paving.js (2.9 KB)
 - drawPaving(ctx, town, S, inRect, at) – Alle Plätze und Bürgersteige einer Kartenstadt
-
-## props.js (21 KB)
-- drawMapCarShadowIso(ctx, cam, c, dpr) – Iso: Schatten eines Autos (Umriss von oben am Boden)

@@ -132,7 +132,7 @@ export function drawBridgeIso(ctx, cam, dpr, b, season = 'summer', part = 'all')
   const scr = (u, v, h) => {
     const q = at(u, v);
     const s = cam.worldToScreen(q.x, q.y);
-    return { x: s.x, y: s.y - h * z };
+    return { x: s.x, y: s.y - cam.heightPx(h) }; // Höhe im Bild wie die 3D-Brücke (Neigung, HEIGHT_SCALE)
   };
   const g = { ctx, z, P: (u, v, h = 0) => { const q = scr(u, v, h); return [q.x, q.y]; } }; // für frustum/band (isokit)
   const [w0, w1] = b.span;

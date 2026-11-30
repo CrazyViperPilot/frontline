@@ -8,6 +8,10 @@ const ZOOM_MAX = 1.6;
 export const TILT0 = Math.PI / 6;
 export const TILT_MIN = Math.PI / 6;
 export const TILT_MAX = Math.PI / 3;
+// Höhenfaktor der Ansicht 3D (Paket „Echte Höhen“): 1 = Höhen in echten Maßen, Körper werden nicht gestreckt. Früher 1/cos 30° (≈ 1,155),
+// damit eine Höhe h bei 30° genau h Pixel hob wie in den gemalten Bildern; das machte Kuppeln, Räder und Kronen oval und Dächer steiler.
+// Eine Höhe h hebt im Bild h · zoom · cos(Neigung) · HEIGHT_SCALE Pixel (heightK); render3d/camera3d.js nutzt denselben Wert.
+export const HEIGHT_SCALE = 1;
 const QUARTER = Math.PI / 2;
 
 // Isometrische Ansicht: Bodenebene um 45° gedreht und in der Höhe halbiert (Weltachse x → rechts unten, y → links unten).
@@ -75,9 +79,9 @@ export class Camera {
     return this.tilt === TILT0 ? 0.5 : Math.sin(this.tilt);
   }
 
-  /** Faktor für Höhen im Bild: cos(Neigung) / cos 30°, bei 30° genau 1 (eine Höhe h hebt h · zoom · heightK Pixel). */
+  /** Faktor für Höhen im Bild: cos(Neigung) · HEIGHT_SCALE, bei 30° ≈ 0,866 (eine Höhe h hebt h · zoom · heightK Pixel). */
   heightK() {
-    return this.tilt === TILT0 ? 1 : Math.cos(this.tilt) / Math.cos(TILT0);
+    return Math.cos(this.tilt) * HEIGHT_SCALE;
   }
 
   /**
@@ -96,7 +100,7 @@ export class Camera {
     return { x: (cx - cy) * ISO_K, y: (cx + cy) * ISO_K * this.squash() };
   }
 
-  /** Bildschirmpixel, um die eine Höhe h (Welt-px) einen Punkt anhebt (h · zoom bei Neigung 30°). */
+  /** Bildschirmpixel, um die eine Höhe h (Welt-px) einen Punkt anhebt (h · zoom · heightK). */
   heightPx(h) {
     return h * this.zoom * this.heightK();
   }

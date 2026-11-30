@@ -117,7 +117,7 @@ Neue Befehle: Rezept `docs/rezepte/neuer-befehl.md`.
 | `cmd.type` | Felder | Handler (`js/game/`) | Wirkung |
 |---|---|---|---|
 | `city` | `kind` (Zellenart aus `KINDS`, z. B. `road`, `res` oder `erase`), `c0, r0, c1, r1`, `demolish?` | `city/commands.js` `cmdCity` | Stadtzellen im Rechteck ausweisen oder räumen (nur mit Stadt) |
-| `move`, `attackMove` | `ids, x, y, formation?` | `cmd/units.js` `cmdMove` | Marsch bzw. Angriffsmarsch, optional in Formation |
+| `move`, `attackMove` | `ids, x, y, formation?, queue?` | `cmd/units.js` `cmdMove` | Marsch bzw. Angriffsmarsch, optional in Formation; `queue: true` hängt an `u.orderQueue` an |
 | `attack` | `ids, targetId` | `cmd/units.js` `cmdAttack` | Ziel angreifen (auch Brücken) |
 | `stop` | `ids` | `game.js` | Anhalten |
 | `sniper` | `ids, prone?, observe?` | `commands.js` `cmdSniper` | Scharfschütze hinlegen/aufstehen, Beobachten (schießt nicht) oder normal |

@@ -56,7 +56,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - assignGroup(n)
   - selectGroup(n) – Gruppe wählen
   - leftClickWorld(wx, wy, shift, pointer) – Linksklick auf die Welt, je nach Modus: Platzieren, Ziel, Auswahl (mit Doppelkl…
-  - rightClick(wx, wy) – Rechtsklick: Bewegen, Angriff (auf Gegner), Sammelpunkt (nur Gebäude gewählt) –…
+  - rightClick(wx, wy, shift) – Rechtsklick: Bewegen (mit Shift: Wegpunkt anhängen), Angriff (auf Gegner), Samm…
   - orderOnOwnBuilding(b, units) – Rechtsklick auf eigenes Gebäude
   - moveMarker(x, y, slots) – Zielmarke; slots = Zielplätze der einzelnen Einheiten (Formation), als Punkte g…
   - cycleFormation() – Nächste Formation (Locker → Linie → Keil → Kolonne)
@@ -97,7 +97,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - reset()
   - pos(e, el) – Zeigerposition relativ zum Element (CSS-Pixel)
   - update(dt) – Kamera-Bewegung pro Frame: Pfeile und Randscrollen
-  - rightAt(wx, wy)
+  - rightAt(wx, wy, shift)
   - pinchStep() – Zwei Finger: Zoomen (Abstand) und Verschieben (Mittelpunkt)
   - onCanvasDown(e)
   - onMove(e)

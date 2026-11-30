@@ -55,7 +55,7 @@ export const targetMethods = {
       if (!shift) this.setMode('normal');
       return;
     }
-    const r = this.issue({ type: 'attackMove', ids, x: wx, y: wy, formation: this.formation });
+    const r = this.issue({ type: 'attackMove', ids, x: wx, y: wy, formation: this.formation, ...(shift ? { queue: true } : {}) });
     if (!r.ok) return;
     this.moveMarker(wx, wy, r.slots);
     if (!shift) this.setMode('normal');

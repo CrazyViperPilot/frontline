@@ -12,9 +12,9 @@
 | Rechtsklick halten und ziehen (Maus) / Finger ziehen | **Karte verschieben** (ein kurzer Rechtsklick bleibt der Befehl Bewegen/Angreifen) |
 | Zwei Finger | Zoomen (Abstand) und Karte verschieben |
 | Knopf „⬚ Auswahl“ rechts (nur Touch) | **Rahmenauswahl per Finger**: danach zieht ein Finger einen Rahmen statt die Karte zu schieben, alle eigenen Einheiten darin werden gewählt; ein Rahmen je Knopfdruck, Antippen wählt wie sonst, erneut drücken oder Esc bricht ab |
-| Rechtsklick | Bewegen; auf Gegner = Angreifen; Gebäude gewählt = Sammelpunkt; (weiter unten) |
+| Rechtsklick | Bewegen (**Shift + Rechtsklick** = Wegpunkt anhängen, bis `BALANCE.move.maxQueue`; dezente Wegpunkt-Linie im 3D-Overlay; normaler Klick leert die Warteschlange); auf Gegner = Angreifen; Gebäude gewählt = Sammelpunkt; (weiter unten) |
 | Kaserne oder Fabrikhalle gewählt | **G Sammelpunkt** (Knopf der Befehlskarte, auch per Touch, wo es keinen Rechtsklick gibt): danach Stelle auf der Karte antippen bzw. anklicken, neue Bodeneinheiten fahren dorthin; Heliport und Stellplatz haben den Knopf nicht |
-| A + Linksklick | Angriffsbewegung; auf eine intakte Brücke = sie beschießen, bis sie einstürzt (§7, nur so greift jemand eine Brücke an) |
+| A + Linksklick | Angriffsbewegung (**Shift** = Wegpunkt anhängen); auf eine intakte Brücke = sie beschießen, bis sie einstürzt (§7, nur so greift jemand eine Brücke an) |
 | S | Stopp |
 | F (Einheiten gewählt) | **Formation** wechseln (seit v4.48, nach Age of Empires II): Locker → Linie → Keil → Kolonne; gilt für alle folgenden Marsch- und Angriffsbefehle (Rechtsklick/Tippen und A), ab zwei Bodeneinheiten. (weiter unten) |
 | B | Baumenü (Baufahrzeug: alles, Soldaten: nur Mauer/Tor); darin E Mauer, R Tor, T Mörser, Z Flugabwehr, C Phalanx, F Gefechtsturm, X Bohrer · FOBs baut das FOB-Fahrzeug (D) |

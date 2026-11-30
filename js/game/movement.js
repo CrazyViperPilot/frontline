@@ -17,6 +17,8 @@ const FINAL_ARRIVE = M.finalArrive; // Endziel erreicht (px): Einheiten am selbe
 const SETTLE_DONE = M.settleDone; // Formation: so nah am eigenen Platz gilt er als erreicht (px)
 const SETTLE_TIME = M.settleTime; // s, höchstens so lange rückt eine Einheit am Ende auf ihren Platz nach
 const CORNER = M.corner; // nahe einer Wegecke: bei freier Sicht gleich zum nächsten Wegpunkt (sonst Stau an der Ecke)
+const YIELD_SHARE = M.yieldShare; // Ausweichanteil einer stehenden eigenen Einheit
+const YIELD_SLIDE = M.yieldSlide; // seitliches Vorbeigleiten um stehende eigene Einheiten
 const HASH_CELL = 128; // räumliches Hash-Gitter
 const TILE = BALANCE.map.tile;
 
@@ -66,6 +68,7 @@ export function planPath(game, u, x, y, prio = false) {
 /** Setzt eine Einheit auf idle; Ankerpunkt = aktuelle Position. */
 export function setIdle(u) {
   u.order = { type: 'idle', x: u.x, y: u.y, targetId: null };
+  u.orderQueue = [];
   u.anchorX = u.x;
   u.anchorY = u.y;
   u.targetId = null;
@@ -309,6 +312,21 @@ function chase(game, u, t, dt) {
   if (u.pathIndex < u.path.length) drive(game, u, dt);
 }
 
+/** Startet ohne Verzögerung den nächsten vorgemerkten Marsch-Befehl aus u.orderQueue (mit Spieler-Priorität). */
+function nextOrder(game, u) {
+  if (!u.orderQueue?.length) return false;
+  const prio = !game.teams[u.team]?.isAI;
+  while (u.orderQueue.length) {
+    const next = u.orderQueue.shift();
+    u.targetId = null;
+    u.fireTarget = null;
+    u.order = next;
+    planPath(game, u, next.x, next.y, prio);
+    if (u.path.length > 0) return true;
+  }
+  return false;
+}
+
 function stepUnit(game, u, dt) {
   const o = u.order;
   if (o.type === 'attack') {
@@ -338,6 +356,7 @@ function stepUnit(game, u, dt) {
   if (u.pathIndex < u.path.length) drive(game, u, dt);
   if (u.pathIndex >= u.path.length && (o.type === 'move' || o.type === 'attackMove')) {
     if (o.form && settle(game, u, o.x, o.y, dt)) return; // Formation: genau auf den eigenen Platz
+    if (nextOrder(game, u)) return;
     setIdle(u);
   }
 }
@@ -351,7 +370,10 @@ function settle(game, u, x, y, dt) {
   return stepToward(game.grid, u, x, y, Math.min(d, u.def.speed * u.speedMul * dt));
 }
 
+const isStandingIdle = (u) => u.order.type === 'idle' && u.targetId === null && u.pathIndex >= u.path.length;
+
 // Trennung: überlappende Einheiten auseinanderschieben, nie in unpassierbare Zellen.
+// Stößt eine fahrende Einheit auf eine stehende (idle) eigene Einheit, weicht die stehende stärker aus und beide gleiten seitlich aneinander vorbei.
 function resolvePair(grid, a, b) {
   const rs = a.def.radius + b.def.radius;
   const dx = b.x - a.x;
@@ -369,7 +391,30 @@ function resolvePair(grid, a, b) {
     nx = dx / d;
     ny = dy / d;
   }
-  const push = (rs - d) / 2;
+  const overlap = rs - d;
+  const aIdle = isStandingIdle(a);
+  const bIdle = isStandingIdle(b);
+  if (a.team === b.team && aIdle !== bIdle) {
+    const mover = aIdle ? b : a;
+    const idler = aIdle ? a : b;
+    const sx = aIdle ? -nx : nx;
+    const sy = aIdle ? -ny : ny;
+    const cross = Math.cos(mover.angle) * sy - Math.sin(mover.angle) * sx;
+    const sign = cross > 0 ? 1 : cross < 0 ? -1 : (mover.id + idler.id) % 2 === 0 ? 1 : -1;
+    const tx = -sy * sign;
+    const ty = sx * sign;
+    const iPush = overlap * YIELD_SHARE;
+    const mPush = overlap * (1 - YIELD_SHARE);
+    const slide = overlap * YIELD_SLIDE;
+    if (!tryMove(grid, idler, idler.x + sx * iPush + tx * slide, idler.y + sy * iPush + ty * slide)) {
+      tryMove(grid, idler, idler.x + sx * iPush, idler.y + sy * iPush);
+    }
+    if (!tryMove(grid, mover, mover.x - sx * mPush - tx * slide, mover.y - sy * mPush - ty * slide)) {
+      tryMove(grid, mover, mover.x - sx * mPush, mover.y - sy * mPush);
+    }
+    return;
+  }
+  const push = overlap / 2;
   tryMove(grid, a, a.x - nx * push, a.y - ny * push);
   tryMove(grid, b, b.x + nx * push, b.y + ny * push);
 }

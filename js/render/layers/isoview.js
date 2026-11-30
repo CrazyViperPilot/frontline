@@ -81,6 +81,7 @@ export const isoViewMethods = {
     this.drawSelectedRadii(ctx, z, v);
     this.drawAirPlanning(ctx, z);
     this.drawRoutes(ctx, sel, z);
+    this.drawWaypoints(ctx, sel, z);
     setIsoGround(ctx, cam, dpr);
     for (const e of this.ringed(sel)) {
       if (!shown(e)) continue;

@@ -22,6 +22,7 @@ export function createUnit(id, type, team, x, y) {
     maxHp: def.hp,
     alive: true,
     order: { type: 'idle', x, y, targetId: null },
+    orderQueue: [],
     path: [],
     pathIndex: 0,
     targetId: null,

@@ -425,10 +425,10 @@ export class Controller {
   }
 
   /**
-   * Rechtsklick: Bewegen, Angriff (auf Gegner), Sammelpunkt (nur Gebäude gewählt) – und auf eigene Gebäude:
+   * Rechtsklick: Bewegen (mit Shift: Wegpunkt anhängen), Angriff (auf Gegner), Sammelpunkt (nur Gebäude gewählt) – und auf eigene Gebäude:
    * LKW laden/entladen (FOB), Baufahrzeug hinfahren (Baustelle) bzw. reparieren (beschädigtes Gebäude).
    */
-  rightClick(wx, wy) {
+  rightClick(wx, wy, shift = false) {
     const sel = this.selected();
     if (!sel.length) return;
     const units = sel.filter((e) => e.kind === 'unit');
@@ -539,7 +539,7 @@ export class Controller {
       this.issue({ type: 'attack', ids, targetId: target.id });
       return;
     }
-    const r = this.issue({ type: 'move', ids, x: wx, y: wy, formation: this.formation });
+    const r = this.issue({ type: 'move', ids, x: wx, y: wy, formation: this.formation, ...(shift ? { queue: true } : {}) });
     if (r.ok) this.moveMarker(wx, wy, r.slots);
   }
 

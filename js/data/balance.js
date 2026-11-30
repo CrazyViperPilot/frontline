@@ -425,6 +425,9 @@ export const BALANCE = {
     exitFanStep: 0.3, // rad zwischen zwei Winkelplätzen beim Verlassen eines Hauses
     exitGap: 14, // px: so weit steht eine Einheit vor der Hauswand, wenn sie das Haus verlässt
     passableRadius: 30, // Zellen: so weit sucht eine Einheit in einer gesperrten Zelle die nächste passierbare
+    maxQueue: 16, // maximale Anzahl vorgemerkter Wegpunkte je Einheit (Shift-Warteschlange)
+    yieldShare: 0.75, // Anteil der Trennung, den eine stehende (idle) eigene Einheit beim Ausweichen übernimmt
+    yieldSlide: 0.45, // seitliches Vorbeigleiten (Anteil der Überlappung) zwischen fahrender und stehender eigener Einheit
   },
   // Nebel des Krieges (js/game/fog.js; Takt: fogInterval): cell = Kantenlänge einer Nebelzelle (px); Sichtstrahlen im Abstand rayGap (px) am
   // Rand der Sichtweite (kleiner als eine Zelle), mindestens minRays Strahlen je Einheit, Schrittweite entlang eines Strahls rayStep (px)

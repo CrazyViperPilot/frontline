@@ -239,3 +239,58 @@ test('Spieler-Priorität: Befehl des Menschen wird trotz erschöpftem KI-Wegbudg
   assert.ok(u.path.length > 0);
 });
 
+test('Mikro-Wegpunkte (orderQueue): Einheit fährt vorgemerkte Wegpunkte ohne Verzögerung und mit Spieler-Priorität ab', () => {
+  const g = new Game({ seed: 7 });
+  const m = g.mainFob(0);
+  const u = g.spawnUnit('tank', 0, m.x + 250, m.y + 250);
+  const wp1 = { x: u.x + 120, y: u.y };
+  const wp2 = { x: u.x + 120, y: u.y + 120 };
+  const wp3 = { x: u.x + 240, y: u.y + 120 };
+  assert.ok(g.issue(0, { type: 'move', ids: [u.id], x: wp1.x, y: wp1.y }).ok);
+  assert.ok(g.issue(0, { type: 'move', ids: [u.id], x: wp2.x, y: wp2.y, queue: true }).ok);
+  assert.ok(g.issue(0, { type: 'attackMove', ids: [u.id], x: wp3.x, y: wp3.y, queue: true }).ok);
+  assert.equal(u.orderQueue.length, 2);
+
+  // Bis zum Übergang auf wp2 fahren – selbst bei erschöpftem KI-Budget sofort planen (Spieler-Priorität)
+  let switchedToWp2 = false;
+  for (let i = 0; i < 400; i++) {
+    g.pathWork = P.budget;
+    g.pathBacklog = true;
+    g.update(0.05);
+    if (!switchedToWp2 && u.orderQueue.length === 1) {
+      switchedToWp2 = true;
+      assert.equal(u.order.type, 'move');
+      assert.equal(pathPending(u), false, 'Folge-Wegpunkt nutzt Spieler-Priorität');
+      assert.ok(u.path.length > 0, 'Folge-Wegpunkt startet ohne Verzögerung');
+    }
+    if (u.order.type === 'idle') break;
+  }
+  assert.ok(switchedToWp2, 'Übergang auf wp2 stattgefunden');
+  assert.equal(u.order.type, 'idle');
+  assert.equal(u.orderQueue.length, 0);
+  assert.ok(Math.hypot(u.x - wp3.x, u.y - wp3.y) <= BALANCE.move.microArrive + 2, `Endziel wp3 erreicht (${Math.hypot(u.x - wp3.x, u.y - wp3.y).toFixed(1)} px)`);
+});
+
+test('Weiches Vorbeigleiten: fahrende Einheit gleitet an stehender (idle) eigener Einheit in einer Engstelle vorbei', () => {
+  const g = new Game({ seed: 7 });
+  const m = g.mainFob(0);
+  const cx = Math.floor((m.x + 400) / TILE);
+  const cy = Math.floor((m.y + 300) / TILE);
+  // Schmale Engstelle (2 Zellen hoch, wie eine Brücke) anlegen
+  for (let c = cx - 4; c <= cx + 6; c++) {
+    g.grid.terrain[g.grid.idx(c, cy - 1)] = 1;
+    g.grid.terrain[g.grid.idx(c, cy + 2)] = 1;
+  }
+  const laneY = cy * TILE + TILE / 2;
+  const blocker = g.spawnUnit('tank', 0, cen(cx + 1), laneY);
+  const mover = g.spawnUnit('tank', 0, cen(cx - 2), laneY);
+  const goalX = cen(cx + 5);
+  const blockerY0 = blocker.y;
+  assert.ok(g.issue(0, { type: 'move', ids: [mover.id], x: goalX, y: laneY }).ok);
+  for (let i = 0; i < 400 && mover.order.type === 'move'; i++) g.update(0.05);
+  assert.equal(mover.order.type, 'idle', 'fahrende Einheit ist durch die Engstelle gekommen');
+  assert.ok(mover.x > blocker.x + 60, `fahrende Einheit hat den Stehenden passiert (mover.x=${mover.x.toFixed(1)}, blocker.x=${blocker.x.toFixed(1)})`);
+  assert.ok(Math.abs(blocker.y - blockerY0) > 4, `stehende Einheit ist seitlich ausgewichen (Δy=${Math.abs(blocker.y - blockerY0).toFixed(1)})`);
+});
+
+

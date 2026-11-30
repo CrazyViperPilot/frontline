@@ -129,9 +129,9 @@ export class Input {
     this.camera.pan(-dx * step * this.camera.zoom, -dy * step * this.camera.zoom);
   }
 
-  rightAt(wx, wy) {
+  rightAt(wx, wy, shift = false) {
     if (this.controller.view.mode !== 'normal') this.controller.cancel();
-    else this.controller.rightClick(wx, wy);
+    else this.controller.rightClick(wx, wy, shift);
   }
 
   /** Zwei Finger: Zoomen (Abstand) und Verschieben (Mittelpunkt). */
@@ -179,7 +179,7 @@ export class Input {
       return;
     }
     if (e.button === 2) {
-      this.rdown = { x: e.clientX, y: e.clientY, wx: w.x, wy: w.y, panning: false };
+      this.rdown = { x: e.clientX, y: e.clientY, wx: w.x, wy: w.y, shift: e.shiftKey, panning: false };
       return;
     }
     if (e.button !== 0) return;
@@ -277,7 +277,7 @@ export class Input {
     if (e.button === 2 && this.rdown) {
       const r = this.rdown;
       this.rdown = null;
-      if (!r.panning) this.rightAt(r.wx, r.wy); // kurzer Rechtsklick = Befehl
+      if (!r.panning) this.rightAt(r.wx, r.wy, e.shiftKey || r.shift); // kurzer Rechtsklick = Befehl (Shift: Wegpunkt anhängen)
       return;
     }
     if (e.button === 0 && this.mmDrag !== null) {
@@ -347,7 +347,7 @@ export class Input {
       this.minimapGo(e);
     } else if (e.button === 2) {
       const w = this.minimapWorld(e);
-      this.rightAt(w.x, w.y);
+      this.rightAt(w.x, w.y, e.shiftKey);
     }
   }
 

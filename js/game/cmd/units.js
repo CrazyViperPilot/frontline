@@ -44,8 +44,9 @@ function formationSpots(game, who, x, y, n) {
 }
 
 /**
- * { type: 'move'|'attackMove', ids, x, y, formation? }: ohne Formation (oder 'loose') je Einheit der nächste freie Rasterpunkt um das
+ * { type: 'move'|'attackMove', ids, x, y, formation?, queue? }: ohne Formation (oder 'loose') je Einheit der nächste freie Rasterpunkt um das
  * Ziel; mit 'line', 'wedge' oder 'column' (ab zwei Bodeneinheiten) Plätze der Formation, die Gruppe fährt geschlossen (formation.js).
+ * Mit queue: true (Shift) wird der Wegpunkt an u.orderQueue angehängt, statt den laufenden Marsch abzubrechen.
  * Liefert die Zielpunkte (slots) für die Wegmarke.
  */
 export function cmdMove(game, team, cmd) {
@@ -55,10 +56,25 @@ export function cmdMove(game, team, cmd) {
   const tx = Math.min(Math.max(cmd.x, 0), W);
   const ty = Math.min(Math.max(cmd.y, 0), H);
   const prio = !game.teams[team]?.isAI;
+  const queue = !!cmd.queue;
+  const maxQueue = BALANCE.move.maxQueue;
+  const tailPos = (u) => {
+    if (!queue) return u;
+    if (u.orderQueue?.length) return u.orderQueue[u.orderQueue.length - 1];
+    if (u.order.type === 'move' || u.order.type === 'attackMove') return u.order;
+    return u;
+  };
   const go = (u, x, y, form, precise = false) => {
+    const entry = { type: cmd.type, x, y, targetId: null, ...(form ? { form } : {}), ...(precise ? { precise: true } : {}) };
+    if (queue && (u.order.type === 'move' || u.order.type === 'attackMove')) {
+      if (!u.orderQueue) u.orderQueue = [];
+      if (u.orderQueue.length < maxQueue) u.orderQueue.push(entry);
+      return;
+    }
+    u.orderQueue = [];
     u.targetId = null;
     u.fireTarget = null; // Artillerie: neuer Marsch beendet das Feuer auf den Punkt
-    u.order = { type: cmd.type, x, y, targetId: null, ...(form ? { form } : {}), ...(precise ? { precise: true } : {}) };
+    u.order = entry;
     planPath(game, u, x, y, prio);
     if (u.path.length === 0) setIdle(u);
   };
@@ -77,16 +93,21 @@ export function cmdMove(game, team, cmd) {
     go(u, spot.x, spot.y, 0, true);
     return { ok: true, count: 1, formation: 'loose', slots: [spot] };
   }
-  units.sort((a, b) => dist(a.x, a.y, tx, ty) - dist(b.x, b.y, tx, ty) || a.id - b.id);
+  units.sort((a, b) => {
+    const pa = tailPos(a);
+    const pb = tailPos(b);
+    return dist(pa.x, pa.y, tx, ty) - dist(pb.x, pb.y, tx, ty) || a.id - b.id;
+  });
   const spots = formationSpots(game, team, tx, ty, units.length);
   // Nächster freier Zielpunkt je Einheit: verhindert unnötiges Kreuzen und Drängeln am Ziel
   const left = spots.slice();
   const assigned = [];
   for (const u of units) {
+    const pu = tailPos(u);
     let bi = 0;
     let bd = Infinity;
     for (let k = 0; k < left.length; k++) {
-      const d = dist(u.x, u.y, left[k].x, left[k].y);
+      const d = dist(pu.x, pu.y, left[k].x, left[k].y);
       if (d < bd) {
         bd = d;
         bi = k;
@@ -116,6 +137,7 @@ export function cmdAttack(game, team, cmd) {
     // sonst gehen sie hinaus und verfolgen es
     const h = u.house ? game.getEntity(u.house) : null;
     if (u.house && !(h && aim && inRange(u, aim, u.def.range * rangeMul(game, u) + h.reach) && houseCanFire(game, u, aim))) exitHouse(game, u, t.x, t.y);
+    u.orderQueue = [];
     u.order = { type: 'attack', x: t.x, y: t.y, targetId: t.id };
     u.targetId = t.id;
     u.path = [];

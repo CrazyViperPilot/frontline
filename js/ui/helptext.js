@@ -32,7 +32,7 @@ const TRAIN_LIST = ['barracks', 'factory', 'heliport'].map((k) => `${KIND_NAME[k
 export const KEYS = [
   ['Linksklick / Tippen', 'Auswählen · Shift = hinzufügen · Doppelklick = alle dieses Typs im Bild · mit gewählten Einheiten: Boden = Gehen, Gegner = Angriff'],
   ['Ziehen (Maus)', 'Rahmenauswahl (nur Einheiten)'],
-  ['Rechtsklick', 'Bewegen · auf Gegner = angreifen · Gebäude gewählt = Sammelpunkt · halten und ziehen = Karte schieben · Eroberung: Ziele in fremden gesperrten Vierteln werden abgelehnt'],
+  ['Rechtsklick', `Bewegen (Shift = Wegpunkt anhängen, bis ${BALANCE.move.maxQueue}) · auf Gegner = angreifen · Gebäude gewählt = Sammelpunkt · halten und ziehen = Karte schieben · Eroberung: Ziele in fremden gesperrten Vierteln werden abgelehnt`],
   ['G', 'Kaserne oder Fabrikhalle gewählt: Sammelpunkt setzen (Knopf, auch per Touch), dann Stelle antippen bzw. anklicken; neue Bodeneinheiten fahren dorthin'],
   ['Touch', 'Ein Finger ziehen = Karte schieben · zwei Finger = Zoomen und Schieben · Knopf „Auswahl“ rechts, dann ein Finger ziehen = Rahmen um viele Einheiten'],
   ['Q', 'Pionier gewählt: Mine legen (dann Stelle anklicken; getarnt, bei gegnerischen Fahrzeugen, Infanterie löst nicht aus) · Taste F im Kasernenmenü = Pionier ausbilden'],

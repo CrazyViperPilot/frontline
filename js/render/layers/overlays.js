@@ -24,6 +24,8 @@ import { TILE, HP_OFFSET } from './consts.js';
 const ACCENT = '#c9a227';
 const GOLD_RALLY = '#ffd65a'; // Ring am Sammelpunkt
 const ROUTE_COLOR = 'rgba(222,182,52,0.95)'; // Route gewählter LKW
+const WAYPOINT_MOVE = 'rgba(150,255,180,0.68)'; // geplante Wegpunkt-Linie (Marsch)
+const WAYPOINT_ATK = 'rgba(255,140,110,0.72)'; // geplante Wegpunkt-Linie (Angriffsbewegung)
 const CARGO_COLOR = GOOD_COLOR; // LKW-Ladung je Sorte in der Farbe ihrer Ware (js/data/goods.js, seit v5.64)
 const AMMO_COLOR = '#7f93ad'; // Munitionsbalken (grau-blau)
 const FUEL_COLOR = GOOD_COLOR.fuel; // Treibstoffbalken (violett, Farbe der Ware)
@@ -66,6 +68,43 @@ export const overlayMethods = {
       }
       const ang = Math.atan2(b.y - a.y, b.x - a.x);
       drawArrowHead(ctx, b.x - Math.cos(ang) * 22, b.y - Math.sin(ang) * 22, ang, 6.5 / z, ROUTE_COLOR, 1 / z);
+      ctx.restore();
+    }
+  },
+
+  /** Geplante Shift-Wegpunkte gewählter Einheiten: dezente gestrichelte Linie mit Punktmarken im 3D-Overlay. */
+  drawWaypoints(ctx, sel, z) {
+    const g = this.game;
+    const drape = this.draping();
+    for (const id of sel) {
+      const u = g.getEntity(id);
+      if (!u || u.kind !== 'unit' || !u.alive || u.team !== this.team || !u.orderQueue?.length) continue;
+      const chain = [];
+      if (u.order && (u.order.type === 'move' || u.order.type === 'attackMove')) chain.push(u.order);
+      for (const q of u.orderQueue) chain.push(q);
+      if (!chain.length) continue;
+      ctx.save();
+      let px = u.x;
+      let py = u.y;
+      for (const wp of chain) {
+        const color = wp.type === 'attackMove' ? WAYPOINT_ATK : WAYPOINT_MOVE;
+        if (drape) {
+          ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+          ctx.beginPath();
+          this.groundLine(ctx, px, py, wp.x, wp.y);
+          strokeTrail(ctx, color, 1.3, [6, 5]);
+          this.groundAt(ctx, wp.x, wp.y);
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(wp.x, wp.y);
+          strokeTrail(ctx, color, 1.3 / z, [6 / z, 5 / z]);
+        }
+        if (wp.type === 'attackMove') drawFootRing(ctx, wp.x, wp.y, 4 / z, color, 0.85 / z);
+        else drawSlotMark(ctx, wp.x, wp.y, z, 0.72);
+        px = wp.x;
+        py = wp.y;
+      }
       ctx.restore();
     }
   },

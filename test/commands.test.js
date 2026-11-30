@@ -111,3 +111,49 @@ test('Rahmenauswahl per Touch (Knopf „Auswahl“): Modus boxSelect, Antippen w
   assert.equal(c.view.mode, 'normal');
   assert.ok(c.view.selection.has(u.id), 'Antippen wählt die Einheit');
 });
+
+test('Shift-Wegpunkte (orderQueue): Shift + Rechtsklick und A + Shift reihen ein, normaler Klick und Stopp leeren', () => {
+  const g = new Game({ map: createEmptyMap() });
+  const c = new Controller(g, 0, new Camera(BALANCE.map.width * BALANCE.map.tile, BALANCE.map.height * BALANCE.map.tile));
+  const main = g.buildings.find((b) => b.team === 0);
+  const u = g.spawnUnit('tank', 0, main.x + 250, main.y + 250);
+  c.view.selection.add(u.id);
+
+  // Erster Marsch (auch mit Shift auf idle startet sofort)
+  c.rightClick(u.x + 200, u.y, true);
+  assert.equal(u.order.type, 'move');
+  assert.equal(u.orderQueue.length, 0);
+
+  // Shift + Rechtsklick hängt Wegpunkt an, laufender Marsch bleibt unverändert
+  const firstX = u.order.x;
+  c.rightClick(u.x + 200, u.y + 200, true);
+  assert.equal(u.order.x, firstX, 'aktueller Marsch nicht abgebrochen');
+  assert.equal(u.orderQueue.length, 1);
+  assert.equal(u.orderQueue[0].type, 'move');
+
+  // A + Shift + Klick hängt attackMove an und hält den Modus offen
+  c.startAttackMove();
+  c.leftClickWorld(u.x + 400, u.y + 200, true);
+  assert.equal(c.view.mode, 'attackMove', 'Modus bleibt bei Shift offen');
+  assert.equal(u.orderQueue.length, 2);
+  assert.equal(u.orderQueue[1].type, 'attackMove');
+  c.cancel();
+
+  // Obergrenze BALANCE.move.maxQueue wird eingehalten
+  for (let i = 0; i < BALANCE.move.maxQueue + 5; i++) {
+    c.rightClick(u.x + 100 + i * 10, u.y + 300, true);
+  }
+  assert.equal(u.orderQueue.length, BALANCE.move.maxQueue);
+
+  // Normaler Rechtsklick ohne Shift leert die Warteschlange
+  c.rightClick(u.x + 50, u.y + 50, false);
+  assert.equal(u.orderQueue.length, 0);
+
+  // Stopp leert die Warteschlange ebenfalls
+  c.rightClick(u.x + 300, u.y + 50, true);
+  assert.equal(u.orderQueue.length, 1);
+  c.stop();
+  assert.equal(u.order.type, 'idle');
+  assert.equal(u.orderQueue.length, 0);
+});
+

@@ -3,6 +3,7 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
+- v5.319: **Schnellere Befehle:** Das Wegbudget je Simulationsschritt steigt von 8000 auf 50.000 Zellen; bei vielen Einheiten warten Befehle nicht mehr bis zu 2 s auf ihren Weg. Cache v354.
 - v5.318: **Räumen-Grenzen** (§15 „Baugebiet“, §6 „Bagger“): Das Stadt-Werkzeug „Räumen“ fällt Bäume und reißt leere Kartenhäuser nur noch im erlaubten Bereich ab (Eroberung: eigenes Viertel; mit Baugebiet: erkundet, außerhalb der Konfliktzone, nicht nahe am Feind); eigene Stadtzellen bleiben überall abreißbar, und der Bagger räumt vor Ort weiter auch in der Konfliktzone. Cache v353.
 - v5.317: **Messanzeige im Pausenmenü** (§9 „Messanzeige“): Die Messanzeige mit der Bildrate lässt sich jetzt auch im Pausenmenü ein- und ausschalten, wie mit F3. Cache v352.
 - v5.316: **Felsen und Berge** (§7 „Gelände: Hügel, Berge, Seen“, nur Bild): Berghänge zeigen statt eines gleichmäßigen Pflasters aus Felsplatten Rinnen und Rippen hangabwärts, Schichtbänke mit eigenem Ton und Grasflecken auf Simsen, im Winter Schnee auf Rippen; Felsen sind dunkler und scharfkantig, Geröll liegt in Gruppen, hangabwärts gerollt. Cache v351.

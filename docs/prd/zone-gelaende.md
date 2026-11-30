@@ -57,10 +57,10 @@
   1,2 (`BALANCE.slope`), gemessen in Fahrtrichtung.
   Die Wegsuche rechnet je Zelle 1 + 1,2 × Neigung als Kosten (Talwege und flache Umwege werden bevorzugt, wenn sie kürzer dauern);
   die Begradigung des Weges kürzt nur ab, wenn die gerade Strecke nicht teurer ist.
-- **Wegsuche ohne Ruckeln:** Einheiten planen ihre Wege mit einem festen Budget je Simulationsschritt (8000 untersuchte Zellen, `BALANCE.path`).
+- **Wegsuche ohne Ruckeln:** Einheiten planen ihre Wege mit einem festen Budget je Simulationsschritt (50.000 untersuchte Zellen, `BALANCE.path`).
   Ist es aufgebraucht, warten weitere Einheiten in der Reihenfolge ihres Befehls einen oder wenige Schritte
   (bei einem Massenbefehl höchstens etwa zwei Sekunden) und behalten dabei ihren Befehl.
-  Ein sehr langer Weg (mehr als 8000 Zellen) wird über mehrere Schritte gerechnet (eine solche Suche zur Zeit, je Schritt 8000 Zellen).
+  Ein sehr langer Weg (mehr als 50.000 Zellen) wird über mehrere Schritte gerechnet (eine solche Suche zur Zeit, je Schritt 50.000 Zellen).
   Ein Ziel in einem Gebäude, im Wasser oder hinter geschlossenen fremden Mauern kostet keine volle Suche mehr: der Weg führt zur nächsten erreichbaren freien Zelle davor.
   Einheiten, die nahe beieinander starten und nahe beieinander ankommen, übernehmen einen eben gefundenen Weg.
   Alles hängt nur vom Spielzustand ab: gleicher Seed = gleiche Partie, Laden und Weiterspielen bleibt gleich.

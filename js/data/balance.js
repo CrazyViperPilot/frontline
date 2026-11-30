@@ -184,12 +184,13 @@ export const BALANCE = {
   slope: { upVeh: 1.5, upInf: 0.8, downVeh: 0.6, downInf: 0.3, min: 0.55, max: 1.2, pathCost: 1.2 },
   // Wegsuche der Einheiten (movement.js, pathfinding.js findUnitPath, seit v5.61), in untersuchten Zellen:
   // budget: je Simulationsschritt; ist es aufgebraucht, warten weitere Einheiten einen oder wenige Schritte auf ihren Weg.
+  // (8000 → 50000: bei 4 Teams warteten Befehle bis 2 s; Schrittzeit unverändert, p99,9 unter 9 ms)
   // slice: so viel darf eine Suche am Stück; braucht sie mehr, läuft sie als lange Suche (eine zur Zeit) je Schritt um slice weiter.
   // pocket: so viele Zellen flutet die Prüfung, ob ein Ziel in einer abgeschlossenen Tasche liegt (dann gilt die nächste freie
   // Zelle außerhalb); ring: so weit (Zellen) sucht sie um ein versperrtes Ziel nach der nächsten freien Zelle.
   // Geteilte Wege (pathplan.js): Start höchstens shareStart px und Ziel höchstens shareGoal px von einem eben gefundenen Weg entfernt
   // → die Einheit übernimmt ihn; shareKeep Wege bleiben je Schritt gemerkt.
-  path: { budget: 8000, slice: 8000, pocket: 4096, ring: 64, shareStart: 320, shareGoal: 256, shareKeep: 16,
+  path: { budget: 50000, slice: 50000, pocket: 4096, ring: 64, shareStart: 320, shareGoal: 256, shareKeep: 16,
     hWeight: 1.05, // A*: Gewicht der Heuristik bei Hangkosten
     costDiv: 10, // Hangkosten je Zelle in Zehnteln: Zellenkosten = 1 + Hangwert / costDiv (auch Raster: Hangwert = Steigung × pathCost × costDiv)
     pullMul: 1.02, // Wegglättung (String-Pulling) mit Hangkosten: eine Abkürzung darf höchstens so viel × der Wegkosten kosten …

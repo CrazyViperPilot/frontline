@@ -1,1 +1,0 @@
-**Felsen und Berge** (§7 „Gelände: Hügel, Berge, Seen“, nur Bild): Berghänge zeigen statt eines gleichmäßigen Pflasters aus Felsplatten Rinnen und Rippen hangabwärts, Schichtbänke mit eigenem Ton und Grasflecken auf Simsen, im Winter Schnee auf Rippen; Felsen sind dunkler und scharfkantig, Geröll liegt in Gruppen, hangabwärts gerollt.

@@ -1,1 +1,0 @@
-**Echte Höhen in 3D** (Ansicht 3D, nur Bild): Gebäude, Einheiten, Bäume und Gelände stehen in echten Maßen, die Höhen werden nicht mehr um 1/cos 30° (≈ 15 %) gestreckt. Kuppeln, Räder und Baumkronen sind rund statt oval, Dächer und Hänge nicht mehr zu steil; aus jedem Winkel natürliche Proportionen. Balken, Schilder und Klicks folgen über `camera.heightK`.

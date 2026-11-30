@@ -1,1 +1,0 @@
-**Sonne fest in der Welt** (Ansicht 3D, nur Bild): Die Sonne dreht nicht mehr mit der Kamera mit. Beim Drehen wandern Licht und Schatten mit der Karte, Gebäude zeigen je nach Blickrichtung ihre helle oder ihre Schattenseite; auch die gemalten Schatten der Stufe „Aus“ folgen. Bei Drehung 0 bleibt das Bild wie bisher.

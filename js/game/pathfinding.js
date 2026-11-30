@@ -172,7 +172,7 @@ function directUnitPath(grid, sx, sy, tx, ty, team, P) {
   if (!lineOfSight(grid, sx, sy, tx, ty, team)) return null;
   if (grid.cost) {
     const straight = Math.hypot(tx - sx, ty - sy) / grid.tile;
-    if (lineCost(grid, sx, sy, tx, ty) > straight * P.pullMul + P.pullAdd) return null;
+    if (lineCost(grid, sx, sy, tx, ty) > straight + P.pullAdd) return null; // nur fast ohne Hang: sonst kann ein Umweg billiger sein (A*)
   }
   return [{ x: tx, y: ty }];
 }
@@ -499,7 +499,7 @@ function finish(st) {
   const gAt = (k) => g[cells[cells.length - 1 - k]];
   const canSkip = (k, i) =>
     lineOfSight(grid, ax, ay, pts[k].x, pts[k].y, team) &&
-    (!cost || k <= i || lineCost(grid, ax, ay, pts[k].x, pts[k].y) <= (gAt(k) - ag) * BALANCE.path.pullMul + BALANCE.path.pullAdd);
+    (!cost || k <= i || lineCost(grid, ax, ay, pts[k].x, pts[k].y) <= (gAt(k) - ag) * (fastPull ? 1 : BALANCE.path.pullMul) + BALANCE.path.pullAdd); // weite Sprünge (fastPull): ohne Faktor, sonst summiert er sich über den Umweg
   let i = 0;
   while (i < pts.length) {
     let last = i;

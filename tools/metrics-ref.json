@@ -1,86 +1,86 @@
 {
  "3": [
   {
-   "steel": 3205,
-   "mun": 3758,
-   "trained": 34,
-   "kills": 60,
-   "fobs": 5,
-   "cells": 556,
-   "houses": 5,
-   "storms": 3,
-   "workRoutes": 0,
-   "airDef": 0,
-   "points": 14
-  },
-  {
-   "steel": 1153,
-   "mun": 1379,
-   "trained": 33,
-   "kills": 49,
-   "fobs": 4,
-   "cells": 625,
-   "houses": 4,
-   "storms": 5,
-   "workRoutes": 1,
-   "airDef": 0,
-   "points": 9
-  }
- ],
- "7": [
-  {
-   "steel": 2868,
-   "mun": 3655,
-   "trained": 30,
+   "steel": 4056,
+   "mun": 3880,
+   "trained": 22,
    "kills": 61,
    "fobs": 5,
-   "cells": 514,
-   "houses": 3,
-   "storms": 3,
-   "workRoutes": 1,
-   "airDef": 0,
-   "points": 13
-  },
-  {
-   "steel": 1500,
-   "mun": 2798,
-   "trained": 25,
-   "kills": 57,
-   "fobs": 5,
-   "cells": 698,
-   "houses": 4,
-   "storms": 4,
-   "workRoutes": 1,
-   "airDef": 0,
-   "points": 10
-  }
- ],
- "11": [
-  {
-   "steel": 3159,
-   "mun": 4289,
-   "trained": 26,
-   "kills": 58,
-   "fobs": 5,
-   "cells": 678,
-   "houses": 3,
-   "storms": 4,
-   "workRoutes": 0,
-   "airDef": 0,
-   "points": 15
-  },
-  {
-   "steel": 1785,
-   "mun": 2457,
-   "trained": 25,
-   "kills": 65,
-   "fobs": 5,
-   "cells": 521,
+   "cells": 643,
    "houses": 4,
    "storms": 0,
    "workRoutes": 1,
    "airDef": 0,
-   "points": 7
+   "points": 5
+  },
+  {
+   "steel": 1074,
+   "mun": 1749,
+   "trained": 27,
+   "kills": 37,
+   "fobs": 5,
+   "cells": 497,
+   "houses": 4,
+   "storms": 8,
+   "workRoutes": 2,
+   "airDef": 0,
+   "points": 14
+  }
+ ],
+ "7": [
+  {
+   "steel": 1912,
+   "mun": 3081,
+   "trained": 23,
+   "kills": 66,
+   "fobs": 5,
+   "cells": 587,
+   "houses": 4,
+   "storms": 4,
+   "workRoutes": 1,
+   "airDef": 0,
+   "points": 4
+  },
+  {
+   "steel": 2057,
+   "mun": 3307,
+   "trained": 26,
+   "kills": 65,
+   "fobs": 5,
+   "cells": 568,
+   "houses": 6,
+   "storms": 0,
+   "workRoutes": 1,
+   "airDef": 0,
+   "points": 17
+  }
+ ],
+ "11": [
+  {
+   "steel": 2256,
+   "mun": 4967,
+   "trained": 23,
+   "kills": 63,
+   "fobs": 5,
+   "cells": 615,
+   "houses": 5,
+   "storms": 0,
+   "workRoutes": 1,
+   "airDef": 0,
+   "points": 21
+  },
+  {
+   "steel": 1734,
+   "mun": 2605,
+   "trained": 25,
+   "kills": 59,
+   "fobs": 5,
+   "cells": 669,
+   "houses": 2,
+   "storms": 6,
+   "workRoutes": 1,
+   "airDef": 0,
+   "points": 0
   }
  ]
 }

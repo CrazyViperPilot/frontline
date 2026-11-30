@@ -212,7 +212,7 @@
   läuft die App schon per Manifest im Vollbild, ist er ausgeblendet.
   Zurück-Geste bzw. Esc beendet das Vollbild des Browsers.
   Am Rand mit Kameraloch (Pixel 8a quer) rückt das HUD um `env(safe-area-inset-left/right)` ein, das Spielfeld bleibt randlos.
-- **Messanzeige** (F3 oder `?perf=1`, `js/ui/perfmeter.js`): kleines Textfeld oben links unter der Kopfleiste, nur Anzeige.
+- **Messanzeige** (F3, Pausenmenü „Messanzeige“ An/Aus oder `?perf=1`, `js/ui/perfmeter.js`): kleines Textfeld oben links unter der Kopfleiste, nur Anzeige.
   Zeigt Bildrate und Bildzeit (Mittel und langsamstes Bild der letzten 2 s), Simulationszeit je Bild und Schritte,
   Zeichenzeit gesamt und je Ebene (2D: Boden, Objekte, Effekte, Nebel, Wetter, Balken, Anzeigen; Iso zusätzlich Markierungen, Sortierung, Schatten, Flieger, Schilder; Rest als „Minimap, HUD“),
   die Eingabeverzögerung (von Tippen oder Taste bis zum Beginn des nächsten Bildes, Mittel und Höchstwert der letzten 10 Eingaben), die Zahl lebender Einheiten und Gebäude sowie Ansicht,

@@ -208,7 +208,7 @@ export const KEYS = [
     `Der Markt bleibt für fertige Waren (Lose zu ${CITY.market.lot}; der Kaufpreis steigt mit jedem Los und fällt langsam wieder)`],
   ['📊', 'Wirtschaft: Knopf rechts oben unter „Forschung“; Reiter „Geld“: Einnahmen nach Quelle und Ausgaben nach Zweck (je s und seit Start); Reiter „Ressourcen“ zeigt oben Geld je s, Einwohner, die Front-Lager (Summe der vorderen FOBs), Arbeiter, Strom, Zufriedenheit, Steuern und Einfuhr, darunter den Fluss von der Einfuhr (Rohware je s und Geld je s) über die Werke bis zu den Lagern und dem Verbrauch; ' +
     'Linienbreite = Menge je s, rot = Engpass, gelb = Werk wartet auf Rohwaren, unten die Engpässe mit Rat · Esc schließt'],
-  ['F3', 'Messanzeige an/aus: Bilder je s, Bildzeit, Simulation, Zeichenzeit je Ebene und Verzögerung der Eingaben (auch mit ?perf=1 in der Adresse); hilft, ' +
+  ['F3', 'Messanzeige an/aus: Bilder je s, Bildzeit, Simulation, Zeichenzeit je Ebene und Verzögerung der Eingaben (auch im Pausenmenü „Messanzeige“ oder mit ?perf=1 in der Adresse); hilft, ' +
     'Ruckler und träge Befehle auf dem eigenen Gerät zu finden'],
   ['F4', `Luftschlag (auch der Knopf „✈ Luftschlag“ rechts): Ziel oder Punkt anklicken; bis zu ${CITY.air.strike.maxJets} startbereite Jets mit ` +
     'Bodenwaffen (F-16, Su-27, A-10) starten, greifen an und landen danach wieder'],

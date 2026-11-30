@@ -103,6 +103,13 @@ const maxFps = () => BALANCE.frameCap.levels[frameCap];
 const displayCtl = {
   get: () => lowRes,
   set: (on) => setLowRes(on),
+  // Messanzeige (Bildrate, Bildzeiten) wie F3; perfOn wird erst weiter unten gesetzt, der Zugriff erfolgt aber erst im Menü
+  perf: {
+    get: () => perfOn,
+    set: (on) => {
+      if (on !== perfOn) app.togglePerf();
+    },
+  },
   shadows: {
     get: () => shadowLevel,
     set(level) {

@@ -1,4 +1,4 @@
-// Pausenmenü: Weiter, Speichern unter …, Konto (kompakt), Grafik (Bildauflösung, Schatten und Detail der Ansicht 3D, Bildrate), Lautstärke, Vollbild. pauseHtml baut den Dialog,
+// Pausenmenü: Weiter, Speichern unter …, Konto (kompakt), Grafik (Bildauflösung, Schatten und Detail der Ansicht 3D, Bildrate, Messanzeige), Lautstärke, Vollbild. pauseHtml baut den Dialog,
 // makeCopyAct das „Speichern unter …“; showPause verdrahtet beides. Reines DOM, keine Spiellogik. Export: showPause.
 import { NAME_MAX, accountEmail } from '../saves.js';
 import { matchSync } from '../match.js';
@@ -34,6 +34,9 @@ function pauseHtml(saveAs, account, display, audio) {
       </div>` : ''}
       ${display?.fps ? `<div class="field"><span class="flabel" title="Höchstens so viele Bilder je Sekunde. 60 reichen für ein Strategiespiel und schonen Grafikkarte, Lüfter und Akku auf schnellen Bildschirmen (120 bis 144 Hz); Frei zeichnet so oft wie der Bildschirm; wirkt sofort">Bildrate</span>
         <div class="seg"><button type="button" data-fps="30">30</button><button type="button" data-fps="60">60</button><button type="button" data-fps="off">Frei</button></div>
+      </div>` : ''}
+      ${display?.perf ? `<div class="field"><span class="flabel" title="Messanzeige mit Bildrate (fps), Bildzeit und Eingabeverzögerung; dasselbe wie F3; wirkt sofort">Messanzeige</span>
+        <div class="seg"><button type="button" data-perf="1">An</button><button type="button" data-perf="0">Aus</button></div>
       </div>` : ''}
       ${audio ? `<div class="field"><span class="flabel">Geräusche</span>${volRow('sfx', audio.get('sfx'))}</div>
       <div class="field"><span class="flabel">Musik</span>${volRow('music', audio.get('music'))}</div>` : ''}
@@ -97,7 +100,7 @@ function makeCopyAct(root, saveAs, setName) {
  * `display` (optional): { get() → true bei Bildauflösung „Leistung“, set(on) } wirkt sofort auf das Bild. `display.shadows` (optional,
  * nur wenn die Ansicht 3D möglich ist): { get() → 'off' | 'mid' | 'high', set(level) } für „Schatten (3D)“, wirkt sofort; ebenso
  * `display.detail` ({ get() → 'low' | 'mid' | 'high', set(level) }, „Detail (3D)“) und `display.fps` ({ get() → '30' | '60' | 'off',
- * set(level) }, „Bildrate“).
+ * set(level) }, „Bildrate“); `display.perf` ({ get() → bool, set(on) }, „Messanzeige“ wie F3).
  */
 export function showPause(root, onResume, onQuit, onSave = null, audio = null, saveAs = null, account = null, display = null) {
   show(root, 'pause', pauseHtml(saveAs, account, display, audio));
@@ -127,6 +130,10 @@ export function showPause(root, onResume, onQuit, onSave = null, audio = null, s
     root.querySelectorAll('[data-fps]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fps === display?.fps?.get())));
   };
   markFps();
+  const markPerf = () => {
+    root.querySelectorAll('[data-perf]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.perf === '1') === !!display?.perf?.get())));
+  };
+  markPerf();
   const accBox = root.querySelector('[data-account]');
   if (account && accBox) {
     // Kompakt, ohne Abfrage: der Anmeldestand kommt vom Startmenü (accountEmail); Netz braucht das Pausenmenü nicht
@@ -185,6 +192,11 @@ export function showPause(root, onResume, onQuit, onSave = null, audio = null, s
       display.fps.set(fp.dataset.fps);
       writeFrameCap(fp.dataset.fps);
       return markFps();
+    }
+    const pf = e.target.closest('[data-perf]');
+    if (pf && display?.perf) {
+      display.perf.set(pf.dataset.perf === '1');
+      return markPerf();
     }
     const p = e.target.closest('[data-pact]');
     if (p) return copyAct(p.dataset.pact);

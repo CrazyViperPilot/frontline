@@ -15,6 +15,7 @@
 //   durchscheinenden Körpern. Höhe, Drehung, Maßstab je Instanz.
 import * as THREE from '../vendor/three/three.module.min.js';
 import { solidsToGeometry, trisOf, charColor } from './solids3d.js';
+import { joinIndex } from './index3d.js';
 import { HEIGHT_SCALE } from './camera3d.js';
 import { CAST } from './sun3d.js';
 import { FLAG_MARK } from '../render/mapprops.js';
@@ -80,7 +81,7 @@ function toned(so) {
   return { ...so, fcol };
 }
 
-/** Zwei Geometrien (position, normal, color, ggf. aTint) zu einer mit aTeam: 0 für a, 1 für b. */
+/** Zwei Geometrien (position, normal, color, ggf. aTint, ggf. Index) zu einer mit aTeam: 0 für a, 1 für b. */
 function withTeam(a, b) {
   const g = new THREE.BufferGeometry();
   const nA = a.getAttribute('position').count;
@@ -102,22 +103,24 @@ function withTeam(a, b) {
     tint.set(atA.array);
     g.setAttribute('aTint', new THREE.Float32BufferAttribute(tint, 1));
   }
+  if (a.index || b.index) g.setIndex(joinIndex([a, b])); // Index von b um die Ecken von a versetzt
   g.computeBoundingBox();
   a.dispose();
   b.dispose();
   return g;
 }
 
-/** Prüfsumme der Ecken (Lage, Farbe, Team, Tönung): gleiche Form, gleicher Wert. */
+/** Prüfsumme der Ecken (Lage, Farbe, Team, Tönung) und des Index: gleiche Form, gleicher Wert. */
 function hashOf(g) {
   let h = 2166136261 >>> 0;
+  if (g.index) for (const v of g.index.array) h = Math.imul(h ^ v, 16777619) >>> 0;
   for (const name of ['position', 'color', 'aTeam', 'aTint']) {
     const at = g.getAttribute(name);
     if (!at) continue;
     const u = new Uint32Array(at.array.buffer, at.array.byteOffset, at.array.length);
     for (let i = 0; i < u.length; i++) h = Math.imul(h ^ u[i], 16777619) >>> 0;
   }
-  return `${g.getAttribute('position').count}.${h.toString(36)}`;
+  return `${g.getAttribute('position').count}.${g.index ? g.index.count : 0}.${h.toString(36)}`;
 }
 
 const canon = new Map(); // Prüfsumme → Geometrie (gemeinsam für alle gleichen Formen)

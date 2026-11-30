@@ -7,12 +7,14 @@ import { FAMILIES, Town3D } from '../js/render3d/town3d.js';
 import { airbaseKey, airbaseGeometry, airbaseGlass, airbaseAlpha } from '../js/render3d/airbase3d.js';
 import { AB_DIM, airbaseBodies } from '../js/render/bigplan.js';
 import { ISO_K } from '../js/render/camera.js';
+import { flat, trisOf } from './geohelp.js';
 
 const KINDS = ['stand', 'atc', 'ktank', 'mdepot'];
 const MAX_TRIS = 6000; // je Variante (gemessen: höchstens etwa 2 100)
 
 /** Attribute vollständig und endlich, Normalen Länge 1, Umlaufsinn passt zur Normale. */
 function check(name, g) {
+  g = flat(g); // Dreiecke einzeln prüfen (Index aufgelöst)
   const pos = g.getAttribute('position');
   const nor = g.getAttribute('normal');
   assert.ok(pos.count > 0 && pos.count % 3 === 0, `${name}: keine Dreiecke`);
@@ -37,7 +39,7 @@ function check(name, g) {
   }
 }
 
-const tris = (g) => (g ? g.getAttribute('position').count / 3 : 0);
+const tris = (g) => (g ? trisOf(g) : 0);
 const teamVerts = (g) => {
   const info = g.getAttribute('aInfo');
   let n = 0;

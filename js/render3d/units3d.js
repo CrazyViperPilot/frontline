@@ -140,10 +140,11 @@ export const unitTexturesReady = () => unitTexReady;
 /** Schlüssel eines Modells ohne Team (alle Teams teilen sich Geometrie und InstancedMesh). */
 const baseKeyOf = (type, look) => `${type}|${look.frame ?? ''}|${look.missiles ?? ''}|${look.gear ? 1 : 0}|${look.camo ?? ''}${look.prone ? 'p' : ''}`;
 
-/** Flache Kopie der Geometrie-Referenzen plus eigenes Instanz-Attribut aTeam (keine Kopie der Eckenpuffer). */
+/** Flache Kopie der Geometrie-Referenzen (Attribute und Index) plus eigenes Instanz-Attribut aTeam (keine Kopie der Eckenpuffer). */
 function wrapGeo(baseGeo, teamAttr) {
   const g = new THREE.BufferGeometry();
   for (const [name, attr] of Object.entries(baseGeo.attributes)) g.setAttribute(name, attr);
+  g.setIndex(baseGeo.index);
   g.boundingBox = baseGeo.boundingBox;
   g.setAttribute('aTeam', teamAttr);
   return g;
@@ -398,6 +399,7 @@ export class Units3D {
     if (s.shadow) mesh.layers.enable(CAST);
     this.group.remove(s.mesh);
     for (const name of Object.keys(s.baseGeo.attributes)) s.mesh.geometry.deleteAttribute(name);
+    s.mesh.geometry.setIndex(null); // gemeinsamer Index bleibt auf der GPU
     s.mesh.geometry.dispose();
     s.mesh.dispose();
     this.group.add(mesh);
@@ -572,6 +574,7 @@ export class Units3D {
     unitMats.delete(this.material);
     for (const s of this.sets.values()) {
       for (const name of Object.keys(s.baseGeo.attributes)) s.mesh.geometry.deleteAttribute(name);
+      s.mesh.geometry.setIndex(null);
       s.mesh.geometry.dispose();
       s.mesh.dispose();
     }

@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { treeGeometry, TREE_SPECIES, TREE_SHAPES } from '../js/render3d/trees3d.js';
 import { TREE_COLORS, treeLook3d } from '../js/render/nature.js';
+import { flat, trisOf } from './geohelp.js';
 
 // Höhe der Spitze je Art (Welt-px bei Größe 1): gemalt reicht das Bild bis 64 … 76 px über den Stammfuß
 const HEIGHT = { broad: [38, 66], birch: [40, 70], spruce: [55, 80], pine: [45, 75] };
@@ -15,7 +16,8 @@ test('3D-Bäume: jede Art, Form, Stufe und Jahreszeit ist gültige, sparsame Geo
       for (const lod of [false, true]) {
         for (const bare of sp === 'broad' || sp === 'birch' ? [false, true] : [false]) {
           const name = `${sp}/${shape}/${lod ? 'grob' : 'fein'}${bare ? '/kahl' : ''}`;
-          const g = treeGeometry(sp, shape, bare, lod);
+          const g0 = treeGeometry(sp, shape, bare, lod);
+          const g = flat(g0); // Dreiecke einzeln prüfen (Index aufgelöst)
           const pos = g.getAttribute('position');
           const nor = g.getAttribute('normal');
           const tone = g.getAttribute('aTone');
@@ -31,9 +33,9 @@ test('3D-Bäume: jede Art, Form, Stufe und Jahreszeit ist gültige, sparsame Geo
           if (!bare) assert.ok(bb.max.z >= lo && bb.max.z <= hi, `${name}: Höhe ${bb.max.z.toFixed(1)} nicht in ${lo} … ${hi}`);
           assert.ok(bb.min.z >= -3, `${name}: zu tief im Boden`);
           assert.ok(Math.max(bb.max.x, -bb.min.x, bb.max.y, -bb.min.y) < 30, `${name}: zu breit`);
-          const tris = pos.count / 3;
+          const tris = trisOf(g);
           assert.ok(tris <= MAX_TRIS[lod ? 'grob' : 'fein'], `${name}: ${tris} Dreiecke`);
-          assert.equal(treeGeometry(sp, shape, bare, lod), g, `${name}: nicht zwischengespeichert`);
+          assert.equal(treeGeometry(sp, shape, bare, lod), g0, `${name}: nicht zwischengespeichert`);
         }
       }
     }

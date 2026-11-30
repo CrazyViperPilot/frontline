@@ -15,6 +15,7 @@ import { Fog3D } from '../js/render3d/fog3d.js';
 import { Sun3D } from '../js/render3d/sun3d.js';
 import { Lights3D } from '../js/render3d/lights3d.js';
 import { Ways3D } from '../js/render3d/ways3d.js';
+import { trisOf } from '../js/render3d/solids3d.js';
 
 const W = BALANCE.map.width;
 const TOTAL_TRIS = (FINE_N - 1) * (FINE_N - 1) * 2;
@@ -104,14 +105,14 @@ test('Gelände-Kacheln: trocken lässt genau die Dreiecke ganz unter uWater − 
     for (const tile of ground.tiles) {
       assert.equal(tile.mesh.visible, true);
       assert.equal(tile.groundGeo.index, tile.allIndex);
-      sumOff += tile.groundGeo.drawRange.count / 3;
+      sumOff += trisOf(tile.groundGeo);
     }
     assert.equal(sumOff, TOTAL_TRIS);
 
     ground.water.visible = true;
     ground.update(g.relief, null, [0, 0, 1], 0, 0);
     let sumOn = 0;
-    for (const tile of ground.tiles) sumOn += tile.mesh.visible ? tile.groundGeo.drawRange.count / 3 : 0;
+    for (const tile of ground.tiles) sumOn += tile.mesh.visible ? trisOf(tile.groundGeo) : 0;
     assert.equal(sumOn, expDry);
     ground.dispose();
   }

@@ -11,6 +11,7 @@ import { fordPosts, BRIDGE } from '../js/render/bridge.js';
 import { solidsToGeometry } from '../js/render3d/solids3d.js';
 import { bridgeSolids, bridgeState, postSolids, Bridge3D } from '../js/render3d/bridge3d.js';
 import { FAMILIES } from '../js/render3d/town3d.js';
+import { flat, trisOf } from './geohelp.js';
 
 const MAX_TRIS = 3500; // je Brücke (größte: 3 Pfeiler, 576 px, Wiederaufbau mit Gerüst ~2 350)
 const MAX_POST_TRIS = 400;
@@ -18,6 +19,7 @@ const { DECK, LANE, LAMP_H, RAIL_H } = BRIDGE;
 const SEASONS = ['summer', 'autumn', 'winter'];
 
 function valid(name, g, maxTris) {
+  g = flat(g); // Dreiecke einzeln prüfen (Index aufgelöst)
   const pos = g.getAttribute('position');
   assert.ok(pos.count > 0 && pos.count % 3 === 0, `${name}: keine Dreiecke`);
   for (const a of ['position', 'normal', 'color']) {
@@ -27,7 +29,7 @@ function valid(name, g, maxTris) {
   }
   const nor = g.getAttribute('normal');
   for (let i = 0; i < nor.count; i++) assert.ok(Math.abs(Math.hypot(nor.getX(i), nor.getY(i), nor.getZ(i)) - 1) < 1e-3, `${name}: Normale`);
-  assert.ok(pos.count / 3 <= maxTris, `${name}: ${pos.count / 3} Dreiecke (Grenze ${maxTris})`);
+  assert.ok(trisOf(g) <= maxTris, `${name}: ${trisOf(g)} Dreiecke (Grenze ${maxTris})`);
 }
 
 /** Zustände einer Brücke: [Name, Brücke (Kopie mit Zustand)]. */

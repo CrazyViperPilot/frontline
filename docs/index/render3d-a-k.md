@@ -111,6 +111,11 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - waterStats() – Zählung fürs Prüfskript: Dreiecke des Wassers (0 = kein Wasser im Netz)
   - dispose()
 
+## index3d.js (4.7 KB)
+- indexGeometry(geo) – Legt gleiche Ecken von geo zusammen (in place) und gibt geo zurück
+- indexOf(geo) – Index einer Geometrie als Liste (indiziert: der Index; sonst 0 … n − 1)
+- joinIndex(geos) – Index aus mehreren Teilen hintereinander, jeder um die Ecken der vorigen verset…
+
 ## kit3d.js (64 KB)
 - KIT_MATS – Materialfotos der Gebäude in der Reihenfolge der Texturebenen (aInfo.x − 1)
 - NIGHT_MORE – nachts brennt Licht in so viel mehr Fenstern (Faktor auf den Anteil)

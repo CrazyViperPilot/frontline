@@ -13,6 +13,7 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 import { TREE_COLORS, leafCanvas } from '../render/nature.js';
 import { HEIGHT_SCALE } from './camera3d.js';
+import { indexGeometry } from './index3d.js';
 import { CAST } from './sun3d.js';
 
 const R = 16; // Bezugsradius (wie nature.js)
@@ -171,6 +172,7 @@ export class Geo {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     g.setAttribute('aTone', new THREE.Float32BufferAttribute(this.t, 1));
+    indexGeometry(g);
     g.computeBoundingBox();
     g.computeBoundingSphere();
     return g;

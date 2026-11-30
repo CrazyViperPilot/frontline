@@ -9,8 +9,10 @@ import { clearModelCache } from '../js/render3d/solids3d.js';
 import { Units3D, ISO_SCALE, teamSlotOf } from '../js/render3d/units3d.js';
 import { Wrecks3D, wreckPose, wreckModelTypes } from '../js/render3d/wrecks3d.js';
 import { CAST } from '../js/render3d/sun3d.js';
+import { flat, trisOf } from './geohelp.js';
 
 function checkGeo(name, g, extraAttrs = []) {
+  g = flat(g); // Dreiecke einzeln prüfen (Index aufgelöst)
   const pos = g.getAttribute('position');
   const nor = g.getAttribute('normal');
   const col = g.getAttribute('color');

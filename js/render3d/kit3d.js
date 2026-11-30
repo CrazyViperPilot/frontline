@@ -22,6 +22,7 @@ import { MATS, wallMat, roofMat, flatMat } from '../render/materials.js';
 import { rgbOf } from '../render/color.js';
 import { shade, tint, GLASS, SILL, LEAF, rnd } from '../render/isokit.js';
 import { HEIGHT_SCALE } from './camera3d.js';
+import { indexGeometry } from './index3d.js';
 
 const MAP_W = BALANCE.map.width;
 
@@ -1055,7 +1056,7 @@ export class Kit3D {
     this.poly(pt.map((p) => [p[0], p[1], h1]), top, { mat, snow: o.snow, n: [0, 0, 1] });
   }
 
-  /** Alle Teile als eine BufferGeometry (Spielachsen, örtlich); boundingBox gesetzt. */
+  /** Alle Teile als eine BufferGeometry (Spielachsen, örtlich, indiziert: indexGeometry); boundingBox gesetzt. */
   geometry() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
@@ -1063,6 +1064,7 @@ export class Kit3D {
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     g.setAttribute('aUv', new THREE.Float32BufferAttribute(this.t, 2));
     g.setAttribute('aInfo', new THREE.Float32BufferAttribute(this.i, 3));
+    indexGeometry(g);
     g.computeBoundingBox();
     g.computeBoundingSphere();
     return g;

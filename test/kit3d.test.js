@@ -20,9 +20,11 @@ import { M as HALL_M } from '../js/render/cityhall.js';
 import { _quarter, INNER, QUARTER_PAL } from '../js/render/govquarter.js';
 import { MATS } from '../js/render/materials.js';
 import { ISO_K } from '../js/render/camera.js';
+import { flat, trisOf } from './geohelp.js';
 
 /** Prüft Attribute; center: Punkt im Inneren eines geschlossenen Körpers (Normalen zeigen davon weg). */
 function check(name, g, center = null) {
+  g = flat(g); // Dreiecke einzeln prüfen (Index aufgelöst)
   const pos = g.getAttribute('position');
   const nor = g.getAttribute('normal');
   assert.ok(pos.count > 0 && pos.count % 3 === 0, `${name}: keine Dreiecke`);
@@ -156,7 +158,7 @@ test('Stadthäuser 3D: alle Arten und Stufen, sparsam, gültig und im Iso-Umriss
         let teamVerts = 0;
         for (let i = 0; i < info.count; i++) if (Math.abs(info.getY(i) - 97) < 0.5) teamVerts++;
         assert.equal(teamVerts > 0, team, `${name}: TEAM_WIN-Ecken (${teamVerts})`);
-        const tris = g.getAttribute('position').count / 3;
+        const tris = trisOf(g);
         assert.ok(tris <= 2000, `${name}: ${tris} Dreiecke`);
         // Iso-Projektion wie isokit.G (Maßstab 1, Drehung 0): x = (u − v)·K, y = (u + v)·K/2 − h
         const pos = g.getAttribute('position');
@@ -217,7 +219,7 @@ test('Werke 3D: alle Arten und Stufen, sparsam, gültig und im Iso-Umriss wie da
       check(name, g);
       assert.equal(worksGeometry(kind, lv + 3 - 3), g, `${name}: nicht zwischengespeichert`);
       assert.equal(worksKey(kind, lv), `${kind}|${lv}`);
-      const tris = g.getAttribute('position').count / 3;
+      const tris = trisOf(g);
       assert.ok(tris <= 6000, `${name}: ${tris} Dreiecke`);
       // Teamfarbe nur auf Flächen mit TEAM_WIN (aInfo.y = 97), sonst nichts: es gibt mindestens eine Fläche in Teamfarbe
       const info = g.getAttribute('aInfo');
@@ -308,7 +310,7 @@ test('Großbauten 3D: Kaserne, Fabrikhalle, Lagerhalle, Güterbahnhof in allen S
       check(name, g);
       assert.equal(bigGeometry(kind, lv), g, `${name}: nicht zwischengespeichert`);
       assert.equal(bigKey(kind, lv), `${kind}|${lv}`);
-      const tris = g.getAttribute('position').count / 3;
+      const tris = trisOf(g);
       assert.ok(tris <= 3000, `${name}: ${tris} Dreiecke`);
       if (kind !== 'warehouse') assert.ok(teamVerts(g) > 0, `${name}: keine Teamfarbe`); // gemalt zeigt die Lagerhalle keine
       // die gemalten Körper (bigbuild.js bigPlan): Quader mit Dach, Zylinder, Fahnen; Bäume und Ausstellungsstücke bleiben Billboards
@@ -341,7 +343,7 @@ test('Großbauten 3D: Universität in allen Stufen im Umriss wie das gemalte Bil
     const g = uniGeometry(lv);
     check(`uni${lv}`, g);
     assert.equal(uniGeometry(lv), g);
-    assert.ok(g.getAttribute('position').count / 3 <= 4000, `uni${lv}: zu viele Dreiecke`);
+    assert.ok(trisOf(g) <= 4000, `uni${lv}: zu viele Dreiecke`);
     assert.ok(teamVerts(g) > 0);
     const bb = g.boundingBox;
     assert.ok(Math.abs(bb.max.z - TOP[lv]) <= 1, `uni${lv}: Höhe ${bb.max.z}`);
@@ -356,7 +358,7 @@ test('Großbauten 3D: Regierungsgebäude im Umriss wie das gemalte Bild (cityhal
   const g = hallGeometry();
   check('hall', g);
   assert.equal(hallGeometry(), g);
-  assert.ok(g.getAttribute('position').count / 3 <= 4000);
+  assert.ok(trisOf(g) <= 4000);
   assert.ok(teamVerts(g) > 0);
   const [x0, x1, y0, y1] = isoOf(g);
   const [r0, q0, r1, q1] = [-72, -(HALL_M.mastH + 4), 76, 42];
@@ -373,7 +375,7 @@ test('Großbauten 3D: Regierungsviertel je Teamdrehung und Gruppenmaske, innerha
     const g = quarterGeometry(t, full);
     check(`viertel${t}`, g);
     assert.equal(quarterGeometry(t, full), g);
-    assert.ok(g.getAttribute('position').count / 3 <= 7000, `Viertel ${t}: ${g.getAttribute('position').count / 3} Dreiecke`);
+    assert.ok(trisOf(g) <= 7000, `Viertel ${t}: ${trisOf(g)} Dreiecke`);
     assert.ok(teamVerts(g) > 0);
     const bb = g.boundingBox;
     for (const v of [bb.min.x, bb.min.y, bb.max.x, bb.max.y]) assert.ok(Math.abs(v) <= INNER, `Viertel ${t}: ${v} außerhalb ±${INNER}`);
@@ -383,10 +385,10 @@ test('Großbauten 3D: Regierungsviertel je Teamdrehung und Gruppenmaske, innerha
     for (const gi of [0, 1, 2, 3, 5, 6, 7, 8]) {
       const q = quarterGeometry(t, 1 << gi);
       if (!GROUPS[t][gi].length) { assert.equal(q.getAttribute('position').count, 0); continue; }
-      const n = q.getAttribute('position').count / 3;
-      assert.ok(n > 0 && n < g.getAttribute('position').count / 3);
+      const n = trisOf(q);
+      assert.ok(n > 0 && n < trisOf(g));
       sum += n;
     }
-    assert.equal(sum, g.getAttribute('position').count / 3);
+    assert.equal(sum, trisOf(g));
   }
 });

@@ -10,6 +10,7 @@ import { setMapTown, mapPylons, q8 } from '../js/render/maptown.js';
 import { PYLON_TALL, PLANT_TALL } from '../js/render/landmarks.js';
 import { hasMapTown3d, mapTownGeometry, mapTownKey, mapTownScale, mapTownYaw, mapTownColor, Wires3D, MAP_KINDS } from '../js/render3d/maptown3d.js';
 import { KIT_MATS } from '../js/render3d/kit3d.js';
+import { flat, trisOf } from './geohelp.js';
 
 // Bildhöhen der gemalten Bilder (maptown.js HOUSE_TALL, TALL; Wachturm 115 · k, Zug 36)
 const TALL = { alt: 52, klinker: 53, fach: 46, neu: 46, farm: 48, hall: 44, factory: 122, wall: 22, station: 60, platform: 34, plant: PLANT_TALL, tower: 115, train: 36, pylon: PYLON_TALL };
@@ -23,6 +24,7 @@ const maps = [
 
 /** Prüft Attribute; Normalen Länge 1, Umlaufsinn gegen die Ecknormale. */
 function check(name, g) {
+  g = flat(g); // Dreiecke einzeln prüfen (Index aufgelöst)
   const pos = g.getAttribute('position');
   const nor = g.getAttribute('normal');
   assert.ok(pos.count > 0 && pos.count % 3 === 0, `${name}: keine Dreiecke`);
@@ -82,7 +84,7 @@ test('Kartenstadt 3D: jede Variante ist gültige Geometrie, begrenzt in Dreiecke
     setMapTown(map);
     const g = mapTownGeometry(b);
     check(key, g);
-    const tris = g.getAttribute('position').count / 3;
+    const tris = trisOf(g);
     const kind = b.kind;
     assert.ok(tris <= MAX_TRIS[kind], `${key}: ${tris} Dreiecke (Grenze ${MAX_TRIS[kind]})`);
     // Maße nach Streckung der Instanz (Häuser) im Maß des gemalten Bilds
@@ -124,9 +126,9 @@ test('Kartenstadt 3D: Häuser teilen ≤ 8 Geometrien über Instanzfarbe, grobe 
     const [sx, sy] = mapTownScale(b);
     assert.ok(sx > 0.7 && sx < 1.2 && sy > 0.7 && sy < 1.2, `Streckung ${sx} ${sy}`);
     assert.equal(mapTownYaw(b), b.w >= b.h ? 0 : -Math.PI / 2);
-    fine += mapTownGeometry(b, false).getAttribute('position').count / 3;
+    fine += trisOf(mapTownGeometry(b, false));
     const gc = mapTownGeometry(b, true);
-    coarse += gc.getAttribute('position').count / 3;
+    coarse += trisOf(gc);
   }
   assert.ok(coarse < fine * 0.55, `grob ${coarse} gegen fein ${fine}`);
   // Gültigkeit der groben Geometrie je Hausvariante

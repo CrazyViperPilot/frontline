@@ -10,9 +10,11 @@ import { setMilWalls, milVariant, milDamaged, isMilBuilding, MIL_TYPES, MIL_SPEC
 import { FORT_DIM } from '../js/render/stronghold.js';
 import { BUILDINGS } from '../js/data/buildings.js';
 import { ISO_K } from '../js/render/camera.js';
+import { flat, trisOf } from './geohelp.js';
 
 /** Attribute vollständig und endlich, Normalen Länge 1, Umlaufsinn passt zur Normale. */
 function check(name, g) {
+  g = flat(g); // Dreiecke einzeln prüfen (Index aufgelöst)
   const pos = g.getAttribute('position');
   const nor = g.getAttribute('normal');
   assert.ok(pos.count > 0 && pos.count % 3 === 0, `${name}: keine Dreiecke`);
@@ -37,7 +39,7 @@ function check(name, g) {
   }
 }
 
-const tris = (g) => g.getAttribute('position').count / 3;
+const tris = (g) => trisOf(g);
 const teamVerts = (g) => {
   const info = g.getAttribute('aInfo');
   let n = 0;

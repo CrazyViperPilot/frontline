@@ -754,6 +754,32 @@ Schattenstufen); fremde Modelle bleiben nach dem MVP zu entscheiden.
   „S-Drei“ zählt Dreiecke der Geometrie; durch `BackSide` rastert die GPU bei Felsen, Tieren und Brücken davon nur die Hälfte. Fotos
   (Stadt nah und fern, Park, Feld, Wald nah und fern, Fels, Tier, Brücke, Winter je Mittel und Hoch, vorher/nachher, Prüfskript über einen
   Worktree des Ausgangsstands): außer den Bankschatten auf Mittel und der Busch-Fernform keine sichtbaren Unterschiede, keine Schattenlöcher.
+- Ecken indizieren 3D: gebaut (`js/render3d/index3d.js` `indexGeometry`, `joinIndex`; Aufruf am Ende von `Kit3D.geometry()`, `Geo.build()`,
+  `solidsToGeometry`, `teamSolidsToGeometry`; Index mitgenommen in `wrapGeo`, `wrapFadeGeo`, `darkened`, `withTeam`/`hashOf`; Tests
+  `test/index3d.test.js` mit `test/index3dhelp.js`, Zählstellen der Tests auf `trisOf`, Prüfungen je Dreieck über `flat()` in `test/geohelp.js`).
+  Bitgleiche Ecken über alle Attribute zusammengelegt, Index in alter Eckenfolge; der Test vergleicht gegen einen zweiten Prozess mit
+  `NO_INDEX3D=1`: je Geometrieart (Haus, Werk, Kartenstadt fein/grob, Baum, Busch, Fels, Prop mit Fahnentuch, Militär und beschädigt, Brücke,
+  Einheit mit Team, Wrack, dazu die Hüllen) gleiche Dreiecke, gleicher Umriss, jede Dreiecksecke in allen Attributen bitgleich in derselben
+  Reihenfolge. Ecken je Geometrie: Haus 2 580 → 1 170, Werk 6 240 → 3 223, Kartenstadt 8 124 → 5 340, Baum 1 152 → 246 (Kronen mit
+  gemittelten Normalen), Busch 540 → 108, Fels 1 095 → 839, Panzer 2 484 → 1 536, Wrack 2 484 → 1 088, Brücke 5 046 → 2 948.
+  `npm run bench3d`, 4 Bilder, Schatten „Aus“ (Draw, Schatten-Draw, Dreiecke, S-Drei und Uploads unverändert):
+
+| Szene, Zoom | Dreiecke | Ecken vorher → nachher | KB vorher → nachher |
+|---|---:|---:|---:|
+| seed7-mitte 1,0 | 468.548 | 194.661 → **110.793** (−43 %) | 10.481 → **6.471** (−38 %) |
+| seed7-mitte 0,5 | 829.451 | 272.247 → **157.663** (−42 %) | 14.746 → **9.166** (−38 %) |
+| seed3-kartenstadt 1,0 | 485.920 | 198.093 → **112.915** (−43 %) | 10.669 → **6.594** (−38 %) |
+| seed3-kartenstadt 0,5 | 762.101 | 270.519 → **156.959** (−42 %) | 14.656 → **9.141** (−38 %) |
+| wald 1,0 | 354.116 | 71.457 → **35.012** (−51 %) | 3.638 → **2.081** (−43 %) |
+| wald 0,5 | 271.964 | 96.156 → **53.255** (−45 %) | 5.074 → **3.113** (−39 %) |
+| winter-bruecke 1,0 | 200.995 | 151.068 → **82.966** (−45 %) | 7.543 → **4.609** (−39 %) |
+| winter-bruecke 0,5 | 375.622 | 376.643 → **246.459** (−35 %) | 18.173 → **12.067** (−34 %) |
+| stress 1,0 | 596.614 | 289.994 → **199.724** (−31 %) | 13.840 → **9.586** (−31 %) |
+| stress 0,5 | 887.620 | 347.759 → **234.763** (−32 %) | 17.122 → **11.644** (−32 %) |
+
+  Fotos (Chromium, 1 280 × 800, die fünf bench3d-Szenen je Zoom 1,0 und 0,5, je Stand zwei Läufe, Ausgangsstand als Worktree): auf allen
+  Pixeln, die in beiden Läufen eines Stands ruhig sind, gleich bis auf Hot-Zone-Puls, Wasserbewegung, HUD-Text und Minimap (Phase der
+  Animation je Lauf); Gebäude, Bäume, Einheiten, Wracks, Props und Brücke ohne Unterschied.
 
 ## Stufe 1 – MVP (Entscheidung danach)
 Ziel: echte Partie mit `?three=1` in Iso: Gelände mit Licht und Schatten, alle Einheiten als 3D-Modelle, Bäume in 3D, der Rest als

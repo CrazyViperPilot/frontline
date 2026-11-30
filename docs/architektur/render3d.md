@@ -34,6 +34,11 @@ Licht und Schatten oder Achsen und Kamera der Ansicht 3D geht. Plan und Stand de
 - Hochladen nur bei Änderung: statische Schichten über den Ausschnitt-Cache (`STATIC_CACHE_MARGIN`); `Billboards.end()` ohne Vierecke nur
   `visible = false`; `Bridge3D` merkt je Brücke Zustand (Schaden, Wiederaufbau, Jahreszeit, Relief samt Version, Fahrbahnhöhe) und Matrix, die
   Furtstangen ihre Lage, und setzt `needsUpdate` nur bei echter Änderung. Dreiecke zählt `trisOf(geo)` (`solids3d.js`, Index und `drawRange`).
+- Indizierte Ecken (`index3d.js`): `Kit3D.geometry()`, `Geo.build()` (Bäume, Büsche), `solidsToGeometry` und `modelTeamGeometry` legen am Ende
+  mit `indexGeometry` bitgleiche Ecken (alle Attribute) zusammen und setzen einen Index in alter Eckenfolge (Dreiecke, Reihenfolge, Gruppen
+  und Bild gleich, Ecken −30 bis −50 %). Wer Attribute weiterreicht, muss den Index mitnehmen: `wrapGeo`, `wrapFadeGeo`, `darkened`
+  übernehmen ihn, `withTeam` (`props3d.js`) hängt ihn mit `joinIndex` versetzt an, `hashOf` hasht ihn mit; vor `dispose()` einer Hülle
+  `setIndex(null)`, sonst fällt der geteilte Index von der GPU. Zählen nur mit `trisOf`; Tests prüfen je Dreieck über `flat()` (`test/geohelp.js`).
 - Messen: `npm run bench3d` (`tools/bench3d.mjs`) zählt in Node je Szene Draw-Calls (Ebene 0 und `CAST`), Dreiecke (Bild und Schattenkarte), Ecken, Geometriespeicher und
   Hochladungen je Bild (Attribut-Versionen) der `objScene`; Node-Umgebung für `Renderer3D` (Attrappen) in `tools/node3d.mjs`, auch für Tests.
 - Deckende WebGL-Leinwand (`alpha: false`, ohne Kantenglättung) im DOM direkt hinter `#view`/`#edview`; ein WebGL2-Kontext. `Renderer3D.syncRelief` setzt `camera.relief = reliefOf(map)`, Karten ohne Höhengelände bekommen ein flaches `Relief`.

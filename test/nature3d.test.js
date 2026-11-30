@@ -6,12 +6,14 @@ import assert from 'node:assert/strict';
 import { bushGeometry, BUSH_KINDS3D, BUSH_SHAPES, PALETTES } from '../js/render3d/nature3d.js';
 import { modelGeometry } from '../js/render3d/solids3d.js';
 import { bushLook3d, rockLook3d, animalLook3d, natureModels } from '../js/render/nature.js';
+import { flat, trisOf } from './geohelp.js';
 
 // Höhe je Art (Welt-px bei Größe 1): gemalt reicht das Bild (BUSH_ISO) höchstens 26 px über den Fuß, ±21 px zur Seite
 const HEIGHT = { shrub: [9, 16], berry: [9, 16], fern: [4, 10], sapling: [18, 27] };
 const MAX_VERTS = 2400; // Ecken je Form (nicht indiziert, 3 je Dreieck): ~300 Büsche im Bild (Seed 7, Wald) bleiben unter 250 000
 
 function valid(name, g) {
+  g = flat(g); // Dreiecke einzeln prüfen (Index aufgelöst)
   const pos = g.getAttribute('position');
   const nor = g.getAttribute('normal');
   assert.ok(pos.count > 0 && pos.count % 3 === 0, `${name}: keine Dreiecke`);

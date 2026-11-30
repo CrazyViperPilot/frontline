@@ -79,10 +79,11 @@ const _quat = new THREE.Quaternion();
 const _euler = new THREE.Euler();
 const _scale = new THREE.Vector3();
 
-/** Flache Kopie der Geometrie-Referenzen plus eigenes Instanz-Attribut aFade (keine Kopie der Eckenpuffer). */
+/** Flache Kopie der Geometrie-Referenzen (Attribute und Index) plus eigenes Instanz-Attribut aFade (keine Kopie der Eckenpuffer). */
 function wrapFadeGeo(baseGeo, fadeAttr) {
   const g = new THREE.BufferGeometry();
   for (const [name, attr] of Object.entries(baseGeo.attributes)) g.setAttribute(name, attr);
+  g.setIndex(baseGeo.index);
   g.boundingBox = baseGeo.boundingBox;
   g.setAttribute('aFade', fadeAttr);
   return g;
@@ -206,6 +207,7 @@ export class Wrecks3D {
     this.group.remove(s.mesh);
     if (s.fading) {
       for (const name of Object.keys(s.geo.attributes)) s.mesh.geometry.deleteAttribute(name);
+      s.mesh.geometry.setIndex(null); // gemeinsamer Index bleibt auf der GPU
       s.mesh.geometry.dispose();
     }
     s.mesh.dispose();
@@ -297,6 +299,7 @@ export class Wrecks3D {
     for (const s of this.sets.values()) {
       if (s.fading) {
         for (const name of Object.keys(s.geo.attributes)) s.mesh.geometry.deleteAttribute(name);
+        s.mesh.geometry.setIndex(null);
         s.mesh.geometry.dispose();
       }
       s.mesh.dispose();

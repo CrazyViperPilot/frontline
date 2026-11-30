@@ -9,6 +9,7 @@
 // (Tiefenpuffer ersetzt die Malreihenfolge), vary. Später Textur: mat/matWhole als Bild je Fläche (materials.js).
 import * as THREE from '../vendor/three/three.module.min.js';
 import { mix, rgbOf } from '../render/color.js';
+import { indexGeometry } from './index3d.js';
 
 const CHAR = '#2a2623'; // Farbe verbrannter Wracks (wie painter.js)
 const CHAR_K = 0.78; // Anteil Richtung CHAR
@@ -110,7 +111,7 @@ const shown = (so) => so.only !== 'top';
 export const charColor = (hex) => mix(hex, CHAR, CHAR_K);
 
 /**
- * Körperliste → BufferGeometry (nicht indiziert): position, normal, color (sRGB 0 … 1), wahlweise aTint (1 auf getönten Flächen, 0 sonst).
+ * Körperliste → BufferGeometry (gleiche Ecken zusammengelegt, indexGeometry): position, normal, color (sRGB 0 … 1), wahlweise aTint (1 auf getönten Flächen, 0 sonst).
  * opts.charred: verbrannt (Wrack; bei so.tint bleibt die Eckfarbe neutral, der Aufrufer tönt die Instanzfarbe mit charColor);
  * opts.part: 'opaque' (nur Körper ohne alpha), 'alpha' (nur durchscheinende), sonst alle; opts.tint: aTint-Attribut schreiben.
  */
@@ -183,6 +184,7 @@ export function solidsToGeometry(solids, opts = {}) {
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   if (tint) g.setAttribute('aTint', new THREE.Float32BufferAttribute(tint, 1));
+  indexGeometry(g);
   g.computeBoundingBox();
   return g;
 }
@@ -265,6 +267,7 @@ function teamSolidsToGeometry(solidsByTeam, palettes) {
   g.setAttribute('aPaint', new THREE.Float32BufferAttribute(paint, 2));
   g.setAttribute('aUv', new THREE.Float32BufferAttribute(uv, 2));
   g.setAttribute('aMat', new THREE.Float32BufferAttribute(mat, 1));
+  indexGeometry(g);
   g.computeBoundingBox();
   return g;
 }

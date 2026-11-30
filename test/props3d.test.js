@@ -11,10 +11,12 @@ import { carLook3d, benchLook3d, baleLook3d, crateSolids3d } from '../js/render/
 import { PAINT } from '../js/render/unitpaint.js';
 import { ISO_K } from '../js/render/camera.js';
 import { formsOf, Props3D } from '../js/render3d/props3d.js';
+import { flat, trisOf } from './geohelp.js';
 
 const MAX_TRIS = 5000; // je Form (größte: Destillationskolonne ~3 900)
 
 function valid(name, g) {
+  g = flat(g); // Dreiecke einzeln prüfen (Index aufgelöst)
   const pos = g.getAttribute('position');
   assert.ok(pos.count > 0 && pos.count % 3 === 0, `${name}: keine Dreiecke`);
   for (const a of ['position', 'normal', 'color']) {
@@ -24,7 +26,7 @@ function valid(name, g) {
   }
   const nor = g.getAttribute('normal');
   for (let i = 0; i < nor.count; i++) assert.ok(Math.abs(Math.hypot(nor.getX(i), nor.getY(i), nor.getZ(i)) - 1) < 1e-3, `${name}: Normale`);
-  assert.ok(pos.count / 3 <= MAX_TRIS, `${name}: ${pos.count / 3} Dreiecke`);
+  assert.ok(trisOf(g) <= MAX_TRIS, `${name}: ${trisOf(g)} Dreiecke`);
 }
 
 /** Iso-Umriss [x0, y0, x1, y1] (Welt-px, wie painter.js boundsOf ohne den Rand von 1) aller Ecken der Geometrien bei Drehung 0. */

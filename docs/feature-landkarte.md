@@ -80,6 +80,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | 3D, Schatten | – | `render3d/renderer3d.js` | `sun3d.js` | `trees3d` |
 | Schattenwerfer und Fernform 3D (grobe Werfer, Kleinkram je Stufe, Busch-LOD, Signatur) | `steuerung-oberflaeche` | `render3d/town3d.js` | `sun3d.js`, `nature3d.js`, `props3d.js` | `schattenwerfer3d`, `perf3d` |
 | Leistungsmessung 3D (`npm run bench3d`) | – | `tools/bench3d.mjs` | `tools/node3d.mjs`, `trisOf` in `render3d/solids3d.js` | `bench3d`, `perf3d` |
+| Ecken indizieren 3D (gleiche Ecken zusammengelegt, Index) | – | `render3d/index3d.js` | Erzeuger in `kit3d.js`, `trees3d.js`, `solids3d.js` | `index3d` |
 | Effekte in 3D (Explosion, Leuchtspur, Geschoss, Rauch, Feuer) | – | `render3d/fx3d.js` | `renderer3d.js` `fx3dPass`; `render/fx.js` | `fx3d` |
 | Großbauten 3D | – | `render3d/bigbuild3d.js`, `gov3d.js` | `town3d.js` | `kit3d` |
 | Militärgebäude 3D (FOB, Mauer, Tor, Mörser, Flak, Phalanx, Turm, Bohrer, Baustellen, Ausbauten) | – | `render3d/mil3d.js` | `town3d.js` | `mil3d` |

@@ -10,6 +10,7 @@ import { SITE_DIM, siteWall } from '../js/render/citysite.js';
 import { rubblePlan, rubbleVariant, RUBBLE_VARIANTS } from '../js/render/isobuild.js';
 import { KIND_COLOR as CITY_COLORS } from '../js/data/citykinds.js';
 import { ISO_K } from '../js/render/camera.js';
+import { flat, trisOf } from './geohelp.js';
 
 const MAX_SITE_TRIS = 6000; // je Variante (gemessen: höchstens etwa 4 300)
 const MAX_RUBBLE_TRIS = 1500; // je Variante (gemessen: höchstens etwa 800)
@@ -17,6 +18,7 @@ const CKS = ['res', 'com', 'hospital', 'power', 'steel', 'mun', 'kero', 'uni'];
 
 /** Attribute vollständig und endlich, Normalen Länge 1, Umlaufsinn passt zur Normale. */
 function check(name, g) {
+  g = flat(g); // Dreiecke einzeln prüfen (Index aufgelöst)
   const pos = g.getAttribute('position');
   const nor = g.getAttribute('normal');
   assert.ok(pos.count > 0 && pos.count % 3 === 0, `${name}: keine Dreiecke`);
@@ -41,7 +43,7 @@ function check(name, g) {
   }
 }
 
-const tris = (g) => g.getAttribute('position').count / 3;
+const tris = (g) => trisOf(g);
 const teamVerts = (g) => {
   const info = g.getAttribute('aInfo');
   let n = 0;

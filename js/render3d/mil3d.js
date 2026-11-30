@@ -562,6 +562,7 @@ const cache = new Map(); // Schlüssel → BufferGeometry
 function darkened(geo) {
   const g = new THREE.BufferGeometry();
   for (const name of ['position', 'normal', 'aUv', 'aInfo']) g.setAttribute(name, geo.getAttribute(name));
+  g.setIndex(geo.index); // gleicher Index, eigene (dunklere) Farben je Ecke
   const col = geo.getAttribute('color');
   g.setAttribute('color', new THREE.Float32BufferAttribute(Float32Array.from(col.array, (x) => x * DARK), 3));
   g.computeBoundingBox();

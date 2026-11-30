@@ -7,12 +7,13 @@ import { PAINT } from '../js/render/unitpaint.js';
 import { natureModels } from '../js/render/nature.js';
 import { solidsToGeometry, boundsOf3, modelGeometry, clearModelCache, buildModelMesh } from '../js/render3d/solids3d.js';
 import { ISO_K } from '../js/render/camera.js';
+import { flat, trisOf } from './geohelp.js';
 
 const EPS = 1e-6;
 
 /** Prüft eine Körperliste; liefert die Zahl der Dreiecke. */
 function check(name, solids) {
-  const g = solidsToGeometry(solids);
+  const g = flat(solidsToGeometry(solids)); // Dreiecke einzeln prüfen (Index aufgelöst)
   const pos = g.getAttribute('position');
   const nor = g.getAttribute('normal');
   const col = g.getAttribute('color');
@@ -29,7 +30,7 @@ function check(name, solids) {
   assert.ok(Math.abs(bb.min.x - f(b.x0)) < EPS && Math.abs(bb.max.x - f(b.x1)) < EPS, `${name}: Umriss x`);
   assert.ok(Math.abs(bb.min.y - f(b.y0)) < EPS && Math.abs(bb.max.y - f(b.y1)) < EPS, `${name}: Umriss y`);
   assert.ok(Math.abs(bb.min.z - f(b.z0)) < EPS && Math.abs(bb.max.z - f(b.z1)) < EPS, `${name}: Umriss z`);
-  return pos.count / 3;
+  return trisOf(g);
 }
 
 test('Einheiten: Geometrie gültig, Umriss stimmt', () => {

@@ -15,8 +15,10 @@ import { Units3D, rotorGeometry, tailRotorGeometry, flameGeometry, teamSlotOf } 
 import { Fx3D, steam3d, citySmoke3d } from '../js/render3d/fx3d.js';
 import { makeIsoCamera, makeWorldRoot, syncIsoCamera } from '../js/render3d/camera3d.js';
 import { Camera } from '../js/render/camera.js';
+import { flat, trisOf } from './geohelp.js';
 
 function checkKitGeo(name, g) {
+  g = flat(g); // Dreiecke einzeln prüfen (Index aufgelöst)
   const pos = g.getAttribute('position');
   const nor = g.getAttribute('normal');
   const col = g.getAttribute('color');
@@ -31,10 +33,11 @@ function checkKitGeo(name, g) {
     assert.ok(Math.abs(l - 1) < 1e-3, `${name}: Normale Länge ${l}`);
   }
   g.computeBoundingBox();
-  return { tris: pos.count / 3, box: g.boundingBox };
+  return { tris: trisOf(g), box: g.boundingBox };
 }
 
 function checkFxGeo(name, g) {
+  g = flat(g); // Dreiecke einzeln prüfen (Index aufgelöst)
   const pos = g.getAttribute('position');
   const col = g.getAttribute('color');
   const alp = g.getAttribute('aAlpha');
@@ -45,7 +48,7 @@ function checkFxGeo(name, g) {
   }
   for (const a of alp.array) assert.ok(a > 0 && a <= 1, `${name}: Alpha außerhalb (0, 1]: ${a}`);
   g.computeBoundingBox();
-  return { tris: pos.count / 3, box: g.boundingBox };
+  return { tris: trisOf(g), box: g.boundingBox };
 }
 
 test('Ausstellungsstücke der Großbauten: alle Einheitenmodelle aus bigPlan über Units3D (Slot SHOWROOM)', () => {
@@ -79,7 +82,7 @@ test('Fahne besetzter Häuser: Geometrie mit zwei Knicken, Umriss, Teamfarbe und
     assert.ok(box.min.x <= -12.5 && box.max.x >= 0.5, `flag-${type}: Tuchlänge x [${box.min.x}, ${box.max.x}]`);
     assert.ok(box.min.y < -1 && box.max.y > 1, `flag-${type}: zwei Knicke in y [${box.min.y}, ${box.max.y}]`);
     assert.ok(box.min.z >= -0.1 && box.max.z >= H + 2 && box.max.z <= H + 4, `flag-${type}: Höhe z [${box.min.z}, ${box.max.z}]`);
-    const info = g.getAttribute('aInfo');
+    const info = flat(g).getAttribute('aInfo'); // Ecken je Dreieck (Index aufgelöst)
     let teamVerts = 0;
     for (let i = 0; i < info.count; i++) if (Math.abs(info.getY(i) - 97) < 0.5) teamVerts++;
     assert.equal(teamVerts, 36, `flag-${type}: 3 Segmente × 2 Seiten × 2 Dreiecke × 3 Ecken = 36 Team-Ecken`);

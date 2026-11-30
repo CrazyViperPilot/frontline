@@ -4,7 +4,7 @@ import { BALANCE } from '../../data/balance.js';
 import { CITY } from '../../data/city.js';
 import { KINDS, KIND_ID, KIND_NAME } from '../../data/citykinds.js';
 import { STORED_GOODS, MARKET_GOODS, CITY_STORE_GOODS } from '../../data/goods.js';
-import { isFlat, idx, isPart, sizeOf, anchorOf, bigCells, cellsOf, fitBig, releaseCell, growLinked, canZone, buildAllowed, buildWhy, roadLinkWhy, airLinkWhy, BUILD_BLOCK } from './cells.js';
+import { isFlat, idx, cellAt, isPart, sizeOf, anchorOf, bigCells, cellsOf, fitBig, releaseCell, growLinked, canZone, buildAllowed, buildWhy, roadLinkWhy, airLinkWhy, BUILD_BLOCK } from './cells.js';
 import { woodScan, fellTiles, clearableAt, demolish, felledOf } from './clearing.js';
 import { hasMarket, marketBuyPrice } from './query.js';
 import { zeroGoods, rebuildList, syncEntity, refundQueue, dropEntity } from './state.js';
@@ -201,17 +201,60 @@ export function cmdCity(game, team, cmd) {
   return { ok: true, placed: f.placed, broke: !!f.broke, noRoad, occupied: f.occupied, felled: f.felled, razed: f.razed, manned: f.manned };
 }
 
-/** Räumen auf einer gesperrten Zelle: Gebäude der Karte abreißen (seit v5.16), dann Bäume fällen (seit v5.13); beides kostenlos. */
-function clearMapCell(game, city, col, row, scan, f) {
+/** Darf das Stadt-Werkzeug „Räumen“ auf Zelle i Bäume fällen und leere Häuser der Karte abreißen? */
+function clearWhy(game, city, i) {
+  if (city.own && !city.own[i]) return city.inZone[i] ? 'zone' : 'quarter'; // Eroberung: nie in der Konfliktzone oder in fremden Vierteln
+  return buildWhy(game, city, i, 'road'); // mit Baugebiet: nur erkundet, außerhalb der Zone, nicht nahe am Feind (ohne Straßenpflicht)
+}
+
+/** Bagger vor Ort (excavator.js): räumt genau eine Zelle (Bäume, leere Kartenhäuser oder eigene Stadtzelle), ohne Fern-Gebietsprüfung. */
+export function digCityCell(game, team, col, row) {
+  const city = game.city?.[team];
+  if (!city || col < 0 || row < 0 || col >= city.cols || row >= city.rows) return false;
   const i = idx(city, col, row);
+  const f = { placed: 0, broke: false, outside: false, rule: null, occupied: false, felled: 0, stuck: false, manned: false, razed: 0 };
+  if (city.blocked[i]) {
+    const S = city.cell;
+    clearMapCell(game, city, col, row, woodScan(game, col * S, row * S, (col + 1) * S, (row + 1) * S), f, true);
+  } else {
+    zoneCell(game, team, city, col, row, { type: 'city', kind: 'erase', c0: col, r0: row, c1: col, r1: row, demolish: true }, 0, f);
+  }
+  if (!f.placed) return false;
+  rebuildList(city);
+  return true;
+}
+
+/** Räumen auf einer gesperrten Zelle: Gebäude der Karte abreißen (seit v5.16), dann Bäume fällen (seit v5.13); beides kostenlos. */
+function clearMapCell(game, city, col, row, scan, f, byUnit = false) {
+  const i = idx(city, col, row);
+  if (!byUnit) {
+    const why = clearWhy(game, city, i);
+    if (why) {
+      f.rule = why;
+      return;
+    }
+  }
   // Gebäude der Karte abreißen: Häuser, Hallen, Fabriken; besetzte bleiben stehen
   const list = clearableAt(game, city, col, row);
   if (!list) {
     f.manned = true;
     return;
   }
-  for (const b of list) demolish(game, b, scan);
-  if (list.length) f.razed += list.length;
+  let razedHere = 0;
+  for (const b of list) {
+    if (!byUnit) {
+      const [bc, br] = cellAt(city, b.x, b.y);
+      const bi = idx(city, Math.max(0, Math.min(city.cols - 1, bc)), Math.max(0, Math.min(city.rows - 1, br)));
+      const bwhy = clearWhy(game, city, bi);
+      if (bwhy) {
+        f.rule = bwhy;
+        continue;
+      }
+    }
+    demolish(game, b, scan);
+    razedHere++;
+  }
+  if (razedHere) f.razed += razedHere;
   if (!city.blocked[i]) {
     f.placed++;
     return;

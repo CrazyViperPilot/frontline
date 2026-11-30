@@ -100,7 +100,8 @@ LKW und Transporthubschrauber fahren es wie bisher zu den vorderen FOBs; ist es 
      Im Baumodus sind solche Zellen dunkel wie die übrigen gesperrten; Meldung „Nur an einer Straße bauen, die mit dem Lager der Hauptstadt verbunden ist“.
      Prüfung: `buildWhy` (Einzelzellen), `roadLinkWhy` (ganze Gebäude, `fitBig`), Maske `roadLinked` je Stadtstand zwischengespeichert (`js/game/city/cells.js`).
   **Straßen** (Befehl `road`) dürfen außerhalb des Gebiets liegen; die Regeln 2 bis 4 gelten für sie auch.
-  Abreißen und Räumen sind nicht betroffen.
+  **Abreißen eigener Stadtzellen** bleibt überall erlaubt; **Bäume fällen und Kartenhäuser abreißen** per Stadt-Werkzeug „Räumen“ gilt dagegen nur im erlaubten Bereich
+  (Eroberung: nur im eigenen Viertel; mit Baugebiet: erkundet, außerhalb der Konfliktzone, nicht nahe am Feind; in der Konfliktzone räumt der Bagger vor Ort).
   Die Meldung nennt den Grund („Nur im eigenen Gebiet bauen …“, „Unerkundetes Gelände:
   erst aufklären“, „Zu nah am Feind“, „Nicht in der Konfliktzone“, „Nur an einer Straße bauen, die mit dem Lager der Hauptstadt verbunden ist“).
   Startviertel und Anschlüsse beim Spielstart bauen ohne Regel.

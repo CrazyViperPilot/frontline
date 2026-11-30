@@ -164,7 +164,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - _quarter – Für Tests: Plan, Gruppen und Hilfen
 - QUARTER_PAL – Farben für die 3D-Ansicht (render3d/gov3d.js)
 
-## ground.js (12 KB)
+## ground.js (14 KB)
 - SKIRT_BOTTOM – Unterkante des Erdschnitts am Kartenrand
 - LIGHT_ELEV – Lichthöhe (z-Anteil des Lichtvektors)
 - LIGHT_AZ – Himmelsrichtung der Sonne in der Welt (Bogenmaß, atan2 des Lichtvektors): fest,…

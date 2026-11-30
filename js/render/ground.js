@@ -81,21 +81,45 @@ void main() {
   vec3 col = base;
   float shade = lit;
   if (rk > 0.002) {
-    // Fels: Rinnen und Rippen laufen hangabwärts (Textur senkrecht auf die Hangseiten projiziert, gestreckt entlang der
-    // Höhe), dazu feine Zacken; beides wirkt als Relief im Licht, die Rinnen sind zusätzlich dunkler.
-    // Fels aus Blöcken (Voronoi-Zellen in der Textur): jeder Block ist eigen gekippt, die Fugen sind dunkel; große
-    // Blöcke und kleine Kanten übereinander.
-    vec2 warp = (vec2(n1, nz(vPos + 211.0, 3.0)) - 0.5) * 0.03; // unregelmäßige Fugen
-    vec4 v1 = texture2D(uNoise, vPos / 720.0 + 0.25 + warp);
-    vec4 v2 = texture2D(uNoise, vPos / 260.0 + vec2(0.61, 0.13) + warp * 2.0);
-    vec2 tilt = (v1.rg - 0.5) / 0.6 * 0.9 + (v2.rg - 0.5) / 0.6 * 0.45;
-    vec3 nr = normalize(vec3(-vG * 1.9 - tilt * smoothstep(0.12, 0.35, slope), 1.0));
-    float rl = clamp(1.0 + 1.35 * (dot(nr, uLight) - uLight.z), 0.42, 1.45);
-    vec3 rock = mix(vec3(0.36, 0.34, 0.30), vec3(0.58, 0.55, 0.49), clamp(0.15 + hh * 0.35 + n1 * 0.35, 0.0, 1.0));
-    rock *= (0.5 + 0.6 * v1.b) * (0.85 + 0.2 * v2.b);
-    // Winter: auf den flacheren Blöcken liegt Schnee, steile Wände bleiben dunkel
-    float drift = uSnow * (1.0 - smoothstep(${RELIEF.rock.toFixed(2)}, ${(RELIEF.steep + 0.08).toFixed(2)}, slope - (v1.b - 0.5) * 0.12));
-    rock = mix(rock, vec3(0.80, 0.83, 0.87) * (0.9 + 0.2 * v2.b), drift * 0.75);
+    // Fels (Paket „Felsen und Berge“, statt des Pflasters aus Voronoi-Zellen): Rippen und Rinnen hangabwärts als Relief im Licht,
+    // Rauschen schnell entlang der Höhenlinie und langsam hangab, seitlich projiziert (x- und y-Hänge weich gemischt, damit nichts
+    // um Gipfel kreist), leicht mäandernd. Dazu Schichtbänke nur schwach (eigener Ton je Bank, Simse etwas flacher, dort Gras) und
+    // kleine Blöcke der Rauschtextur als Körnung.
+    float ax = smoothstep(0.25, 0.75, abs(vG.x) / (abs(vG.x) + abs(vG.y) + 1e-4)); // 1 = Hang fällt in x
+    float mw = (nz(vPos + 1234.0, 2.2) - 0.5) * 16.0; // Rinnen mäandern
+    vec2 qy = vec2(vPos.y + mw, vH * 0.22);
+    vec2 qx = vec2(vPos.x + mw, vH * 0.22) + 517.0;
+    float gy = nz(qy, 1.7);
+    float gx = nz(qx, 1.7);
+    float cy = nz(qy, 4.8);
+    float cx = nz(qx, 4.8);
+    // Neigung der Rinnen (für das Licht): feine und grobe Lage zusammen, je in ihrer Projektionsachse
+    float dgy = (nz(qy + vec2(2.5, 0.0), 1.7) - gy) * 0.16 + (nz(qy + vec2(6.0, 0.0), 4.8) - cy) * 0.6 / 6.0;
+    float dgx = (nz(qx + vec2(2.5, 0.0), 1.7) - gx) * 0.16 + (nz(qx + vec2(6.0, 0.0), 4.8) - cx) * 0.6 / 6.0;
+    float rib = mix(gx, gy, ax) * 0.4 + 0.75 * mix(cx, cy, ax) - 0.08; // feine und grobe Rinnen
+    vec2 ribG = vec2(dgx * (1.0 - ax), dgy * ax) * 12.0;
+    // Schichtbänke: Höhe in Bänken, Grenzen gewellt; Sims (etwas flacher) und Stufe (etwas steiler) wechseln
+    float bt = vH / 21.0 + (nz(vPos + 300.0, 9.0) - 0.5) * 0.8;
+    float bf = fract(bt);
+    float face = smoothstep(0.55, 0.7, bf) * (1.0 - smoothstep(0.9, 1.0, bf));
+    float strat = smoothstep(0.22, 0.45, slope); // nur an steilen Hängen (Gipfelplateaus ohne Ringe)
+    float kSl = mix(1.0, mix(0.92, 1.2, face), strat * 0.6);
+    float layer = texture2D(uNoise, vec2(floor(bt) * 0.137, 0.71)).a;
+    vec4 v1 = texture2D(uNoise, vPos / 340.0 + 0.25 + vec2(mw * 0.0015, 0.0)); // kleine Blöcke als Körnung, schwach
+    vec2 tilt = (v1.rg - 0.5) * 0.55 * smoothstep(0.12, 0.35, slope);
+    vec3 nr = normalize(vec3(-(vG * kSl + ribG * strat) * 1.9 - tilt, 1.0));
+    float rl = clamp(1.0 + 1.35 * (dot(nr, uLight) - uLight.z), 0.4, 1.45);
+    float tone = clamp(0.32 + hh * 0.3 + (n1 - 0.5) * 0.5 + (layer - 0.5) * 0.45 * strat, 0.0, 1.0);
+    vec3 rock = mix(vec3(0.35, 0.335, 0.31), vec3(0.6, 0.575, 0.52), tone);
+    rock = mix(rock, rock * vec3(1.08, 0.98, 0.86), smoothstep(0.55, 0.8, layer) * strat * 0.7); // ockerfarbene Bänke
+    rock *= (0.7 + 0.48 * smoothstep(0.12, 0.88, rib)) * (0.88 + 0.2 * v1.b); // Rinnen dunkel, Rippen hell
+        rock *= 0.92 + 0.12 * n2;
+    // Sims: Gras und Moos in Bändern, wo die Bank flach ist (nicht im Schnee)
+    float sims = (1.0 - face) * strat * smoothstep(0.66, 0.8, nz(vPos + 812.0, 2.4) + (1.0 - hh) * 0.1) * (1.0 - uSnow);
+    rock = mix(rock, base * 0.8, sims * 0.5);
+    // Winter: Schnee auf Simsen, Rippen und flacheren Stellen, in Rinnen und an steilen Wänden bleibt der Fels frei
+    float drift = uSnow * (1.0 - smoothstep(${RELIEF.rock.toFixed(2)}, ${(RELIEF.steep + 0.24).toFixed(2)}, slope * kSl - (rib - 0.5) * 0.4 - (nz(vPos + 55.0, 0.9) - 0.5) * 0.25));
+    rock = mix(rock * vec3(0.92, 0.95, 1.0), vec3(0.80, 0.83, 0.87) * (0.9 + 0.2 * n2), drift * 0.85);
     col = mix(col, rock, rk);
     shade = mix(lit, rl, rk);
   }

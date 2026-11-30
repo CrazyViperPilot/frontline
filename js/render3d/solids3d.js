@@ -136,9 +136,20 @@ export function solidsToGeometry(solids, opts = {}) {
       if (!o) continue;
       faces.push({ pts: o.flip ? f.slice().reverse() : f, n: o.n, src: fi });
     }
-    // glatte Körper: Mittel der Flächennormalen je gemeinsamer Ecke
+    // glatte Körper: Mittel der Flächennormalen je gemeinsamer Ecke; mit so.crease (Kosinus) nur über Flächen, die höchstens so
+    // weit abknicken (Bruchkanten der Felsen bleiben scharf)
     let acc = null;
-    if (so.smooth) {
+    if (so.smooth && so.crease !== undefined) {
+      acc = new Map();
+      for (const F of faces) {
+        for (const p of F.pts) {
+          const k = keyOfPoint(p);
+          const L = acc.get(k);
+          if (L) L.push(F.n);
+          else acc.set(k, [F.n]);
+        }
+      }
+    } else if (so.smooth) {
       acc = new Map();
       for (const F of faces) {
         for (const p of F.pts) {
@@ -153,7 +164,17 @@ export function solidsToGeometry(solids, opts = {}) {
     }
     const vn = (F, p) => {
       if (!acc) return F.n;
-      const a = acc.get(keyOfPoint(p));
+      let a = acc.get(keyOfPoint(p));
+      if (so.crease !== undefined) {
+        const s = [0, 0, 0];
+        for (const n of a) {
+          if (n[0] * F.n[0] + n[1] * F.n[1] + n[2] * F.n[2] < so.crease) continue;
+          s[0] += n[0];
+          s[1] += n[1];
+          s[2] += n[2];
+        }
+        a = s;
+      }
       const l = Math.hypot(a[0], a[1], a[2]);
       return l < 1e-9 ? F.n : [a[0] / l, a[1] / l, a[2] / l];
     };

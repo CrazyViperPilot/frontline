@@ -189,8 +189,22 @@ export const reliefMethods = {
           const py = y + ((h >>> 16) % 40) - 20;
           if (relief.heightAt(px, py) < RELIEF.water + 30) continue; // nicht im See oder am Uferrand
           const gr = relief.gradAt(px, py);
-          if (Math.hypot(gr.x, gr.y) > RELIEF.rock || (relief.heightAt(px, py) > RELIEF.peak * 0.85 && relief.heightAt(px, py) <= RELIEF.peak + 60)) {
-            rocks.push({ x: px, y: py, r: 11 + ((h >>> 4) % 12) });
+          const sl = Math.hypot(gr.x, gr.y);
+          if (sl > RELIEF.rock || (relief.heightAt(px, py) > RELIEF.peak * 0.85 && relief.heightAt(px, py) <= RELIEF.peak + 60)) {
+            const r0 = 11 + ((h >>> 4) % 12);
+            rocks.push({ x: px, y: py, r: r0 });
+            // Gruppe (Paket „Felsen und Berge“): 0 … 2 kleinere Steine, hangabwärts gerollt (auf Gipfeln ringsum)
+            const n = (h >>> 24) % 3;
+            const down = sl > 0.05 ? Math.atan2(-gr.y, -gr.x) : ((h >>> 5) % 628) / 100;
+            for (let i = 0; i < n; i++) {
+              const q = hashXY(px + i * 7, py - i * 13);
+              const a = down + (((q % 1000) / 1000) - 0.5) * (sl > 0.05 ? 1.8 : 6.28);
+              const d = r0 * (1.1 + ((q >>> 10) % 100) / 80);
+              const cx = Math.round(px + Math.cos(a) * d);
+              const cy = Math.round(py + Math.sin(a) * d);
+              if (relief.heightAt(cx, cy) < RELIEF.water + 30) continue;
+              rocks.push({ x: cx, y: cy, r: Math.max(5, Math.round(r0 * (0.3 + ((q >>> 17) % 100) / 300))) });
+            }
           }
         }
       }

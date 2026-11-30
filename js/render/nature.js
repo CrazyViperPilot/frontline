@@ -262,13 +262,14 @@ export function natureShadowIso(ctx, cam, o, t) {
 
 // ---------- Felsen (3D-Modelle) ----------
 // Natürliche Felsen (Paket „Felsen“): fein unterteilter Ikosaeder ohne Polspitze, mit weichem Rauschen verbeult, flach gedrückt und an
-// einigen Ebenen „abgeschlagen“ (flache Bruchflächen), unten im Boden. Farbe je Fläche: Ton wechselt, Mulden dunkler, Moos und
+// einigen Ebenen „abgeschlagen“ (flache Bruchflächen mit scharfen Kanten: ROCK_CREASE), unten im Boden. Farbe je Fläche: Ton wechselt, Mulden dunkler, Moos und
 // Flechten fleckig auf Oberseiten, im Winter Schnee auf den flachen Oberseiten; darüber das Gesteinsfoto (materials.js, „rock“).
 
-const ROCK_COLS = ['#8e8f88', '#8c8272', '#78797a', '#979080'];
+const ROCK_COLS = ['#7f7d75', '#81786b', '#706f6c', '#898273']; // dunkler, wie der Fels der Berge (ground.js)
 const ROCK_MOSS = { summer: ['#5d6e36', '#71833f'], autumn: ['#6f6a3a', '#827544'], winter: ['#5d6e36', '#71833f'] };
 const LICHEN = ['#b8b28c', '#a8ad8a', '#c6bc8f', '#9aa08c'];
 const ROCK_SNOW = '#eef2f5';
+const ROCK_CREASE = 0.8; // Kosinus: stärker abknickende Flächen (Bruchkanten) bleiben scharf, nur Beulen werden glatt
 
 /** Ikosaeder, levels-mal unterteilt (1: 80, 2: 320 Dreiecke, gleichmäßig, ohne Polspitze): Ecken als Einheitsvektoren, Flächen als Indizes. */
 const icosphere = (levels) => {
@@ -330,7 +331,7 @@ const hex3 = (c) => `#${c.map((x) => Math.max(0, Math.min(255, Math.round(x))).t
 function boulder(r, cx, cy, rx, ry, rz, col, o) {
   const { cuts = 2, bury = 0.3, moss = 0, season = 'summer', fine = 2 } = o;
   const geo = GEO[fine];
-  const bump = waves(r, 5, 1.7, 0.14); // große Beulen
+  const bump = waves(r, 5, 1.7, 0.17); // große Beulen
   const grain = waves(r, 4, 6, 0.035); // kleine Höcker
   const P = geo.V.map((v) => {
     const f = 1 + bump(v) + grain(v);
@@ -376,7 +377,7 @@ function boulder(r, cx, cy, rx, ry, rz, col, o) {
     const nz = (n[2] / l) * Math.sign(n[0] * m[0] + n[1] * m[1] + n[2] * (m[2] - Math.max(0, lift)) || 1); // nach außen
     const dir = geo.V[a];
     // Ton: großflächig wechselnd, Mulden dunkler, ganz unten etwas Erde
-    let k = 1 + tone(dir) * 0.09 + Math.min(0, (dent[a] + dent[b] + dent[c]) / 3) * 0.9;
+    let k = (1 + tone(dir) * 0.09 + Math.min(0, (dent[a] + dent[b] + dent[c]) / 3) * 0.9) * (0.84 + 0.2 * Math.max(0, nz)); // Seiten dunkler
     let rgb = base.map((x) => x * k);
     if (m[2] < rz * 0.12) rgb = rgb.map((x, i) => x * 0.86 + [70, 60, 45][i] * 0.14);
     const pv = patch(dir);
@@ -395,15 +396,15 @@ function boulder(r, cx, cy, rx, ry, rz, col, o) {
     faces.push([A, B, C]);
     fcol.push(hex3(rgb));
   }
-  return PAINT.solid(faces, col, [cx, cy, rz * 0.4], { fcol, smooth: true, mat: 'rock', matWhole: true });
+  return PAINT.solid(faces, col, [cx, cy, rz * 0.4], { fcol, smooth: true, crease: ROCK_CREASE, mat: 'rock', matWhole: true });
 }
 
 // Varianten: [Halbachsen x, y, z (× RR), Bruchflächen, Begleiter, Moos]
 const ROCK_SHAPES = [
-  [[1.02, 0.84, 0.5], 6, 2, 0.55], // breite Platte mit zwei Steinen, bemoost
-  [[0.78, 0.66, 0.84], 7, 1, 0], // hoher kantiger Block
-  [[0.94, 0.78, 0.6], 4, 2, 0.4], // runder Granit, etwas Moos
-  [[1.08, 0.7, 0.4], 6, 0, 0.15], // flacher Rücken
+  [[1.02, 0.84, 0.5], 8, 3, 0.3], // breite Platte mit Steinen, etwas Moos
+  [[0.78, 0.66, 0.84], 9, 2, 0], // hoher kantiger Block
+  [[0.94, 0.78, 0.6], 6, 2, 0.2], // runder Granit, wenig Moos
+  [[1.08, 0.7, 0.4], 8, 1, 0.1], // flacher Rücken
 ];
 
 const rockModels = new Map();

@@ -45,7 +45,9 @@
   Höhen in Bildschirm-Pixeln bei Zoom 1, wie die Gebäudehöhen der Iso-Ansicht.
   Wasserspiegel −20, darunter liegt ein See.
 - **Begehbarkeit:** Eine Zelle ist unpassierbar, wenn sie unter dem Wasserspiegel liegt, höher als **300** ist (Gipfel, Fels) oder steiler als **0,42** (Höhe je px).
-  Ab Neigung 0,3 zeigt das Bild Fels (Warnung: hier wird es bald steil).
+  Ab Neigung 0,3 zeigt das Bild Fels (Warnung: hier wird es bald steil): grauer Fels mit Rinnen und Rippen hangabwärts, je Schichtbank
+  leicht anderem Ton, Grasflecken auf flachen Simsen, im Winter Schnee auf Rippen und Simsen; Geröll liegt in Gruppen (ein Block,
+  kleinere Steine hangabwärts gerollt). Nur Bild.
   Hubschrauber fliegen über alles.
 - **Höhenvorteil:** Im Direktfeuer macht der höher stehende Schütze mehr Schaden, der tiefer stehende weniger: ab 6 Höhenunterschied wächst der Faktor linear bis **±25 %** bei 36 (`BALANCE.height`).
   Bei Paarungen mit Trefferzahl (Tabelle in §6) gilt gerundet Treffer ÷ Faktor, mindestens 1 (Gewehr gegen Soldat: 4 Treffer, von oben 3, von unten 5).
@@ -142,7 +144,7 @@
   **Herbst:** Laub gelb, orange, rot oder olivbraun (je Baum fest), Birken golden, Laub am Boden um den Stamm, Farne braun.
   **Winter:** Laubbäume und Birken kahl (Astwerk mit Schnee auf den Ästen), Fichten mit Schnee auf jedem Stockwerk, Kiefern mit Schnee auf den Büscheln, Sträucher als Rutenbündel mit Schnee,
   Beerensträucher mit roten Hagebutten.
-  **Felsen** sind kleine 3D-Modelle: verbeulte Blöcke mit flachen Bruchflächen und Begleitsteinen, Ton je Fläche wechselnd, Mulden dunkler,
+  **Felsen** sind kleine 3D-Modelle: verbeulte Blöcke mit flachen, scharfkantigen Bruchflächen und Begleitsteinen, im dunklen Grau des Bergfelses, Ton je Fläche wechselnd, Seiten und Mulden dunkler,
   Moos und Flechten fleckig auf Oberseiten, im Winter Schnee auf flachen Oberseiten; darüber ein Gesteinsfoto (CC0, `textures/rock.jpg`),
   isometrisch in jeder Drehung von der passenden Seite.
   Jede Variante wird je Jahreszeit und Maßstab einmal gemalt und danach nur kopiert (`spritecache.js`), darum bleibt es auf Handy und Tablet flüssig.

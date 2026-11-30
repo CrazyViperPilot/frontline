@@ -1,1 +1,0 @@
-**Ecken indizieren 3D:** Feste 3D-Geometrien (Gebäude, Kartenstadt, Bäume, Büsche, Felsen, Einheiten, Wracks, Props, Brücken) legen gleiche Ecken zusammen und zeichnen über einen Index: 31–51 % weniger Ecken und 31–43 % weniger Geometriespeicher bei gleichen Dreiecken, Draw-Calls und gleichem Bild.

@@ -190,8 +190,10 @@ export const BALANCE = {
   // Zelle außerhalb); ring: so weit (Zellen) sucht sie um ein versperrtes Ziel nach der nächsten freien Zelle.
   // Geteilte Wege (pathplan.js): Start höchstens shareStart px und Ziel höchstens shareGoal px von einem eben gefundenen Weg entfernt
   // → die Einheit übernimmt ihn; shareKeep Wege bleiben je Schritt gemerkt.
-  path: { budget: 50000, slice: 50000, pocket: 4096, ring: 64, shareStart: 320, shareGoal: 256, shareKeep: 16,
+  path: { budget: 50000, prioBudget: 15000, slice: 50000, pocket: 4096, pocketAfter: 256, ring: 64, shareStart: 320, shareGoal: 256, shareKeep: 32, shareTtl: 1.0,
     hWeight: 1.05, // A*: Gewicht der Heuristik bei Hangkosten
+    flatWeight: 1.001, // A* (findUnitPath): winziger Tie-Breaker auf flachen Karten gegen Rauten-Expansion
+    minMove: 2, // px: Mindestabstand innerhalb derselben Kachel, ab dem ein direkter Mikroschritt geplant wird
     costDiv: 10, // Hangkosten je Zelle in Zehnteln: Zellenkosten = 1 + Hangwert / costDiv (auch Raster: Hangwert = Steigung × pathCost × costDiv)
     pullMul: 1.02, // Wegglättung (String-Pulling) mit Hangkosten: eine Abkürzung darf höchstens so viel × der Wegkosten kosten …
     pullAdd: 0.3, // … plus so viele Kosteneinheiten
@@ -411,8 +413,10 @@ export const BALANCE = {
   // Bewegung der Einheiten (js/game/movement.js): Neuplanung, Ankunftsradien, Formationsplatz, Austritt aus Häusern, Suchradius
   move: {
     repath: 1.0, // s: Neuplanung des Wegs bei Verfolgung eines Ziels
+    chaseRepath: 0.2, // s: schnelle Neuplanung bei Verfolgung, wenn kein aktiver Pfad mehr vorliegt
     blockRepath: 0.5, // s: Neuplanung nach einem blockierten Wegpunkt
     arrive: 0.5, // px: ein Wegpunkt gilt so nah als erreicht
+    microArrive: 6, // px: Endziel bei Einzel- und Mikro-Befehlen (ohne 32-px-Totzone)
     finalArrive: 32, // px: das Endziel gilt so nah als erreicht (Einheiten am selben Sammelpunkt drängeln sich sonst ewig in „move“)
     settleDone: 4, // px: Formation: so nah am eigenen Platz gilt er als erreicht
     settleTime: 3, // s: höchstens so lange rückt eine Einheit am Ende auf ihren Formationsplatz nach

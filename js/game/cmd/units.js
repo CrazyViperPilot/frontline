@@ -2,6 +2,7 @@
 // Feuer der Mörser und Artillerie auf einen Punkt, Sammelpunkt, Erscheinungsort (Eroberung). Handler: cmdX(game, team, cmd). Kein DOM.
 import { BALANCE } from '../../data/balance.js';
 import { canAttack, inRange } from '../entities.js';
+import { moverOf } from '../grid.js';
 import { nearestPassable, planPath, setIdle, exitHouse } from '../movement.js';
 import { houseCanFire } from '../garrison.js';
 import { FORMATIONS, formationSlots } from '../formation.js';
@@ -16,7 +17,7 @@ const fail = (reason) => ({ ok: false, reason });
 const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
 
 /** Freie Formationspunkte im Raster formation.spotStep (px) um (x, y), nach Entfernung sortiert. */
-function formationSpots(game, team, x, y, n) {
+function formationSpots(game, who, x, y, n) {
   const step = BALANCE.formation.spotStep;
   const R = Math.ceil(Math.sqrt(n)) + BALANCE.formation.spotRingExtra;
   const cand = [];
@@ -33,10 +34,10 @@ function formationSpots(game, team, x, y, n) {
     if (out.length >= n) break;
     const px = x + c.dx;
     const py = y + c.dy;
-    if (game.grid.passable(game.grid.toCell(px), game.grid.toCell(py), team)) out.push({ x: px, y: py });
+    if (game.grid.passable(game.grid.toCell(px), game.grid.toCell(py), who)) out.push({ x: px, y: py });
   }
   while (out.length < n) {
-    const p = nearestPassable(game.grid, x, y, team) || { x, y };
+    const p = nearestPassable(game.grid, x, y, who) || { x, y };
     out.push(p);
   }
   return out;
@@ -53,11 +54,12 @@ export function cmdMove(game, team, cmd) {
   if (!Number.isFinite(cmd.x) || !Number.isFinite(cmd.y)) return fail('Kein Ziel auf der Karte');
   const tx = Math.min(Math.max(cmd.x, 0), W);
   const ty = Math.min(Math.max(cmd.y, 0), H);
-  const go = (u, x, y, form) => {
+  const prio = !game.teams[team]?.isAI;
+  const go = (u, x, y, form, precise = false) => {
     u.targetId = null;
     u.fireTarget = null; // Artillerie: neuer Marsch beendet das Feuer auf den Punkt
-    u.order = { type: cmd.type, x, y, targetId: null, ...(form ? { form } : {}) };
-    planPath(game, u, x, y);
+    u.order = { type: cmd.type, x, y, targetId: null, ...(form ? { form } : {}), ...(precise ? { precise: true } : {}) };
+    planPath(game, u, x, y, prio);
     if (u.path.length === 0) setIdle(u);
   };
   const kind = FORMATIONS.includes(cmd.formation) ? cmd.formation : 'loose';
@@ -68,10 +70,33 @@ export function cmdMove(game, team, cmd) {
     for (const p of slots) go(p.u, p.x, p.y, p.u.def.air ? 0 : id);
     return { ok: true, count: units.length, formation: kind, slots: slots.map((p) => ({ x: p.x, y: p.y })) };
   }
+  if (units.length === 1) {
+    const u = units[0];
+    const who = moverOf(u);
+    const spot = u.def.air || game.grid.passable(game.grid.toCell(tx), game.grid.toCell(ty), who) ? { x: tx, y: ty } : formationSpots(game, who, tx, ty, 1)[0];
+    go(u, spot.x, spot.y, 0, true);
+    return { ok: true, count: 1, formation: 'loose', slots: [spot] };
+  }
   units.sort((a, b) => dist(a.x, a.y, tx, ty) - dist(b.x, b.y, tx, ty) || a.id - b.id);
   const spots = formationSpots(game, team, tx, ty, units.length);
-  units.forEach((u, i) => go(u, spots[i].x, spots[i].y, 0));
-  return { ok: true, count: units.length, formation: 'loose', slots: spots };
+  // Nächster freier Zielpunkt je Einheit: verhindert unnötiges Kreuzen und Drängeln am Ziel
+  const left = spots.slice();
+  const assigned = [];
+  for (const u of units) {
+    let bi = 0;
+    let bd = Infinity;
+    for (let k = 0; k < left.length; k++) {
+      const d = dist(u.x, u.y, left[k].x, left[k].y);
+      if (d < bd) {
+        bd = d;
+        bi = k;
+      }
+    }
+    const sp = left.splice(bi, 1)[0];
+    assigned.push(sp);
+    go(u, sp.x, sp.y, 0);
+  }
+  return { ok: true, count: units.length, formation: 'loose', slots: assigned };
 }
 
 /** { type: 'attack', ids, targetId }: gegnerische Einheit, Gebäude, besetztes Haus oder eine intakte Brücke (nur auf Befehl). */
@@ -85,6 +110,7 @@ export function cmdAttack(game, team, cmd) {
   const hitters = isHighAlt(t) ? units.filter((u) => canHitAltitude(u, t)) : units;
   if (!hitters.length) return fail(`Die ${t.def.name} fliegt zu hoch: nur die F-22 kann sie abschießen`);
   const aim = t.house ? game.getEntity(t.house) : t;
+  const prio = !game.teams[team]?.isAI;
   for (const u of hitters) {
     // Besatzer bleiben im Haus, solange das Ziel aus den Fenstern erreichbar ist und durch eine Fensterseite liegt (houseCanFire, seit v5.67);
     // sonst gehen sie hinaus und verfolgen es
@@ -95,6 +121,10 @@ export function cmdAttack(game, team, cmd) {
     u.path = [];
     u.pathIndex = 0;
     u.repathTimer = 0;
+    if (!u.house && !inRange(u, t, u.def.range * rangeMul(game, u))) {
+      planPath(game, u, t.x, t.y, prio);
+      u.repathTimer = BALANCE.move.repath;
+    }
   }
   return { ok: true, count: hitters.length };
 }

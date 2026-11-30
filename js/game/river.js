@@ -151,6 +151,7 @@ export function breakBridge(game, b) {
   b.hp = 0;
   b.rebuild = null;
   for (const i of b.cells) game.grid.terrain[i] = 1;
+  game.grid.touch();
   for (const f of [0.25, 0.5, 0.75]) game.addEffect('explosion', b.x1 + (b.x2 - b.x1) * f, b.y1 + (b.y2 - b.y1) * f);
   game.message(-1, 'Brücke zerstört', b.x, b.y);
 }
@@ -161,6 +162,7 @@ function finishBridge(game, b) {
   b.hp = b.maxHp;
   b.rebuild = null;
   for (const i of b.cells) game.grid.terrain[i] = 0;
+  game.grid.touch();
   game.message(-1, 'Brücke wieder aufgebaut', b.x, b.y);
 }
 
@@ -272,6 +274,7 @@ const isWater = (game, c, r) => !!game.relief && game.relief.heightAt(game.grid.
 function freeOldBridge(game, i) {
   const G = game.grid;
   G.terrain[i] = 1;
+  G.touch();
   for (const v of game.units) {
     if (!v.alive || v.def.air || v.house) continue;
     if (G.idx(G.toCell(v.x), G.toCell(v.y)) !== i) continue;
@@ -296,6 +299,7 @@ export function updateBridgeLayers(game, dt) {
     if (o.t < u.def.layTime) continue;
     if (u.laid != null && u.laid !== o.i) freeOldBridge(game, u.laid); // alte Brücke wieder Wasser
     game.grid.terrain[o.i] = 0;
+    game.grid.touch();
     u.laid = o.i;
     game.message(u.team, 'Brücke gelegt', o.bx, o.by);
     setIdle(u);

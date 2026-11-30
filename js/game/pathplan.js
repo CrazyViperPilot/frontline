@@ -11,16 +11,19 @@ import { moverOf } from './grid.js';
 
 /** Schlüssel für gemeinsame Wege: ohne Props das Team (alle Klassen gehen dieselben Wege), sonst Team und Bewegungsklasse. */
 const shareKey = (game, u) => (game.grid.prop ? moverOf(u) : u.team);
-import { findUnitPath, adoptLong, startLong, stepLong, longPath, longValid, gridHash, lineOfSight, pathStats } from './pathfinding.js';
+import { findUnitPath, adoptLong, startLong, stepLong, longPath, longValid, lineOfSight, pathStats } from './pathfinding.js';
 
 const near = (ax, ay, bx, by, r) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by) <= r * r;
 
-/** Plant den Weg einer Bodeneinheit zu (x, y): sofort, wenn das Wegbudget reicht und niemand wartet, sonst hinten anstellen. */
-export function planUnitPath(game, u, x, y) {
+/** Plant den Weg einer Bodeneinheit zu (x, y): sofort, wenn das Wegbudget reicht (mit prio auch mit eigenem Mikro-Budget vor der Warteschlange), sonst anstellen. */
+export function planUnitPath(game, u, x, y, prio = false) {
   u.pathIndex = 0;
-  if (game.pathBacklog || (game.pathWork || 0) >= BALANCE.path.budget) {
+  const P = BALANCE.path;
+  const work = game.pathWork || 0;
+  const over = prio ? work >= P.budget + Math.min(P.prioBudget, P.budget) : game.pathBacklog || work >= P.budget;
+  if (over) {
     game.pathSeq = (game.pathSeq || 0) + 1;
-    u.path = [{ x, y, wait: 'queue', seq: game.pathSeq }];
+    u.path = [prio ? { x, y, wait: 'queue', seq: game.pathSeq, prio: true } : { x, y, wait: 'queue', seq: game.pathSeq }];
   } else searchPath(game, u, x, y);
 }
 
@@ -54,22 +57,39 @@ function searchPath(game, u, x, y) {
   if (game.pathLong) return; // eine andere lange Suche läuft: anstellen
   const st = adoptLong(); // die abgebrochene Suche läuft als lange Suche weiter
   if (!st) return;
-  game.pathLong = { id: u.id, sx: u.x, sy: u.y, x, y, done: st.expanded, hash: gridHash(game.grid) };
+  game.pathLong = { id: u.id, sx: u.x, sy: u.y, x, y, done: st.expanded, ver: game.grid.version || 0 };
   live = { desc: game.pathLong, st };
+}
+
+/** Entfernt abgelaufene oder nach Geländeänderung ungültige Einträge aus dem Wegspeicher. */
+function pruneShare(game) {
+  const list = game.pathShare;
+  if (!list?.length) return;
+  const ver = game.grid.version || 0;
+  const ttl = BALANCE.path.shareTtl;
+  let k = 0;
+  for (let i = 0; i < list.length; i++) {
+    const e = list[i];
+    if (e.ver === ver && game.time - e.t <= ttl) list[k++] = e;
+  }
+  list.length = k;
 }
 
 /**
  * Plant zurückgestellte Wege: erst ein Stück der langen Suche (je Schritt BALANCE.path.slice Zellen, außerhalb des Budgets), dann
- * die wartenden Einheiten in der Reihenfolge ihres Anstellens, solange das Wegbudget reicht. Aufruf zu Beginn von updateMovement;
- * game.update setzt game.pathWork und game.pathShare am Ende jedes Schritts zurück.
+ * die wartenden Einheiten (priorisierte Befehle zuerst, dann in der Reihenfolge ihres Anstellens), solange das Wegbudget reicht.
+ * Aufruf zu Beginn von updateMovement; game.update setzt game.pathWork am Ende jedes Schritts zurück.
  */
 export function planPending(game) {
   const P = BALANCE.path;
+  pruneShare(game);
   advanceLong(game, P.slice);
-  const wait = game.units.filter((u) => u.alive && pathPending(u) === 'queue').sort((a, b) => a.path[0].seq - b.path[0].seq);
+  const wait = game.units
+    .filter((u) => u.alive && pathPending(u) === 'queue')
+    .sort((a, b) => (b.path[0].prio ? 1 : 0) - (a.path[0].prio ? 1 : 0) || a.path[0].seq - b.path[0].seq);
   let k = 0;
   for (; k < wait.length && (game.pathWork || 0) < P.budget; k++) searchPath(game, wait[k], wait[k].path[0].x, wait[k].path[0].y);
-  game.pathBacklog = k < wait.length; // neue Anfragen stellen sich hinten an
+  game.pathBacklog = k < wait.length; // neue Anfragen ohne Priorität stellen sich hinten an
   // Reicht das Budget noch, rechnen lange Suchen damit weiter
   while (!game.pathBacklog && (game.pathWork || 0) < P.budget) {
     const n0 = pathStats.nodes;
@@ -85,16 +105,16 @@ let live = null;
 /** Rechnet die lange Suche um höchstens n Zellen weiter (beginnt die nächste, wenn keine läuft); false, wenn keine wartet. */
 function advanceLong(game, n) {
   const P = BALANCE.path;
+  const ver = game.grid.version || 0;
   let L = game.pathLong;
   let u = L ? game.getEntity(L.id) : null;
   if (L && (!u?.alive || pathPending(u) !== 'long' || u.path[0].x !== L.x || u.path[0].y !== L.y)) L = game.pathLong = null; // neuer Befehl
   if (!L) {
     u = game.units.find((v) => v.alive && pathPending(v) === 'long');
     if (!u) return false;
-    L = game.pathLong = { id: u.id, sx: u.x, sy: u.y, x: u.path[0].x, y: u.path[0].y, done: 0, hash: gridHash(game.grid) };
-  } else {
-    const h = gridHash(game.grid);
-    if (h !== L.hash) L = game.pathLong = { id: u.id, sx: u.x, sy: u.y, x: L.x, y: L.y, done: 0, hash: h }; // Gelände geändert: neu
+    L = game.pathLong = { id: u.id, sx: u.x, sy: u.y, x: u.path[0].x, y: u.path[0].y, done: 0, ver };
+  } else if (ver !== L.ver) {
+    L = game.pathLong = { id: u.id, sx: u.x, sy: u.y, x: L.x, y: L.y, done: 0, ver }; // Gelände geändert: neu
   }
   if (!live || live.desc !== L || !longValid(live.st)) {
     live = { desc: L, st: startLong(game.grid, L.sx, L.sy, L.x, L.y, moverOf(u), P) };
@@ -121,11 +141,11 @@ function advanceLong(game, n) {
   return true;
 }
 
-/** Merkt einen gefundenen Weg für diesen Schritt (game.pathShare, höchstens BALANCE.path.shareKeep Wege). */
+/** Merkt einen gefundenen Weg für BALANCE.path.shareTtl s (game.pathShare, höchstens BALANCE.path.shareKeep Wege). */
 function remember(game, u, x, y, path, sx = u.x, sy = u.y) {
   if (path.length < 2) return; // kurze Wege lohnen das Teilen nicht
   const list = (game.pathShare ??= []);
-  list.push({ team: shareKey(game, u), sx, sy, x, y, path }); // team: Schlüssel (shareKey)
+  list.push({ team: shareKey(game, u), sx, sy, x, y, path, t: game.time, ver: game.grid.version || 0 }); // team: Schlüssel (shareKey)
   if (list.length > BALANCE.path.shareKeep) list.shift();
 }
 
@@ -143,7 +163,9 @@ function similarLong(game, u, x, y) {
 /** Ein gemerkter Weg mit nahem Start und nahem Ziel, angepasst an Start und Ziel dieser Einheit; null, wenn keiner passt. */
 function sharePath(game, u, x, y) {
   const P = BALANCE.path;
+  const ver = game.grid.version || 0;
   for (const e of game.pathShare ?? []) {
+    if (e.ver !== ver || game.time - e.t > P.shareTtl) continue;
     if (e.team !== shareKey(game, u) || !near(e.sx, e.sy, u.x, u.y, P.shareStart) || !near(e.x, e.y, x, y, P.shareGoal)) continue;
     const p = joinPath(game.grid, u, x, y, e.path);
     if (p) return p;

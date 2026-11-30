@@ -76,7 +76,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - dropOccupant(game, u) – Tote Einheit aus ihrem Haus streichen (Game.cleanup)
 - updateGarrison(game, dt) – Ein Schritt (vor der Bewegung): Besatzer mit einem anderen Auftrag als Bereit/A…
 
-## grid.js (10 KB)
+## grid.js (11 KB)
 - PROP_INF – Props (Deko und Gelände, game/props.js) sperren je Bewegungsklasse: Bits im Fel…
 - PROP_VEH – sperrt Radfahrzeuge
 - PROP_CRUSH – sperrt auch gepanzerte Kettenfahrzeuge (nicht überfahrbar)
@@ -87,6 +87,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - lineCells(c0, r0, c1, r1) – Zellen einer Geraden zwischen zwei Zellen (Bresenham, inklusive Endpunkte)
 - class Grid
   - constructor(cols, rows, tile)
+  - touch() – Erhöht den Versionszähler, wenn sich die Passierbarkeit des Rasters ändert
   - idx(c, r)
   - inBounds(c, r)
   - toCell(v) – Weltkoordinate -> Zellenindex (Spalte oder Zeile)
@@ -145,4 +146,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - canSeat(vehicle, rider) – Darf `rider` in `vehicle` einsteigen? Hubschrauber nehmen Infanterie und Baufah…
 - cmdBoard(game, team, cmd) – { type: 'board', ids, heliId }: Infanterie/Baufahrzeuge gehen zu einem eigenen…
 - cmdDropoff(game, team, cmd) – { type: 'dropoff', ids, x, y }: Hubschrauber fliegt zum Punkt und setzt alle Pa…
-- updateLogistics(game, dt) – Logistik-Schritt: LKW-Aufträge fahren und laden, alle resupplyInterval s Nachfü…

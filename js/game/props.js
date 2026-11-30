@@ -229,6 +229,7 @@ function setPropValue(game, i, v) {
     if (grid.prop || bits) (grid.prop ??= new Uint8Array(grid.cols * grid.rows))[j] = bits;
     if (grid.propH || h) (grid.propH ??= new Uint8Array(grid.cols * grid.rows))[j] = h;
   }
+  grid.touch();
 }
 
 /** Schaden an Prop i; bei 0 Trefferpunkten Trümmer (oder weg, wenn die Art keine hat). */

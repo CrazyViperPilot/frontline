@@ -164,3 +164,78 @@ test('Benchmark: kein Simulationsschritt sprengt das Wegbudget (Seed 3, 200 s KI
   assert.ok(maxNodes <= bound, `Wegsuche ${maxNodes} Zellen in einem Schritt (Grenze ${bound})`);
   assert.ok(worst < 100, `längster Schritt ${worst.toFixed(1)} ms`);
 });
+
+test('Direkte Sichtlinie: findUnitPath liefert sofort den Zielpunkt ohne A*- oder Flutungsarbeit', () => {
+  const g = new Grid(200, 200, TILE);
+  const res = nodes(() => findUnitPath(g, cen(10), cen(10), cen(180), cen(120), 0, P));
+  assert.deepEqual(res.out, [{ x: cen(180), y: cen(120) }]);
+  assert.equal(res.n, 0, 'keine untersuchten Zellen bei freier Sichtlinie');
+});
+
+test('Mikro-Management: Einzelbefehl über 15 px (in derselben Kachel / unter 32 px) bewegt die Einheit präzise ans Ziel', () => {
+  const g = new Game({ seed: 7 });
+  const m = g.mainFob(0);
+  const u = g.spawnUnit('rifleman', 0, m.x + 300, m.y + 300);
+  // 15 px innerhalb derselben/nächsten freien Kachel (vorher durch gleiche Kachel oder 32-px-FINAL_ARRIVE ignoriert)
+  const tx = u.x + 15;
+  const ty = u.y;
+  const r = g.issue(0, { type: 'move', ids: [u.id], x: tx, y: ty });
+  assert.ok(r.ok);
+  assert.equal(u.order.type, 'move', 'Befehl wird nicht wegen gleicher Kachel verworfen');
+  for (let i = 0; i < 40; i++) g.update(0.05);
+  assert.ok(Math.hypot(u.x - r.slots[0].x, u.y - r.slots[0].y) <= BALANCE.move.microArrive, `Abstand ${Math.hypot(u.x - r.slots[0].x, u.y - r.slots[0].y).toFixed(1)} px`);
+});
+
+test('Eigenes Tor mit Bewegungsklasse (Mover): pocket() schließt die eigene Festung nicht fälschlich aus', () => {
+  const g = boxGrid(150, 100, 4);
+  // Tor für Team 0 in der Westwand (Spalte 146, Zeile 100)
+  const gateI = g.idx(146, 100);
+  g.terrain[gateI] = 0;
+  g.struct[gateI] = 99;
+  g.gateTeam[gateI] = 0;
+  const infMoverTeam0 = 0 + (1 << 4); // MOVE_CLASS.inf für Team 0
+  const path = findUnitPath(g, cen(10), cen(100), cen(150), cen(100), infMoverTeam0, P);
+  assert.ok(path && path.length > 0);
+  assert.deepEqual(path[path.length - 1], { x: cen(150), y: cen(100) }, 'Einheit betritt eigene Festung durchs Tor');
+});
+
+test('Eroberungs-Sperre (grid.lock): A* plant um gesperrte fremde Viertel herum', () => {
+  const g = new Grid(40, 40, TILE);
+  g.lock = new Int8Array(40 * 40).fill(-1);
+  g.lockOpen = [false, false];
+  // Sperrblock von Team 1 mitten auf dem direkten Weg
+  for (let r = 5; r <= 25; r++) for (let c = 15; c <= 20; c++) g.lock[g.idx(c, r)] = 1;
+  const path = findUnitPath(g, cen(5), cen(15), cen(30), cen(15), 0 + (1 << 4), P);
+  assert.ok(path && path.length > 0);
+  assert.deepEqual(path[path.length - 1], { x: cen(30), y: cen(15) });
+  let prev = { x: cen(5), y: cen(15) };
+  for (const p of path) {
+    assert.ok(lineOfSight(g, prev.x, prev.y, p.x, p.y, 0 + (1 << 4)), 'Pfadsegment kreuzt gesperrtes Viertel');
+    prev = p;
+  }
+});
+
+test('Verfolgung (chase): kein 1-s-Stillstand, wenn das Ziel direkt nach Erreichen der Reichweite wieder wegfährt', () => {
+  const g = new Game({ seed: 7 });
+  const a = g.spawnUnit('rifleman', 0, g.zone.x - 100, g.zone.y);
+  const e = g.spawnUnit('rifleman', 1, a.x + a.def.range - 5, a.y);
+  assert.ok(g.issue(0, { type: 'attack', ids: [a.id], targetId: e.id }).ok);
+  g.update(0.05); // in Reichweite → repathTimer wird auf 0 gesetzt
+  e.x += 80; // Gegner weicht aus der Reichweite
+  const x0 = a.x;
+  g.update(0.05); // muss sofort im nächsten Tick nachsetzen
+  assert.ok(a.x > x0, `Verfolger hat sofort nachgesetzt (${x0} → ${a.x})`);
+});
+
+test('Spieler-Priorität: Befehl des Menschen wird trotz erschöpftem KI-Wegbudget sofort geplant', () => {
+  const g = new Game({ seed: 7 });
+  const m = g.mainFob(0);
+  const u = g.spawnUnit('tank', 0, m.x + 300, m.y + 300);
+  // KI hat das normale Budget aufgebraucht und Backlog gesetzt
+  g.pathWork = P.budget;
+  g.pathBacklog = true;
+  assert.ok(g.issue(0, { type: 'move', ids: [u.id], x: g.zone.x, y: g.zone.y }).ok);
+  assert.equal(pathPending(u), false, 'Spielerbefehl wartet nicht in der KI-Warteschlange');
+  assert.ok(u.path.length > 0);
+});
+

@@ -165,6 +165,7 @@ export function releaseCell(game, c, col, row) {
     const i = game.grid.idx(x, y);
     if (game.grid.struct[i] === c.gridId) game.grid.struct[i] = 0;
   });
+  game.grid.touch();
 }
 
 /**

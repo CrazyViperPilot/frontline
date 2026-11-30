@@ -9,8 +9,10 @@ import { rangeMul, modOf } from './research.js';
 
 const M = BALANCE.move;
 const REPATH = M.repath; // Neuplanung bei Verfolgung (s)
+const CHASE_REPATH = M.chaseRepath; // schnelle Neuplanung bei Verfolgung ohne aktiven Pfad (s)
 const BLOCK_REPATH = M.blockRepath; // Neuplanung nach blockiertem Wegpunkt (s)
 const ARRIVE = M.arrive; // Wegpunkt erreicht (px)
+const MICRO_ARRIVE = M.microArrive; // Endziel bei Einzel- und Mikro-Befehlen (px)
 const FINAL_ARRIVE = M.finalArrive; // Endziel erreicht (px): Einheiten am selben Sammelpunkt drängeln sich sonst ewig in 'move'
 const SETTLE_DONE = M.settleDone; // Formation: so nah am eigenen Platz gilt er als erreicht (px)
 const SETTLE_TIME = M.settleTime; // s, höchstens so lange rückt eine Einheit am Ende auf ihren Platz nach
@@ -49,7 +51,7 @@ export function exitHouse(game, u, tx = null, ty = null) {
 }
 
 /** Plant den Weg einer Einheit zu (x, y) neu (wer in einem Haus sitzt, geht dafür hinaus). */
-export function planPath(game, u, x, y) {
+export function planPath(game, u, x, y, prio = false) {
   if (u.house) exitHouse(game, u, x, y);
   u.goalX = x;
   u.goalY = y;
@@ -58,7 +60,7 @@ export function planPath(game, u, x, y) {
     u.pathIndex = 0;
     return;
   }
-  planUnitPath(game, u, x, y); // Bodeneinheiten: Wegbudget, Warteschlange, lange Suchen, geteilte Wege (pathplan.js)
+  planUnitPath(game, u, x, y, prio); // Bodeneinheiten: Wegbudget, Warteschlange, lange Suchen, geteilte Wege (pathplan.js)
 }
 
 /** Setzt eine Einheit auf idle; Ankerpunkt = aktuelle Position. */
@@ -205,6 +207,7 @@ export function slopeFactor(relief, u, dx, dy) {
 function followPath(game, u, dt) {
   if (u.def.air) return followAir(game, u, dt);
   const grid = game.grid;
+  const endArrive = u.order?.precise ? MICRO_ARRIVE : FINAL_ARRIVE;
   let budget = u.def.speed * u.speedMul * dt;
   if (game.relief && u.pathIndex < u.path.length) {
     const wp = u.path[u.pathIndex];
@@ -215,7 +218,7 @@ function followPath(game, u, dt) {
     if (!grid.passable(grid.toCell(wp.x), grid.toCell(wp.y), moverOf(u))) return false;
     const final = u.pathIndex === u.path.length - 1;
     const d = dist(wp.x, wp.y, u.x, u.y);
-    if (d < (final ? FINAL_ARRIVE : ARRIVE)) {
+    if (d < (final ? endArrive : ARRIVE)) {
       u.pathIndex++;
       continue;
     }
@@ -230,7 +233,7 @@ function followPath(game, u, dt) {
     const step = Math.min(d, budget);
     if (!stepToward(grid, u, wp.x, wp.y, step)) return false;
     budget -= step;
-    if (dist(wp.x, wp.y, u.x, u.y) < (final ? FINAL_ARRIVE : ARRIVE)) u.pathIndex++;
+    if (dist(wp.x, wp.y, u.x, u.y) < (final ? endArrive : ARRIVE)) u.pathIndex++;
   }
   return true;
 }
@@ -289,16 +292,17 @@ export function driveTo(game, u, tx, ty, reach, dt, bld = null) {
   return 'driving';
 }
 
-/** Verfolgung eines Ziels: stehen bleiben in Reichweite (Wärmebildoptik: weiter), sonst Weg höchstens 1×/s neu planen. */
+/** Verfolgung eines Ziels: stehen bleiben in Reichweite (Wärmebildoptik: weiter), sonst sofort nachsetzen wenn kein Pfad mehr läuft. */
 function chase(game, u, t, dt) {
   if (u.def.range > 0 && inRange(u, t, u.def.range * rangeMul(game, u))) {
     if (u.path.length) {
       u.path = [];
       u.pathIndex = 0;
     }
+    u.repathTimer = 0; // weicht das Ziel aus der Reichweite, sofort im nächsten Schritt nachsetzen
     return;
   }
-  if (u.repathTimer <= 0) {
+  if (u.repathTimer <= 0 || (u.pathIndex >= u.path.length && u.repathTimer <= REPATH - CHASE_REPATH)) {
     planPath(game, u, t.x, t.y);
     u.repathTimer = REPATH;
   }

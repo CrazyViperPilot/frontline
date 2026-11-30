@@ -120,6 +120,7 @@ export function eliminate(game, t, why) {
   team.out = true;
   team.tickets = 0;
   game.conquest.open[t] = true;
+  game.grid.touch();
   for (const u of game.units) if (u.team === t) u.alive = false; // ohne Prämie und Wrack (cleanup)
   for (const b of game.buildings) {
     if (b.team !== t) continue;
@@ -244,6 +245,7 @@ function updateConquest(game, dt) {
       cq.noFlag[t] = held[t] > 0 ? 0 : cq.noFlag[t] + dt;
       if (cq.noFlag[t] >= Q.lockGrace) {
         cq.open[t] = true;
+        game.grid.touch();
         game.message(-1, `${game.teams[t].name} hält keine Flagge mehr: sein Viertel ist offen`, game.map.spawns[t].x, game.map.spawns[t].y);
       }
     }

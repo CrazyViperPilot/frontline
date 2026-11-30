@@ -126,6 +126,7 @@ export function occupyCell(game, c, col, row) {
     const i = game.grid.idx(x, y);
     if (!game.grid.struct[i]) game.grid.struct[i] = c.gridId;
   });
+  game.grid.touch();
   const r = cellRect(c, col, row);
   for (const u of game.units) {
     if (!u.alive || u.house || u.def.air || u.x < r.x0 || u.x >= r.x1 || u.y < r.y0 || u.y >= r.y1) continue;

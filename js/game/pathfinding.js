@@ -134,7 +134,7 @@ export function findPath(grid, sx, sy, tx, ty, team, maxNodes = defaultMax(grid)
   const q = query(grid, sx, sy, tx, ty, team);
   if (!q) return [];
   const w = getWorkspace(grid.cols * grid.rows);
-  const st = begin(w, grid, q, maxNodes, q.goalOpen, -1);
+  const st = begin(w, grid, q, maxNodes, q.goalOpen, -1, false, null);
   advance(st, Infinity);
   return finish(st);
 }
@@ -155,21 +155,45 @@ function query(grid, sx, sy, tx, ty, team) {
   return { sx, sy, tx, ty, sc, sr, tc, tr, team, goalOpen };
 }
 
+/** Direkter Weg ohne A*: bei freier Sichtlinie (mit Hangkosten nur ohne steilen Hang) oder Mikroschritt in derselben Kachel. */
+function directUnitPath(grid, sx, sy, tx, ty, team, P) {
+  const clamp = (v, n) => Math.min(Math.max(v, 0), n - 1);
+  const tc = clamp(grid.toCell(tx), grid.cols);
+  const tr = clamp(grid.toCell(ty), grid.rows);
+  const sc = clamp(grid.toCell(sx), grid.cols);
+  const sr = clamp(grid.toCell(sy), grid.rows);
+  if (sc === tc && sr === tr) {
+    if (Math.hypot(tx - sx, ty - sy) >= P.minMove && grid.inBounds(grid.toCell(tx), grid.toCell(ty)) && grid.passable(tc, tr, team)) {
+      return [{ x: tx, y: ty }];
+    }
+    return [];
+  }
+  if (!grid.inBounds(grid.toCell(tx), grid.toCell(ty)) || !grid.passable(tc, tr, team)) return null;
+  if (!lineOfSight(grid, sx, sy, tx, ty, team)) return null;
+  if (grid.cost) {
+    const straight = Math.hypot(tx - sx, ty - sy) / grid.tile;
+    if (lineCost(grid, sx, sy, tx, ty) > straight * P.pullMul + P.pullAdd) return null;
+  }
+  return [{ x: tx, y: ty }];
+}
+
 /**
- * Weg für eine Einheit (seit v5.61, Review-Paket P8). Wie findPath, aber
- * - ein unerreichbares Ziel kostet keine volle Suche mehr: Ist die Zielzelle versperrt (Gebäude, Wasser) oder liegt sie in einer
- *   abgeschlossenen Tasche (Flutung von dort endet nach höchstens P.pocket Zellen, ohne den Start zu finden, z. B. hinter fremden
- *   Mauern), gilt die nächste passierbare Zelle außerhalb solcher Taschen (Ringsuche bis P.ring Zellen); die Suche endet, sobald sie
- *   eine Zelle in diesem Abstand zum Ziel erreicht. Der Weg endet dann wie bei findPath an der erreichbaren Zelle nahe dem Ziel.
+ * Weg für eine Einheit (seit v5.61, Review-Paket P8; erweitert für schnelles Mikro-Management):
+ * - direkte Sichtlinie (ohne steilen Hang) und Mikroschritte in derselben Kachel liefern sofort [{ x, y }] ohne A*.
+ * - ein versperrtes Ziel ermittelt sofort die nächste freie Zelle außerhalb abgeschlossener Taschen; ein offenes Ziel startet A*
+ *   sofort und prüft erst nach P.pocketAfter untersuchten Zellen auf eine abgeschlossene Tasche (spart 4096-Zellen-Flutung bei
+ *   normalen Befehlen).
  * - die Suche untersucht hier höchstens P.slice Zellen. Reicht das nicht, liefert sie null: dann sucht startLong/stepLong den Weg
- *   über mehrere Schritte (movement.js).
+ *   über mehrere Schritte (pathplan.js).
  */
 export function findUnitPath(grid, sx, sy, tx, ty, team, P) {
+  const direct = directUnitPath(grid, sx, sy, tx, ty, team, P);
+  if (direct !== null) return direct;
   const q = query(grid, sx, sy, tx, ty, team);
   if (!q) return [];
   const w = getWorkspace(grid.cols * grid.rows);
-  const stopDD = unitGoal(grid, w, q, P);
-  const st = begin(w, grid, q, defaultMax(grid), q.goalOpen && stopDD < 0, stopDD);
+  const stopDD = q.goalOpen ? -1 : unitGoal(grid, w, q, P);
+  const st = begin(w, grid, q, defaultMax(grid), q.goalOpen && stopDD < 0, stopDD, true, P);
   if (advance(st, P.slice)) return finish(st);
   lastCut = st;
   return null;
@@ -191,31 +215,16 @@ export function adoptLong() {
   return st;
 }
 
-/** Prüfsumme der Passierbarkeit (Terrain, Gebäude, Tore): eine lange Suche beginnt neu, wenn sie sich ändert. */
-export function gridHash(grid) {
-  let h = 0x811c9dc5 | 0;
-  const mix = (a) => {
-    const words = a.byteOffset % 4 === 0 ? new Int32Array(a.buffer, a.byteOffset, a.byteLength >> 2) : null;
-    const n = words ? words.length : 0;
-    for (let i = 0; i < n; i++) h = Math.imul(h ^ words[i], 16777619);
-    const bytes = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
-    for (let i = n * 4; i < bytes.length; i++) h = Math.imul(h ^ bytes[i], 16777619);
-  };
-  mix(grid.terrain);
-  mix(grid.struct);
-  mix(grid.gateTeam);
-  if (grid.prop) mix(grid.prop);
-  return h >>> 0;
-}
-
 /** Lange Suche (findUnitPath reichte P.slice nicht) im eigenen Arbeitsspeicher; weiter mit stepLong, Weg mit longPath. */
 export function startLong(grid, sx, sy, tx, ty, team, P) {
+  const direct = directUnitPath(grid, sx, sy, tx, ty, team, P);
+  if (direct !== null) return { over: true, path: direct };
   const q = query(grid, sx, sy, tx, ty, team);
   if (!q) return { over: true, path: [] };
   const w = getLongWorkspace(grid.cols * grid.rows);
   reset(w); // eigener Stempel für die Taschenprüfung
-  const stopDD = unitGoal(grid, w, q, P);
-  return begin(w, grid, q, defaultMax(grid), q.goalOpen && stopDD < 0, stopDD);
+  const stopDD = q.goalOpen ? -1 : unitGoal(grid, w, q, P);
+  return begin(w, grid, q, defaultMax(grid), q.goalOpen && stopDD < 0, stopDD, true, P);
 }
 
 /** Rechnet die lange Suche um höchstens n Zellen weiter; true, wenn sie fertig ist. */
@@ -256,10 +265,12 @@ function unitGoal(grid, w, q, P) {
  * und den Start nicht enthält; ihre Zellen tragen dann den Stempel `ex` (nearestFree lässt sie aus). flood.left zählt die Zellen
  * aller Flutungen einer Suche herunter; ist es aufgebraucht, gilt die Fläche als offen.
  */
-function pocket(grid, w, from, startI, team, limit, ex, flood) {
+function pocket(grid, w, from, startI, who, limit, ex, flood) {
   const cols = grid.cols;
   const n = cols * grid.rows;
-  const { terrain, struct, gateTeam } = grid;
+  const team = moverTeam(who);
+  const block = moverBlock(who);
+  const { terrain, struct, gateTeam, prop, lock, lockOpen } = grid;
   const fseen = w.fseen;
   const q = w.queue;
   const tmp = ++w.fstamp; // eigener Stempel je Flutung
@@ -280,7 +291,13 @@ function pocket(grid, w, from, startI, team, limit, ex, flood) {
       if ((k === 0 && c === cols - 1) || (k === 1 && c === 0)) continue;
       const j = k === 0 ? i + 1 : k === 1 ? i - 1 : k === 2 ? i + cols : i - cols;
       if (j < 0 || j >= n || fseen[j] === tmp || fseen[j] === ex) continue;
-      if (terrain[j] !== 0 || (struct[j] !== 0 && gateTeam[j] !== team)) continue;
+      if (terrain[j] !== 0) continue;
+      if (prop !== null && (prop[j] & block) !== 0) continue;
+      if (lock !== null && team >= 0) {
+        const lq = lock[j];
+        if (lq >= 0 && lq !== team && !lockOpen[lq]) continue;
+      }
+      if (struct[j] !== 0 && gateTeam[j] !== team) continue;
       if (tail >= max) open = true;
       else {
         fseen[j] = tmp;
@@ -328,12 +345,14 @@ function nearestFree(grid, w, tc, tr, team, maxRad, ex) {
  * endet an der ersten untersuchten Zelle mit quadriertem Zellenabstand ≤ stopDD zum Ziel (findUnitPath). Sonst endet der Weg an der
  * untersuchten Zelle nächst dem Ziel.
  */
-function begin(w, grid, q, maxNodes, goalExact, stopDD) {
+function begin(w, grid, q, maxNodes, goalExact, stopDD, unitMode, P) {
   reset(w);
   const cols = grid.cols;
   const startI = q.sr * cols + q.sc;
-  // Mit Hangkosten leicht gewichtete Heuristik: kaum längere Wege, aber viel weniger untersuchte Zellen (sonst reicht maxNodes nicht)
-  const st = { w, grid, q, stamp: w.stamp, startI, goalI: q.tr * cols + q.tc, goalExact, stopDD, hw: grid.cost ? H_WEIGHT : 1 };
+  // Mit Hangkosten leicht gewichtete Heuristik; bei Einheitensuchen auf flachen Karten winziger Tie-Breaker gegen Rauten-Expansion
+  const hw = grid.cost ? H_WEIGHT : unitMode ? P.flatWeight : 1;
+  const checkPocketAt = unitMode && goalExact ? P.pocketAfter : 0;
+  const st = { w, grid, q, stamp: w.stamp, startI, goalI: q.tr * cols + q.tc, goalExact, stopDD, hw, fastPull: unitMode, checkPocketAt, P };
   st.maxNodes = grid.cost ? maxNodes * 2 : maxNodes; // variable Kosten: die Suche untersucht mehr Zellen
   w.g[startI] = 0;
   w.parent[startI] = -1;
@@ -351,7 +370,7 @@ function begin(w, grid, q, maxNodes, goalExact, stopDD) {
 /** Untersucht höchstens n weitere Zellen; true, wenn die Suche fertig ist. */
 function advance(st, n) {
   if (st.over) return true;
-  const { w, grid, q, stamp, startI, goalI, goalExact, stopDD, hw, maxNodes } = st;
+  const { w, grid, q, stamp, startI, goalI, hw, maxNodes } = st;
   if (w.stamp !== stamp) throw new Error('Wegsuche: Arbeitsspeicher wurde von einer anderen Suche benutzt');
   const cols = grid.cols;
   const rows = grid.rows;
@@ -360,9 +379,16 @@ function advance(st, n) {
   const block = moverBlock(q.team);
   const cost = grid.cost; // Hänge kosten mehr (Zehntel je Zelle)
   const { g, parent, seen, closed } = w;
-  const { terrain, struct, gateTeam, prop } = grid;
-  // Passierbar für das Team; die Startzelle gilt immer als passierbar (wie grid.passable, ohne Feldprüfung); Props je Bewegungsklasse
-  const isOpen = (j) => j === startI || (terrain[j] === 0 && (prop === null || (prop[j] & block) === 0) && (struct[j] === 0 || gateTeam[j] === team));
+  const { terrain, struct, gateTeam, prop, lock, lockOpen } = grid;
+  // Passierbar für das Team; die Startzelle gilt immer als passierbar (wie grid.passable, ohne Feldprüfung); Props je Bewegungsklasse; Eroberung: gesperrte Viertel
+  const isOpen = (j) =>
+    j === startI ||
+    (terrain[j] === 0 &&
+      (prop === null || (prop[j] & block) === 0) &&
+      (lock === null || team < 0 || lock[j] < 0 || lock[j] === team || lockOpen[lock[j]]) &&
+      (struct[j] === 0 || gateTeam[j] === team));
+  let goalExact = st.goalExact;
+  let stopDD = st.stopDD;
   let best = st.best;
   let bestD = st.bestD;
   let expanded = st.expanded;
@@ -370,6 +396,19 @@ function advance(st, n) {
   let over = false;
 
   while (w.hSize > 0 && expanded < stopAt) {
+    // Verzögerte Taschenprüfung: erst wenn A* nach pocketAfter Zellen noch nicht am Ziel ist, prüfen ob es in einer geschlossenen Tasche liegt
+    if (st.checkPocketAt > 0 && expanded >= st.checkPocketAt) {
+      st.checkPocketAt = 0;
+      const dd = unitGoal(grid, w, q, st.P);
+      if (dd >= 0) {
+        goalExact = st.goalExact = false;
+        stopDD = st.stopDD = dd;
+        if (bestD <= dd) {
+          over = true;
+          break;
+        }
+      }
+    }
     const i = heapPop(w);
     if (closed[i] === stamp) continue;
     closed[i] = stamp;
@@ -395,14 +434,21 @@ function advance(st, n) {
     }
 
     const gi = g[i];
+    // Orthogonale Nachbarn zuerst prüfen und merken: Diagonalen nutzen diese Ergebnisse ohne doppelte isOpen-Aufrufe
+    const o0 = c + 1 < cols && isOpen(i + 1);
+    const o1 = c > 0 && isOpen(i - 1);
+    const o2 = r + 1 < rows && isOpen(i + cols);
+    const o3 = r > 0 && isOpen(i - cols);
     for (let k = 0; k < 8; k++) {
-      const nc = c + DX[k];
-      const nr = r + DY[k];
-      if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue;
-      const ni = nr * cols + nc;
-      if (!isOpen(ni)) continue;
-      // Diagonal nur, wenn beide Orthogonalen passierbar sind
-      if (k >= 4 && (!isOpen(r * cols + nc) || !isOpen(nr * cols + c))) continue;
+      let ni;
+      if (k < 4) {
+        if (!(k === 0 ? o0 : k === 1 ? o1 : k === 2 ? o2 : o3)) continue;
+        ni = k === 0 ? i + 1 : k === 1 ? i - 1 : k === 2 ? i + cols : i - cols;
+      } else {
+        if (!(k === 4 ? o0 && o2 : k === 5 ? o0 && o3 : k === 6 ? o1 && o2 : o1 && o3)) continue;
+        ni = (r + DY[k]) * cols + (c + DX[k]);
+        if (!isOpen(ni)) continue;
+      }
       if (closed[ni] === stamp) continue;
       const ng = gi + (k < 4 ? 1 : SQRT2) * (cost ? 1 + cost[ni] / BALANCE.path.costDiv : 1);
       if (seen[ni] === stamp && g[ni] <= ng) continue;
@@ -410,7 +456,7 @@ function advance(st, n) {
       seen[ni] = stamp;
       g[ni] = ng;
       parent[ni] = i;
-      heapPush(w, ni, ng + hw * heuristic(nc, nr, tc, tr));
+      heapPush(w, ni, ng + hw * heuristic(c + DX[k], r + DY[k], tc, tr));
     }
   }
   pathStats.nodes += expanded - st.expanded;
@@ -423,7 +469,7 @@ function advance(st, n) {
 
 /** Weg einer fertigen Suche: Zellen zurück zum Start, dann String-Pulling. */
 function finish(st) {
-  const { w, grid, q, startI, goalI } = st;
+  const { w, grid, q, startI, goalI, fastPull } = st;
   const { sx, sy, tx, ty, team } = q;
   const cols = grid.cols;
   const cost = grid.cost;
@@ -451,13 +497,35 @@ function finish(st) {
   let ay = sy;
   let ag = 0; // Wegkosten bis zum Anker
   const gAt = (k) => g[cells[cells.length - 1 - k]];
+  const canSkip = (k, i) =>
+    lineOfSight(grid, ax, ay, pts[k].x, pts[k].y, team) &&
+    (!cost || k <= i || lineCost(grid, ax, ay, pts[k].x, pts[k].y) <= (gAt(k) - ag) * BALANCE.path.pullMul + BALANCE.path.pullAdd);
   let i = 0;
   while (i < pts.length) {
     let last = i;
-    for (let k = i; k < pts.length; k++) {
-      if (!lineOfSight(grid, ax, ay, pts[k].x, pts[k].y, team)) break;
-      if (cost && k > i && lineCost(grid, ax, ay, pts[k].x, pts[k].y) > (gAt(k) - ag) * BALANCE.path.pullMul + BALANCE.path.pullAdd) break;
-      last = k;
+    if (fastPull) {
+      // Galoppierende + binäre Suche O(L log L) für Einheitenwege; direkter Endcheck spart bei freien Schlussstücken alle Zwischenschritte
+      if (i + 1 < pts.length && canSkip(pts.length - 1, i)) last = pts.length - 1;
+      else if (i + 1 < pts.length) {
+        let lo = i;
+        let step = 1;
+        while (lo + step < pts.length && canSkip(lo + step, i)) {
+          lo += step;
+          step *= 2;
+        }
+        let hi = Math.min(pts.length, lo + step);
+        while (lo + 1 < hi) {
+          const mid = (lo + hi) >> 1;
+          if (canSkip(mid, i)) lo = mid;
+          else hi = mid;
+        }
+        last = lo;
+      }
+    } else {
+      for (let k = i; k < pts.length; k++) {
+        if (!canSkip(k, i)) break;
+        last = k;
+      }
     }
     out.push(pts[last]);
     ax = pts[last].x;

@@ -842,6 +842,5 @@ export class Game {
     updateScars(this);
     if (this.winner === null) this.checkElimination();
     this.pathWork = 0; // Wegbudget (pathplan.js): gilt für KI-Befehle und Simulation bis zum Ende des nächsten Schritts
-    this.pathShare = [];
   }
 }

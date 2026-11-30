@@ -83,6 +83,12 @@ export class Grid {
     this.lockOpen = null; // je Viertel: true = Sperre gefallen
     this.prop = null; // Sperr-Bits der Props je Zelle (PROP_INF, PROP_VEH, PROP_CRUSH; game/props.js); null = keine Props
     this.propH = null; // Sichthöhe der Props je Zelle (Nebel, fog.js; Höhe wie Gelände); null = keine sichtsperrenden Props
+    this.version = 0; // Zähler der Passierbarkeits-Änderungen (ersetzt teures gridHash in pathplan.js)
+  }
+
+  /** Erhöht den Versionszähler, wenn sich die Passierbarkeit des Rasters ändert. */
+  touch() {
+    this.version = (this.version || 0) + 1;
   }
 
   idx(c, r) {
@@ -217,6 +223,7 @@ export class Grid {
         if (isGate) this.gateTeam[i] = b.team;
       }
     }
+    this.touch();
   }
 
   /** Löscht den Fußabdruck eines Gebäudes (nur Zellen, die ihm gehören). */
@@ -231,6 +238,7 @@ export class Grid {
         }
       }
     }
+    this.touch();
   }
 }
 

@@ -266,6 +266,7 @@ function clearMapCell(game, city, col, row, scan, f, byUnit = false) {
     return;
   }
   for (const t of tiles) game.grid.terrain[t] = 0;
+  game.grid.touch();
   city.blocked[i] = 0;
   felledOf(game)[i] = 1;
   f.felled++;

@@ -108,6 +108,7 @@ export function demolish(game, b, scan) {
       g.terrain[i] = still ? 1 : 0;
     }
   }
+  g.touch();
   // Sperre der berührten Stadtzellen neu (gilt für beide Teams: blocked ist geteilt)
   const c = game.city[0];
   const S = c.cell;

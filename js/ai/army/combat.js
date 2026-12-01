@@ -894,7 +894,8 @@ export const combatMethods = {
     this.updateRaid(s);
     if (g.time < this.fallbackUntil) return; // Rückzug läuft: erst sammeln
     const raiding = this.raid ? this.raid.ids : null;
-    const idle = s.combat.filter((u) => u.order.type === 'idle' && !this.dryKind(u) && !(raiding && raiding.has(u.id)));
+    const crew = this.crewHold(s); // Schützen für leere Türme bleiben zurück (Paket „Turmbesatzung“)
+    const idle = s.combat.filter((u) => u.order.type === 'idle' && !this.dryKind(u) && !(raiding && raiding.has(u.id)) && !crew.has(u.id));
     if (!idle.length) return;
     const inZone = (u) => dist(u.x, u.y, z.x, z.y) <= z.r;
     const ammoOk = true; // die Hauptstadt hat unendlich Munition

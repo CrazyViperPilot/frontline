@@ -38,3 +38,24 @@ test('KI (leicht) baut keine Festung [langsam]', () => {
   const { game: g } = play(5, 'easy', 14);
   assert.equal(of(g, 0, 'tower').length, 0);
 });
+
+test('Turmbesatzung: steht kein Schütze in der Nähe, bildet die KI welche aus und setzt sie in den leeren Turm', () => {
+  const g = new Game({ seed: 5 });
+  const ai = new AI(g, 0, 'hard');
+  const home = g.mainFob(0);
+  // Schützen der Startarmee stehen weit weg (wie in der Zone), an der Hauptstadt steht ein fertiger, leerer Turm
+  const start = new Set();
+  for (const u of g.units) if (u.team === 0 && u.type === 'rifleman') {
+    u.x += 5000;
+    start.add(u.id);
+  }
+  const tw = g.spawnBuilding('tower', 0, g.grid.toCell(home.x) + 4, g.grid.toCell(home.y) + 4, { built: true });
+  g.teams[0].res.money = 5000;
+  g.time = BALANCE.difficulty.hard.fort.from + 1;
+  for (let i = 0; i < Math.round(240 / DT) && tw.occupants.length < tw.def.cap; i++) {
+    ai.update(DT);
+    g.update(DT);
+  }
+  assert.equal(tw.occupants.length, tw.def.cap, `Besatzung ${tw.occupants.length}/${tw.def.cap}`);
+  assert.ok(tw.occupants.every((u) => !start.has(u.id)), 'neu ausgebildete Schützen, nicht die ferne Startarmee');
+});

@@ -62,7 +62,8 @@ export const conquestMethods = {
     const t = this.team;
     this.flagSpawn(s);
     if (g.time < this.fallbackUntil) return;
-    const idle = s.combat.filter((u) => u.order.type === 'idle' && !this.dryKind(u) && !u.house);
+    const crew = this.crewHold(s); // Schützen für leere Türme bleiben zurück (Paket „Turmbesatzung“)
+    const idle = s.combat.filter((u) => u.order.type === 'idle' && !this.dryKind(u) && !u.house && !crew.has(u.id));
     if (!idle.length) return;
     const taken = new Set();
 

@@ -106,7 +106,11 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
 - **Festung:** Ab 10 min (Schwer 7 min, Leicht nie) baut die KI die Hauptstadt zur Festung aus (Normal 1 FOB mit 1 Turm, Schwer bis zu 2 FOBs mit je 2 Türmen;
   die zweite ist die vorderste FOB, bevorzugt die Zonen-FOB).
   Alle 15 s ruft sie `fortify` auf, sobald das FOB-Lager mindestens 250 Baumaterial hat (nicht bei Alarm),
-  besetzt fertige Türme mit freien Schützen aus 800 px Umkreis und setzt Dachaufbauten in der Reihenfolge Mörser, SAM, Flak (SAM zuerst, sobald sie gegnerische Luftziele sieht).
+  setzt Dachaufbauten in der Reihenfolge Mörser, SAM, Flak (SAM zuerst, sobald sie gegnerische Luftziele sieht).
+- **Turmbesatzung** (Paket „Turmbesatzung“): Jeden Denkschritt schickt die KI untätige oder zum Sammelpunkt laufende Schützen aus 800 px
+  Umkreis (`FORT_CREW_RANGE`) in eigene Türme mit freien Plätzen; diese Schützen nimmt die Angriffswelle nicht mit.
+  Fehlen Schützen in der Nähe, bildet sie alle 90 s (`FORT_CREW_EVERY`) so viele aus, wie Plätze fehlen.
+  Wer 60 s nach dem Befehl (`FORT_CREW_GIVEUP`) nicht im Turm ist (eingeschlossen), zählt nicht mehr als unterwegs.
   Mörser und Flak der FOB baut sie außerhalb des Mauerrings (`FORT_CLEAR` 224 px), sonst blockieren sie die Ringzellen.
   Ist ein Turm fertig, spart sie auf einen Transporthubschrauber (keine neuen Kampfeinheiten, bis 600 + 300 Geld da sind; gekauft wird ab seinem Preis),
   der wie ein LKW-Pendler Baumaterial und Munition zwischen den FOBs fliegt; ausgebaute FOBs haben einen höheren Soll-Lagerstand (+150 Baumaterial, +150 Munition),
@@ -365,6 +369,7 @@ je Zeile mit Kommentar; die Tabelle nennt nur die wichtigsten.
 | Stadt: Spuren | Baumaterial im Lager (`laneBm`) · Platz freihalten ab (`laneKeep`) · Pause ohne Platz (`laneRetry`) | 300 BM · 0,6 · 60 s |
 | Stahl am Markt (Paket „Knappes Geld“) | Kauf nur bei offenem Stahlbedarf einer Ausbildung (`steelWait`) · Geld für Fahrzeug und Los · Lospreis höchstens `metalMaxPrice` × Grundpreis |
 | Festung (seit v5.164) | Verteidigung außerhalb des Rings ab `FORT_CLEAR` 224 px · Hubschrauber vor Drohne · Stahldeckel für den Hubschrauber `CITY.ai.metalMaxPriceHeli` 2,0 |
+| Turmbesatzung | Umkreis (`FORT_CREW_RANGE`) · Ausbildung höchstens alle (`FORT_CREW_EVERY`) · aufgeben nach (`FORT_CREW_GIVEUP`) | 800 px · 90 s · 60 s |
 | Straßen räumen (Paket „Straßen“) | Takt (`ROAD_REPAIR_EVERY`) · kein Räumen bei sichtbaren Gegnern näher als (`ROAD_REPAIR_SAFE`) | 10 s / 400 px |
 | Stellwerte der Armee-KI (Paket „KI-Zahlen in die Daten“) | Höhensuche: Punkte auf dem Kreis (`HIGH_SAMPLES`) · Zonen-FOB gilt bis `ZONE_FOB_R` + `ZONE_FOB_SLACK` · Haubitzen je Reihe (`ART_COLS`) · Verteilen an der Zone ab (`CLUMP_MIN`) Einheiten | 8 · 16 px · 3 · 2 |
 | Stellwerte der Armee-KI (Paket „KI-Zahlen in die Daten“) | „draußen“ ab `GATHER_DIST` × `FIELD_MUL` · Kommandeur am Ziel bis `CMD_MOVE` × `CMD_ARRIVED` · Stahl-Lose vor einer Flugzeugbestellung (`JET_STEEL_LOTS`) | 2 · 0,5 · 10 |

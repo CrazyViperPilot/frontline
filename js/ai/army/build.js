@@ -6,7 +6,7 @@ import { UNITS } from '../../data/units.js';
 import { BUILDINGS } from '../../data/buildings.js';
 import { block } from '../cooldown.js';
 import { CITY } from '../../data/city.js';
-import { ZONE_REACH, WALL_RETRY, RELAY_STEP, FLANK_R, FOBV_MAX, DEPLOY_REACH, FOBV_RETRY, BAD_TIME, WALL_OFFSET, WALL_HALF, ENG_NEAR, BRIDGE_EVERY, ROAD_REPAIR_EVERY, ROAD_REPAIR_SAFE, BRIDGE_RESERVE, FORT_EVERY, FORT_BM_MIN, FORT_CREW_RANGE, FORT_ROOFS, FORT_CLEAR, ZONE_CAND_STEP, ZONE_CAND_MARGIN, ZONE_CAND_RING_N, ZONE_HELD_MIN, RELAY_STOP, FRONT_SITE_R, FRONT_SITE_ANGLES, FLANK_ANGLES, SITE_ANGLES_DEG, SITE_RING_STEP, FREE_SEARCH_CELLS, BAD_SITE_R, CORRIDOR_FROM, CORRIDOR_TO, CORRIDOR_HALF, HIGH_CENTER_BONUS, HIGH_SAMPLES, DEF_FULL_FOBS, DEF_BUSY_MAX, DEF_PER_FOB, DEF_ZONE_MORTARS, DEF_RING_MIN, DEF_RING_MAX, WALL_EVERY, WALL_BUILDERS_R, WALL_BUILDERS, ENG_EVERY, ENG_GAP, ENG_TAKEN_PEN } from '../../data/ai.js';
+import { ZONE_REACH, WALL_RETRY, RELAY_STEP, FLANK_R, FOBV_MAX, DEPLOY_REACH, FOBV_RETRY, BAD_TIME, WALL_OFFSET, WALL_HALF, ENG_NEAR, BRIDGE_EVERY, ROAD_REPAIR_EVERY, ROAD_REPAIR_SAFE, BRIDGE_RESERVE, FORT_EVERY, FORT_BM_MIN, FORT_CREW_RANGE, FORT_CREW_EVERY, FORT_CREW_GIVEUP, FORT_ROOFS, FORT_CLEAR, ZONE_CAND_STEP, ZONE_CAND_MARGIN, ZONE_CAND_RING_N, ZONE_HELD_MIN, RELAY_STOP, FRONT_SITE_R, FRONT_SITE_ANGLES, FLANK_ANGLES, SITE_ANGLES_DEG, SITE_RING_STEP, FREE_SEARCH_CELLS, BAD_SITE_R, CORRIDOR_FROM, CORRIDOR_TO, CORRIDOR_HALF, HIGH_CENTER_BONUS, HIGH_SAMPLES, DEF_FULL_FOBS, DEF_BUSY_MAX, DEF_PER_FOB, DEF_ZONE_MORTARS, DEF_RING_MIN, DEF_RING_MAX, WALL_EVERY, WALL_BUILDERS_R, WALL_BUILDERS, ENG_EVERY, ENG_GAP, ENG_TAKEN_PEN } from '../../data/ai.js';
 import { DEF_RANGE, ZONE_FOB_R, TWO_PI, dist, unitVec } from './util.js';
 
 const DEG = Math.PI / 180;
@@ -328,7 +328,6 @@ export const buildMethods = {
       }
       for (const tw of towers) {
         if (!tw.built) continue;
-        if (tw.occupants.length < tw.def.cap) this.crewTower(s, tw);
         if (!tw.roof && !tw.roofJob && tw.occupants.length) {
           const have = towers.map((o) => o.roof ?? o.roofJob?.kind);
           const order = airSeen ? ['sam', ...FORT_ROOFS] : FORT_ROOFS;
@@ -340,16 +339,73 @@ export const buildMethods = {
     this.buyHeli(s);
   },
 
-  /** Freie Schützen aus der Nähe gehen in den Turm (höchstens bis alle Plätze belegt sind). */
-  crewTower(s, tw) {
-    const free = tw.def.cap - tw.occupants.length - s.units.filter((u) => u.order.type === 'garrison' && u.order.targetId === tw.id).length;
-    if (free <= 0) return;
-    const ids = s.units
-      .filter((u) => u.type === 'rifleman' && !u.house && !u.crate && u.order.type === 'idle' && !this.dryKind(u) && dist(u.x, u.y, tw.x, tw.y) <= FORT_CREW_RANGE)
-      .sort((a, b) => dist(a.x, a.y, tw.x, tw.y) - dist(b.x, b.y, tw.x, tw.y) || a.id - b.id)
-      .slice(0, free)
-      .map((u) => u.id);
-    if (ids.length) this.game.issue(this.team, { type: 'garrison', ids, houseId: tw.id });
+  /** Freie Plätze eines Turms: Plätze minus Besatzer minus Schützen, die schon auf dem Weg hinein sind. */
+  towerSeats(s, tw) {
+    return tw.def.cap - tw.occupants.length - s.units.filter((u) => u.order.type === 'garrison' && u.order.targetId === tw.id && !this.crewStuck(u)).length;
+  },
+
+  /** Schütze kommt nicht in den Turm: seit FORT_CREW_GIVEUP s zur Besatzung geschickt und noch draußen (z. B. hinter Mauern eingeschlossen). */
+  crewStuck(u) {
+    const at = this.crewSent?.get(u.id);
+    return at !== undefined && !u.house && this.game.time - at > FORT_CREW_GIVEUP;
+  },
+
+  /**
+   * Schützen für die Türme (Paket „Turmbesatzung“): je fertigem Turm mit freien Plätzen die nächsten untätigen oder zum Sammelpunkt
+   * laufenden Schützen (Befehl move) im Umkreis FORT_CREW_RANGE, so viele wie Plätze frei sind. Liefert Turm → Liste der Schützen; army() und conquestArmy() nehmen diese
+   * Schützen nicht in die Welle (sonst zog jeder neue Schütze an die Front, bevor der Festungstakt ihn in den Turm setzte).
+   */
+  crewPlan(s) {
+    const plan = new Map();
+    const used = new Set();
+    for (const tw of s.own) {
+      if (tw.type !== 'tower' || !tw.built) continue;
+      const free = this.towerSeats(s, tw);
+      if (free <= 0) continue;
+      const ids = s.units
+        .filter((u) => u.type === 'rifleman' && !used.has(u.id) && !u.house && !u.crate && (u.order.type === 'idle' || u.order.type === 'move') && !this.dryKind(u) && !this.crewStuck(u) && dist(u.x, u.y, tw.x, tw.y) <= FORT_CREW_RANGE)
+        .sort((a, b) => dist(a.x, a.y, tw.x, tw.y) - dist(b.x, b.y, tw.x, tw.y) || a.id - b.id)
+        .slice(0, free);
+      for (const u of ids) used.add(u.id);
+      plan.set(tw, ids);
+    }
+    return plan;
+  },
+
+  /** Ids der Schützen, die für Türme zurückbleiben (nicht in die Welle). */
+  crewHold(s) {
+    if (!this.cfg.fort.fobs) return new Set();
+    return new Set([...this.crewPlan(s).values()].flat().map((u) => u.id));
+  },
+
+  /**
+   * Turmbesatzung, jeden Denkschritt (aus think()): freie Schützen aus der Nähe gehen in die eigenen Türme (höchstens bis alle Plätze
+   * belegt sind), auch neue Schützen auf dem Weg von der Kaserne zum Sammelpunkt. Fehlen in der Nähe Schützen, bildet die KI alle
+   * FORT_CREW_EVERY s so viele aus, wie Plätze fehlen (abzüglich der schon in Ausbildung): die Startarmee steht dann meist längst in der
+   * Zone, und die Zielmischung verlangt keine neuen Schützen.
+   */
+  crewTowers(s) {
+    if (!this.cfg.fort.fobs) return;
+    const towers = s.own.filter((b) => b.type === 'tower' && b.built);
+    if (!towers.length) return;
+    const plan = this.crewPlan(s);
+    let missing = 0;
+    for (const tw of towers) {
+      const ids = plan.get(tw);
+      if (!ids) continue;
+      if (ids.length) {
+        this.crewSent ??= new Map(); // Schütze → Spielzeit des ersten Turmbefehls (nur im Speicher der KI, nicht im Spielstand)
+        for (const u of ids) if (!this.crewSent.has(u.id)) this.crewSent.set(u.id, this.game.time);
+        this.game.issue(this.team, { type: 'garrison', ids: ids.map((u) => u.id), houseId: tw.id });
+      }
+      missing += this.towerSeats(s, tw) - ids.length;
+    }
+    // nur alle FORT_CREW_EVERY s: neue Schützen laufen erst zum Sammelpunkt und zählen unterwegs noch nicht als Besatzung
+    if (missing <= 0 || !this.once('fortCrew', FORT_CREW_EVERY)) return;
+    for (let n = missing - this.queued(s, 'rifleman'); n > 0; n--) {
+      const b = this.pickProducer(s, 'rifleman', BALANCE.queueMax, false);
+      if (!b || !this.trainOrWant(b, 'rifleman').ok) break;
+    }
   },
 
   /** Ein Transporthubschrauber, sobald ein Turm steht: er fliegt Vorräte zwischen den FOBs, wenn der Landweg weit oder gesperrt ist. */

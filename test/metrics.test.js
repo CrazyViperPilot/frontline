@@ -2,7 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { compare, sumSeeds, KEYS, SEEDS } from '../tools/metrics.mjs';
+import { compare, sumSeeds, coverOf, compareCover, KEYS, SEEDS, COVER } from '../tools/metrics.mjs';
+import { AI_GAPS } from '../tools/ai-gaps.mjs';
+import { UNITS } from '../js/data/units.js';
+import { BUILDINGS } from '../js/data/buildings.js';
+import { KINDS } from '../js/data/citykinds.js';
+import { COMMANDS } from '../js/game/commands.js';
 
 const team = (v) => Object.fromEntries(Object.keys(KEYS).map((k) => [k, v]));
 
@@ -33,4 +38,28 @@ test('metrics: Summe über die Seeds glättet Ausreißer eines einzelnen Seeds',
 test('metrics: Referenzwerte für jeden Seed und jede Kennzahl', () => {
   const ref = JSON.parse(readFileSync(new URL('../tools/metrics-ref.json', import.meta.url), 'utf8'));
   for (const s of SEEDS) for (const t of [0, 1]) for (const k of Object.keys(KEYS)) assert.equal(typeof ref[s]?.[t]?.[k], 'number', `Seed ${s} Team ${t} ${k}`);
+});
+
+test('KI-Abdeckung: verlorene Typen sind Fehler, neue ein Hinweis; Summe über Seeds und beide KIs', () => {
+  const by = { 3: [{ cover: { units: ['tank'], buildings: [], kinds: [], cmds: ['move'] } }], 7: [{ cover: { units: ['ifv'], buildings: ['fob'], kinds: [], cmds: [] } }] };
+  const c = coverOf(by, [3, 7]);
+  assert.deepEqual(c.units, ['ifv', 'tank']);
+  const r = compareCover({ ...c, units: ['tank', 'sam'] }, c);
+  assert.deepEqual(r.lost, ['Einheit ifv']);
+  assert.deepEqual(r.gained, ['Einheit sam']);
+});
+
+test('KI-Abdeckung: jede Einheit, jedes Gebäude, jede Stadtzellenart und jeder Befehl nutzt die KI oder steht mit Grund in AI_GAPS', () => {
+  const ref = JSON.parse(readFileSync(new URL('../tools/metrics-ref.json', import.meta.url), 'utf8'));
+  const cover = coverOf(ref, SEEDS);
+  const all = { units: Object.keys(UNITS), buildings: Object.keys(BUILDINGS), kinds: KINDS, cmds: Object.keys(COMMANDS) };
+  for (const k of Object.keys(COVER)) {
+    const used = new Set(cover[k]);
+    for (const x of all[k]) {
+      const gap = AI_GAPS[k][x];
+      if (used.has(x)) assert.equal(gap, undefined, `${COVER[k]} ${x}: die KI nutzt es jetzt, aus AI_GAPS (js/data/ai.js) streichen`);
+      else assert.ok(['selten', 'nie', 'ui'].includes(gap), `${COVER[k]} ${x}: KI nutzt es nie (npm run metrics); KI beibringen oder in AI_GAPS eintragen`);
+    }
+    for (const x of Object.keys(AI_GAPS[k])) assert.ok(all[k].includes(x), `AI_GAPS.${k}.${x} gibt es nicht (mehr)`);
+  }
 });

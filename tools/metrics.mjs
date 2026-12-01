@@ -26,6 +26,7 @@ export const KEYS = {
   storms: 'Sturm', workRoutes: 'Werkroute', airDef: 'Luftabw', points: 'Pkt',
 };
 const MIN = 10;
+export const COVER = { units: 'Einheit', buildings: 'Gebäude', kinds: 'Stadtzelle', cmds: 'Befehl' }; // Gruppen der KI-Abdeckung
 // Rauschen: hängt davon ab, wer die Partie gerade gewinnt; keine Warnung wegen Abweichung, Punkte auch nicht bei 0
 const NOISY = new Set(['kills', 'points']);
 
@@ -33,15 +34,27 @@ const NOISY = new Set(['kills', 'points']);
 export async function runSeed(seed, minutes = MINUTES) {
   const { Game } = await import('../js/game/game.js');
   const { AI } = await import('../js/ai/ai.js');
+  const { KINDS } = await import('../js/data/citykinds.js');
   const g = new Game({ seed, ...OPTS });
   const ais = [new AI(g, 0, 'normal'), new AI(g, 1, 'normal')];
   const peak = [0, 1].map(() => ({ houses: 0, storms: 0, workRoutes: 0, airDef: 0 }));
+  // KI-Abdeckung: was die KI dieser Partie nutzt (Einheiten, fertige Gebäude, Stadtzellenarten, Befehle über game.issue)
+  const seen = { units: new Set(), buildings: new Set(), kinds: new Set(), cmds: new Set() };
+  const issue = g.issue.bind(g);
+  g.issue = (team, cmd) => {
+    const r = issue(team, cmd);
+    if (r?.ok && cmd?.type) seen.cmds.add(cmd.type);
+    return r;
+  };
   const steps = Math.round((minutes * 60) / DT);
   for (let k = 0; k < steps; k++) {
     ais[0].update(DT);
     ais[1].update(DT);
     g.update(DT);
     if (k % 50 !== 0) continue; // alle 5 s Spielzeit: Höchstwerte
+    for (const u of g.units) if (u.alive) seen.units.add(u.type);
+    for (const b of g.buildings) if (b.alive && b.built) seen.buildings.add(b.type);
+    for (const c of g.city ?? []) if (c) for (const id of new Set(c.kind)) if (id > 0) seen.kinds.add(KINDS[id - 1]);
     for (let t = 0; t < 2; t++) {
       const p = peak[t];
       let storms = 0;
@@ -59,6 +72,7 @@ export async function runSeed(seed, minutes = MINUTES) {
       p.airDef = Math.max(p.airDef, air);
     }
   }
+  const cover = Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, [...v].sort()]));
   return [0, 1].map((t) => {
     const c = g.city?.[t];
     const s = g.teams[t].stats;
@@ -71,8 +85,29 @@ export async function runSeed(seed, minutes = MINUTES) {
       cells: c?.list.length ?? 0,
       ...peak[t],
       points: Math.round(g.teams[t].points),
+      ...(t === 0 ? { cover } : {}), // Abdeckung je Partie (beide KIs zusammen), nur bei Team 0
     };
   });
+}
+
+/** Abdeckung über alle Seeds: je Gruppe (units, buildings, kinds, cmds) die vereinigte, sortierte Liste. */
+export function coverOf(bySeed, seeds) {
+  const out = { units: new Set(), buildings: new Set(), kinds: new Set(), cmds: new Set() };
+  for (const s of seeds) for (const [k, list] of Object.entries(bySeed?.[s]?.[0]?.cover ?? {})) for (const x of list) out[k]?.add(x);
+  return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v].sort()]));
+}
+
+/** Abdeckung vergleichen: lost = in der Referenz genutzt, jetzt nicht mehr (Fehler); gained = neu genutzt (Hinweis). */
+export function compareCover(now, ref) {
+  const lost = [];
+  const gained = [];
+  for (const k of Object.keys(COVER)) {
+    const a = new Set(now[k] ?? []);
+    const r = new Set(ref[k] ?? []);
+    for (const x of r) if (!a.has(x)) lost.push(`${COVER[k]} ${x}`);
+    for (const x of a) if (!r.has(x)) gained.push(`${COVER[k]} ${x}`);
+  }
+  return { lost, gained };
 }
 
 /** Summe je Team und Kennzahl über die Seeds (fehlende Seeds zählen nicht). */
@@ -136,6 +171,13 @@ if (!isMainThread) {
   else {
     res = compare(sumSeeds(results, SEEDS), sumSeeds(ref, SEEDS));
     console.log(line('Summe', sumSeeds(results, SEEDS)).replace('Seed Summe', 'Summe'));
+    const cov = compareCover(coverOf(results, SEEDS), coverOf(ref, SEEDS));
+    res.errors.push(...cov.lost.map((x) => `KI nutzt nicht mehr: ${x}`));
+    const { AI_GAPS } = await import('./ai-gaps.mjs');
+    const gaps = Object.values(AI_GAPS).flatMap((o) => Object.values(o));
+    const n = (r) => gaps.filter((x) => x === r).length;
+    console.log(`KI-Abdeckung: ${Object.values(coverOf(results, SEEDS)).flat().length} Typen und Befehle genutzt; ungenutzt ${n('selten')} selten, ${n('nie')} nie (tools/ai-gaps.mjs)`);
+    if (cov.gained.length) console.log(`Neu genutzt: ${cov.gained.join(', ')} (Referenz mit --update nachziehen)`);
     for (const e of res.errors) console.log(ci ? `::error::KI-Kennzahl ausgefallen: ${e}` : `  ✖ Ausfall: ${e}`);
     for (const w of res.warnings) console.log(ci ? `::warning::KI-Kennzahl weicht ab: ${w}` : `  ⚠ ${w}`);
     if (res.errors.length) console.log(`${res.errors.length} Ausfall/Ausfälle: Fehler suchen (gewollt? npm run metrics -- --update).`);

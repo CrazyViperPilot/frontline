@@ -1,11 +1,11 @@
 // KI-Stadt produziert (seit v5.20, AP4; eigene Datei seit dem Review, damit die langen Partien neben den Stadt-Tests (city-*.test.js) laufen):
-// KI gegen KI mit Stadt, 12 Spielminuten, zwei Seeds. Beide Städte führen Rohwaren ein, haben Baumaterial und erzeugen Stahl und Munition.
+// KI gegen KI mit Stadt, 12 Spielminuten auf Seed 11 (Seed 3 prüft die gemeinsame Partie test/ki-partie.test.js). Beide Städte führen Rohwaren ein, haben Baumaterial und erzeugen Stahl und Munition.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../js/game/game.js';
 import { AI } from '../js/ai/ai.js';
 
-for (const seed of [3, 11]) {
+for (const seed of [11]) { // Seed 3 rechnet die gemeinsame Partie (test/ki-partie.test.js)
   test(`KI-Stadt produziert (AP4): KI gegen KI, Seed ${seed}, 12 min: Einfuhr, Baumaterial nicht dauerhaft 0, Munition und Stahl in beiden Städten [langsam]`, () => {
     const g = new Game({ seed });
     const ais = [new AI(g, 0, 'normal'), new AI(g, 1, 'normal')];

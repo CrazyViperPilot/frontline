@@ -1,0 +1,116 @@
+// Gemeinsame KI-Partie (Paket „KI-Abnahme“): Seed 3, KI (normal) gegen KI (normal), ohne Menü-Schalter, 20 Spielminuten, einmal
+// gerechnet. Vorher spielten vier Dateien je eine eigene Partie auf Seed 3 (ai 20 min, cityprod 12, crates 10, garrison 8): 50 Spielminuten
+// für dieselbe Frage. Jeder Prüfer liest unterwegs nur (alle 40 Schritte) und sammelt Verstöße als Text; die Tests werten am Ende aus.
+// Ein neuer Prüfer für eine KI-Partie ohne Schalter gehört hierher statt in eine eigene lange Partie (docs/testen.md).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Game } from '../js/game/game.js';
+import { AI } from '../js/ai/ai.js';
+import { BALANCE } from '../js/data/balance.js';
+import { storedCrates } from '../js/game/crates.js';
+import { once } from './util.js';
+
+const SEED = 3;
+const MINUTES = 20;
+const DT = 0.05;
+const EVERY = 40; // Schritte zwischen zwei Prüfungen (2 s Spielzeit)
+const START_UNITS = BALANCE.startUnits.length;
+
+/** Prüfer: sammeln unterwegs, lesen nur. Jeder liefert am Ende sein Ergebnis unter seinem Namen. */
+function observers() {
+  const bad = (list, ok, msg) => {
+    if (!ok && list.length < 5) list.push(msg);
+  };
+  const army = { seen: [new Set(), new Set()], zoneHeld: false, maxFobs: [0, 0] };
+  const crates = { picked: 0, bad: [] };
+  const garrison = { housed: [0, 0], bad: [] };
+  const city = { raw: [0, 0], bmZero: [0, 0], samples: 0 };
+  const fobs = (g, t) => g.buildings.filter((b) => b.alive && b.built && b.team === t && b.type === 'fob').length;
+  const look = (g) => {
+    // Armee: Einheiten je gesehen, Zone gehalten, FOBs
+    for (const u of g.units) army.seen[u.team].add(u.id);
+    if (g.zone.owner >= 0) army.zoneHeld = true;
+    for (let t = 0; t < 2; t++) army.maxFobs[t] = Math.max(army.maxFobs[t], fobs(g, t));
+    // Kisten bleiben stimmig (vorher crates.test.js)
+    for (const c of g.crates) {
+      if (c.state === 'carried') {
+        const u = g.entities.get(c.carrier);
+        bad(crates.bad, u && u.crate === c.id && u.team === c.holder, `Kiste ${c.id}: Träger trägt sie nicht`);
+        crates.picked++;
+      }
+      if (c.state === 'stored') bad(crates.bad, g.entities.get(c.fobId)?.team === c.holder, `Kiste ${c.id}: Lager gehört nicht dem Halter`);
+      if (c.state === 'ground') bad(crates.bad, c.holder === -1, `Kiste ${c.id}: am Boden mit Halter`);
+    }
+    for (const u of g.units) if (u.crate) bad(crates.bad, g.entities.get(u.crate)?.carrier === u.id, `Einheit ${u.id}: Kiste ohne Träger`);
+    // Besatzung und Häuser bleiben stimmig (vorher garrison.test.js)
+    for (const u of g.units) {
+      if (!u.house) continue;
+      garrison.housed[u.team]++;
+      const h = g.entities.get(u.house);
+      bad(garrison.bad, h && h.alive && h.occupants.includes(u) && h.team === u.team, `Besatzer ${u.id} gehört nicht zu seinem Haus`);
+      bad(garrison.bad, h && u.x === h.x && u.y === h.y, `Besatzer ${u.id} steht nicht im Haus`);
+    }
+    for (const h of g.houses) {
+      bad(garrison.bad, h.occupants.length <= h.def.cap, `Haus ${h.id} überfüllt`);
+      bad(garrison.bad, h.team === (h.occupants.length ? h.occupants[0].team : -1), `Haus ${h.id}: Team passt nicht zur Besatzung`);
+      for (const u of h.occupants) bad(garrison.bad, u.alive && u.house === h.id && u.team === h.team, `Haus ${h.id}: Besatzer ${u.id} stimmt nicht`);
+    }
+    // Stadt-Wirtschaft (vorher cityprod.test.js)
+    city.samples++;
+    for (let t = 0; t < 2; t++) {
+      const s = g.city[t].stats;
+      city.raw[t] += s.raw.raw + s.raw.ore + s.raw.oil + s.raw.expl;
+      if (g.mainFob(t).store.bm <= 0) city.bmZero[t]++;
+    }
+  };
+  return { look, army, crates, garrison, city };
+}
+
+const match = once(() => {
+  const game = new Game({ seed: SEED });
+  const ais = [new AI(game, 0, 'normal'), new AI(game, 1, 'normal')];
+  const obs = observers();
+  const steps = Math.round((MINUTES * 60) / DT);
+  for (let i = 0; i < steps && game.winner === null; i++) {
+    ais[0].update(DT);
+    ais[1].update(DT);
+    game.update(DT);
+    if (i % EVERY === 0) obs.look(game);
+  }
+  return { game, ...obs };
+});
+
+test(`KI gegen KI (Seed ${SEED}, ${MINUTES} min): ohne Exception, beide gründen FOBs und bilden aus, Zone wird gehalten [langsam]`, () => {
+  const { game: g, army } = match();
+  assert.ok(g.time >= MINUTES * 60 - 1 || g.winner !== null, `Spielzeit ${g.time.toFixed(1)} s`);
+  for (let t = 0; t < 2; t++) {
+    assert.ok(army.maxFobs[t] >= 3, `Team ${t}: höchstens ${army.maxFobs[t]} FOBs`);
+    const produced = army.seen[t].size - START_UNITS;
+    assert.ok(produced >= 8, `Team ${t}: ${produced} Einheiten ausgebildet`);
+  }
+  assert.ok(army.zoneHeld, 'niemand hat die Zone gehalten');
+});
+
+test(`KI holt Kisten und lagert sie ein (Seed ${SEED}); Kisten bleiben stimmig [langsam]`, () => {
+  const { game: g, crates } = match();
+  assert.deepEqual(crates.bad, []);
+  assert.ok(crates.picked > 0, 'KI trägt Kisten');
+  assert.ok(storedCrates(g, 0) + storedCrates(g, 1) > 0, 'KI lagert Kisten ein');
+});
+
+test(`KI besetzt Häuser in der Zone (Seed ${SEED}); Besatzung und Häuser bleiben stimmig [langsam]`, () => {
+  const { garrison } = match();
+  assert.deepEqual(garrison.bad, []);
+  assert.ok(garrison.housed[0] + garrison.housed[1] > 0, `besetzt: ${garrison.housed}`);
+});
+
+test(`KI-Stadt produziert (Seed ${SEED}): Einfuhr, Baumaterial nicht dauerhaft 0, Munition und Stahl in beiden Städten [langsam]`, () => {
+  const { game: g, city } = match();
+  for (let t = 0; t < 2; t++) {
+    const made = g.city[t].made;
+    assert.ok(city.raw[t] > 0, `Team ${t}: Einfuhr ${city.raw[t].toFixed(0)}`);
+    assert.ok(city.bmZero[t] / city.samples < 0.5, `Team ${t}: Baumaterial im Lager 0 in ${((100 * city.bmZero[t]) / city.samples).toFixed(0)} % der Zeit`);
+    assert.ok(made.mun > 0, `Team ${t}: Munition ${made.mun.toFixed(0)}`);
+    assert.ok(made.metal > 50, `Team ${t}: Stahl ${made.metal.toFixed(0)}`);
+  }
+});

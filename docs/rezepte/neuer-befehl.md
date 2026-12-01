@@ -18,4 +18,5 @@ Teil der Rezepte für Erweiterungen (Einstieg: `CLAUDE.md` im Wurzelordner, Absc
    plus `confirmX`-Methode (`js/ui/controller/targets.js`).
    Taste in der Hilfe (`js/ui/helptext.js`).
 4. Test über `game.issue` (`test/commands.test.js` prüft Register und Modi allgemein), PRD §8 (Steuerung) und Eintrag in `docs/changes/`
+   KI-Abdeckung: die KI nutzt es (`npm run metrics -- --update`) oder Eintrag mit Grund in `tools/ai-gaps.mjs` (`test/metrics.test.js`).
    (Regel 7 der `CLAUDE.md`: PRD und Änderungseintrag pflegen).

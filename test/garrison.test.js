@@ -156,32 +156,6 @@ test('Tod im Haus: wer im Haus stirbt, verschwindet aus der Besatzung', () => {
   assert.equal(h.team, -1);
 });
 
-test('KI besetzt Häuser in der Zone; Besatzung und Häuser bleiben stimmig (Seed 3, 8 min) [langsam]', async () => {
-  const { AI } = await import('../js/ai/ai.js');
-  const g = new Game({ seed: 3 });
-  const ais = [new AI(g, 0, 'normal'), new AI(g, 1, 'normal')];
-  const housed = [0, 0];
-  for (let i = 0; i < Math.round((8 * 60) / DT) && g.winner === null; i++) {
-    ais[0].update(DT);
-    ais[1].update(DT);
-    g.update(DT);
-    if (i % 40) continue;
-    for (const u of g.units) {
-      if (!u.house) continue;
-      housed[u.team]++;
-      const h = g.entities.get(u.house);
-      assert.ok(h && h.alive && h.occupants.includes(u) && h.team === u.team, 'Besatzer gehört zu seinem Haus');
-      assert.deepEqual([u.x, u.y], [h.x, h.y]);
-    }
-    for (const h of g.houses) {
-      assert.ok(h.occupants.length <= h.def.cap);
-      assert.equal(h.team, h.occupants.length ? h.occupants[0].team : -1);
-      for (const u of h.occupants) assert.ok(u.alive && u.house === h.id && u.team === h.team);
-    }
-  }
-  assert.ok(housed[0] + housed[1] > 0, `besetzt: ${housed}`);
-});
-
 test('Splitter: ein Teil des Hausschadens trifft die Besatzer, Sandsäcke halbieren ihn', () => {
   const g = townGame([{ x: 3000, y: 3000, w: 96, h: 76, kind: 'house' }]);
   const h = g.houses[0];

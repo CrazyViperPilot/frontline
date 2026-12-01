@@ -18,6 +18,7 @@ Teil der Rezepte für Erweiterungen (Einstieg: `CLAUDE.md` im Wurzelordner, Absc
    Dann `MIX` in `js/data/ai.js` und die Ausbildung in `js/ai/army/produce.js` (`produce`, `counterMix`) ergänzen.
    Sonst im PRD §10 vermerken, dass sie es nicht tut.
 6. Test in `test/` (Ausbildung über `game.issue(team, { type: 'train', … })`).
+   KI-Abdeckung: die KI nutzt es (`npm run metrics -- --update`) oder Eintrag mit Grund in `tools/ai-gaps.mjs` (`test/metrics.test.js`).
    Hilfe (`js/ui/helptext.js`, `js/ui/menu/start-html.js`), `npm run docs` (Tabellen), PRD §6 (Rolle) und Eintrag in `docs/changes/`
    (Regel 7 der `CLAUDE.md`: PRD und Änderungseintrag pflegen).
 7. Eroberung: Ein Kampfflugzeug nimmt keine Flagge ein (`!u.def.jet` in `updateConquest`).

@@ -27,3 +27,4 @@ Teil der Rezepte für Erweiterungen (Einstieg: `CLAUDE.md` im Wurzelordner, Absc
    Ausbildung `CITY.produces`, Pflege `CITY.care.by`; Infozeilen in `js/ui/hud/cityinfo.js` (`cityInfo`).
    KI optional (`CITY.ai.mix`, `aiNeed` in `js/ai/city/need.js`).
 4. Test, PRD §15 und Eintrag in `docs/changes/` (Regel 7 der `CLAUDE.md`: PRD und Änderungseintrag pflegen).
+   KI-Abdeckung: die KI nutzt es (`npm run metrics -- --update`) oder Eintrag mit Grund in `tools/ai-gaps.mjs` (`test/metrics.test.js`).

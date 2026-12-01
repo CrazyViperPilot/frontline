@@ -17,6 +17,7 @@ Teil der Rezepte für Erweiterungen (Einstieg: `CLAUDE.md` im Wurzelordner, Absc
      `MIL_SPEC`), im Spiel mit `?debug=1` ansehen.
 4. KI optional in `js/ai/army/build.js` (`buildDefense`, `findSite`).
    Test, Baumenü-Zeile der Hilfe (`js/ui/helptext.js`, Taste B), PRD §5 und Eintrag in `docs/changes/`
+   KI-Abdeckung: die KI nutzt es (`npm run metrics -- --update`) oder Eintrag mit Grund in `tools/ai-gaps.mjs` (`test/metrics.test.js`).
    (Regel 7 der `CLAUDE.md`: PRD und Änderungseintrag pflegen).
    Eroberung: Das Auswahlfeld „Neue Einheiten erscheinen“ erscheint von selbst bei Gebäuden, die Bodeneinheiten ausbilden (`produces`),
    nicht bei Flugzeugen (`js/ui/hud/info.js`, `updateSpawnPick`).

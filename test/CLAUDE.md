@@ -26,16 +26,16 @@ test('Wert kurz verstellen: withValue stellt ihn danach zurück', () => {
 
 ## Helfer (`util.js`)
 - `mkGame(opts)`: `new Game({ seed: 1, ...opts })`, mit Stadt; z. B. `{ seed: 7, startMoney: 5000 }`.
-- `run(game, seconds, dt = 0.05, ais = [])`: `game.update(dt)`, jede KI (`new AI(g, 1, 'normal')`) vorher.
+- `run(game, seconds, dt = 0.05, ais = [])`: Schritte von `dt`, jede KI vorher.
 - `hq(game, team = 0)`: Hauptstadt. `withValue(obj, key, value, fn)`: Wert nur für `fn` ändern.
-- `trainer(g, unit)`: Kaserne, Fabrikhalle … für `unit`; `noCrew(fn)`: in `fn` kostet Ausbildung keine Einwohner.
+- `trainer(g, unit)`: Kaserne, Fabrikhalle … für `unit`; `noCrew(fn)`: Ausbildung ohne Einwohner.
 
 ## Regeln
 - Spiel nur über `game.issue(team, cmd)` steuern; Werte aus `js/data/` nur mit `withValue` ändern.
 - Zufall nur über den Seed. `new Game()` ohne Angaben: alle Menü-Schalter aus.
 - Test über etwa 5 s: „[langsam]“ in den Namen (`npm run test:fast` lässt ihn aus).
-- Einzeln: `node --test --test-reporter=dot test/<datei>.test.js`; vor dem Push `npm test`.
-- Tests sind unabhängig; eine Partie für mehrere Tests: `once` (`docs/testen.md`).
+- Einzeln: `node --test --test-reporter=dot test/<datei>.test.js`.
+- Unabhängig; eine Partie für mehrere Tests: `once` (`docs/testen.md`).
 
 ## Wohin mit einem neuen Test
 - Meist nach Modul (`scramble.test.js` …). Stadt, Spielkern, Fliegerhorst sind nach Thema geteilt:
@@ -51,3 +51,4 @@ test('Wert kurz verstellen: withValue stellt ihn danach zurück', () => {
 - Munition, Treibstoff, Waffen, Tanken, Bohrer → `game-verbrauch.test.js`; Hilfen → `gamehelp.js`
 - Fliegerhorst: Bahn, Tower → `airbase-bahn.test.js`; Stellplatz, Einsatz → `airbase-einsatz.test.js`
 - Zwei Jets je Stellplatz, F-22, Su-27 → `airbase-jets.test.js`; Hilfen → `airbasehelp.js`
+- KI gegen KI ohne Schalter → `ki-partie.test.js`; Typ ohne KI → `tools/ai-gaps.mjs`

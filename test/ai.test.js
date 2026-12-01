@@ -100,10 +100,10 @@ test('KI allein (Seed 7): nach 10 min ≥ 3 FOBs, eine FOB in der Zone, Front-La
   assert.ok(s.onlyMainTrains);
 });
 
-// Seed 2 über 20 min dient auch dem Späher-Test (Stand nach 8 min); Seed 3 nur dem Test hier
-const vsAi = { 2: once(() => playAiVsAi(2, 20, [8])), 3: once(() => playAiVsAi(3, 20)) };
+// Seed 2 über 20 min dient auch dem Späher-Test (Stand nach 8 min); Seed 3 rechnet die gemeinsame Partie (test/ki-partie.test.js)
+const vsAi = { 2: once(() => playAiVsAi(2, 20, [8])) };
 
-for (const seed of [2, 3]) {
+for (const seed of [2]) {
   test(`KI gegen KI (Seed ${seed}): 20 min ohne Exception, beide gründen FOBs und bilden aus, Zone wird gehalten [langsam]`, () => {
     const r = vsAi[seed]();
     assert.ok(r.time >= 20 * 60 - 1 || r.winner !== null, `Spielzeit ${r.time.toFixed(1)} s`);

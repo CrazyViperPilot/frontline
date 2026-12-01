@@ -166,27 +166,3 @@ test('Ablegen, keine Häuser und keine Fahrzeuge mit Kiste; untätige Träger br
   assert.equal(u.order.type, 'deliver');
 });
 
-test('KI holt Kisten und lagert sie ein (Seed 3, 10 min); Kisten bleiben stimmig [langsam]', async () => {
-  const { AI } = await import('../js/ai/ai.js');
-  const g = new Game({ seed: 3 });
-  const ais = [new AI(g, 0, 'normal'), new AI(g, 1, 'normal')];
-  let picked = 0;
-  for (let i = 0; i < Math.round((10 * 60) / DT) && g.winner === null; i++) {
-    ais[0].update(DT);
-    ais[1].update(DT);
-    g.update(DT);
-    if (i % 40) continue;
-    for (const c of g.crates) {
-      if (c.state === 'carried') {
-        const u = g.entities.get(c.carrier);
-        assert.ok(u && u.crate === c.id && u.team === c.holder, 'Träger trägt seine Kiste');
-        picked++;
-      }
-      if (c.state === 'stored') assert.ok(g.entities.get(c.fobId)?.team === c.holder);
-      if (c.state === 'ground') assert.equal(c.holder, -1);
-    }
-    for (const u of g.units) if (u.crate) assert.equal(g.entities.get(u.crate).carrier, u.id);
-  }
-  assert.ok(picked > 0, 'KI trägt Kisten');
-  assert.ok(storedCrates(g, 0) + storedCrates(g, 1) > 0, 'KI lagert Kisten ein');
-});

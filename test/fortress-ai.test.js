@@ -24,7 +24,7 @@ function play(seed, level, minutes) {
 const of = (g, team, type) => g.buildings.filter((b) => b.alive && b.team === team && b.type === type);
 
 test('KI (schwer) baut die Hauptstadt zur Festung aus: Tore, Mauern, Türme mit Besatzung und Aufbau, Hubschrauber [langsam]', () => {
-  const { game: g, heli } = play(11, 'hard', 14); // Seed 11 (vorher 2, 5, 11): seit „Hangabkürzung“ ohne Türme auf Seed 2 (grün: 7, 11, 13; rot: 2, 5, 17). Früher: mit „Schnelle Wegsuche“ rücken auf Seed 5 alle Startschützen rechtzeitig in die Zone ab, bevor die Türme stehen (auf Seed 2 bleiben Schützen am Turm)
+  const { game: g, heli } = play(11, 'hard', 14); // Seed 11 (vorher 2, 5, 11). Seed 2 hatte seit „Hangabkürzung“ keine Türme: Baufahrzeuge hingen vor Stadtzellen, die nach ihrer Wegplanung entstanden (behoben in „Festung auf Seed 2“, Kurztest in movement.test.js; 2, 5, 7, 11, 13, 17, 19, 23 grün)
   const towers = of(g, 0, 'tower').filter((b) => b.built);
   assert.ok(of(g, 0, 'gate').length >= 6, `Tore ${of(g, 0, 'gate').length}`);
   assert.ok(of(g, 0, 'wall').length >= 20, `Mauern ${of(g, 0, 'wall').length}`);

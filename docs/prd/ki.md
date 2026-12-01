@@ -110,6 +110,8 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
   die zweite ist die vorderste FOB, bevorzugt die Zonen-FOB).
   Alle 15 s ruft sie `fortify` auf, sobald das FOB-Lager mindestens 250 Baumaterial hat (nicht bei Alarm),
   setzt Dachaufbauten in der Reihenfolge Mörser, SAM, Flak (SAM zuerst, sobald sie gegnerische Luftziele sieht).
+  Die Turmbaustellen baut nur ein Baufahrzeug; baut die Stadt ihm unterwegs in den Weg, plant es neu (`docs/prd/zone-gelaende.md` „Wegsuche ohne Ruckeln“),
+  sonst blieben die Türme Baustellen (Paket „Festung auf Seed 2“: vorher auf Seed 2 kein Turm, auf Seed 19 drei offene Baustellen).
 - **Turmbesatzung** (Paket „Turmbesatzung“): Jeden Denkschritt schickt die KI untätige oder zum Sammelpunkt laufende Schützen aus 800 px
   Umkreis (`FORT_CREW_RANGE`) in eigene Türme mit freien Plätzen; diese Schützen nimmt die Angriffswelle nicht mit.
   Fehlen Schützen in der Nähe, bildet sie alle 90 s (`FORT_CREW_EVERY`) so viele aus, wie Plätze fehlen.

@@ -63,6 +63,8 @@
   Ein sehr langer Weg (mehr als 50.000 Zellen) wird über mehrere Schritte gerechnet (eine solche Suche zur Zeit, je Schritt 50.000 Zellen).
   Ein Ziel in einem Gebäude, im Wasser oder hinter geschlossenen fremden Mauern kostet keine volle Suche mehr: der Weg führt zur nächsten erreichbaren freien Zelle davor.
   Einheiten, die nahe beieinander starten und nahe beieinander ankommen, übernehmen einen eben gefundenen Weg.
+  Entsteht nach der Planung ein Hindernis auf dem Weg (die Stadt baut in eine Straße, eine Mauer, ein Gebäude), prüft die Einheit den laufenden
+  Wegabschnitt und plant neu, statt am neuen Hindernis hängen zu bleiben (Paket „Festung auf Seed 2“).
   Alles hängt nur vom Spielzustand ab: gleicher Seed = gleiche Partie, Laden und Weiterspielen bleibt gleich.
 - **Straßen:** Bodenfahrzeuge (Stufe „Panzerung“ nicht Infanterie, nicht Luft) fahren auf den Straßen und Feldwegen der Karte (`map.town.roads`, Breite w) **35 % schneller** (`BALANCE.roads.speedMul`,
   1,35); abseits der Straße verbrauchen sie **15 % mehr Treibstoff** (`roads.offroadFuel`, 1,15).

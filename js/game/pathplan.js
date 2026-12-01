@@ -38,6 +38,7 @@ function searchPath(game, u, x, y) {
   const shared = sharePath(game, u, x, y);
   if (shared) {
     u.path = shared;
+    u.pathVer = game.grid.version || 0;
     return;
   }
   // Ein ähnlicher Weg wird schon lang gesucht: mitwarten und ihn danach teilen
@@ -50,6 +51,7 @@ function searchPath(game, u, x, y) {
   game.pathWork = (game.pathWork || 0) + pathStats.nodes - n0;
   if (path) {
     u.path = path;
+    u.pathVer = game.grid.version || 0;
     remember(game, u, x, y, path);
     return;
   }
@@ -128,6 +130,7 @@ function advanceLong(game, n) {
   live = null;
   u.path = path;
   u.pathIndex = 0;
+  u.pathVer = ver;
   remember(game, u, L.x, L.y, path, L.sx, L.sy);
   // Wer auf einen ähnlichen Weg wartet, übernimmt ihn
   for (const v of game.units) {
@@ -136,6 +139,7 @@ function advanceLong(game, n) {
     if (p) {
       v.path = p;
       v.pathIndex = 0;
+      v.pathVer = ver;
     }
   }
   return true;

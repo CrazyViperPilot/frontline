@@ -138,6 +138,25 @@ export function nearby(hash, x, y, r, cell = HASH_CELL) {
   return out;
 }
 
+/**
+ * Ist der Wegabschnitt zum Wegpunkt `wp` noch frei? Einem frisch geplanten Weg wird vertraut (u.pathVer = Rasterstand der Planung,
+ * pathplan.js). Hat sich das Raster seitdem geändert, prüft die Einheit den laufenden Abschnitt (je Rasterstand und Abschnitt einmal,
+ * u.segVer/u.segIdx) per Sichtlinie vom vorigen Wegpunkt (beim ersten von der Einheit) zu `wp`. Baut nach der Planung jemand in den
+ * Weg (Stadt, Mauer), gleitet die Einheit sonst endlos am neuen Hindernis entlang, ohne je neu zu planen (Paket „Festung auf Seed 2“:
+ * Baufahrzeuge hingen vor neuen Stadtzellen, Türme blieben Baustellen).
+ */
+function segmentClear(grid, u, wp) {
+  const ver = grid.version || 0;
+  if (u.segIdx === u.pathIndex && u.segVer === ver) return true;
+  if (ver !== u.pathVer) {
+    const a = u.pathIndex > 0 ? u.path[u.pathIndex - 1] : u;
+    if (!lineOfSight(grid, a.x, a.y, wp.x, wp.y, moverOf(u))) return false; // nicht merken: bis zur Neuplanung jeden Schritt blockiert
+  }
+  u.segIdx = u.pathIndex;
+  u.segVer = ver;
+  return true;
+}
+
 /** Verschiebt nur, wenn die Zielzelle für das Team passierbar ist. */
 function tryMove(grid, u, x, y) {
   if (grid.passable(grid.toCell(x), grid.toCell(y), moverOf(u))) {
@@ -218,7 +237,7 @@ function followPath(game, u, dt) {
   }
   while (budget > 1e-9 && u.pathIndex < u.path.length) {
     const wp = u.path[u.pathIndex];
-    if (!grid.passable(grid.toCell(wp.x), grid.toCell(wp.y), moverOf(u))) return false;
+    if (!grid.passable(grid.toCell(wp.x), grid.toCell(wp.y), moverOf(u)) || !segmentClear(grid, u, wp)) return false;
     const final = u.pathIndex === u.path.length - 1;
     const d = dist(wp.x, wp.y, u.x, u.y);
     if (d < (final ? endArrive : ARRIVE)) {

@@ -1,1 +1,0 @@
-**CI aufgeteilt** (nur Entwicklung, Spiel unverändert): Der Testlauf der CI verteilt die Testdateien auf drei parallele Jobs (`npm test -- --test-shard=N/3`), die KI-Kennzahlen laufen als vierter Job daneben; der Deploy wartet weiter auf alle.

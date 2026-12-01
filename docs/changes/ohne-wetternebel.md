@@ -1,1 +1,0 @@
-**Ohne Wetternebel** (§7 „Wetter und Jahreszeiten“): Nebel als Wetter gibt es nicht mehr; je Jahreszeit wechseln klar und Regen (Winter: Schnee) ab. Mit ihm entfallen die Nebelbänke und der Nebelschleier der Ansicht 3D, der Nebelwind im Ton und die Nebelwelle der KI (85 % Stärke). Spielstände mit Nebel laden als klares Wetter; der Nebel des Krieges bleibt.

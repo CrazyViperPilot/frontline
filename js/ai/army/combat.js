@@ -13,7 +13,8 @@ import { UNITS } from '../../data/units.js';
 import { canGarrison } from '../../game/garrison.js';
 import { rangeMul } from '../../game/research.js';
 import { weatherSight } from '../../game/weather.js';
-import { DRONE_ARMY, DRONE_FROM, DRONE_MONEY, FPV_ARMY, FPV_MAX, FPV_MONEY, FPV_NEAR, FPV_EVERY, RESERVE_FROM, WAVE_NEUTRAL, SCOUT_EVERY, SCOUT_MOVE, JET_GROUP, JET_EVERY, JET_QUEUE, JET_SAVE_MIN_ARMY, JET_SAVE_MAX, JET_SAVE_PAUSE, JET_SAVE_COOLDOWN, THREAT_RANGE, THREAT_DANGER, GATHER_DIST, ZONE_GATHER_DIST, RALLY_MOVE, RESERVE, DRY, THREAT_PER_UNIT, WAVE_ODDS, WAVE_PATIENCE, WAVE_MIN, SCOUT_MIN_ARMY, SCOUT_FROM, SCOUT_FUEL, SCOUT_REFILL, WX_SCOUT_SIGHT, WX_SCOUT_ARMY, WX_SCOUT_FROM, RAID_MIN, RAID_SHARE, FALLBACK_ODDS, FALLBACK_MIN_FOES, FALLBACK_DIST, FALLBACK_HOLD, ART_BEHIND, ART_EVERY, ART_RANGE_SHARE, ART_MIN_MARGIN, ART_DANGER_PAD, ART_DANGER_MIN, ART_RETREAT_STEP, ART_FLEE_EVERY, ART_ZONE_PAD, ART_ENGAGE_R, ART_FOB_MIN, GARRISON_SHARE, GARRISON_RANGE, GARRISON_EVERY, STORM_EVERY, STORM_RANGE, STORM_RATIO, STORM_WIRE, STORM_MIN, STORM_MAX, STORM_MARCH, HOUSE_WORK_EVERY, HOUSE_WORK_ORDER, HOUSE_WORK_RESERVE, CMD_BEHIND, CMD_DANGER, CMD_MOVE, ARTY_FIRE_TYPES, ARTY_FIRE_EVERY, ARTY_GROUP, ARTY_VEH_GROUP, ARTY_GROUP_R, ARTY_HV_TYPES, ARTY_DEF_BLDGS, SAPPER_ARMY, SAPPER_MAX, SAPPER_MONEY, MINE_EVERY, MINE_FROM, MINE_TO, MINE_SPREAD, MINE_ROAD, MINE_BLDG, MINE_TRIES, DEFEND_NEAR, LONE_CONTACT, GATHER_HIGH_R, RETREAT_MIN, RETREAT_AMPLE, RETREAT_EMPTY_PEN, RETREAT_SPREAD, RETREAT_OFFSET, SCOUT_EDGE, SCOUT_HOME_EVERY, DRONE_HOME_EVERY, ART_NEAR, ART_SPACING, RAID_FAR, FALLBACK_GROUP_EXTRA, CMD_FRONT, CMD_FIELD_MIN, WAVE_SEEN_SHARE, CLUMP_DIST, CLUMP_GROUPS, CLUMP_RING, CLUMP_HIGH_R, CLUMP_MIN, JET_STEEL_LOTS, FIELD_MUL, CMD_ARRIVED, ART_COLS, GUNSHIPS, GUN_FROM, GUN_RESERVE, GUN_SAVE_FROM, GUN_SAVE_MAX, GUN_SAVE_PAUSE, GUN_SAVE_COOLDOWN, SCOUT_HP, SCOUT_HP_BACK, SCOUT_MARGIN, SCOUT_STEP, SCOUT_FLEE_EVERY, STRIKE_EVERY, STRIKE_MIN, STRIKE_CLUSTER_R, STRIKE_CONTACT_R, STRIKE_CONTACT_MUL, STRIKE_AA_MARGIN, STRIKE_AA_DMG, STRIKE_AIR_MIN, RECON_FOBS, GUN_EVERY, GUN_HP, GUN_HP_BACK, GUN_FUEL, GUN_AMMO, GUN_MIN, GUN_REACH, GUN_AA_MARGIN, GUN_CHASE, GUN_HOME_R } from '../../data/ai.js';
+import { mineVisible } from '../../game/mines.js';
+import { DRONE_ARMY, DRONE_FROM, DRONE_MONEY, FPV_ARMY, FPV_MAX, FPV_MONEY, FPV_NEAR, FPV_EVERY, RESERVE_FROM, WAVE_NEUTRAL, SCOUT_EVERY, SCOUT_MOVE, JET_GROUP, JET_EVERY, JET_QUEUE, JET_SAVE_MIN_ARMY, JET_SAVE_MAX, JET_SAVE_PAUSE, JET_SAVE_COOLDOWN, THREAT_RANGE, THREAT_DANGER, GATHER_DIST, ZONE_GATHER_DIST, RALLY_MOVE, RESERVE, DRY, THREAT_PER_UNIT, WAVE_ODDS, WAVE_PATIENCE, WAVE_MIN, SCOUT_MIN_ARMY, SCOUT_FROM, SCOUT_FUEL, SCOUT_REFILL, WX_SCOUT_SIGHT, WX_SCOUT_ARMY, WX_SCOUT_FROM, RAID_MIN, RAID_SHARE, FALLBACK_ODDS, FALLBACK_MIN_FOES, FALLBACK_DIST, FALLBACK_HOLD, ART_BEHIND, ART_EVERY, ART_RANGE_SHARE, ART_MIN_MARGIN, ART_DANGER_PAD, ART_DANGER_MIN, ART_RETREAT_STEP, ART_FLEE_EVERY, ART_ZONE_PAD, ART_ENGAGE_R, ART_FOB_MIN, GARRISON_SHARE, GARRISON_RANGE, GARRISON_EVERY, STORM_EVERY, STORM_RANGE, STORM_RATIO, STORM_WIRE, STORM_MIN, STORM_MAX, STORM_MARCH, HOUSE_WORK_EVERY, HOUSE_WORK_ORDER, HOUSE_WORK_RESERVE, CMD_BEHIND, CMD_DANGER, CMD_MOVE, ARTY_FIRE_TYPES, ARTY_FIRE_EVERY, ARTY_GROUP, ARTY_VEH_GROUP, ARTY_GROUP_R, ARTY_HV_TYPES, ARTY_DEF_BLDGS, SAPPER_ARMY, SAPPER_MAX, SAPPER_MONEY, MINE_EVERY, MINE_FROM, MINE_TO, MINE_SPREAD, MINE_ROAD, MINE_BLDG, MINE_TRIES, MINE_SWEEP_EVERY, MINE_SWEEP_SAFE, DEFEND_NEAR, LONE_CONTACT, GATHER_HIGH_R, RETREAT_MIN, RETREAT_AMPLE, RETREAT_EMPTY_PEN, RETREAT_SPREAD, RETREAT_OFFSET, SCOUT_EDGE, SCOUT_HOME_EVERY, DRONE_HOME_EVERY, ART_NEAR, ART_SPACING, RAID_FAR, FALLBACK_GROUP_EXTRA, CMD_FRONT, CMD_FIELD_MIN, WAVE_SEEN_SHARE, CLUMP_DIST, CLUMP_GROUPS, CLUMP_RING, CLUMP_HIGH_R, CLUMP_MIN, JET_STEEL_LOTS, FIELD_MUL, CMD_ARRIVED, ART_COLS, GUNSHIPS, GUN_FROM, GUN_RESERVE, GUN_SAVE_FROM, GUN_SAVE_MAX, GUN_SAVE_PAUSE, GUN_SAVE_COOLDOWN, SCOUT_HP, SCOUT_HP_BACK, SCOUT_MARGIN, SCOUT_STEP, SCOUT_FLEE_EVERY, STRIKE_EVERY, STRIKE_MIN, STRIKE_CLUSTER_R, STRIKE_CONTACT_R, STRIKE_CONTACT_MUL, STRIKE_AA_MARGIN, STRIKE_AA_DMG, STRIKE_AIR_MIN, RECON_FOBS, GUN_EVERY, GUN_HP, GUN_HP_BACK, GUN_FUEL, GUN_AMMO, GUN_MIN, GUN_REACH, GUN_AA_MARGIN, GUN_CHASE, GUN_HOME_R } from '../../data/ai.js';
 import { block, ready as cooldownReady } from '../cooldown.js';
 import { DEF_RANGE, ZONE_FOB_R, TWO_PI, dist, unitVec } from './util.js';
 import { inZone as inZoneOf } from '../../game/zonegeo.js';
@@ -445,7 +446,7 @@ export const combatMethods = {
       const cx = near.reduce((a, e) => a + e.x, 0) / near.length;
       const cy = near.reduce((a, e) => a + e.y, 0) / near.length;
       const ids = s.combat
-        .filter((u) => !u.house && dist(u.x, u.y, cx, cy) <= THREAT_RANGE) // Besatzer halten ihr Haus
+        .filter((u) => !u.house && u.order.type !== 'layMine' && dist(u.x, u.y, cx, cy) <= THREAT_RANGE) // Besatzer halten ihr Haus, Pioniere legen zu Ende
         .filter((u) => !(u.order.type === 'attackMove' && dist(u.order.x, u.order.y, cx, cy) < DEFEND_NEAR))
         .filter((u) => u.order.type !== 'attack')
         .map((u) => u.id);
@@ -980,46 +981,135 @@ export const combatMethods = {
     if (b) g.issue(t, { type: 'train', buildingId: b.id, unit: 'sapper' });
   },
 
+  /** Anzahl aktiver Pionier-Minen eines Pioniers. */
+  sapperMines(u) {
+    let n = 0;
+    for (const m of this.game.sapperMines ?? []) if (m.owner === u.id) n++;
+    return n;
+  },
+
   /**
-   * Minen legen (Paket K4): jeder bereite Pionier (Befehl idle, weniger als BALANCE.sapper.maxMines Minen) bekommt alle MINE_EVERY s
-   * einen Befehl layMine auf eine Stelle zwischen der vordersten FOB und der Konfliktzone. Danach läuft er normal mit der Armee.
+   * IDs der Pioniere, die nicht in Frontalwellen, Häuserbesetzung, Haussturm oder Kistensuche gehen (Paket „KI-Pioniere reparieren“):
+   * Pioniere mit freien Minenplätzen (< maxMines), Pioniere beim Räumen einer Mine und mindestens ein Reserve-Pionier (niedrigste ID)
+   * für Pionieraufgaben (Minenräumen, Nachlegen).
+   */
+  sapperHold(s) {
+    if (!this.cfg.mines) return new Set();
+    const g = this.game;
+    const t = this.team;
+    const clearR = BALANCE.sapper.clearRange;
+    const hostile = (g.sapperMines ?? []).filter((m) => m.team !== t);
+    const sappers = s.units.filter((u) => u.type === 'sapper' && !u.house).sort((a, b) => a.id - b.id);
+    const hold = new Set();
+    for (const u of sappers) {
+      const clearing = hostile.some((m) => dist(u.x, u.y, m.x, m.y) <= clearR);
+      if (this.sapperMines(u) < BALANCE.sapper.maxMines || clearing || hold.size === 0) hold.add(u.id);
+    }
+    return hold;
+  },
+
+  /**
+   * Minenräumen (Paket „KI-Pioniere reparieren“): sind gegnerische Pionier-Minen sichtbar (mineVisible) und stehen keine sichtbaren
+   * gegnerischen Kampfeinheiten im Umkreis MINE_SWEEP_SAFE, schickt die KI einen untätigen Pionier (!u.house) bis in clearRange px,
+   * damit er sie räumt. Pioniere, die bereits in clearRange einer Mine stehen, bleiben dort stehen.
+   */
+  minesweep(s) {
+    const g = this.game;
+    const t = this.team;
+    if (!this.cfg.mines || !g.sapperMines?.length) return;
+    const clearR = BALANCE.sapper.clearRange;
+    const hostile = g.sapperMines.filter((m) => m.team !== t && mineVisible(g, t, m));
+    if (!hostile.length) return;
+    const foes = s.enemies.filter((e) => !e.def.air && e.def.range > 0);
+    const safe = hostile.filter((m) => !foes.some((e) => dist(e.x, e.y, m.x, m.y) <= MINE_SWEEP_SAFE));
+    if (!safe.length) return;
+    const allSappers = s.units.filter((u) => u.type === 'sapper' && !u.house).sort((a, b) => a.id - b.id);
+    if (!allSappers.length) return;
+    const claimed = new Set();
+    for (const u of allSappers) {
+      for (const m of safe) {
+        if (dist(u.x, u.y, m.x, m.y) <= clearR || (u.order.type === 'move' && dist(u.order.x, u.order.y, m.x, m.y) <= clearR)) {
+          claimed.add(m);
+        }
+      }
+    }
+    for (const u of allSappers) {
+      if (u.order.type !== 'idle') continue;
+      if (hostile.some((m) => dist(u.x, u.y, m.x, m.y) <= clearR)) continue; // räumt bereits
+      let best = null;
+      let bd = Infinity;
+      for (const m of safe) {
+        if (claimed.has(m)) continue;
+        const d = dist(u.x, u.y, m.x, m.y);
+        if (d < bd) {
+          bd = d;
+          best = m;
+        }
+      }
+      if (!best || !this.once(`sweep${u.id}`, MINE_SWEEP_EVERY)) continue;
+      claimed.add(best);
+      const p = this.freeNear(best.x, best.y);
+      g.issue(t, { type: 'move', ids: [u.id], x: p.x, y: p.y });
+    }
+  },
+
+  /**
+   * Minen legen (Paket K4, repariert in „KI-Pioniere reparieren“): jeder bereite, nicht einquartierte Pionier (!u.house, Befehl idle,
+   * nicht beim Räumen, weniger als BALANCE.sapper.maxMines Minen) bekommt alle MINE_EVERY s einen Befehl layMine auf eine zahlbare Stelle
+   * im Bauradius der vordersten versorgten FOB Richtung Zone/Gegner.
    */
   minelay(s) {
     const g = this.game;
     const t = this.team;
     if (!this.cfg.mines || !s.zone) return;
-    const front = this.nearestBuilt(s, s.zone.x, s.zone.y) ?? s.home;
+    const cost = BALANCE.sapper.mineCost;
+    const fobs = s.builtFobs
+      .filter((f) => g.payerFor(t, f.x, f.y, cost))
+      .sort((a, b) => dist(a.x, a.y, s.zone.x, s.zone.y) - dist(b.x, b.y, s.zone.x, s.zone.y) || a.id - b.id);
+    const front = fobs[0] ?? (s.home && g.payerFor(t, s.home.x, s.home.y, cost) ? s.home : null);
     if (!front) return;
-    const sappers = s.units.filter((u) => u.type === 'sapper' && u.order.type === 'idle').sort((a, b) => a.id - b.id);
+    const clearR = BALANCE.sapper.clearRange;
+    const hostile = (g.sapperMines ?? []).filter((m) => m.team !== t);
+    const sappers = s.units
+      .filter((u) => u.type === 'sapper' && !u.house && u.order.type === 'idle' && !hostile.some((m) => dist(u.x, u.y, m.x, m.y) <= clearR))
+      .sort((a, b) => a.id - b.id);
     for (const u of sappers) {
-      let n = 0;
-      for (const m of g.sapperMines ?? []) if (m.owner === u.id) n++;
-      if (n >= BALANCE.sapper.maxMines || !this.once(`mine${u.id}`, MINE_EVERY)) continue;
+      if (this.sapperMines(u) >= BALANCE.sapper.maxMines || !this.once(`mine${u.id}`, MINE_EVERY)) continue;
       const p = this.minePoint(s, front);
       if (p) g.issue(t, { type: 'layMine', ids: [u.id], x: p.x, y: p.y });
     }
   },
 
   /**
-   * Zufallspunkt (g.rng, MINE_TRIES Versuche) auf der Strecke front → Zonenmitte, auf einer Straße oder einem Feldweg, wenn
-   * einer nah genug liegt; sonst begehbar, nicht nahe an eigenen Gebäuden. null, wenn nichts passt.
+   * Zufallspunkt (g.rng, MINE_TRIES Versuche) im Bauradius der vordersten FOB (DEF_RANGE × MINE_FROM..MINE_TO) Richtung Zone bzw.
+   * gegnerischer Start (falls die FOB selbst in der Zone steht). Straßen und Feldwege (MINE_ROAD) haben Vorrang; nur begehbare Stellen
+   * abseits eigener Gebäude (MINE_BLDG) und eigener Minen, die von einem FOB-Lager bezahlt werden können (payerFor). null, wenn nichts passt.
    */
   minePoint(s, front) {
     const g = this.game;
     const z = s.zone;
     const rng = g.rng;
-    const dx = z.x - front.x;
-    const dy = z.y - front.y;
+    const cost = BALANCE.sapper.mineCost;
+    const minSpace = BALANCE.sapper.mineTrigger * 2;
+    const goal = dist(front.x, front.y, z.x, z.y) > DEF_RANGE * MINE_FROM ? z : g.foeSpawn(this.team);
+    const v = unitVec(goal.x - front.x, goal.y - front.y);
+    const px = -v.y;
+    const py = v.x;
+    let fallback = null;
     for (let k = 0; k < MINE_TRIES; k++) {
-      const f = MINE_FROM + (MINE_TO - MINE_FROM) * rng.next();
-      const x = front.x + dx * f + (rng.next() * 2 - 1) * MINE_SPREAD;
-      const y = front.y + dy * f + (rng.next() * 2 - 1) * MINE_SPREAD;
+      const r = (MINE_FROM + (MINE_TO - MINE_FROM) * rng.next()) * DEF_RANGE;
+      const off = (rng.next() * 2 - 1) * MINE_SPREAD;
+      const x = front.x + v.x * r + px * off;
+      const y = front.y + v.y * r + py * off;
       const road = nearestRoad(g, x, y);
-      const q = road ?? this.freeNear(x, y);
+      const q = road ? this.freeNear(road.x, road.y) : this.freeNear(x, y);
       if (s.own.some((b) => dist(b.x, b.y, q.x, q.y) <= MINE_BLDG)) continue;
-      return q;
+      if ((g.sapperMines ?? []).some((m) => m.team === this.team && dist(m.x, m.y, q.x, q.y) <= minSpace)) continue;
+      if (!g.payerFor(this.team, q.x, q.y, cost)) continue;
+      if (road) return q;
+      fallback ??= q;
     }
-    return null;
+    return fallback;
   },
 
   /** Merkt sich gesehene gegnerische FOBs (Standort bleibt bekannt, bis man ihn einsieht und dort nichts mehr steht). */
@@ -1085,9 +1175,10 @@ export const combatMethods = {
     if (want <= 0) return;
     const houses = g.houses.filter((h) => h.alive && (h.team < 0 || h.team === t) && inZone(h));
     const raiding = this.raid ? this.raid.ids : null;
+    const sap = this.sapperHold(s);
     for (const u of inf) {
       if (want <= 0) break;
-      if (u.house || u.order.type !== 'idle' || this.dryKind(u) || (raiding && raiding.has(u.id))) continue;
+      if (u.house || u.order.type !== 'idle' || this.dryKind(u) || (raiding && raiding.has(u.id)) || sap.has(u.id)) continue;
       let best = null;
       let bd = GARRISON_RANGE;
       for (const h of houses) {
@@ -1118,8 +1209,9 @@ export const combatMethods = {
       .sort((a, b) => dist(a.x, a.y, z.x, z.y) - dist(b.x, b.y, z.x, z.y) || a.id - b.id);
     if (!foes.length) return;
     const raiding = this.raid ? this.raid.ids : null;
+    const sap = this.sapperHold(s);
     const ready = (o) => o.type === 'idle' || (STORM_MARCH && o.type === 'attackMove' && inZoneOf(z, o.x, o.y));
-    const free = s.units.filter((u) => canGarrison(u) && u.def.range > 0 && !u.def.hero && !u.house && ready(u.order) && !(raiding && raiding.has(u.id)));
+    const free = s.units.filter((u) => canGarrison(u) && u.def.range > 0 && !u.def.hero && !u.house && !sap.has(u.id) && ready(u.order) && !(raiding && raiding.has(u.id)));
     for (const h of foes) {
       const near = free.filter((u) => dist(u.x, u.y, h.x, h.y) <= STORM_RANGE).sort((a, b) => dist(a.x, a.y, h.x, h.y) - dist(b.x, b.y, h.x, h.y) || a.id - b.id);
       const need = STORM_RATIO * h.occupants.length * (h.works.wire ? STORM_WIRE : 1);
@@ -1204,7 +1296,8 @@ export const combatMethods = {
     if (g.time < this.fallbackUntil) return; // Rückzug läuft: erst sammeln
     const raiding = this.raid ? this.raid.ids : null;
     const crew = this.crewHold(s); // Schützen für leere Türme bleiben zurück (Paket „Turmbesatzung“)
-    const idle = s.combat.filter((u) => u.order.type === 'idle' && !this.dryKind(u) && !(raiding && raiding.has(u.id)) && !crew.has(u.id));
+    const sap = this.sapperHold(s); // Pioniere im Minen-/Räumdienst bleiben aus Frontalwellen heraus
+    const idle = s.combat.filter((u) => u.order.type === 'idle' && !this.dryKind(u) && !(raiding && raiding.has(u.id)) && !crew.has(u.id) && !sap.has(u.id));
     if (!idle.length) return;
     const inZone = (u) => dist(u.x, u.y, z.x, z.y) <= z.r;
     const ammoOk = true; // die Hauptstadt hat unendlich Munition

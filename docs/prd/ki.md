@@ -98,11 +98,15 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
   Die A-10 (Fliegerhorst) ersetzt einen Teil der F-16, sobald die KI mindestens `CITY.ai.a10Heavy` 2 gegnerische schwere Fahrzeuge gesehen hat (gemerkt wie die Luftziele);
   Anteil `a10Share` 0,25, nur mit `a10Reserve` 400 Geld über dem Preis (Paket „KI-Luftschläge und Kerosin“, vorher 4 / 1000).
   Den Kampfhubschrauber (Gunship) baut die KI nicht.
-- **Pioniere (nicht auf Leicht, Paket K4):** Ab `SAPPER_ARMY` 12 Kampfeinheiten bildet die KI in der Kaserne höchstens `SAPPER_MAX` 2 Pioniere aus, nur mit `SAPPER_MONEY` 800 Geld danach.
-  Jeder Pionier, der gerade nichts zu tun hat und weniger als `BALANCE.sapper.maxMines` Minen liegen hat,
-  bekommt alle `MINE_EVERY` 15 s einen Befehl `layMine` auf eine Stelle auf der Strecke von der vordersten FOB zur Zonenmitte (`MINE_FROM` 0,3 bis `MINE_TO` 0,85, Streuung `MINE_SPREAD` 60 px).
-  Liegt eine Straße oder ein Feldweg höchstens `MINE_ROAD` 60 px davon, legt er die Mine darauf; keine Mine näher als `MINE_BLDG` 50 px an eigenen Gebäuden.
-  Danach läuft er mit der Armee mit.
+- **Pioniere (nicht auf Leicht, Paket K4, repariert in „KI-Pioniere reparieren“):** Ab `SAPPER_ARMY` 12 Kampfeinheiten bildet die KI in der Kaserne höchstens `SAPPER_MAX` 2 Pioniere aus,
+  nur mit `SAPPER_MONEY` 800 Geld danach.
+  Jeder nicht einquartierte Pionier (`!u.house`), der untätig ist, keine Mine räumt und weniger als `BALANCE.sapper.maxMines` Minen liegen hat,
+  bekommt alle `MINE_EVERY` 15 s einen Befehl `layMine` auf eine zahlbare Stelle (`payerFor`) im Bauradius der vordersten versorgten FOB Richtung Zone bzw. Gegner
+  (`MINE_FROM` 0,3 bis `MINE_TO` 0,85 des Bauradius, seitliche Streuung `MINE_SPREAD` 60 px).
+  Straßen und Feldwege höchstens `MINE_ROAD` 60 px davon haben Vorrang; keine Mine näher als `MINE_BLDG` 50 px an eigenen Gebäuden oder dicht auf eigenen Minen.
+  Pioniere mit offenen Minen, beim Räumen sowie mindestens ein Reserve-Pionier bleiben aus Frontalwellen (`army`, `conquestArmy`), Häuserbesetzung, Haussturm und Kistensuche heraus.
+  Sind gegnerische Pionier-Minen sichtbar (`mineVisible`) und stehen keine sichtbaren bewaffneten Gegner näher als `MINE_SWEEP_SAFE` 300 px,
+  schickt die KI alle `MINE_SWEEP_EVERY` 4 s einen freien Pionier bis in `clearRange` zum Räumen.
   Brückenleger, C-130 und Fallschirmjäger baut die KI nicht.
 - **Formation:** Angriffswellen marschieren im **Keil** (§8): Panzer vorn, alle kommen zusammen an statt nacheinander.
 - **Kommandeur:** zieht nie mit der Welle, sondern steht 220 px hinter dem Schwerpunkt der Armee draußen (Richtung Hauptstadt), damit seine Aura wirkt; ohne Armee draußen wartet er am Sammelpunkt.
@@ -352,7 +356,8 @@ je Zeile mit Kommentar; die Tabelle nennt nur die wichtigsten.
 | Luft (seit K3) | Drohne ab `DRONE_ARMY` 10 und `DRONE_FROM` 240 s, Geld `DRONE_MONEY` 800 | siehe §10 |
 | Luft (seit K3) | Kamikazedrohnen `FPV_MAX` 2 ab `FPV_ARMY` 12, Geld `FPV_MONEY` 600, Ziel `FPV_NEAR` 400 px, Takt `FPV_EVERY` 6 s | siehe §10 |
 | Luft (seit K3) | A-10 ab `CITY.ai.a10Heavy` 2 gesehenen schweren Fahrzeugen, `CITY.ai.a10Share` 0,25, Geld `CITY.ai.a10Reserve` 400 | siehe §10 |
-| Pioniere (seit K4) | ab `SAPPER_ARMY` 12 · höchstens `SAPPER_MAX` 2 · Geld `SAPPER_MONEY` 800 · Minen alle `MINE_EVERY` 15 s je Pionier · Strecke `MINE_FROM` 0,3 bis `MINE_TO` 0,85 · Straße `MINE_ROAD` 60 px · Abstand zu Gebäuden `MINE_BLDG` 50 px | siehe §10 |
+| Pioniere (K4 / Minen) | ab `SAPPER_ARMY` 12 · höchstens `SAPPER_MAX` 2 · Geld `SAPPER_MONEY` 800 · alle `MINE_EVERY` 15 s · Bauradius `MINE_FROM` 0,3 bis `MINE_TO` 0,85 · Straße `MINE_ROAD` 60 px · Abstand `MINE_BLDG` 50 px | siehe §10 |
+| Pioniere (Räumen) | sichtbare gegnerische Minen alle `MINE_SWEEP_EVERY` 4 s · sicher ab `MINE_SWEEP_SAFE` 300 px | siehe §10 |
 | Unterstützer (seit K1) | Sanitäter `MEDIC_EVERY` 8 · `MEDIC_MAX` 3 · MANPADS `MANPADS_SPLIT` 40 % · `MANPADS_MAX` 4 · Flammenwerfer `FLAMER_MAX` 3 · Aufklärungsfahrzeug ab `RECON_ARMY` 10 | siehe §10 |
 | Unterstützer (seit K1) | Bergepanzer ab `RECOVERY_VEH` 5 Fahrzeugen · Störsender `JAM_TARGETS` · Begleiter `ESCORT_EVERY` 10 s, `ESCORT_DIST` 250 px · Sonderziele zusammen `SHARE_CAP` 60 % | siehe §10 |
 | Artillerie (Stellung) | Anteil `ART_SHARE` · ab `ART_FROM` · Reichweite `ART_RANGE_SHARE` · Rand `ART_MIN_MARGIN` · Fallback `ART_BEHIND` · Takt `ART_EVERY` | 6 % · 15 · 75 % · 120 px · 450 px · 5 s |

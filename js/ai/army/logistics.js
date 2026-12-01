@@ -268,13 +268,15 @@ export const logisticsMethods = {
       const m = known.get(c.id);
       return c.state === 'ground' && m && !taken.has(c.id) && !this.danger(s, m.x, m.y);
     });
-    // frei: untätig oder auf dem Weg zum Sammelpunkt (frisch ausgebildet); nicht in einem Haus, nicht beim Überfall
+    // frei: untätig oder auf dem Weg zum Sammelpunkt (frisch ausgebildet); nicht in einem Haus, nicht beim Überfall, nicht im Pionierdienst
+    const sap = this.sapperHold(s);
     const pool = s.units.filter(
       (u) =>
         u.def.armor === 'inf' &&
         !u.def.hero &&
         !u.crate &&
         !u.house &&
+        !sap.has(u.id) &&
         (u.order.type === 'idle' || u.order.type === 'move') &&
         !this.dryKind(u) &&
         !(raiding && raiding.has(u.id)),

@@ -63,7 +63,8 @@ export const conquestMethods = {
     this.flagSpawn(s);
     if (g.time < this.fallbackUntil) return;
     const crew = this.crewHold(s); // Schützen für leere Türme bleiben zurück (Paket „Turmbesatzung“)
-    const idle = s.combat.filter((u) => u.order.type === 'idle' && !this.dryKind(u) && !u.house && !crew.has(u.id));
+    const sap = this.sapperHold(s); // Pioniere im Minen-/Räumdienst bleiben aus Frontalwellen heraus
+    const idle = s.combat.filter((u) => u.order.type === 'idle' && !this.dryKind(u) && !u.house && !crew.has(u.id) && !sap.has(u.id));
     if (!idle.length) return;
     const taken = new Set();
 

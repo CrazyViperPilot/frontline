@@ -5,6 +5,7 @@ import { CITY } from '../../data/city.js';
 import { KINDS, KIND_ID, WORKS } from '../../data/citykinds.js';
 import { isPart, cellAt, cellFree, buildAllowed, buildWhy, canZone } from '../../game/city/cells.js';
 import { connectCells } from '../../game/city/roadnet.js';
+import { block, ready } from '../cooldown.js';
 import { inDanger } from './common.js';
 
 /**
@@ -70,8 +71,9 @@ export function aiAirport(game, c, main, reserve, want = 2, difficulty = 'normal
   // einen zweiten Fliegerhorst an anderer Stelle (höchstens CITY.ai.airportMax Bahnen), statt ewig zu warten
   const retry = () => !stands.length && runwayCells < A.airportMax * RW * A.runwayLen;
   if (hasRunway) {
-    // Stellplätze ausbauen (seit v5.39 nur per Befehl): den ersten fertigen unter Stufe 3, wenn genug übrig bleibt
-    const up = stands.length >= Math.ceil(want / CITY.air.standJets) ? stands.find((i) => c.level[i] && c.level[i] < CITY.maxLevel) : null; // erst genug Stellplätze
+    if (mem) mem.airportSaveSince = null;
+    // Stellplätze ausbauen (seit v5.39 nur per Befehl): den ersten fertigen unter Stufe 3, wenn genug übrig bleibt (nicht während jetSave)
+    const up = !mem?.jetSave && stands.length >= Math.ceil(want / CITY.air.standJets) ? stands.find((i) => c.level[i] && c.level[i] < CITY.maxLevel) : null; // erst genug Stellplätze
     const cost = up != null ? CITY.air.upgrade[c.level[up] + 1] : null;
     if (cost && money >= cost.money + Math.max(reserve, CITY.air.upgradeAiReserve) && main.store.bm >= cost.bm + A.upgradeBuffer.bm && c.metal >= (cost.steel ?? 0) + A.upgradeBuffer.steel) {
       const e = c.ents.get(up);
@@ -85,7 +87,7 @@ export function aiAirport(game, c, main, reserve, want = 2, difficulty = 'normal
     // weitere Stellplätze an der Bahn (beide Längsseiten); so viele, dass jeder Jet einen Platz hat (CITY.air.standJets je Stellplatz)
     // + ein ganzer Stellplatz für die U-2 zur Aufklärung, wenn sie fliegen darf (seit v5.83: sie belegt beide Plätze)
     const wantStands = Math.ceil(want / CITY.air.standJets) + (CITY.ai.reconFrom[difficulty] != null ? CITY.ai.reconMax : 0);
-    if (stands.length >= wantStands || money < CITY.cost.stand + reserve || main.store.bm < CITY.costBm.stand + A.standBuffer) return false;
+    if (mem?.jetSave || stands.length >= wantStands || money < CITY.cost.stand + reserve || main.store.bm < CITY.costBm.stand + A.standBuffer) return false;
     const rw = c.list.filter((i) => c.kind[i] === KIND_ID.runway);
     for (const i of rw) {
       const q = i % c.cols;
@@ -98,13 +100,28 @@ export function aiAirport(game, c, main, reserve, want = 2, difficulty = 'normal
     }
     if (!retry()) return false;
   }
-  if (work < A.airportFrom || stands.length || main.store.bm < A.airportBm) return false;
-  const wait = mem?.wait ?? {};
-  if (money < A.airportMoney + reserve) {
-    // Sparen (Paket „KI-Fliegerhorst“): die Armee bildet keine Kampfeinheiten aus, bis das Geld für die Bahn da ist (produce.js)
-    if (mem && A.airportSave[difficulty] && !(game.time < (wait.airport ?? -Infinity))) mem.airportSave = true;
+  if (work < A.airportFrom || stands.length || main.store.bm < A.airportBm) {
+    if (mem) mem.airportSaveSince = null;
     return false;
   }
+  const wait = mem?.wait ?? {};
+  if (money < A.airportMoney + reserve) {
+    // Sparen (Paket „KI-Fliegerhorst“, begrenzt seit Paket „KI-Sparlogik“): Armee und nicht-kritischer Stadtausbau pausieren höchstens
+    // airportSaveMax s je Versuch; danach Pause (airportWait), damit Geldmangel die Armee nicht dauerhaft lähmt
+    if (mem && A.airportSave[difficulty] && ready(wait, 'airport', game.time)) {
+      if (mem.airportSaveSince === null) mem.airportSaveSince = game.time;
+      if (game.time - mem.airportSaveSince >= A.airportSaveMax) {
+        mem.airportSaveSince = null;
+        block(wait, 'airport', A.airportWait, game.time);
+      } else {
+        mem.airportSave = true;
+      }
+    } else if (mem) {
+      mem.airportSaveSince = null;
+    }
+    return false;
+  }
+  if (mem) mem.airportSaveSince = null;
   const [fc, fr] = cellAt(c, main.x, main.y);
   const R = A.airportReach;
   const L = A.runwayLen; // Länge der Bahn

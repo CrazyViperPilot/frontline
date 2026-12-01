@@ -272,6 +272,17 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
   `jetSave` Normal 1 → 2, Schwer 2 → 3. Gemessen (25 min, Seeds 3, 7, 11): vorher je KI höchstens ein Jet (eine F-16 kostet 2600 Geld,
   danach wollte sie meist eine F-22 für 3500 und kam nie hin), danach meist zwei bis drei Flugzeuge mit 4 bis 10 Einsätzen. Das Kerosin
   im Stadtlager steht oft auf 0, weil alles in die Kerosintanks fließt; die Tanks waren in keiner Probe leer (kein Engpass).
+  Paket „KI-Sparlogik“: Während `saveForJet` (gespiegelt in `cityMem.jetSave`) oder `cityMem.airportSave` aktiv ist, pausiert `aiCity()`
+  den nicht-kritischen Stadtausbau (`aiStation`, `aiWarehouse`, `aiHallTrainer`, nicht-kritische Zellen in `growCells`, sowie Stellplatz-Ausbau
+  und weitere Stellplätze in `aiAirport`); kritische Maßnahmen laufen weiter (`aiMarket`, Straßenanschlüsse `aiEdge`/`extendNet`/`aiConnect`/`aiLanes`
+  und Zellen aus `CITY.ai.saveAllow`, also Kraftwerke bei Strommangel). Ebenso pausieren Ausbildung von Pionieren (`sappers`), Kamikazedrohnen
+  (`kamikaze`, bestehende Drohnen greifen weiter an), U-2 (`recon`) und Hausausbau (`fortifyHouses`); `steelFor()` kauft Stahl am Markt nur noch,
+  wenn alle nötigen Lose plus Jet und Reserve bezahlbar sind (keine Teilkäufe mehr). Gegen endloses Einfrieren gelten eine Mindestarmee
+  (`JET_SAVE_MIN_ARMY` 10, kein Alarm), ein Zeitlimit (`JET_SAVE_MAX` 120 s, danach Pause `JET_SAVE_PAUSE` 180 s; für die Bahn `CITY.ai.airportSaveMax`
+  90 s mit Pause `airportWait` 120 s) sowie eine kurze Pause nach jeder Jet-Bestellung (`JET_SAVE_COOLDOWN` 60 s).
+  Gemessen (25 min, Seeds 3 & 7, Klassisch & Eroberung, Normal & Schwer, 24 KI-Teams, vorher → nachher): `saveForJet` im Mittel 587 → 448 s
+  (Spitze 1027 → 623 s), `airportSave` 108 → 35 s, erster Jet 20/24 (905 s) → 24/24 (761 s), zweiter Jet 17/24 (1128 s) → 22/24 (1001 s),
+  Jets gesamt 69 → 96. Tests: `test/ai-sparlogik.test.js`.
 - **Fliegerhorst und F-16:** Seit v5.35 baut die KI statt des Flughafens einen Fliegerhorst (Bahn 2 × 10, Stellplätze, Tower, Kerosintank, Munitionslager, §15 „Fliegerhorst“).
   Bis v5.34: Ab 14 Arbeitsstätten und freigeschalteter F-16 baut die KI einen Flughafen (`CITY.ai.airportFrom`; weil er selten zwischen ihre Straßenreihen passt,
   sucht sie das nächste freie 10 × 10-Quadrat bis 60 Zellen um die Hauptstadt, `airportReach`, und legt an der Seite zur Hauptstadt eine Straße an, ohne etwas zu überbauen),
@@ -354,6 +365,7 @@ je Zeile mit Kommentar; die Tabelle nennt nur die wichtigsten.
 | Luftschlag (`strikeTarget`) | Takt `STRIKE_EVERY` · Mindestwert `STRIKE_MIN` · Gruppe `STRIKE_CLUSTER_R` · Kontakt `STRIKE_CONTACT_R` × `STRIKE_CONTACT_MUL` | 20 s · 800 · 180 px · 500 px × 1,5 |
 | Luftschlag (`strikeTarget`) | Abstand zur Flugabwehr `STRIKE_AA_MARGIN` ab Schaden `STRIKE_AA_DMG` · FOBs der U-2 `RECON_FOBS` | 150 px ab 20 · 2 |
 | Flugzeuge (seit v5.03) | Fliegerhorst ab Arbeitsstätten (`CITY.ai.airportFrom`) · F-16 Leicht/Normal/Schwer (`CITY.ai.jets`) · Geld danach (`jetReserve`) · Sparen auf so viele (`jetSave`) · Gruppe / Takt / Warteschlange (`JET_GROUP`, `JET_EVERY`, `JET_QUEUE`) | 14 · 2/4/6 · 400 · 2 / 6 s / 2 |
+| Sparlogik („KI-Sparlogik“) | Mindestarmee (`JET_SAVE_MIN_ARMY`) · Zeitlimit/Pause/Kaufpause (`JET_SAVE_MAX`, `JET_SAVE_PAUSE`, `JET_SAVE_COOLDOWN`) · Bahn (`airportSaveMax`, `saveAllow`) | 10 · 120/180/60 s · 90 s, Kraftwerk |
 | Stadt: Anschlusspflicht (Paket „Straßen“; Netz verlängern nur mit Baugebiet, offene Ausgänge auch ohne, Paket „Offenes Netz“) | Netz verlängern unter so vielen freien Anschlusszellen (`CITY.ai.linkSpare`) · Baumaterial-Polster (`linkBm`) | 6 / 200 BM |
 | Stadt: Anschlusspflicht (Paket „Straßen“; Netz verlängern nur mit Baugebiet, offene Ausgänge auch ohne, Paket „Offenes Netz“) | Versuche je Takt / Pause nach Fehlschlag (`linkTries`, `linkRetry`) · offene Ausgänge (`linkOutlets`) | 4, 120 s / 2 |
 | Stadt: Einfuhr (Paket „Import“) | Straße zum Kartenrand, wenn kein Einfuhrpunkt erreicht (`aiEdge`) · Länge (`CITY.transport.connectMax`) | 30 Zellen |

@@ -1,8 +1,20 @@
-# Symbol-Index data (Teil 3 von 3, citykinds.js bis units.js)
+# Symbol-Index data (Teil 3 von 3, buildings.js bis units.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/data/`. Pfade relativ zu `js/data/`.
 
-## citykinds.js (Fortsetzung)
+## buildings.js (6.6 KB)
+- BUILDINGS
+
+## city.js (45 KB)
+- CITY
+
+## citykinds.js (16 KB)
+- CITY_KINDS – Register der Stadtzellenarten (Review-Paket P6, Befunde E-01, Q-03, A-02): eine…
+- KIND – Eintrag je Schlüssel (auch das Werkzeug Räumen)
+- KINDS – Zellenarten nach Code (Code = Index + 1; 0 = leer)
+- KIND_ID
+- KIND_NAME
+- WORKS – Werke (Verarbeitung nach CITY.chain)
 - SUPPLIER_KINDS – Lieferanten (Förderung und Werke): ihr Ausstoß fährt über die Straße zu einem W…
 - WORKPLACE_KINDS – Arbeitsstätten mit Pendlerweg (alle Arten mit Arbeitsplätzen)
 - FLAT_KINDS – Flache Zellen (Straße, Bahn, Rollfeld): sofort fertig, kein Gebäude

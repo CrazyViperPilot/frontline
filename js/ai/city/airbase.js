@@ -138,53 +138,67 @@ export function aiAirport(game, c, main, reserve, want = 2, difficulty = 'normal
   }
   if (mem) mem.airportSaveSince = null;
   const [fc, fr] = cellAt(c, main.x, main.y);
-  const R = A.airportReach;
-  const L = A.runwayLen; // Länge der Bahn
   const fits = (q, r, w, h) => {
     for (let y = r - 1; y <= r + h; y++) for (let x = q - 1; x <= q + w; x++) if (x < 0 || y < 0 || x >= c.cols || y >= c.rows || !free(y * c.cols + x)) return false;
     return true;
   };
-  const cand = [];
-  for (let r = Math.max(1, fr - R); r <= Math.min(c.rows - 2, fr + R); r++) {
-    for (let q = Math.max(1, fc - R); q <= Math.min(c.cols - 2, fc + R); q++) cand.push({ q, r, d: Math.hypot(q - fc, r - fr) });
-  }
-  cand.sort((p, o) => p.d - o.d || p.r - o.r || p.q - o.q);
-  for (const { q, r } of cand) {
-    for (const vertical of [false, true]) {
-      // Bahn L × RW (bzw. RW × L) mit einer Reihe B × B-Bauten daneben: Fläche L × (RW + B)
-      if (!fits(q, r, vertical ? RW + B : L, vertical ? L : RW + B)) continue;
-      // Die Reihe liegt unter bzw. rechts der Bahn oder (flip) darüber bzw. links davon: je nach Ecke der Hauptstadt liegt nur eine
-      // Seite im eigenen Gebiet (vorher nur unten/rechts: die KI oben rechts fand nie einen Platz)
-      for (const flip of [false, true]) {
-        const rq = vertical && flip ? q + B : q; // Anker der Bahn
-        const rr = !vertical && flip ? r + B : r;
-        // Die Reihe (Stellplatz, Stellplatz, Tower) darf entlang der Bahn verschoben liegen (Paket „KI-Fliegerhorst“): so trifft sie öfter
-        // das eigene Gebiet, wenn die Bahn halb hinausragt; die nächste Lage zum Anfang der Bahn zuerst
-        const row = A.airportRow.length * B;
-        let sq = -1;
-        let sr = -1;
-        for (let o = 0; o <= L - row && sq < 0; o++) {
-          const aq = vertical ? (flip ? q : q + RW) : q + o; // Anker der Reihe
-          const ar = vertical ? r + o : flip ? r : r + RW;
-          // Die ersten beiden Stellplätze müssen im eigenen Gebiet erlaubt sein (die Bahn selbst darf hinaus; sonst entstand eine Bahn
-          // außerhalb, an der nie ein Stellplatz gebaut werden konnte)
-          if (standsAllowed(game, c, aq, ar, vertical ? B : 2 * B, vertical ? 2 * B : B)) [sq, sr] = [aq, ar];
+  const candidates = (R) => {
+    const out = [];
+    for (let r = Math.max(1, fr - R); r <= Math.min(c.rows - 2, fr + R); r++) {
+      for (let q = Math.max(1, fc - R); q <= Math.min(c.cols - 2, fc + R); q++) out.push({ q, r, d: Math.hypot(q - fc, r - fr) });
+    }
+    out.sort((p, o) => p.d - o.d || p.r - o.r || p.q - o.q);
+    return out;
+  };
+  const tryPlace = (cand, L) => {
+    const row = A.airportRow.length * B;
+    if (L < row) return false;
+    for (const { q, r } of cand) {
+      for (const vertical of [false, true]) {
+        // Bahn L × RW (bzw. RW × L) mit einer Reihe B × B-Bauten daneben: Fläche L × (RW + B)
+        if (!fits(q, r, vertical ? RW + B : L, vertical ? L : RW + B)) continue;
+        // Die Reihe liegt unter bzw. rechts der Bahn oder (flip) darüber bzw. links davon: je nach Ecke der Hauptstadt liegt nur eine
+        // Seite im eigenen Gebiet (vorher nur unten/rechts: die KI oben rechts fand nie einen Platz)
+        for (const flip of [false, true]) {
+          const rq = vertical && flip ? q + B : q; // Anker der Bahn
+          const rr = !vertical && flip ? r + B : r;
+          // Die Reihe (Stellplatz, Stellplatz, Tower) darf entlang der Bahn verschoben liegen (Paket „KI-Fliegerhorst“): so trifft sie öfter
+          // das eigene Gebiet, wenn die Bahn halb hinausragt; die nächste Lage zum Anfang der Bahn zuerst
+          let sq = -1;
+          let sr = -1;
+          for (let o = 0; o <= L - row && sq < 0; o++) {
+            const aq = vertical ? (flip ? q : q + RW) : q + o; // Anker der Reihe
+            const ar = vertical ? r + o : flip ? r : r + RW;
+            // Die ersten beiden Stellplätze müssen im eigenen Gebiet erlaubt sein (die Bahn selbst darf hinaus; sonst entstand eine Bahn
+            // außerhalb, an der nie ein Stellplatz gebaut werden konnte)
+            if (standsAllowed(game, c, aq, ar, vertical ? B : 2 * B, vertical ? 2 * B : B)) [sq, sr] = [aq, ar];
+          }
+          if (sq < 0) continue;
+          // Bahn bauen; scheitert der Befehl hier, die nächste Stelle versuchen (vorher Abbruch: die KI blieb an derselben Stelle hängen)
+          const rwCmd = vertical ? { type: 'city', kind: 'runway', c0: rq, r0: rr, c1: rq + RW - 1, r1: rr + L - 1 } : { type: 'city', kind: 'runway', c0: rq, r0: rr, c1: rq + L - 1, r1: rr + RW - 1 };
+          if (!game.issue(c.team, rwCmd).ok) continue;
+          // Stellplätze und Tower neben der Bahn (sie brauchen keine Straße), dann Kerosintank und Munitionslager mit Straße zum Lager
+          A.airportRow.forEach((kind, k) => (vertical ? put(kind, sq, sr + k * B) : put(kind, sq + k * B, sr)));
+          putDepot('ktank');
+          putDepot('mdepot');
+          return true;
         }
-        if (sq < 0) continue;
-        // Bahn bauen; scheitert der Befehl hier, die nächste Stelle versuchen (vorher Abbruch: die KI blieb an derselben Stelle hängen)
-        const rwCmd = vertical ? { type: 'city', kind: 'runway', c0: rq, r0: rr, c1: rq + RW - 1, r1: rr + L - 1 } : { type: 'city', kind: 'runway', c0: rq, r0: rr, c1: rq + L - 1, r1: rr + RW - 1 };
-        if (!game.issue(c.team, rwCmd).ok) continue;
-        // Stellplätze und Tower neben der Bahn (sie brauchen keine Straße), dann Kerosintank und Munitionslager mit Straße zum Lager
-        A.airportRow.forEach((kind, k) => (vertical ? put(kind, sq, sr + k * B) : put(kind, sq + k * B, sr)));
-        putDepot('ktank');
-        putDepot('mdepot');
-        return true;
       }
     }
-  }
+    return false;
+  };
+  const cand = candidates(A.airportReach);
+  if (tryPlace(cand, A.runwayLen)) return true;
+  // Ausweichbahn (Paket „KI-Luftschläge und Kerosin“): bei engem Gelände hinter der Hauptstadt reicht die Mindestlänge (runwayMin)
+  // und bei Bedarf der erweiterte Suchradius (airportReachMax)
+  const minL = CITY.air.runwayMin;
+  if (minL < A.runwayLen && tryPlace(cand, minL)) return true;
+  const wide = (A.airportReachMax ?? A.airportReach) > A.airportReach ? candidates(A.airportReachMax) : cand;
+  if (wide !== cand && tryPlace(wide, minL)) return true;
   wait.airport = game.time + A.airportWait; // kein Platz: eine Weile nicht sparen
-  // Kein Platz: oft liegt das freie Land hinter der Hauptstadt noch unerkundet. Der Späher deckt die nächste solche Zelle auf (combat.js scout)
-  const dark = cand.find(({ q, r }) => buildWhy(game, c, r * c.cols + q, 'runway') === 'unexplored');
+  // Kein Platz: oft liegt das freie Land hinter der Hauptstadt noch unerkundet. Der Späher deckt die nächste bebaubare solche Zelle auf (combat.js scout)
+  const dark = wide.find(({ q, r }) => buildWhy(game, c, r * c.cols + q, 'runway') === 'unexplored' && cellFree(game, c, q, r))
+    ?? wide.find(({ q, r }) => buildWhy(game, c, r * c.cols + q, 'runway') === 'unexplored');
   if (mem && dark) mem.exploreAt = { x: c.x0 + (dark.q + 0.5) * c.cell, y: c.y0 + (dark.r + 0.5) * c.cell };
   return false;
 }

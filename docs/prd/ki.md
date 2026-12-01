@@ -95,8 +95,8 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
   sie fliegt wie der Späher an den Zonenrand zur Gegnerseite und kehrt bei wenig Treibstoff heim.
   Kamikazedrohnen (höchstens `FPV_MAX` 2, ab 12 Kampfeinheiten, mit 600 Geld danach) kauft sie nur, wenn ein gesehener gegnerischer Panzer höchstens `FPV_NEAR` 400 px hinter dem Zonenradius steht;
   alle 6 s bekommt jede bereite Drohne einen Angriffsbefehl auf einen solchen Panzer.
-  Die A-10 (Fliegerhorst) ersetzt einen Teil der F-16, sobald die KI mindestens `CITY.ai.a10Heavy` 4 gegnerische schwere Fahrzeuge gesehen hat (gemerkt wie die Luftziele);
-  Anteil `a10Share` 0,25, nur mit 1000 Geld über dem Preis.
+  Die A-10 (Fliegerhorst) ersetzt einen Teil der F-16, sobald die KI mindestens `CITY.ai.a10Heavy` 2 gegnerische schwere Fahrzeuge gesehen hat (gemerkt wie die Luftziele);
+  Anteil `a10Share` 0,25, nur mit `a10Reserve` 400 Geld über dem Preis (Paket „KI-Luftschläge und Kerosin“, vorher 4 / 1000).
   Den Kampfhubschrauber (Gunship) baut die KI nicht.
 - **Pioniere (nicht auf Leicht, Paket K4):** Ab `SAPPER_ARMY` 12 Kampfeinheiten bildet die KI in der Kaserne höchstens `SAPPER_MAX` 2 Pioniere aus, nur mit `SAPPER_MONEY` 800 Geld danach.
   Jeder Pionier, der gerade nichts zu tun hat und weniger als `BALANCE.sapper.maxMines` Minen liegen hat,
@@ -206,7 +206,8 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
   Gegner bestimmt `enemiesOf` (`js/game/teams.js`), ausgeschiedene Teams zählen nicht.
 - **F-22 und U-2 (seit v5.83):** Von ihren Kampfflugzeugen (`CITY.ai.jets`) bestellt die KI den Anteil `CITY.ai.f22Share` (0,4) als F-22, wenn Geld für F-22 und `jetReserve` da ist,
   sonst F-16 (`jets()` in `js/ai/army/combat.js`). Seit Paket „Jets und Späher“ nur, wenn sie gegnerische Luftfahrzeuge gesehen hat.
-  F-22 fliegen nur gegen Luftziele (Hubschrauber, Flugzeuge, U-2), sonst patrouillieren sie über die Zone.
+  F-22 fliegen nur gegen Luftziele (Hubschrauber, Flugzeuge, U-2); ohne gesehene Luftziele bleiben sie startbereit für die Alarmrotte
+  (Paket „KI-Luftschläge und Kerosin“, kein Leer-Kreisen mehr über der Zone).
   Die U-2 (`recon()`) kauft sie höchstens einmal gleichzeitig (`reconMax`), ab `reconFrom` (Leicht nie), erst mit einem Kampfjet, nur auf einem ganz freien Stellplatz und mit `jetReserve` danach;
   die Stadt-KI hält dafür einen Stellplatz frei.
   Startbereit fliegt sie reihum über die Konfliktzone, die gegnerische Hauptstadt und gesehene FOBs und kreist dort; höchstens alle `reconEvery` s ein Flug.
@@ -319,7 +320,16 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
   dem Geldwert aller Gegner bis `STRIKE_CLUSTER_R` um sie, mal `STRIKE_CONTACT_MUL`, wenn eigene Bodeneinheiten bis `STRIKE_CONTACT_R`
   stehen (Feindkontakt), ab `STRIKE_MIN`; Ziele in Reichweite gesehener Flugabwehr gegen Jets (Waffen ab `STRIKE_AA_DMG` Schaden, plus
   `STRIKE_AA_MARGIN`) entfallen. Ohne solche Gruppe greift sie die gemerkte gegnerische FOB nächst der Zone an (nicht die Hauptstadt,
-  nicht unter Flugabwehr). Ohne Ziel bleiben sie startbereit stehen (kein Kreisen mehr über der Zone); F-22 kreisen weiter.
+  nicht unter Flugabwehr). Ohne Ziel bleiben alle Jets startbereit stehen (kein Leer-Kreisen mehr).
+  Paket „KI-Luftschläge und Kerosin“: `aiNeed()` baut mindestens eine Kerosin-Raffinerie, sobald ein Heliport oder eine Bahn steht, und
+  begrenzt sie auf `CITY.ai.keroMax` (3, verhindert Wildwuchs). F-22 starten ohne gesehene Luftziele nicht mehr auf Leer-Patrouillen, sondern
+  bleiben für die Alarmrotte bereit. Luftschläge auf Bodengruppen erfolgen als Flächenschlag ohne `targetId` (nur FOBs behalten `targetId`),
+  mit `STRIKE_MIN` 450 und `STRIKE_CLUSTER_R` 320 px; günstige Aufklärer/Drohnen (`< STRIKE_AIR_MIN` 1000) lenken Mehrzweckjets nicht von
+  einem verfügbaren Luftschlag ab. `canHit()` prüft `airReach > 0` (A-10 greift nie Luftziele an), `a10Heavy` 2 / `a10Reserve` 400.
+  `aiAirport()` weicht bei engem Gelände auf `CITY.air.runwayMin` (8 Zellen) und `airportReachMax` (80 Zellen) aus und schickt den Späher
+  auf bebaubare unerkundete Zellen. Gemessen (25 min, Seeds 3 & 7, Klassisch & Eroberung, Normal & Schwer, 16 KI-Teams, vorher → nachher):
+  F-22-Leerpatrouillen 56 → 0 (F-22-Flugzeit −40 %), Kerosin-Raffinerien Spitze 10 → 3, Luftschläge 57 → 78 (Bodengruppen 12 → 35, +192 %),
+  A-10 ausgebildet 0 → 1, Bahnen 16/16. Tests: `test/aiair.test.js`, `test/ai-luft.test.js`.
   Die U-2 fliegt reihum über Zone, gegnerische Hauptstadt und bis zu `RECON_FOBS` gesehene FOBs, alle `reconEvery` (30, vorher 300) s.
   Gemessen (30 min, Seeds 3, 7, 11): vorher 0 Luftschläge, die U-2 rund 5 % der Zeit in der Luft; danach 3 bis 6 Luftschläge je KI ohne
   Jetverlust, U-2 25 bis 45 % der Zeit in der Luft.
@@ -341,7 +351,7 @@ je Zeile mit Kommentar; die Tabelle nennt nur die wichtigsten.
 | Artillerie (Ziele) | Gruppen `ARTY_GROUP` 3 / `ARTY_VEH_GROUP` 2 im Umkreis `ARTY_GROUP_R` 140 px · Hochwertziele `ARTY_HV_TYPES` / `ARTY_DEF_BLDGS` | siehe §10 |
 | Luft (seit K3) | Drohne ab `DRONE_ARMY` 10 und `DRONE_FROM` 240 s, Geld `DRONE_MONEY` 800 | siehe §10 |
 | Luft (seit K3) | Kamikazedrohnen `FPV_MAX` 2 ab `FPV_ARMY` 12, Geld `FPV_MONEY` 600, Ziel `FPV_NEAR` 400 px, Takt `FPV_EVERY` 6 s | siehe §10 |
-| Luft (seit K3) | A-10 ab `CITY.ai.a10Heavy` 4 gesehenen schweren Fahrzeugen, `CITY.ai.a10Share` 0,25, Geld `CITY.ai.a10Reserve` 1000 | siehe §10 |
+| Luft (seit K3) | A-10 ab `CITY.ai.a10Heavy` 2 gesehenen schweren Fahrzeugen, `CITY.ai.a10Share` 0,25, Geld `CITY.ai.a10Reserve` 400 | siehe §10 |
 | Pioniere (seit K4) | ab `SAPPER_ARMY` 12 · höchstens `SAPPER_MAX` 2 · Geld `SAPPER_MONEY` 800 · Minen alle `MINE_EVERY` 15 s je Pionier · Strecke `MINE_FROM` 0,3 bis `MINE_TO` 0,85 · Straße `MINE_ROAD` 60 px · Abstand zu Gebäuden `MINE_BLDG` 50 px | siehe §10 |
 | Unterstützer (seit K1) | Sanitäter `MEDIC_EVERY` 8 · `MEDIC_MAX` 3 · MANPADS `MANPADS_SPLIT` 40 % · `MANPADS_MAX` 4 · Flammenwerfer `FLAMER_MAX` 3 · Aufklärungsfahrzeug ab `RECON_ARMY` 10 | siehe §10 |
 | Unterstützer (seit K1) | Bergepanzer ab `RECOVERY_VEH` 5 Fahrzeugen · Störsender `JAM_TARGETS` · Begleiter `ESCORT_EVERY` 10 s, `ESCORT_DIST` 250 px · Sonderziele zusammen `SHARE_CAP` 60 % | siehe §10 |
@@ -389,9 +399,9 @@ je Zeile mit Kommentar; die Tabelle nennt nur die wichtigsten.
 | Kampfhubschrauber (`gunshipOps`) | Takt `GUN_EVERY` · Landung unter `GUN_HP`, Start ab `GUN_HP_BACK`, `GUN_FUEL` und `GUN_AMMO` · Mindestwert `GUN_MIN` · Radius `GUN_REACH` | 4 s · 50 % · 90 % · 90 % · 25 % · 200 · 0,45 |
 | Kampfhubschrauber (`gunshipOps`, Sparen) | Abstand `GUN_AA_MARGIN` · Gebäude `GUN_HOME_R` · Nachsetzen `GUN_CHASE` · Sparen ab `GUN_SAVE_FROM` (`GUN_SAVE_MAX`/`PAUSE`/`COOLDOWN`) | 100 / 600 / 800 px · ab 600 s (90/150/60 s) |
 | Heliports (Stadt-KI) | ab `CITY.ai.heliMoreFrom` je `heliStep` bis `heliMax` (Leicht/Normal/Schwer) · Lager `heliDepotBm` / `heliDepotTries` / `heliDepotRetry` | ab 12 je 4 bis 2/5/6 · 100 BM / 12 / 60 s |
-| Luftschlag (`strikeTarget`) | Takt `STRIKE_EVERY` · Mindestwert `STRIKE_MIN` · Gruppe `STRIKE_CLUSTER_R` · Kontakt `STRIKE_CONTACT_R` × `STRIKE_CONTACT_MUL` | 20 s · 800 · 180 px · 500 px × 1,5 |
-| Luftschlag (`strikeTarget`) | Abstand zur Flugabwehr `STRIKE_AA_MARGIN` ab Schaden `STRIKE_AA_DMG` · FOBs der U-2 `RECON_FOBS` | 150 px ab 20 · 2 |
-| Flugzeuge (seit v5.03) | Fliegerhorst ab Arbeitsstätten (`CITY.ai.airportFrom`) · F-16 Leicht/Normal/Schwer (`CITY.ai.jets`) · Geld danach (`jetReserve`) · Sparen auf so viele (`jetSave`) · Gruppe / Takt / Warteschlange (`JET_GROUP`, `JET_EVERY`, `JET_QUEUE`) | 14 · 2/4/6 · 400 · 2 / 6 s / 2 |
+| Luftschlag (`strikeTarget`) | Takt `STRIKE_EVERY` · Mindestwert `STRIKE_MIN` · Gruppe `STRIKE_CLUSTER_R` · Kontakt `STRIKE_CONTACT_R` × `STRIKE_CONTACT_MUL` | 20 s · 450 · 320 px · 500 px × 1,5 |
+| Luftschlag (`strikeTarget`) | Abstand zur Flugabwehr `STRIKE_AA_MARGIN` ab Schaden `STRIKE_AA_DMG` · Luftziel-Schwelle `STRIKE_AIR_MIN` · FOBs der U-2 `RECON_FOBS` | 150 px ab 20 · 1000 · 2 |
+| Flugzeuge (seit v5.03) | Fliegerhorst ab Arbeitsstätten (`CITY.ai.airportFrom`) · Suchradius (`airportReach`/`airportReachMax`) · Kerosin-Werke (`keroMax`) · Jets (`jets`) · Geld (`jetReserve`) | 14 · 60/80 · max 3 · 2/4/6 · 400 |
 | Sparlogik („KI-Sparlogik“) | Mindestarmee (`JET_SAVE_MIN_ARMY`) · Zeitlimit/Pause/Kaufpause (`JET_SAVE_MAX`, `JET_SAVE_PAUSE`, `JET_SAVE_COOLDOWN`) · Bahn (`airportSaveMax`, `saveAllow`) | 10 · 120/180/60 s · 90 s, Kraftwerk |
 | Stadt: Anschlusspflicht (Paket „Straßen“; Netz verlängern nur mit Baugebiet, offene Ausgänge auch ohne, Paket „Offenes Netz“) | Netz verlängern unter so vielen freien Anschlusszellen (`CITY.ai.linkSpare`) · Baumaterial-Polster (`linkBm`) | 6 / 200 BM |
 | Stadt ohne Taschen | abgetrennte freie Fläche gilt als Tasche, wenn sie innerhalb von (`CITY.ai.passReach`) endet | 24 Zellen |

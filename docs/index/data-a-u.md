@@ -3,6 +3,7 @@
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/data/`. Pfade relativ zu `js/data/`.
 
 ## ai.js (Fortsetzung)
+- JET_QUEUE – so viele F-16 höchstens in der Warteschlange eines Fliegerhorsts
 - CQ_HOLD – Eroberung (js/ai/army/conquest.js, PRD §7 „Eroberung“): Flaggen als Angriffszie…
 - CQ_EVERY – s zwischen zwei Marschbefehlen an dieselbe Flaggengruppe
 - CQ_LEADER – px, um die eine Flagge des führenden Gegners näher wirkt (der Führende wird gez…

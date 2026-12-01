@@ -1,7 +1,7 @@
 // Bedarf der Stadt-KI (PRD §15): welche Zone braucht die Stadt als Nächstes (aiNeed), Heliport-Zielzahl (heliportTarget), Pendlerlage (homeless).
 // Exporte: aiNeed, heliportTarget. Kein DOM, deterministisch.
 import { CITY } from '../../data/city.js';
-import { KINDS } from '../../data/citykinds.js';
+import { KINDS, KIND_ID } from '../../data/citykinds.js';
 import { transportOf } from '../../game/transport.js';
 import { isPart } from '../../game/city/cells.js';
 import { totals } from '../../game/city/state.js';
@@ -53,6 +53,9 @@ export function aiNeed(game, c, add, skip = null, difficulty = 'normal') {
   if (c.metal < A.lowMetal && count.steel === 0 && !skip?.has('steel')) return 'steel';
   // … und ein Munitionswerk, sobald Stahl entsteht
   if (count.steel > 0 && count.mun === 0 && !skip?.has('mun')) return 'mun';
+  // … und mindestens eine Kerosin-Raffinerie, sobald ein Heliport oder eine Bahn steht (Paket „KI-Luftschläge und Kerosin“: vor Kerosinmangel)
+  const hasAirbase = count.heliport > 0 || c.list.some((i) => c.kind[i] === KIND_ID.runway);
+  if (hasAirbase && count.kero === 0 && !skip?.has('kero')) return 'kero';
   if (!count.hospital && work >= A.hospitalFrom && !skip?.has('hospital')) return 'hospital';
   if (!count.uni && work >= A.uniFrom && !skip?.has('uni')) return 'uni';
   if (!count.dc && count.uni && work >= A.dcFrom && !skip?.has('dc')) return 'dc';
@@ -81,8 +84,8 @@ export function aiNeed(game, c, add, skip = null, difficulty = 'normal') {
     if (k === 'market' && count.market >= 1) continue; // ein Markt reicht
     if (high[k]) continue;
     if (skip?.has(k)) continue; // Großbau ohne Platz in diesem Takt (seit v5.08 auch die 2 × 2-Werke)
-    // Kerosin-Raffinerie nur, wenn Kerosin knapp wird (seit v5.20)
-    if (k === 'kero' && !low.kero) continue;
+    // Kerosin-Raffinerie nur bei knappem Kerosin und höchstens bis keroMax (verhindert Wildwuchs, wenn Kerosintanks das Lager leer ziehen)
+    if (k === 'kero' && (!low.kero || count.kero >= A.keroMax)) continue;
     const r = count[k] / (w * (low[k] ? A.boost : 1));
     if (r < lo) {
       lo = r;

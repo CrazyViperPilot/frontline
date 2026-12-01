@@ -2,7 +2,7 @@
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/ai/city/`. Pfade relativ zu `js/ai/city/`.
 
-## airbase.js (15 KB)
+## airbase.js (16 KB)
 - aiAirport(game, c, main, reserve, want, difficulty, mem) – Fliegerhorst der KI (ersetzt den Flughafen): ab CITY.ai.airportFrom Arbeitsstät…
 - aiHeliDepots(game, c, main, reserve, mem) – Kerosintank und Munitionslager für Heliports (Paket „KI-Heliports und Kampfhubs…
 
@@ -25,7 +25,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## market.js (1.6 KB)
 - aiMarket(game, team, reserve, mem) – Markt der KI: Überschuss verkaufen, Metall zukaufen, wenn es knapp ist
 
-## need.js (5.5 KB)
+## need.js (5.9 KB)
 - heliportTarget(work, difficulty) – Zielzahl der Heliports nach Arbeitsstätten und Schwierigkeit (Paket „KI-Helipor…
 - aiNeed(game, c, add, skip, difficulty) – Welche Zone braucht die Stadt als Nächstes? (freie Planung) Wohnen, wenn Wohnra…
 

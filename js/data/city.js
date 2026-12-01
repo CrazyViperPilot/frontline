@@ -334,6 +334,7 @@ export const CITY = {
     highStock: 2500, // BM, MUN, TS (Lager der Hauptstadt), Stahl, Kerosin (Stadtlager) darüber = Überschuss: kein weiteres Werk für diese Ware (es kostete nur Einfuhrgeld und Straßenkapazität; Paket „Straßennetz der KI“)
     lowMetal: 700, // Stahl darunter = knapp (Paket „KI-Panzer und Stahl“, vorher 300: höherer Puffer für Panzer, Artillerie und Jets)
     lowKero: 200, // Kerosin im Stadtlager darunter = knapp (seit v5.20)
+    keroMax: 3, // höchstens so viele Kerosin-Raffinerien baut die KI (Paket „KI-Luftschläge und Kerosin“: verhindert Wildwuchs bei leerem Stadtlager)
     lowFree: 8, // freie Einwohner darunter = Wohnen knapp
     lowFill: 0.8, // seit v5.20: Anteil besetzter Arbeitsplätze darunter = Wohnen zuerst (auch, wenn eine Arbeitsstätte keine Wohnung über die Straße erreicht)
     lowMoney: 400, // Geld darunter = Gewerbe knapp
@@ -360,6 +361,7 @@ export const CITY = {
     hospitalFrom: 10, // Arbeitsstätten, ab denen sie ein Krankenhaus baut (seit v5.01, eins reicht)
     airportFrom: 14, // Arbeitsstätten, ab denen sie einen Fliegerhorst baut (seit v5.35 aus Bahn, Stellplätzen, Tower, Kerosintank, Munitionslager; einer reicht)
     airportReach: 60, // so viele Zellen um die Hauptstadt sucht sie Platz für die Bahn mit ihren Bauten (runwayLen × 4 Zellen plus Rand)
+    airportReachMax: 80, // erweiterter Suchradius (Zellen) für die kürzere Ausweichbahn (CITY.air.runwayMin), wenn im Standardradius kein Platz frei ist
     airportMoney: 900, // Geld über der Reserve, ab dem sie den Fliegerhorst anlegt
     airportBm: 450, // … und Baumaterial im Lager der Hauptstadt (seit Paket „Kampfhubschrauber an der Front“, vorher 800: unter warehouse.keep,
     // sonst baute eine KI mit Lagerhalle nie einen Fliegerhorst; die Bahn kostet 300, Stellplätze und Lager prüfen ihr Baumaterial selbst)
@@ -390,11 +392,11 @@ export const CITY = {
     reconMax: 1,
     reconFrom: { easy: null, normal: 600, hard: 480 },
     reconEvery: 30, // seit Paket „Aufklären und Luftschlag“ (vorher 300): die U-2 stand meist am Boden; jetzt startet sie nach dem Tanken bald wieder
-    // A-10 (Paket K3): statt eines Teils der F-16, wenn die KI schwere gegnerische Fahrzeuge sieht (gemerkt AIR_MEMORY s, Anzahl ab a10Heavy);
+    // A-10 (Paket K3, angepasst in „KI-Luftschläge und Kerosin“): statt eines Teils der F-16, wenn die KI schwere gegnerische Fahrzeuge sieht (gemerkt AIR_MEMORY s, Anzahl ab a10Heavy);
     // Anteil an den Kampfflugzeugen a10Share (Zahl nach CITY.ai.jets), nur mit a10Reserve Geld nach dem Kauf
-    a10Heavy: 4, // gleichzeitig gesehene gegnerische schwere Fahrzeuge, ab denen die KI A-10 bestellt
+    a10Heavy: 2, // gleichzeitig gesehene gegnerische schwere Fahrzeuge, ab denen die KI A-10 bestellt (vorher 4: in 25-min-Partien fast nie erreicht)
     a10Share: 0.25, // Anteil der A-10 an den Kampfflugzeugen
-    a10Reserve: 1000, // Geld, das nach dem Kauf einer A-10 übrig bleiben muss (Festung und Forschung gehen vor)
+    a10Reserve: 400, // Geld, das nach dem Kauf einer A-10 übrig bleiben muss (wie jetReserve; vorher 1000)
     roadTries: 4, // seit v5.20 (AP4): so viele Gebäude ohne Lieferweg oder Pendlerweg prüft die KI je Takt auf einen Straßenanschluss
     connectNear: 5, // seit v5.20 (AP4): Werke ohne Straße zum Lager nur an Straßen höchstens so viele Zellen vom Lagernetz entfernt (sonst wird der Anschluss zu weit)
     connectRing: 1, // seit v5.20 (AP4): Zellen neben einer Straße zum Lager zählen so viele Ringe näher (Großbauten und Werke bevorzugt dort)

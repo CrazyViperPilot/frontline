@@ -173,3 +173,65 @@ test('Luftschlag-Ziel: wertvollste gesehene Gruppe, nicht unter Flugabwehr, Fein
   // ein Schütze allein lohnt nicht, mit eigenen Truppen daneben auch nicht (zu billig)
   assert.equal(ai.strikeTarget({ ...s, enemies: [lone] }), null);
 });
+
+// Paket „KI-Luftschläge und Kerosin“: F-22 kein Leer-Kreisen, Flächen-Luftschlag ohne targetId, Drohne lenkt nicht ab
+test('jets(): F-22 kreist nicht leer ohne Luftziel, fängt aber U-2 ab; Luftschlag gegen Bodengruppe ohne targetId und nicht durch Drohne abgelenkt', async () => {
+  const { CITY } = await import('../js/data/city.js');
+  const { KIND_ID } = await import('../js/data/citykinds.js');
+  const g = new Game({ seed: 7 });
+  const ai = new AI(g, 1, 'normal');
+  const c = g.city[1];
+  // Einen fertigen Stellplatz für standsOf() bereitstellen
+  const m = g.mainFob(1);
+  const stand = { id: 777, alive: true, built: true, team: 1, type: 'stand', x: m.x, y: m.y, queue: [], cityCell: 0 };
+  c.kind[0] = KIND_ID.stand;
+  c.level[0] = 1;
+  c.ents.set(0, stand);
+  const issued = [];
+  g.issue = (team, cmd) => {
+    issued.push(cmd);
+    return { ok: true };
+  };
+  const jet = (id, type) => ({
+    id, kind: 'unit', type, team: 1, def: UNITS[type], x: m.x, y: m.y, alive: true,
+    parked: true, jet: { ready: true, qra: null, alert: true, home: stand.id }, order: { type: 'idle' },
+  });
+  const foe = (id, type, x, y, extra = {}) => ({ id, kind: 'unit', type, team: 0, def: UNITS[type], x, y, alive: true, ...extra });
+  const base = ai.snapshot();
+
+  // 1. F-22 ohne Luftziele: bleibt am Boden (kein attackMove auf die Zone)
+  g.time = 100;
+  ai.jets({ ...base, units: [jet(1, 'f22')], enemies: [] });
+  assert.equal(issued.filter((x) => x.type === 'attackMove').length, 0, 'F-22 startet nicht auf Leer-Patrouille');
+  assert.equal(issued.filter((x) => x.type === 'attack').length, 0, 'F-22 greift ohne Luftziel nicht an');
+
+  // 2. F-22 mit gesehener U-2: startet Abfangangriff
+  issued.length = 0;
+  g.time = 120;
+  const u2 = foe(50, 'u2', base.zone.x, base.zone.y, { parked: false });
+  ai.jets({ ...base, units: [jet(1, 'f22')], enemies: [u2] });
+  assert.deepEqual(issued.filter((x) => x.type === 'attack'), [{ type: 'attack', ids: [1], targetId: 50 }], 'F-22 fängt hochfliegende U-2 ab');
+
+  // 3. F-16 mit Bodengruppe UND einer einzelnen günstigen Drohne: fliegt Boden-Luftschlag ohne targetId (Flächenschlag)
+  issued.length = 0;
+  g.time = 150;
+  const tank = foe(60, 'tank', base.zone.x, base.zone.y);
+  const drone = foe(61, 'drone', base.zone.x + 200, base.zone.y, { parked: false });
+  ai.jets({ ...base, units: [jet(2, 'f16')], enemies: [tank, drone] });
+  const strikes = issued.filter((x) => x.type === 'airstrike');
+  assert.equal(strikes.length, 1, 'Luftschlag trotz einzelner Drohne ausgelöst');
+  assert.equal(strikes[0].targetId, undefined, 'Bodengruppen-Luftschlag ohne targetId (Flächenschlag)');
+  assert.equal(issued.filter((x) => x.type === 'attack').length, 0, 'Drohne lenkt Mehrzweckjet nicht vom Luftschlag ab');
+
+  // 4. Gebäudeziel (FOB) behält targetId
+  issued.length = 0;
+  g.time = 200;
+  const enemyFob = { id: 88, kind: 'building', type: 'fob', team: 0, main: false, x: base.zone.x, y: base.zone.y, alive: true, built: true };
+  ai.seenFobs.set(enemyFob.id, enemyFob);
+  ai.jets({ ...base, units: [jet(2, 'f16')], enemies: [] });
+  const fobStrikes = issued.filter((x) => x.type === 'airstrike');
+  assert.equal(fobStrikes.length, 1, 'Luftschlag auf gemerkte FOB');
+  assert.equal(fobStrikes[0].targetId, 88, 'Gebäudeziel behält targetId');
+  assert.ok(CITY.ai.keroMax >= 1 && KIND_ID.runway > 0);
+});
+

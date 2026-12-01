@@ -13,7 +13,7 @@ import { UNITS } from '../../data/units.js';
 import { canGarrison } from '../../game/garrison.js';
 import { rangeMul } from '../../game/research.js';
 import { weatherSight } from '../../game/weather.js';
-import { DRONE_ARMY, DRONE_FROM, DRONE_MONEY, FPV_ARMY, FPV_MAX, FPV_MONEY, FPV_NEAR, FPV_EVERY, RESERVE_FROM, WAVE_NEUTRAL, SCOUT_EVERY, SCOUT_MOVE, JET_GROUP, JET_EVERY, JET_QUEUE, JET_SAVE_MIN_ARMY, JET_SAVE_MAX, JET_SAVE_PAUSE, JET_SAVE_COOLDOWN, THREAT_RANGE, THREAT_DANGER, GATHER_DIST, ZONE_GATHER_DIST, RALLY_MOVE, RESERVE, DRY, THREAT_PER_UNIT, WAVE_ODDS, WAVE_PATIENCE, WAVE_MIN, SCOUT_MIN_ARMY, SCOUT_FROM, SCOUT_FUEL, SCOUT_REFILL, WX_SCOUT_SIGHT, WX_SCOUT_ARMY, WX_SCOUT_FROM, RAID_MIN, RAID_SHARE, FALLBACK_ODDS, FALLBACK_MIN_FOES, FALLBACK_DIST, FALLBACK_HOLD, ART_BEHIND, ART_EVERY, ART_RANGE_SHARE, ART_MIN_MARGIN, ART_DANGER_PAD, ART_DANGER_MIN, ART_RETREAT_STEP, ART_FLEE_EVERY, ART_ZONE_PAD, ART_ENGAGE_R, ART_FOB_MIN, GARRISON_SHARE, GARRISON_RANGE, GARRISON_EVERY, STORM_EVERY, STORM_RANGE, STORM_RATIO, STORM_WIRE, STORM_MIN, STORM_MAX, STORM_MARCH, HOUSE_WORK_EVERY, HOUSE_WORK_ORDER, HOUSE_WORK_RESERVE, CMD_BEHIND, CMD_DANGER, CMD_MOVE, ARTY_FIRE_TYPES, ARTY_FIRE_EVERY, ARTY_GROUP, ARTY_VEH_GROUP, ARTY_GROUP_R, ARTY_HV_TYPES, ARTY_DEF_BLDGS, SAPPER_ARMY, SAPPER_MAX, SAPPER_MONEY, MINE_EVERY, MINE_FROM, MINE_TO, MINE_SPREAD, MINE_ROAD, MINE_BLDG, MINE_TRIES, DEFEND_NEAR, LONE_CONTACT, GATHER_HIGH_R, RETREAT_MIN, RETREAT_AMPLE, RETREAT_EMPTY_PEN, RETREAT_SPREAD, RETREAT_OFFSET, SCOUT_EDGE, SCOUT_HOME_EVERY, DRONE_HOME_EVERY, ART_NEAR, ART_SPACING, RAID_FAR, FALLBACK_GROUP_EXTRA, CMD_FRONT, CMD_FIELD_MIN, WAVE_SEEN_SHARE, CLUMP_DIST, CLUMP_GROUPS, CLUMP_RING, CLUMP_HIGH_R, CLUMP_MIN, JET_STEEL_LOTS, FIELD_MUL, CMD_ARRIVED, ART_COLS, GUNSHIPS, GUN_FROM, GUN_RESERVE, GUN_SAVE_FROM, GUN_SAVE_MAX, GUN_SAVE_PAUSE, GUN_SAVE_COOLDOWN, SCOUT_HP, SCOUT_HP_BACK, SCOUT_MARGIN, SCOUT_STEP, SCOUT_FLEE_EVERY, STRIKE_EVERY, STRIKE_MIN, STRIKE_CLUSTER_R, STRIKE_CONTACT_R, STRIKE_CONTACT_MUL, STRIKE_AA_MARGIN, STRIKE_AA_DMG, RECON_FOBS, GUN_EVERY, GUN_HP, GUN_HP_BACK, GUN_FUEL, GUN_AMMO, GUN_MIN, GUN_REACH, GUN_AA_MARGIN, GUN_CHASE, GUN_HOME_R } from '../../data/ai.js';
+import { DRONE_ARMY, DRONE_FROM, DRONE_MONEY, FPV_ARMY, FPV_MAX, FPV_MONEY, FPV_NEAR, FPV_EVERY, RESERVE_FROM, WAVE_NEUTRAL, SCOUT_EVERY, SCOUT_MOVE, JET_GROUP, JET_EVERY, JET_QUEUE, JET_SAVE_MIN_ARMY, JET_SAVE_MAX, JET_SAVE_PAUSE, JET_SAVE_COOLDOWN, THREAT_RANGE, THREAT_DANGER, GATHER_DIST, ZONE_GATHER_DIST, RALLY_MOVE, RESERVE, DRY, THREAT_PER_UNIT, WAVE_ODDS, WAVE_PATIENCE, WAVE_MIN, SCOUT_MIN_ARMY, SCOUT_FROM, SCOUT_FUEL, SCOUT_REFILL, WX_SCOUT_SIGHT, WX_SCOUT_ARMY, WX_SCOUT_FROM, RAID_MIN, RAID_SHARE, FALLBACK_ODDS, FALLBACK_MIN_FOES, FALLBACK_DIST, FALLBACK_HOLD, ART_BEHIND, ART_EVERY, ART_RANGE_SHARE, ART_MIN_MARGIN, ART_DANGER_PAD, ART_DANGER_MIN, ART_RETREAT_STEP, ART_FLEE_EVERY, ART_ZONE_PAD, ART_ENGAGE_R, ART_FOB_MIN, GARRISON_SHARE, GARRISON_RANGE, GARRISON_EVERY, STORM_EVERY, STORM_RANGE, STORM_RATIO, STORM_WIRE, STORM_MIN, STORM_MAX, STORM_MARCH, HOUSE_WORK_EVERY, HOUSE_WORK_ORDER, HOUSE_WORK_RESERVE, CMD_BEHIND, CMD_DANGER, CMD_MOVE, ARTY_FIRE_TYPES, ARTY_FIRE_EVERY, ARTY_GROUP, ARTY_VEH_GROUP, ARTY_GROUP_R, ARTY_HV_TYPES, ARTY_DEF_BLDGS, SAPPER_ARMY, SAPPER_MAX, SAPPER_MONEY, MINE_EVERY, MINE_FROM, MINE_TO, MINE_SPREAD, MINE_ROAD, MINE_BLDG, MINE_TRIES, DEFEND_NEAR, LONE_CONTACT, GATHER_HIGH_R, RETREAT_MIN, RETREAT_AMPLE, RETREAT_EMPTY_PEN, RETREAT_SPREAD, RETREAT_OFFSET, SCOUT_EDGE, SCOUT_HOME_EVERY, DRONE_HOME_EVERY, ART_NEAR, ART_SPACING, RAID_FAR, FALLBACK_GROUP_EXTRA, CMD_FRONT, CMD_FIELD_MIN, WAVE_SEEN_SHARE, CLUMP_DIST, CLUMP_GROUPS, CLUMP_RING, CLUMP_HIGH_R, CLUMP_MIN, JET_STEEL_LOTS, FIELD_MUL, CMD_ARRIVED, ART_COLS, GUNSHIPS, GUN_FROM, GUN_RESERVE, GUN_SAVE_FROM, GUN_SAVE_MAX, GUN_SAVE_PAUSE, GUN_SAVE_COOLDOWN, SCOUT_HP, SCOUT_HP_BACK, SCOUT_MARGIN, SCOUT_STEP, SCOUT_FLEE_EVERY, STRIKE_EVERY, STRIKE_MIN, STRIKE_CLUSTER_R, STRIKE_CONTACT_R, STRIKE_CONTACT_MUL, STRIKE_AA_MARGIN, STRIKE_AA_DMG, STRIKE_AIR_MIN, RECON_FOBS, GUN_EVERY, GUN_HP, GUN_HP_BACK, GUN_FUEL, GUN_AMMO, GUN_MIN, GUN_REACH, GUN_AA_MARGIN, GUN_CHASE, GUN_HOME_R } from '../../data/ai.js';
 import { block, ready as cooldownReady } from '../cooldown.js';
 import { DEF_RANGE, ZONE_FOB_R, TWO_PI, dist, unitVec } from './util.js';
 import { inZone as inZoneOf } from '../../game/zonegeo.js';
@@ -275,27 +275,54 @@ export const combatMethods = {
     if (!ready.length || !this.once('jets', JET_EVERY)) return;
     const air = s.enemies.filter((e) => e.def.air && !e.parked);
     const near = (list) => list.slice().sort((a, b) => dist(a.x, a.y, s.ax, s.ay) - dist(b.x, b.y, s.ax, s.ay) || a.id - b.id);
-    // Nur Waffen mit Bodenziel (F-16, Luft-Boden) greifen gepanzerte Fahrzeuge an; hochfliegende Ziele nur mit antiHighAlt (F-22)
+    // Luft-Boden-Fähigkeit (F-16, Su-27, A-10) und Luft-Luft-Fähigkeit (airReach > 0; A-10 hat 0 Luftschaden und greift nie Luftziele an)
     const groundArms = (u) => u.def.weapons.some((w) => (w.targets ?? []).some((k) => k !== 'air'));
-    const canHit = (u, e) => !isHighAlt(e) || u.def.weapons.some((w) => w.antiHighAlt);
-    const groups = [ready.filter((u) => groundArms(u)), ready.filter((u) => !groundArms(u))];
-    // Paket „Aufklären und Luftschlag“: Jets mit Bodenwaffen fliegen ohne Luftziel einen Luftschlag auf das beste gesehene Ziel
-    // (strikeTarget) und landen danach; ohne lohnendes Ziel bleiben sie startbereit stehen statt über der Zone zu kreisen
-    const strike = groups[0].length ? this.strikeTarget(s) : null;
-    let struck = false;
-    for (const list of groups) {
-      for (let k = 0; k < list.length; k += JET_GROUP) {
-        const ids = list.slice(k, k + JET_GROUP).map((u) => u.id);
-        const first = list[k];
-        const pool = near(air.filter((e) => canHit(first, e)));
-        const tg = pool[(k / JET_GROUP) % Math.max(1, pool.length)];
-        if (tg) g.issue(t, { type: 'attack', ids, targetId: tg.id });
-        else if (!groundArms(first)) g.issue(t, { type: 'attackMove', ids, x: s.zone.x, y: s.zone.y });
-        else if (strike && !struck && this.once('strike', STRIKE_EVERY)) {
-          struck = true; // ein Luftschlag schickt alle startbereiten Jets mit Bodenwaffen (höchstens CITY.air.strike.maxJets)
-          g.issue(t, { type: 'airstrike', x: strike.x, y: strike.y, targetId: strike.id });
-        }
+    const canHit = (u, e) => airReach(u.def) > 0 && (!isHighAlt(e) || u.def.weapons.some((w) => w.antiHighAlt));
+    const airSup = ready.filter((u) => !groundArms(u) && airReach(u.def) > 0); // reine Luftüberlegenheit (F-22)
+    const multi = ready.filter((u) => groundArms(u) && airReach(u.def) > 0); // Mehrzweckjets (F-16, Su-27)
+    const cas = ready.filter((u) => groundArms(u) && airReach(u.def) === 0); // reine Erdkampfflugzeuge (A-10)
+    // Bereits von eigenen fliegenden oder Alarmrotte-Jets bekämpfte Luftziele nicht doppelt anfliegen
+    const engagedAir = new Set();
+    for (const u of fighters) {
+      if (u.jet?.qra?.target != null) engagedAir.add(u.jet.qra.target);
+      if (!u.parked && u.order.type === 'attack' && u.order.targetId != null) engagedAir.add(u.order.targetId);
+    }
+    // 1. Luftüberlegenheitsjets (F-22): fangen gesehene Luftziele ab (inkl. hochfliegender U-2 und Ziele außerhalb des Alarmradius);
+    //    ohne Luftziele bleiben sie startbereit auf dem Stellplatz für die Alarmrotte (kein Leer-Kreisen / Kerosinverbrennen mehr)
+    for (let k = 0; k < airSup.length; k += JET_GROUP) {
+      const ids = airSup.slice(k, k + JET_GROUP).map((u) => u.id);
+      const first = airSup[k];
+      const pool = near(air.filter((e) => canHit(first, e)));
+      const free = pool.filter((e) => !engagedAir.has(e.id));
+      const tg = free[0] ?? pool[(k / JET_GROUP) % Math.max(1, pool.length)];
+      if (tg) {
+        g.issue(t, { type: 'attack', ids, targetId: tg.id });
+        engagedAir.add(tg.id);
       }
+    }
+    // 2. Luftschlag (Paket „KI-Luftschläge und Kerosin“): gegen Bodengruppen als Flächenschlag ohne targetId (sonst bricht der gesamte
+    //    Schlag ab, sobald eine einzelne Zentrumseinheit stirbt); nur Gebäudeziele (FOB) erhalten targetId. Günstige Aufklärer/Drohnen
+    //    (< STRIKE_AIR_MIN) lenken Mehrzweckjets nicht von einem verfügbaren Luftschlag ab.
+    const strike = multi.length + cas.length ? this.strikeTarget(s) : null;
+    const seriousAir = near(air.filter((e) => !engagedAir.has(e.id) && (e.def.jet || (UNITS[e.type]?.cost.money ?? 0) >= STRIKE_AIR_MIN)));
+    const multiLeft = [];
+    for (let k = 0; k < multi.length; k += JET_GROUP) {
+      const batch = multi.slice(k, k + JET_GROUP);
+      const first = batch[0];
+      const pool = strike ? seriousAir.filter((e) => canHit(first, e)) : near(air.filter((e) => !engagedAir.has(e.id) && canHit(first, e)));
+      const tg = pool[0];
+      if (tg) {
+        g.issue(t, { type: 'attack', ids: batch.map((u) => u.id), targetId: tg.id });
+        engagedAir.add(tg.id);
+      } else {
+        multiLeft.push(...batch);
+      }
+    }
+    if (strike && (multiLeft.length || cas.length) && this.once('strike', STRIKE_EVERY)) {
+      const cmd = strike.kind === 'building'
+        ? { type: 'airstrike', x: strike.x, y: strike.y, targetId: strike.id }
+        : { type: 'airstrike', x: strike.x, y: strike.y };
+      g.issue(t, cmd);
     }
   },
 

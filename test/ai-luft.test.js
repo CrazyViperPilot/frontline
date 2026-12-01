@@ -102,3 +102,56 @@ test('A-10: nur bei vielen gesehenen schweren Fahrzeugen und bis CITY.ai.a10Shar
   assert.equal(needA10(CITY.ai.a10Heavy, 1, 4), false, 'Anteil erreicht: F-16 wie bisher');
   assert.equal(needA10(CITY.ai.a10Heavy, 0, 0), false, 'ohne Kampfflugzeuge keine A-10');
 });
+
+test('A-10: greift niemals gegnerische Luftziele an, fliegt aber Boden-Luftschläge', async () => {
+  const { airReach } = await import('../js/ai/army/combat.js');
+  assert.equal(airReach(UNITS.a10), 0, 'A-10 hat keine Luft-Luft-Reichweite');
+  const { KIND_ID } = await import('../js/data/citykinds.js');
+  const g = new Game({ seed: 7 });
+  const ai = new AI(g, 1, 'normal');
+  const m = g.mainFob(1);
+  const c = g.city[1];
+  const stand = { id: 778, alive: true, built: true, team: 1, type: 'stand', x: m.x, y: m.y, queue: [], cityCell: 0 };
+  c.kind[0] = KIND_ID.stand;
+  c.level[0] = 1;
+  c.ents.set(0, stand);
+  const issued = [];
+  g.issue = (team, cmd) => {
+    issued.push(cmd);
+    return { ok: true };
+  };
+  const a10 = {
+    id: 9, kind: 'unit', type: 'a10', team: 1, def: UNITS.a10, x: m.x, y: m.y, alive: true,
+    parked: true, jet: { ready: true, qra: null, alert: false, home: 778 }, order: { type: 'idle' },
+  };
+  const base = ai.snapshot();
+  const enemyHeli = { id: 70, kind: 'unit', type: 'gunship', team: 0, def: UNITS.gunship, x: base.zone.x + 1500, y: base.zone.y, alive: true, parked: false };
+  g.time = 100;
+  ai.jets({ ...base, units: [a10], enemies: [enemyHeli] });
+  assert.equal(issued.filter((x) => x.type === 'attack').length, 0, 'A-10 bekommt keinen Luft-Angriffsbefehl');
+  // Mit Boden-Panzergruppe: A-10 fliegt Luftschlag
+  issued.length = 0;
+  g.time = 130;
+  const tank = { id: 71, kind: 'unit', type: 'tank', team: 0, def: UNITS.tank, x: base.zone.x, y: base.zone.y, alive: true };
+  ai.jets({ ...base, units: [a10], enemies: [enemyHeli, tank] });
+  const strikes = issued.filter((x) => x.type === 'airstrike');
+  assert.equal(strikes.length, 1, 'A-10 startet Boden-Luftschlag trotz feindlichem Hubschrauber');
+  assert.equal(strikes[0].targetId, undefined, 'Flächen-Luftschlag ohne targetId');
+});
+
+test('aiNeed(): baut proaktiv Kerosin-Raffinerie ab Heliport/Bahn und begrenzt auf CITY.ai.keroMax', async () => {
+  const { aiNeed } = await import('../js/ai/city/need.js');
+  const g = new Game({ seed: 3 });
+  const c = g.city[0];
+  c.stats.powerUse = 0;
+  c.stats.fill = 1;
+  c.kero = CITY.ai.lowKero + 500; // noch genug Kerosin im Lager
+  // Mit Heliport und Grundketten (bm, steel, mun), aber 0 kero: proaktiv eine Kerosin-Raffinerie
+  const first = aiNeed(g, c, { res: 10, bm: 1, steel: 1, mun: 1, barracks: 1, factory: 1, heliport: 2 });
+  assert.equal(first, 'kero', 'proaktive erste Kerosin-Raffinerie bei vorhandenem Heliport');
+  // Obergrenze keroMax greift auch bei kero = 0
+  c.kero = 0;
+  const capped = aiNeed(g, c, { res: 40, com: 6, bm: 4, mun: 4, fuel: 4, steel: 4, kero: CITY.ai.keroMax, barracks: 2, factory: 2, heliport: 5, hospital: 1, uni: 1, dc: 1 });
+  assert.notEqual(capped, 'kero', `ab keroMax (${CITY.ai.keroMax}) keine weitere Kerosin-Raffinerie`);
+});
+

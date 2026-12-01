@@ -24,7 +24,8 @@ function play(seed, level, minutes) {
 const of = (g, team, type) => g.buildings.filter((b) => b.alive && b.team === team && b.type === type);
 
 test('KI (schwer) baut die Hauptstadt zur Festung aus: Tore, Mauern, Türme mit Besatzung und Aufbau, Hubschrauber [langsam]', () => {
-  const { game: g, heli } = play(11, 'hard', 14); // Seed 11 (vorher 2, 5, 11). Seed 2 hatte seit „Hangabkürzung“ keine Türme: Baufahrzeuge hingen vor Stadtzellen, die nach ihrer Wegplanung entstanden (behoben in „Festung auf Seed 2“, Kurztest in movement.test.js; 2, 5, 7, 11, 13, 17, 19, 23 grün)
+  // 12 min (vorher 14): auf Seed 11 stehen Tore, Mauern, besetzte Türme mit Aufbau und der Hubschrauber ab Minute 10 (Paket „Gemeinsame KI-Partien“)
+  const { game: g, heli } = play(11, 'hard', 12); // Seed 11 (vorher 2, 5, 11). Seed 2 hatte seit „Hangabkürzung“ keine Türme: Baufahrzeuge hingen vor Stadtzellen, die nach ihrer Wegplanung entstanden (behoben in „Festung auf Seed 2“, Kurztest in movement.test.js; 2, 5, 7, 11, 13, 17, 19, 23 grün)
   const towers = of(g, 0, 'tower').filter((b) => b.built);
   assert.ok(of(g, 0, 'gate').length >= 6, `Tore ${of(g, 0, 'gate').length}`);
   assert.ok(of(g, 0, 'wall').length >= 20, `Mauern ${of(g, 0, 'wall').length}`);
@@ -35,7 +36,8 @@ test('KI (schwer) baut die Hauptstadt zur Festung aus: Tore, Mauern, Türme mit 
 });
 
 test('KI (leicht) baut keine Festung [langsam]', () => {
-  const { game: g } = play(5, 'easy', 14);
+  // 10 min (vorher 14): auf Seed 5 hat „schwer“ nach 8 min Türme und nach 10 min die ganze Festung (gemessen beim Paket „Gemeinsame KI-Partien“)
+  const { game: g } = play(5, 'easy', 10);
   assert.equal(of(g, 0, 'tower').length, 0);
 });
 

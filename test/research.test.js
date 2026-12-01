@@ -184,7 +184,8 @@ test('KI: forscht ab ihrer Zeit Stufe für Stufe, höchstens eine wartend, nach 
   const tech = g.teams[1].tech;
   run(g, BALANCE.difficulty.hard.research[0] - 5, [ai]);
   assert.equal(tech.cur, null, 'vor ihrer Zeit nichts');
-  for (let k = 0; k < 40; k++) {
+  // 18 Runden zu 15 s (vorher 40): 4 Forschungen und Stufe 2 nach 9 Runden (235 s Spielzeit), Reserve 2 min (Paket „Gemeinsame KI-Partien“)
+  for (let k = 0; k < 18; k++) {
     g.teams[1].res.money = 5000;
     run(g, 15, [ai]);
     assert.ok(tech.queue.length <= 1);

@@ -44,15 +44,35 @@ npm run bench3d -- --scene wald --frames 30 --by   # eine Szene, kürzer, Upload
 - Neue lange Tests ebenso markieren.
 - **Gemeinsamer Lauf je Datei:** Brauchen mehrere Tests einer Datei dieselbe Partie (gleicher Seed, gleiche Optionen, gleiche
   Schrittweite und Reihenfolge von KI und `game.update`), sie nur einmal rechnen: `const lauf = once(() => …)` aus `test/util.js` (rechnet beim ersten
-  Aufruf, danach dasselbe Ergebnis; Beispiele `test/ai.test.js`, `test/citynet.test.js`). Nur, wenn die Tests den Stand danach
+  Aufruf, danach dasselbe Ergebnis; Beispiele `test/ki-partie.test.js`, `test/citynet.test.js`). Nur, wenn die Tests den Stand danach
   **nur lesen** (kein `game.issue`, kein weiterer Schritt). Eine kürzere Partie desselben Seeds hängt als Momentaufnahme am längeren
   Lauf (Stand nach m Minuten unterwegs festhalten). Abfragen unterwegs dürfen nur lesen; im Zweifel den Spielstand mit und ohne sie
   vergleichen (`snapshotGame`). Kein `before()` für lange Läufe (er liefe auch in `test:fast`), kein Zwischenspeicher auf der Platte.
 - **Parallelität:** `node --test` startet je Datei einen Prozess, mehrere zugleich. Die Gesamtdauer folgt der Summe aller Dateien
   geteilt durch die Prozesse, nicht der längsten Datei; eine Partie zu sparen hilft also immer, eine Datei zu teilen kaum.
   `npm test` und `npm run test:fast` starten über `tools/runtests.mjs` einen Prozess je Kern (Node allein nimmt einen weniger).
-- **Gemeinsame KI-Partie:** `test/ki-partie.test.js` spielt Seed 3 (KI gegen KI, normal, ohne Schalter) einmal 20 min; Prüfer lesen
-  unterwegs nur und sammeln Verstöße. Neue Prüfungen für so eine Partie dort anhängen statt eine eigene lange Partie zu rechnen.
+- **Gemeinsame KI-Partien:** `test/ki-partie.test.js` spielt KI gegen KI (normal, ohne Schalter) auf Seed 3 einmal 20 min und auf Seed 2
+  einmal 10 min; Prüfer lesen unterwegs nur und sammeln Verstöße als Text, die Tests werten am Ende aus. Neue Prüfungen für eine KI-Partie
+  ohne Schalter dort anhängen; mit Fluss und Forschung (Seeds 3, 7, 11) an den Läufen in `test/citynet.test.js`. Keine eigene lange Partie.
+- **Dauer einer Partie:** nur so lang, wie ihre Aussagen brauchen. Je Prüfer messen, ab welcher Spielminute die Schwelle erreicht ist
+  und bleibt (KI gegen KI an echten Seeds, alle 30 s die gelesenen Größen ausgeben), dann diese Minute plus Reserve (mindestens 2 min bzw.
+  ein Viertel) rechnen. Für Aussagen, dass etwas ausbleibt („leicht baut keine Festung“), so lang, wie eine KI braucht, die es täte.
+  „Ohne Exception“ allein rechtfertigt keine lange Partie: das prüft je Spielart eine lange Partie (ohne Schalter Seed 3 20 min,
+  Fluss und Forschung Seed 7 18 min, Eroberung mit 4 KIs 12 min). Die gemessene Minute steht als Kommentar am Test. Partien, die sich
+  nur in einem Schalter unterscheiden, den die Prüfer nicht betreffen, zusammenlegen (z. B. `cityprod`: Stadtproduktion an der
+  Baugebiet-Partie).
+- **Lange Partien** (Stand Paket „Gemeinsame KI-Partien“; KI gegen KI normal, wenn nicht anders angegeben):
+
+  | Datei | Seed, Optionen, KIs | Schritt | Dauer | gelesen |
+  |---|---|---|---|---|
+  | `ki-partie` | 3 und 2, ohne Schalter | 0,05 | 20 / 10 min | FOBs, Ausbildung, Zone, Kisten, Häuser, Stadt, Späher (8 min) |
+  | `citynet` | 3, 7, 11; Fluss, Forschung | 0,05 | 16 / 18 / 10 min | Straßennetz jede Minute, Werke, Spuren, Ausgänge, Güterbahnhof (10 min) |
+  | `conquest` | 3; Eroberung 4, Fluss, Forschung; schwer, normal, schwer, leicht | 0,05 | 12 min | Flaggen, gesperrte Viertel |
+  | `research` | 3; Forschung; KI schwer allein | 0,05 | 85 s + 18 × 15 s | Forschung Stufe für Stufe |
+  | `cityprod` | 3 und 11, Baugebiet | 0,1 | 8 / 10 min | Einfuhr, Baumaterial, Munition, Stahl |
+  | `fortress-ai` | 11 schwer, 5 leicht, allein | 0,05 | 12; 10 min | Festung |
+  | `ai` | 7 allein; 3 leicht/schwer; 1 schwer | 0,05 | 6; 6; bis Rückzug | FOBs, Mörser; ohne Exception; Rückzug |
+  | `ledger`, `fieldwork` | 7 alle Schalter; 3 Eroberung, Fluss, Forschung, Baugebiet | 0,05; 0,1 | 5; 5 min | Kassenbuch; Stellungen |
 - **KI-Kennzahlen:** Bei Paketen, die KI, Stadt-Wirtschaft oder Kampf ändern, `npm run metrics` laufen lassen.
 - **KI-Abdeckung:** `npm run metrics` schreibt mit, welche Einheiten, Gebäude, Stadtzellenarten und Befehle die KI nutzt. Fällt ein Typ
   weg, den die Referenz auf mindestens 2 Seeds hatte, ist das ein Fehler; seltene Typen (ein Seed) kommen und gehen und sind nur ein

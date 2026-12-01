@@ -185,6 +185,7 @@ Wege und Lasten liegen in einer WeakMap je Stadt und werden nicht gespeichert, d
 - **Tests:** `test/airfield-link.test.js` (Fliegerhorst-Anschluss: Bahn keine Straße, Stellplatz an der Bahn, Tank mit und ohne Straße, Tower frei und Umkreis, Heliport und seine Ausbildung),
   `test/transport.test.js` (Wege über Straßen, kein Weg, nächstes Ziel, Stau, Lager-Anschluss, keine Ware aus dem Nichts, ohne Hauptstadt, Kerosin),
   `test/import.test.js` (Einfuhr über Straßen und Güterbahnhof, Kosten, Geld, Durchsatz, Preisregel), `test/shop.test.js` (Gewerbe-Absatz, Steuer, Nachfrage, Wirkung ohne Weg),
-  `test/cityprod.test.js` (KI gegen KI, Seeds 3 und 11, 12 min: beide Städte erzeugen Stahl und Munition), `test/save.test.js` (Spielstand mit Stau),
+  `test/cityprod.test.js` (KI gegen KI mit Baugebiet, Seeds 3 und 11: beide Städte erzeugen Stahl und Munition; ohne Schalter `test/ki-partie.test.js`),
+  `test/save.test.js` (Spielstand mit Stau),
   `test/supply.test.js` (Versorgung der Ausbildung: Formel, Startviertel angeschlossen, nah 100 %, Tempo, Last, ohne Weg steht sie, Stau verlangsamt, Spielstand bitgleich),
   `test/roadwar.test.js` (Straßen beschießen nur auf Befehl, Schutt unterbricht die Versorgung, Baufahrzeug und Bagger räumen, Bagger reißt gegnerische Straßen ab, KI räumt, Spielstand).

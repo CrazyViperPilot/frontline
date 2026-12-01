@@ -101,7 +101,8 @@ test('[langsam] KI gräbt sich in der Zone ein und besetzt ihre Stellungen', () 
   const g = new Game({ seed: 3, conquest: true, research: true, river: true, buildRules: true });
   const ais = [new AI(g, 0, 'normal'), new AI(g, 1, 'normal')];
   let seated = 0;
-  for (let k = 0; k < 12 * 60 * 10; k++) {
+  // 5 Spielminuten (vorher 12): 4 Stellungen stehen ab Minute 3, besetzt ab Minute 2 (Paket „Gemeinsame KI-Partien“), 2 min Reserve
+  for (let k = 0; k < 5 * 60 * 10; k++) {
     for (const a of ais) a.update(0.1);
     g.update(0.1);
     if (k % 50) continue;

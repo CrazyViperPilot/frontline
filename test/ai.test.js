@@ -13,83 +13,37 @@ const mine = (game, team, type, built = true) =>
   game.buildings.filter((b) => b.alive && b.team === team && b.type === type && (!built || b.built));
 
 /**
- * KI gegen KI über `minutes` Spielminuten; liefert Kennzahlen je Team (Ausbildung, Zonenbesitz, Gebäude).
- * `marks`: Spielminuten, zu denen die gesehenen Einheitentypen festgehalten werden (`typesAt[m]`): so prüft ein Test eine
- * kürzere Partie am selben Lauf (die ersten m Minuten sind dieselben Schritte).
+ * Gemeinsamer Lauf: KI (normal) allein auf Seed 7, SOLO_MIN Spielminuten; daran lesen die Tests „KI allein“ und „Mörser“ (vorher 10 und
+ * 12 min). Gemessen beim Paket „Gemeinsame KI-Partien“: 3 FOBs, eine in der Zone, Front-Lager gefüllt und zwei Mörser an der Zonen-FOB ab
+ * Minute 4; 6 min lassen 2 min Reserve.
  */
-function playAiVsAi(seed, minutes, marks = []) {
-  const game = new Game({ seed });
-  const ais = [new AI(game, 0, 'normal'), new AI(game, 1, 'normal')];
-  const seen = [new Set(), new Set()]; // alle je gesehenen Einheiten-IDs je Team
-  const types = [new Set(), new Set()]; // alle je gesehenen Einheitentypen je Team
-  let zoneHeld = false;
-  let maxFobs = [0, 0];
-  const steps = Math.round((minutes * 60) / DT);
-  const typesAt = {};
-  const markAt = new Map(marks.map((m) => [Math.round((m * 60) / DT), m]));
-  for (let i = 0; i < steps && game.winner === null; i++) {
-    ais[0].update(DT);
-    ais[1].update(DT);
-    game.update(DT);
-    if (i % 20 === 0) {
-      for (const u of game.units) {
-        seen[u.team].add(u.id);
-        types[u.team].add(u.type);
-      }
-      if (game.zone.owner >= 0) zoneHeld = true;
-      for (let t = 0; t < 2; t++) maxFobs[t] = Math.max(maxFobs[t], mine(game, t, 'fob').length);
-    }
-    // nach Schritt i sind i + 1 Schritte gerechnet: Stand einer Partie über m Minuten
-    const m = markAt.get(i + 1);
-    if (m !== undefined) typesAt[m] = types.map((s) => new Set(s));
-  }
-  // Partie vorher entschieden: die kürzere Partie wäre an derselben Stelle stehen geblieben
-  for (const m of marks) typesAt[m] ??= types.map((s) => new Set(s));
-  return {
-    typesAt,
-    game,
-    time: game.time,
-    winner: game.winner,
-    produced: seen.map((s) => s.size - START_UNITS),
-    types,
-    zoneHeld,
-    maxFobs,
-  };
-}
-
-/**
- * Gemeinsamer Lauf: KI (normal) allein auf Seed 7, 12 Spielminuten. Der Stand nach 10 min wird unterwegs festgehalten
- * (Test „KI allein“), der Endstand dient dem Mörser-Test. Beide Tests liefen vorher je eine eigene, gleiche Partie.
- */
+const SOLO_MIN = 6;
 const soloSeed7 = once(() => {
   const game = new Game({ seed: 7 });
   const ai = new AI(game, 1, 'normal');
-  const at10 = Math.round((10 * 60) / DT);
-  let ten = null;
-  for (let i = 0; i < (12 * 60) / DT; i++) {
+  for (let i = 0; i < (SOLO_MIN * 60) / DT; i++) {
     ai.update(DT);
     game.update(DT);
-    if (i + 1 !== at10) continue;
-    const fobs = mine(game, 1, 'fob');
-    const z = game.zone;
-    ten = {
-      time: game.time,
-      fobs: fobs.length,
-      zoneR: z.r,
-      nearest: Math.min(...fobs.map((f) => Math.hypot(f.x - z.x, f.y - z.y))),
-      engineer: game.units.some((u) => u.alive && u.team === 1 && u.type === 'engineer'),
-      main: !!game.mainFob(1),
-      frontBm: fobs.filter((f) => !f.main).some((f) => f.store.bm > 100),
-      units: game.units.filter((u) => u.alive && u.team === 1).length,
-      onlyMainTrains: game.buildings.every((b) => b.main || b.produces.length === 0),
-    };
   }
-  return { game, ai, ten };
+  const fobs = mine(game, 1, 'fob');
+  const z = game.zone;
+  const end = {
+    time: game.time,
+    fobs: fobs.length,
+    zoneR: z.r,
+    nearest: Math.min(...fobs.map((f) => Math.hypot(f.x - z.x, f.y - z.y))),
+    engineer: game.units.some((u) => u.alive && u.team === 1 && u.type === 'engineer'),
+    main: !!game.mainFob(1),
+    frontBm: fobs.filter((f) => !f.main).some((f) => f.store.bm > 100),
+    units: game.units.filter((u) => u.alive && u.team === 1).length,
+    onlyMainTrains: game.buildings.every((b) => b.main || b.produces.length === 0),
+  };
+  return { game, ai, end };
 });
 
-test('KI allein (Seed 7): nach 10 min ≥ 3 FOBs, eine FOB in der Zone, Front-Lager gefüllt, Hauptstadt bildet aus [langsam]', () => {
-  const s = soloSeed7().ten;
-  assert.ok(s.time >= 10 * 60 - 1, `Spielzeit ${s.time.toFixed(1)} s`);
+test(`KI allein (Seed 7): nach ${SOLO_MIN} min ≥ 3 FOBs, eine FOB in der Zone, Front-Lager gefüllt, Hauptstadt bildet aus [langsam]`, () => {
+  const s = soloSeed7().end;
+  assert.ok(s.time >= SOLO_MIN * 60 - 1, `Spielzeit ${s.time.toFixed(1)} s`);
   assert.ok(s.fobs >= 3, `fertige FOBs: ${s.fobs}`);
   assert.ok(s.nearest <= s.zoneR, `nächste FOB ${s.nearest.toFixed(0)} px von der Zonenmitte`);
   assert.ok(s.engineer, 'Baufahrzeug lebt');
@@ -100,20 +54,7 @@ test('KI allein (Seed 7): nach 10 min ≥ 3 FOBs, eine FOB in der Zone, Front-La
   assert.ok(s.onlyMainTrains);
 });
 
-// Seed 2 über 20 min dient auch dem Späher-Test (Stand nach 8 min); Seed 3 rechnet die gemeinsame Partie (test/ki-partie.test.js)
-const vsAi = { 2: once(() => playAiVsAi(2, 20, [8])) };
-
-for (const seed of [2]) {
-  test(`KI gegen KI (Seed ${seed}): 20 min ohne Exception, beide gründen FOBs und bilden aus, Zone wird gehalten [langsam]`, () => {
-    const r = vsAi[seed]();
-    assert.ok(r.time >= 20 * 60 - 1 || r.winner !== null, `Spielzeit ${r.time.toFixed(1)} s`);
-    for (let t = 0; t < 2; t++) {
-      assert.ok(r.maxFobs[t] >= 3, `Team ${t}: höchstens ${r.maxFobs[t]} FOBs`);
-      assert.ok(r.produced[t] >= 8, `Team ${t}: ${r.produced[t]} Einheiten ausgebildet`);
-    }
-    assert.ok(r.zoneHeld, 'niemand hat die Zone gehalten');
-  });
-}
+// KI gegen KI ohne Schalter (Seeds 2 und 3) und der Späher-Test: gemeinsame Partien in test/ki-partie.test.js
 
 test('KI: leicht und schwer laufen ohne Exception (gegeneinander) [langsam]', () => {
   const game = new Game({ seed: 3 });
@@ -139,13 +80,6 @@ test('KI ersetzt ein verlorenes Baufahrzeug', () => {
   for (const u of eng()) u.hp = 0; // alle Baufahrzeuge fallen
   run(90);
   assert.ok(eng().length >= 1, 'kein Ersatz-Baufahrzeug ausgebildet');
-});
-
-test('KI: bildet ab 3 min mit Armee einen Späher (Little Bird) aus [langsam]', () => {
-  // Späher fliegen an den gegnerischen Zonenrand und fallen dort oft; gezählt wird, ob einer ausgebildet wurde
-  const types = vsAi[2]().typesAt[8]; // gemeinsamer Lauf Seed 2: Stand nach 8 min
-  const scouts = [0, 1].map((t) => types[t].has('littlebird'));
-  assert.ok(scouts[0] || scouts[1], `Späher: ${scouts}`);
 });
 
 test('KI-Mischung: gegen Gepanzerte mehr PAK/Panzer, gegen Infanterie mehr Schützen; ohne Sicht Grundmischung', () => {
@@ -197,8 +131,8 @@ test('KI: Gruppen-Rückzug bei klarer Unterlegenheit (schwer, Seed 1, 20 min) un
   assert.ok(fell, 'kein Rückzug ausgelöst');
 });
 
-test('KI: Zonen-FOB bekommt zwei Mörser (Seed 7, 12 min) [langsam]', () => {
-  const { game, ai } = soloSeed7(); // gemeinsamer Lauf Seed 7, Endstand nach 12 min
+test(`KI: Zonen-FOB bekommt zwei Mörser (Seed 7, ${SOLO_MIN} min) [langsam]`, () => {
+  const { game, ai } = soloSeed7(); // gemeinsamer Lauf Seed 7, Endstand
   const zf = ai.snapshot().zoneFob;
   assert.ok(zf, 'keine Zonen-FOB');
   const near = game.buildings.filter((b) => b.alive && b.team === 1 && b.type === 'mortar' && Math.hypot(b.x - zf.x, b.y - zf.y) < BALANCE.fob.buildRadius);

@@ -105,7 +105,7 @@ LKW und Transporthubschrauber fahren es wie bisher zu den vorderen FOBs; ist es 
   Die Meldung nennt den Grund („Nur im eigenen Gebiet bauen …“, „Unerkundetes Gelände:
   erst aufklären“, „Zu nah am Feind“, „Nicht in der Konfliktzone“, „Nur an einer Straße bauen, die mit dem Lager der Hauptstadt verbunden ist“).
   Startviertel und Anschlüsse beim Spielstart bauen ohne Regel.
-  Die KI prüft dieselben Regeln, bevor sie Befehle schickt; mit Regel erzeugt sie weiter Stahl und Munition (`test/buildrules.test.js`).
+  Die KI prüft dieselben Regeln, bevor sie Befehle schickt; mit Regel erzeugt sie weiter Stahl und Munition (`test/cityprod.test.js`).
   Mit Anschlusspflicht baut sie erst Straße, dann Gebäude: Gebäude nur an verbundenen Straßen, neue Straßen nur dort, wo sie das verbundene Netz verlängern, und sie verlängert ihr Netz,
   wenn um den Anker zu wenige freie Anschlusszellen liegen (`CITY.ai.linkSpare`, `linkBm`, `linkTries`, `linkRetry`); sie lässt beim Bauen Ausgänge offen,
   damit ihr Netz nicht von eigenen Gebäuden eingeschlossen wird (`linkOutlets`), schließt keine kleine freie Fläche ein (`passReach`, Paket „Stadt ohne Taschen“),

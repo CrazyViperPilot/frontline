@@ -88,3 +88,7 @@ Ideen von Daniel, die festgehalten, aber **noch nicht umgesetzt** werden. Gebaut
   - **Gebaut im Paket „Straße zum Lager“:** Knopf „Straße zum Lager“ für den Spieler (§15 „Straßentransport“).
     **Gebaut im Paket „Ausbildung an der Lagerhalle“:** Ausbildungsgebäude messen ihre Versorgung auch bis zur Lagerhalle, die KI baut eine Kaserne daneben;
     Tests, die in Stadtgebäuden ohne Weg zum Lager ausbilden (`airbase`, `city`, `helipad`), brauchen einen Weg.
+- **Test „Offenes Netz“ wieder scharf machen** (2026-12-01, Befund im Paket „Gemeinsame KI-Partien“): `test/citynet.test.js` prüft auf Seed 11,
+  dass das Netz am Lager Ausgänge behält (Regel `keepsOutlets` in `js/ai/city/roads.js`). Gemessen: mit abgeschalteter Regel verläuft die
+  Partie über 20 min bitgleich, mit Fluss und Forschung wie ohne Schalter; die Regel greift dort nie. Der Test läuft seitdem nur noch die
+  10 min des Industrieparks. Braucht eine Aufstellung (Seed, enge Karte oder vorgebautes Netz), in der das Netz ohne Regel zuwächst.

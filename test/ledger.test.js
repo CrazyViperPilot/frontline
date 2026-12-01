@@ -9,11 +9,11 @@ import { run, noCrew, trainer } from './util.js';
 
 const sum = (o) => Object.values(o ?? {}).reduce((s, v) => s + v, 0);
 
-test('Kassenbuch: Geld ändert sich genau um Einnahmen minus Ausgaben (KI gegen KI, alle Schalter, 6 min) [langsam]', () => {
+test('Kassenbuch: Geld ändert sich genau um Einnahmen minus Ausgaben (KI gegen KI, alle Schalter, 5 min) [langsam]', () => {
   const g = new Game({ seed: 7, weather: 'random', research: true, river: true, buildRules: true });
   const ais = [new AI(g, 0, 'normal'), new AI(g, 1, 'normal')];
   const m0 = g.teams.map((t) => t.res.money);
-  run(g, 360, 0.05, ais);
+  run(g, 300, 0.05, ais); // 5 min (vorher 6): Steuern ab 0,5 min, Stadtausbau beider Teams ab 3 min gebucht, 2 min Reserve
   for (const t of g.teams) {
     const b = t.book ?? { in: {}, out: {} };
     const booked = sum(b.in) - sum(b.out);

@@ -49,61 +49,84 @@ const parkLinked = (g) => g.city.some((c) => stationsOf(c).some((i) => stationLi
 const PARK_STEPS = Math.round((10 * 60) / 0.05);
 
 /**
- * Gemeinsamer Lauf je Seed: KI gegen KI (normal) mit Fluss und Forschung, 20 Spielminuten in Schritten von 0,05 s. Daran hängen die
- * Tests „Straßennetz der KI“ (Seeds 3, 7), „Offenes Netz“ (Seed 11) und „Industriepark“ (Seeds 3, 11: die ersten 10 Minuten derselben
- * Partie). Die Abfragen unterwegs (Spuren am Start, Güterbahnhof je Schritt) lesen nur: Spielstand nach 8 min mit und ohne sie bitgleich
- * (gemessen beim Paket „Schnellere Tests“).
+ * Gemeinsamer Lauf je Seed: KI gegen KI (normal) mit Fluss und Forschung, in Schritten von 0,05 s. Daran hängen die Tests
+ * „Straßennetz der KI“ (Seeds 3, 7), „Offenes Netz“ (Seed 11) und „Industriepark“ (Seeds 3, 11: die ersten 10 Minuten derselben
+ * Partie). Die Abfragen unterwegs (Spuren am Start, Güterbahnhof je Schritt, Netz jede Minute) lesen nur: Spielstand mit und ohne sie
+ * bitgleich (gemessen bei den Paketen „Schnellere Tests“ und „Gemeinsame KI-Partien“).
+ * Spielminuten je Seed (Paket „Gemeinsame KI-Partien“): die Schwellen des Straßennetzes (≥ 15 Werke, ≥ 80 Straßenzellen, +10 Spuren) gelten
+ * auf Seed 3 ab Minute 14, auf Seed 7 ab 15,5; mit 2 min Reserve 16 und 18 min. Seed 11 dient nur dem Industriepark (10 min) und dem
+ * Offenen Netz (vorher 20 min, siehe dort).
  */
+const ROAD_MIN = { 3: 16, 7: 18, 11: 10 };
+
+/** Straßennetz einer Stadt: Werke ohne Weg zum Lager, Straßen-Inseln an der Hauptstadt (eigene Straßen im Ausbau-Umkreis ohne Weg zum Lager). */
+function netOf(g, t) {
+  const c = g.city[t];
+  const main = g.mainFob(t);
+  if (!main) return null;
+  const tr = transportOf(g, c);
+  const reach = mainRoadReach(g, c);
+  let works = 0;
+  let cut = 0;
+  for (const i of c.list) {
+    if (isPart(c, i) || !c.level[i] || !WORKS.includes(KINDS[c.kind[i] - 1])) continue;
+    works++;
+    if (!tr.imports.get(i) || tr.routes.get(i)?.to !== 'main') cut++;
+  }
+  // Inseln: FOB-Viertel liegen weiter weg als der Ausbau-Umkreis der Hauptstadt
+  const [mq, mr] = cellAt(c, main.x, main.y);
+  const rad = CITY.territory.main + CITY.territory.building * 4;
+  let roads = 0;
+  let islands = 0;
+  for (const i of c.list) {
+    if (c.kind[i] !== KIND_ID.road) continue;
+    const q = i % c.cols;
+    if (Math.max(Math.abs(q - mq), Math.abs((i - q) / c.cols - mr)) > rad) continue;
+    roads++;
+    if (!reach[i]) islands++;
+  }
+  return { works, cut, roads, islands };
+}
+
 function roadRun(seed) {
   const g = new Game({ seed, river: true, research: true });
   const ais = [new AI(g, 0, 'normal'), new AI(g, 1, 'normal')];
   const lanes0 = [0, 1].map((t) => lanesOf(g, g.city[t]));
+  // Prüfer Straßennetz: jede Spielminute; höchstens ein Werk darf gerade auf seinen Anschluss warten (aiConnect schließt je Takt eines an)
+  const bad = [];
+  const look = () => {
+    for (let t = 0; t < 2; t++) {
+      const n = netOf(g, t);
+      if (!n) bad.push(`${(g.time / 60).toFixed(0)} min, Team ${t}: Hauptstadt fehlt`);
+      else if (n.cut > 1 || n.islands > 2) bad.push(`${(g.time / 60).toFixed(0)} min, Team ${t}: ${n.cut} von ${n.works} Werken ohne Weg zum Lager, ${n.islands} von ${n.roads} Straßenzellen ohne Weg zum Lager`);
+    }
+  };
   // Industriepark: bis 10 min (wie der frühere eigene Lauf: Abfrage vor jedem Schritt und nach dem letzten)
   let park = null;
-  const steps = Math.round((20 * 60) / 0.05);
+  const steps = Math.round((ROAD_MIN[seed] * 60) / 0.05);
+  const minute = Math.round(60 / 0.05);
   for (let k = 0; k < steps; k++) {
     if (park === null && k <= PARK_STEPS && parkLinked(g)) park = g.time;
     g.update(0.05);
     ais[0].update(0.05);
     ais[1].update(0.05);
+    if ((k + 1) % minute === 0 && bad.length < 5) look();
   }
-  return { g, lanes0, park };
+  if (park === null && steps <= PARK_STEPS && parkLinked(g)) park = g.time; // nach dem letzten Schritt (Partie von genau 10 min)
+  return { g, lanes0, park, bad };
 }
 const roadRuns = Object.fromEntries([3, 7, 11].map((seed) => [seed, once(() => roadRun(seed))]));
 
 for (const seed of [3, 7]) {
-  test(`Straßennetz der KI: KI gegen KI, Seed ${seed}, 20 min: keine Werke ohne Weg zum Lager, keine Straßen-Inseln an der Hauptstadt, Spuren gebaut [langsam]`, () => {
-    const { g, lanes0 } = roadRuns[seed]();
+  test(`Straßennetz der KI: KI gegen KI, Seed ${seed}, ${ROAD_MIN[seed]} min: keine Werke ohne Weg zum Lager, keine Straßen-Inseln an der Hauptstadt, Spuren gebaut [langsam]`, () => {
+    const { g, lanes0, bad } = roadRuns[seed]();
+    assert.deepEqual(bad, [], 'Straßennetz jede Minute stimmig');
     for (let t = 0; t < 2; t++) {
+      const n = netOf(g, t);
+      assert.ok(n, `Team ${t}: Hauptstadt steht`);
+      assert.ok(n.works >= 15, `Team ${t}: ${n.works} Werke`);
+      assert.ok(n.roads >= 80, `Team ${t}: ${n.roads} Straßenzellen an der Hauptstadt`);
       const c = g.city[t];
-      const main = g.mainFob(t);
-      assert.ok(main, `Team ${t}: Hauptstadt steht`);
-      const tr = transportOf(g, c);
-      const reach = mainRoadReach(g, c);
-      let works = 0;
-      let cut = 0;
-      for (const i of c.list) {
-        if (isPart(c, i) || !c.level[i] || !WORKS.includes(KINDS[c.kind[i] - 1])) continue;
-        works++;
-        if (!tr.imports.get(i) || tr.routes.get(i)?.to !== 'main') cut++;
-      }
-      assert.ok(works >= 15, `Team ${t}: ${works} Werke`);
-      // höchstens eines darf gerade auf seinen Anschluss warten (aiConnect schließt je Takt eines an)
-      assert.ok(cut <= 1, `Team ${t}: ${cut} von ${works} Werken ohne Weg zum Lager oder ohne Einfuhr`);
-      // Inseln: eigene Straßen im Ausbau-Umkreis der Hauptstadt ohne Transportweg zum Lager (FOB-Viertel liegen weiter weg)
-      const [mq, mr] = cellAt(c, main.x, main.y);
-      const rad = CITY.territory.main + CITY.territory.building * 4;
-      let roads = 0;
-      let islands = 0;
-      for (const i of c.list) {
-        if (c.kind[i] !== KIND_ID.road) continue;
-        const q = i % c.cols;
-        if (Math.max(Math.abs(q - mq), Math.abs((i - q) / c.cols - mr)) > rad) continue;
-        roads++;
-        if (!reach[i]) islands++;
-      }
-      assert.ok(roads >= 80, `Team ${t}: ${roads} Straßenzellen an der Hauptstadt`);
-      assert.ok(islands <= 2, `Team ${t}: ${islands} von ${roads} Straßenzellen an der Hauptstadt ohne Weg zum Lager`);
       assert.ok(lanesOf(g, c) >= lanes0[t] + 10, `Team ${t}: mehrspurige Zellen ${lanes0[t]} → ${lanesOf(g, c)}`);
     }
   });
@@ -125,8 +148,11 @@ function outlets(g, c) {
   return n;
 }
 
-test('Offenes Netz [langsam]: Seed 11 ohne Baugebiet, nach 20 min hat das Netz von Team 0 noch Ausgänge', () => {
-  // Vorher (ohne die Regel) war das Netz hier nach rund 20 min rundum bebaut (keine freie Anschlusszelle mehr)
+test(`Offenes Netz [langsam]: Seed 11 ohne Baugebiet, nach ${ROAD_MIN[11]} min hat das Netz von Team 0 noch Ausgänge`, () => {
+  // Vorher (ohne die Regel) war das Netz hier nach rund 20 min rundum bebaut (keine freie Anschlusszelle mehr). Gemessen beim Paket
+  // „Gemeinsame KI-Partien“: heute verläuft die Partie mit abgeschalteter Regel über 20 min bitgleich (mit Fluss und Forschung wie ohne
+  // Schalter), der Test unterscheidet die Regel hier nicht mehr. Er liest daher nur noch nach den 10 min des Industrieparks; eine
+  // schärfere Aufstellung steht in docs/prd/ideen.md.
   const { g } = roadRuns[11]();
   assert.equal(g.buildRules, false, 'Baugebiet aus: die Regel gilt ohne Schalter');
   assert.ok(outlets(g, g.city[0]) > 0, 'Netz des Lagers hat noch Ausgänge');

@@ -1,7 +1,7 @@
 // Baugebiet der Stadt (seit v5.78, Ausbau-Paket A7, PRD §15 „Baugebiet“, Schalter buildRules im Startmenü): Stadtgebäude nur im eigenen
 // Gebiet, nur auf erkundetem Gelände, nicht nahe sichtbarer gegnerischer Bodeneinheiten oder gegnerischer Gebäude, nicht in der
-// Konfliktzone. Straßen dürfen außerhalb des Gebiets liegen. Ohne Schalter bleibt alles wie bisher; die KI erzeugt mit Regel weiter
-// Stahl und Munition.
+// Konfliktzone. Straßen dürfen außerhalb des Gebiets liegen. Ohne Schalter bleibt alles wie bisher; dass die KI mit Regel weiter Stahl
+// und Munition erzeugt, prüft test/cityprod.test.js.
 import test from 'node:test';
 import { KINDS } from '../js/data/citykinds.js';
 import assert from 'node:assert/strict';
@@ -300,24 +300,7 @@ test('Spielstand: Baugebiet bleibt erhalten', () => {
   assert.equal(plain().buildRules, false);
 });
 
-for (const seed of [3, 11]) {
-  test(`KI mit Baugebiet produziert (Seed ${seed}, 12 min): Stahl und Munition in beiden Städten [langsam]`, () => {
-    const g = rules(seed);
-    const ais = [new AI(g, 0, 'normal'), new AI(g, 1, 'normal')];
-    const steps = Math.round((12 * 60) / 0.1);
-    for (let k = 0; k < steps; k++) {
-      ais[0].update(0.1);
-      ais[1].update(0.1);
-      g.update(0.1);
-    }
-    // made zählt aufsummiert; ein Schwellwert statt > 0, weil Rundungsreste sonst jeden Wert > 0 machen
-    for (let t = 0; t < 2; t++) {
-      const made = g.city[t].made;
-      assert.ok(made.mun > 50, `Team ${t}: Munition ${made.mun.toFixed(0)}`);
-      assert.ok(made.metal > 50, `Team ${t}: Stahl ${made.metal.toFixed(0)}`);
-    }
-  });
-}
+// KI mit Baugebiet produziert Stahl und Munition (Seeds 3 und 11): seit dem Paket „Gemeinsame KI-Partien“ in test/cityprod.test.js.
 
 test('mit Schalter (seit v5.90): Gebiet reicht buildingClaim Zellen um Stadtgebäude, auch schräg neben ein 1 × 1-Gebäude passt ein 2 × 2-Großbau', () => {
   const g = rules();

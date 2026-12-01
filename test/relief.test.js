@@ -52,7 +52,7 @@ test('Gelände: Seen, Gipfel und zu steile Hänge sind im Raster Hindernisse, sa
   assert.equal(r.displayAt(12 * 64, 12 * 64), RELIEF.water, 'Wasser ist eben');
 });
 
-test('Kartengenerator: Gelände punktsymmetrisch, Zone sanft und frei, Starts frei, mindestens 3 Zugänge je Seite', () => {
+test('Kartengenerator: Gelände punktsymmetrisch, Zone sanft und frei, Starts frei, mindestens 3 Zugänge je Seite [langsam]', () => {
   for (const seed of [1, 2, 3, 4, 5, 6]) {
     const map = generateMap(seed);
     const r = reliefOf(map);

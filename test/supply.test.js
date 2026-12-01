@@ -36,7 +36,7 @@ test('Formel: bis 15 Zellen 100 %, bei 40 85 %, bei 80 61 %, ab 132 die Untergre
   assert.equal(grade(200), CITY.supply.min);
 });
 
-test('Startviertel: Kaserne und Fabrikhalle haben auf allen Seeds 1 bis 12 einen Straßenweg zum Lager', () => {
+test('Startviertel: Kaserne und Fabrikhalle haben auf allen Seeds 1 bis 12 einen Straßenweg zum Lager [langsam]', () => {
   for (let seed = 1; seed <= 12; seed++) {
     const g = new Game({ seed, river: true });
     for (const c of g.city) {

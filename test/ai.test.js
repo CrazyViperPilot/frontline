@@ -104,7 +104,7 @@ test('KI allein (Seed 7): nach 10 min ≥ 3 FOBs, eine FOB in der Zone, Front-La
 const vsAi = { 2: once(() => playAiVsAi(2, 20, [8])), 3: once(() => playAiVsAi(3, 20)) };
 
 for (const seed of [2, 3]) {
-  test(`KI gegen KI (Seed ${seed}): 20 min ohne Exception, beide gründen FOBs und bilden aus, Zone wird gehalten`, () => {
+  test(`KI gegen KI (Seed ${seed}): 20 min ohne Exception, beide gründen FOBs und bilden aus, Zone wird gehalten [langsam]`, () => {
     const r = vsAi[seed]();
     assert.ok(r.time >= 20 * 60 - 1 || r.winner !== null, `Spielzeit ${r.time.toFixed(1)} s`);
     for (let t = 0; t < 2; t++) {
@@ -160,7 +160,7 @@ test('KI-Mischung: gegen Gepanzerte mehr PAK/Panzer, gegen Infanterie mehr Schü
   assert.equal(few.at, 0.2, 'zu wenig gesehen → Grundmischung');
 });
 
-test('KI: Besatzung schickt einen Überfall auf eine gemerkte gegnerische FOB (schwer, Seed 1)', () => {
+test('KI: Besatzung schickt einen Überfall auf eine gemerkte gegnerische FOB (schwer, Seed 1) [langsam]', () => {
   // Die KI hält die Zone allein; danach steht eine gegnerische FOB abseits der Zone, die sie schon gesehen hat.
   const game = new Game({ seed: 1 });
   const ai = new AI(game, 1, 'hard');
@@ -185,7 +185,7 @@ test('KI: Besatzung schickt einen Überfall auf eine gemerkte gegnerische FOB (s
   assert.equal(ai.raid.targetId, fob.id);
 });
 
-test('KI: Gruppen-Rückzug bei klarer Unterlegenheit (schwer, Seed 1, 20 min) und Sperre der Angriffsbefehle', () => {
+test('KI: Gruppen-Rückzug bei klarer Unterlegenheit (schwer, Seed 1, 20 min) und Sperre der Angriffsbefehle [langsam]', () => {
   const game = new Game({ seed: 1 });
   const ais = [new AI(game, 0, 'hard'), new AI(game, 1, 'hard')];
   let fell = false;

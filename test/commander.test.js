@@ -140,7 +140,7 @@ test('Als Passagier: fällt das Fahrzeug, fällt der Kommandeur mit (Punkte für
   assert.ok(!hasCommander(g, 0));
 });
 
-test('KI: Kommandeur nie in der Angriffswelle, folgt der Armee; ein gefallener wird ersetzt', () => {
+test('KI: Kommandeur nie in der Angriffswelle, folgt der Armee; ein gefallener wird ersetzt [langsam]', () => {
   const g = new Game({ seed: 3 });
   const ais = [new AI(g, 0, 'normal'), new AI(g, 1, 'normal')];
   let attack = 0;

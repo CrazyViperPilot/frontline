@@ -1,10 +1,12 @@
 // KI-Kennzahlen (seit v5.83): lange Läufe KI gegen KI mit den Schaltern des Startmenüs, je Seed eine Zeile mit Kennzahlen je Team
 // (Stahl, Munition, Ausbildung, Abschüsse, FOBs, Stadtzellen, besetzte Häuser, Stürme, Routen ab Werk, Luftabwehr, Punkte).
-// Vergleicht mit den Referenzwerten in tools/metrics-ref.json und warnt nur bei groben Ausreißern: ein Wert fällt auf 0, obwohl die
-// Referenz deutlich darüber lag, oder weicht um mehr als die Hälfte ab. Das findet Fehler, die kein Test bemerkt, weil nichts
-// abstürzt (z. B. v5.82: eine KI-Stadt erzeugte keinen Stahl). Kurze Ausgabe, damit Agenten wenig Tokens verbrauchen.
+// Vergleicht mit den Referenzwerten in tools/metrics-ref.json, je Team und Kennzahl summiert über alle Seeds (ein einzelner Seed
+// schwankt stark, z. B. wer die Zone hält). Ausfall (Fehler, Exit-Code 1): die Summe fällt auf 0, obwohl die Referenz deutlich darüber
+// lag; das findet Fehler, die kein Test bemerkt, weil nichts abstürzt (z. B. v5.82: eine KI-Stadt erzeugte keinen Stahl).
+// Abweichung um mehr als die Hälfte: nur Warnung (Exit-Code 0, in der CI als Hinweis). Punkte und Abschüsse sind Rauschen (wer
+// gerade gewinnt) und warnen nie wegen Abweichung. Kurze Ausgabe, damit Agenten wenig Tokens verbrauchen.
 //
-// Aufruf (im Repo-Wurzelordner):  npm run metrics                 vergleichen (Exit-Code 1 bei Warnungen)
+// Aufruf (im Repo-Wurzelordner):  npm run metrics                 vergleichen (Exit-Code 1 nur bei Ausfall)
 //                                  npm run metrics -- --update     Referenzwerte neu setzen (nach gewollten Änderungen an KI oder Wirtschaft)
 // Läuft in der CI nach npm test; von Hand bei Paketen, die KI, Stadt-Wirtschaft oder Kampf ändern. Je Seed ein Worker (parallel).
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -24,6 +26,8 @@ export const KEYS = {
   storms: 'Sturm', workRoutes: 'Werkroute', airDef: 'Luftabw', points: 'Pkt',
 };
 const MIN = 10;
+// Rauschen: hängt davon ab, wer die Partie gerade gewinnt; keine Warnung wegen Abweichung, Punkte auch nicht bei 0
+const NOISY = new Set(['kills', 'points']);
 
 /** Ein Lauf: Kennzahlen je Team. Läuft im Worker (oder direkt, z. B. in Tests). */
 export async function runSeed(seed, minutes = MINUTES) {
@@ -71,20 +75,30 @@ export async function runSeed(seed, minutes = MINUTES) {
   });
 }
 
-/** Warnungen für einen Seed: Wert 0 bei Referenz ≥ MIN, oder Abweichung über 50 % (beide ≥ MIN). */
+/** Summe je Team und Kennzahl über die Seeds (fehlende Seeds zählen nicht). */
+export function sumSeeds(bySeed, seeds) {
+  return [0, 1].map((t) => Object.fromEntries(Object.keys(KEYS).map((k) => [k, seeds.reduce((a, s) => a + (bySeed?.[s]?.[t]?.[k] ?? 0), 0)])));
+}
+
+/**
+ * Vergleich der Summen über alle Seeds: errors = Ausfälle (Summe 0 bei Referenz ≥ MIN, außer Punkte), warnings = Abweichung über
+ * 50 % (beide ≥ MIN, außer NOISY). Liefert { errors, warnings } als Textzeilen.
+ */
 export function compare(now, ref) {
-  const out = [];
+  const errors = [];
+  const warnings = [];
   for (let t = 0; t < 2; t++) {
     for (const k of Object.keys(KEYS)) {
       const a = now[t][k];
       const r = ref?.[t]?.[k];
       if (r === undefined) continue;
       const team = t ? 'Rot' : 'Blau';
-      if (a === 0 && r >= MIN) out.push(`${team} ${KEYS[k]} 0, Referenz ${r}`);
-      else if (Math.max(a, r) >= MIN && Math.abs(a - r) > 0.5 * Math.max(a, r)) out.push(`${team} ${KEYS[k]} ${a}, Referenz ${r} (${a > r ? '+' : ''}${Math.round((100 * (a - r)) / Math.max(r, 1))} %)`);
+      if (a === 0 && r >= MIN && k !== 'points') errors.push(`${team} ${KEYS[k]} 0, Referenz ${r}`);
+      else if (!NOISY.has(k) && Math.max(a, r) >= MIN && Math.abs(a - r) > 0.5 * Math.max(a, r))
+        warnings.push(`${team} ${KEYS[k]} ${a}, Referenz ${r} (${a > r ? '+' : ''}${Math.round((100 * (a - r)) / Math.max(r, 1))} %)`);
     }
   }
-  return out;
+  return { errors, warnings };
 }
 
 const line = (seed, v) =>
@@ -111,21 +125,22 @@ if (!isMainThread) {
     }),
   );
   const ref = existsSync(REF) ? JSON.parse(readFileSync(REF, 'utf8')) : {};
-  let warn = 0;
   console.log(`KI-Kennzahlen (Blau/Rot), ${MINUTES} min je Seed, ${((Date.now() - t0) / 1000).toFixed(0)} s:`);
-  for (const seed of SEEDS) {
-    console.log(line(seed, results[seed]));
-    if (update) continue;
-    for (const w of compare(results[seed], ref[seed])) {
-      console.log(`  ⚠ Seed ${seed}: ${w}`);
-      warn++;
-    }
-  }
+  for (const seed of SEEDS) console.log(line(seed, results[seed]));
+  const ci = !!process.env.GITHUB_ACTIONS;
+  let res = { errors: [], warnings: [] };
   if (update) {
     writeFileSync(REF, JSON.stringify(results, null, 1) + '\n');
     console.log('Referenzwerte gesetzt: tools/metrics-ref.json');
   } else if (!Object.keys(ref).length) console.log('Keine Referenzwerte: npm run metrics -- --update');
-  else if (warn) console.log(`${warn} Ausreißer. Gewollt (Regeländerung)? Dann: npm run metrics -- --update`);
-  else console.log('Keine Ausreißer.');
-  process.exit(warn ? 1 : 0);
+  else {
+    res = compare(sumSeeds(results, SEEDS), sumSeeds(ref, SEEDS));
+    console.log(line('Summe', sumSeeds(results, SEEDS)).replace('Seed Summe', 'Summe'));
+    for (const e of res.errors) console.log(ci ? `::error::KI-Kennzahl ausgefallen: ${e}` : `  ✖ Ausfall: ${e}`);
+    for (const w of res.warnings) console.log(ci ? `::warning::KI-Kennzahl weicht ab: ${w}` : `  ⚠ ${w}`);
+    if (res.errors.length) console.log(`${res.errors.length} Ausfall/Ausfälle: Fehler suchen (gewollt? npm run metrics -- --update).`);
+    else if (res.warnings.length) console.log(`${res.warnings.length} Abweichung(en), nur Hinweis. Gewollt? npm run metrics -- --update`);
+    else console.log('Keine Ausreißer.');
+  }
+  process.exit(res.errors.length ? 1 : 0);
 }

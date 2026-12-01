@@ -349,7 +349,7 @@ test('Karteneditor: normalizeMap behält Brücken und Furten, checkMap prüft L�
   assert.ok(checkMap(wet).includes('Brücke 1: beide Enden müssen auf festem Grund liegen'));
 });
 
-test('KI baut eine zerstörte Brücke auf ihrer Seite mit einem freien Baufahrzeug wieder auf, die des Gegners nicht', () => {
+test('KI baut eine zerstörte Brücke auf ihrer Seite mit einem freien Baufahrzeug wieder auf, die des Gegners nicht [langsam]', () => {
   const g = riverGame();
   const b = g.bridges[0];
   b.hp = 1;

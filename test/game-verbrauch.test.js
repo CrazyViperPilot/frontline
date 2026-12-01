@@ -142,7 +142,7 @@ test('Soldaten und Fahrzeuge tanken Munition und Treibstoff in der FOB nach', ()
   assert.equal(r.ammo, 0, 'ohne Lagerbestand keine Munition');
 });
 
-test('Bohrer: 30 s Aufwärmen, 2 min aktiv mit Treibstoff aus der FOB, 5 min Pause; Hot Zone zieht zum Bohrer', () => {
+test('Bohrer: 30 s Aufwärmen, 2 min aktiv mit Treibstoff aus der FOB, 5 min Pause; Hot Zone zieht zum Bohrer [langsam]', () => {
   const g = mk({ seed: 7 });
   const f = frontFob(g, 0, 1000);
   const d = g.spawnBuilding('drill', 0, cellOf(f.x + 200), cellOf(f.y - 200));

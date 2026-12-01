@@ -78,7 +78,7 @@ function variants(kind, K) {
   return out;
 }
 
-test('3D-Props: jede Art der Karte in jeder Form ist gültige, sparsame Geometrie im Umriss wie gemalt', () => {
+test('3D-Props: jede Art der Karte in jeder Form ist gültige, sparsame Geometrie im Umriss wie gemalt [langsam]', () => {
   let n = 0;
   for (const season of ['summer', 'winter']) {
     for (const [kind, K] of Object.entries(PROPS.kinds)) {

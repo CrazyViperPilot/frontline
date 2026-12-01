@@ -113,7 +113,7 @@ test('Eroberung: wer weniger Flaggen hält als der Führende, verliert Tickets; 
   assert.equal(g.winReason, 'tickets');
 });
 
-test('Eroberung: lockGrace ohne Flagge öffnet das eigene Viertel; fällt dann die Hauptstadt, scheidet das Team aus', () => {
+test('Eroberung: lockGrace ohne Flagge öffnet das eigene Viertel; fällt dann die Hauptstadt, scheidet das Team aus [langsam]', () => {
   const g = new Game({ seed: 3, conquest: true, players: 3, winPoints: 100 });
   const f = g.conquest.flags[0];
   for (let i = 0; i < 3; i++) put(g, 2, 'rifleman', f.x + i * 20, f.y);
@@ -386,7 +386,7 @@ function zoneReachable(g, team) {
   return false;
 }
 
-test('Eroberung: jede Startecke erreicht die Zone über begehbare Zellen; keine Versorgungskiste liegt in der Zone (3 und 4 Spieler, Karten 3 und 11, mit und ohne Fluss)', () => {
+test('Eroberung: jede Startecke erreicht die Zone über begehbare Zellen; keine Versorgungskiste liegt in der Zone (3 und 4 Spieler, Karten 3 und 11, mit und ohne Fluss) [langsam]', () => {
   for (const players of [3, 4]) {
     for (const seed of [3, 11]) {
       for (const river of [false, true]) {

@@ -29,7 +29,7 @@ Vanilla JS mit ES-Modulen, Bild in 3D (three.js, WebGL), kein Build-Schritt, off
 
 ```sh
 python3 -m http.server 8765 # Spiel localhost:8765/, Editor /editor.html
-npm run test:quick          # Config und PRD-Tabellen, Sekunden
+npm run test:quick          # Config, PRD-Tabellen, Doku- und Release-Regeln, Sekunden
 npm run test:fast           # alle ohne „[langsam]“, zum Iterieren
 npm test                    # alle Tests, Minuten: vor dem Push
 node --test --test-reporter=dot test/scramble.test.js # eine Datei

@@ -241,7 +241,7 @@ test('KI spart auf den ersten Jet (CITY.ai.jetSave): erst sparen, dann bestellen
   assert.equal(easy.saveForJet, false, `Leicht spart nicht (jetSave ${CITY.ai.jetSave.easy})`);
 });
 
-test('KI: U-2 zur Aufklärung ab reconFrom auf freiem Stellplatz, dann Flug (höchstens eine gleichzeitig)', () => {
+test('KI: U-2 zur Aufklärung ab reconFrom auf freiem Stellplatz, dann Flug (höchstens eine gleichzeitig) [langsam]', () => {
   const g = new Game({ seed: 3 });
   const { stands } = airbase(g);
   const ai = new AI(g, 0, 'normal');

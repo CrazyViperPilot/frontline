@@ -171,7 +171,7 @@ function makeGen(g, dead, rng) {
   };
 }
 
-test('Zufallstest: jeder Befehl mit gültigen und verdorbenen Werten antwortet ohne Ausnahme, das Spiel läuft weiter', { timeout: 300000 }, () => {
+test('Zufallstest: jeder Befehl mit gültigen und verdorbenen Werten antwortet ohne Ausnahme, das Spiel läuft weiter [langsam]', { timeout: 300000 }, () => {
   const { g, dead } = world();
   const rng = makeRng(20261108);
   const gen = makeGen(g, dead, rng);

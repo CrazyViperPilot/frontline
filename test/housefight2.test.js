@@ -128,7 +128,7 @@ test('Feuerbereich: Angriffsbefehl auf ein Ziel hinter einer blinden Seite: der 
   assert.equal(def.house, A.id, 'durch die Straßenseite: bleibt drin');
 });
 
-test('Feuerbereich: auf Zufallskarten (Seeds 1 bis 6) hat ein nennenswerter Teil der Häuser blinde Seiten (40 bis 60 %)', () => {
+test('Feuerbereich: auf Zufallskarten (Seeds 1 bis 6) hat ein nennenswerter Teil der Häuser blinde Seiten (40 bis 60 %) [langsam]', () => {
   let houses = 0;
   let blind = 0;
   for (let seed = 1; seed <= 6; seed++) {

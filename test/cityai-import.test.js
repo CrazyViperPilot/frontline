@@ -28,7 +28,7 @@ function runCity(g, mem, takts, { short, money, difficulty = 'normal' }) {
   }
 }
 
-test('Güterbahnhof: die KI baut einen, der über Gleise mit dem Kartenrand verbunden ist (mit Einfuhr-Knappheit)', () => {
+test('Güterbahnhof: die KI baut einen, der über Gleise mit dem Kartenrand verbunden ist (mit Einfuhr-Knappheit) [langsam]', () => {
   withValue(CITY.ai.stationFrom, 'normal', 0, () => withValue(CITY.ai, 'stationWorks', 0, () => {
     const g = new Game({ seed: 3, river: true, research: true });
     const mem = cityAiMemory();

@@ -110,7 +110,7 @@ test('Festung: vier Tore je zwei Hälften, zweiter Aufruf ergänzt nichts', () =
   }
 });
 
-test('KI baut ein Tor aus zwei Hälften in der Mauer vor der Hauptstadt', () => {
+test('KI baut ein Tor aus zwei Hälften in der Mauer vor der Hauptstadt [langsam]', () => {
   const g = new Game({ seed: 5 });
   const ai = new AI(g, 1, 'hard');
   const dt = 1 / 20;

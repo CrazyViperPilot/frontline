@@ -70,7 +70,7 @@ const site = (n, step, variant, ck = 'res') => ({ kind: 'site', ck, n, step, var
 
 // ---------- Baustelle ----------
 
-test('Baustelle 3D: jeder Bauabschnitt, jede Größe, Variante und Zellenart ist gültige, sparsame, zwischengespeicherte Geometrie', () => {
+test('Baustelle 3D: jeder Bauabschnitt, jede Größe, Variante und Zellenart ist gültige, sparsame, zwischengespeicherte Geometrie [langsam]', () => {
   let most = 0;
   for (const n of [1, 2, 3, 4, 5]) {
     for (let step = 0; step < 5; step++) {

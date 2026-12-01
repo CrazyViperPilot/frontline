@@ -3,6 +3,8 @@
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/data/`. Pfade relativ zu `js/data/`.
 
 ## ai.js (Fortsetzung)
+- ART_RANGE_SHARE – Frontstellung und Ausweichen der Artillerie (Paket „KI-Artillerie an der Front“)
+- ART_MIN_MARGIN – px über minRange hinaus (und unter maxRange): Sicherheitsabstand der Artillerie…
 - ART_DANGER_PAD – px über minRange hinaus: gegnerische Bodeneinheiten so nah lösen Rückzug aus
 - ART_DANGER_MIN – px: Mindest-Gefahrenabstand für Artillerie gegen nahe gegnerische Bodeneinheiten
 - ART_RETREAT_STEP – px: Rückzugsstrecke einer gefährdeten Artillerie-Einheit
@@ -133,5 +135,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - CQ_LEADER – px, um die eine Flagge des führenden Gegners näher wirkt (der Führende wird gez…
 - CQ_NEUTRAL – px, um die eine neutrale Flagge näher wirkt (leichte Beute zuerst)
 - CQ_GUARD – px Zuschlag je gegnerischer Einheit im Gebiet (stark besetzte Flaggen später)
-- CQ_SPAWN_EVERY – s, so oft wählt die KI die Flagge, an der neue Einheiten erscheinen (nicht auf…
-- CQ_TAKEN_MALUS – Vielfaches der Zonengröße: eine Flagge, die eine andere Gruppe schon anfliegt,…

@@ -86,15 +86,86 @@ test('Artillerie: kein Ziel mehr in Reichweite → Feuer wird eingestellt', () =
   assert.ok(!m.fireTarget, 'ohne Ziel aus');
 });
 
-test('Artillerie: nur Mörser und Raketenwerfer werden gelenkt, die Panzerhaubitze nicht', () => {
+test('Artillerie: alle indirekten Einheiten (Mörser, Panzerhaubitze, Raketenwerfer) werden gelenkt', () => {
   const { g, x, y } = scene();
   g.buildings = [];
   const m = g.spawnUnit('mortarteam', 1, x, y);
   const p = g.spawnUnit('pzh', 1, x, y + 60);
-  const foes = [0, 1, 2].map((k) => g.spawnUnit('rifleman', 0, x + 400 + k * 20, y));
+  const r = g.spawnUnit('mlrs', 1, x, y + 120);
+  const foes = [0, 1, 2].map((k) => g.spawnUnit('rifleman', 0, x + 500 + k * 20, y));
   const ai = new AI(g, 1, 'normal');
-  ai.artilleryFire({ artillery: [m, p], enemies: foes });
+  ai.artilleryFire({ artillery: [m, p, r], enemies: foes });
   assert.ok(m.fireTarget, 'Mörser feuert');
-  assert.ok(!p.fireTarget, 'Panzerhaubitze nicht gelenkt (eigene Stellung, artillery())');
+  assert.ok(p.fireTarget, 'Panzerhaubitze feuert (gelenkt über artilleryFire)');
+  assert.ok(r.fireTarget, 'Raketenwerfer feuert');
   assert.ok(UNITS.mortarteam.weapons[0].shell, 'Mörser schießt Granaten');
 });
+
+test('Artillerie: wertgewichtete Gruppen (≥ 2 Fahrzeuge schlagen 3 Schützen), besetzte Häuser und Hochwertziele', () => {
+  const { g, x, y } = scene();
+  g.buildings = [];
+  g.houses = [];
+  const p = g.spawnUnit('pzh', 1, x, y);
+  const ai = new AI(g, 1, 'normal');
+  // 3 Schützen vs. 2 Panzer: die Panzergruppe hat höheren Wert und wird bevorzugt
+  const inf = [0, 1, 2].map((k) => g.spawnUnit('rifleman', 0, x + 500 + k * 20, y));
+  const tanks = [0, 1].map((k) => g.spawnUnit('tank', 0, x + 800 + k * 30, y));
+  ai.artilleryFire({ artillery: [p], enemies: [...inf, ...tanks] });
+  assert.ok(p.fireTarget, 'Ziel gesetzt');
+  assert.equal(p.fireTarget.x, tanks[0].x, 'Panzergruppe hat Vorrang vor Infanteriegruppe');
+
+  // Ohne Gruppe: feindlich besetztes Haus wird beschossen
+  const house = { alive: true, team: 0, x: x + 700, y, occupants: [1, 2] };
+  g.houses = [house];
+  g.sees = () => true;
+  g.time += ARTY_FIRE_EVERY + 1;
+  ai.artilleryFire({ artillery: [p], enemies: [] });
+  assert.ok(p.fireTarget, 'besetztes Haus ist Ziel');
+  assert.equal(p.fireTarget.x, house.x);
+
+  // Ohne Gruppe und Haus: einzelne gegnerische Flugabwehr (SAM) wird beschossen
+  g.houses = [];
+  const sam = g.spawnUnit('sam', 0, x + 900, y);
+  g.time += ARTY_FIRE_EVERY + 1;
+  ai.artilleryFire({ artillery: [p], enemies: [sam] });
+  assert.ok(p.fireTarget, 'gesehene gegnerische SAM ist Einzelziel');
+  assert.equal(p.fireTarget.x, sam.x);
+});
+
+test('Artillerie: Frontanker ignoriert Basisreserve, Stellung nach eigener Reichweite und Rückzug bei Gefahr', () => {
+  const g = new Game({ seed: 7 });
+  for (const u of g.units) u.alive = false;
+  const ai = new AI(g, 1, 'normal');
+  const home = g.mainFob(1);
+  const z = g.zone;
+  // Große Reserve an der Hauptstadt + kleine Frontgruppe an der Zone + sichtbare Gegner in der Zone
+  for (let k = 0; k < 20; k++) g.spawnUnit('rifleman', 1, home.x + 80 + (k % 5) * 20, home.y + 80 + Math.floor(k / 5) * 20);
+  for (let k = 0; k < 4; k++) g.spawnUnit('tank', 1, z.x - 100 + k * 30, z.y);
+  const foe = g.spawnUnit('tank', 0, z.x, z.y);
+  g.sees = () => true;
+
+  const sp = ai.freeNear(home.x - 160, home.y + 160);
+  const mortar = g.spawnUnit('mortarteam', 1, sp.x, sp.y);
+  const pzh = g.spawnUnit('pzh', 1, sp.x - 40, sp.y);
+  const s = ai.snapshot();
+  ai.artillery(s);
+
+  assert.equal(mortar.order.type, 'move', 'Mörser verlegt zur Front');
+  assert.equal(pzh.order.type, 'move', 'Panzerhaubitze verlegt zur Front');
+  const dMortar = Math.hypot(mortar.order.x - foe.x, mortar.order.y - foe.y);
+  const dPzh = Math.hypot(pzh.order.x - foe.x, pzh.order.y - foe.y);
+  assert.ok(dMortar > UNITS.mortarteam.minRange && dMortar < UNITS.mortarteam.range, `Mörser-Stellung in Reichweite (${Math.round(dMortar)} px)`);
+  assert.ok(dPzh > UNITS.pzh.minRange && dPzh < UNITS.pzh.range, `PzH-Stellung in Reichweite (${Math.round(dPzh)} px)`);
+  assert.ok(dPzh > dMortar, 'Panzerhaubitze steht weiter hinten als der Mörsertrupp');
+
+  // Gefahr: gegnerische Bodeneinheit innerhalb Gefahrenabstand → sofortiger Rückzug & fireTarget gelöscht
+  const threat = g.spawnUnit('rifleman', 0, mortar.x + 80, mortar.y);
+  mortar.fireTarget = { x: foe.x, y: foe.y };
+  g.time += ARTY_FIRE_EVERY + 1;
+  const sDanger = ai.snapshot();
+  ai.artillery(sDanger);
+  assert.equal(mortar.order.type, 'move', 'Mörser weicht vor nahem Gegner zurück');
+  assert.equal(mortar.fireTarget, null, 'Rückzug beendet fireTarget');
+  assert.ok(Math.hypot(mortar.order.x - threat.x, mortar.order.y - threat.y) > 200, 'Rückzugspunkt entfernt sich vom Gegner');
+});
+

@@ -152,20 +152,33 @@ export const ART_FROM = 15; // eigene Kampfeinheiten, ab denen sie Panzerhaubitz
 export const GUNSHIPS = { easy: 0, normal: 1, hard: 2 };
 export const GUN_FROM = 12;
 export const GUN_RESERVE = 200;
-export const ART_BEHIND = 450; // px hinter dem Schwerpunkt der Armee (Richtung nächste eigene FOB)
-export const ART_EVERY = 5; // s zwischen zwei Stellungswechseln einer Haubitze
-export const ART_SPACING = 40; // px: Abstand der Stellplätze der Panzerhaubitzen (Raster, je Reihe ART_COLS)
-export const ART_COLS = 3; // Stellplätze der Panzerhaubitzen je Reihe (Raster quer zur Armee, mittig um den Zielpunkt)
-export const ART_NEAR = 200; // px: eine Haubitze, die so nah an ihrem Stellplatz steht, bleibt dort (kein neuer Stellungswechsel)
-// Mörsertrupp und Raketenwerfer (Paket K2, nicht auf Leicht): ab ARTY_ARMY Kampfeinheiten, je Stück als Anteil der Armee gezählt
+export const ART_BEHIND = 450; // px hinter dem Schwerpunkt der Armee (Fallback ohne Feldtruppen)
+export const ART_EVERY = 5; // s zwischen zwei Stellungswechseln einer Artillerie-Einheit
+export const ART_SPACING = 40; // px: Abstand der Stellplätze der Artillerie (Raster, je Reihe ART_COLS)
+export const ART_COLS = 3; // Stellplätze der Artillerie je Reihe (Raster quer zur Armee, mittig um den Zielpunkt)
+export const ART_NEAR = 200; // px: eine Artillerie-Einheit, die so nah an ihrem Stellplatz steht, bleibt dort (kein neuer Stellungswechsel)
+// Frontstellung und Ausweichen der Artillerie (Paket „KI-Artillerie an der Front“)
+export const ART_RANGE_SHARE = 0.75; // Anteil der eigenen Waffenreichweite hinter dem Frontanker (70–80 % der Max-Reichweite)
+export const ART_MIN_MARGIN = 120; // px über minRange hinaus (und unter maxRange): Sicherheitsabstand der Artillerie-Stellung
+export const ART_DANGER_PAD = 80; // px über minRange hinaus: gegnerische Bodeneinheiten so nah lösen Rückzug aus
+export const ART_DANGER_MIN = 260; // px: Mindest-Gefahrenabstand für Artillerie gegen nahe gegnerische Bodeneinheiten
+export const ART_RETREAT_STEP = 420; // px: Rückzugsstrecke einer gefährdeten Artillerie-Einheit
+export const ART_FLEE_EVERY = 2; // s zwischen zwei Ausweichbefehlen einer gefährdeten Artillerie-Einheit
+export const ART_ZONE_PAD = 400; // px über den Zonenradius hinaus: Gegner/Truppen so nah an der Zone zählen als Front in der Zone
+export const ART_ENGAGE_R = 1600; // px: sichtbare gegnerische Bodeneinheiten so nah an eigenen Feldtruppen gelten als Frontkontakt
+export const ART_FOB_MIN = 120; // px: eine eigene FOB näher am Frontanker zählt nicht als Rückzugsrichtung (sonst Richtung Hauptstadt)
+// Mörsertrupp und Raketenwerfer (Paket K2, angepasst in „KI-Artillerie an der Front“, nicht auf Leicht): ab ARTY_ARMY Kampfeinheiten
 export const ARTY_ARMY = 12; // eigene Kampfeinheiten, ab denen die KI Mörsertrupps und einen Raketenwerfer ausbildet
 export const MORTAR_MAX = 2; // höchstens so viele Mörsertrupps (Infanterie, Kaserne)
 export const MLRS_MAX = 1; // höchstens so viele Raketenwerfer (Fabrikhalle)
-export const ARTY_MONEY = 1500; // Geld, das nach dem Kauf übrig bleiben muss, bevor die KI Artillerie (Mörsertrupp, Raketenwerfer) ausbildet (Festung und Forschung gehen vor)
-export const ARTY_FIRE_TYPES = ['mortarteam', 'mlrs']; // Einheiten, die die KI auf Ziele schießen lässt (Befehl mortarTarget)
+export const ARTY_MONEY = 200; // Geldreserve für Artillerie (Mörsertrupp: Preis + Reserve; Raketenwerfer: ab Reserve, damit produce() auf ihn spart)
+export const ARTY_FIRE_TYPES = ['mortarteam', 'pzh', 'mlrs']; // Einheiten, die die KI auf Ziele schießen lässt (Befehl mortarTarget, alle indirekten)
 export const ARTY_FIRE_EVERY = 4; // s zwischen zwei Zielwahlen je Artillerie-Einheit (sie wählt neu oder schweigt)
 export const ARTY_GROUP = 3; // sichtbare gegnerische Einheiten innerhalb ARTY_GROUP_R, ab denen die Gruppe ein Ziel ist
-export const ARTY_GROUP_R = 120; // px Umkreis, in dem Gegner als eine Gruppe zählen
+export const ARTY_VEH_GROUP = 2; // sichtbare gegnerische Fahrzeuge innerhalb ARTY_GROUP_R, ab denen die Gruppe ein Ziel ist
+export const ARTY_GROUP_R = 140; // px Umkreis, in dem Gegner als eine Gruppe zählen
+export const ARTY_HV_TYPES = ['mortarteam', 'pzh', 'mlrs', 'sam', 'gepard', 'flak']; // gesehene gegnerische Artillerie und Flugabwehr: auch einzeln ein Ziel
+export const ARTY_DEF_BLDGS = ['mortar', 'aa', 'phalanx', 'tower', 'fob']; // vorrangige gegnerische Gebäude (Verteidigung und FOBs) vor Mauern/sonstigen
 // Luft (Paket K3, nicht auf Leicht): Aufklärungsdrohne am Heliport, Kamikazedrohnen gegen gegnerische Panzer nahe der Konfliktzone
 export const DRONE_ARMY = 10; // eigene Kampfeinheiten, ab denen die KI eine Aufklärungsdrohne ausbildet (ein Stück, Heliport)
 export const DRONE_FROM = 240; // s Spielzeit, ab der die Aufklärungsdrohne kommt (nach dem Späher)

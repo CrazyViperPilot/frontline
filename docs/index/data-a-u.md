@@ -1,6 +1,25 @@
-# Symbol-Index data (Teil 3 von 3, buildings.js bis units.js)
+# Symbol-Index data (Teil 3 von 3, ai.js bis units.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/data/`. Pfade relativ zu `js/data/`.
+
+## ai.js (Fortsetzung)
+- CQ_MAST_SHARE – Anteil der Zonengröße: wer weiter als das vom Fahnenmast der Flagge steht, rück…
+- FIELD_EVERY – Deckung (Paket „Deckung“, js/ai/army/cover.js, PRD §10): Infanterie gräbt sich…
+- FIELD_MAX – so viele eigene Sandsack-Stellungen hält die KI höchstens (alle Teile der Karte…
+- FIELD_R – px: steht im Umkreis einer untätigen Infanterie in der Zone keine eigene Stellu…
+- FIELD_AHEAD – px: so weit vor dem Bauer, Richtung Feind, entsteht die Stellung
+- FIELD_TRIES – so viele Plätze (gefächert um die Feindrichtung) probiert sie, wenn der erste b…
+- FIELD_FAN – Bogenmaß zwischen zwei probierten Richtungen
+- FIELD_FOE_R – px: der nächste gesehene Gegner bestimmt die Feindrichtung, sonst die Richtung…
+- COVER_EVERY – s zwischen zwei Befehlen „in die Stellung“
+- COVER_R – px: untätige Infanterie so nah an einer freien eigenen Stellung geht hinein
+- COVER_SEATS – so viele Soldaten passen in eine Sandsack-Stellung
+- COVER_SEAT_R – px um die Mitte: wer so nah steht, sitzt schon in der Stellung
+- COVER_SEAT_OFF – px: zwei Plätze links und rechts der Mitte, entlang der Längsseite
+
+## balance.js (46 KB)
+- QUICK – == SCHNELLEINSTELLUNGEN == Hier ändern; BALANCE unten liest diese Werte
+- BALANCE
 
 ## buildings.js (6.6 KB)
 - BUILDINGS

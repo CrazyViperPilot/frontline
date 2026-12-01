@@ -63,8 +63,11 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
   Sie laufen mit der Armee wie die anderen Soldaten und werden in der Kaserne ausgebildet.
 - **Panzerhaubitze (nicht auf Leicht):** Ab 15 eigenen Kampfeinheiten bildet sie Panzerhaubitzen aus (6 %, `ART_SHARE`, `ART_FROM`).
   Die Anteile der Luftabwehr, Scharfschützen und Haubitzen sind genaue Zielanteile; die Grundmischung schrumpft entsprechend.
-  Die Haubitzen fahren nicht in den Wellen mit, sondern stehen 450 px hinter dem Schwerpunkt der Armee (Richtung nächste eigene FOB,
-  `ART_BEHIND`, Stellungswechsel höchstens alle 5 s) und schießen auf alles, was das Team sieht.
+  Alle indirekten Artillerie-Einheiten (Mörsertrupp, Panzerhaubitze, Raketenwerfer) fahren nicht in den Wellen mit, sondern beziehen hinter dem
+  Frontanker (umkämpfte Zone bzw. umkämpfte Flagge in der Eroberung, bei Alarm die Basisangreifer; ohne Feldtruppen Fallback `ART_BEHIND` hinter der Armee)
+  Richtung nächste eigene FOB auf der eigenen Seite Stellung – je nach eigener Waffenreichweite bei 75 % (`ART_RANGE_SHARE`, streng über `minRange` + `ART_MIN_MARGIN`,
+  Stellungswechsel höchstens alle 5 s). Kommen sichtbare gegnerische Bodeneinheiten unter den Gefahrenabstand (`max(minRange + ART_DANGER_PAD, ART_DANGER_MIN)`),
+  ziehen sie sofort zurück (`ART_RETREAT_STEP`, alle `ART_FLEE_EVERY` 2 s).
 - **Unterstützer (nicht auf Leicht, Paket K1):** Die Mischung nimmt Sanitäter (1 je 8 eigene Infanterie, höchstens 3, `MEDIC_EVERY`, `MEDIC_MAX`),
   MANPADS-Soldaten (gegen gemerkte Luftziele, 40 % des Luftabwehr-Anteils, höchstens 4, `MANPADS_SPLIT`, `MANPADS_MAX`),
   Flammenwerfer (höchstens 3, solange gesehene Gegner Häuser besetzen, `FLAMER_MAX`), ein Aufklärungsfahrzeug (ab 10 Kampfeinheiten, `RECON_ARMY`),
@@ -73,12 +76,12 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
   Alle Sonderziele zusammen höchstens 60 % (`SHARE_CAP`).
   Sanitäter und Störsender folgen der Armee (untätig weit weg: Befehl Bewegung zum Schwerpunkt, alle 10 s, `ESCORT_TYPES`, `ESCORT_EVERY`, `ESCORT_DIST`).
   Das Aufklärungsfahrzeug und der Bergepanzer fahren ohne eigenen Befehl mit (Aufklärungsfahrzeug ist bewaffnet, Bergepanzer repariert selbst).
-- **Artillerie (nicht auf Leicht, Paket K2):** Ab 12 eigenen Kampfeinheiten bildet die KI je einen Mörsertrupp (Kaserne, höchstens 2, `MORTAR_MAX`) und einen Raketenwerfer (Fabrikhalle, höchstens 1,
-  `MLRS_MAX`) aus; beide sind indirekt und stehen hinter der Armee (wie die Panzerhaubitze).
-  Alle 4 s (`ARTY_FIRE_EVERY`) wählt jede dieser Einheiten neu ein Ziel in ihrer Reichweite (ab Mindestabstand):
-  zuerst die größte gegnerische Gruppe aus mindestens 3 sichtbaren Einheiten im Umkreis von 120 px (`ARTY_GROUP`, `ARTY_GROUP_R`), sonst das nächste gegnerische Gebäude, das das Team sieht.
-  Ohne Ziel stellt sie das Feuer ein (Befehl `mortarTarget`).
-  Die Panzerhaubitze bleibt bei ihrer Stellung (oben).
+- **Artillerie (nicht auf Leicht, Paket K2 / „KI-Artillerie an der Front“):** Ab 12 eigenen Kampfeinheiten bildet die KI Mörsertrupps (Kaserne, höchstens 2, `MORTAR_MAX`, ab Preis + `ARTY_MONEY` 200)
+  und einen Raketenwerfer (Fabrikhalle, höchstens 1, `MLRS_MAX`, ab Geld über `ARTY_MONEY`, damit die Produktion auf ihn spart) aus.
+  Alle 4 s (`ARTY_FIRE_EVERY`) wählt jede indirekte Einheit (`ARTY_FIRE_TYPES`: `mortarteam`, `pzh`, `mlrs`) ein Ziel in ihrer Reichweite (`minRange` bis `range × rangeMul`):
+  zuerst die wertvollste gegnerische Bodengruppe (mindestens 2 Fahrzeuge `ARTY_VEH_GROUP` oder 3 Einheiten `ARTY_GROUP` im Umkreis `ARTY_GROUP_R` 140 px),
+  dann das am stärksten besetzte gesehene feindliche Haus (`game.houses`), dann gesehene gegnerische Artillerie/Flugabwehr (`ARTY_HV_TYPES`) sowie Verteidigungsgebäude und FOBs (`ARTY_DEF_BLDGS`),
+  sonst übrige gesehene gegnerische Gebäude. Ohne Ziel oder bei naher Bodenbedrohung stellt sie das Feuer ein (Befehl `mortarTarget`), damit sie wieder verlegt bzw. ausweicht.
 - **Luft (nicht auf Leicht, Paket K3):** Am Heliport bildet die KI eine Aufklärungsdrohne aus (ab 10 Kampfeinheiten und `DRONE_FROM` 240 s, mit 800 Geld danach, nach der Festung);
   sie fliegt wie der Späher an den Zonenrand zur Gegnerseite und kehrt bei wenig Treibstoff heim.
   Kamikazedrohnen (höchstens `FPV_MAX` 2, ab 12 Kampfeinheiten, mit 600 Geld danach) kauft sie nur, wenn ein gesehener gegnerischer Panzer höchstens `FPV_NEAR` 400 px hinter dem Zonenradius steht;
@@ -318,14 +321,16 @@ je Zeile mit Kommentar; die Tabelle nennt nur die wichtigsten.
 | Takt | Denkschritt `think` | Leicht 3 s · Normal 2 s · Schwer 1 s |
 | Luftabwehr (seit v5.71) | Anteil je gesehenem Luftziel `AIR_PER` · höchstens `AIR_MAX` · Aufteilung `AIR_SPLIT` (Hubschrauber: Gepard 60 %, Flak 40 %; Flugzeuge: SAM 70 %, Gepard 30 %) · Gedächtnis je Luftart `AIR_MEMORY` | 4 % · 25 % · 120 s |
 | Scharfschützen (seit v5.71) | ab gesehenen Soldaten `SNIPER_FROM` · ab eigenen Kampfeinheiten `SNIPER_ARMY` · Anteil `SNIPER_SHARE` (nicht auf Leicht) | 10 · 12 · 4 % |
-| Artillerie (seit K2) | Ab `ARTY_ARMY` 12 · Mörsertrupp `MORTAR_MAX` 2 · Raketenwerfer `MLRS_MAX` 1 · nur mit Geldreserve `ARTY_MONEY` 1500 nach dem Kauf · Zielwahl `ARTY_FIRE_EVERY` 4 s · Gruppe `ARTY_GROUP` 3 im Umkreis `ARTY_GROUP_R` 120 px | siehe §10 |
+| Artillerie (K2 / Front) | Ab `ARTY_ARMY` 12 · `MORTAR_MAX` 2 · `MLRS_MAX` 1 · `ARTY_MONEY` 200 · Zielwahl `ARTY_FIRE_EVERY` 4 s (`ARTY_FIRE_TYPES`) | siehe §10 |
+| Artillerie (Ziele) | Gruppen `ARTY_GROUP` 3 / `ARTY_VEH_GROUP` 2 im Umkreis `ARTY_GROUP_R` 140 px · Hochwertziele `ARTY_HV_TYPES` / `ARTY_DEF_BLDGS` | siehe §10 |
 | Luft (seit K3) | Drohne ab `DRONE_ARMY` 10 und `DRONE_FROM` 240 s, Geld `DRONE_MONEY` 800 | siehe §10 |
 | Luft (seit K3) | Kamikazedrohnen `FPV_MAX` 2 ab `FPV_ARMY` 12, Geld `FPV_MONEY` 600, Ziel `FPV_NEAR` 400 px, Takt `FPV_EVERY` 6 s | siehe §10 |
 | Luft (seit K3) | A-10 ab `CITY.ai.a10Heavy` 4 gesehenen schweren Fahrzeugen, `CITY.ai.a10Share` 0,25, Geld `CITY.ai.a10Reserve` 1000 | siehe §10 |
 | Pioniere (seit K4) | ab `SAPPER_ARMY` 12 · höchstens `SAPPER_MAX` 2 · Geld `SAPPER_MONEY` 800 · Minen alle `MINE_EVERY` 15 s je Pionier · Strecke `MINE_FROM` 0,3 bis `MINE_TO` 0,85 · Straße `MINE_ROAD` 60 px · Abstand zu Gebäuden `MINE_BLDG` 50 px | siehe §10 |
 | Unterstützer (seit K1) | Sanitäter `MEDIC_EVERY` 8 · `MEDIC_MAX` 3 · MANPADS `MANPADS_SPLIT` 40 % · `MANPADS_MAX` 4 · Flammenwerfer `FLAMER_MAX` 3 · Aufklärungsfahrzeug ab `RECON_ARMY` 10 | siehe §10 |
 | Unterstützer (seit K1) | Bergepanzer ab `RECOVERY_VEH` 5 Fahrzeugen · Störsender `JAM_TARGETS` · Begleiter `ESCORT_EVERY` 10 s, `ESCORT_DIST` 250 px · Sonderziele zusammen `SHARE_CAP` 60 % | siehe §10 |
-| Artillerie | Anteil `ART_SHARE` · ab Kampfeinheiten `ART_FROM` · Abstand hinter der Armee `ART_BEHIND` · Stellungswechsel `ART_EVERY` | 6 % · 15 · 450 px · 5 s |
+| Artillerie (Stellung) | Anteil `ART_SHARE` · ab `ART_FROM` · Reichweite `ART_RANGE_SHARE` · Rand `ART_MIN_MARGIN` · Fallback `ART_BEHIND` · Takt `ART_EVERY` | 6 % · 15 · 75 % · 120 px · 450 px · 5 s |
+| Artillerie (Rückzug) | Gefahr `ART_DANGER_PAD` / `ART_DANGER_MIN` · Strecke `ART_RETREAT_STEP` · Takt `ART_FLEE_EVERY` · Front `ART_ZONE_PAD` / `ART_ENGAGE_R` | +80 / 260 px · 420 px · 2 s · 400 / 1600 px |
 | Angriff | `attackStrength` (Wert der angreifenden Einheiten in Geld) | Leicht 2500 · Normal 2000 · Schwer 1600 |
 | Angriff | Verhältnis zur Zonenbesatzung (`WAVE_ODDS`) | 1,2 |
 | Angriff | Geduld bis zur Untergrenze (`WAVE_PATIENCE` / `WAVE_MIN`) | 600 s / 60 % |

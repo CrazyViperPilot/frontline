@@ -9,8 +9,9 @@ import { marketBuyPrice } from '../../game/city/query.js';
 import { BALANCE } from '../../data/balance.js';
 import { UNITS } from '../../data/units.js';
 import { canGarrison } from '../../game/garrison.js';
+import { rangeMul } from '../../game/research.js';
 import { weatherSight } from '../../game/weather.js';
-import { DRONE_ARMY, DRONE_FROM, DRONE_MONEY, FPV_ARMY, FPV_MAX, FPV_MONEY, FPV_NEAR, FPV_EVERY, RESERVE_FROM, WAVE_NEUTRAL, SCOUT_EVERY, SCOUT_MOVE, JET_GROUP, JET_EVERY, JET_QUEUE, JET_SAVE_MIN_ARMY, JET_SAVE_MAX, JET_SAVE_PAUSE, JET_SAVE_COOLDOWN, THREAT_RANGE, THREAT_DANGER, GATHER_DIST, ZONE_GATHER_DIST, RALLY_MOVE, RESERVE, DRY, THREAT_PER_UNIT, WAVE_ODDS, WAVE_PATIENCE, WAVE_MIN, SCOUT_MIN_ARMY, SCOUT_FROM, SCOUT_FUEL, SCOUT_REFILL, WX_SCOUT_SIGHT, WX_SCOUT_ARMY, WX_SCOUT_FROM, RAID_MIN, RAID_SHARE, FALLBACK_ODDS, FALLBACK_MIN_FOES, FALLBACK_DIST, FALLBACK_HOLD, ART_BEHIND, ART_EVERY, GARRISON_SHARE, GARRISON_RANGE, GARRISON_EVERY, STORM_EVERY, STORM_RANGE, STORM_RATIO, STORM_WIRE, STORM_MIN, STORM_MAX, STORM_MARCH, HOUSE_WORK_EVERY, HOUSE_WORK_ORDER, HOUSE_WORK_RESERVE, CMD_BEHIND, CMD_DANGER, CMD_MOVE, ARTY_FIRE_TYPES, ARTY_FIRE_EVERY, ARTY_GROUP, ARTY_GROUP_R, SAPPER_ARMY, SAPPER_MAX, SAPPER_MONEY, MINE_EVERY, MINE_FROM, MINE_TO, MINE_SPREAD, MINE_ROAD, MINE_BLDG, MINE_TRIES, DEFEND_NEAR, LONE_CONTACT, GATHER_HIGH_R, RETREAT_MIN, RETREAT_AMPLE, RETREAT_EMPTY_PEN, RETREAT_SPREAD, RETREAT_OFFSET, SCOUT_EDGE, SCOUT_HOME_EVERY, DRONE_HOME_EVERY, ART_NEAR, ART_SPACING, RAID_FAR, FALLBACK_GROUP_EXTRA, CMD_FRONT, CMD_FIELD_MIN, WAVE_SEEN_SHARE, CLUMP_DIST, CLUMP_GROUPS, CLUMP_RING, CLUMP_HIGH_R, CLUMP_MIN, JET_STEEL_LOTS, FIELD_MUL, CMD_ARRIVED, ART_COLS, GUNSHIPS, GUN_FROM, GUN_RESERVE, SCOUT_HP, SCOUT_HP_BACK, SCOUT_MARGIN, SCOUT_STEP, SCOUT_FLEE_EVERY, STRIKE_EVERY, STRIKE_MIN, STRIKE_CLUSTER_R, STRIKE_CONTACT_R, STRIKE_CONTACT_MUL, STRIKE_AA_MARGIN, STRIKE_AA_DMG, RECON_FOBS, GUN_EVERY, GUN_HP, GUN_HP_BACK, GUN_FUEL, GUN_MIN, GUN_REACH, GUN_AA_MARGIN, GUN_CHASE, GUN_HOME_R } from '../../data/ai.js';
+import { DRONE_ARMY, DRONE_FROM, DRONE_MONEY, FPV_ARMY, FPV_MAX, FPV_MONEY, FPV_NEAR, FPV_EVERY, RESERVE_FROM, WAVE_NEUTRAL, SCOUT_EVERY, SCOUT_MOVE, JET_GROUP, JET_EVERY, JET_QUEUE, JET_SAVE_MIN_ARMY, JET_SAVE_MAX, JET_SAVE_PAUSE, JET_SAVE_COOLDOWN, THREAT_RANGE, THREAT_DANGER, GATHER_DIST, ZONE_GATHER_DIST, RALLY_MOVE, RESERVE, DRY, THREAT_PER_UNIT, WAVE_ODDS, WAVE_PATIENCE, WAVE_MIN, SCOUT_MIN_ARMY, SCOUT_FROM, SCOUT_FUEL, SCOUT_REFILL, WX_SCOUT_SIGHT, WX_SCOUT_ARMY, WX_SCOUT_FROM, RAID_MIN, RAID_SHARE, FALLBACK_ODDS, FALLBACK_MIN_FOES, FALLBACK_DIST, FALLBACK_HOLD, ART_BEHIND, ART_EVERY, ART_RANGE_SHARE, ART_MIN_MARGIN, ART_DANGER_PAD, ART_DANGER_MIN, ART_RETREAT_STEP, ART_FLEE_EVERY, ART_ZONE_PAD, ART_ENGAGE_R, ART_FOB_MIN, GARRISON_SHARE, GARRISON_RANGE, GARRISON_EVERY, STORM_EVERY, STORM_RANGE, STORM_RATIO, STORM_WIRE, STORM_MIN, STORM_MAX, STORM_MARCH, HOUSE_WORK_EVERY, HOUSE_WORK_ORDER, HOUSE_WORK_RESERVE, CMD_BEHIND, CMD_DANGER, CMD_MOVE, ARTY_FIRE_TYPES, ARTY_FIRE_EVERY, ARTY_GROUP, ARTY_VEH_GROUP, ARTY_GROUP_R, ARTY_HV_TYPES, ARTY_DEF_BLDGS, SAPPER_ARMY, SAPPER_MAX, SAPPER_MONEY, MINE_EVERY, MINE_FROM, MINE_TO, MINE_SPREAD, MINE_ROAD, MINE_BLDG, MINE_TRIES, DEFEND_NEAR, LONE_CONTACT, GATHER_HIGH_R, RETREAT_MIN, RETREAT_AMPLE, RETREAT_EMPTY_PEN, RETREAT_SPREAD, RETREAT_OFFSET, SCOUT_EDGE, SCOUT_HOME_EVERY, DRONE_HOME_EVERY, ART_NEAR, ART_SPACING, RAID_FAR, FALLBACK_GROUP_EXTRA, CMD_FRONT, CMD_FIELD_MIN, WAVE_SEEN_SHARE, CLUMP_DIST, CLUMP_GROUPS, CLUMP_RING, CLUMP_HIGH_R, CLUMP_MIN, JET_STEEL_LOTS, FIELD_MUL, CMD_ARRIVED, ART_COLS, GUNSHIPS, GUN_FROM, GUN_RESERVE, SCOUT_HP, SCOUT_HP_BACK, SCOUT_MARGIN, SCOUT_STEP, SCOUT_FLEE_EVERY, STRIKE_EVERY, STRIKE_MIN, STRIKE_CLUSTER_R, STRIKE_CONTACT_R, STRIKE_CONTACT_MUL, STRIKE_AA_MARGIN, STRIKE_AA_DMG, RECON_FOBS, GUN_EVERY, GUN_HP, GUN_HP_BACK, GUN_FUEL, GUN_MIN, GUN_REACH, GUN_AA_MARGIN, GUN_CHASE, GUN_HOME_R } from '../../data/ai.js';
 import { block, ready as cooldownReady } from '../cooldown.js';
 import { DEF_RANGE, ZONE_FOB_R, TWO_PI, dist, unitVec } from './util.js';
 import { inZone as inZoneOf } from '../../game/zonegeo.js';
@@ -451,58 +452,234 @@ export const combatMethods = {
   },
 
   /**
-   * Panzerhaubitzen (seit v5.26): fahren nicht mit den Wellen, sondern stehen ART_BEHIND px hinter dem Schwerpunkt der Armee
-   * (Richtung nächste eigene FOB) und schießen von dort auf alles, was das Team sieht; ohne Armee vor der Hauptstadt.
+   * Frontanker für die Artillerie (Paket „KI-Artillerie an der Front“): bei Basis-Alarm die Angreifer an der Hauptstadt;
+   * sonst (mit eigenen Feldtruppen) in der Eroberung die umkämpfte Flagge (oder sichtbare Gegner dort / nächstes Flaggenziel),
+   * klassisch sichtbare gegnerische Bodentruppen oder besetzte Häuser in/nahe der Zone, sonst Gegner bei den Feldtruppen,
+   * sonst die Zone bzw. die vorderste Hälfte der Feldtruppen. Ohne Feldtruppen: null (Artillerie bleibt bei der Basisarmee).
+   */
+  artilleryAnchor(s) {
+    const g = this.game;
+    const t = this.team;
+    const avg = (list) => ({
+      x: list.reduce((a, e) => a + e.x, 0) / list.length,
+      y: list.reduce((a, e) => a + e.y, 0) / list.length,
+    });
+    const groundFoes = s.enemies.filter((e) => !e.def.air && !e.house);
+    if (s.alarm) {
+      const nearHome = groundFoes.filter((e) => dist(e.x, e.y, s.ax, s.ay) <= DEF_RANGE);
+      if (nearHome.length) return avg(nearHome);
+    }
+    const field = s.combat.filter((u) => !u.def.air && !u.house && dist(u.x, u.y, s.ax, s.ay) > GATHER_DIST * FIELD_MUL);
+    if (!field.length) {
+      // Zwischen zwei Wellen nicht bis zur Hauptstadt zurückfahren, wenn bereits eine vorgeschobene FOB steht
+      const fwd = s.builtFobs.filter((f) => f !== s.home).sort((a, b) => dist(a.x, a.y, s.zone.x, s.zone.y) - dist(b.x, b.y, s.zone.x, s.zone.y))[0];
+      return fwd ? { x: fwd.x, y: fwd.y } : null;
+    }
+
+    if (g.conquest) {
+      let bestFlag = null;
+      let bestAct = -1;
+      for (const f of g.conquest.flags) {
+        const foes = f.counts.reduce((n, c, i) => (i === t ? n : n + c), 0);
+        const own = f.counts[t] ?? 0;
+        if (!f.contested && !(own > 0 && foes > 0)) continue;
+        const act = own + foes;
+        if (act > bestAct || (act === bestAct && bestFlag && dist(f.x, f.y, s.ax, s.ay) < dist(bestFlag.x, bestFlag.y, s.ax, s.ay))) {
+          bestAct = act;
+          bestFlag = f;
+        }
+      }
+      if (bestFlag) {
+        const atFlag = groundFoes.filter((e) => dist(e.x, e.y, bestFlag.x, bestFlag.y) <= g.conquest.size);
+        return atFlag.length ? avg(atFlag) : { x: bestFlag.x, y: bestFlag.y };
+      }
+      const engaged = groundFoes.filter((e) => field.some((u) => dist(u.x, u.y, e.x, e.y) <= ART_ENGAGE_R));
+      if (engaged.length) return avg(engaged);
+      const goal = this.flagTarget(s.ax, s.ay);
+      if (goal) return { x: goal.x, y: goal.y };
+    } else {
+      const z = s.zone;
+      const inFront = groundFoes.filter((e) => dist(e.x, e.y, z.x, z.y) <= z.r + ART_ZONE_PAD);
+      if (inFront.length) return avg(inFront);
+      const foeHouses = (g.houses ?? []).filter(
+        (h) => h.alive && h.team >= 0 && h.team !== t && h.occupants.length > 0 && g.sees(t, h) && dist(h.x, h.y, z.x, z.y) <= z.r + ART_ZONE_PAD,
+      );
+      if (foeHouses.length) return avg(foeHouses);
+      const engaged = groundFoes.filter((e) => field.some((u) => dist(u.x, u.y, e.x, e.y) <= ART_ENGAGE_R));
+      if (engaged.length) return avg(engaged);
+      if (field.some((u) => dist(u.x, u.y, z.x, z.y) <= z.r + ART_ZONE_PAD)) return { x: z.x, y: z.y };
+    }
+
+    const sorted = field.slice().sort((a, b) => dist(b.x, b.y, s.ax, s.ay) - dist(a.x, a.y, s.ax, s.ay));
+    return avg(sorted.slice(0, Math.max(1, Math.ceil(sorted.length * 0.5))));
+  },
+
+  /** Rückzugsrichtung vom Frontanker aus: zur nächsten eigenen fertigen FOB auf der eigenen Seite, sonst zur Hauptstadt. */
+  artilleryBackDir(s, anchor) {
+    const toHomeX = s.ax - anchor.x;
+    const toHomeY = s.ay - anchor.y;
+    let best = null;
+    let bestD = Infinity;
+    for (const f of s.builtFobs) {
+      const d = dist(f.x, f.y, anchor.x, anchor.y);
+      if (d < ART_FOB_MIN) continue;
+      if ((f.x - anchor.x) * toHomeX + (f.y - anchor.y) * toHomeY <= 0) continue;
+      if (d < bestD) {
+        bestD = d;
+        best = f;
+      }
+    }
+    if (best) return unitVec(best.x - anchor.x, best.y - anchor.y);
+    if (Math.hypot(toHomeX, toHomeY) >= ART_FOB_MIN) return unitVec(toHomeX, toHomeY);
+    return { x: -s.dir.x, y: -s.dir.y };
+  },
+
+  /** Gefahrenabstand (px) einer Artillerie-Einheit gegen nahe gegnerische Bodeneinheiten (streng über minRange). */
+  artilleryDanger(u) {
+    return Math.max((u.def.minRange ?? 0) + ART_DANGER_PAD, ART_DANGER_MIN);
+  },
+
+  /**
+   * Artillerie (Mörsertrupp, Panzerhaubitze, Raketenwerfer; neu in „KI-Artillerie an der Front“): bezieht je eigener
+   * Waffenreichweite (ART_RANGE_SHARE × Reichweite, streng über minRange + ART_MIN_MARGIN) Stellung hinter dem Frontanker
+   * Richtung nächste eigene FOB. Kommen gegnerische Bodeneinheiten unter den Gefahrenabstand, zieht sie sofort zurück.
    */
   artillery(s) {
     if (!s.artillery.length) return;
-    let p;
-    const pts = s.combat.filter((u) => !u.house);
-    if (pts.length) {
-      const cx = pts.reduce((a, u) => a + u.x, 0) / pts.length;
-      const cy = pts.reduce((a, u) => a + u.y, 0) / pts.length;
-      const f = this.nearestBuilt(s, cx, cy);
-      const v = f ? unitVec(f.x - cx, f.y - cy) : { x: -s.dir.x, y: -s.dir.y };
-      p = { x: cx + v.x * ART_BEHIND, y: cy + v.y * ART_BEHIND };
-    } else {
-      p = { x: s.ax + s.dir.x * ART_BEHIND, y: s.ay + s.dir.y * ART_BEHIND };
+    const g = this.game;
+    const groundFoes = s.enemies.filter((e) => !e.def.air && !e.house);
+    const anchor = this.artilleryAnchor(s);
+    const back = anchor ? this.artilleryBackDir(s, anchor) : null;
+    let fallback = null;
+    if (!anchor) {
+      const pts = s.combat.filter((u) => !u.house);
+      if (pts.length) {
+        const cx = pts.reduce((a, u) => a + u.x, 0) / pts.length;
+        const cy = pts.reduce((a, u) => a + u.y, 0) / pts.length;
+        const f = this.nearestBuilt(s, cx, cy);
+        const v = f ? unitVec(f.x - cx, f.y - cy) : { x: -s.dir.x, y: -s.dir.y };
+        fallback = { x: cx + v.x * ART_BEHIND, y: cy + v.y * ART_BEHIND };
+      } else {
+        fallback = { x: s.ax + s.dir.x * ART_BEHIND, y: s.ay + s.dir.y * ART_BEHIND };
+      }
     }
     s.artillery.forEach((u, k) => {
+      const dangerR = this.artilleryDanger(u);
+      const close = groundFoes.filter((e) => dist(e.x, e.y, u.x, u.y) <= dangerR);
+      if (close.length) {
+        if (!this.once(`artFlee${u.id}`, ART_FLEE_EVERY)) return;
+        const tx = close.reduce((a, e) => a + e.x, 0) / close.length;
+        const ty = close.reduce((a, e) => a + e.y, 0) / close.length;
+        const away = unitVec(u.x - tx, u.y - ty);
+        const home = unitVec(s.ax - u.x, s.ay - u.y);
+        const dir = unitVec(away.x + home.x * 0.5, away.y + home.y * 0.5);
+        const q = this.freeNear(u.x + dir.x * ART_RETREAT_STEP, u.y + dir.y * ART_RETREAT_STEP);
+        g.issue(this.team, { type: 'move', ids: [u.id], x: q.x, y: q.y });
+        return;
+      }
       if (u.order.type === 'attack' || u.fireTarget) return;
-      const q = this.freeNear(p.x + (k % ART_COLS) * ART_SPACING - ((ART_COLS - 1) / 2) * ART_SPACING, p.y + Math.floor(k / ART_COLS) * ART_SPACING);
-      if (dist(u.x, u.y, q.x, q.y) <= ART_NEAR || !this.once(`art${u.id}`, ART_EVERY)) return;
-      this.game.issue(this.team, { type: 'move', ids: [u.id], x: q.x, y: q.y });
+      let p;
+      let near = ART_NEAR;
+      if (anchor) {
+        const maxR = u.def.range * rangeMul(g, u);
+        const minR = u.def.minRange ?? 0;
+        const standoff = Math.min(maxR - ART_MIN_MARGIN, Math.max(minR + ART_MIN_MARGIN, maxR * ART_RANGE_SHARE));
+        p = { x: anchor.x + back.x * standoff, y: anchor.y + back.y * standoff };
+        near = Math.min(ART_NEAR, (maxR - standoff) * 0.5);
+      } else {
+        p = fallback;
+      }
+      const q = this.freeNear(
+        p.x + (k % ART_COLS) * ART_SPACING - ((ART_COLS - 1) / 2) * ART_SPACING,
+        p.y + Math.floor(k / ART_COLS) * ART_SPACING,
+      );
+      if (dist(u.x, u.y, q.x, q.y) <= near || !this.once(`art${u.id}`, ART_EVERY)) return;
+      g.issue(this.team, { type: 'move', ids: [u.id], x: q.x, y: q.y });
     });
   },
 
   /**
-   * Mörsertrupp und Raketenwerfer (Paket K2) feuern auf Ziele: alle ARTY_FIRE_EVERY s wählt jede Artillerie-Einheit neu, was sie
-   * in ihrer Reichweite (ab ihrem Mindestabstand) beschießt: zuerst die größte gegnerische Gruppe (ab ARTY_GROUP Einheiten im
-   * Umkreis ARTY_GROUP_R), sonst das nächste gegnerische Gebäude, das das Team sieht. Kein Ziel: Feuer einstellen (dann rückt sie
-   * wieder in Stellung). Befehl mortarTarget über game.issue.
+   * Zielwahl für alle indirekten Artillerie-Einheiten (Mörsertrupp, Panzerhaubitze, Raketenwerfer; Paket „KI-Artillerie an der Front“):
+   * alle ARTY_FIRE_EVERY s wählt jede Einheit ein Ziel in Reichweite (minRange bis range × rangeMul):
+   * 1. gegnerische Bodengruppen (wertgewichtet: ≥ ARTY_VEH_GROUP Fahrzeuge oder ≥ ARTY_GROUP Einheiten im Umkreis ARTY_GROUP_R),
+   * 2. vom Gegner besetzte gesehene Häuser (game.houses, meiste Besatzer zuerst),
+   * 3. gesehene gegnerische Artillerie / Flugabwehr (ARTY_HV_TYPES) sowie Verteidigungsgebäude und FOBs (ARTY_DEF_BLDGS), sonst übrige Gebäude.
+   * Kein Ziel oder nahe Bodenbedrohung: fireTarget löschen, damit die Einheit wieder verlegt bzw. ausweicht.
    */
   artilleryFire(s) {
     const guns = s.artillery.filter((u) => ARTY_FIRE_TYPES.includes(u.type));
     if (!guns.length || !this.once('artFire', ARTY_FIRE_EVERY)) return;
     const t = this.team;
     const g = this.game;
-    const groups = []; // Gruppen: Mitte ist ein gesehener Gegner, n die Gegner in ARTY_GROUP_R um ihn
-    for (const e of s.enemies) {
+    const foes = s.enemies.filter((e) => !e.def.air && !e.house);
+    const value = (e) => UNITS[e.type]?.cost.money ?? 0;
+
+    const groups = [];
+    for (const e of foes) {
       let n = 0;
-      for (const f of s.enemies) if (dist(e.x, e.y, f.x, f.y) <= ARTY_GROUP_R) n++;
-      if (n >= ARTY_GROUP) groups.push({ x: e.x, y: e.y, n });
+      let veh = 0;
+      let val = 0;
+      for (const f of foes) {
+        if (dist(e.x, e.y, f.x, f.y) <= ARTY_GROUP_R) {
+          n++;
+          if (f.def.armor !== 'inf') veh++;
+          val += value(f);
+        }
+      }
+      if (veh >= ARTY_VEH_GROUP || n >= ARTY_GROUP) groups.push({ x: e.x, y: e.y, val, n });
     }
+
+    const houses = (g.houses ?? []).filter((h) => h.alive && h.team >= 0 && h.team !== t && h.occupants.length > 0 && g.sees(t, h));
+    const hvUnits = foes.filter((e) => e.def.indirect || ARTY_HV_TYPES.includes(e.type));
     const blds = g.buildings.filter((b) => b.alive && b.built && b.team !== t && g.sees(t, b));
+    const defBlds = blds.filter((b) => ARTY_DEF_BLDGS.includes(b.type));
+    const otherBlds = blds.filter((b) => !ARTY_DEF_BLDGS.includes(b.type));
+
     for (const u of guns) {
+      const dangerR = this.artilleryDanger(u);
+      if (foes.some((e) => dist(e.x, e.y, u.x, u.y) <= dangerR)) {
+        if (u.fireTarget) g.issue(t, { type: 'mortarTarget', ids: [u.id] });
+        continue;
+      }
+      const maxR = u.def.range * rangeMul(g, u);
+      const minR = u.def.minRange ?? 0;
       const inReach = (x, y) => {
         const d = dist(u.x, u.y, x, y);
-        return d <= u.def.range && d >= (u.def.minRange ?? 0);
+        return d <= maxR && d >= minR;
       };
+
       let best = null;
-      for (const p of groups) if (inReach(p.x, p.y) && (!best || p.n > best.n)) best = p;
+      for (const p of groups) {
+        if (!inReach(p.x, p.y)) continue;
+        if (!best || p.val > best.val || (p.val === best.val && p.n > best.n)) best = p;
+      }
+      if (!best) {
+        let bestOcc = 0;
+        let bestD = Infinity;
+        for (const h of houses) {
+          if (!inReach(h.x, h.y)) continue;
+          const occ = h.occupants.length;
+          const d = dist(u.x, u.y, h.x, h.y);
+          if (occ > bestOcc || (occ === bestOcc && d < bestD)) {
+            best = h;
+            bestOcc = occ;
+            bestD = d;
+          }
+        }
+      }
       if (!best) {
         let bestD = Infinity;
-        for (const b of blds) {
+        for (const e of [...hvUnits, ...defBlds]) {
+          const d = dist(u.x, u.y, e.x, e.y);
+          if (d < bestD && inReach(e.x, e.y)) {
+            best = e;
+            bestD = d;
+          }
+        }
+      }
+      if (!best) {
+        let bestD = Infinity;
+        for (const b of otherBlds) {
           const d = dist(u.x, u.y, b.x, b.y);
           if (d < bestD && inReach(b.x, b.y)) {
             best = b;
@@ -510,8 +687,14 @@ export const combatMethods = {
           }
         }
       }
-      if (best) g.issue(t, { type: 'mortarTarget', ids: [u.id], x: best.x, y: best.y });
-      else if (u.fireTarget) g.issue(t, { type: 'mortarTarget', ids: [u.id] }); // Ziel löschen
+
+      if (best) {
+        if (!u.fireTarget || dist(u.fireTarget.x, u.fireTarget.y, best.x, best.y) >= 1) {
+          g.issue(t, { type: 'mortarTarget', ids: [u.id], x: best.x, y: best.y });
+        }
+      } else if (u.fireTarget) {
+        g.issue(t, { type: 'mortarTarget', ids: [u.id] });
+      }
     }
   },
 

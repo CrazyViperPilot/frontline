@@ -222,15 +222,16 @@ export const produceMethods = {
   },
 
   /**
-   * Artillerie (Paket K2): ab ARTY_ARMY Kampfeinheiten je ein Mörsertrupp (höchstens MORTAR_MAX) und ein Raketenwerfer (höchstens MLRS_MAX).
-   * Beide stehen hinter der Armee (artillery() in combat.js) und schießen auf Ziele (artilleryFire).
+   * Artillerie (Paket K2, angepasst in „KI-Artillerie an der Front“): ab ARTY_ARMY Kampfeinheiten je ein Mörsertrupp (höchstens
+   * MORTAR_MAX, Preis + ARTY_MONEY) und ein Raketenwerfer (höchstens MLRS_MAX, ab Geld über ARTY_MONEY, damit produce() auf ihn spart).
+   * Alle indirekten Einheiten stehen hinter der Front (artillery() in combat.js) und schießen gezielt (artilleryFire).
    */
   artyShares(s, add) {
     if ((s.combat?.length ?? 0) < ARTY_ARMY) return;
     const army = s.combat.length;
     const money = this.game.teams[this.team].res.money;
     if (money >= UNITS.mortarteam.cost.money + ARTY_MONEY) add('mortarteam', MORTAR_MAX / army);
-    if (money >= UNITS.mlrs.cost.money + ARTY_MONEY) add('mlrs', MLRS_MAX / army);
+    if (money > ARTY_MONEY) add('mlrs', MLRS_MAX / army);
   },
 
   /**

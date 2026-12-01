@@ -2,7 +2,7 @@
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/data/`. Pfade relativ zu `js/data/`.
 
-## ai.js (33 KB)
+## ai.js (34 KB)
 - MAX_PLACE – canPlace-Aufrufe je Denkschritt (Budget für die Platzsuche)
 - THREAT_RANGE – Kampfeinheiten in dieser Nähe zur Bedrohung reagieren
 - THREAT_DANGER – Gegner in dieser Nähe machen ein FOB-Ziel unattraktiver
@@ -138,11 +138,10 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - GUNSHIPS – Kampfhubschrauber (Paket „KI-Einheiten“): hält GUNSHIPS[Schwierigkeit] am Helip…
 - GUN_FROM
 - GUN_RESERVE
-- ART_BEHIND – px hinter dem Schwerpunkt der Armee (Richtung nächste eigene FOB)
-- ART_EVERY – s zwischen zwei Stellungswechseln einer Haubitze
-- ART_SPACING – px: Abstand der Stellplätze der Panzerhaubitzen (Raster, je Reihe ART_COLS)
-- ART_COLS – Stellplätze der Panzerhaubitzen je Reihe (Raster quer zur Armee, mittig um den…
-- ART_NEAR – px: eine Haubitze, die so nah an ihrem Stellplatz steht, bleibt dort (kein neue…
-- ARTY_ARMY – Mörsertrupp und Raketenwerfer (Paket K2, nicht auf Leicht): ab ARTY_ARMY Kampfe…
-- MORTAR_MAX – höchstens so viele Mörsertrupps (Infanterie, Kaserne)
-- MLRS_MAX – höchstens so viele Raketenwerfer (Fabrikhalle)
+- ART_BEHIND – px hinter dem Schwerpunkt der Armee (Fallback ohne Feldtruppen)
+- ART_EVERY – s zwischen zwei Stellungswechseln einer Artillerie-Einheit
+- ART_SPACING – px: Abstand der Stellplätze der Artillerie (Raster, je Reihe ART_COLS)
+- ART_COLS – Stellplätze der Artillerie je Reihe (Raster quer zur Armee, mittig um den Zielp…
+- ART_NEAR – px: eine Artillerie-Einheit, die so nah an ihrem Stellplatz steht, bleibt dort…
+- ART_RANGE_SHARE – Frontstellung und Ausweichen der Artillerie (Paket „KI-Artillerie an der Front“)
+- ART_MIN_MARGIN – px über minRange hinaus (und unter maxRange): Sicherheitsabstand der Artillerie…

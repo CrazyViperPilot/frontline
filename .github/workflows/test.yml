@@ -10,8 +10,15 @@ permissions:
   contents: read
 
 jobs:
+  # Tests auf drei Jobs verteilt (node --test --test-shard, je Job ein Drittel der Dateien), parallel zu den KI-Kennzahlen:
+  # vorher ein Job mit 8–12 min. Grün ist der Lauf erst, wenn alle vier Jobs grün sind (der Deploy wartet darauf).
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    name: Tests ${{ matrix.shard }}/3
     steps:
       - uses: actions/checkout@v4
       - name: Pause 3 s # Wartezeit nach jedem Schritt (Daniel, 2026-11-26)
@@ -21,10 +28,23 @@ jobs:
           node-version: 22
       - name: Pause 3 s # Wartezeit nach jedem Schritt (Daniel, 2026-11-26)
         run: sleep 3
-      - run: npm test
+      - run: npm test -- --test-shard=${{ matrix.shard }}/3
       - name: Pause 3 s # Wartezeit nach jedem Schritt (Daniel, 2026-11-26)
         run: sleep 3
-      # KI-Kennzahlen (tools/metrics.mjs): lange Läufe KI gegen KI, warnt bei groben Ausreißern gegenüber tools/metrics-ref.json
+
+  metrics:
+    runs-on: ubuntu-latest
+    name: KI-Kennzahlen
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pause 3 s # Wartezeit nach jedem Schritt (Daniel, 2026-11-26)
+        run: sleep 3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pause 3 s # Wartezeit nach jedem Schritt (Daniel, 2026-11-26)
+        run: sleep 3
+      # KI-Kennzahlen (tools/metrics.mjs): KI gegen KI, Fehler bei Ausfall gegenüber tools/metrics-ref.json, Abweichung als Hinweis
       - run: npm run metrics
       - name: Pause 3 s # Wartezeit nach jedem Schritt (Daniel, 2026-11-26)
         run: sleep 3

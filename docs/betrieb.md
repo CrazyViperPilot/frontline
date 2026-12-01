@@ -4,7 +4,8 @@ Lesen, wenn es um Deploy, Secrets oder den Webspace geht.
 
 ## CI
 
-- `.github/workflows/test.yml` läuft bei jedem Push und Pull Request (Tests und KI-Kennzahlen).
+- `.github/workflows/test.yml` läuft bei jedem Push und Pull Request: Tests auf drei parallele Jobs verteilt (`npm test -- --test-shard=N/3`)
+  und die KI-Kennzahlen als vierter Job; grün erst, wenn alle vier grün sind.
 
 ## Veröffentlichung
 

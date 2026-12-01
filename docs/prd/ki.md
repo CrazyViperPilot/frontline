@@ -257,23 +257,28 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
   doppelte Abgabe an FOBs (`feed.rate`) und `keep` 200 ändern FOB-Bestand (785 bis 792), Ausbildung und Abschüsse nicht über das Rauschen.
   Die Hallen sind leer (alles geht sofort an die FOBs), die Hauptstadt steht bei einer Sorte oft an `keep`: Engpass ist die Erzeugung von
   Munition und Treibstoff, nicht die Halle. Ohne Munition oder Treibstoff sind nur 0,4 % der Einheiten; darum bleiben die Werte.
-- **Kampfhubschrauber und Su-27 (Paket „KI-Einheiten“):** Ab `GUN_FROM` (12) eigenen Kampfeinheiten hält die KI `GUNSHIPS` Kampfhubschrauber
-  (Leicht 0, Normal 1, Schwer 2), nur aus Überschuss (Geld über Preis und `GUN_RESERVE`; Sparen auf ihn ließ die Armee minutenlang ohne
-  Nachschub). Er zählt zu den Kampfeinheiten, fliegt mit den Wellen und tankt wie sie. Den Festungs-Hubschrauber lässt er vor. Dafür baut die Stadt ab `CITY.ai.heliMoreFrom`
-  (20) Arbeitsstätten einen dritten Heliport (sonst zwei für Späher und Drohne bzw. Transporter; früher kostete er die frühe Armee und auf
-  Schwer den Festungsausbau). Bei den Mehrzweckjets wechseln F-16 und Su-27; Teams mit ungerader Nummer (Rot, Gelb) beginnen mit der Su-27.
-  Gemessen (30 min, Normal, Seeds 3, 7, 11): Kampfhubschrauber bei 3 von 6 Teams (einem vierten fehlte Stahl), Su-27 bei allen roten;
-  Abschüsse je Team 114 bis 159 wie vorher.
-  Paket „Hubschrauber im Gefecht“ (`gunshipOps` in `js/ai/army/combat.js`): Gemessen flog er mit den Wellen, hing dann ohne Treibstoff
-  untätig in der Luft und hatte fast nie ein Ziel; die Kämpfe in der Zone liegen 8500 bis 12000 px vom Heliport, seine ganze Reichweite
-  (damals 150 px/s × 87 s) betrug 13 000 px hin und zurück. Seit Paket „Kampfhubschrauber an der Front“ hat er 200 Treibstoff (250 s,
+- **Kampfhubschrauber und Su-27 (Paket „KI-Einheiten“, erweitert in „KI-Heliports und Kampfhubschrauber“):** Ab `GUN_FROM` (12) eigenen Kampfeinheiten
+  hält die KI `GUNSHIPS` Kampfhubschrauber (Leicht 0, Normal 1, Schwer 2) am Heliport der Stadt. Den Festungs-Hubschrauber lässt er vor.
+  Seit Paket „KI-Heliports und Kampfhubschrauber“ skaliert die Stadt ihre Heliport-Zielzahl nach Arbeitsstätten und Schwierigkeit (`heliportTarget`
+  in `js/ai/city/need.js`): Basis `CITY.ai.producers.heliport` (2), ab `CITY.ai.heliMoreFrom` (12) je `CITY.ai.heliStep` (4) weitere Arbeitsstätten
+  ein zusätzlicher Heliport bis `CITY.ai.heliMax` (Leicht 2, Normal 5, Schwer 6), damit Späher, Transporter, Drohne, Kampfhubschrauber und FPV sich
+  nicht blockieren; zudem hält `kamikaze()` freie Heliports für fehlende Kampfhubschrauber frei (`reserveForGunship`).
+  Stehen Heliports ohne `ktank` oder `mdepot` im Versorgungsradius (`CITY.air.supplyRadius` = 12 Zellen), baut `aiHeliDepots()` (`js/ai/city/airbase.js`)
+  die fehlenden 2 × 2-Lager mit Straßenanschluss zum Lager (Polster `CITY.ai.heliDepotBm`, höchstens `heliDepotTries` Plätze, Pause `heliDepotRetry`);
+  Späher und Aufklärungsdrohne landen bei Treibstoffmangel sauber auf ihrem versorgten Heliport (`returnHeliFuel`), statt über der Hauptstadt zu schweben.
+  Ab `GUN_SAVE_FROM` (600 s), bei freiem Heliport, ohne Alarm und ohne laufendes Jet-/Bahn-Sparen spart `gunships()` begrenzt auf den Kampfhubschrauber
+  (`saveForGunship` / `cityMem.gunSave`, höchstens `GUN_SAVE_MAX` 90 s, Pause `GUN_SAVE_PAUSE` 150 s, nach Bestellung `GUN_SAVE_COOLDOWN` 60 s).
+  Bei den Mehrzweckjets wechseln F-16 und Su-27; Teams mit ungerader Nummer (Rot, Gelb) beginnen mit der Su-27.
+  Paket „Hubschrauber im Gefecht“ (`gunshipOps` in `js/ai/army/combat.js`): Seit Paket „Kampfhubschrauber an der Front“ hat er 200 Treibstoff (250 s,
   rund 37 500 px, §6). Er zählt nicht mehr zu den Kampfeinheiten der Wellen. Er wartet am Heliport; alle `GUN_EVERY` s
-  startet er betankt (ab `GUN_FUEL`) gegen die beste gesehene Gruppe ab `GUN_MIN` im Einsatzradius (`GUN_REACH` × Reichweite, also
-  rund 15 000 px: die ganze Zone), die
-  Kontakt zu eigenen Truppen hat oder bis `GUN_HOME_R` an eigenen Gebäuden steht, und nicht unter reiner Flugabwehr (Flak, SAM, Gepard,
+  startet er betankt (ab `GUN_FUEL`) und munitioniert (ab `GUN_AMMO` 25 %, verhindert Leer-Start-Schleifen) gegen die beste gesehene Gruppe ab
+  `GUN_MIN` (200, vorher 300) im Einsatzradius (`GUN_REACH` 0,45 × Reichweite, rund 16 875 px: ganze Karte einschließlich ferner Eroberungsflaggen),
+  die Kontakt zu eigenen Truppen hat oder bis `GUN_HOME_R` an eigenen Gebäuden steht, und nicht unter reiner Flugabwehr (Flak, SAM, Gepard,
   Fliegerfaust, plus `GUN_AA_MARGIN`). In der Luft ohne Ziel greift er die nächste Gruppe bis `GUN_CHASE` px an, sonst landet er; unter
   `GUN_HP` landet er zur Reparatur und startet ab `GUN_HP_BACK`. Transporthubschrauber ohne Pendelauftrag landen auf ihrem Heliport.
-  Gemessen (30 min, Seeds 3, 7): vorher 0 bis 37 s mit Ziel, danach 3 bis 6 Einsätze mit 89 bis 179 s mit Ziel, ohne Verlust.
+  Gemessen (25 min, Seeds 3 & 7, Klassisch & Eroberung, Normal & Schwer, 16 KI-Teams, vorher → nachher): Kampfhubschrauber 1/16 Teams (1 Stück,
+  8 Angriffe) → 14/16 Teams (24 Stück, 115 Angriffe; 8/8 Schwer, 8/8 Eroberung), Heliports mit Kerosintank und Munitionslager im Radius
+  27/48 (56 %) → 87/88 (99 %). Tests: `test/ki-heliports.test.js`.
 - **Kaserne an der Lagerhalle (Paket „Ausbildung an der Lagerhalle“, `aiHallTrainer` in `js/ai/city/warehouse.js`):** Ab `CITY.ai.hallTrainFrom`
   (Leicht nie, Normal 600 s, Schwer 480 s) baut die KI neben eine angeschlossene Lagerhalle ohne Ausbildungsgebäude im Umkreis von `hallTrainNear`
   (12) Zellen eine Kaserne (`hallTrainer`), höchstens `hallTrainReach` (8) Zellen entfernt, mit Straße zum Lager; Geld und Baumaterial wie bei
@@ -381,8 +386,9 @@ je Zeile mit Kommentar; die Tabelle nennt nur die wichtigsten.
 | Versorgungskisten | Takt / Umkreis / Holer gleichzeitig Leicht–Normal–Schwer (`CRATE_EVERY`, `CRATE_RANGE`, `difficulty.cratePickers`) | 6 s / 5500 px / 1–2–3 |
 | F-22-Anteil an den Kampfflugzeugen (seit v5.83) | `CITY.ai.f22Share` | 0,4 |
 | U-2 zur Aufklärung (seit v5.83) | höchstens gleichzeitig (`reconMax`) · ab Spielzeit (`reconFrom`, Leicht nie) · Takt der Flüge (`reconEvery`) | 1 · 600 s (Schwer 480 s) · 30 s |
-| Kampfhubschrauber (`gunshipOps`) | Takt `GUN_EVERY` · Landung unter `GUN_HP`, Start ab `GUN_HP_BACK` und `GUN_FUEL` · Mindestwert `GUN_MIN` · Radius `GUN_REACH` | 4 s · 50 % · 90 % · 90 % · 300 · 0,4 |
-| Kampfhubschrauber (`gunshipOps`) | Abstand Flugabwehr `GUN_AA_MARGIN` · Gebäude-Kontakt `GUN_HOME_R` · Nachsetzen `GUN_CHASE` | 100 px · 600 px · 800 px |
+| Kampfhubschrauber (`gunshipOps`) | Takt `GUN_EVERY` · Landung unter `GUN_HP`, Start ab `GUN_HP_BACK`, `GUN_FUEL` und `GUN_AMMO` · Mindestwert `GUN_MIN` · Radius `GUN_REACH` | 4 s · 50 % · 90 % · 90 % · 25 % · 200 · 0,45 |
+| Kampfhubschrauber (`gunshipOps`, Sparen) | Abstand `GUN_AA_MARGIN` · Gebäude `GUN_HOME_R` · Nachsetzen `GUN_CHASE` · Sparen ab `GUN_SAVE_FROM` (`GUN_SAVE_MAX`/`PAUSE`/`COOLDOWN`) | 100 / 600 / 800 px · ab 600 s (90/150/60 s) |
+| Heliports (Stadt-KI) | ab `CITY.ai.heliMoreFrom` je `heliStep` bis `heliMax` (Leicht/Normal/Schwer) · Lager `heliDepotBm` / `heliDepotTries` / `heliDepotRetry` | ab 12 je 4 bis 2/5/6 · 100 BM / 12 / 60 s |
 | Luftschlag (`strikeTarget`) | Takt `STRIKE_EVERY` · Mindestwert `STRIKE_MIN` · Gruppe `STRIKE_CLUSTER_R` · Kontakt `STRIKE_CONTACT_R` × `STRIKE_CONTACT_MUL` | 20 s · 800 · 180 px · 500 px × 1,5 |
 | Luftschlag (`strikeTarget`) | Abstand zur Flugabwehr `STRIKE_AA_MARGIN` ab Schaden `STRIKE_AA_DMG` · FOBs der U-2 `RECON_FOBS` | 150 px ab 20 · 2 |
 | Flugzeuge (seit v5.03) | Fliegerhorst ab Arbeitsstätten (`CITY.ai.airportFrom`) · F-16 Leicht/Normal/Schwer (`CITY.ai.jets`) · Geld danach (`jetReserve`) · Sparen auf so viele (`jetSave`) · Gruppe / Takt / Warteschlange (`JET_GROUP`, `JET_EVERY`, `JET_QUEUE`) | 14 · 2/4/6 · 400 · 2 / 6 s / 2 |

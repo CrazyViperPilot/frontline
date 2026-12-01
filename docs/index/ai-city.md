@@ -2,13 +2,14 @@
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/ai/city/`. Pfade relativ zu `js/ai/city/`.
 
-## airbase.js (11 KB)
+## airbase.js (15 KB)
 - aiAirport(game, c, main, reserve, want, difficulty, mem) – Fliegerhorst der KI (ersetzt den Flughafen): ab CITY.ai.airportFrom Arbeitsstät…
+- aiHeliDepots(game, c, main, reserve, mem) – Kerosintank und Munitionslager für Heliports (Paket „KI-Heliports und Kampfhubs…
 
-## build.js (3.5 KB)
+## build.js (3.6 KB)
 - aiCity(game, team, difficulty, mem) – KI-Schritt (alle ai.interval s von ai.js): weist die nächsten Zellen aus, solan…
 
-## common.js (5.3 KB)
+## common.js (5.4 KB)
 - nearCells(c, reach, d) – Zellen höchstens `d` Schritte (4er-Nachbarschaft, alle Zellen) von einer Zelle…
 - aiRoad(col, row, ac, ar) – Ist die Zelle im Muster um den Anker (ac, ar) eine Straße? Jede roadEvery-te Ze…
 - inDanger(c, col, row, now) – Liegt die Zelle nahe einem frischen Treffer auf die eigene Stadt?
@@ -18,14 +19,15 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - roadFree(game, c, j) – Für eine Straße frei: leer, ausweisbar (Baugebiet für Straßen), ohne Hindernis
 - touchesRoad(c, i, reach) – Liegt eine verbundene Straße (mit dem Lager) neben Zelle i?
 
-## grow.js (9.9 KB)
+## grow.js (10.0 KB)
 - growCells(game, team, city, main, anchor, rad, n, reserve, mem, hot, savin… – Zweiter Teil des Ausbau-Schritts: weist die nächsten Zellen um den Anker aus, s…
 
 ## market.js (1.6 KB)
 - aiMarket(game, team, reserve, mem) – Markt der KI: Überschuss verkaufen, Metall zukaufen, wenn es knapp ist
 
-## need.js (4.9 KB)
-- aiNeed(game, c, add, skip) – Welche Zone braucht die Stadt als Nächstes? (freie Planung) Wohnen, wenn Wohnra…
+## need.js (5.5 KB)
+- heliportTarget(work, difficulty) – Zielzahl der Heliports nach Arbeitsstätten und Schwierigkeit (Paket „KI-Helipor…
+- aiNeed(game, c, add, skip, difficulty) – Welche Zone braucht die Stadt als Nächstes? (freie Planung) Wohnen, wenn Wohnra…
 
 ## park.js (9.1 KB)
 - parkSite(game, c, reach) – Platz für den Industriepark (Paket „Industriepark“): Grundriss PARK in einer de…

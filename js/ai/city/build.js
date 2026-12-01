@@ -7,7 +7,7 @@ import { cityAiMemory } from './common.js';
 import { importWatch, aiStation } from './station.js';
 import { aiWarehouse, aiHallTrainer } from './warehouse.js';
 import { aiEdge, linkNeeded, linkSpare, extendNet, aiConnect, aiLanes } from './roads.js';
-import { aiAirport } from './airbase.js';
+import { aiAirport, aiHeliDepots } from './airbase.js';
 import { aiMarket } from './market.js';
 import { growCells } from './grow.js';
 
@@ -44,12 +44,13 @@ export function aiCity(game, team, difficulty, mem = cityAiMemory()) {
     if (!anchor) return;
   }
   if (aiAirport(game, city, main, reserve, CITY.ai.jets[difficulty] ?? CITY.ai.jets.normal, difficulty, mem)) n++;
-  const saving = !!(mem.jetSave || mem.airportSave); // Paket „KI-Sparlogik“: beim Sparen auf Jet oder Bahn pausiert der nicht-kritische Ausbau
+  const saving = !!(mem.jetSave || mem.airportSave || mem.gunSave); // Paket „KI-Sparlogik“ / „KI-Heliports“: beim Sparen pausiert der nicht-kritische Ausbau
+  if (!saving && n < CITY.ai.perStep && aiHeliDepots(game, city, main, reserve, mem)) n++;
   if (!saving && n < CITY.ai.perStep && aiStation(game, city, main, money(), reserve, difficulty, mem)) n++;
   if (!saving && n < CITY.ai.perStep && aiWarehouse(game, city, main, money(), reserve, difficulty, mem)) n++;
   if (!saving && n < CITY.ai.perStep && aiHallTrainer(game, city, main, money(), reserve, difficulty, mem)) n++;
   if (n < CITY.ai.perStep && aiConnect(game, city, mem.turn)) n++;
   // Spuren (Paket „Straßennetz der KI“): dauerhaft überlastete Straßen verbreitern; kostet nur Baumaterial, zählt nicht zu perStep
   const hot = aiLanes(game, city, main, mem);
-  growCells(game, team, city, main, anchor, rad, n, reserve, mem, hot, saving);
+  growCells(game, team, city, main, anchor, rad, n, reserve, mem, hot, saving, difficulty);
 }

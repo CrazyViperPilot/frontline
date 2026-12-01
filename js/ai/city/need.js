@@ -1,16 +1,26 @@
-// Bedarf der Stadt-KI (PRD §15): welche Zone braucht die Stadt als Nächstes (aiNeed), Pendlerlage (homeless).
-// Exporte: aiNeed. Kein DOM, deterministisch.
+// Bedarf der Stadt-KI (PRD §15): welche Zone braucht die Stadt als Nächstes (aiNeed), Heliport-Zielzahl (heliportTarget), Pendlerlage (homeless).
+// Exporte: aiNeed, heliportTarget. Kein DOM, deterministisch.
 import { CITY } from '../../data/city.js';
 import { KINDS } from '../../data/citykinds.js';
 import { transportOf } from '../../game/transport.js';
 import { isPart } from '../../game/city/cells.js';
 import { totals } from '../../game/city/state.js';
 
+/** Zielzahl der Heliports nach Arbeitsstätten und Schwierigkeit (Paket „KI-Heliports und Kampfhubschrauber“). */
+export function heliportTarget(work, difficulty = 'normal') {
+  const A = CITY.ai;
+  if (!work) return 0;
+  const base = A.producers.heliport;
+  const cap = A.heliMax[difficulty] ?? A.heliMax.normal;
+  if (work < A.heliMoreFrom) return Math.min(base, cap);
+  return Math.min(cap, base + 1 + Math.floor((work - A.heliMoreFrom) / A.heliStep));
+}
+
 /**
  * Welche Zone braucht die Stadt als Nächstes? (freie Planung seit v4.85) Wohnen, wenn Wohnraum oder freie Einwohner fehlen,
  * sonst die Arbeitsstätte mit dem größten Rückstand zum Mix; knappe Sorten (Lager, Metall, Geld) zählen CITY.ai.boost-fach.
  */
-export function aiNeed(game, c, add, skip = null) {
+export function aiNeed(game, c, add, skip = null, difficulty = 'normal') {
   const t = totals(c);
   const A = CITY.ai;
   const count = { res: 0, com: 0, bm: 0, mun: 0, fuel: 0, steel: 0, kero: 0, market: 0, power: 0, uni: 0, dc: 0, barracks: 0, factory: 0, heliport: 0, hospital: 0 };
@@ -34,7 +44,8 @@ export function aiNeed(game, c, add, skip = null) {
   for (const [k, n] of Object.entries(A.producers)) {
     if (k === 'heliport' && !work) continue;
     if (skip?.has(k)) continue; // Großbau ohne Platz in diesem Takt (seit v5.03 auch Kaserne und Fabrikhalle)
-    if (count[k] < n + (k === 'heliport' ? +(work >= A.heliMoreFrom) : more)) return k; // ab moreFrom je einer mehr, Heliport ab heliMoreFrom
+    const want = k === 'heliport' ? heliportTarget(work, difficulty) : n + more;
+    if (count[k] < want) return k; // ab moreFrom je einer mehr, Heliport skaliert mit heliportTarget
   }
   // Grundketten zuerst (seit v5.20), vor Krankenhaus und Universität (sonst spart die KI minutenlang für diese und kauft solange teuer
   // am Markt): ein BM-Werk; ein Stahlwerk, wenn Stahl knapp ist (seit Paket „Import“ kommen die Rohwaren von außerhalb der Karte)

@@ -152,6 +152,10 @@ export const ART_FROM = 15; // eigene Kampfeinheiten, ab denen sie Panzerhaubitz
 export const GUNSHIPS = { easy: 0, normal: 1, hard: 2 };
 export const GUN_FROM = 12;
 export const GUN_RESERVE = 200;
+export const GUN_SAVE_FROM = 600; // s Spielzeit, ab der die KI begrenzt auf einen Kampfhubschrauber spart (davor nur aus Überschuss, damit Bahn und erster Jet nicht verzögern)
+export const GUN_SAVE_MAX = 90; // s: längste Sparphase je Versuch auf einen Kampfhubschrauber (Paket „KI-Heliports und Kampfhubschrauber“); danach Pause
+export const GUN_SAVE_PAUSE = 150; // s Pause nach einem abgebrochenen Sparversuch auf einen Kampfhubschrauber
+export const GUN_SAVE_COOLDOWN = 60; // s Pause nach einer Kampfhubschrauber-Bestellung, bevor auf den nächsten gespart wird
 export const ART_BEHIND = 450; // px hinter dem Schwerpunkt der Armee (Fallback ohne Feldtruppen)
 export const ART_EVERY = 5; // s zwischen zwei Stellungswechseln einer Artillerie-Einheit
 export const ART_SPACING = 40; // px: Abstand der Stellplätze der Artillerie (Raster, je Reihe ART_COLS)
@@ -277,8 +281,9 @@ export const GUN_EVERY = 4; // s zwischen zwei Einsatzentscheidungen
 export const GUN_HP = 0.5; // unter diesem Anteil der Trefferpunkte landet er am Heliport (Reparatur)
 export const GUN_HP_BACK = 0.9; // und startet erst ab diesem Anteil wieder
 export const GUN_FUEL = 0.9; // startet erst mit so viel Treibstoff (Anteil)
-export const GUN_MIN = 300; // Geldwert der gegnerischen Gruppe mit Kontakt zu eigenen Truppen, ab dem er startet
-export const GUN_REACH = 0.4; // Einsatzradius vom Heliport: Anteil seiner Reichweite (Tempo × Flugzeit = Treibstoff ÷ Verbrauch), Hin- und Rückflug mit Kampf
+export const GUN_AMMO = 0.25; // startet erst ab diesem Munitionsanteil (verhindert Leer-Start-Schleife nach leer geschossenen Waffen)
+export const GUN_MIN = 200; // Geldwert der gegnerischen Gruppe mit Kontakt zu eigenen Truppen, ab dem er startet (Paket „KI-Heliports und Kampfhubschrauber“, vorher 300)
+export const GUN_REACH = 0.45; // Einsatzradius vom Heliport: Anteil seiner Reichweite (Tempo × Flugzeit = Treibstoff ÷ Verbrauch), deckt auch ferne Eroberungsflaggen (vorher 0,4)
 export const GUN_AA_MARGIN = 100; // px über die Reichweite gesehener reiner Flugabwehr (Flak, SAM, Gepard, Fliegerfaust) hinaus: Ziele darin greift er nicht an
 export const GUN_HOME_R = 600; // px: Gegner so nah an eigenen Gebäuden (FOB, Stadt) gelten als Kontakt, auch ohne eigene Truppen daneben
 export const GUN_CHASE = 800; // px: in der Luft ohne Ziel greift er die nächste Gruppe so nah an, sonst landet er

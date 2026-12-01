@@ -13,5 +13,5 @@
 //   raid.js     Überfälle und Verteidigung (aiRaid, aiDefend)
 export { cityAiMemory } from './city/common.js';
 export { aiCity } from './city/build.js';
-export { aiAirport } from './city/airbase.js';
+export { aiAirport, aiHeliDepots } from './city/airbase.js';
 export { aiRaid, aiDefend } from './city/raid.js';

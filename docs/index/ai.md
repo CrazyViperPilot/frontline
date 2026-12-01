@@ -15,6 +15,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - cityAiMemory (aus common.js) – Stadt-KI (PRD §15, seit v5.60 aus js/game/city.js hierher, Review A-04): Ausbau…
 - aiCity (aus build.js)
 - aiAirport (aus airbase.js)
+- aiHeliDepots (aus airbase.js)
 - aiRaid (aus raid.js)
 - aiDefend (aus raid.js)
 

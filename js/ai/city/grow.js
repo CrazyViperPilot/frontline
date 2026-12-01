@@ -21,13 +21,13 @@ const isWork = (kind) => WORKS.includes(kind);
  * links/linkable: Zufahrten bzw. Anschlussmaske, erst bei Bedarf, hot: Zellen neben überlasteten Straßen (aiLanes),
  * keep: Werksplätze am Güterbahnhof (nur Werke dürfen dorthin).
  */
-function growContext(game, team, city, main, anchor, rad, n, reserve, mem, hot, saving = false) {
+function growContext(game, team, city, main, anchor, rad, n, reserve, mem, hot, saving = false, difficulty = 'normal') {
   const reach = mainRoadReach(game, city);
   // Wachstum vom Netz (Paket „Straßennetz der KI“): an der Hauptstadt nur Straßen, die ans Netz des Lagers anschließen, und Gebäude
   // nur an diesem Netz (keine Inseln). FOB-Viertel (anderer Anker) bleiben eigene kleine Netze.
   const grow = CITY.ai.netRoads && anchor === main && reach.some((v) => v);
   const ctx = {
-    game, team, city, reserve, mem, hot, n, reach, grow, saving,
+    game, team, city, reserve, mem, hot, n, reach, grow, saving, difficulty,
     zone: grow ? mainZone(game, city) : null,
     links: null,
     linkable: null,
@@ -106,7 +106,7 @@ function chooseKind(ctx, cand) {
   const { game, city, add, skip } = ctx;
   // nur neben einer (geplanten) Straße
   if (!hasRoad(city, cand.col, cand.row)) return null;
-  let kind = aiNeed(game, city, add, skip);
+  let kind = aiNeed(game, city, add, skip, ctx.difficulty);
   // Wachstum vom Netz: die Straße daneben muss zum Lager führen (Wohnen und Gewerbe auch über ein Nachbarhaus gleicher Art)
   if (ctx.grow && sizeOf(kind) === 1 && !atNet(city, cand.i, kind, ctx.reach)) return null;
   // Großbau (Werke 2 × 2, Kraftwerk, Universität, Kaserne, Fabrikhalle, Krankenhaus …, seit v5.20 AP4): Platz über workSpot, zuerst
@@ -117,7 +117,7 @@ function chooseKind(ctx, cand) {
     spot = workSpot(ctx, kind);
     if (spot >= 0) break;
     skip.add(kind);
-    kind = aiNeed(game, city, add, skip);
+    kind = aiNeed(game, city, add, skip, ctx.difficulty);
   }
   if (sizeOf(kind) === 1) return { kind, col: cand.col, row: cand.row };
   if (spot < 0) return null;
@@ -183,8 +183,8 @@ function placeCell(ctx, cand) {
  * das Geld über der Reserve liegt. n: schon gebaute Dinge dieses Takts, hot: Maske der Zellen neben überlasteten Straßen (aiLanes),
  * saving: true während einer Sparphase auf Jet oder Bahn (dann nur kritische Arten aus CITY.ai.saveAllow).
  */
-export function growCells(game, team, city, main, anchor, rad, n, reserve, mem, hot, saving = false) {
-  const ctx = growContext(game, team, city, main, anchor, rad, n, reserve, mem, hot, saving);
+export function growCells(game, team, city, main, anchor, rad, n, reserve, mem, hot, saving = false, difficulty = 'normal') {
+  const ctx = growContext(game, team, city, main, anchor, rad, n, reserve, mem, hot, saving, difficulty);
   for (const cand of ctx.cands) {
     if (ctx.n >= CITY.ai.perStep) return;
     placeCell(ctx, cand);

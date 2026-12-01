@@ -3,6 +3,11 @@
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/data/`. Pfade relativ zu `js/data/`.
 
 ## ai.js (Fortsetzung)
+- CQ_HOLD – Eroberung (js/ai/army/conquest.js, PRD §7 „Eroberung“): Flaggen als Angriffszie…
+- CQ_EVERY – s zwischen zwei Marschbefehlen an dieselbe Flaggengruppe
+- CQ_LEADER – px, um die eine Flagge des führenden Gegners näher wirkt (der Führende wird gez…
+- CQ_NEUTRAL – px, um die eine neutrale Flagge näher wirkt (leichte Beute zuerst)
+- CQ_GUARD – px Zuschlag je gegnerischer Einheit im Gebiet (stark besetzte Flaggen später)
 - CQ_SPAWN_EVERY – s, so oft wählt die KI die Flagge, an der neue Einheiten erscheinen (nicht auf…
 - CQ_TAKEN_MALUS – Vielfaches der Zonengröße: eine Flagge, die eine andere Gruppe schon anfliegt,…
 - CQ_CONTACT – px: Kontaktradius; wer im Gebiet ohne Gegner in diesem Umkreis steht, rückt auf…
@@ -27,7 +32,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## buildings.js (6.6 KB)
 - BUILDINGS
 
-## city.js (45 KB)
+## city.js (46 KB)
 - CITY
 
 ## citykinds.js (16 KB)

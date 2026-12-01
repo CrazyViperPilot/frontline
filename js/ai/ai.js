@@ -47,6 +47,8 @@ export class AI {
     this.saveForResearch = false; // ebenso, bis die nächste Stufe bezahlt ist
     this.saveForJet = false; // ebenso, bis der nächste Jet bezahlt ist (CITY.ai.jetSave, combat.js jets)
     this.jetSaveSince = null; // Spielzeit (s), seit der saveForJet ununterbrochen aktiv ist (null = gerade nicht; Paket „KI-Sparlogik“)
+    this.saveForGunship = false; // ebenso, begrenzt bis der nächste Kampfhubschrauber bezahlt ist (GUN_SAVE_MAX, combat.js gunships)
+    this.gunSaveSince = null; // Spielzeit (s), seit der saveForGunship ununterbrochen aktiv ist (null = gerade nicht)
     this.scoutHome = false; // Späher fliegt zum Auftanken heim
     this.scoutHurt = false; // Späher angeschlagen: landet am Heliport, bis er repariert ist (airSafety)
     this.droneHurt = false; // ebenso die Aufklärungsdrohne
@@ -190,6 +192,7 @@ export class AI {
     if (this.memo instanceof Map || !this.memo) this.memo = {};
     if (!this.airMemo) this.airMemo = {};
     if (this.jetSaveSince === undefined) this.jetSaveSince = null;
+    if (this.gunSaveSince === undefined) this.gunSaveSince = null;
   }
 }
 

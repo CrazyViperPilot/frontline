@@ -1,12 +1,20 @@
 // Fliegerhorst der Stadt-KI (seit v5.35, Paket „Fliegerhorst-Anschluss“): Bahn, Stellplätze, Tower, Kerosintank, Munitionslager
-// (aiAirport) und die Gebietsprüfung der ersten Stellplätze (standsAllowed).
-// Exporte: aiAirport. Kein DOM, deterministisch.
+// (aiAirport), Heliport-Versorgungslager (aiHeliDepots) und die Gebietsprüfung der ersten Stellplätze (standsAllowed).
+// Exporte: aiAirport, aiHeliDepots. Kein DOM, deterministisch.
 import { CITY } from '../../data/city.js';
 import { KINDS, KIND_ID, WORKS } from '../../data/citykinds.js';
 import { isPart, cellAt, cellFree, buildAllowed, buildWhy, canZone } from '../../game/city/cells.js';
-import { connectCells } from '../../game/city/roadnet.js';
+import { connectCells, connectPath, mainRoadReach } from '../../game/city/roadnet.js';
 import { block, ready } from '../cooldown.js';
-import { inDanger } from './common.js';
+import { inDanger, touchesRoad } from './common.js';
+import { keepsOutlets, keepsPassage } from './roads.js';
+
+/** Weltmitte eines Gebäudes der Kantenlänge `size` mit Ankerzelle `i`. */
+function cellCenter(c, i, size = 1) {
+  const q = i % c.cols;
+  const r = (i - q) / c.cols;
+  return { x: c.x0 + (q + size * 0.5) * c.cell, y: c.y0 + (r + size * 0.5) * c.cell };
+}
 
 /**
  * Dürfen an dieser Stelle Stellplätze stehen (Gebiet, Erkundung, Feind, Konfliktzone, Regel wie für den Stellplatz selbst, also mit dem
@@ -79,9 +87,16 @@ export function aiAirport(game, c, main, reserve, want = 2, difficulty = 'normal
       const e = c.ents.get(up);
       if (e && game.issue(c.team, { type: 'cityUpgrade', buildingId: e.id }).ok) return true;
     }
-    // Kerosintank und Munitionslager fehlen (nie gebaut oder zerstört): neben die Bahn, mit Straße zum Lager
+    // Kerosintank und Munitionslager fehlen am Fliegerhorst (nie gebaut, zerstört oder zu weit weg): neben die Bahn, mit Straße zum Lager
+    const supR = CITY.air.supplyRadius * c.cell;
+    const refs = stands.length ? stands : c.list.filter((i) => c.kind[i] === KIND_ID.runway).slice(0, 1);
     for (const kind of ['ktank', 'mdepot']) {
-      if (c.list.some((i) => c.kind[i] === KIND_ID[kind])) continue;
+      const depots = c.list.filter((i) => !isPart(c, i) && c.kind[i] === KIND_ID[kind]).map((i) => cellCenter(c, i, CITY.size[kind]));
+      const covered = refs.every((s) => {
+        const ps = cellCenter(c, s, stands.length ? B : 1);
+        return depots.some((d) => Math.hypot(d.x - ps.x, d.y - ps.y) <= supR);
+      });
+      if (covered) continue;
       if (money >= CITY.cost[kind] + reserve && main.store.bm >= (CITY.costBm[kind] ?? 0) + A.standBuffer && putDepot(kind)) return true;
     }
     // weitere Stellplätze an der Bahn (beide Längsseiten); so viele, dass jeder Jet einen Platz hat (CITY.air.standJets je Stellplatz)
@@ -171,5 +186,85 @@ export function aiAirport(game, c, main, reserve, want = 2, difficulty = 'normal
   // Kein Platz: oft liegt das freie Land hinter der Hauptstadt noch unerkundet. Der Späher deckt die nächste solche Zelle auf (combat.js scout)
   const dark = cand.find(({ q, r }) => buildWhy(game, c, r * c.cols + q, 'runway') === 'unexplored');
   if (mem && dark) mem.exploreAt = { x: c.x0 + (dark.q + 0.5) * c.cell, y: c.y0 + (dark.r + 0.5) * c.cell };
+  return false;
+}
+
+/**
+ * Kerosintank und Munitionslager für Heliports (Paket „KI-Heliports und Kampfhubschrauber“): stehen Heliports ohne ktank oder mdepot
+ * im Umkreis CITY.air.supplyRadius, baut die Stadt-KI den fehlenden 2 × 2-Bau mit Straßenanschluss zum Lager so, dass möglichst viele
+ * unversorgte Heliports zugleich abgedeckt werden. true, wenn gebaut.
+ */
+export function aiHeliDepots(game, c, main, reserve, mem = null) {
+  if (!main) return false;
+  const A = CITY.ai;
+  const pads = c.list.filter((i) => !isPart(c, i) && c.kind[i] === KIND_ID.heliport);
+  if (!pads.length) return false;
+  const money = game.teams[c.team].res.money;
+  const R = CITY.air.supplyRadius * c.cell;
+  const wait = mem?.wait ?? {};
+  const keep = mem?.parkKeep ?? {};
+  const reach = mainRoadReach(game, c);
+
+  for (const kind of ['ktank', 'mdepot']) {
+    const waitKey = `heli_${kind}`;
+    if (mem && !ready(wait, waitKey, game.time)) continue;
+    const B = CITY.size[kind];
+    const depots = c.list.filter((i) => !isPart(c, i) && c.kind[i] === KIND_ID[kind]).map((i) => cellCenter(c, i, B));
+    const uncovered = pads
+      .map((i) => cellCenter(c, i, 1))
+      .filter((p) => !depots.some((d) => Math.hypot(d.x - p.x, d.y - p.y) <= R));
+    if (!uncovered.length) continue;
+    if (money < CITY.cost[kind] + reserve || main.store.bm < (CITY.costBm[kind] ?? 0) + A.heliDepotBm) continue;
+
+    const anchor = uncovered[0];
+    const [aq, ar] = cellAt(c, anchor.x, anchor.y);
+    const rad = Math.floor(CITY.air.supplyRadius);
+    const free = (j) =>
+      !c.kind[j] &&
+      !c.mapRoads?.[j] &&
+      !keep[j] &&
+      buildAllowed(game, c, j, kind) &&
+      cellFree(game, c, j % c.cols, Math.floor(j / c.cols)) &&
+      !inDanger(c, j % c.cols, Math.floor(j / c.cols), game.time);
+
+    const cands = [];
+    for (let r = Math.max(0, ar - rad); r <= Math.min(c.rows - B, ar + rad); r++) {
+      for (let q = Math.max(0, aq - rad); q <= Math.min(c.cols - B, aq + rad); q++) {
+        const i = r * c.cols + q;
+        const p = cellCenter(c, i, B);
+        let cov = 0;
+        for (const u of uncovered) if (Math.hypot(p.x - u.x, p.y - u.y) <= R) cov++;
+        if (!cov) continue;
+        const cells = [];
+        let ok = true;
+        for (let dy = 0; dy < B && ok; dy++) {
+          for (let dx = 0; dx < B && ok; dx++) {
+            const j = (r + dy) * c.cols + (q + dx);
+            if (!free(j)) ok = false;
+            cells.push(j);
+          }
+        }
+        if (!ok) continue;
+        const onNet = cells.some((j) => touchesRoad(c, j, reach)) ? 0 : 1;
+        const d = Math.hypot(p.x - anchor.x, p.y - anchor.y);
+        cands.push({ q, r, cells, cov, onNet, d });
+      }
+    }
+    // Meiste abgedeckte Heliports zuerst, dann direkt am Straßennetz, dann nächster Platz
+    cands.sort((a, b) => b.cov - a.cov || a.onNet - b.onNet || a.d - b.d || a.r - b.r || a.q - b.q);
+    let tries = 0;
+    for (const cand of cands) {
+      if (++tries > A.heliDepotTries) break;
+      if (!keepsOutlets(game, c, cand.cells) || !keepsPassage(game, c, cand.cells)) continue;
+      const path = connectPath(game, c, cand.cells, true);
+      if (path === null) continue;
+      const bmNeed = path.length * CITY.costBm.road + (CITY.costBm[kind] ?? 0) + A.heliDepotBm;
+      const moneyNeed = path.length * CITY.cost.road + CITY.cost[kind] + reserve;
+      if (main.store.bm < bmNeed || money < moneyNeed) continue;
+      if (connectCells(game, c, cand.cells, true) < 0) continue;
+      if (game.issue(c.team, { type: 'city', kind, c0: cand.q, r0: cand.r, c1: cand.q, r1: cand.r }).ok) return true;
+    }
+    if (mem) block(wait, waitKey, A.heliDepotRetry, game.time);
+  }
   return false;
 }

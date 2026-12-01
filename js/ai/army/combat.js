@@ -2,7 +2,9 @@
 // Methoden der Klasse AI (js/ai/ai.js), eingehängt über Object.assign. Befehle nur über game.issue. Kein DOM.
 
 import { CITY } from '../../data/city.js';
-import { standsOf, freeSpace, isHighAlt } from '../../game/aircraft.js';
+import { KIND_ID } from '../../data/citykinds.js';
+import { standsOf, freeSpace, isHighAlt, supplier } from '../../game/aircraft.js';
+import { heliTrainCheck } from '../../game/helipad.js';
 import { alertable, alertOn } from '../../game/scramble.js';
 import { supplyOf } from '../../game/transport.js';
 import { marketBuyPrice } from '../../game/city/query.js';
@@ -11,7 +13,7 @@ import { UNITS } from '../../data/units.js';
 import { canGarrison } from '../../game/garrison.js';
 import { rangeMul } from '../../game/research.js';
 import { weatherSight } from '../../game/weather.js';
-import { DRONE_ARMY, DRONE_FROM, DRONE_MONEY, FPV_ARMY, FPV_MAX, FPV_MONEY, FPV_NEAR, FPV_EVERY, RESERVE_FROM, WAVE_NEUTRAL, SCOUT_EVERY, SCOUT_MOVE, JET_GROUP, JET_EVERY, JET_QUEUE, JET_SAVE_MIN_ARMY, JET_SAVE_MAX, JET_SAVE_PAUSE, JET_SAVE_COOLDOWN, THREAT_RANGE, THREAT_DANGER, GATHER_DIST, ZONE_GATHER_DIST, RALLY_MOVE, RESERVE, DRY, THREAT_PER_UNIT, WAVE_ODDS, WAVE_PATIENCE, WAVE_MIN, SCOUT_MIN_ARMY, SCOUT_FROM, SCOUT_FUEL, SCOUT_REFILL, WX_SCOUT_SIGHT, WX_SCOUT_ARMY, WX_SCOUT_FROM, RAID_MIN, RAID_SHARE, FALLBACK_ODDS, FALLBACK_MIN_FOES, FALLBACK_DIST, FALLBACK_HOLD, ART_BEHIND, ART_EVERY, ART_RANGE_SHARE, ART_MIN_MARGIN, ART_DANGER_PAD, ART_DANGER_MIN, ART_RETREAT_STEP, ART_FLEE_EVERY, ART_ZONE_PAD, ART_ENGAGE_R, ART_FOB_MIN, GARRISON_SHARE, GARRISON_RANGE, GARRISON_EVERY, STORM_EVERY, STORM_RANGE, STORM_RATIO, STORM_WIRE, STORM_MIN, STORM_MAX, STORM_MARCH, HOUSE_WORK_EVERY, HOUSE_WORK_ORDER, HOUSE_WORK_RESERVE, CMD_BEHIND, CMD_DANGER, CMD_MOVE, ARTY_FIRE_TYPES, ARTY_FIRE_EVERY, ARTY_GROUP, ARTY_VEH_GROUP, ARTY_GROUP_R, ARTY_HV_TYPES, ARTY_DEF_BLDGS, SAPPER_ARMY, SAPPER_MAX, SAPPER_MONEY, MINE_EVERY, MINE_FROM, MINE_TO, MINE_SPREAD, MINE_ROAD, MINE_BLDG, MINE_TRIES, DEFEND_NEAR, LONE_CONTACT, GATHER_HIGH_R, RETREAT_MIN, RETREAT_AMPLE, RETREAT_EMPTY_PEN, RETREAT_SPREAD, RETREAT_OFFSET, SCOUT_EDGE, SCOUT_HOME_EVERY, DRONE_HOME_EVERY, ART_NEAR, ART_SPACING, RAID_FAR, FALLBACK_GROUP_EXTRA, CMD_FRONT, CMD_FIELD_MIN, WAVE_SEEN_SHARE, CLUMP_DIST, CLUMP_GROUPS, CLUMP_RING, CLUMP_HIGH_R, CLUMP_MIN, JET_STEEL_LOTS, FIELD_MUL, CMD_ARRIVED, ART_COLS, GUNSHIPS, GUN_FROM, GUN_RESERVE, SCOUT_HP, SCOUT_HP_BACK, SCOUT_MARGIN, SCOUT_STEP, SCOUT_FLEE_EVERY, STRIKE_EVERY, STRIKE_MIN, STRIKE_CLUSTER_R, STRIKE_CONTACT_R, STRIKE_CONTACT_MUL, STRIKE_AA_MARGIN, STRIKE_AA_DMG, RECON_FOBS, GUN_EVERY, GUN_HP, GUN_HP_BACK, GUN_FUEL, GUN_MIN, GUN_REACH, GUN_AA_MARGIN, GUN_CHASE, GUN_HOME_R } from '../../data/ai.js';
+import { DRONE_ARMY, DRONE_FROM, DRONE_MONEY, FPV_ARMY, FPV_MAX, FPV_MONEY, FPV_NEAR, FPV_EVERY, RESERVE_FROM, WAVE_NEUTRAL, SCOUT_EVERY, SCOUT_MOVE, JET_GROUP, JET_EVERY, JET_QUEUE, JET_SAVE_MIN_ARMY, JET_SAVE_MAX, JET_SAVE_PAUSE, JET_SAVE_COOLDOWN, THREAT_RANGE, THREAT_DANGER, GATHER_DIST, ZONE_GATHER_DIST, RALLY_MOVE, RESERVE, DRY, THREAT_PER_UNIT, WAVE_ODDS, WAVE_PATIENCE, WAVE_MIN, SCOUT_MIN_ARMY, SCOUT_FROM, SCOUT_FUEL, SCOUT_REFILL, WX_SCOUT_SIGHT, WX_SCOUT_ARMY, WX_SCOUT_FROM, RAID_MIN, RAID_SHARE, FALLBACK_ODDS, FALLBACK_MIN_FOES, FALLBACK_DIST, FALLBACK_HOLD, ART_BEHIND, ART_EVERY, ART_RANGE_SHARE, ART_MIN_MARGIN, ART_DANGER_PAD, ART_DANGER_MIN, ART_RETREAT_STEP, ART_FLEE_EVERY, ART_ZONE_PAD, ART_ENGAGE_R, ART_FOB_MIN, GARRISON_SHARE, GARRISON_RANGE, GARRISON_EVERY, STORM_EVERY, STORM_RANGE, STORM_RATIO, STORM_WIRE, STORM_MIN, STORM_MAX, STORM_MARCH, HOUSE_WORK_EVERY, HOUSE_WORK_ORDER, HOUSE_WORK_RESERVE, CMD_BEHIND, CMD_DANGER, CMD_MOVE, ARTY_FIRE_TYPES, ARTY_FIRE_EVERY, ARTY_GROUP, ARTY_VEH_GROUP, ARTY_GROUP_R, ARTY_HV_TYPES, ARTY_DEF_BLDGS, SAPPER_ARMY, SAPPER_MAX, SAPPER_MONEY, MINE_EVERY, MINE_FROM, MINE_TO, MINE_SPREAD, MINE_ROAD, MINE_BLDG, MINE_TRIES, DEFEND_NEAR, LONE_CONTACT, GATHER_HIGH_R, RETREAT_MIN, RETREAT_AMPLE, RETREAT_EMPTY_PEN, RETREAT_SPREAD, RETREAT_OFFSET, SCOUT_EDGE, SCOUT_HOME_EVERY, DRONE_HOME_EVERY, ART_NEAR, ART_SPACING, RAID_FAR, FALLBACK_GROUP_EXTRA, CMD_FRONT, CMD_FIELD_MIN, WAVE_SEEN_SHARE, CLUMP_DIST, CLUMP_GROUPS, CLUMP_RING, CLUMP_HIGH_R, CLUMP_MIN, JET_STEEL_LOTS, FIELD_MUL, CMD_ARRIVED, ART_COLS, GUNSHIPS, GUN_FROM, GUN_RESERVE, GUN_SAVE_FROM, GUN_SAVE_MAX, GUN_SAVE_PAUSE, GUN_SAVE_COOLDOWN, SCOUT_HP, SCOUT_HP_BACK, SCOUT_MARGIN, SCOUT_STEP, SCOUT_FLEE_EVERY, STRIKE_EVERY, STRIKE_MIN, STRIKE_CLUSTER_R, STRIKE_CONTACT_R, STRIKE_CONTACT_MUL, STRIKE_AA_MARGIN, STRIKE_AA_DMG, RECON_FOBS, GUN_EVERY, GUN_HP, GUN_HP_BACK, GUN_FUEL, GUN_AMMO, GUN_MIN, GUN_REACH, GUN_AA_MARGIN, GUN_CHASE, GUN_HOME_R } from '../../data/ai.js';
 import { block, ready as cooldownReady } from '../cooldown.js';
 import { DEF_RANGE, ZONE_FOB_R, TWO_PI, dist, unitVec } from './util.js';
 import { inZone as inZoneOf } from '../../game/zonegeo.js';
@@ -92,26 +94,77 @@ export function airReach(def, cls = 'air', min = Number.MIN_VALUE) {
 
 export const combatMethods = {
   /**
-   * Kampfhubschrauber (Paket „KI-Einheiten“): hält GUNSHIPS[Schwierigkeit] ab GUN_FROM Kampfeinheiten (Heliport der Stadt), nur aus
-   * Überschuss (Sparen ließ die Armee minutenlang ohne Nachschub). Einsatz: gunshipOps (seit „Hubschrauber im Gefecht“ nicht mehr mit den Wellen).
+   * Kampfhubschrauber (Paket „KI-Einheiten“, begrenzt sparend seit Paket „KI-Heliports und Kampfhubschrauber“): hält GUNSHIPS[Schwierigkeit]
+   * ab GUN_FROM Kampfeinheiten (Heliport der Stadt). Bei freiem Heliport ohne Alarm spart sie höchstens GUN_SAVE_MAX s (danach
+   * GUN_SAVE_PAUSE s Pause; nach Bestellung GUN_SAVE_COOLDOWN s), damit die Armee nie verhungert. Einsatz: gunshipOps.
    */
   gunships(s) {
     const g = this.game;
+    this.saveForGunship = false;
+    this.cityMem.gunSave = false;
     const want = GUNSHIPS[this.difficulty] ?? 0;
-    if (!want || (s.combat?.length ?? 0) < GUN_FROM) return;
+    if (!want || (s.combat?.length ?? 0) < GUN_FROM) {
+      this.gunSaveSince = null;
+      return;
+    }
     const have = s.units.filter((u) => u.type === 'gunship').length + this.queued(s, 'gunship');
-    if (have >= want) return;
+    if (have >= want) {
+      this.gunSaveSince = null;
+      return;
+    }
     // Der Festungs-Hubschrauber geht vor (wie bei der Drohne): steht ein Turm und fehlt er, wartet der Kampfhubschrauber
-    if (s.own.some((b) => b.type === 'tower' && b.built) && !s.helis.length && !this.queued(s, 'transporter')) return;
+    if (s.own.some((b) => b.type === 'tower' && b.built) && !s.helis.length && !this.queued(s, 'transporter')) {
+      this.gunSaveSince = null;
+      return;
+    }
     const b = this.pickProducer(s, 'gunship', BALANCE.queueMax, false);
-    if (!b) return;
-    if (this.saveForJet || this.cityMem.airportSave) return; // Sparen auf den nächsten Jet oder die Bahn geht vor (Paket „Jets und Späher“ / „KI-Sparlogik“)
-    if (g.teams[this.team].res.money >= UNITS.gunship.cost.money + GUN_RESERVE) this.trainOrWant(b, 'gunship');
+    if (!b || this.saveForJet || this.cityMem.airportSave) {
+      this.gunSaveSince = null;
+      return;
+    }
+    if (g.teams[this.team].res.money >= UNITS.gunship.cost.money + GUN_RESERVE) {
+      const r = this.trainOrWant(b, 'gunship');
+      if (r.ok) {
+        this.gunSaveSince = null;
+        block(this.memo, 'gunSavePause', GUN_SAVE_COOLDOWN, g.time);
+        return;
+      }
+    }
+    const needFirstJet = standsOf(g, this.team).length > 0 && !s.units.some((u) => u.def.jet && !u.def.highAlt);
+    if (g.time >= GUN_SAVE_FROM && !needFirstJet && !s.alarm && cooldownReady(this.memo, 'gunSavePause', g.time)) {
+      if (this.gunSaveSince === null) this.gunSaveSince = g.time;
+      if (g.time - this.gunSaveSince >= GUN_SAVE_MAX) {
+        this.gunSaveSince = null;
+        block(this.memo, 'gunSavePause', GUN_SAVE_PAUSE, g.time);
+      } else {
+        this.saveForGunship = true;
+        this.cityMem.gunSave = true;
+      }
+    } else {
+      this.gunSaveSince = null;
+    }
+  },
+
+  /** Wie viele Kampfhubschrauber fehlen noch (0, solange Armee unter GUN_FROM oder Schwierigkeit keine will)? */
+  gunshipsMissing(s) {
+    const want = GUNSHIPS[this.difficulty] ?? 0;
+    if (!want || (s.combat?.length ?? 0) < GUN_FROM) return 0;
+    const have = s.units.filter((u) => u.type === 'gunship').length + this.queued(s, 'gunship');
+    return Math.max(0, want - have);
+  },
+
+  /** Müssen freie Heliports für fehlende Kampfhubschrauber freigehalten werden (für Drohne / FPV)? */
+  reserveForGunship(s) {
+    const need = this.gunshipsMissing(s);
+    if (!need) return false;
+    const pads = s.producers.filter((b) => b.built && b.produces.includes('gunship'));
+    if (!pads.length) return false;
+    return pads.filter((b) => !heliTrainCheck(this.game, b)).length <= need;
   },
 
   /**
    * Einsatz der Kampfhubschrauber (Paket „Hubschrauber im Gefecht“, Reichweite seit „Kampfhubschrauber an der Front“): Luftnahunterstützung
-   * vom Heliport aus statt mit den Wellen (dort hing er ohne Ziel in der Luft); die Kämpfe in der Zone liegen 8500 bis 12000 px vom Heliport. Alle GUN_EVERY s: gelandet und betankt (ab GUN_FUEL) startet er gegen die beste gesehene
+   * vom Heliport aus statt mit den Wellen (dort hing er ohne Ziel in der Luft); die Kämpfe in der Zone liegen 8500 bis 12000 px vom Heliport. Alle GUN_EVERY s: gelandet, betankt (ab GUN_FUEL) und munitioniert (ab GUN_AMMO) startet er gegen die beste gesehene
    * Gruppe mit Kontakt zu eigenen Truppen (bestGroup, ab GUN_MIN, bis GUN_REACH × Reichweite vom Heliport, nicht unter reiner
    * Flugabwehr wie Flak, SAM, Gepard, Fliegerfaust plus GUN_AA_MARGIN; Gewehre, MG und RPG nimmt er in Kauf). In der Luft ohne Ziel: nächste Gruppe bis GUN_CHASE px, sonst Landung. Unter GUN_HP
    * Trefferpunkten landet er (Reparatur am Heliport, Start erst ab GUN_HP_BACK).
@@ -132,7 +185,7 @@ export const combatMethods = {
         continue;
       }
       if (u.heli.phase === 'landed') {
-        if (u.fuel < u.def.fuelMax * GUN_FUEL || u.order.type !== 'idle') continue;
+        if (u.fuel < u.def.fuelMax * GUN_FUEL || (u.def.ammoMax > 0 && u.ammo < u.def.ammoMax * GUN_AMMO) || u.order.type !== 'idle') continue;
         const tg = this.bestGroup(s, { ...aa, low: GUN_MIN, fx: pad.x, fy: pad.y, reach: ((u.def.speed * u.def.fuelMax) / u.def.fuelPerSec) * GUN_REACH, contact: true });
         if (tg) g.issue(this.team, { type: 'attack', ids: [u.id], targetId: tg.id });
         continue;
@@ -762,8 +815,24 @@ export const combatMethods = {
   },
 
   /**
+   * Heimflug zum Auftanken für Späher und Aufklärungsdrohne (Paket „KI-Heliports und Kampfhubschrauber“): hat der eigene Heliport
+   * einen Kerosintank mit Bestand im Versorgungsradius (supplier), landet das Luftfahrzeug sauber dort; sonst Flug zur Hauptstadt.
+   */
+  returnHeliFuel(s, u, key, every) {
+    const g = this.game;
+    const pad = u.heli ? g.getEntity(u.heli.home) : null;
+    if (pad?.alive && supplier(g, pad, KIND_ID.ktank)) {
+      if (u.heli.phase === 'air' && u.order.type !== 'land' && this.once(key, every)) {
+        g.issue(this.team, { type: 'land', ids: [u.id], airportId: pad.id });
+      }
+      return;
+    }
+    if (this.once(key, every)) g.issue(this.team, { type: 'move', ids: [u.id], x: s.ax, y: s.ay });
+  },
+
+  /**
    * Späher (Little Bird, unbewaffnet): fliegt an den Zonenrand auf der Gegnerseite, damit die Besatzung der Zone sichtbar wird
-   * (army schätzt die Gegnerstärke dann aus dem Wert der gesehenen Einheiten). Tank fast leer → heim, auftanken, wieder los.
+   * (army schätzt die Gegnerstärke dann aus dem Wert der gesehenen Einheiten). Tank fast leer → landen/heim, auftanken, wieder los.
    */
   scout(s) {
     const g = this.game;
@@ -790,7 +859,7 @@ export const combatMethods = {
     const fuel = bird.fuel / bird.def.fuelMax;
     if (fuel < SCOUT_FUEL || (this.scoutHome && fuel < SCOUT_REFILL)) {
       this.scoutHome = true;
-      if (this.once('scout-home', SCOUT_HOME_EVERY)) g.issue(t, { type: 'move', ids: [bird.id], x: s.ax, y: s.ay });
+      this.returnHeliFuel(s, bird, 'scout-home', SCOUT_HOME_EVERY);
       return;
     }
     this.scoutHome = false;
@@ -824,7 +893,7 @@ export const combatMethods = {
       if (!s.home || s.combat.length < DRONE_ARMY || g.time < DRONE_FROM || this.queued(s, 'drone')) return;
       // Der Festungs-Hubschrauber belegt denselben Ausbildungsplatz am Heliport: steht ein Turm und fehlt er, kommt er zuerst (seit v5.164)
       const heliWanted = g.buildings.some((b) => b.alive && b.team === t && b.type === 'tower' && b.built) && !g.units.some((u) => u.alive && u.team === t && u.type === 'transporter');
-      if (heliWanted || this.saveForJet || this.cityMem.airportSave) return; // Sparen auf den nächsten Jet oder die Bahn geht vor (Paket „Jets und Späher“ / „KI-Sparlogik“)
+      if (heliWanted || this.saveForJet || this.saveForGunship || this.cityMem.airportSave) return; // Sparen auf Jet, Kampfhubschrauber oder Bahn geht vor
       if (g.teams[t].res.money < UNITS.drone.cost.money + DRONE_MONEY) return;
       const b = this.pickProducer(s, 'drone', BALANCE.queueMax - 1, false);
       if (b) g.issue(t, { type: 'train', buildingId: b.id, unit: 'drone' });
@@ -833,7 +902,7 @@ export const combatMethods = {
     const fuel = dr.fuel / dr.def.fuelMax;
     if (fuel < SCOUT_FUEL || (this.droneHome && fuel < SCOUT_REFILL)) {
       this.droneHome = true;
-      if (this.once('drone-home', DRONE_HOME_EVERY)) g.issue(t, { type: 'move', ids: [dr.id], x: s.ax, y: s.ay });
+      this.returnHeliFuel(s, dr, 'drone-home', DRONE_HOME_EVERY);
       return;
     }
     this.droneHome = false;
@@ -859,7 +928,7 @@ export const combatMethods = {
       .sort((a, b) => dist(a.x, a.y, z.x, z.y) - dist(b.x, b.y, z.x, z.y) || a.id - b.id);
     if (!tanks.length) return; // ohne gesehenen Panzer nahe der Zone kauft die KI keine Kamikazedrohne
     const drones = s.units.filter((u) => u.type === 'fpv');
-    if (!this.saveForJet && !this.cityMem.airportSave && drones.length + this.queued(s, 'fpv') < FPV_MAX && s.combat.length >= FPV_ARMY && g.teams[t].res.money >= UNITS.fpv.cost.money + FPV_MONEY) {
+    if (!this.saveForJet && !this.saveForGunship && !this.cityMem.airportSave && !this.reserveForGunship(s) && drones.length + this.queued(s, 'fpv') < FPV_MAX && s.combat.length >= FPV_ARMY && g.teams[t].res.money >= UNITS.fpv.cost.money + FPV_MONEY) {
       const b = this.pickProducer(s, 'fpv', BALANCE.queueMax - 1, false);
       if (b) g.issue(t, { type: 'train', buildingId: b.id, unit: 'fpv' });
     }
@@ -877,7 +946,7 @@ export const combatMethods = {
   sappers(s) {
     const g = this.game;
     const t = this.team;
-    if (!this.cfg.mines || this.saveForJet || this.cityMem.airportSave || s.combat.length < SAPPER_ARMY) return;
+    if (!this.cfg.mines || this.saveForJet || this.saveForGunship || this.cityMem.airportSave || s.combat.length < SAPPER_ARMY) return;
     const have = s.units.filter((u) => u.type === 'sapper').length;
     if (have + this.queued(s, 'sapper') >= SAPPER_MAX || g.teams[t].res.money < UNITS.sapper.cost.money + SAPPER_MONEY) return;
     const b = this.pickProducer(s, 'sapper', BALANCE.queueMax - 1, false);
@@ -1040,7 +1109,7 @@ export const combatMethods = {
   fortifyHouses() {
     const g = this.game;
     const t = this.team;
-    if (!this.cfg.houseWorks || this.saveForJet || this.cityMem.airportSave || !g.houses?.length || !this.once('houseWork', HOUSE_WORK_EVERY)) return;
+    if (!this.cfg.houseWorks || this.saveForJet || this.saveForGunship || this.cityMem.airportSave || !g.houses?.length || !this.once('houseWork', HOUSE_WORK_EVERY)) return;
     const money = g.teams[t].res.money;
     for (const h of g.houses) {
       if (!h.alive || h.team !== t || !h.occupants.length || h.building) continue;

@@ -70,6 +70,7 @@ export function cityAiMemory() {
     airportSave: false, // true: die Armee spart auf die Bahn des Fliegerhorsts (aiAirport, CITY.ai.airportSave; produce.js liest es)
     airportSaveSince: null, // Spielzeit (s), seit der die KI auf die Bahn spart (null = gerade nicht; Paket „KI-Sparlogik“)
     jetSave: false, // true: die Armee spart auf einen Jet (combat.js jets; aiCity bremst dann nicht-kritischen Ausbau, Paket „KI-Sparlogik“)
+    gunSave: false, // true: die Armee spart begrenzt auf einen Kampfhubschrauber (combat.js gunships; Paket „KI-Heliports und Kampfhubschrauber“)
   };
 }
 

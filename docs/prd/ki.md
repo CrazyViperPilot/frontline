@@ -36,9 +36,18 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
   Flak, SAM und Scharfschützen baut sie seit v5.71 (siehe Luftabwehr und Scharfschützen).
 - **Konter-Mix:** Sieht die KI mindestens 8 gegnerische Kampfeinheiten am Boden, verschiebt sie die Grundmischung (50 % Schützen, 20 % PAK, 20 % Schützenpanzer, 10 % Panzer):
   viele Gepanzerte → mehr PAK und Panzer, viel Infanterie → mehr Schützen und Schützenpanzer (jede Sorte mindestens 5 %).
-- **Ausbildungsreihenfolge (seit Paket „Balance-Preise“):** Nach dem Defizit kommt der wichtigste Typ dran.
-  Scheitert ein Auftrag (etwa weil Stahl fehlt), versucht die KI den nächsten Typ, statt die ganze Runde abzubrechen.
-  Fehlt nur das Geld, spart sie auf den Typ mit dem größten Defizit.
+  Seit Paket „KI-Panzer und Stahl“ gewichtet `counterBase()` das Verhältnis aus gepanzerten Gegnern und Infanterie nach **Geldwert** statt Kopfzahl,
+  damit kostenlose Nachschub-Schützen den Panzeranteil nicht zerdrücken; in `counterMix()` bleibt zudem mindestens `TANK_MIN_SHARE` (10 %) der Gesamtmischung
+  für Kampfpanzer geschützt (aus dem Rest der Grundmischung, Sonderziele bleiben unverändert).
+- **Ausbildungsreihenfolge (seit Paket „Balance-Preise“, erweitert in „KI-Panzer und Stahl“):** Nach dem Defizit kommt der wichtigste Typ dran.
+  Fehlt nur das Geld, spart sie ab `SAVE_DEFICIT` (0,5) auf den Typ mit dem größten Defizit.
+  Fehlt bei einem stahlpflichtigen Typ mit Defizit über `SAVE_STEEL_DEFICIT` (0,5) der Stahl im Stadtlager (`CITY.metalCost`), hält die KI den Stahl zurück
+  und meldet den Bedarf für den Markt (`cityMem.steelWant`), statt ihn für günstigere Fahrzeuge auszugeben; Infanterie ohne Stahlkosten bildet weiter aus.
+  Die Stadt-KI erweitert Stahlwerke proaktiver (`CITY.ai.lowMetal` 700 statt 300).
+  Gemessen (25 min KI gegen KI, Seeds 3 & 7, Klassisch Normal/Schwer & Eroberung Normal, 12 Teams, vorher → nachher):
+  ausgebildete Kampfpanzer 10 → 31 (0,8 → 2,6 je Team; 9/12 statt 5/12 Teams mit Panzern),
+  stahlbedingte Ausbildungs-Fehlschläge 1858 → 246 (−87 %, 0 bei Kampfeinheiten in `produce()`), mittlerer Stahlbestand 525 → 560.
+  Tests: `test/ai-panzer-stahl.test.js`.
 - **Stahl am Markt (Paket „Knappes Geld“):** Die KI kauft Stahl nur,
   wenn eine Ausbildung in den letzten `CITY.ai.steelWait` (40) s am fehlenden Stahl scheiterte (Bedarf, gemerkt in `cityMem.steelWant`, Fahrzeuge mit Stahlkosten wie Panzer und Schützenpanzer),
   und nur, solange Geld für Fahrzeug und Los reicht und der Lospreis höchstens `metalMaxPrice` (1,3) × Grundpreis beträgt.
@@ -342,8 +351,8 @@ je Zeile mit Kommentar; die Tabelle nennt nur die wichtigsten.
 | Angriff | Reserve an der Hauptstadt (`RESERVE`, ab `RESERVE_FROM` Einheiten) · Welle bei neutraler Zone schon ab (`WAVE_NEUTRAL`) | 20 % ab 5 · 60 % der Stärke |
 | Besatzungsschätzung | mittlerer Einheitenwert (`THREAT_PER_UNIT`) | 150 Geld |
 | Sammelpunkt | Abstand von der Hauptstadt zur Zone / von der Zonen-FOB zur Basis | 300 px / 150 px |
-| Armeemischung | Schützen / PAK / SPz / KPz (`MIX`) | 50 / 20 / 20 / 10 % |
-| Konter-Mix | Mindestzahl gesehener Gegner / Gewicht / Mindestanteil (`COUNTER_MIN`, `COUNTER_WEIGHT`, `COUNTER_FLOOR`) | 8 / 0,8 / 5 % |
+| Armeemischung | Schützen / PAK / SPz / KPz (`MIX`) · Mindestanteil KPz (`TANK_MIN_SHARE`) | 50 / 20 / 20 / 10 % · 10 % |
+| Konter-Mix | Mindestzahl gesehener Gegner / Gewicht / Mindestanteil (`COUNTER_MIN`, `COUNTER_WEIGHT`, `COUNTER_FLOOR`; nach Geldwert gewichtet) | 8 / 0,8 / 5 % |
 | Späher | Start ab / Mindestarmee / Heimflug unter / Tankziel / Flugbefehl alle (`SCOUT_EVERY`) ab Abstand (`SCOUT_MOVE`) | 180 s / 10 Einheiten / 35 % / 90 % / 8 s ab 120 px |
 | Späher, Drohne | landet unter `SCOUT_HP`, startet ab `SCOUT_HP_BACK` · Abstand über Flugabwehr `SCOUT_MARGIN` · Rückzugsschritt `SCOUT_STEP` · Ausweichen alle `SCOUT_FLEE_EVERY` | 60 % / 95 % · 80 px · 100 px · 2 s |
 | Wetter | schlechte Sicht unter (`WX_SCOUT_SIGHT`): Späher ab / Mindestarmee | 90 % : 90 s / 5 Einheiten |
@@ -354,7 +363,7 @@ je Zeile mit Kommentar; die Tabelle nennt nur die wichtigsten.
 | Gruppen-Rückzug | Wertverhältnis / Mindestgegner / Strecke / Angriffssperre | 1,8 / 4 / 1400 px / 30 s |
 | Expansion | FOB-Grenze Leicht/Normal/Schwer · Relais-Abstand · Flanken-FOB-Abstand | 3/5/7 · 1000 px · 1000 px |
 | Zonen-FOB | Sperre nach Verlust (`ZONE_BAN`) · Suche bis Zonenradius + (`ZONE_REACH`) | 150 s · 900 px |
-| Ausbildung | Warteschlange je Gebäude ab Geld (`QUEUE_RICH`): lang / sonst (`QUEUE_LONG`, `QUEUE_SHORT`) | ab 900: 4 / 2 |
+| Ausbildung | Warteschlange je Gebäude ab Geld (`QUEUE_RICH`): lang / sonst (`QUEUE_LONG`, `QUEUE_SHORT`) · Sparen Geld / Stahl (`SAVE_DEFICIT`, `SAVE_STEEL_DEFICIT`) · Stadt-Stahlschwelle (`CITY.ai.lowMetal`) | ab 900: 4 / 2 · 0,5 / 0,5 · 700 |
 | LKW | Versorger ab Kampfeinheiten (`SUPPLY_FROM`) · Pendler je Außen-FOBs, höchstens (`PEND_PER`, `PEND_MAX`) · Soll-Lager Zonen-FOB / Hauptstadt / übrige BM·MUN·TS (`FOB_WANT`, Festung `FORT_WANT` dazu) | 15 · 2, 3 · 400·300·150 / 300·200·200 / 300·150·80 |
 | Pendler am Werk (seit v5.70) | Werk als Quelle, wenn es höchstens so weit wie die beste FOB-Quelle × `WORK_SOURCE_NEAR` von der Bedarfs-FOB liegt (oder keine FOB Überschuss hat) | 0,5 |
 | Pendler am Werk (seit v5.70) | KI-LKW je Werk höchstens `WORK_SOURCE_TRUCKS` | 1 |

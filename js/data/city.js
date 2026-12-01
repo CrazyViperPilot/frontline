@@ -332,7 +332,7 @@ export const CITY = {
     // Freie Planung (seit v4.85): Engpässe heben das Gewicht einer Zone im Mix
     lowStock: 800, // BM, MUN, TS im Hauptlager darunter = knapp
     highStock: 2500, // BM, MUN, TS (Lager der Hauptstadt), Stahl, Kerosin (Stadtlager) darüber = Überschuss: kein weiteres Werk für diese Ware (es kostete nur Einfuhrgeld und Straßenkapazität; Paket „Straßennetz der KI“)
-    lowMetal: 300, // Stahl darunter = knapp
+    lowMetal: 700, // Stahl darunter = knapp (Paket „KI-Panzer und Stahl“, vorher 300: höherer Puffer für Panzer, Artillerie und Jets)
     lowKero: 200, // Kerosin im Stadtlager darunter = knapp (seit v5.20)
     lowFree: 8, // freie Einwohner darunter = Wohnen knapp
     lowFill: 0.8, // seit v5.20: Anteil besetzter Arbeitsplätze darunter = Wohnen zuerst (auch, wenn eine Arbeitsstätte keine Wohnung über die Straße erreicht)

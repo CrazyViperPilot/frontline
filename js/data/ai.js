@@ -62,6 +62,7 @@ export const WALL_BUILDERS_R = 700; // px: nur Schützen in diesem Umkreis der M
 export const WALL_BUILDERS = 3; // höchstens so viele Schützen bauen die Mauer
 export const MIX = { rifleman: 0.5, at: 0.2, ifv: 0.2, tank: 0.1 }; // Zielanteile der Kampfeinheiten
 export const SAVE_DEFICIT = 0.5; // Defizit einer Sorte (Anteil am Auftrag), ab dem die KI auf sie spart, statt die nächste Sorte auszubilden
+export const SAVE_STEEL_DEFICIT = 0.5; // Defizit einer stahlpflichtigen Sorte, ab dem die KI Stahl für sie zurückhält (Infanterie ohne Stahlkosten bildet weiter aus)
 export const THREAT_PER_UNIT = 150; // mittlerer Geldwert einer Kampfeinheit (Mix) für die Schätzung einer Besatzung
 export const WAVE_ODDS = 1.2; // Welle greift nur an, wenn ihr Wert mindestens so viel Mal die geschätzte Zonenbesatzung beträgt
 export const WAVE_PATIENCE = 600; // s ohne Welle, bis die geforderte Stärke auf WAVE_MIN fällt
@@ -89,6 +90,7 @@ export const COUNTER_MIN = 8; // sichtbare gegnerische Kampfeinheiten, ab denen 
 export const COUNTER_WEIGHT = 0.8; // Stärke der Anpassung (0 = Grundmischung)
 export const COUNTER_FLOOR = 0.05; // Mindestanteil jeder Einheitenart nach der Anpassung
 export const COUNTER_ARMOR_W = 2; // Gewicht der Anpassung an gepanzerte Gegner für PAK und Panzer (Schützen und Schützenpanzer gehen dagegen mit −1)
+export const TANK_MIN_SHARE = 0.1; // Mindestanteil Kampfpanzer an der Gesamtmischung (Paket „KI-Panzer und Stahl“: schützt den Panzerkern vor Sonderzielen und Infanterie-Übergewicht)
 export const RAID_MIN = 12; // Besatzung ab so vielen freien Einheiten schickt einen Überfall auf eine gegnerische FOB
 export const RAID_SHARE = 0.3; // Anteil der Besatzung für den Überfall
 export const RAID_FAR = 300; // px: ein Überfallziel liegt mindestens so weit über ZONE_FOB_R hinaus von der Zone entfernt

@@ -8,7 +8,7 @@ import { UNITS } from '../../data/units.js';
 import { hasCommander } from '../../game/commander.js';
 import { researchBlock, RESEARCH_KEYS } from '../../game/research.js';
 import { RESEARCH } from '../../data/research.js';
-import { COUNTER_FLOOR, QUEUE_RICH, QUEUE_LONG, QUEUE_SHORT, MIX, COUNTER_MIN, COUNTER_WEIGHT, AIR_PER, AIR_MAX, AIR_SPLIT, AIR_MEMORY, SNIPER_FROM, SNIPER_ARMY, SNIPER_SHARE, SHARE_CAP, MEDIC_EVERY, MEDIC_MAX, MANPADS_SPLIT, MANPADS_MAX, FLAMER_MAX, RECON_ARMY, RECOVERY_VEH, JAM_TARGETS, ESCORT_TYPES, ESCORT_EVERY, ESCORT_DIST, ART_SHARE,ART_FROM, ARTY_ARMY, ARTY_MONEY, MORTAR_MAX, MLRS_MAX, CMD_RESERVE, CMD_FROM, UPGRADES, UPGRADE_RESERVE, HELI_MIN_MONEY, ENG_BASE, ENG_MORE, ENG_MORE_FOBS, TRUCK_QUEUE_MAX, TRAIN_PER_THINK, SAVE_DEFICIT, COUNTER_ARMOR_W, UPGRADE_QUEUE, UPGRADE_LEAN_MUL } from '../../data/ai.js';
+import { COUNTER_FLOOR, QUEUE_RICH, QUEUE_LONG, QUEUE_SHORT, MIX, COUNTER_MIN, COUNTER_WEIGHT, AIR_PER, AIR_MAX, AIR_SPLIT, AIR_MEMORY, SNIPER_FROM, SNIPER_ARMY, SNIPER_SHARE, SHARE_CAP, MEDIC_EVERY, MEDIC_MAX, MANPADS_SPLIT, MANPADS_MAX, FLAMER_MAX, RECON_ARMY, RECOVERY_VEH, JAM_TARGETS, ESCORT_TYPES, ESCORT_EVERY, ESCORT_DIST, ART_SHARE, ART_FROM, ARTY_ARMY, ARTY_MONEY, MORTAR_MAX, MLRS_MAX, CMD_RESERVE, CMD_FROM, UPGRADES, UPGRADE_RESERVE, HELI_MIN_MONEY, ENG_BASE, ENG_MORE, ENG_MORE_FOBS, TRUCK_QUEUE_MAX, TRAIN_PER_THINK, SAVE_DEFICIT, SAVE_STEEL_DEFICIT, COUNTER_ARMOR_W, TANK_MIN_SHARE, UPGRADE_QUEUE, UPGRADE_LEAN_MUL } from '../../data/ai.js';
 import { dist } from './util.js';
 
 export const produceMethods = {
@@ -124,21 +124,33 @@ export const produceMethods = {
     for (const u of avail) total += counts[u];
 
     // Global nach Defizit: der wichtigste Typ bekommt die knappen Mittel. Fehlt er nur an Geld, wird gespart;
-    // fehlt es nur im Lager der Produktionsstätten, kommt der nächste Typ dran (Pendler füllen auf).
-    // Scheitert ein Auftrag (z. B. Stahl fehlt, seit dem Paket „Balance-Preise“ öfter), kommt der nächste Typ dran, statt die ganze Runde abzubrechen.
+    // fehlt Stahl für einen wichtigen Typ (Defizit > SAVE_STEEL_DEFICIT, Paket „KI-Panzer und Stahl“), wird der Stahl zurückgehalten
+    // und der Bedarf für den Markt gemerkt – Infanterie (0 Stahl) darf weiter ausbilden, günstigere Fahrzeuge aber nicht.
+    // Scheitert ein Auftrag aus anderem Grund (z. B. fehlende Einwohner), kommt der nächste Typ dran.
+    const city = g.city?.[t];
     const failed = new Set();
     for (let k = 0, tries = 0; k < TRAIN_PER_THINK && tries < avail.size; tries++) {
       const entries = [];
       for (const u of avail) if (!failed.has(u)) entries.push({ u, deficit: (mix[u] / sumW) * (total + 1) - counts[u] });
       entries.sort((a, c) => c.deficit - a.deficit);
       let pick = null;
+      let saveSteel = false;
       for (const e of entries) {
         const b = this.pickProducer(s, e.u, qmax, true);
-        if (b && this.canTrain(e.u)) {
-          pick = { b, u: e.u };
-          break;
+        if (!b) continue;
+        const needSteel = city ? (CITY.metalCost[e.u] ?? 0) : 0;
+        if (saveSteel && needSteel > 0) continue; // Stahl für wichtigere Einheit mit hohem Defizit zurückhalten
+        if (!this.canTrain(e.u)) {
+          if (e.deficit > SAVE_DEFICIT) break; // sparen
+          continue;
         }
-        if (b && e.deficit > SAVE_DEFICIT) break; // sparen
+        if (needSteel > 0 && city.metal < needSteel) {
+          if (!saveSteel) this.cityMem.steelWant = { amount: needSteel, cost: UNITS[e.u].cost.money, time: g.time };
+          if (e.deficit > SAVE_STEEL_DEFICIT) saveSteel = true;
+          continue;
+        }
+        pick = { b, u: e.u };
+        break;
       }
       if (!pick) break;
       const r = this.trainOrWant(pick.b, pick.u);
@@ -180,7 +192,7 @@ export const produceMethods = {
     this.supportShares(s, add, total);
     this.artyShares(s, add); // Mörsertrupp und Raketenwerfer (K2)
     let extra = Object.values(shares).reduce((a, v) => a + v, 0);
-    if (extra <= 0) return base;
+    if (extra <= 0 && base === MIX) return base;
     if (extra > SHARE_CAP) {
       // Sonderziele zusammen höchstens SHARE_CAP (sonst bliebe für die Grundmischung nichts übrig)
       const f = SHARE_CAP / extra;
@@ -188,10 +200,18 @@ export const produceMethods = {
       extra = SHARE_CAP;
     }
     // Die Grundmischung schrumpft auf den Rest, damit jede Sorte genau ihren Zielanteil hat
+    const rest = 1 - extra;
     const sum = Object.values(base).reduce((a, v) => a + v, 0);
-    const k = (1 - extra) / sum;
+    const k = rest / sum;
     const out = {};
     for (const [u, v] of Object.entries(base)) out[u] = v * k;
+    // Paket „KI-Panzer und Stahl“: Mindestanteil Kampfpanzer an der Gesamtmischung schützen (aus dem Rest der Grundmischung)
+    const minTank = Math.min(TANK_MIN_SHARE, rest);
+    if ((out.tank ?? 0) < minTank && rest - (out.tank ?? 0) > 0) {
+      const scale = (rest - minTank) / (rest - (out.tank ?? 0));
+      for (const u of Object.keys(base)) if (u !== 'tank') out[u] *= scale;
+      out.tank = minTank;
+    }
     for (const [u, v] of Object.entries(shares)) out[u] = v;
     return out;
   },
@@ -269,11 +289,19 @@ export const produceMethods = {
     return m.n;
   },
 
-  /** Grundmischung der Bodentruppen, gegen die gesehene Gegnerarmee angepasst (siehe counterMix). */
+  /** Grundmischung der Bodentruppen, gegen die gesehene Gegnerarmee angepasst (nach Geldwert gewichtet, siehe counterMix). */
   counterBase(s) {
     const foes = s.enemies.filter((e) => e.def.range > 0 && !e.def.air);
     if (!this.cfg.counter || foes.length < COUNTER_MIN) return MIX;
-    const armored = foes.filter((e) => e.def.armor !== 'inf').length / foes.length;
+    // Paket „KI-Panzer und Stahl“: nach Geldwert gewichten, damit kostenlose Nachschub-Schützen den Panzeranteil nicht zerdrücken
+    let armCost = 0;
+    let totalCost = 0;
+    for (const e of foes) {
+      const c = e.def.cost?.money || 0;
+      totalCost += c;
+      if (e.def.armor !== 'inf') armCost += c;
+    }
+    const armored = totalCost > 0 ? armCost / totalCost : 0;
     // Gepanzerte Gegner: PAK und Panzer rauf (doppelt gewichtet), Schützen und Schützenpanzer runter; bei Infanterie umgekehrt.
     const shift = COUNTER_WEIGHT * (2 * armored - 1);
     const f = (u, k) => Math.max(COUNTER_FLOOR, MIX[u] * (1 + k * shift));

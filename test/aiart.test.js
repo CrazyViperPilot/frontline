@@ -43,6 +43,7 @@ test('KI bildet ab einer größeren Armee Panzerhaubitzen aus und stellt sie hin
   for (let k = 0; k < ART_FROM + 5; k++) g.spawnUnit(k % 2 ? 'ifv' : 'rifleman', 1, m.x + 300 + (k % 5) * 25, m.y + 300 + Math.floor(k / 5) * 25);
   for (let s = 0; s < 240 && !g.units.some((u) => u.alive && u.team === 1 && u.type === 'pzh'); s += 5) {
     g.teams[1].res.money = 20000;
+    g.city[1].metal = Math.max(g.city[1].metal, 1000); // Stahl aus dem Stadtlager: der Test prüft die Mischung, nicht die Wirtschaft (wie oben)
     run(g, ai, 5);
   }
   const pzh = g.units.find((u) => u.alive && u.team === 1 && u.type === 'pzh');

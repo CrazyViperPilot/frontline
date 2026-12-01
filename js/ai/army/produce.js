@@ -8,8 +8,8 @@ import { UNITS } from '../../data/units.js';
 import { hasCommander } from '../../game/commander.js';
 import { researchBlock, RESEARCH_KEYS } from '../../game/research.js';
 import { RESEARCH } from '../../data/research.js';
-import { COUNTER_FLOOR, QUEUE_RICH, QUEUE_LONG, QUEUE_SHORT, MIX, COUNTER_MIN, COUNTER_WEIGHT, AIR_PER, AIR_MAX, AIR_SPLIT, AIR_MEMORY, SNIPER_FROM, SNIPER_ARMY, SNIPER_SHARE, SHARE_CAP, MEDIC_EVERY, MEDIC_MAX, MANPADS_SPLIT, MANPADS_MAX, FLAMER_MAX, RECON_ARMY, RECOVERY_VEH, JAM_TARGETS, ESCORT_TYPES, ESCORT_EVERY, ESCORT_DIST, ART_SHARE, ART_FROM, ARTY_ARMY, ARTY_MONEY, MORTAR_MAX, MLRS_MAX, CMD_RESERVE, CMD_FROM, UPGRADES, UPGRADE_RESERVE, HELI_MIN_MONEY, ENG_BASE, ENG_MORE, ENG_MORE_FOBS, TRUCK_QUEUE_MAX, TRAIN_PER_THINK, SAVE_DEFICIT, SAVE_STEEL_DEFICIT, COUNTER_ARMOR_W, TANK_MIN_SHARE, UPGRADE_QUEUE, UPGRADE_LEAN_MUL } from '../../data/ai.js';
-import { dist } from './util.js';
+import { COUNTER_FLOOR, QUEUE_RICH, QUEUE_LONG, QUEUE_SHORT, MIX, COUNTER_MIN, COUNTER_WEIGHT, AIR_PER, AIR_MAX, AIR_SPLIT, AIR_MEMORY, SNIPER_FROM, SNIPER_ARMY, SNIPER_SHARE, SHARE_CAP, MEDIC_EVERY, MEDIC_MAX, MANPADS_SPLIT, MANPADS_MAX, FLAMER_MAX, RECON_ARMY, RECOVERY_VEH, JAM_TARGETS, ESCORT_TYPES, ESCORT_EVERY, ESCORT_DIST, ART_SHARE, ART_FROM, ARTY_ARMY, ARTY_MONEY, MORTAR_MAX, MLRS_MAX, CMD_RESERVE, CMD_FROM, UPGRADES, UPGRADE_RESERVE, HELI_MIN_MONEY, ENG_BASE, ENG_MORE, ENG_MORE_FOBS, TRUCK_QUEUE_MAX, TRAIN_PER_THINK, SAVE_DEFICIT, SAVE_STEEL_DEFICIT, COUNTER_ARMOR_W, TANK_MIN_SHARE, UPGRADE_QUEUE, UPGRADE_LEAN_MUL, CLUSTER_R } from '../../data/ai.js';
+import { dist, mainCluster } from './util.js';
 
 export const produceMethods = {
   /** Eingereihte Einheiten eines Typs in den Warteschlangen. */
@@ -255,19 +255,27 @@ export const produceMethods = {
   },
 
   /**
-   * Sanitäter und Störsender (Paket K1) folgen der Armee: stehen sie untätig weit weg vom Schwerpunkt der Kampfeinheiten,
-   * rücken sie dorthin nach (alle ESCORT_EVERY s geprüft).
+   * Sanitäter und Störsender (Paket K1, gebündelt in „KI-Eroberung bündeln“) folgen der größten Kampfgruppe (mainCluster):
+   * stehen sie untätig weit weg vom Schwerpunkt, rücken sie dorthin nach (alle ESCORT_EVERY s geprüft).
    */
   escort(s) {
     if (!s.combat?.length || !this.once('escort', ESCORT_EVERY)) return;
     let x = 0;
     let y = 0;
-    for (const u of s.combat) {
-      x += u.x;
-      y += u.y;
+    if (this.game.conquest) {
+      const ground = s.combat.filter((u) => !u.def?.air && !u.house);
+      const cl = mainCluster(ground.length ? ground : s.combat, CLUSTER_R);
+      if (!cl) return;
+      x = cl.x;
+      y = cl.y;
+    } else {
+      for (const u of s.combat) {
+        x += u.x;
+        y += u.y;
+      }
+      x /= s.combat.length;
+      y /= s.combat.length;
     }
-    x /= s.combat.length;
-    y /= s.combat.length;
     for (const u of s.units ?? []) {
       if (!ESCORT_TYPES.includes(u.type) || u.order.type !== 'idle' || dist(u.x, u.y, x, y) <= ESCORT_DIST) continue;
       this.game.issue(this.team, { type: 'move', ids: [u.id], x, y });

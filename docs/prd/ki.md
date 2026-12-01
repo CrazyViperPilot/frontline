@@ -109,10 +109,30 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
   schickt die KI alle `MINE_SWEEP_EVERY` 4 s einen freien Pionier bis in `clearRange` zum Räumen.
   Brückenleger, C-130 und Fallschirmjäger baut die KI nicht.
 - **Formation:** Angriffswellen marschieren im **Keil** (§8): Panzer vorn, alle kommen zusammen an statt nacheinander.
-- **Kommandeur:** zieht nie mit der Welle, sondern steht 220 px hinter dem Schwerpunkt der Armee draußen (Richtung Hauptstadt), damit seine Aura wirkt; ohne Armee draußen wartet er am Sammelpunkt.
+- **Kommandeur:** zieht nie mit der Welle, sondern steht 220 px hinter dem Schwerpunkt der Armee draußen (Richtung Hauptstadt;
+  in der Eroberung Schwerpunkt der größten Kampfgruppe `mainCluster` mit `CLUSTER_R` 650 px, Paket „KI-Eroberung bündeln“),
+  damit seine Aura wirkt; ohne Armee draußen wartet er am Sammelpunkt.
+  Ebenso folgen Begleiter (`escort`) und Versorger (`manageVersorger`) in der Eroberung der größten Kampfgruppe.
   Sind sichtbare bewaffnete Gegner näher als 450 px, weicht er zur Hauptstadt aus.
   Fällt er, bildet die KI ab 90 s Spielzeit einen neuen aus, sobald danach noch 300 Geld übrig bleiben.
   Er holt keine Kisten und besetzt keine Häuser.
+- **Eroberung bündeln (Paket „KI-Eroberung bündeln“, `js/ai/army/conquest.js`):** Auf gesicherten eigenen Flaggen bleiben die
+  `CQ_HOLD` (2) günstigsten Einheiten als Wache, alle übrigen bilden einen gemeinsamen Reservepool.
+  Bedrohte eigene Flaggen (`contested` oder `p < 1`) erhalten in `flagTarget()` höchste Dringlichkeit (`CQ_DEFEND` 3000 px plus
+  `CQ_DEFEND_LOSS` 1500 px je verlorenem Balkenanteil) und ziehen nahe Reserven (`CQ_DEFEND_R` 2,5 × Zonengröße, ab
+  `CQ_DEFEND_MIN` 2 bzw. einzeln unter `CQ_DEFEND_URGENT` 0,7) sofort zum Entsatz heran.
+  Übrige Reserven sammeln sich an der vordersten sicheren Flagge (wie `flagSpawn`, Umkreis `CQ_STAGE_R` 1,15 × Zonengröße;
+  ferne Reserven ziehen alle `CQ_RALLY_EVERY` 8 s nach) und greifen besetzte oder feindliche Flaggen erst als verbundene
+  Einsatzgruppe (ab `CQ_GROUP_MIN` 5 Einheiten und `max(attackStrength × CQ_WAVE_SHARE, Gegner × THREAT_PER_UNIT × CQ_ODDS)` mit
+  Geduld `CQ_PATIENCE` 90 s bis `CQ_PATIENCE_MIN` 0,45 bzw. ab `CQ_TIMEOUT_MIN` 3 nach Ablauf) geschlossen im Keil an;
+  unverteidigte neutrale Flaggen dürfen kleine schnelle Abteilungen (`CQ_SNATCH_MIN` 3 bis `CQ_SNATCH_MAX` 4) vorab einnehmen.
+  Beim Zonen-FOB-Bau (`driveFobTruck`, `zoneSite`) prüft die KI in der Eroberung die lokale Gegnerdichte am Bauplatz
+  (`ZONE_HELD_MIN` im Flaggengebiet oder im Umkreis `CQ_FOB_ENEMY_R` 900 px) statt der Gesamtbesatzung im ganzen 4×4-Quadrat.
+  Gemessen (25 min KI gegen KI, Eroberung Seeds 3 & 7, Normal & Schwer, 8 Teams, vorher → nachher): mittlere Angriffsgröße
+  3,84 → 5,30 Einheiten (gewichtet 4,0 → 6,4), Typenvielfalt 1,75 → 2,31 Arten (gemischte Vorstöße ≥ 2 Typen 41 % → 75 %,
+  Kleinstvorstöße ≤ 2 Einheiten 60 % → 33 %), Kommandeur-Aura 1,73 → 6,51 Einheiten (0 statt 3 Verluste), Begleiter/Versorger
+  an Kampfeinheiten 0,89/1,60 → 7,50/7,35, verlorene Flaggen 93 → 52 (−44 %), Zonen-FOB-Bauten 11 → 14.
+  Tests: `test/ki-eroberung.test.js`.
 - **Wetter** (Normal und Schwer): Bei schlechter Sicht (unter 90 %, also Regen oder Schnee) bildet die KI den Späher schon ab 90 s Spielzeit und 5 Kampfeinheiten aus.
 - **Forschung** (wenn eingeschaltet): ab 150 s (Leicht 240 s, Schwer 90 s) Stufe für Stufe durch den Baum, in jeder Stufe die Äste nach `UPGRADES`,
   nur aus Überschuss (400 Geld Reserve, Leicht 800) und mit höchstens einer wartenden Forschung (§7 „Forschung“).
@@ -370,6 +390,9 @@ je Zeile mit Kommentar; die Tabelle nennt nur die wichtigsten.
 | Deckung (`cover.js`) | „in die Stellung“ alle `COVER_EVERY` · bis `COVER_R` · Plätze `COVER_SEATS` · sitzt ab `COVER_SEAT_R` · Platz `COVER_SEAT_OFF` | 4 s · 180 px · 2 · 16 px · 10 px |
 | Eroberung (§7 „Eroberung“, `js/ai/army/conquest.js`) | Wache je eingenommener Flagge `CQ_HOLD` · Takt der Marschbefehle `CQ_EVERY` · Flagge des Führenden wirkt näher `CQ_LEADER` | 2 · 6 s · 1500 px |
 | Eroberung (§7 „Eroberung“, `js/ai/army/conquest.js`) | neutrale Flagge näher `CQ_NEUTRAL` · Zuschlag je gegnerischer Einheit im Gebiet `CQ_GUARD` · Takt der Wahl des Erscheinungsorts `CQ_SPAWN_EVERY` | 1000 px · 220 px · 15 s |
+| Eroberung (Entsatz, `conquest.js`) | bedrohte eigene Flagge näher `CQ_DEFEND` (+ `CQ_DEFEND_LOSS`) · Entsatzradius `CQ_DEFEND_R` · ab `CQ_DEFEND_MIN` (einzeln unter `CQ_DEFEND_URGENT`) | 3000 (+1500) px · 2,5 × Größe · 2 (0,7) |
+| Eroberung (Einsatzgruppe, `conquest.js`) | Sammelradius `CQ_STAGE_R` · Nachziehen `CQ_RALLY_EVERY` · ab `CQ_GROUP_MIN` (Timeout `CQ_TIMEOUT_MIN`) · Stärke `CQ_WAVE_SHARE` / `CQ_ODDS` · Geduld `CQ_PATIENCE` bis `CQ_PATIENCE_MIN` | 1,15 × Größe · 8 s · 5 (3) · 0,65 / 1,2 · 90 s (0,45) |
+| Eroberung (Schnellvorstoß, FOB, Cluster) | neutrale Flagge `CQ_SNATCH_MIN`–`CQ_SNATCH_MAX` · lokaler FOB-Prüfkreis `CQ_FOB_ENEMY_R` · Hauptcluster-Radius `CLUSTER_R` | 3–4 · 900 px · 650 px |
 | Angriff | Reserve an der Hauptstadt (`RESERVE`, ab `RESERVE_FROM` Einheiten) · Welle bei neutraler Zone schon ab (`WAVE_NEUTRAL`) | 20 % ab 5 · 60 % der Stärke |
 | Besatzungsschätzung | mittlerer Einheitenwert (`THREAT_PER_UNIT`) | 150 Geld |
 | Sammelpunkt | Abstand von der Hauptstadt zur Zone / von der Zonen-FOB zur Basis | 300 px / 150 px |

@@ -6,7 +6,8 @@ import { UNITS } from '../../data/units.js';
 import { BUILDINGS } from '../../data/buildings.js';
 import { block } from '../cooldown.js';
 import { CITY } from '../../data/city.js';
-import { ZONE_REACH, WALL_RETRY, RELAY_STEP, FLANK_R, FOBV_MAX, DEPLOY_REACH, FOBV_RETRY, BAD_TIME, WALL_OFFSET, WALL_HALF, ENG_NEAR, BRIDGE_EVERY, ROAD_REPAIR_EVERY, ROAD_REPAIR_SAFE, BRIDGE_RESERVE, FORT_EVERY, FORT_BM_MIN, FORT_CREW_RANGE, FORT_CREW_EVERY, FORT_CREW_GIVEUP, FORT_ROOFS, FORT_CLEAR, ZONE_CAND_STEP, ZONE_CAND_MARGIN, ZONE_CAND_RING_N, ZONE_HELD_MIN, RELAY_STOP, FRONT_SITE_R, FRONT_SITE_ANGLES, FLANK_ANGLES, SITE_ANGLES_DEG, SITE_RING_STEP, FREE_SEARCH_CELLS, BAD_SITE_R, CORRIDOR_FROM, CORRIDOR_TO, CORRIDOR_HALF, HIGH_CENTER_BONUS, HIGH_SAMPLES, DEF_FULL_FOBS, DEF_BUSY_MAX, DEF_PER_FOB, DEF_ZONE_MORTARS, DEF_RING_MIN, DEF_RING_MAX, WALL_EVERY, WALL_BUILDERS_R, WALL_BUILDERS, ENG_EVERY, ENG_GAP, ENG_TAKEN_PEN } from '../../data/ai.js';
+import { ZONE_REACH, WALL_RETRY, RELAY_STEP, FLANK_R, FOBV_MAX, DEPLOY_REACH, FOBV_RETRY, BAD_TIME, WALL_OFFSET, WALL_HALF, ENG_NEAR, BRIDGE_EVERY, ROAD_REPAIR_EVERY, ROAD_REPAIR_SAFE, BRIDGE_RESERVE, FORT_EVERY, FORT_BM_MIN, FORT_CREW_RANGE, FORT_CREW_EVERY, FORT_CREW_GIVEUP, FORT_ROOFS, FORT_CLEAR, ZONE_CAND_STEP, ZONE_CAND_MARGIN, ZONE_CAND_RING_N, ZONE_HELD_MIN, RELAY_STOP, FRONT_SITE_R, FRONT_SITE_ANGLES, FLANK_ANGLES, SITE_ANGLES_DEG, SITE_RING_STEP, FREE_SEARCH_CELLS, BAD_SITE_R, CORRIDOR_FROM, CORRIDOR_TO, CORRIDOR_HALF, HIGH_CENTER_BONUS, HIGH_SAMPLES, DEF_FULL_FOBS, DEF_BUSY_MAX, DEF_PER_FOB, DEF_ZONE_MORTARS, DEF_RING_MIN, DEF_RING_MAX, WALL_EVERY, WALL_BUILDERS_R, WALL_BUILDERS, ENG_EVERY, ENG_GAP, ENG_TAKEN_PEN, CQ_FOB_ENEMY_R } from '../../data/ai.js';
+import { flagAt } from '../../game/conquest.js';
 import { DEF_RANGE, ZONE_FOB_R, TWO_PI, dist, unitVec } from './util.js';
 
 const DEG = Math.PI / 180;
@@ -139,13 +140,25 @@ export const buildMethods = {
     }
     if (goal) return;
     // Zonen-FOB zuerst – nicht kurz nach einem Verlust und nicht mitten in einer gegnerischen Übermacht
-    const zoneHeld = Math.max(...s.zone.counts.filter((_, i) => i !== this.team)) >= ZONE_HELD_MIN; // Besatzung der Zone ist öffentlich (wie bei der Zonenwertung)
+    // In der Eroberung prüft zoneSite die lokale Gegnerdichte am Bauplatz statt der Gesamtbesatzung im ganzen 4×4-Quadrat.
+    const zoneHeld = !g.conquest && Math.max(...s.zone.counts.filter((_, i) => i !== this.team)) >= ZONE_HELD_MIN; // Besatzung der Zone ist öffentlich (wie bei der Zonenwertung)
     const zoneWanted = !s.zoneFob && g.time >= this.zoneBan && !zoneHeld;
     let site = zoneWanted ? this.zoneSite(s) : null;
     if (!site && s.zoneFob) site = this.frontSite(s);
     if (!site) return; // wartet, bis ein Ziel frei wird
     this.fobGoal.set(u.id, { x: site.x, y: site.y, tries: 0 });
     g.issue(this.team, { type: 'move', ids: [u.id], x: site.x, y: site.y });
+  },
+
+  /** Eroberung: ist die Umgebung eines Zonen-FOB-Bauplatzes lokal von Gegnern gehalten (≥ ZONE_HELD_MIN im Flaggengebiet oder im Umkreis CQ_FOB_ENEMY_R)? */
+  conquestSiteHeld(s, x, y) {
+    const g = this.game;
+    if (!g.conquest) return false;
+    const f = flagAt(g, x, y);
+    if (f && Math.max(...f.counts.filter((_, i) => i !== this.team)) >= ZONE_HELD_MIN) return true;
+    let near = 0;
+    for (const e of s.enemies) if (dist(e.x, e.y, x, y) <= CQ_FOB_ENEMY_R) near++;
+    return near >= ZONE_HELD_MIN;
   },
 
   /**
@@ -168,7 +181,7 @@ export const buildMethods = {
     cands.sort((a, b) => a.d - b.d);
     for (const c of cands) {
       if (this.budget <= 0) break;
-      if (this.isBad(c.x, c.y) || this.danger(s, c.x, c.y)) continue;
+      if (this.isBad(c.x, c.y) || this.danger(s, c.x, c.y) || this.conquestSiteHeld(s, c.x, c.y)) continue;
       const p = this.place('fob', c.x, c.y);
       if (p && dist(p.x, p.y, z.x, z.y) <= ZONE_FOB_R) return { x: p.x, y: p.y, zone: true };
     }

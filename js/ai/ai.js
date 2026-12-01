@@ -56,6 +56,7 @@ export class AI {
     this.fallbackUntil = 0; // bis dahin greift army nicht an (Gruppen-Rückzug läuft)
     this.raid = null; // laufender Flankenangriff { ids, targetId }
     this.lastWave = 0; // Zeitpunkt der letzten Angriffswelle
+    this.lastCqWave = 0; // Zeitpunkt der letzten gebündelten Eroberungsgruppe
     this.zoneBan = 0; // bis dahin keine neue Zonen-FOB (nach Verlust, gegen Nachschub in den Tod)
     // Buchhaltung der Stadt-KI (seit v5.58 hier statt im Stadtzustand): Ausbautakte, Zeit seit dem letzten Überfall, letzter Verteidigungsbefehl
     this.cityMem = cityAiMemory();
@@ -194,6 +195,7 @@ export class AI {
     if (!this.airMemo) this.airMemo = {};
     if (this.jetSaveSince === undefined) this.jetSaveSince = null;
     if (this.gunSaveSince === undefined) this.gunSaveSince = null;
+    if (this.lastCqWave === undefined) this.lastCqWave = 0;
   }
 }
 

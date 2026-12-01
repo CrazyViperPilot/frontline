@@ -5,8 +5,8 @@ import { CITY } from '../../data/city.js';
 import { KINDS } from '../../data/citykinds.js';
 import { ownWork } from '../../game/logistics.js';
 import { BALANCE } from '../../data/balance.js';
-import { SUPPLY_FROM, PEND_PER, PEND_MAX, FOB_WANT, SUPPLY_BEHIND, SUPPLY_MIN, SURPLUS_MIN, ROUTE_HOLD, WORK_SOURCE_NEAR, WORK_SOURCE_TRUCKS, WORK_SOURCE_MIN_RATE, CRATE_EVERY, CRATE_RANGE, FORT_WANT, PEND_NEED_MIN, PEND_ZONE_BOOST, PEND_HOME_BOOST, SURPLUS_KEEP, ROUTE_LOAD, ROUTE_STOCK, ROUTE_NEED_MIN, VERS_STOCK_MIN, VERS_LOAD_EVERY, VERS_MOVE_DIST, VERS_MOVE_EVERY, CRATE_ZONE_PEN } from '../../data/ai.js';
-import { DEF_RANGE, dist, unitVec } from './util.js';
+import { SUPPLY_FROM, PEND_PER, PEND_MAX, FOB_WANT, SUPPLY_BEHIND, SUPPLY_MIN, SURPLUS_MIN, ROUTE_HOLD, WORK_SOURCE_NEAR, WORK_SOURCE_TRUCKS, WORK_SOURCE_MIN_RATE, CRATE_EVERY, CRATE_RANGE, FORT_WANT, PEND_NEED_MIN, PEND_ZONE_BOOST, PEND_HOME_BOOST, SURPLUS_KEEP, ROUTE_LOAD, ROUTE_STOCK, ROUTE_NEED_MIN, VERS_STOCK_MIN, VERS_LOAD_EVERY, VERS_MOVE_DIST, VERS_MOVE_EVERY, CRATE_ZONE_PEN, CLUSTER_R } from '../../data/ai.js';
+import { DEF_RANGE, dist, unitVec, mainCluster } from './util.js';
 import { inZone } from '../../game/zonegeo.js';
 
 const KEYS = ['bm', 'mun', 'fuel'];
@@ -213,16 +213,27 @@ export const logisticsMethods = {
     }
   },
 
-  /** Versorger: folgt dem Schwerpunkt der Armee ~150 px dahinter; lädt Munition/Treibstoff nach, wenn Ladung < 25 %. */
+  /** Versorger: folgt dem Schwerpunkt der größten Kampfgruppe (mainCluster) ~150 px dahinter; lädt Munition/Treibstoff nach, wenn Ladung < 25 %. */
   manageVersorger(s, tr) {
     const g = this.game;
     const o = tr.order.type;
     if (o === 'load' || o === 'unload') return;
-    const field = s.combat.filter((u) => u.order.type !== 'move');
-    const pts = field.length ? field : s.combat;
-    if (!pts.length) return;
-    const cx = pts.reduce((a, u) => a + u.x, 0) / pts.length;
-    const cy = pts.reduce((a, u) => a + u.y, 0) / pts.length;
+    let cx;
+    let cy;
+    if (g.conquest) {
+      const field = s.combat.filter((u) => !u.def?.air && !u.house && u.order.type !== 'move');
+      const ground = s.combat.filter((u) => !u.def?.air);
+      const cl = mainCluster(field.length ? field : ground.length ? ground : s.combat, CLUSTER_R, tr);
+      if (!cl) return;
+      cx = cl.x;
+      cy = cl.y;
+    } else {
+      const field = s.combat.filter((u) => u.order.type !== 'move');
+      const pts = field.length ? field : s.combat;
+      if (!pts.length) return;
+      cx = pts.reduce((a, u) => a + u.x, 0) / pts.length;
+      cy = pts.reduce((a, u) => a + u.y, 0) / pts.length;
+    }
 
     if (cargoTotal(tr) < CAP * SUPPLY_MIN) {
       let dMun = 0;

@@ -81,12 +81,15 @@ Modus des Startmenüs (Standard **An**; `new Game()` ohne Angabe: aus, dann gilt
 
 ### KI
 
-- Jede KI spielt gegen alle. Statt der Zonenmitte greift sie **Flaggen** an (`js/ai/army/conquest.js`): Untätige Einheiten außerhalb
+- Jede KI spielt gegen alle. Statt der Zonenmitte greift sie **Flaggen** an (`js/ai/army/conquest.js`, gebündelt seit Paket „KI-Eroberung bündeln“): Untätige Einheiten außerhalb
   der Zone sammeln sich zur Welle (Stärke `attackStrength`, mit Geduld wie bisher) und ziehen im Keil zur besten Flagge. Bewertung:
-  Entfernung, **Flaggen des Führenden wirken `CQ_LEADER` 1500 px näher** (der Führende wird gezielt angegriffen), neutrale `CQ_NEUTRAL`
+  Entfernung, **bedrohte eigene Flaggen** (`contested` oder `p < 1`) wirken `CQ_DEFEND` 3000 px (plus bis `CQ_DEFEND_LOSS` 1500 px)
+  näher, **Flaggen des Führenden `CQ_LEADER` 1500 px näher** (der Führende wird gezielt angegriffen), neutrale `CQ_NEUTRAL`
   1000 px näher, je gegnerischer Einheit im Gebiet `CQ_GUARD` 220 px ferner.
 - In der Zone bleibt eine Gruppe auf einer fremden Flagge, bis sie eingenommen ist, und greift sichtbare Gegner im Gebiet an. Danach
-  bleiben `CQ_HOLD` 2 Einheiten als Wache, der Rest zieht zur nächsten Flagge. Marschbefehle an dieselbe Gruppe kommen höchstens
+  bleiben die `CQ_HOLD` 2 günstigsten Einheiten als Wache, alle übrigen sammeln sich im gemeinsamen Reservepool: bedrohte eigene Flaggen
+  ziehen nahe Reserven sofort zum Entsatz heran, übrige Reserven bündeln sich an der vordersten sicheren Flagge zu verbundenen Einsatzgruppen
+  (Mindestgröße `CQ_GROUP_MIN` 5 und Stärke mit Geduld `CQ_PATIENCE` 90 s; unverteidigte neutrale Flaggen ab `CQ_SNATCH_MIN` 3). Marschbefehle kommen höchstens
   alle `CQ_EVERY` 6 s.
 - Ab Normal lässt sie neue Bodeneinheiten an der eigenen, unbestrittenen Flagge erscheinen, die ihrem nächsten Ziel am nächsten liegt
   (alle `CQ_SPAWN_EVERY` 15 s neu gewählt).

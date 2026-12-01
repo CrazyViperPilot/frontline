@@ -58,7 +58,7 @@ npm run bench3d -- --scene wald --frames 30 --by   # eine Szene, kürzer, Upload
   und bleibt (KI gegen KI an echten Seeds, alle 30 s die gelesenen Größen ausgeben), dann diese Minute plus Reserve (mindestens 2 min bzw.
   ein Viertel) rechnen. Für Aussagen, dass etwas ausbleibt („leicht baut keine Festung“), so lang, wie eine KI braucht, die es täte.
   „Ohne Exception“ allein rechtfertigt keine lange Partie: das prüft je Spielart eine lange Partie (ohne Schalter Seed 3 20 min,
-  Fluss und Forschung Seed 7 18 min, Eroberung mit 4 KIs 12 min). Die gemessene Minute steht als Kommentar am Test. Partien, die sich
+  Fluss und Forschung Seed 3 20 min, Eroberung mit 4 KIs 12 min). Die gemessene Minute steht als Kommentar am Test. Partien, die sich
   nur in einem Schalter unterscheiden, den die Prüfer nicht betreffen, zusammenlegen (z. B. `cityprod`: Stadtproduktion an der
   Baugebiet-Partie).
 - **Lange Partien** (Stand Paket „Gemeinsame KI-Partien“; KI gegen KI normal, wenn nicht anders angegeben):
@@ -66,7 +66,7 @@ npm run bench3d -- --scene wald --frames 30 --by   # eine Szene, kürzer, Upload
   | Datei | Seed, Optionen, KIs | Schritt | Dauer | gelesen |
   |---|---|---|---|---|
   | `ki-partie` | 3 und 2, ohne Schalter | 0,05 | 20 / 10 min | FOBs, Ausbildung, Zone, Kisten, Häuser, Stadt, Späher (8 min) |
-  | `citynet` | 3, 7, 11; Fluss, Forschung | 0,05 | 16 / 18 / 10 min | Straßennetz jede Minute, Werke, Spuren, Ausgänge, Güterbahnhof (10 min) |
+  | `citynet` | 3, 7, 11; Fluss, Forschung | 0,05 | 20 / 18 / 10 min | Straßennetz jede Minute, Werke, Spuren, Ausgänge, Güterbahnhof (10 min) |
   | `conquest` | 3; Eroberung 4, Fluss, Forschung; schwer, normal, schwer, leicht | 0,05 | 12 min | Flaggen, gesperrte Viertel |
   | `research` | 3; Forschung; KI schwer allein | 0,05 | 85 s + 18 × 15 s | Forschung Stufe für Stufe |
   | `cityprod` | 3 und 11, Baugebiet | 0,1 | 8 / 10 min | Einfuhr, Baumaterial, Munition, Stahl |

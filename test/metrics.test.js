@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { compare, sumSeeds, coverOf, compareCover, KEYS, SEEDS, COVER } from '../tools/metrics.mjs';
+import { compare, sumSeeds, coverOf, coverCount, compareCover, KEYS, SEEDS, COVER } from '../tools/metrics.mjs';
 import { AI_GAPS } from '../tools/ai-gaps.mjs';
 import { UNITS } from '../js/data/units.js';
 import { BUILDINGS } from '../js/data/buildings.js';
@@ -40,12 +40,14 @@ test('metrics: Referenzwerte für jeden Seed und jede Kennzahl', () => {
   for (const s of SEEDS) for (const t of [0, 1]) for (const k of Object.keys(KEYS)) assert.equal(typeof ref[s]?.[t]?.[k], 'number', `Seed ${s} Team ${t} ${k}`);
 });
 
-test('KI-Abdeckung: verlorene Typen sind Fehler, neue ein Hinweis; Summe über Seeds und beide KIs', () => {
-  const by = { 3: [{ cover: { units: ['tank'], buildings: [], kinds: [], cmds: ['move'] } }], 7: [{ cover: { units: ['ifv'], buildings: ['fob'], kinds: [], cmds: [] } }] };
-  const c = coverOf(by, [3, 7]);
-  assert.deepEqual(c.units, ['ifv', 'tank']);
-  const r = compareCover({ ...c, units: ['tank', 'sam'] }, c);
-  assert.deepEqual(r.lost, ['Einheit ifv']);
+test('KI-Abdeckung: sicher genutzte Typen (≥ 2 Seeds) fallen nur mit Fehler weg, seltene und neue sind ein Hinweis', () => {
+  const cov = (units) => [{ cover: { units, buildings: [], kinds: [], cmds: [] } }];
+  const ref = { 3: cov(['tank', 'ifv']), 7: cov(['tank']) };
+  assert.deepEqual(coverOf(ref, [3, 7]).units, ['ifv', 'tank']);
+  const now = { 3: cov(['sam']), 7: cov([]) };
+  const r = compareCover(coverCount(now, [3, 7]), coverCount(ref, [3, 7]));
+  assert.deepEqual(r.lost, ['Einheit tank'], 'auf beiden Seeds genutzt, jetzt nicht: Fehler');
+  assert.deepEqual(r.faded, ['Einheit ifv'], 'nur auf einem Seed: Hinweis');
   assert.deepEqual(r.gained, ['Einheit sam']);
 });
 
@@ -57,7 +59,8 @@ test('KI-Abdeckung: jede Einheit, jedes Gebäude, jede Stadtzellenart und jeder 
     const used = new Set(cover[k]);
     for (const x of all[k]) {
       const gap = AI_GAPS[k][x];
-      if (used.has(x)) assert.equal(gap, undefined, `${COVER[k]} ${x}: die KI nutzt es jetzt, aus AI_GAPS (js/data/ai.js) streichen`);
+      // „selten“ darf in der Referenz auftauchen (seltene Typen kommen und gehen); „nie“ und „ui“ nicht
+      if (used.has(x)) assert.ok(gap === undefined || gap === 'selten', `${COVER[k]} ${x}: die KI nutzt es, in AI_GAPS (tools/ai-gaps.mjs) als ${gap}: streichen oder „selten“`);
       else assert.ok(['selten', 'nie', 'ui'].includes(gap), `${COVER[k]} ${x}: KI nutzt es nie (npm run metrics); KI beibringen oder in AI_GAPS eintragen`);
     }
     for (const x of Object.keys(AI_GAPS[k])) assert.ok(all[k].includes(x), `AI_GAPS.${k}.${x} gibt es nicht (mehr)`);

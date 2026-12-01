@@ -1,0 +1,1 @@
+**Stadt ohne Taschen** (§10, §15 Stadt-KI): Die Stadt-KI baut kein Gebäude mehr, das eine kleine freie Fläche ganz einschließt (`CITY.ai.passReach`, 24 Zellen). Vorher bebaute sie die Kartenecke hinter der Hauptstadt rundum, und alles, was eine Kaserne dort ausbildete, saß fest (gemessen: bis zu 15 Einheiten je Partie).

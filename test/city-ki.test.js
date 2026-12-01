@@ -124,3 +124,44 @@ test('KI baut Werke als 2 × 2-Großbauten', () => {
   assert.ok(works.length >= 8, `KI hat Werke ausgewiesen (${works.length} Zellen)`);
   assert.ok(works.every((j) => c.part[j] > 0), 'alle als Großbau');
 });
+
+test('Stadt ohne Taschen: die KI schließt keine Tasche mit eigenen Einheiten ein, leere Taschen und offenes Land bebaut sie normal', async () => {
+  const { keepsPassage } = await import('../js/ai/city/roads.js');
+  const g = new Game({ seed: 3 });
+  const c = g.city[0];
+  const G = g.grid;
+  const walk = (j) => {
+    if (c.kind[j]) return false;
+    const q = j % c.cols;
+    const r = (j - q) / c.cols;
+    for (let y = c.y0 + r * c.cell; y < c.y0 + (r + 1) * c.cell; y += G.tile)
+      for (let x = c.x0 + q * c.cell; x < c.x0 + (q + 1) * c.cell; x += G.tile) {
+        const i = G.toCell(y) * G.cols + G.toCell(x);
+        if (G.terrain[i] || G.struct[i]) return false;
+      }
+    return true;
+  };
+  // freier Platz 9 × 9 Zellen fern der Startviertel
+  let q0 = -1;
+  let r0 = -1;
+  search: for (let r = 10; r < c.rows - 10; r += 3)
+    for (let q = 10; q < c.cols - 10; q += 3) {
+      for (let dr = 0; dr < 9; dr++) for (let dq = 0; dq < 9; dq++) if (!walk((r + dr) * c.cols + q + dq)) continue search;
+      q0 = q;
+      r0 = r;
+      break search;
+    }
+  assert.ok(q0 >= 0, 'freier Platz gefunden');
+  const at = (dq, dr) => (r0 + dr) * c.cols + q0 + dq;
+  const mid = at(4, 4);
+  assert.ok(keepsPassage(g, c, [mid]), 'offenes Land: ein Haus mitten drauf schließt nichts ein');
+  // Ring aus Wohnhäusern um eine 3 × 3-Fläche (Zellen 3 … 5), mit einer Lücke bei (4, 2)
+  for (let d = 2; d <= 6; d++) for (const [dq, dr] of [[d, 2], [d, 6], [2, d], [6, d]]) if (!(dq === 4 && dr === 2)) c.kind[at(dq, dr)] = KIND_ID.res;
+  assert.ok(keepsPassage(g, c, [at(4, 2)]), 'leere Tasche: darf zugebaut werden (die Stadt bleibt dicht)');
+  const cx = (dq) => c.x0 + (q0 + dq + 0.5) * c.cell;
+  const cy = (dr) => c.y0 + (r0 + dr + 0.5) * c.cell;
+  const u = g.spawnUnit('rifleman', 0, cx(4), cy(4));
+  assert.equal(keepsPassage(g, c, [at(4, 2)]), false, 'eigener Schütze in der Tasche: die letzte Lücke bleibt frei');
+  u.alive = false;
+  assert.ok(keepsPassage(g, c, [at(4, 4)]), 'in der Tasche selbst darf gebaut werden, solange die Lücke offen bleibt');
+});

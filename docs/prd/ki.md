@@ -140,6 +140,8 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
   ohne jede freie Anschlusszelle (z. B. ein FOB-Viertel) zieht sie eine Straße zur nächsten freien Zelle im Gebiet (`connectRoad`, höchstens 30 Zellen; gelingt das nicht, baut sie an der Hauptstadt).
   Sie lässt beim Bauen mindestens 2 Ausgänge offen, damit eigene Gebäude ihr Netz nicht einschließen;
   das gilt seit dem Paket „Offenes Netz“ auch ohne Baugebiet (dort ist das Netz sonst nach 8 bis 15 Minuten rundum bebaut, kein Platz mehr für den Industriepark).
+  Sie schließt keine kleine freie Fläche ein (Paket „Stadt ohne Taschen“): trennt ein Gebäude eine Fläche ab, die ganz innerhalb von 24 Zellen
+  (`CITY.ai.passReach`) endet, baut sie dort nicht; sonst saßen Einheiten einer Kaserne in der Kartenecke hinter der Hauptstadt fest.
   Den Fliegerhorst plant sie nur dort, wo die Bahn an eine Straße zum Lager grenzt.
   Straßen, Gleise, Bahn und Rollfeld sind von der Pflicht ausgenommen.
 - **Einfuhr (Paket „Import“, Industriepark seit Paket „Industriepark“):** Erreicht kein Einfuhrpunkt die Stadt (keine eigene Straße am Kartenrand, kein angeschlossener Güterbahnhof),
@@ -370,6 +372,7 @@ je Zeile mit Kommentar; die Tabelle nennt nur die wichtigsten.
 | Flugzeuge (seit v5.03) | Fliegerhorst ab Arbeitsstätten (`CITY.ai.airportFrom`) · F-16 Leicht/Normal/Schwer (`CITY.ai.jets`) · Geld danach (`jetReserve`) · Sparen auf so viele (`jetSave`) · Gruppe / Takt / Warteschlange (`JET_GROUP`, `JET_EVERY`, `JET_QUEUE`) | 14 · 2/4/6 · 400 · 2 / 6 s / 2 |
 | Sparlogik („KI-Sparlogik“) | Mindestarmee (`JET_SAVE_MIN_ARMY`) · Zeitlimit/Pause/Kaufpause (`JET_SAVE_MAX`, `JET_SAVE_PAUSE`, `JET_SAVE_COOLDOWN`) · Bahn (`airportSaveMax`, `saveAllow`) | 10 · 120/180/60 s · 90 s, Kraftwerk |
 | Stadt: Anschlusspflicht (Paket „Straßen“; Netz verlängern nur mit Baugebiet, offene Ausgänge auch ohne, Paket „Offenes Netz“) | Netz verlängern unter so vielen freien Anschlusszellen (`CITY.ai.linkSpare`) · Baumaterial-Polster (`linkBm`) | 6 / 200 BM |
+| Stadt ohne Taschen | abgetrennte freie Fläche gilt als Tasche, wenn sie innerhalb von (`CITY.ai.passReach`) endet | 24 Zellen |
 | Stadt: Anschlusspflicht (Paket „Straßen“; Netz verlängern nur mit Baugebiet, offene Ausgänge auch ohne, Paket „Offenes Netz“) | Versuche je Takt / Pause nach Fehlschlag (`linkTries`, `linkRetry`) · offene Ausgänge (`linkOutlets`) | 4, 120 s / 2 |
 | Stadt: Einfuhr (Paket „Import“) | Straße zum Kartenrand, wenn kein Einfuhrpunkt erreicht (`aiEdge`) · Länge (`CITY.transport.connectMax`) | 30 Zellen |
 | Stadt: Industriepark, Bau (Paket „Industriepark“) | ab `CITY.ai.stationFrom` je Schwierigkeit (leicht nie) · Werke mit Leistung vorher `stationWorks` · Geld über der Reserve `stationMoney` | 300 s normal, 240 s schwer · 2 · 100 |

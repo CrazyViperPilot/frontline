@@ -11,7 +11,7 @@ import { block } from '../cooldown.js';
 import { nearCells, inDanger, aiCandidates, cellCmd, touchesRoad } from './common.js';
 import { aiNeed } from './need.js';
 import { parkSpot } from './park.js';
-import { keepsOutlets, linkField, linkPaths, atNet } from './roads.js';
+import { keepsOutlets, keepsPassage, linkField, linkPaths, atNet } from './roads.js';
 
 const isWork = (kind) => WORKS.includes(kind);
 
@@ -153,7 +153,9 @@ function placeCell(ctx, cand) {
     return;
   }
   // Netz offen halten (Paket „Straßen“, seit Paket „Offenes Netz“ auch ohne Baugebiet): kein Gebäude, das das Straßennetz einschließt (es bleiben CITY.ai.linkOutlets Ausgänge)
-  if (kind !== 'road' && !keepsOutlets(game, city, sizeOf(kind) > 1 ? bigCells(city, idx(city, col, row), sizeOf(kind)) : [idx(city, col, row)])) {
+  const foot = sizeOf(kind) > 1 ? bigCells(city, idx(city, col, row), sizeOf(kind)) : [idx(city, col, row)];
+  // keine Tasche (Paket „Stadt ohne Taschen“): kein Gebäude, das eine kleine freie Fläche ganz einschließt
+  if (kind !== 'road' && (!keepsOutlets(game, city, foot) || !keepsPassage(game, city, foot))) {
     if (sizeOf(kind) > 1) skip.add(kind);
     return;
   }

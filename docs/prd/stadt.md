@@ -108,7 +108,7 @@ LKW und Transporthubschrauber fahren es wie bisher zu den vorderen FOBs; ist es 
   Die KI prüft dieselben Regeln, bevor sie Befehle schickt; mit Regel erzeugt sie weiter Stahl und Munition (`test/buildrules.test.js`).
   Mit Anschlusspflicht baut sie erst Straße, dann Gebäude: Gebäude nur an verbundenen Straßen, neue Straßen nur dort, wo sie das verbundene Netz verlängern, und sie verlängert ihr Netz,
   wenn um den Anker zu wenige freie Anschlusszellen liegen (`CITY.ai.linkSpare`, `linkBm`, `linkTries`, `linkRetry`); sie lässt beim Bauen Ausgänge offen,
-  damit ihr Netz nicht von eigenen Gebäuden eingeschlossen wird (`linkOutlets`),
+  damit ihr Netz nicht von eigenen Gebäuden eingeschlossen wird (`linkOutlets`), schließt keine kleine freie Fläche ein (`passReach`, Paket „Stadt ohne Taschen“),
   schließt ein FOB-Viertel zuerst mit einer Straße an (sonst baut sie an der Hauptstadt) und plant den Fliegerhorst an einer Stelle neben der Bahn; die Bahn braucht dafür keine Straße,
   Kerosintank und Munitionslager bekommen ihre Straße zum Lager vor dem Bau (Paket „Fliegerhorst-Anschluss“).
 - **Überall bauen (ohne Baugebiet):** Die erste FOB heißt **Hauptstadt**.

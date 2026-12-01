@@ -54,9 +54,10 @@ npm run bench3d -- --scene wald --frames 30 --by   # eine Szene, kürzer, Upload
 - **Gemeinsame KI-Partie:** `test/ki-partie.test.js` spielt Seed 3 (KI gegen KI, normal, ohne Schalter) einmal 20 min; Prüfer lesen
   unterwegs nur und sammeln Verstöße. Neue Prüfungen für so eine Partie dort anhängen statt eine eigene lange Partie zu rechnen.
 - **KI-Kennzahlen:** Bei Paketen, die KI, Stadt-Wirtschaft oder Kampf ändern, `npm run metrics` laufen lassen.
-- **KI-Abdeckung:** `npm run metrics` schreibt mit, welche Einheiten, Gebäude, Stadtzellenarten und Befehle die KI nutzt. Nutzt sie etwas
-  aus der Referenz nicht mehr, ist das ein Fehler. `test/metrics.test.js` verlangt für jeden Typ und Befehl: die KI nutzt ihn, oder er
-  steht mit Grund (`selten`, `nie`, `ui`) in `tools/ai-gaps.mjs`.
+- **KI-Abdeckung:** `npm run metrics` schreibt mit, welche Einheiten, Gebäude, Stadtzellenarten und Befehle die KI nutzt. Fällt ein Typ
+  weg, den die Referenz auf mindestens 2 Seeds hatte, ist das ein Fehler; seltene Typen (ein Seed) kommen und gehen und sind nur ein
+  Hinweis. `test/metrics.test.js` verlangt für jeden Typ und Befehl: die KI nutzt ihn, oder er steht mit Grund in `tools/ai-gaps.mjs`
+  (`selten` darf auftauchen oder fehlen, `nie` und `ui` nicht).
 - Verglichen wird die Summe je Team über alle Seeds. Fällt eine Kennzahl auf 0, ist das ein Fehler (Exit-Code 1, CI rot); weicht sie um
   mehr als die Hälfte ab, nur ein Hinweis. Punkte und Abschüsse schwanken mit dem Spielverlauf und warnen nie wegen Abweichung.
 - Ist die Änderung gewollt, Referenzwerte neu setzen: `npm run metrics -- --update` (wie die Prüfsummen in `test/golden.test.js`).

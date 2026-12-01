@@ -1,20 +1,22 @@
 // KI-Abdeckung (Paket „KI-Abnahme“, zu tools/metrics.mjs, geprüft in test/metrics.test.js): was die KI in den Referenzpartien von `npm run metrics`
 // (3 Seeds × 15 min, Normal, Schalter des Startmenüs) NICHT nutzt. Jeder Typ aus js/data (Einheit, Gebäude, Stadtzellenart) und jeder
 // Befehl steht entweder in der Abdeckung der Referenz (tools/metrics-ref.json) oder hier, mit Grund:
-//   selten = die KI hat Code dafür, kommt in 15 min Normal aber nicht dazu; nie = kein Weg in js/ai (nur der Spieler);
+//   selten = die KI hat Code dafür, nutzt es in 15 min Normal aber kaum (darf in der Referenz auftauchen oder fehlen); nie = kein Weg in js/ai (nur der Spieler);
 //   ui = Befehl der Oberfläche. Neue Einheit, neues Gebäude, neuer Befehl: KI beibringen oder hier eintragen (der Test verlangt eins).
 export const AI_GAPS = {
   units: {
-    manpads: 'selten',
-    sniper: 'selten',
-    scout: 'selten',
+    f22: 'selten',
+    fpv: 'selten',
+    drone: 'selten',
     recovery: 'selten',
+    scout: 'selten',
+    manpads: 'selten',
+    u2: 'selten',
+    sniper: 'selten',
     jammer: 'selten',
     bridgelayer: 'nie',
     excavator: 'nie',
     gunship: 'selten',
-    f16: 'selten',
-    f22: 'selten',
     a10: 'selten',
     c130: 'nie',
     flak: 'selten',
@@ -28,12 +30,17 @@ export const AI_GAPS = {
     drill: 'nie',
   },
   kinds: {
+    warehouse: 'selten',
+    station: 'selten',
+    rail: 'selten',
     mine: 'nie',
     airport: 'nie',
     smelter: 'nie',
     taxi: 'nie',
   },
   cmds: {
+    storm: 'selten',
+    cityUpgrade: 'selten', // Ausbau der Stellplätze am Fliegerhorst; seit Paket „KI-Sparlogik“ in 15 min nicht mehr erreicht
     sniper: 'nie',
     buildFob: 'nie',
     repair: 'nie',

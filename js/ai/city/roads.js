@@ -1,13 +1,14 @@
 // Straßennetz der Stadt-KI (Pakete „Straßen“, „Straßennetz der KI“, „Import“): Straße zum Kartenrand (aiEdge), Anschlusspflicht und
 // Netz verlängern (linkNeeded, linkSpare, extendNet, keepsOutlets), Zufahrten (linkField, linkPaths, atNet), Anschluss von Gebäuden
 // (aiConnect), Spuren überlasteter Straßen (aiLanes).
-// Exporte: aiEdge, linkNeeded, linkSpare, keepsOutlets, extendNet, linkField, linkPaths, atNet, aiConnect, aiLanes. Kein DOM, deterministisch.
+// Exporte: aiEdge, linkNeeded, linkSpare, keepsOutlets, keepsPassage, extendNet, linkField, linkPaths, atNet, aiConnect, aiLanes. Kein DOM, deterministisch.
 import { CITY } from '../../data/city.js';
 import { KINDS, KIND_ID, WORKS, SUPPLIER_KINDS } from '../../data/citykinds.js';
 import { transportOf, transportInfo, mainAccess } from '../../game/transport.js';
 import { accessCells, cellAt, idx, isPart, cellFree, roadAt, buildAllowed, nbrsOf, roadLinked } from '../../game/city/cells.js';
 import { connectRoad, importReach, connectEdge } from '../../game/city/roadnet.js';
 import { gridBfs } from '../../game/city/gridbfs.js';
+import { cityTrainers } from '../../game/city/query.js';
 import { block, ready, prune } from '../cooldown.js';
 import { inDanger, cellCmd, roadFree, touchesRoad } from './common.js';
 
@@ -80,6 +81,61 @@ export function keepsOutlets(game, c, cells) {
     if (!taken.has(o.j) && !taken.has(o.x)) after.add(o.j);
   }
   return after.size >= CITY.ai.linkOutlets || before.size < CITY.ai.linkOutlets;
+}
+
+/** Freie, begehbare Stadtzelle: ohne Gebäude (leer oder Straße) und ohne Hindernis auf ihren Kacheln (Gelände, Mauern, Militärbauten). */
+function walkCell(game, c, j) {
+  const k = c.kind[j];
+  if (k && k !== KIND_ID.road) return false;
+  const G = game.grid;
+  const q = j % c.cols;
+  const r = (j - q) / c.cols;
+  for (let y = c.y0 + r * c.cell; y < c.y0 + (r + 1) * c.cell; y += G.tile) {
+    for (let x = c.x0 + q * c.cell; x < c.x0 + (q + 1) * c.cell; x += G.tile) {
+      const i = G.toCell(y) * G.cols + G.toCell(x);
+      if (G.terrain[i] || (G.struct[i] && G.struct[i] !== c.gridId)) return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Durchgang offen halten (Paket „Stadt ohne Taschen“): Würde ein Gebäude auf `cells` eine freie Fläche abtrennen, die ganz innerhalb von
+ * CITY.ai.passReach Zellen liegt (eine Tasche), und liegt in ihr eine eigene Bodeneinheit oder der Ausgang einer eigenen Ausbildungsstätte
+ * (Kaserne, Fabrikhalle …), baut die KI dort nicht: sonst saßen Einheiten einer Kaserne in der Kartenecke hinter der Hauptstadt fest.
+ * Leere Taschen darf sie zubauen (die Stadt bleibt dicht). Geprüft wird von jeder freien Nachbarzelle aus, ob sie die anderen ohne die
+ * neuen Zellen erreicht; eine größere Fläche gilt als offen. true = darf bauen.
+ */
+export function keepsPassage(game, c, cells) {
+  const taken = new Set(cells);
+  const free = (j) => !taken.has(j) && walkCell(game, c, j);
+  const ring = [];
+  for (const i of cells) for (const j of nbrsOf(c, i)) if (!ring.includes(j) && free(j)) ring.push(j);
+  if (ring.length < 2) return true;
+  const R = CITY.ai.passReach;
+  const done = new Set();
+  for (const s of ring) {
+    if (done.has(s)) continue;
+    const r = gridBfs(c, [s], free, R, { scratch: true });
+    let open = false;
+    for (let h = 0; h < r.count && !open; h++) if (r.dist[r.queue[h]] >= R) open = true;
+    const reached = ring.filter((j) => r.dist[j] >= 0);
+    for (const j of reached) done.add(j);
+    if (open || reached.length === ring.length) continue;
+    // Tasche: sperrt sie etwas ein?
+    const inPocket = (x, y) => {
+      const [q, rr] = cellAt(c, x, y);
+      return q >= 0 && rr >= 0 && q < c.cols && rr < c.rows && r.dist[idx(c, q, rr)] >= 0;
+    };
+    for (const u of game.units) if (u.alive && u.team === c.team && !u.def.air && !u.house && inPocket(u.x, u.y)) return false;
+    const T = game.grid.tile;
+    for (const e of cityTrainers(game, c.team)) {
+      const h = ((e.w ?? 1) * T) / 2 + c.cell / 2; // Ausgang: Zellen rund um den Fußabdruck
+      for (let x = e.x - h; x <= e.x + h; x += c.cell) for (const y of [e.y - h, e.y + h]) if (inPocket(x, y)) return false;
+      for (let y = e.y - h; y <= e.y + h; y += c.cell) for (const x of [e.x - h, e.x + h]) if (inPocket(x, y)) return false;
+    }
+  }
+  return true;
 }
 
 /**

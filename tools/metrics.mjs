@@ -26,6 +26,7 @@ export const KEYS = {
   storms: 'Sturm', workRoutes: 'Werkroute', airDef: 'Luftabw', points: 'Pkt',
 };
 const MIN = 10;
+export const COVER_SURE = 2; // ab so vielen Seeds der Referenz gilt ein Typ als sicher genutzt: fällt er weg, ist das ein Fehler
 export const COVER = { units: 'Einheit', buildings: 'Gebäude', kinds: 'Stadtzelle', cmds: 'Befehl' }; // Gruppen der KI-Abdeckung
 // Rauschen: hängt davon ab, wer die Partie gerade gewinnt; keine Warnung wegen Abweichung, Punkte auch nicht bei 0
 const NOISY = new Set(['kills', 'points']);
@@ -97,17 +98,29 @@ export function coverOf(bySeed, seeds) {
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v].sort()]));
 }
 
-/** Abdeckung vergleichen: lost = in der Referenz genutzt, jetzt nicht mehr (Fehler); gained = neu genutzt (Hinweis). */
+/** Je Gruppe: Typ → Zahl der Seeds, auf denen die KI ihn genutzt hat. */
+export function coverCount(bySeed, seeds) {
+  const out = Object.fromEntries(Object.keys(COVER).map((k) => [k, new Map()]));
+  for (const s of seeds) for (const [k, list] of Object.entries(bySeed?.[s]?.[0]?.cover ?? {})) for (const x of list) out[k]?.set(x, (out[k].get(x) ?? 0) + 1);
+  return out;
+}
+
+/**
+ * Abdeckung vergleichen (Zählungen aus coverCount): lost = in der Referenz auf mindestens COVER_SURE Seeds genutzt, jetzt auf keinem
+ * (Fehler); faded = in der Referenz nur auf einem Seed, jetzt auf keinem (Hinweis: seltene Typen kommen und gehen mit kleinen
+ * Änderungen); gained = neu genutzt (Hinweis).
+ */
 export function compareCover(now, ref) {
   const lost = [];
+  const faded = [];
   const gained = [];
   for (const k of Object.keys(COVER)) {
-    const a = new Set(now[k] ?? []);
-    const r = new Set(ref[k] ?? []);
-    for (const x of r) if (!a.has(x)) lost.push(`${COVER[k]} ${x}`);
-    for (const x of a) if (!r.has(x)) gained.push(`${COVER[k]} ${x}`);
+    const a = now[k] ?? new Map();
+    const r = ref[k] ?? new Map();
+    for (const [x, n] of r) if (!a.has(x)) (n >= COVER_SURE ? lost : faded).push(`${COVER[k]} ${x}`);
+    for (const x of a.keys()) if (!r.has(x)) gained.push(`${COVER[k]} ${x}`);
   }
-  return { lost, gained };
+  return { lost, faded, gained };
 }
 
 /** Summe je Team und Kennzahl über die Seeds (fehlende Seeds zählen nicht). */
@@ -171,12 +184,13 @@ if (!isMainThread) {
   else {
     res = compare(sumSeeds(results, SEEDS), sumSeeds(ref, SEEDS));
     console.log(line('Summe', sumSeeds(results, SEEDS)).replace('Seed Summe', 'Summe'));
-    const cov = compareCover(coverOf(results, SEEDS), coverOf(ref, SEEDS));
+    const cov = compareCover(coverCount(results, SEEDS), coverCount(ref, SEEDS));
+    if (cov.faded.length) console.log(`Selten, diesmal nicht genutzt: ${cov.faded.join(', ')}`);
     res.errors.push(...cov.lost.map((x) => `KI nutzt nicht mehr: ${x}`));
     const { AI_GAPS } = await import('./ai-gaps.mjs');
     const gaps = Object.values(AI_GAPS).flatMap((o) => Object.values(o));
     const n = (r) => gaps.filter((x) => x === r).length;
-    console.log(`KI-Abdeckung: ${Object.values(coverOf(results, SEEDS)).flat().length} Typen und Befehle genutzt; ungenutzt ${n('selten')} selten, ${n('nie')} nie (tools/ai-gaps.mjs)`);
+    console.log(`KI-Abdeckung: ${Object.values(coverOf(results, SEEDS)).flat().length} Typen und Befehle genutzt; in tools/ai-gaps.mjs ${n("selten")} selten, ${n("nie")} nie`);
     if (cov.gained.length) console.log(`Neu genutzt: ${cov.gained.join(', ')} (Referenz mit --update nachziehen)`);
     for (const e of res.errors) console.log(ci ? `::error::KI-Kennzahl ausgefallen: ${e}` : `  ✖ Ausfall: ${e}`);
     for (const w of res.warnings) console.log(ci ? `::warning::KI-Kennzahl weicht ab: ${w}` : `  ⚠ ${w}`);

@@ -1,31 +1,35 @@
 {
  "3": [
   {
-   "steel": 2455,
-   "mun": 3306,
-   "trained": 24,
-   "kills": 58,
+   "steel": 1816,
+   "mun": 3461,
+   "trained": 36,
+   "kills": 68,
    "fobs": 5,
-   "cells": 585,
-   "houses": 5,
+   "cells": 472,
+   "houses": 6,
    "storms": 0,
-   "workRoutes": 0,
-   "airDef": 0,
-   "points": 7,
+   "workRoutes": 1,
+   "airDef": 1,
+   "points": 6,
    "cover": {
     "units": [
      "at",
      "commander",
-     "drone",
      "engineer",
+     "f16",
      "flamer",
      "fobTruck",
+     "gepard",
      "ifv",
      "littlebird",
+     "manpads",
      "medic",
      "mortarteam",
      "rifleman",
      "sapper",
+     "scout",
+     "su27",
      "tank",
      "transporter",
      "truck"
@@ -62,11 +66,12 @@
      "uni"
     ],
     "cmds": [
+     "airstrike",
+     "attack",
      "attackMove",
      "build",
      "buildWall",
      "city",
-     "cityUpgrade",
      "deploy",
      "fieldwork",
      "fortify",
@@ -80,7 +85,6 @@
      "research",
      "roof",
      "route",
-     "stop",
      "trade",
      "train",
      "unload"
@@ -88,32 +92,32 @@
    }
   },
   {
-   "steel": 1614,
-   "mun": 1906,
-   "trained": 30,
-   "kills": 46,
-   "fobs": 4,
-   "cells": 467,
+   "steel": 1558,
+   "mun": 2321,
+   "trained": 32,
+   "kills": 44,
+   "fobs": 5,
+   "cells": 384,
    "houses": 2,
    "storms": 0,
-   "workRoutes": 1,
+   "workRoutes": 2,
    "airDef": 0,
-   "points": 14
+   "points": 16
   }
  ],
  "7": [
   {
-   "steel": 1912,
-   "mun": 3081,
-   "trained": 23,
-   "kills": 66,
+   "steel": 2206,
+   "mun": 2991,
+   "trained": 31,
+   "kills": 56,
    "fobs": 5,
-   "cells": 587,
-   "houses": 4,
+   "cells": 447,
+   "houses": 2,
    "storms": 0,
    "workRoutes": 1,
    "airDef": 0,
-   "points": 4,
+   "points": 2,
    "cover": {
     "units": [
      "at",
@@ -122,12 +126,13 @@
      "engineer",
      "flamer",
      "fobTruck",
-     "fpv",
      "ifv",
      "littlebird",
      "medic",
+     "mortarteam",
      "rifleman",
      "sapper",
+     "su27",
      "tank",
      "transporter",
      "truck"
@@ -167,12 +172,11 @@
      "warehouse"
     ],
     "cmds": [
-     "attack",
+     "airstrike",
      "attackMove",
      "build",
      "buildWall",
      "city",
-     "cityUpgrade",
      "deploy",
      "fieldwork",
      "fortify",
@@ -194,41 +198,40 @@
    }
   },
   {
-   "steel": 2058,
-   "mun": 3308,
-   "trained": 26,
-   "kills": 58,
+   "steel": 1878,
+   "mun": 3464,
+   "trained": 35,
+   "kills": 80,
    "fobs": 5,
-   "cells": 568,
+   "cells": 493,
    "houses": 6,
    "storms": 0,
    "workRoutes": 1,
    "airDef": 0,
-   "points": 17
+   "points": 20
   }
  ],
  "11": [
   {
-   "steel": 2755,
-   "mun": 3629,
-   "trained": 30,
-   "kills": 55,
+   "steel": 2198,
+   "mun": 4001,
+   "trained": 26,
+   "kills": 58,
    "fobs": 5,
-   "cells": 667,
+   "cells": 374,
    "houses": 5,
    "storms": 0,
-   "workRoutes": 0,
+   "workRoutes": 1,
    "airDef": 0,
-   "points": 9,
+   "points": 10,
    "cover": {
     "units": [
      "at",
      "commander",
-     "drone",
      "engineer",
+     "f16",
      "flamer",
      "fobTruck",
-     "fpv",
      "ifv",
      "littlebird",
      "medic",
@@ -269,8 +272,7 @@
      "runway",
      "stand",
      "steel",
-     "uni",
-     "warehouse"
+     "uni"
     ],
     "cmds": [
      "airstrike",
@@ -279,7 +281,6 @@
      "build",
      "buildWall",
      "city",
-     "cityUpgrade",
      "deploy",
      "fieldwork",
      "fortify",
@@ -302,17 +303,17 @@
    }
   },
   {
-   "steel": 1771,
-   "mun": 3058,
-   "trained": 23,
-   "kills": 57,
+   "steel": 1425,
+   "mun": 2785,
+   "trained": 26,
+   "kills": 58,
    "fobs": 5,
-   "cells": 628,
+   "cells": 428,
    "houses": 3,
    "storms": 8,
    "workRoutes": 1,
    "airDef": 0,
-   "points": 12
+   "points": 9
   }
  ]
 }

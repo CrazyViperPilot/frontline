@@ -9,10 +9,9 @@ import { presetKinds } from '../../game/logistics.js';
 export const WX_ICON = {
   clear: '<circle cx="8" cy="8" r="3" fill="currentColor"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/>',
   rain: '<path d="M4.5 9.5h7a2.4 2.4 0 0 0 .2-4.8A3.4 3.4 0 0 0 5.2 4.6 2.5 2.5 0 0 0 4.5 9.5z" fill="currentColor" stroke="none"/><path d="M5.5 11.5l-1 2.5M8.5 11.5l-1 2.5M11.5 11.5l-1 2.5"/>',
-  fog: '<path d="M2 4.5h12M3.5 8h10M2 11.5h12"/>',
   snow: '<path d="M8 1.8v12.4M2.6 4.9l10.8 6.2M2.6 11.1l10.8-6.2M6.6 2.6L8 4l1.4-1.4M6.6 13.4L8 12l1.4 1.4"/>',
 };
-export const WX_COLOR = { clear: '#f2c94c', rain: '#8fb3d9', fog: '#c8ccc4', snow: '#e8f1fb' };
+export const WX_COLOR = { clear: '#f2c94c', rain: '#8fb3d9', snow: '#e8f1fb' };
 export const RES_KEYS = ['money']; // Kopfleiste: nur Geld (Paket „Kopfleiste“; die Front-Lager stehen in der Wirtschaftsanzeige)
 export const SHORT_RES = { bm: 'BM', mun: 'MUN', fuel: 'TS' }; // Kürzel der Lagersorten (Wirtschaftsanzeige: Front-Lager)
 export const MSG_LIFE = 6000; // ms

@@ -28,7 +28,7 @@ import { createScars, updateScars, updateScarIntel, addUnitWreck, addBuildingWre
 import { createAnimals, updateAnimals } from './animals.js';
 import { updateFormations } from './formation.js';
 import { updateCommanders, commanderFallen } from './commander.js';
-import { createWeather, updateWeather } from './weather.js';
+import { createWeather, updateWeather, fixWeather } from './weather.js';
 import { updateAbilities } from './abilities.js';
 import { updateMedics } from './medic.js'; // Sanitäter heilen (Paket E1)
 import { updateRecovery } from './recovery.js'; // Bergepanzer repariert Fahrzeuge (Paket E7)
@@ -243,6 +243,7 @@ export class Game {
     }
     this.statTimer = this.statTimer || 0;
     this.fogTimers ??= [0, BALANCE.fogInterval / 2];
+    fixWeather(this); // Stände mit Wetter Nebel (bis Paket „Ohne Wetternebel“)
     if (!this.propSt) createProps(this); // Stände vor den Props
     if (!this.propSeen) initPropIntel(this); // Stände vor dem Lagebild der Props
     this.mode.restore(this); // Eroberung: Viertel-Sperre wieder ins Wegeraster hängen // Stände vor v5.93 hatten einen gemeinsamen fogTimer

@@ -85,8 +85,6 @@ export const DRONE_HOME_EVERY = 10; // s zwischen zwei Heimflug-Befehlen an die 
 export const WX_SCOUT_SIGHT = 0.9; // Sichtfaktor (Wetter), unter dem der Späher früher kommt:
 export const WX_SCOUT_ARMY = 5; // schon ab so vielen Kampfeinheiten
 export const WX_SCOUT_FROM = 90; // und ab dieser Spielzeit (s)
-export const WX_FOG_SIGHT = 0.7; // Sichtfaktor (Nebel), bis zu dem die Welle die Deckung nutzt:
-export const WX_FOG_WAVE = 0.85; // sie geht schon mit diesem Anteil der geforderten Stärke los
 export const COUNTER_MIN = 8; // sichtbare gegnerische Kampfeinheiten, ab denen die Mischung angepasst wird
 export const COUNTER_WEIGHT = 0.8; // Stärke der Anpassung (0 = Grundmischung)
 export const COUNTER_FLOOR = 0.05; // Mindestanteil jeder Einheitenart nach der Anpassung

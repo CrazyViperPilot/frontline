@@ -128,7 +128,7 @@ export const topMethods = {
   },
 
 
-  /** Wetter in Worten: „Winter, Nebel: Sicht −35 %, Fahrzeuge −10 %“. */
+  /** Wetter in Worten: „Winter, Schnee: Sicht −20 %, Fahrzeuge −20 %“. */
   weatherText() {
     const w = this.game.weather;
     const eff = weatherEffect(w.kind, w.season);

@@ -3,8 +3,6 @@
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/data/`. Pfade relativ zu `js/data/`.
 
 ## ai.js (Fortsetzung)
-- MORTAR_MAX – höchstens so viele Mörsertrupps (Infanterie, Kaserne)
-- MLRS_MAX – höchstens so viele Raketenwerfer (Fabrikhalle)
 - ARTY_MONEY – Geld, das nach dem Kauf übrig bleiben muss, bevor die KI Artillerie (Mörsertrup…
 - ARTY_FIRE_TYPES – Einheiten, die die KI auf Ziele schießen lässt (Befehl mortarTarget)
 - ARTY_FIRE_EVERY – s zwischen zwei Zielwahlen je Artillerie-Einheit (sie wählt neu oder schweigt)
@@ -150,3 +148,4 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - KIND_ID
 - KIND_NAME
 - WORKS – Werke (Verarbeitung nach CITY.chain)
+- SUPPLIER_KINDS – Lieferanten (Förderung und Werke): ihr Ausstoß fährt über die Straße zu einem W…

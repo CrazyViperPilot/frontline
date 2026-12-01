@@ -97,8 +97,7 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
   Sind sichtbare bewaffnete Gegner näher als 450 px, weicht er zur Hauptstadt aus.
   Fällt er, bildet die KI ab 90 s Spielzeit einen neuen aus, sobald danach noch 300 Geld übrig bleiben.
   Er holt keine Kisten und besetzt keine Häuser.
-- **Wetter** (Normal und Schwer): Bei schlechter Sicht (unter 90 %, also Regen, Nebel, Schnee) bildet die KI den Späher schon ab 90 s Spielzeit und 5 Kampfeinheiten aus.
-  Im Nebel (Sicht höchstens 70 %) nutzt sie die Deckung: die Welle geht schon mit 85 % der geforderten Stärke los.
+- **Wetter** (Normal und Schwer): Bei schlechter Sicht (unter 90 %, also Regen oder Schnee) bildet die KI den Späher schon ab 90 s Spielzeit und 5 Kampfeinheiten aus.
 - **Forschung** (wenn eingeschaltet): ab 150 s (Leicht 240 s, Schwer 90 s) Stufe für Stufe durch den Baum, in jeder Stufe die Äste nach `UPGRADES`,
   nur aus Überschuss (400 Geld Reserve, Leicht 800) und mit höchstens einer wartenden Forschung (§7 „Forschung“).
 - **Brücken** (Fluss an): Alle 10 s prüft die KI eingestürzte Brücken, die näher an ihrer Hauptstadt als am gegnerischen Start liegen, und schickt das nächste freie Baufahrzeug zum Wiederaufbau,
@@ -325,7 +324,7 @@ je Zeile mit Kommentar; die Tabelle nennt nur die wichtigsten.
 | Konter-Mix | Mindestzahl gesehener Gegner / Gewicht / Mindestanteil (`COUNTER_MIN`, `COUNTER_WEIGHT`, `COUNTER_FLOOR`) | 8 / 0,8 / 5 % |
 | Späher | Start ab / Mindestarmee / Heimflug unter / Tankziel / Flugbefehl alle (`SCOUT_EVERY`) ab Abstand (`SCOUT_MOVE`) | 180 s / 10 Einheiten / 35 % / 90 % / 8 s ab 120 px |
 | Späher, Drohne | landet unter `SCOUT_HP`, startet ab `SCOUT_HP_BACK` · Abstand über Flugabwehr `SCOUT_MARGIN` · Rückzugsschritt `SCOUT_STEP` · Ausweichen alle `SCOUT_FLEE_EVERY` | 60 % / 95 % · 80 px · 100 px · 2 s |
-| Wetter | schlechte Sicht unter (`WX_SCOUT_SIGHT`): Späher ab / Mindestarmee · Nebel bis (`WX_FOG_SIGHT`): Wellenstärke | 90 % : 90 s / 5 Einheiten · 70 % : 85 % |
+| Wetter | schlechte Sicht unter (`WX_SCOUT_SIGHT`): Späher ab / Mindestarmee | 90 % : 90 s / 5 Einheiten |
 | Forschung | ab Spielzeit (`research[0]`) · doppelte Reserve ohne `upgrades` | Leicht 240 s · Normal 150 s · Schwer 90 s · Leicht doppelt |
 | Forschung | Reserve danach (`UPGRADE_RESERVE`) · Reihenfolge der Äste (`UPGRADES`) | 400 Geld · Kampfpanzer, Infanterie, Schützenpanzer/Flugabwehr, Elektronik, Stellungen, Luftwaffe, Logistik |
 | Brücken | Takt (`BRIDGE_EVERY`) / Geld danach (`BRIDGE_RESERVE`) | 10 s / 150 Geld |

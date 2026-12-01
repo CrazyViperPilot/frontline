@@ -93,7 +93,6 @@ test('Wechsel: nach der Phasendauer, nie dasselbe Wetter, nur Wetter der Jahresz
     }
     assert.deepEqual([...kinds].sort(), Object.keys(WX.odds[season]).sort(), `${season}: alle Wetter kommen vor`);
   }
-  assert.equal(weatherEffect('fog', 'winter'), 'Sicht −35 %, Fahrzeuge −10 %');
   assert.equal(weatherEffect('snow', 'winter'), 'Sicht −20 %, Fahrzeuge −20 %');
   assert.equal(weatherEffect('clear', 'summer'), '');
 });
@@ -134,7 +133,6 @@ test('Sicht: Nebel und Regen lassen einen Gegner in 256 px im Nebel des Krieges 
     return [g.sees(0, foe), me.targetId === foe.id];
   };
   assert.deepEqual(look('clear'), [true, true]);
-  assert.deepEqual(look('fog'), [false, false]);
   assert.deepEqual(look('rain'), [false, false]);
   assert.deepEqual(look('clear'), [true, true]);
 });
@@ -179,7 +177,7 @@ test('Formation im Schnee: das Tempo der gebremsten Fahrzeuge gilt, Panzer und S
   assert.ok(Math.max(...xs) - Math.min(...xs) < 120, 'geschlossen');
 });
 
-test('KI: bei schlechter Sicht kommt der Späher früher, im Nebel geht die Welle mit 85 % los; Leicht nutzt das Wetter nicht', () => {
+test('KI: bei schlechter Sicht kommt der Späher früher, Wetter ändert die Wellenstärke nicht; Leicht nutzt das Wetter nicht', () => {
   // Mit Stadt bildet nur ein Heliport den Späher aus: einmal bauen, je Fall aus dem Spielstand neu laden
   const heli = new Game({ seed: 7 });
   paint(heli, 'road', 0, 1, 3, 1, 1);
@@ -201,19 +199,29 @@ test('KI: bei schlechter Sicht kommt der Späher früher, im Nebel geht die Well
     return cityTrainers(g, 1).some((b) => b.queue.some((q) => (q.unit ?? q.type ?? q) === 'littlebird'));
   };
   assert.equal(scoutAt('clear', 'normal'), false);
-  assert.equal(scoutAt('fog', 'normal'), true);
+  assert.equal(scoutAt('snow', 'normal'), true);
   assert.equal(scoutAt('rain', 'hard'), true);
-  assert.equal(scoutAt('fog', 'easy'), false);
+  assert.equal(scoutAt('snow', 'easy'), false);
 
   const g = new Game({ seed: 7 });
   const ai = new AI(g, 1, 'normal');
   const easy = new AI(g, 0, 'easy');
   const clear = ai.waveNeed([]);
-  setWeather(g, 'fog');
-  assert.ok(Math.abs(ai.waveNeed([]) - clear * 0.85) < 1e-6, 'Nebel: 85 % der Stärke');
   setWeather(g, 'rain');
   assert.equal(ai.waveNeed([]), clear, 'Regen: keine Deckung');
-  setWeather(g, 'fog');
+  setWeather(g, 'snow');
+  assert.equal(ai.waveNeed([]), clear, 'Schnee: keine Deckung');
   assert.equal(easy.waveNeed([]), BALANCE.difficulty.easy.attackStrength);
   assert.deepEqual(['easy', 'normal', 'hard'].map((d) => BALANCE.difficulty[d].weather), [false, true, true]);
+});
+
+test('Ohne Wetternebel: keine Jahreszeit bringt Nebel, ein Stand mit Nebel lädt als klares Wetter', () => {
+  for (const season of Object.keys(WX.odds)) assert.equal(WX.odds[season].fog, undefined, season);
+  assert.equal(WX.sight.fog, undefined);
+  const g = new Game({ seed: 3, weather: 'autumn' });
+  g.weather.kind = g.weather.prev = 'fog'; // Stand vor Paket „Ohne Wetternebel“
+  const { game } = restoreGame(snapshotGame(g));
+  assert.equal(game.weather.kind, 'clear');
+  assert.equal(game.weather.sight, 1);
+  game.update(DT);
 });

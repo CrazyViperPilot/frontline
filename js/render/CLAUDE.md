@@ -27,7 +27,7 @@ Bild in 3D: `../render3d/`. Hier: Kamera, Daten der Modelle, Bodenschicht, Oberf
 - `ground.js`, `groundtex.js`, `reliefimg.js`, `terrain.js` – WebGL-Boden, Nebel, Gras, Geländebild, Kartenbild. `getGround`, `buildTerrain`
 - `ways.js`, `fields.js` – Feldwege, Gleise, Straßenmuster (Fotos `textures/`); Äcker, Weiden. `drawWays`, `buildFields`, `fieldBales`
 - `bridge.js`, `season.js` – Brücken und Furtstangen; Jahreszeitenfarben. `drawBridgeIso`, `seasonal`
-- `mood.js`, `weatherfx.js` – Tageslicht, Regen, Schnee, Nebelbänke. `drawMood`, `drawWeather`
+- `mood.js` – Tageslicht. `drawMood`; `weatherfx.js` – Wind der Schneeflocken in 3D. `windDrift`
 - `minimap.js` – Minimap. `Minimap`
 
 ## Besonderheiten

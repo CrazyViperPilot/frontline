@@ -1,5 +1,6 @@
 // Wetter und Jahreszeiten (nach Empire Earth II): Die Jahreszeit gilt die ganze Partie (Sommer, Herbst, Winter), das Wetter wechselt
-// alle paar Minuten (klar, Regen, Nebel, Schnee). Regen und Schnee senken die Sichtweite, Nebel noch mehr; Schneefall und Winterboden
+// alle paar Minuten (klar, Regen, Schnee; Nebel als Wetter seit Paket „Ohne Wetternebel“ nicht mehr). Regen und Schnee senken die
+// Sichtweite; Schneefall und Winterboden
 // bremsen Bodenfahrzeuge. Übergänge blenden über `fade` s, die Sicht in 5-%-Stufen (die Sichtstrahlen bleiben zwischengespeichert).
 // Eigener Zufall (deterministisch je Seed), der übrige Spielablauf bleibt unberührt. Aus (Standard): Sommer, klar, alle Faktoren 1.
 import { BALANCE } from '../data/balance.js';
@@ -8,12 +9,12 @@ import { makeRng } from '../core/rng.js';
 const WX = BALANCE.weather;
 export const SEASONS = ['summer', 'autumn', 'winter'];
 export const SEASON_NAMES = { summer: 'Sommer', autumn: 'Herbst', winter: 'Winter' };
-export const WEATHER_NAMES = { clear: 'Klar', rain: 'Regen', fog: 'Nebel', snow: 'Schnee' };
+export const WEATHER_NAMES = { clear: 'Klar', rain: 'Regen', snow: 'Schnee' };
 /** Einstellungen des Startmenüs: aus, Zufall (Jahreszeit je Partie) oder eine feste Jahreszeit. */
 export const WEATHER_SETTINGS = ['off', 'random', ...SEASONS];
 
-const START = { rain: 'Regen zieht auf', fog: 'Nebel zieht auf', snow: 'Es schneit' };
-const STOP = { rain: 'Der Regen hört auf', fog: 'Der Nebel lichtet sich', snow: 'Es hört auf zu schneien' };
+const START = { rain: 'Regen zieht auf', snow: 'Es schneit' };
+const STOP = { rain: 'Der Regen hört auf', snow: 'Es hört auf zu schneien' };
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const rngOf = (game) => makeRng((Math.imul(game.seed | 0, 2654435761) ^ 0x5eed7e17) >>> 0); // eigener Zufall je Seed
@@ -99,6 +100,17 @@ export function updateWeather(game, dt) {
     const eff = weatherEffect(w.kind, w.season, false);
     game.message(-1, w.kind === 'clear' ? `${STOP[w.prev]}: klare Sicht` : `${START[w.kind]}: ${eff}`);
   }
+  settle(w);
+}
+
+/**
+ * Spielstand laden: Wetterarten, die es nicht mehr gibt (Nebel bis Paket „Ohne Wetternebel“), werden klar; der Wechsel kommt wie geplant.
+ */
+export function fixWeather(game) {
+  const w = game.weather;
+  if (!w?.on) return;
+  if (!WEATHER_NAMES[w.kind]) w.kind = 'clear';
+  if (!WEATHER_NAMES[w.prev]) w.prev = w.kind;
   settle(w);
 }
 

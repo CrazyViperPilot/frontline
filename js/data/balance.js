@@ -159,7 +159,7 @@ export const BALANCE = {
   },
   difficulty: {
     // Schwierigkeit über Verhalten: ab normal Späher und Konter-Mix, ab schwer Überfälle und Gruppen-Rückzug; hart ohne Einkommensbonus.
-    // weather: nutzt das Wetter (bei schlechter Sicht früher ein Späher, im Nebel greift die Welle schon mit weniger Stärke an)
+    // weather: nutzt das Wetter (bei schlechter Sicht früher ein Späher)
     // research: [Spielzeit (s), ab der die KI forscht, (frei)]; upgrades: false = Forschung nur mit doppelter Reserve (Leicht)
     // fobCap: FOBs mit Hauptstadt (höchstens fob.max);
     // cratePickers: so viele Soldaten holen oder tragen gleichzeitig Versorgungskisten;
@@ -289,16 +289,17 @@ export const BALANCE = {
   // Wetter und Jahreszeiten (nach Empire Earth II, im Startmenü; ohne Angabe aus): Sichtweite × sight je Wetter; Bodenfahrzeuge
   // × vehicle bei Schneefall, × winter auf Winterboden. Ein Wetter hält phase s (Zufall je Art), Übergänge blenden über fade s.
   // Häufigkeit (Gewichte) des nächsten Wetters je Jahreszeit: odds (nie dasselbe Wetter zweimal hintereinander).
+  // Nebel als Wetter gibt es seit Paket „Ohne Wetternebel“ nicht mehr.
   weather: {
-    sight: { clear: 1, rain: 0.8, fog: 0.65, snow: 0.8 },
+    sight: { clear: 1, rain: 0.8, snow: 0.8 },
     vehicle: 0.8,
     winter: 0.9,
-    phase: { clear: [180, 360], rain: [100, 200], fog: [90, 180], snow: [100, 200] },
+    phase: { clear: [180, 360], rain: [100, 200], snow: [100, 200] },
     fade: 20,
     odds: {
-      summer: { clear: 6, rain: 3, fog: 1 },
-      autumn: { clear: 3, rain: 4, fog: 3 },
-      winter: { clear: 4, snow: 4, fog: 2 },
+      summer: { clear: 6, rain: 3 },
+      autumn: { clear: 3, rain: 4 },
+      winter: { clear: 4, snow: 4 },
     },
   },
   // Forschung: eigene Datei js/data/research.js (seit v5.04: 10 Stufen, seit v5.19 8 Äste, Wirkungen je Einheitengruppe)

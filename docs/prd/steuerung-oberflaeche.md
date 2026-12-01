@@ -194,9 +194,9 @@
   die früheren vorgerenderten Bilder (`assets/iso/vehicles/`, `assets/iso/units/`, `tools/gen-troops.mjs`, `js/render/isodata.js`) entfallen.
   Der **Wachturm** und die Autos sind seit v5.43 gemalt (§7 „Kleinkram der Karte“);
   ihre Bilder (`assets/iso/`) und Werkzeuge (`tools/render-models`, `tools/gen-cars.mjs`) entfallen, Frontline hat außer den App-Symbolen keine Bilddateien mehr.
-- **Wetter** (§7): oben neben der Uhr ein Symbol (Sonne, Regenwolke, Nebel, Schneeflocke) mit Jahreszeit und Wetter (Tablet und PC; Telefon nur das Symbol);
-  Antippen meldet die Wirkung („Winter, Nebel: Sicht −35 %, Fahrzeuge −10 %“).
-  Regen, Schnee und Nebel liegen über der Karte (unter Lebensbalken und Hinweisen), Herbst- und Winterfarben gelten in 2D, Iso und auf der Minimap.
+- **Wetter** (§7): oben neben der Uhr ein Symbol (Sonne, Regenwolke, Schneeflocke) mit Jahreszeit und Wetter (Tablet und PC; Telefon nur das Symbol);
+  Antippen meldet die Wirkung („Winter, Schnee: Sicht −20 %, Fahrzeuge −20 %“).
+  Regen und Schnee liegen über der Karte (unter Lebensbalken und Hinweisen), Herbst- und Winterfarben gelten in 2D, Iso und auf der Minimap.
 - **Fluss** (§7): Brücken aus Beton mit Fahrbahn, Bordsteinen, Geländer,
   Laternen und Pfeilern aus runden Stützen (Iso als 3D-Körper auf Fahrbahnhöhe, Aussehen seit v5.31 siehe §7 „Straßen, Gleise, Brücken“);
   beschädigt mit Brandflecken und Lebensbalken, eingestürzt nur noch Stümpfe mit gezackten Kanten und Trümmern im Wasser, im Wiederaufbau ein Holzgerüst mit Fortschritt.

@@ -64,7 +64,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - stats() – Zähler fürs Prüfskript: Kacheln im Bild, gezeichnet, malte dieses Bild, Wartesc…
   - dispose()
 
-## weather3d.js (24 KB)
+## weather3d.js (20 KB)
 - MAX_RAIN – Tropfen im Puffer (Kachel größer als das Bild: nur ein Teil ist sichtbar)
 - MAX_SNOW
 - MAX_SPLASH
@@ -76,7 +76,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - seedData(n, seed) – Feste Zufallswerte je Teilchen (4 je Teilchen, [0, 1)): Lage, Größe und Phase;…
 - wetGround(fs) – Boden-Shader (FS_GROUND bzw. FS_GROUND3D aus ground3d.js) um nassen Boden erwei…
 - class Weather3D
-  - constructor(noise) – noise: Rauschtextur des Bodens (ground3d.uniforms.uNoise.value), mit geteilt
+  - constructor()
   - setRelief(relief) – Höhentextur aus relief.fine (sichtbare Höhe: Seen als Wasserspiegel), nur bei g…
   - update(cam, relief, weather, t, dpr) – Ein Bild vorbereiten: Uniformen, Kachel und Teilchenzahl aus Kamera (Bildmitte,…
   - dispose()

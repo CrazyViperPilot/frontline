@@ -75,7 +75,7 @@ export const KEYS = [
   ['S', 'Stopp'],
   ['X / O (Scharfschütze)', `Scharfschütze gewählt: X hinlegen/aufstehen (liegend sieht ihn der Gegner nur aus ${BALANCE.stealth.proneDetect} px oder mit einem Scharfschützen; ein Marschbefehl lässt ihn aufstehen) · O Beobachten (schießt nicht, verrät sich nie) oder Feuer frei · sein Tarnanzug passt sich Umgebung und Jahreszeit an`],
   ['F', 'Formation wechseln: Locker, Linie, Keil, Kolonne (Panzer vorn, Gruppe marschiert geschlossen)'],
-  ['Wetter', `Falls im Startmenü an: Regen und Schnee −${less(WX.sight.rain)} % Sicht, Nebel −${less(WX.sight.fog)} % · Schneefall bremst Fahrzeuge um ${less(WX.vehicle)} %, ` +
+  ['Wetter', `Falls im Startmenü an: Regen und Schnee −${less(WX.sight.rain)} % Sicht · Schneefall bremst Fahrzeuge um ${less(WX.vehicle)} %, ` +
     `Winterboden um ${less(WX.winter)} % · das Wetter wechselt alle paar Minuten (Anzeige oben, antippen erklärt es) · bei schlechter Sicht lohnt ein Späher`],
   ['J', 'Nächstes Baufahrzeug wählen und Kamera darauf (auch Knopf „Bauer“ rechts oben); wiederholt = reihum durch alle'],
   ['B', `Baumenü: Baufahrzeug alles (${keyList(BUILD_MENU)}) · Soldaten nur ${keyList(BUILD_MENU.filter((k) => canBuild({ builder: 'fort' }, k)))} · FOBs baut das FOB-Fahrzeug`],

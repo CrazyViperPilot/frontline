@@ -29,7 +29,7 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `rubble3d.js` – Schutt (Kartenstadt, Stadtzellen, Wracks), 16 Varianten. `rubbleGeometry`, `rubbleKey`
 - `bridge3d.js` – Brücken (Pfeiler, Fahrbahn, Geländer, zerstört, Bau) und Furtstangen. `Bridge3D`, `bridgeSolids`
 - `ways3d.js` – Bodenschicht: Straßen, Wege, Gleise, Felder, Pflaster, Schienen. `Ways3D`, `railGeometry`
-- `weather3d.js` – Wetter in 3D: Regen, Schnee, Nebelbänke, nasser Boden. `Weather3D`, `weatherShares`, `wetGround`
+- `weather3d.js` – Wetter in 3D: Regen, Schnee, nasser Boden. `Weather3D`, `weatherShares`, `wetGround`
 - `lights3d.js` – Tag/Nacht: Durchlauf „Lichter“ (Fenster, Laternen, Schein, Nebeldämpfung). `Lights3D`, `lightSources`, `flashSources`, `GLOW`
 - `screen3d.js` – Bodenmarken (Quad bzw. projiziert), Wetterschleier, Lichtstimmung in WebGL. `Screen3D`, `composeVeil`
 - `maptown3d.js` – Kartenstadt (Instanzfarbe, LOD), Leitungen. `mapTownGeometry`, `mapTownColor`, `Wires3D`

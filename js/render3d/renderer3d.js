@@ -227,11 +227,11 @@ export class Renderer3D extends Renderer {
     this.fxScene.add(this.fxRoot);
     this.fx3d = new Fx3D();
     this.fxRoot.add(this.fx3d.mesh);
-    // Wetter: eigene Szene nach „Nebel“, Tiefentest gegen den Tiefenpuffer aus „Objekte“ (weather3d.js); false: Regen, Schnee, Nebel gemalt wie in Iso
+    // Wetter: eigene Szene nach „Nebel“, Tiefentest gegen den Tiefenpuffer aus „Objekte“ (weather3d.js); false: Regen und Schnee gemalt wie in Iso
     this.weatherScene = new THREE.Scene();
     this.weatherRoot = makeWorldRoot();
     this.weatherScene.add(this.weatherRoot);
-    this.weather3d = new Weather3D(this.ground3d.uniforms.uNoise.value);
+    this.weather3d = new Weather3D();
     this.weatherRoot.add(this.weather3d.group);
     this.setDetail(opts.detail ?? 'high'); // Detail (3D), Stufe setzt main.js (Pausenmenü)
     // Lichter: eigene Szene nach „Wetter“, additiv über der Lichtstimmung (lights3d.js); false: Fenster nur unter der Stimmung wie bisher
@@ -1162,7 +1162,7 @@ export class Renderer3D extends Renderer {
     const cam = this.camera;
     const gl = this.gl;
     const sh = this.weather3d.update(cam, f.relief, f.g.weather, f.now / 1000, f.dpr);
-    if (sh.rain + sh.snow + sh.fog > 0.01) {
+    if (sh.rain + sh.snow > 0.01) {
       this.sync3d();
       this.screen3d.drawVeil(gl, sh);
       this.weatherRoot.updateMatrixWorld();

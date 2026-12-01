@@ -18,7 +18,7 @@ Der Ton liest nur (`game.effects`, Meldungen, Wetter) und ändert nichts am Spie
   damit Salven nicht nach Maschine klingen.
 - **Einschläge und Gefallene:** kleine, mittlere und große Explosion (Treffer einer Panzerabwehrwaffe, Fahrzeug, Einschlag/Gebäude), Soldaten leise, abgeschossene Hubschrauber mit Absturzpfeifen,
   abgefangene Granate als Zing.
-- **Dauergeräusche:** Regen, Wind (Schnee, Nebel, Winter), Hubschrauber-Rotor,
+- **Dauergeräusche:** Regen, Wind (Schnee, Winter), Hubschrauber-Rotor,
   Düsentriebwerk der Jets (F-16, F-22, U-2: tiefes Grollen, fauchender Schubstrahl und Turbinenpfeifen, das mit dem Tempo steigt;
   rollend leiser als im Flug, kein Rotortakt) und Dieselbrummen fahrender Fahrzeuge im Bild; dazu im Regen gelegentlich Donner.
   Pegel blenden weich über.

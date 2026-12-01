@@ -85,8 +85,6 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - WX_SCOUT_SIGHT – Sichtfaktor (Wetter), unter dem der Späher früher kommt:
 - WX_SCOUT_ARMY – schon ab so vielen Kampfeinheiten
 - WX_SCOUT_FROM – und ab dieser Spielzeit (s)
-- WX_FOG_SIGHT – Sichtfaktor (Nebel), bis zu dem die Welle die Deckung nutzt:
-- WX_FOG_WAVE – sie geht schon mit diesem Anteil der geforderten Stärke los
 - COUNTER_MIN – sichtbare gegnerische Kampfeinheiten, ab denen die Mischung angepasst wird
 - COUNTER_WEIGHT – Stärke der Anpassung (0 = Grundmischung)
 - COUNTER_FLOOR – Mindestanteil jeder Einheitenart nach der Anpassung
@@ -146,3 +144,5 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - ART_COLS – Stellplätze der Panzerhaubitzen je Reihe (Raster quer zur Armee, mittig um den…
 - ART_NEAR – px: eine Haubitze, die so nah an ihrem Stellplatz steht, bleibt dort (kein neue…
 - ARTY_ARMY – Mörsertrupp und Raketenwerfer (Paket K2, nicht auf Leicht): ab ARTY_ARMY Kampfe…
+- MORTAR_MAX – höchstens so viele Mörsertrupps (Infanterie, Kaserne)
+- MLRS_MAX – höchstens so viele Raketenwerfer (Fabrikhalle)

@@ -713,7 +713,7 @@ export class Sound {
       const m = w.mix ?? 1;
       const lv = (k) => (w.kind === k ? m : 0) + (w.prev === k ? 1 - m : 0);
       rain = lv('rain');
-      wind = lv('snow') * 0.7 + lv('fog') * 0.35 + (w.season === 'winter' ? 0.15 : 0);
+      wind = lv('snow') * 0.7 + (w.season === 'winter' ? 0.15 : 0);
       if (rain > 0.8) {
         this.thunderIn -= AMBIENCE_EVERY;
         if (this.thunderIn <= 0) {

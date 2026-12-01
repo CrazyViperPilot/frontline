@@ -237,7 +237,8 @@ test('Debug-Befehl nur mit debug im Spiel: Geld und festes Wetter (seit v5.58)',
   assert.ok(g.issue(0, { type: 'debug', money: 1000 }).ok);
   assert.equal(g.teams[0].res.money, m0 + 1000);
   assert.equal(g.issue(0, { type: 'debug', weather: 'hagel' }).ok, false);
-  assert.ok(g.issue(0, { type: 'debug', weather: 'fog', hold: true }).ok);
-  assert.equal(g.weather.kind, 'fog');
+  assert.equal(g.issue(0, { type: 'debug', weather: 'fog' }).ok, false, 'Nebel als Wetter gibt es nicht mehr');
+  assert.ok(g.issue(0, { type: 'debug', weather: 'snow', hold: true }).ok);
+  assert.equal(g.weather.kind, 'snow');
   assert.equal(g.weather.next, Infinity);
 });

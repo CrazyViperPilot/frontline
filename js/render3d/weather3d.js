@@ -1,8 +1,7 @@
 // Wetter in 3D (Plan „3D mit three.js“, Paket „Wetter 3D“): ersetzt in der Ansicht 3D den gemalten Durchlauf „Wetter“ (render/weatherfx.js)
 // durch Teilchen in echter Tiefe. Regen (Striche, die auf das Gelände fallen, mit Ringen am Boden) und Schnee (weiche Flocken, die in
-// Böen treiben und taumeln) sind je ein Draw-Call aus InstancedBufferGeometry; Nebel sind Nebelbänke als Höhennebel: vier Lagen über dem
-// Gelände (3, 14, 30 und 52 px), Dichte aus ziehendem Rauschen, in einem Draw-Call (Instanz je Lage). Alles hat Tiefentest gegen den
-// Tiefenpuffer des Durchlaufs „Objekte“: Gebäude, Einheiten und Bäume davor verdecken Tropfen und Nebel, was dahinter steht, bleibt im Dunst.
+// Böen treiben und taumeln) sind je ein Draw-Call aus InstancedBufferGeometry (Nebelbänke gibt es seit Paket „Ohne Wetternebel“ nicht
+// mehr). Alles hat Tiefentest gegen den Tiefenpuffer des Durchlaufs „Objekte“: Gebäude, Einheiten und Bäume davor verdecken Tropfen.
 // Nasser Boden: ground3d.js und kit3d.js bekommen `uWet` (dunkler, satter, Pfützen spiegeln den Himmel, Glanz in der Sonne), siehe wetGround.
 //
 // Kein Zustand außer festen Zufallswerten je Teilchen (makeRng mit festem Startwert, nie game.rng): die Lage jedes Teilchens rechnet der
@@ -22,7 +21,6 @@ const W = BALANCE.map.width;
 export const MAX_RAIN = 6000; // Tropfen im Puffer (Kachel größer als das Bild: nur ein Teil ist sichtbar)
 export const MAX_SNOW = 5000;
 export const MAX_SPLASH = 2600;
-const LAYERS = [3, 14, 30, 52]; // Höhe der Nebellagen über dem Gelände (px); Dichte nimmt nach oben ab
 const MARGIN = 90; // Rand der Kachel über das Bild hinaus (px): Wind trägt Teilchen bis dorthin, ohne dass man den Umbruch sieht
 const TOP_RAIN = 230; // Fallhöhe (px über dem Gelände)
 const TOP_SNOW = 260;
@@ -36,16 +34,15 @@ const AREA_SPLASH = 4200;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 /**
- * Anteile der Wetterarten am Bild (Übergang: das alte blendet aus, das neue ein) und Nässe des Bodens (Regen voll, Nebel feucht).
+ * Anteile der Wetterarten am Bild (Übergang: das alte blendet aus, das neue ein) und Nässe des Bodens (wie der Regen).
  * Ohne Wetter alles 0.
  */
 export function weatherShares(w) {
-  if (!w?.on) return { rain: 0, snow: 0, fog: 0, wet: 0 };
+  if (!w?.on) return { rain: 0, snow: 0, wet: 0 };
   const share = (kind) => (w.kind === kind ? w.mix : 0) + (w.prev === kind ? 1 - w.mix : 0);
   const rain = share('rain');
   const snow = share('snow');
-  const fog = share('fog');
-  return { rain, snow, fog, wet: clamp(rain + 0.35 * fog, 0, 1) };
+  return { rain, snow, wet: clamp(rain, 0, 1) };
 }
 
 /**
@@ -278,35 +275,6 @@ void main() {
   gl_FragColor = vec4(vec3(0.847, 0.894, 0.957) * a, a);
 }`;
 
-// Nebelbänke: Gitter über der Kachel, je Lage (Instanz) auf Geländehöhe + Lagenhöhe; Dichte aus zwei Lagen ziehenden Rauschens. Die Dichte
-// rechnet der Vertex-Shader (Gitter 112 × 64, Rauschen ist weich), das Fragment gibt nur die Farbe aus: der Nebel füllt das ganze Bild
-// in vier Lagen, Füllrate kostet sonst am meisten (Software-WebGL: 4 Lagen mit zwei Rauschzugriffen je Punkt gut 130 ms).
-const VS_FOG = `${COMMON}
-attribute float aLayer;
-uniform vec4 uLH; // Höhen der vier Lagen
-uniform sampler2D uNoise;
-uniform float uFog;
-varying vec4 vC;
-float nz(vec2 p, float s) { return texture2D(uNoise, p / (256.0 * s)).a; }
-void main() {
-  vec2 ab = uTile.xy + position.xy * uTile.zw;
-  vec2 xy = toWorld(ab);
-  float h = aLayer < 0.5 ? uLH.x : aLayer < 1.5 ? uLH.y : aLayer < 2.5 ? uLH.z : uLH.w;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(xy, groundAt(xy) + h, 1.0);
-  vec2 o = vec2(173.0, 71.0) * aLayer; // jede Lage eigenes Rauschen: keine Säulen über einer Bank
-  float n1 = nz(xy + o + vec2(uTime * 9.0, uTime * 4.0), 11.0);
-  float n2 = nz(xy * 1.3 + o - vec2(uTime * 6.0, -uTime * 3.0) + 411.0, 4.0);
-  float bank = smoothstep(0.40, 0.74, 0.62 * n1 + 0.38 * n2);
-  float w = aLayer < 0.5 ? 1.0 : aLayer < 1.5 ? 0.85 : aLayer < 2.5 ? 0.6 : 0.36; // unten dichter
-  float far = 1.28 - 0.5 * position.y; // fern (oben im Bild, kleines b) dichter
-  float a = clamp(uFog * w * (0.05 + 0.25 * bank) * far, 0.0, 0.9);
-  vC = vec4(mix(vec3(0.775, 0.808, 0.816), vec3(0.85, 0.87, 0.88), bank) * a, a); // vormultipliert
-}`;
-
-const FS_FOG = `
-varying vec4 vC;
-void main() { gl_FragColor = vC; }`;
-
 // ---------- Nasser Boden ----------
 
 // Nasser Boden (Darstellung, keine Spielwerte): Nässe dunkelt leicht ab und lässt es dezent glänzen; Pfützen sind selten und klein, liegen
@@ -324,7 +292,7 @@ const PUDDLE_SKY = 0.2; // Himmelsfarbe in der Pfütze (Anteil, dunkel)
 const PUDDLE_GLINT = 0.25; // Sonnenglanz in der Pfütze (Stärke)
 
 /**
- * Boden-Shader (FS_GROUND bzw. FS_GROUND3D aus ground3d.js) um nassen Boden erweitern: uWet 0 … 1 (Regen voll, Nebel feucht), dunkler und
+ * Boden-Shader (FS_GROUND bzw. FS_GROUND3D aus ground3d.js) um nassen Boden erweitern: uWet 0 … 1 (Regen), dunkler und
  * satter, ruhige flache Flecken (Pfützen) spiegeln den Himmel (uSky, Fresnel mit uEye), Glanz der Sonne (uSun, uLight); im Winter gedämpft.
  */
 export function wetGround(fs) {
@@ -363,8 +331,7 @@ const quad = (stroke) => {
 };
 
 export class Weather3D {
-  /** noise: Rauschtextur des Bodens (ground3d.uniforms.uNoise.value), mit geteilt. */
-  constructor(noise) {
+  constructor() {
     this.particles = 1; // Detail (3D): Anteil der Teilchen, BALANCE.detail3d.levels[…].particles
     this.seed = new THREE.InstancedBufferAttribute(seedData(MAX_RAIN), 4);
     this.hm = new THREE.DataTexture(new Uint8Array(FINE_N * FINE_N), FINE_N, FINE_N, THREE.RedFormat, THREE.UnsignedByteType);
@@ -385,7 +352,6 @@ export class Weather3D {
     this.rainU = U({ uTop: { value: TOP_RAIN }, uFall: { value: FALL_RAIN }, uSlant: { value: SLANT }, uPx: { value: 1 }, uPxDev: { value: 1 }, uAlpha: { value: 1 } });
     this.snowU = U({ uTop: { value: TOP_SNOW }, uDrift: { value: 0 }, uPxDev: { value: 1 }, uAlpha: { value: 1 } });
     this.splashU = U({ uPx: { value: 1 }, uPxDev: { value: 1 }, uAlpha: { value: 1 } });
-    this.fogU = U({ uNoise: { value: noise }, uFog: { value: 0 }, uLH: { value: new THREE.Vector4(...LAYERS) } });
     const inst = (stroke) => {
       const g = quad(stroke);
       g.setAttribute('aSeed', this.seed);
@@ -395,37 +361,19 @@ export class Weather3D {
     this.rain = new THREE.Mesh(inst(true), matOf(VS_RAIN, FS_RAIN, this.rainU));
     this.snow = new THREE.Mesh(inst(false), matOf(VS_SNOW, FS_SNOW, this.snowU));
     this.splash = new THREE.Mesh(inst(false), matOf(VS_SPLASH, FS_SPLASH, this.splashU));
-    // Nebelbänke: Gitter 112 × 64 Zellen, vier Lagen als Instanzen
-    const gx = 112;
-    const gy = 64;
-    const pos = new Float32Array((gx + 1) * (gy + 1) * 3);
-    for (let j = 0; j <= gy; j++) for (let i = 0; i <= gx; i++) pos.set([i / gx, j / gy, 0], (j * (gx + 1) + i) * 3);
-    const idx = [];
-    for (let j = 0; j < gy; j++) {
-      for (let i = 0; i < gx; i++) {
-        const a = j * (gx + 1) + i;
-        idx.push(a, a + 1, a + gx + 1, a + 1, a + gx + 2, a + gx + 1);
-      }
-    }
-    const fg = new THREE.InstancedBufferGeometry();
-    fg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    fg.setIndex(idx);
-    fg.setAttribute('aLayer', new THREE.InstancedBufferAttribute(new Float32Array(LAYERS.map((_, i) => i)), 1));
-    fg.instanceCount = LAYERS.length;
-    this.fog = new THREE.Mesh(fg, matOf(VS_FOG, FS_FOG, this.fogU));
     this.splash.renderOrder = 1;
     this.rain.renderOrder = 2;
     this.snow.renderOrder = 3;
     this.group = new THREE.Group();
     this.group.name = 'wetter';
-    for (const m of [this.fog, this.splash, this.rain, this.snow]) {
+    for (const m of [this.splash, this.rain, this.snow]) {
       m.frustumCulled = false;
       m.visible = false;
       this.group.add(m);
     }
     this.relief = null;
     this.version = -1;
-    this.stats = { rain: 0, snow: 0, splash: 0, fog: 0 };
+    this.stats = { rain: 0, snow: 0, splash: 0 };
   }
 
   /** Höhentextur aus relief.fine (sichtbare Höhe: Seen als Wasserspiegel), nur bei geändertem Gelände. */
@@ -453,19 +401,17 @@ export class Weather3D {
 
   /**
    * Ein Bild vorbereiten: Uniformen, Kachel und Teilchenzahl aus Kamera (Bildmitte, Zoom, Drehung, viewW/viewH), Gelände, Wetter und Zeit
-   * (s). dpr: Pixeldichte. Gibt die Anteile zurück ({ rain, snow, fog, wet }); alle 0: nichts zu zeichnen (die Netze sind dann unsichtbar).
+   * (s). dpr: Pixeldichte. Gibt die Anteile zurück ({ rain, snow, wet }); alle 0: nichts zu zeichnen (die Netze sind dann unsichtbar).
    */
   update(cam, relief, weather, t, dpr) {
     const sh = weatherShares(weather);
     const rain = sh.rain > 0.01 ? sh.rain : 0;
     const snow = sh.snow > 0.01 ? sh.snow : 0;
-    const fog = sh.fog > 0.01 ? sh.fog : 0;
     this.rain.visible = this.splash.visible = rain > 0;
     this.snow.visible = snow > 0;
-    this.fog.visible = fog > 0;
-    this.stats = { rain: 0, snow: 0, splash: 0, fog: fog > 0 ? LAYERS.length : 0 };
+    this.stats = { rain: 0, snow: 0, splash: 0 };
     this.rain.geometry.instanceCount = this.splash.geometry.instanceCount = this.snow.geometry.instanceCount = 0;
-    if (!(rain || snow || fog) || !relief) return sh;
+    if (!(rain || snow) || !relief) return sh;
     this.setRelief(relief);
     const frame = viewFrame(cam);
     const { lo, hi } = heightRange(frame, (x, y) => relief.displayAt(x, y));
@@ -502,15 +448,11 @@ export class Weather3D {
       this.snowU.uDrift.value = windDrift(t);
       this.stats.snow = nF;
     }
-    if (fog) {
-      this.fogU.uTile.value.set(...tileFor(frame, lo, hi + LAYERS[LAYERS.length - 1]));
-      this.fogU.uFog.value = fog;
-    }
     return sh;
   }
 
   dispose() {
-    for (const m of [this.fog, this.splash, this.rain, this.snow]) {
+    for (const m of [this.splash, this.rain, this.snow]) {
       m.geometry.dispose();
       m.material.dispose();
     }

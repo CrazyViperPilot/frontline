@@ -3,13 +3,11 @@
 // erweitert den Boden-Shader. Läuft in Node ohne DOM und ohne WebGL. Fotos, Tiefe und Bildrate: node tools/smoke-3d.mjs --only wetter.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as THREE from '../js/vendor/three/three.module.min.js';
 import { Weather3D, weatherShares, viewFrame, heightRange, tileFor, particleCount, seedData, wetGround, MAX_RAIN, MAX_SNOW, MAX_SPLASH } from '../js/render3d/weather3d.js';
 import { FS_GROUND } from '../js/render/ground.js';
 import { RELIEF, FINE_N } from '../js/game/relief.js';
 
 const CAM = { x: 5000, y: 5000, zoom: 1, rot: 0, viewW: 1280, viewH: 800 };
-const noise = new THREE.DataTexture(new Uint8Array(4), 1, 1);
 const fakeRelief = (h = (x, y) => 40 + 0.02 * x + 0.01 * y) => {
   const fine = new Float32Array(FINE_N * FINE_N);
   for (let j = 0; j < FINE_N; j++) for (let i = 0; i < FINE_N; i++) fine[j * FINE_N + i] = h(i * RELIEF.step, j * RELIEF.step);
@@ -18,12 +16,12 @@ const fakeRelief = (h = (x, y) => 40 + 0.02 * x + 0.01 * y) => {
 const wx = (kind, mix = 1, prev = 'clear') => ({ on: true, kind, prev, mix });
 
 test('Anteile: Übergang blendet das alte aus und das neue ein, ohne Wetter nichts, Nässe bei Regen', () => {
-  assert.deepEqual(weatherShares(null), { rain: 0, snow: 0, fog: 0, wet: 0 });
-  assert.deepEqual(weatherShares({ on: false, kind: 'rain', prev: 'rain', mix: 1 }), { rain: 0, snow: 0, fog: 0, wet: 0 });
+  assert.deepEqual(weatherShares(null), { rain: 0, snow: 0, wet: 0 });
+  assert.deepEqual(weatherShares({ on: false, kind: 'rain', prev: 'rain', mix: 1 }), { rain: 0, snow: 0, wet: 0 });
   const half = weatherShares(wx('rain', 0.4, 'snow'));
   assert.ok(Math.abs(half.rain - 0.4) < 1e-9 && Math.abs(half.snow - 0.6) < 1e-9);
   assert.equal(weatherShares(wx('rain')).wet, 1);
-  assert.ok(weatherShares(wx('fog')).wet > 0 && weatherShares(wx('fog')).wet < 0.5);
+  assert.ok(Math.abs(weatherShares(wx('rain', 0.3, 'clear')).wet - 0.3) < 1e-9, 'Nässe blendet mit dem Regen');
   assert.equal(weatherShares(wx('snow')).wet, 0);
   assert.equal(weatherShares(wx('clear')).wet, 0);
 });
@@ -87,25 +85,23 @@ test('Teilchenzahl: wächst mit der Stärke, 0 ohne, nie über dem Puffer', () =
 });
 
 test('Weather3D: Netze, Zähler und Uniformen je Wetter und Übergang, nirgends NaN', () => {
-  const w = new Weather3D(noise);
+  const w = new Weather3D();
   const relief = fakeRelief();
   for (const rot of [0, 1, 2, 3]) {
     for (const zoom of [0.35, 1, 1.6]) {
       const cam = { ...CAM, rot, zoom };
-      for (const weather of [wx('rain'), wx('snow'), wx('fog'), wx('clear'), wx('rain', 0.3, 'fog'), { on: false }, null]) {
+      for (const weather of [wx('rain'), wx('snow'), wx('clear'), wx('rain', 0.3, 'snow'), { on: false }, null]) {
         const sh = w.update(cam, relief, weather, 123.4, 2);
-        const on = sh.rain + sh.snow + sh.fog > 0.01;
+        const on = sh.rain + sh.snow > 0.01;
         assert.equal(w.rain.visible, sh.rain > 0.01);
         assert.equal(w.splash.visible, sh.rain > 0.01);
         assert.equal(w.snow.visible, sh.snow > 0.01);
-        assert.equal(w.fog.visible, sh.fog > 0.01);
         if (!on) continue;
         assert.ok(w.stats.rain <= MAX_RAIN && w.stats.snow <= MAX_SNOW && w.stats.splash <= MAX_SPLASH);
         assert.equal(w.rain.geometry.instanceCount, w.stats.rain);
         if (sh.rain > 0.01) assert.ok(w.stats.rain > 0 && w.stats.splash > 0);
         if (sh.snow > 0.01) assert.ok(w.stats.snow > 0);
-        if (sh.fog > 0.01) assert.equal(w.stats.fog, 4);
-        for (const U of [w.rainU, w.snowU, w.splashU, w.fogU]) {
+        for (const U of [w.rainU, w.snowU, w.splashU]) {
           for (const [k, u] of Object.entries(U)) {
             const v = u.value;
             if (typeof v === 'number') assert.ok(Number.isFinite(v), `${k}=${v}`);
@@ -118,9 +114,9 @@ test('Weather3D: Netze, Zähler und Uniformen je Wetter und Übergang, nirgends 
 });
 
 test('Höhentextur: Bytes zwischen 0 und 255, Seen als Wasserspiegel, Gelände ändert sie neu', () => {
-  const w = new Weather3D(noise);
+  const w = new Weather3D();
   const relief = fakeRelief((x) => (x < 3000 ? -50 : 200));
-  w.update(CAM, relief, wx('fog'), 0, 1);
+  w.update(CAM, relief, wx('rain'), 0, 1);
   const data = w.hm.image.data;
   assert.equal(data.length, FINE_N * FINE_N);
   assert.equal(data[0], 0, 'See = Wasserspiegel = tiefster Punkt');
@@ -128,10 +124,10 @@ test('Höhentextur: Bytes zwischen 0 und 255, Seen als Wasserspiegel, Gelände �
   const v = w.u.uHmap.value;
   assert.ok(Math.abs(v.x - RELIEF.water) < 1e-6 && Math.abs(v.x + v.y - 200) < 1e-6);
   const ver = w.hm.version;
-  w.update(CAM, relief, wx('fog'), 1, 1);
+  w.update(CAM, relief, wx('rain'), 1, 1);
   assert.equal(w.hm.version, ver, 'gleiches Gelände: nicht neu laden');
   relief.version++;
-  w.update(CAM, relief, wx('fog'), 2, 1);
+  w.update(CAM, relief, wx('rain'), 2, 1);
   assert.ok(w.hm.version > ver, 'neue Version: neu laden');
 });
 

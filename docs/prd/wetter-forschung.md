@@ -9,17 +9,18 @@
 - **Lichtstimmung (nur Optik):** Menü „Licht“ (Aus · Zufall · Morgen · Tag · Abend · Nacht, Standard Zufall) färbt die Karte mit Morgenrot, Mittagslicht, Abendglut oder Mondschein;
   gilt in 2D und Iso, ändert weder Sicht noch Wetter noch KI. In der Ansicht 3D steht die Sonne morgens und abends flacher (längere Schatten), abends
   und nachts leuchten Fenster, Laternen und Glaskanzeln über der Stimmung, Laternen und Häuser werfen warmen Schein auf den Boden (nicht im Kriegsnebel).
-  Regen, Nebel und Schnee liegen darunter und mischen sich mit der Stimmung.
+  Regen und Schnee liegen darunter und mischen sich mit der Stimmung.
 - Im Startmenü wählbar („Wetter“: Aus · Zufall · Sommer · Herbst · Winter, gemerkt, Standard Zufall; `Game({ weather })`, ohne Angabe aus). Zufall wählt die Jahreszeit aus dem Seed.
-- Die **Jahreszeit** gilt die ganze Partie, das **Wetter** wechselt: klar hält 180–360 s, Regen 100–200 s, Nebel 90–180 s, Schnee 100–200 s; nie zweimal dasselbe hintereinander.
-  Häufigkeit des nächsten Wetters (Gewichte): Sommer klar 6 · Regen 3 · Nebel 1; Herbst klar 3 · Regen 4 · Nebel 3;
-  Winter klar 4 · Schnee 4 · Nebel 2. Schon das erste Wetter einer Partie kann schlecht sein.
-- **Wirkung:** Regen und Schnee senken die Sichtweite um **20 %**,
-  Nebel um **35 %** (alle Einheiten und Gebäude, auch Hubschrauber; gilt für den Nebel des Krieges und die automatische Zielsuche, Waffenreichweiten bleiben).
+- Die **Jahreszeit** gilt die ganze Partie, das **Wetter** wechselt: klar hält 180–360 s, Regen 100–200 s, Schnee 100–200 s; nie zweimal dasselbe hintereinander
+  (mit nur zwei Arten je Jahreszeit wechseln sich klar und Regen bzw. Schnee ab). Nebel als Wetter gibt es seit Paket „Ohne Wetternebel“ nicht mehr.
+  Häufigkeit des nächsten Wetters (Gewichte): Sommer klar 6 · Regen 3; Herbst klar 3 · Regen 4;
+  Winter klar 4 · Schnee 4. Schon das erste Wetter einer Partie kann schlecht sein.
+- **Wirkung:** Regen und Schnee senken die Sichtweite um **20 %**
+  (alle Einheiten und Gebäude, auch Hubschrauber; gilt für den Nebel des Krieges und die automatische Zielsuche, Waffenreichweiten bleiben).
   Schneefall bremst Bodenfahrzeuge (LKW, Baufahrzeug, Schützenpanzer, Kampfpanzer) auf **80 %**, Winterboden ohne Schneefall auf **90 %**; Infanterie und Hubschrauber nicht.
   Formationen (§8) fahren dann im Tempo der gebremsten Fahrzeuge, wenn das langsamer ist als das der langsamsten Einheit.
 - Übergänge blenden über 20 s (die Sicht in 5-%-Stufen).
-  Jeder Wechsel kommt als Meldung an beide („Nebel zieht auf: Sicht −35 %“, „Der Nebel lichtet sich: klare Sicht“), zum Start eine mit Jahreszeit und Wetter.
+  Jeder Wechsel kommt als Meldung an beide („Regen zieht auf: Sicht −20 %“, „Der Regen hört auf: klare Sicht“), zum Start eine mit Jahreszeit und Wetter.
 - Eigener Zufall je Seed: die übrige Partie läuft bei gleichem Seed gleich. `BALANCE.weather`, `js/game/weather.js`.
 - **Darstellung:** Herbst färbt Wiesen gelblich-oliv und das Laub gelb, orange und rotbraun;
   Winter legt Schnee über Wiesen und Bäume (Straßen, Dächer und Fels im Bodenbild eine dünne Schicht;

@@ -3,7 +3,7 @@
 //      bildschirmfüllendes Viereck direkt über groundScene und unter Schattenfänger/Objekten in WebGL gemischt. Mit Perspektive
 //      (Paket „Perspektive“, `drawDecalsProjected`) ist die Leinwand parallel gemalt (Bodenmarken-Kamera des Renderers) und liegt als
 //      projizierte Textur auf den Boden-Kacheln: jede Ecke (x, y, Höhe) liest die Stelle, an der die parallele Kamera sie gemalt hat.
-//   2. Wetterschleier (`drawVeil`): Regen-, Schnee- und Nebelschleier in einem Durchlauf vor den Wetterteilchen.
+//   2. Wetterschleier (`drawVeil`): Regen- und Schneeschleier in einem Durchlauf vor den Wetterteilchen.
 //   3. Lichtstimmung (`drawMood`): Multiplikation, radialer Lichtschein („lighter“) und Vignette genau wie render/mood.js,
 //      direkt im WebGL-Bildpuffer vor dem Durchlauf „Lichter“ (Fenster und Laternen leuchten darüber).
 // Alles läuft rein auf der GPU mit fester WebGL-Mischung, ohne extra RenderTarget und ohne WebGL → Canvas2D-Rücklesung.
@@ -74,7 +74,7 @@ void main() {
   gl_FragColor = vec4(uTint.rgb * a, a);
 }`;
 
-/** Drei Wetterschleier (Regen, Schnee, Nebel) wie weather3dPass zu einer vormultiplizierten Farbe [r, g, b, a] zusammenfassen. */
+/** Zwei Wetterschleier (Regen, Schnee) wie weather3dPass zu einer vormultiplizierten Farbe [r, g, b, a] zusammenfassen. */
 export function composeVeil(sh) {
   let r = 0;
   let g = 0;
@@ -90,7 +90,6 @@ export function composeVeil(sh) {
   };
   if (sh.rain > 0.01) over(22, 32, 48, 0.2 * sh.rain);
   if (sh.snow > 0.01) over(218, 227, 238, 0.12 * sh.snow);
-  if (sh.fog > 0.01) over(198, 206, 208, 0.1 * sh.fog);
   return [r, g, b, a];
 }
 
@@ -317,7 +316,7 @@ export class Screen3D {
     this.run(gl, this.decal);
   }
 
-  /** Wetterschleier (Regen, Schnee, Nebel) in einem Durchlauf über das Bild legen. */
+  /** Wetterschleier (Regen, Schnee) in einem Durchlauf über das Bild legen. */
   drawVeil(gl, sh) {
     const [r, g, b, a] = composeVeil(sh);
     if (!(a > 0)) return;

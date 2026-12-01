@@ -135,7 +135,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - drawWays(ren, ctx, season, skip) – Feldwege und Gleise unter allem anderen (direkt nach dem Boden)
 - drawCityRails(ren, ctx, list, key, season, skip) – Gleise der Stadt zeichnen, mit denselben Farben und Maßen wie die Gleise der Ka…
 
-## weatherfx.js (1.4 KB)
+## weatherfx.js (0.6 KB)
 - windDrift(t) – Weg des Windes bis zur Zeit t (px, Integral von 14 + 22 · Böe): Flocken treiben…
 
 ## works.js (4.0 KB)

@@ -20,7 +20,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - cmdHints() – Telefon quer: Schatten am linken/rechten Rand, wenn links bzw. rechts noch Knöp…
   - updateCommands() – Befehlskarte
 
-## common.js (3.8 KB)
+## common.js (3.7 KB)
 - WX_ICON – Wettersymbole (16 × 16, Strichfarbe = currentColor)
 - WX_COLOR
 - RES_KEYS – Kopfleiste: nur Geld (Paket „Kopfleiste“; die Front-Lager stehen in der Wirtsch…
@@ -84,5 +84,5 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - updateZone(g, t, cq) – Konfliktzone: Besitzer, Zahlen je Team, Flaggenleiste (Eroberung), Zonengeld un…
   - updateHot(g) – Hot Zone: Besitzer und Zahlen je Team
   - updateClock(g) – Uhr und Beschriftung der Knöpfe (Tempo, Pause, Ton)
-  - weatherText() – Wetter in Worten: „Winter, Nebel: Sicht −35 %, Fahrzeuge −10 %“
+  - weatherText() – Wetter in Worten: „Winter, Schnee: Sicht −20 %, Fahrzeuge −20 %“
   - updateWeather() – Wetteranzeige oben (Symbol und Name; nur neu, wenn sich etwas ändert)

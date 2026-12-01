@@ -19,9 +19,9 @@ function mockGl() {
   };
 }
 
-test('composeVeil: vereint Regen, Schnee und Nebel identisch zu aufeinanderfolgendem source-over', () => {
-  assert.deepEqual(composeVeil({ rain: 0, snow: 0, fog: 0 }), [0, 0, 0, 0]);
-  const sh = { rain: 0.8, snow: 0.5, fog: 0.6 };
+test('composeVeil: vereint Regen und Schnee identisch zu aufeinanderfolgendem source-over', () => {
+  assert.deepEqual(composeVeil({ rain: 0, snow: 0 }), [0, 0, 0, 0]);
+  const sh = { rain: 0.8, snow: 0.5 };
   const [r, g, b, a] = composeVeil(sh);
   // Gegenprobe an einem Beispielpixel (0.4, 0.5, 0.6)
   let px = [0.4, 0.5, 0.6];
@@ -30,7 +30,6 @@ test('composeVeil: vereint Regen, Schnee und Nebel identisch zu aufeinanderfolge
   };
   step([22, 32, 48], 0.2 * sh.rain);
   step([218, 227, 238], 0.12 * sh.snow);
-  step([198, 206, 208], 0.1 * sh.fog);
   const direct = [0.4, 0.5, 0.6].map((v, i) => [r, g, b][i] + v * (1 - a));
   for (let i = 0; i < 3; i++) assert.ok(Math.abs(direct[i] - px[i]) < 1e-9, `Kanal ${i}: ${direct[i]} vs ${px[i]}`);
 });

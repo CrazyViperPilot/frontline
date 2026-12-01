@@ -1,1 +1,0 @@
-**Festung auf Seed 2** (§10 „Festung“, „Wegsuche ohne Ruckeln“): Baut nach der Wegplanung jemand in den Weg (die Stadt in eine Straße, eine Mauer), plant eine Einheit neu, statt endlos am neuen Hindernis entlangzugleiten; so bauen die Baufahrzeuge der KI ihre Festungstürme wieder zu Ende (Seed 2 vorher 0 Türme, Seed 19 vorher 3 offene Baustellen).

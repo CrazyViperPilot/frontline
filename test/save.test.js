@@ -77,16 +77,20 @@ test('Karte aus dem Editor (Gelände aus map.relief): Stand ohne Gelände, Raste
   assert.deepEqual(snapshotGame(g2, a2), snapshotGame(g1, a1));
 });
 
+// Schritte (je DT), die der Test höchstens auf einen Stau wartet: der erste Stau auf Seed 11 kommt erst um 600 s Spielzeit
+// (mit 6000 Schritten = 300 s je Schleife hing der Test an einem Fenster von wenigen Sekunden)
+const JAM_WAIT = 16000;
+
 test('Stadt mit Stau (v5.20): Stau-Faktor c.congestion wird gespeichert, Laden und Weiterspielen bleibt identisch [langsam]', async () => {
   const g1 = new Game({ seed: 11, startMoney: 3000 });
   const a1 = new AI(g1, 1, 'normal');
   let k = 0;
-  while (!g1.city[1].congestion.some((f) => f < 1) && k < 6000) {
+  while (!g1.city[1].congestion.some((f) => f < 1) && k < JAM_WAIT) {
     run(g1, a1, 1);
     k++;
   }
   run(g1, a1, 40); // eine Weile weiterspielen, dann mitten in einem Stau speichern (Stau kommt und geht)
-  for (k = 0; !g1.city[1].congestion.some((f) => f < 1) && k < 6000; k++) run(g1, a1, 1);
+  for (k = 0; !g1.city[1].congestion.some((f) => f < 1) && k < JAM_WAIT; k++) run(g1, a1, 1);
   const jam = Array.from(g1.city[1].congestion).filter((f) => f < 1).length;
   assert.ok(jam > 0, 'Straßen mit Stau vor dem Speichern');
   const { game: g2, ai: a2 } = restoreGame(await unpack(await pack(snapshotGame(g1, a1))));

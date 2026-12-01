@@ -362,6 +362,8 @@ export const CITY = {
     // bildet die Armee keine Kampfeinheiten aus, bis airportMoney über der Reserve liegt (sonst gab sie alles laufend aus und baute nie eine
     // Bahn). Findet die Suche danach keinen Platz, spart sie airportWait s lang nicht.
     airportSave: { easy: false, normal: true, hard: true },
+    airportSaveMax: 90, // s: längste Sparphase je Versuch auf die Bahn des Fliegerhorsts; danach Pause wie airportWait (Paket „KI-Sparlogik“)
+    saveAllow: ['power'], // Zellenarten, die growCells auch während einer Sparphase (jetSave, airportSave) noch ausweist (Strommangel beheben)
     airportWait: 120,
     airportMax: 2, // höchstens so viele Bahnen: einen zweiten Fliegerhorst nur, wenn am ersten nie ein Stellplatz entstehen kann (Notausgang, aiAirport)
     runwayLen: 10, // Länge (Zellen) der Bahn, die sie anlegt

@@ -251,6 +251,11 @@ export const HELI_MIN_MONEY = 300; // seit v5.26: so viel über seinem Preis spa
 export const JET_GROUP = 2; // so viele startbereite F-16 fliegen zusammen los (seit v5.03; Zahl der Jets und Reserve: CITY.ai.jets/jetReserve)
 export const JET_EVERY = 6; // s zwischen zwei Startbefehlen an die Jets
 export const JET_STEEL_LOTS = 10; // fehlt Stahl für ein Flugzeug, kauft sie davor höchstens so viele Lose am Markt (combat.js steelFor)
+// Sparlogik für Kampfflugzeuge (Paket „KI-Sparlogik“, combat.js jets): begrenzt die Sparphase und schützt die Bodentruppen
+export const JET_SAVE_MIN_ARMY = 10; // eigene Kampfeinheiten, unter denen die KI nicht auf einen Jet spart (Bodentruppen zuerst)
+export const JET_SAVE_MAX = 120; // s: längste Sparphase je Versuch auf einen Jet; danach bricht sie ab und bildet wieder Bodentruppen aus
+export const JET_SAVE_PAUSE = 180; // s Pause nach einem abgebrochenen Sparversuch, bevor die KI erneut auf einen Jet spart
+export const JET_SAVE_COOLDOWN = 60; // s Pause nach einer Jet-Bestellung, bevor die KI wieder für den nächsten Jet spart (Bodentruppen nachziehen)
 // Luftschlag der KI (Paket „Aufklären und Luftschlag“, combat.js strikeTarget): Jets mit Bodenwaffen greifen gesehene Gruppen an und landen danach
 // Kampfhubschrauber im Einsatz (Paket „Hubschrauber im Gefecht“, combat.js gunshipOps): Luftnahunterstützung vom Heliport aus
 export const GUN_EVERY = 4; // s zwischen zwei Einsatzentscheidungen

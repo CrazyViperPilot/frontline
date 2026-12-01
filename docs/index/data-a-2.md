@@ -1,4 +1,4 @@
-# Symbol-Index data (Teil 2 von 3, ai.js bis citykinds.js)
+# Symbol-Index data (Teil 2 von 3, ai.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/data/`. Pfade relativ zu `js/data/`.
 
@@ -93,6 +93,10 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - JET_GROUP – so viele startbereite F-16 fliegen zusammen los (seit v5.03; Zahl der Jets und…
 - JET_EVERY – s zwischen zwei Startbefehlen an die Jets
 - JET_STEEL_LOTS – fehlt Stahl für ein Flugzeug, kauft sie davor höchstens so viele Lose am Markt…
+- JET_SAVE_MIN_ARMY – Sparlogik für Kampfflugzeuge (Paket „KI-Sparlogik“, combat.js jets): begrenzt d…
+- JET_SAVE_MAX – s: längste Sparphase je Versuch auf einen Jet; danach bricht sie ab und bildet…
+- JET_SAVE_PAUSE – s Pause nach einem abgebrochenen Sparversuch, bevor die KI erneut auf einen Jet…
+- JET_SAVE_COOLDOWN – s Pause nach einer Jet-Bestellung, bevor die KI wieder für den nächsten Jet spa…
 - GUN_EVERY – Luftschlag der KI (Paket „Aufklären und Luftschlag“, combat.js strikeTarget): J…
 - GUN_HP – unter diesem Anteil der Trefferpunkte landet er am Heliport (Reparatur)
 - GUN_HP_BACK – und startet erst ab diesem Anteil wieder
@@ -132,20 +136,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - COVER_SEATS – so viele Soldaten passen in eine Sandsack-Stellung
 - COVER_SEAT_R – px um die Mitte: wer so nah steht, sitzt schon in der Stellung
 - COVER_SEAT_OFF – px: zwei Plätze links und rechts der Mitte, entlang der Längsseite
-
-## balance.js (46 KB)
-- QUICK – == SCHNELLEINSTELLUNGEN == Hier ändern; BALANCE unten liest diese Werte
-- BALANCE
-
-## buildings.js (6.6 KB)
-- BUILDINGS
-
-## city.js (45 KB)
-- CITY
-
-## citykinds.js (16 KB)
-- CITY_KINDS – Register der Stadtzellenarten (Review-Paket P6, Befunde E-01, Q-03, A-02): eine…
-- KIND – Eintrag je Schlüssel (auch das Werkzeug Räumen)
-- KINDS – Zellenarten nach Code (Code = Index + 1; 0 = leer)
-- KIND_ID
-- KIND_NAME

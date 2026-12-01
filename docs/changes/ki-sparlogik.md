@@ -1,0 +1,1 @@
+**KI-Sparlogik:** Beim Sparen auf Jet oder Fliegerhorst pausiert die Stadt-KI den nicht-kritischen Ausbau (Strom, Straßen und Markt laufen weiter), Pioniere/FPV/U-2/Hausausbau warten, Teilkäufe von Stahl entfallen, und Mindestarmee sowie Spar-Zeitlimits verhindern endloses Einfrieren der Bodenproduktion.

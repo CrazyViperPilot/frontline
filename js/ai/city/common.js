@@ -68,6 +68,8 @@ export function cityAiMemory() {
     laneWait: {}, // überlastete Straßenzelle ohne Platz für eine zweite Spur → Spielzeit bis
     exploreAt: null, // { x, y }: unerkundeter Platz nahe der Hauptstadt, den der Späher aufdecken soll (aiAirport findet sonst keinen Platz; combat.js scout)
     airportSave: false, // true: die Armee spart auf die Bahn des Fliegerhorsts (aiAirport, CITY.ai.airportSave; produce.js liest es)
+    airportSaveSince: null, // Spielzeit (s), seit der die KI auf die Bahn spart (null = gerade nicht; Paket „KI-Sparlogik“)
+    jetSave: false, // true: die Armee spart auf einen Jet (combat.js jets; aiCity bremst dann nicht-kritischen Ausbau, Paket „KI-Sparlogik“)
   };
 }
 

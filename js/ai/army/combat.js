@@ -10,7 +10,8 @@ import { BALANCE } from '../../data/balance.js';
 import { UNITS } from '../../data/units.js';
 import { canGarrison } from '../../game/garrison.js';
 import { weatherSight } from '../../game/weather.js';
-import { DRONE_ARMY, DRONE_FROM, DRONE_MONEY, FPV_ARMY, FPV_MAX, FPV_MONEY, FPV_NEAR, FPV_EVERY, RESERVE_FROM, WAVE_NEUTRAL, SCOUT_EVERY, SCOUT_MOVE, JET_GROUP, JET_EVERY, JET_QUEUE, THREAT_RANGE, THREAT_DANGER, GATHER_DIST, ZONE_GATHER_DIST, RALLY_MOVE, RESERVE, DRY, THREAT_PER_UNIT, WAVE_ODDS, WAVE_PATIENCE, WAVE_MIN, SCOUT_MIN_ARMY, SCOUT_FROM, SCOUT_FUEL, SCOUT_REFILL, WX_SCOUT_SIGHT, WX_SCOUT_ARMY, WX_SCOUT_FROM, RAID_MIN, RAID_SHARE, FALLBACK_ODDS, FALLBACK_MIN_FOES, FALLBACK_DIST, FALLBACK_HOLD, ART_BEHIND, ART_EVERY, GARRISON_SHARE, GARRISON_RANGE, GARRISON_EVERY, STORM_EVERY, STORM_RANGE, STORM_RATIO, STORM_WIRE, STORM_MIN, STORM_MAX, STORM_MARCH, HOUSE_WORK_EVERY, HOUSE_WORK_ORDER, HOUSE_WORK_RESERVE, CMD_BEHIND, CMD_DANGER, CMD_MOVE, ARTY_FIRE_TYPES, ARTY_FIRE_EVERY, ARTY_GROUP, ARTY_GROUP_R, SAPPER_ARMY, SAPPER_MAX, SAPPER_MONEY, MINE_EVERY, MINE_FROM, MINE_TO, MINE_SPREAD, MINE_ROAD, MINE_BLDG, MINE_TRIES, DEFEND_NEAR, LONE_CONTACT, GATHER_HIGH_R, RETREAT_MIN, RETREAT_AMPLE, RETREAT_EMPTY_PEN, RETREAT_SPREAD, RETREAT_OFFSET, SCOUT_EDGE, SCOUT_HOME_EVERY, DRONE_HOME_EVERY, ART_NEAR, ART_SPACING, RAID_FAR, FALLBACK_GROUP_EXTRA, CMD_FRONT, CMD_FIELD_MIN, WAVE_SEEN_SHARE, CLUMP_DIST, CLUMP_GROUPS, CLUMP_RING, CLUMP_HIGH_R, CLUMP_MIN, JET_STEEL_LOTS, FIELD_MUL, CMD_ARRIVED, ART_COLS, GUNSHIPS, GUN_FROM, GUN_RESERVE, SCOUT_HP, SCOUT_HP_BACK, SCOUT_MARGIN, SCOUT_STEP, SCOUT_FLEE_EVERY, STRIKE_EVERY, STRIKE_MIN, STRIKE_CLUSTER_R, STRIKE_CONTACT_R, STRIKE_CONTACT_MUL, STRIKE_AA_MARGIN, STRIKE_AA_DMG, RECON_FOBS, GUN_EVERY, GUN_HP, GUN_HP_BACK, GUN_FUEL, GUN_MIN, GUN_REACH, GUN_AA_MARGIN, GUN_CHASE, GUN_HOME_R } from '../../data/ai.js';
+import { DRONE_ARMY, DRONE_FROM, DRONE_MONEY, FPV_ARMY, FPV_MAX, FPV_MONEY, FPV_NEAR, FPV_EVERY, RESERVE_FROM, WAVE_NEUTRAL, SCOUT_EVERY, SCOUT_MOVE, JET_GROUP, JET_EVERY, JET_QUEUE, JET_SAVE_MIN_ARMY, JET_SAVE_MAX, JET_SAVE_PAUSE, JET_SAVE_COOLDOWN, THREAT_RANGE, THREAT_DANGER, GATHER_DIST, ZONE_GATHER_DIST, RALLY_MOVE, RESERVE, DRY, THREAT_PER_UNIT, WAVE_ODDS, WAVE_PATIENCE, WAVE_MIN, SCOUT_MIN_ARMY, SCOUT_FROM, SCOUT_FUEL, SCOUT_REFILL, WX_SCOUT_SIGHT, WX_SCOUT_ARMY, WX_SCOUT_FROM, RAID_MIN, RAID_SHARE, FALLBACK_ODDS, FALLBACK_MIN_FOES, FALLBACK_DIST, FALLBACK_HOLD, ART_BEHIND, ART_EVERY, GARRISON_SHARE, GARRISON_RANGE, GARRISON_EVERY, STORM_EVERY, STORM_RANGE, STORM_RATIO, STORM_WIRE, STORM_MIN, STORM_MAX, STORM_MARCH, HOUSE_WORK_EVERY, HOUSE_WORK_ORDER, HOUSE_WORK_RESERVE, CMD_BEHIND, CMD_DANGER, CMD_MOVE, ARTY_FIRE_TYPES, ARTY_FIRE_EVERY, ARTY_GROUP, ARTY_GROUP_R, SAPPER_ARMY, SAPPER_MAX, SAPPER_MONEY, MINE_EVERY, MINE_FROM, MINE_TO, MINE_SPREAD, MINE_ROAD, MINE_BLDG, MINE_TRIES, DEFEND_NEAR, LONE_CONTACT, GATHER_HIGH_R, RETREAT_MIN, RETREAT_AMPLE, RETREAT_EMPTY_PEN, RETREAT_SPREAD, RETREAT_OFFSET, SCOUT_EDGE, SCOUT_HOME_EVERY, DRONE_HOME_EVERY, ART_NEAR, ART_SPACING, RAID_FAR, FALLBACK_GROUP_EXTRA, CMD_FRONT, CMD_FIELD_MIN, WAVE_SEEN_SHARE, CLUMP_DIST, CLUMP_GROUPS, CLUMP_RING, CLUMP_HIGH_R, CLUMP_MIN, JET_STEEL_LOTS, FIELD_MUL, CMD_ARRIVED, ART_COLS, GUNSHIPS, GUN_FROM, GUN_RESERVE, SCOUT_HP, SCOUT_HP_BACK, SCOUT_MARGIN, SCOUT_STEP, SCOUT_FLEE_EVERY, STRIKE_EVERY, STRIKE_MIN, STRIKE_CLUSTER_R, STRIKE_CONTACT_R, STRIKE_CONTACT_MUL, STRIKE_AA_MARGIN, STRIKE_AA_DMG, RECON_FOBS, GUN_EVERY, GUN_HP, GUN_HP_BACK, GUN_FUEL, GUN_MIN, GUN_REACH, GUN_AA_MARGIN, GUN_CHASE, GUN_HOME_R } from '../../data/ai.js';
+import { block, ready as cooldownReady } from '../cooldown.js';
 import { DEF_RANGE, ZONE_FOB_R, TWO_PI, dist, unitVec } from './util.js';
 import { inZone as inZoneOf } from '../../game/zonegeo.js';
 import { nearestOf } from '../../game/teams.js';
@@ -46,8 +47,17 @@ function steelFor(g, t, type) {
   const c = g.city?.[t];
   if (!c) return true;
   const need = CITY.metalCost[type] ?? 0;
-  for (let k = 0; k < JET_STEEL_LOTS && c.metal < need; k++) {
-    if (g.teams[t].res.money < UNITS[type].cost.money + CITY.ai.jetReserve + marketBuyPrice(g, t, 'metal')) return false;
+  if (c.metal >= need) return true;
+  const lots = Math.ceil((need - c.metal) / CITY.market.lot);
+  if (lots > JET_STEEL_LOTS) return false;
+  let total = 0;
+  let p = marketBuyPrice(g, t, 'metal');
+  for (let k = 0; k < lots; k++) {
+    total += p;
+    p *= 1 + CITY.market.surge;
+  }
+  if (g.teams[t].res.money < UNITS[type].cost.money + CITY.ai.jetReserve + total) return false;
+  for (let k = 0; k < lots && c.metal < need; k++) {
     if (!g.issue(t, { type: 'trade', good: 'metal', dir: 'buy' }).ok) return false;
   }
   return c.metal >= need;
@@ -94,7 +104,7 @@ export const combatMethods = {
     if (s.own.some((b) => b.type === 'tower' && b.built) && !s.helis.length && !this.queued(s, 'transporter')) return;
     const b = this.pickProducer(s, 'gunship', BALANCE.queueMax, false);
     if (!b) return;
-    if (this.saveForJet) return; // Sparen auf den nächsten Jet geht vor (Paket „Jets und Späher“)
+    if (this.saveForJet || this.cityMem.airportSave) return; // Sparen auf den nächsten Jet oder die Bahn geht vor (Paket „Jets und Späher“ / „KI-Sparlogik“)
     if (g.teams[this.team].res.money >= UNITS.gunship.cost.money + GUN_RESERVE) this.trainOrWant(b, 'gunship');
   },
 
@@ -145,7 +155,11 @@ export const combatMethods = {
     const t = this.team;
     const ports = standsOf(g, t);
     this.saveForJet = false;
-    if (!ports.length) return;
+    if (!ports.length) {
+      this.jetSaveSince = null;
+      this.cityMem.jetSave = false;
+      return;
+    }
     const jets = s.units.filter((u) => u.def.jet);
     // Alarmrotte (Paket „Alarmrotte“): Bereitschaft der Jets mit Luft-Luft-Waffe nach BALANCE.difficulty[…].scramble (Standard an)
     const alert = BALANCE.difficulty[this.difficulty]?.scramble !== false;
@@ -160,6 +174,7 @@ export const combatMethods = {
     // A-10 (K3): statt eines Teils der F-16, wenn der Gegner viele schwere Fahrzeuge hat (gemerkt wie die Luftziele)
     const heavy = this.rememberSeen('heavy', s.enemies.filter((e) => e.def.armor === 'heavy' && !e.def.air).length);
     const a10Have = fighters.filter((u) => u.type === 'a10').length + queuedFighters.filter((ty) => ty === 'a10').length;
+    let wantSave = false;
     if (total < want) {
       // F-22, solange ihr Anteil unter CITY.ai.f22Share liegt und Geld für sie und die Reserve da ist; sonst F-16
       // Ist eine F-22 fällig, spart die KI auf sie, sobald sie schon einen Jet hat (sonst käme sie nie zur teureren F-22)
@@ -180,13 +195,28 @@ export const combatMethods = {
       const reserved = new Set(empty.slice(-keep || empty.length).map((p) => p.id).slice(0, keep));
       const price = UNITS[type].cost.money + (type === 'a10' ? CITY.ai.a10Reserve : CITY.ai.jetReserve);
       const b = ports.filter((p) => !reserved.has(p.id) && p.queue.length < JET_QUEUE && freeSpace(g, p) > 0 && supplied(g, p)).sort((p, q) => p.queue.length - q.queue.length || p.id - q.id)[0];
-      if (money >= price) {
-        if (b && steelFor(g, t, type)) g.issue(t, { type: 'train', buildingId: b.id, unit: type });
-      } else if (b && total < (CITY.ai.jetSave[this.difficulty] ?? 0)) {
-        // Sparen (Paket „Luftwaffe der KI“): sonst gibt die Armee alles für Bodentruppen aus und kommt nie an den Preis
-        this.saveForJet = true;
+      let ordered = false;
+      if (money >= price && b && steelFor(g, t, type)) {
+        ordered = g.issue(t, { type: 'train', buildingId: b.id, unit: type }).ok;
+        if (ordered) block(this.memo, 'jetSavePause', JET_SAVE_COOLDOWN, g.time);
+      }
+      if (!ordered && b && total < (CITY.ai.jetSave[this.difficulty] ?? 0)) {
+        // Sparen (Paket „Luftwaffe der KI“, begrenzt seit Paket „KI-Sparlogik“): nur mit genug Bodentruppen und ohne Alarm,
+        // höchstens JET_SAVE_MAX s je Versuch (danach JET_SAVE_PAUSE s Pause), damit Bodentruppen nicht dauerhaft einfrieren
+        if ((s.combat?.length ?? 0) >= JET_SAVE_MIN_ARMY && !s.alarm && cooldownReady(this.memo, 'jetSavePause', g.time)) {
+          if (this.jetSaveSince === null) this.jetSaveSince = g.time;
+          if (g.time - this.jetSaveSince >= JET_SAVE_MAX) {
+            this.jetSaveSince = null;
+            block(this.memo, 'jetSavePause', JET_SAVE_PAUSE, g.time);
+          } else {
+            this.saveForJet = true;
+            wantSave = true;
+          }
+        }
       }
     }
+    if (!wantSave) this.jetSaveSince = null;
+    this.cityMem.jetSave = this.saveForJet;
     const ready = fighters.filter((u) => u.parked && u.jet?.ready && u.order.type === 'idle' && !u.jet.qra).sort((a, b) => a.id - b.id);
     if (!ready.length || !this.once('jets', JET_EVERY)) return;
     const air = s.enemies.filter((e) => e.def.air && !e.parked);
@@ -292,7 +322,7 @@ export const combatMethods = {
     const have = s.units.filter((u) => u.def.highAlt).length + queued;
     // Erst ein Kampfjet (Paket „Jets und Späher“): sonst kaufte sie mit dem Geld, auf das jets() spart, die etwas billigere U-2
     const fighters = s.units.filter((u) => u.def.jet && !u.def.highAlt).length;
-    if (have < A.reconMax && fighters > 0 && g.teams[t].res.money >= UNITS.u2.cost.money + A.jetReserve) {
+    if (!this.saveForJet && !this.cityMem.airportSave && have < A.reconMax && fighters > 0 && g.teams[t].res.money >= UNITS.u2.cost.money + A.jetReserve) {
       const b = ports.filter((p) => p.queue.length < JET_QUEUE && freeSpace(g, p) >= UNITS.u2.standSlots && supplied(g, p)).sort((p, q) => p.queue.length - q.queue.length || p.id - q.id)[0];
       if (b && steelFor(g, t, 'u2')) g.issue(t, { type: 'train', buildingId: b.id, unit: 'u2' });
     }
@@ -565,7 +595,7 @@ export const combatMethods = {
       const minArmy = bad ? WX_SCOUT_ARMY : SCOUT_MIN_ARMY;
       if (!s.home || s.combat.length < minArmy || g.time < (bad ? WX_SCOUT_FROM : SCOUT_FROM) || this.queued(s, 'littlebird')) return;
       if (!s.producers.some((b) => b.produces.includes('littlebird'))) return; // Stadt ohne Heliport: kein Späher, nicht dafür sparen
-      if (this.saveForJet) return; // Sparen auf den nächsten Jet geht vor (Paket „Jets und Späher“)
+      if (this.saveForJet || this.cityMem.airportSave) return; // Sparen auf den nächsten Jet oder die Bahn geht vor (Paket „Jets und Späher“ / „KI-Sparlogik“)
       if (g.teams[t].res.money < SCOUT_MONEY) {
         this.saveForScout = true; // produce spart, bis der Späher bezahlbar ist
         return;
@@ -611,7 +641,7 @@ export const combatMethods = {
       if (!s.home || s.combat.length < DRONE_ARMY || g.time < DRONE_FROM || this.queued(s, 'drone')) return;
       // Der Festungs-Hubschrauber belegt denselben Ausbildungsplatz am Heliport: steht ein Turm und fehlt er, kommt er zuerst (seit v5.164)
       const heliWanted = g.buildings.some((b) => b.alive && b.team === t && b.type === 'tower' && b.built) && !g.units.some((u) => u.alive && u.team === t && u.type === 'transporter');
-      if (heliWanted || this.saveForJet) return; // Sparen auf den nächsten Jet geht vor (Paket „Jets und Späher“)
+      if (heliWanted || this.saveForJet || this.cityMem.airportSave) return; // Sparen auf den nächsten Jet oder die Bahn geht vor (Paket „Jets und Späher“ / „KI-Sparlogik“)
       if (g.teams[t].res.money < UNITS.drone.cost.money + DRONE_MONEY) return;
       const b = this.pickProducer(s, 'drone', BALANCE.queueMax - 1, false);
       if (b) g.issue(t, { type: 'train', buildingId: b.id, unit: 'drone' });
@@ -646,7 +676,7 @@ export const combatMethods = {
       .sort((a, b) => dist(a.x, a.y, z.x, z.y) - dist(b.x, b.y, z.x, z.y) || a.id - b.id);
     if (!tanks.length) return; // ohne gesehenen Panzer nahe der Zone kauft die KI keine Kamikazedrohne
     const drones = s.units.filter((u) => u.type === 'fpv');
-    if (drones.length + this.queued(s, 'fpv') < FPV_MAX && s.combat.length >= FPV_ARMY && g.teams[t].res.money >= UNITS.fpv.cost.money + FPV_MONEY) {
+    if (!this.saveForJet && !this.cityMem.airportSave && drones.length + this.queued(s, 'fpv') < FPV_MAX && s.combat.length >= FPV_ARMY && g.teams[t].res.money >= UNITS.fpv.cost.money + FPV_MONEY) {
       const b = this.pickProducer(s, 'fpv', BALANCE.queueMax - 1, false);
       if (b) g.issue(t, { type: 'train', buildingId: b.id, unit: 'fpv' });
     }
@@ -664,7 +694,7 @@ export const combatMethods = {
   sappers(s) {
     const g = this.game;
     const t = this.team;
-    if (!this.cfg.mines || s.combat.length < SAPPER_ARMY) return;
+    if (!this.cfg.mines || this.saveForJet || this.cityMem.airportSave || s.combat.length < SAPPER_ARMY) return;
     const have = s.units.filter((u) => u.type === 'sapper').length;
     if (have + this.queued(s, 'sapper') >= SAPPER_MAX || g.teams[t].res.money < UNITS.sapper.cost.money + SAPPER_MONEY) return;
     const b = this.pickProducer(s, 'sapper', BALANCE.queueMax - 1, false);
@@ -827,7 +857,7 @@ export const combatMethods = {
   fortifyHouses() {
     const g = this.game;
     const t = this.team;
-    if (!this.cfg.houseWorks || !g.houses?.length || !this.once('houseWork', HOUSE_WORK_EVERY)) return;
+    if (!this.cfg.houseWorks || this.saveForJet || this.cityMem.airportSave || !g.houses?.length || !this.once('houseWork', HOUSE_WORK_EVERY)) return;
     const money = g.teams[t].res.money;
     for (const h of g.houses) {
       if (!h.alive || h.team !== t || !h.occupants.length || h.building) continue;

@@ -21,13 +21,13 @@ const isWork = (kind) => WORKS.includes(kind);
  * links/linkable: Zufahrten bzw. Anschlussmaske, erst bei Bedarf, hot: Zellen neben überlasteten Straßen (aiLanes),
  * keep: Werksplätze am Güterbahnhof (nur Werke dürfen dorthin).
  */
-function growContext(game, team, city, main, anchor, rad, n, reserve, mem, hot) {
+function growContext(game, team, city, main, anchor, rad, n, reserve, mem, hot, saving = false) {
   const reach = mainRoadReach(game, city);
   // Wachstum vom Netz (Paket „Straßennetz der KI“): an der Hauptstadt nur Straßen, die ans Netz des Lagers anschließen, und Gebäude
   // nur an diesem Netz (keine Inseln). FOB-Viertel (anderer Anker) bleiben eigene kleine Netze.
   const grow = CITY.ai.netRoads && anchor === main && reach.some((v) => v);
   const ctx = {
-    game, team, city, reserve, mem, hot, n, reach, grow,
+    game, team, city, reserve, mem, hot, n, reach, grow, saving,
     zone: grow ? mainZone(game, city) : null,
     links: null,
     linkable: null,
@@ -128,6 +128,7 @@ function chooseKind(ctx, cand) {
 function placeCell(ctx, cand) {
   const { game, team, city, keep, hot, reserve, mem, add, skip } = ctx;
   if (keep[cand.i]) return; // freigehaltener Werksplatz: keine Straße, kein anderes Gebäude
+  if (ctx.saving && cand.road) return; // Paket „KI-Sparlogik“: beim Sparen keine Musterstraßen, nur kritischer Bedarf (saveAllow)
   if (!cand.road && hot[cand.i]) return; // Platz für die zweite Spur
   let kind = 'road';
   let col = cand.col;
@@ -141,6 +142,10 @@ function placeCell(ctx, cand) {
   if (!cand.road) {
     const pick = chooseKind(ctx, cand);
     if (!pick) return;
+    if (ctx.saving && !CITY.ai.saveAllow.includes(pick.kind)) {
+      ctx.n = -Infinity; // kein kritischer Bedarf mehr (aiNeed gilt stadtweit): Sparpause einhalten
+      return;
+    }
     ({ kind, col, row } = pick);
   }
   if (game.teams[team].res.money < CITY.cost[kind] + reserve) {
@@ -173,10 +178,11 @@ function placeCell(ctx, cand) {
 
 /**
  * Zweiter Teil des Ausbau-Schritts: weist die nächsten Zellen um den Anker aus, solange der Zähler n unter CITY.ai.perStep bleibt und
- * das Geld über der Reserve liegt. n: schon gebaute Dinge dieses Takts, hot: Maske der Zellen neben überlasteten Straßen (aiLanes).
+ * das Geld über der Reserve liegt. n: schon gebaute Dinge dieses Takts, hot: Maske der Zellen neben überlasteten Straßen (aiLanes),
+ * saving: true während einer Sparphase auf Jet oder Bahn (dann nur kritische Arten aus CITY.ai.saveAllow).
  */
-export function growCells(game, team, city, main, anchor, rad, n, reserve, mem, hot) {
-  const ctx = growContext(game, team, city, main, anchor, rad, n, reserve, mem, hot);
+export function growCells(game, team, city, main, anchor, rad, n, reserve, mem, hot, saving = false) {
+  const ctx = growContext(game, team, city, main, anchor, rad, n, reserve, mem, hot, saving);
   for (const cand of ctx.cands) {
     if (ctx.n >= CITY.ai.perStep) return;
     placeCell(ctx, cand);

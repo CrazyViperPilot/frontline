@@ -5,7 +5,7 @@ import { CITY } from '../../data/city.js';
 import { KINDS } from '../../data/citykinds.js';
 import { ownWork } from '../../game/logistics.js';
 import { BALANCE } from '../../data/balance.js';
-import { SUPPLY_FROM, PEND_PER, PEND_MAX, FOB_WANT, SUPPLY_BEHIND, SUPPLY_MIN, SURPLUS_MIN, ROUTE_HOLD, WORK_SOURCE_NEAR, WORK_SOURCE_TRUCKS, WORK_SOURCE_MIN_RATE, CRATE_EVERY, CRATE_RANGE, FORT_WANT, DRILL_WANT_FUEL, PEND_NEED_MIN, PEND_ZONE_BOOST, PEND_HOME_BOOST, SURPLUS_KEEP, ROUTE_LOAD, ROUTE_STOCK, ROUTE_NEED_MIN, VERS_STOCK_MIN, VERS_LOAD_EVERY, VERS_MOVE_DIST, VERS_MOVE_EVERY, CRATE_ZONE_PEN, CLUSTER_R } from '../../data/ai.js';
+import { SUPPLY_FROM, PEND_PER, PEND_MAX, FOB_WANT, SUPPLY_BEHIND, SUPPLY_MIN, SURPLUS_MIN, ROUTE_HOLD, WORK_SOURCE_NEAR, WORK_SOURCE_TRUCKS, WORK_SOURCE_MIN_RATE, CRATE_EVERY, CRATE_RANGE, FORT_WANT, DRILL_WANT_FUEL, PEND_NEED_MIN, PEND_ZONE_BOOST, PEND_HOME_BOOST, SURPLUS_KEEP, ROUTE_LOAD, ROUTE_STOCK, ROUTE_NEED_MIN, VERS_STOCK_MIN, VERS_LOAD_EVERY, VERS_MOVE_DIST, VERS_MOVE_EVERY, CRATE_ZONE_PEN, CLUSTER_R, PHALANX_WANT_MUN } from '../../data/ai.js';
 import { DEF_RANGE, dist, unitVec, mainCluster } from './util.js';
 import { inZone } from '../../game/zonegeo.js';
 
@@ -72,6 +72,7 @@ export const logisticsMethods = {
     if (s.own.some((b) => b.type === 'drill' && dist(b.x, b.y, f.x, f.y) <= DEF_RANGE)) {
       w.fuel += DRILL_WANT_FUEL; // Bohrer: zieht Treibstoff aus der versorgenden FOB (Pendler liefern nach)
     }
+    if (s.own.some((b) => b.type === 'phalanx' && dist(b.x, b.y, f.x, f.y) <= DEF_RANGE)) w.mun += PHALANX_WANT_MUN;
     return w;
   },
 

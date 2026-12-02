@@ -140,6 +140,7 @@ export class AI {
     this.sniperMicro(s); // Scharfschützen hinter der Front hinlegen und ausweichen (Paket „KI-Einheiten-Mikro“)
     this.digIn(s); // nach der Armee: wer untätig bleibt, gräbt sich ein (Paket „Deckung“, cover.js)
     this.takeCover(s); // und besetzt freie eigene Sandsack-Stellungen
+    this.engineerFieldworks(s); // untätige Baufahrzeuge setzen Hesco-/Jersey-Barrieren an vorderen FOBs und Engpässen (Paket „KI-Phalanx und Feldstellungen“)
     this.guardCommander(s);
     this.collectCrates(s); // nach der Welle: Kisten holen nur, die zurückbleiben (Reserve, Nachschub)
   }

@@ -94,6 +94,13 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
   Einheiten werden im Spiel nicht geheilt, der Rückzug rettet sie also nur vor dem Tod.
 - **Zonen-FOB-Verteidigung:** Mörser und Flugabwehr der Zonen-FOB setzt die KI zur Gegnerseite hin (andere FOBs wie bisher zur Zone hin;
   in der Eroberung zur fernen Seite der Zone, [eroberung.md](eroberung.md)); die Zonen-FOB bekommt zwei Mörser statt einem.
+- **Phalanx CIWS (Normal und Schwer, Paket „KI-Phalanx und Feldstellungen“, `buildPhalanx` in `js/ai/army/build.js`):** Die KI baut
+  höchstens `PHALANX_MAX` (1) Phalanx an der Zonen-FOB (oder an der Hauptstadt bei Granaten-/Lufttreffern) und nur dann, wenn
+  (a) gegnerisches Steilfeuer (`PHALANX_THREAT_UNITS`: `pzh`, `mlrs`, `mortarteam`, `gunship`; `PHALANX_THREAT_BLDGS`: `mortar`/Mörserturm,
+  gemerkt `AIR_MEMORY` s) gesichtet wurde bzw. die FOB kürzlich Granaten- oder Lufttreffer abbekam (`PHALANX_HIT_WINDOW` 60 s, `lastShellHit`
+  oder feindliche Granate im Anflug) und (b) die Kasse mindestens Preis + `PHALANX_MONEY_RESERVE` (1000) sowie das zahlende FOB-Lager
+  mindestens Preis + `PHALANX_BM_RESERVE` (100) BM und Preis + `PHALANX_MUN_RESERVE` (100) Munition halten. Eine FOB mit Phalanx fordert
+  `PHALANX_WANT_MUN` (150) zusätzliche Munition über Pendler an. Tests: `test/ai-phalanx-feldstellungen.test.js`.
 - **Luftabwehr (nicht auf Leicht):** Die KI merkt sich getrennt gesehene gegnerische **Hubschrauber** und **Flugzeuge** (je 120 s, `AIR_MEMORY`).
   Gesamtanteil Luftabwehr = min(25 %, Luftziele × 4 %, `AIR_MAX`, `AIR_PER`) der Kampfeinheiten, verteilt nach `AIR_SPLIT`:
   gegen Hubschrauber Gepard 60 % und Flak 40 %, gegen Flugzeuge SAM 70 % und Gepard 30 %, gewichtet mit dem Anteil der Luftart.
@@ -242,12 +249,19 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
   Seit Paket „KI-Einheiten-Mikro“ räumt `ungarrisonSmart()` beschossene eigene Häuser und Gefechtstürme unter `UNGARRISON_HP` (25 % HP,
   Treffer innerhalb `UNGARRISON_HIT_RECENT` 6 s) sofort per `ungarrison` und evakuiert in der Eroberung Häuser an sicheren Hinterland-Flaggen
   (Abstand > `UNGARRISON_REAR_DIST` 1,4 × Flaggengröße zu fremden Flaggen, keine Gegner bis `UNGARRISON_SAFE_R` 1200 px).
-- **Deckung (Paket „Deckung“, `js/ai/army/cover.js`):** Nach den Armeebefehlen gräbt sich untätige Infanterie im umkämpften Gebiet
-  (klassisch Konfliktzone, Eroberung Flaggenquadrat) ein: Steht im Umkreis `FIELD_R` keine eigene Sandsack-Stellung, baut ein Soldat mit
-  genug getragenem Baumaterial eine `FIELD_AHEAD` vor sich Richtung Feind (nächster gesehener Gegner, sonst weg von der Hauptstadt),
-  einer nach dem anderen, alle `FIELD_EVERY` s, höchstens `FIELD_MAX` Stellungen. Untätige Infanterie bis `COVER_R` an einer eigenen
-  Stellung mit freiem Platz (`COVER_SEATS`) geht hinein. Gemessen (25 min KI gegen KI, Seeds 3, 7, 11): schießende Infanterie hatte vorher
-  nie Prop-Deckung, danach je Team 1 bis 19 % der Zeit; die Props der Karte liegen meist über 400 px vom Kampf entfernt.
+- **Deckung (Paket „Deckung“, erweitert in „KI-Phalanx und Feldstellungen“, `js/ai/army/cover.js`):** Nach den Armeebefehlen gräbt sich
+  untätige Infanterie im umkämpften Gebiet (klassisch Konfliktzone, Eroberung Flaggenquadrat) ein: Steht im Umkreis `FIELD_R` keine eigene
+  Sandsack-Stellung, baut ein Soldat mit genug getragenem Baumaterial eine `FIELD_AHEAD` vor sich Richtung Feind (nächster gesehener Gegner,
+  sonst weg von der Hauptstadt), einer nach dem anderen, alle `FIELD_EVERY` s, höchstens `FIELD_MAX` Stellungen. Untätige Infanterie bis
+  `COVER_R` an einer eigenen Stellung mit freiem Platz (`COVER_SEATS`) geht hinein. Stehen mindestens `SANDBAG_LINE_INF` (2) untätige
+  Infanteristen an einer statischen Front, legen Schützen ergänzend kurze Sandsacklinien (`sandbag`, `SANDBAG_LINE_LEN` 3 Kacheln, höchstens
+  `SANDBAG_LINE_MAX` 12) an. Untätige Baufahrzeuge (`engineerFieldworks`, Normal und Schwer, alle `ENG_FIELD_EVERY` 15 s) errichten ohne
+  offene Baustellen, eigene Brücken- oder Schutt-Aufträge und bei BM-Überschuss einer vorderen FOB (≥ `ENG_FIELD_BM_MIN` 450) kurze
+  `hesco`-Barrieren vor befestigten vorderen FOBs (`ENG_FIELD_FOB_DIST` 260 px) bzw. `jersey`-Sperren vor umkämpften Engpässen/Flaggen
+  (`ENG_FIELD_CHOKE_DIST` 180 px, `ENG_FIELD_LEN` 3 Kacheln, insgesamt höchstens `ENG_FIELD_MAX` 12); Hauptstadt-Gasse (`inCorridor`,
+  `ENG_FIELD_HOME_CLEAR` 360 px), eigene Stadtstraßen (`ENG_FIELD_ROAD_CLEAR` 48 px) und direkte FOB-Nachschubwege (`ENG_FIELD_SUPPLY_CLEAR`
+  110 px) bleiben frei. Gemessen (25 min KI gegen KI, Seeds 3, 7, 11): schießende Infanterie hatte vorher nie Prop-Deckung, danach je Team
+  1 bis 19 % der Zeit; die Props der Karte liegen meist über 400 px vom Kampf entfernt. Tests: `test/ai-phalanx-feldstellungen.test.js`.
 - **Versorgungskisten:** Alle 6 s (nach den Angriffsbefehlen) schickt die KI freie Soldaten (untätig oder auf dem Weg zum Sammelpunkt,
   nicht in Häusern oder beim Überfall) zu Kisten aus ihrem Lagebild (§7) im Umkreis von 5500 px; Soldaten in der Zone gelten als 800 px weiter weg (sie verdienen dort Geld).
   Kisten mit sichtbaren Gegnern in der Nähe lässt sie liegen.
@@ -544,6 +558,8 @@ je Zeile mit Kommentar; die Tabelle nennt nur die wichtigsten.
 | Stellwerte der Stadt-KI (Paket „KI-Zahlen in die Daten“) | Grundriss des Industrieparks `CITY.parkPlan` (9 × 5, Bahnhof in der Mitte, Gleis nach unten) · Fliegerhorst-Geometrie aus `CITY.air.runwayWidth` und `CITY.size.stand` | – |
 | Hot Zone (Paket „KI-Hot-Zone“, Klassisch) | Kuppen-Anteil `HOT_HIGH_SHARE` · Verteidiger-Anteil/Min/Takt (`HOT_HOLD_SHARE`/`MIN`/`EVERY`) · Innenanteil `HOT_INSIDE_SHARE` · Verstreut (`HOT_SCATTER_FOES`/`DIST`) | 0,5 · 40 % / 2 / 6 s · 0,85 · 3 / 450 px |
 | Bohrer (Paket „KI-Hot-Zone“, Normal & Schwer) | Max `DRILL_MAX` · Bau ab BM/Treibstoff (`DRILL_BM_MIN`/`FUEL_MIN`) · Startpuffer `DRILL_ACTIVATE_FUEL` · Extra-Soll `DRILL_WANT_FUEL` · Schutz (`DRILL_GUARD_R`/`MIN_GUARDS`/`CONTEST_RATIO`) | 1 · 250 / 80 · 90 · +100 · 600 px / 2 / 0,5 |
+| Phalanx CIWS („KI-Phalanx und Feldstellungen“) | max. `PHALANX_MAX` · Trefferfenster `PHALANX_HIT_WINDOW` · Reserven Geld/BM/Mun (`PHALANX_MONEY_RESERVE`, `PHALANX_BM_RESERVE`, `PHALANX_MUN_RESERVE`) · Soll `+PHALANX_WANT_MUN` | 1 · 60 s · 1000 / 100 / 100 · +150 |
+| Feldstellungen („KI-Phalanx und Feldstellungen“) | Baufz. Takt/Max/Länge/BM (`ENG_FIELD_EVERY`/`MAX`/`LEN`/`BM_MIN`) · FOB/Engpass (`ENG_FIELD_FOB_DIST`/`CHOKE_DIST`) · Sandsacklinie (`SANDBAG_LINE_INF`/`LEN`/`MAX`) | 15 s / 12 / 3 / 450 · 260 / 180 px · 2 / 3 / 12 |
 
 Prüftest `test/literals.test.js` („js/ai: keine Spielwerte als Zahlenliterale“, ebenso für `js/game`): in `js/ai` sind außer 0, 1, 2 und 0,5 keine Zahlenliterale
 erlaubt; Ausnahmen (Geometrie, Rechengenauigkeit, Sortierschlüssel) stehen begründet in `ALLOWED`.

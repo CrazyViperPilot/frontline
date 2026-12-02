@@ -471,6 +471,28 @@ export const DRILL_WANT_FUEL = 100; // zusätzlicher Treibstoff-Sollbestand eine
 export const DRILL_GUARD_R = 600; // px: Umkreis der versorgenden FOB für eigene/gegnerische Bodentruppen bei der Bohrer-Aktivierung
 export const DRILL_MIN_GUARDS = 2; // Mindestzahl eigener Bodeneinheiten nahe der Zonen-FOB, um den Bohrer bei umkämpfter Zone zu starten
 export const DRILL_CONTEST_RATIO = 0.5; // Mindestverhältnis eigene zu sichtbaren gegnerischen Bodeneinheiten nahe der FOB für die Aktivierung
-
-
+// Phalanx CIWS (Paket „KI-Phalanx und Feldstellungen“, build.js buildDefense / logistics.js, Normal und Schwer)
+export const PHALANX_MAX = 1; // höchstens so viele Phalanx-Geschütze je Team (hohe Munitions- und Geld-Betriebskosten)
+export const PHALANX_THREAT_UNITS = ['pzh', 'mlrs', 'mortarteam', 'gunship']; // gegnerische indirekte Artillerie und Kampfhubschrauber als Phalanx-Auslöser
+export const PHALANX_THREAT_BLDGS = ['mortar']; // gegnerische indirekte Verteidigungsgebäude als Phalanx-Auslöser
+export const PHALANX_HIT_WINDOW = 60; // s: Granaten- oder Lufttreffer an einer FOB innerhalb dieser Zeit lösen Phalanx aus
+export const PHALANX_MONEY_RESERVE = 1000; // Geld, das nach dem Bau einer Phalanx übrig bleiben muss (schützt Wirtschaft und Feuerstoß-Unterhalt)
+export const PHALANX_BM_RESERVE = 100; // Baumaterial-Reserve, die nach dem Bau im zahlenden FOB-Lager verbleiben muss
+export const PHALANX_MUN_RESERVE = 100; // Munitions-Reserve, die nach dem Bau im zahlenden FOB-Lager verbleiben muss (sofort feuerbereit)
+export const PHALANX_WANT_MUN = 150; // zusätzlicher Munitions-Sollbestand einer FOB mit Phalanx (Pendler halten Vorrat hoch)
+// Baufahrzeug-Barrieren und Sandsacklinien (Paket „KI-Phalanx und Feldstellungen“, cover.js)
+export const ENG_FIELD_EVERY = 15; // s zwischen zwei Bauaufträgen für Baufahrzeug-Barrieren (hesco / jersey)
+export const ENG_FIELD_MAX = 12; // höchstens so viele eigene Hesco-/Jersey-Kacheln insgesamt je Team
+export const ENG_FIELD_LEN = 3; // Kacheln je Baufahrzeug-Barriere (kurze Sperre quer zur Feindrichtung)
+export const ENG_FIELD_BM_MIN = 450; // Baumaterial-Überschuss einer vorderen FOB, ab dem untätige Baufahrzeuge Barrieren bauen
+export const ENG_FIELD_FOB_DIST = 260; // px Abstand einer FOB-Barriere vor der vorderen FOB Richtung Feind (außerhalb FORT_CLEAR, im Bauradius)
+export const ENG_FIELD_CHOKE_DIST = 180; // px Abstand einer Sperre vor einem umkämpften Engpass bzw. einer Flagge Richtung Feind
+export const ENG_FIELD_SPACE = 160; // px Mindestabstand zu bestehenden eigenen Barrieren (hesco / jersey)
+export const ENG_FIELD_HOME_CLEAR = 360; // px Mindestabstand zur eigenen Hauptstadt (Basisausgang bleibt frei)
+export const ENG_FIELD_ROAD_CLEAR = 48; // px Abstand zu eigenen Stadtstraßen, damit Versorgungswege frei bleiben
+export const ENG_FIELD_SUPPLY_CLEAR = 110; // px Abstand zur direkten Nachschublinie zwischen Hauptstadt und eigenen FOBs
+export const ENG_FIELD_ROAD_SCAN = 420; // px Suchradius ab einer vorderen FOB nach einer gegnerseitigen Straßenzufahrt als Engpass
+export const SANDBAG_LINE_INF = 2; // untätige Infanteristen im Kampfgebiet, ab denen Schützen kurze Sandsacklinien anlegen
+export const SANDBAG_LINE_LEN = 3; // Kacheln je kurze Sandsacklinie der Infanterie
+export const SANDBAG_LINE_MAX = 12; // höchstens so viele eigene Sandsackwall-Kacheln (sandbag) je Team
 

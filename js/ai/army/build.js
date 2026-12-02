@@ -6,7 +6,7 @@ import { UNITS } from '../../data/units.js';
 import { BUILDINGS } from '../../data/buildings.js';
 import { block } from '../cooldown.js';
 import { CITY } from '../../data/city.js';
-import { ZONE_REACH, WALL_RETRY, RELAY_STEP, FLANK_R, FOBV_MAX, DEPLOY_REACH, FOBV_RETRY, BAD_TIME, WALL_OFFSET, WALL_HALF, ENG_NEAR, BRIDGE_EVERY, ROAD_REPAIR_EVERY, ROAD_REPAIR_SAFE, BRIDGE_RESERVE, FORT_EVERY, FORT_BM_MIN, FORT_CREW_RANGE, FORT_CREW_EVERY, FORT_CREW_GIVEUP, FORT_ROOFS, FORT_CLEAR, ZONE_CAND_STEP, ZONE_CAND_MARGIN, ZONE_CAND_RING_N, ZONE_HELD_MIN, RELAY_STOP, FRONT_SITE_R, FRONT_SITE_ANGLES, FLANK_ANGLES, SITE_ANGLES_DEG, SITE_RING_STEP, FREE_SEARCH_CELLS, BAD_SITE_R, CORRIDOR_FROM, CORRIDOR_TO, CORRIDOR_HALF, HIGH_CENTER_BONUS, HIGH_SAMPLES, DEF_FULL_FOBS, DEF_BUSY_MAX, DEF_PER_FOB, DEF_ZONE_MORTARS, DEF_RING_MIN, DEF_RING_MAX, WALL_EVERY, WALL_BUILDERS_R, WALL_BUILDERS, ENG_EVERY, ENG_GAP, ENG_TAKEN_PEN, CQ_FOB_ENEMY_R, UNGARRISON_HP, DRILL_MAX, DRILL_BM_MIN, DRILL_FUEL_MIN, DRILL_ACTIVATE_FUEL, DRILL_GUARD_R, DRILL_MIN_GUARDS, DRILL_CONTEST_RATIO } from '../../data/ai.js';
+import { ZONE_REACH, WALL_RETRY, RELAY_STEP, FLANK_R, FOBV_MAX, DEPLOY_REACH, FOBV_RETRY, BAD_TIME, WALL_OFFSET, WALL_HALF, ENG_NEAR, BRIDGE_EVERY, ROAD_REPAIR_EVERY, ROAD_REPAIR_SAFE, BRIDGE_RESERVE, FORT_EVERY, FORT_BM_MIN, FORT_CREW_RANGE, FORT_CREW_EVERY, FORT_CREW_GIVEUP, FORT_ROOFS, FORT_CLEAR, ZONE_CAND_STEP, ZONE_CAND_MARGIN, ZONE_CAND_RING_N, ZONE_HELD_MIN, RELAY_STOP, FRONT_SITE_R, FRONT_SITE_ANGLES, FLANK_ANGLES, SITE_ANGLES_DEG, SITE_RING_STEP, FREE_SEARCH_CELLS, BAD_SITE_R, CORRIDOR_FROM, CORRIDOR_TO, CORRIDOR_HALF, HIGH_CENTER_BONUS, HIGH_SAMPLES, DEF_FULL_FOBS, DEF_BUSY_MAX, DEF_PER_FOB, DEF_ZONE_MORTARS, DEF_RING_MIN, DEF_RING_MAX, WALL_EVERY, WALL_BUILDERS_R, WALL_BUILDERS, ENG_EVERY, ENG_GAP, ENG_TAKEN_PEN, CQ_FOB_ENEMY_R, UNGARRISON_HP, DRILL_MAX, DRILL_BM_MIN, DRILL_FUEL_MIN, DRILL_ACTIVATE_FUEL, DRILL_GUARD_R, DRILL_MIN_GUARDS, DRILL_CONTEST_RATIO, PHALANX_MAX, PHALANX_THREAT_UNITS, PHALANX_THREAT_BLDGS, PHALANX_HIT_WINDOW, PHALANX_MONEY_RESERVE, PHALANX_BM_RESERVE, PHALANX_MUN_RESERVE } from '../../data/ai.js';
 import { flagAt } from '../../game/conquest.js';
 import { DEF_RANGE, ZONE_FOB_R, TWO_PI, dist, unitVec } from './util.js';
 
@@ -234,21 +234,74 @@ export const buildMethods = {
     return null;
   },
 
-  /** Je FOB (nahe der Zone zuerst) ein Mörser und eine Flugabwehr, normal und schwer. */
+  /** Hat eine FOB (oder ein eigenes Gebäude in ihrem Bauradius) kürzlich Granaten-/Lufttreffer erhalten oder ist eine feindliche Granate im Anflug? */
+  fobShellHit(s, f) {
+    const g = this.game;
+    const t = this.team;
+    if (s.own.some((b) => dist(b.x, b.y, f.x, f.y) <= DEF_RANGE && b.lastShellHit > g.time - PHALANX_HIT_WINDOW)) return true;
+    return (g.projectiles ?? []).some((p) => p.alive && p.team !== t && dist(p.tx, p.ty, f.x, f.y) <= DEF_RANGE);
+  },
+
+  /**
+   * Phalanx CIWS (Paket „KI-Phalanx und Feldstellungen“, Normal und Schwer): höchstens PHALANX_MAX je Team an der Zonen-FOB
+   * (oder an der Hauptstadt bei Granaten-/Lufttreffern), nur wenn (a) gegnerisches Steilfeuer (pzh, mlrs, mortarteam, mortar) oder
+   * Kampfhubschrauber (gunship) gesichtet wurden bzw. die FOB kürzlich Granaten-/Lufttreffer abbekam, UND (b) Geld- sowie FOB-Reserven
+   * (BM, Munition) den Bau samt Betrieb sicher tragen. Liefert true, wenn ein Bauauftrag erteilt wurde.
+   */
+  buildPhalanx(s, towardFoe) {
+    const g = this.game;
+    const t = this.team;
+    if (s.own.filter((b) => b.type === 'phalanx').length >= PHALANX_MAX) return false;
+    const enemyThreats =
+      s.enemies.filter((e) => PHALANX_THREAT_UNITS.includes(e.type)).length +
+      g.buildings.filter((b) => b.alive && b.team !== t && g.sees(t, b) && (PHALANX_THREAT_BLDGS.includes(b.type) || b.roof === 'mortar')).length;
+    const threatSpotted = this.rememberSeen('phalanxThreat', enemyThreats) > 0;
+    if (!s.engineers.length) return false;
+    const cost = BUILDINGS.phalanx.cost;
+    if (g.teams[t].res.money < (cost.money || 0) + PHALANX_MONEY_RESERVE) return false;
+
+    const zoneHit = !!s.zoneFob?.built && this.fobShellHit(s, s.zoneFob);
+    const homeHit = !!s.home && this.fobShellHit(s, s.home);
+    const candidates = [];
+    if (zoneHit) candidates.push(s.zoneFob);
+    if (homeHit) candidates.push(s.home);
+    if (s.zoneFob?.built && threatSpotted && !zoneHit) candidates.push(s.zoneFob);
+
+    for (const f of candidates) {
+      const hasStock = g.fobsInRadius(t, f.x, f.y).some(
+        (o) => o.store.bm >= (cost.bm || 0) + PHALANX_BM_RESERVE && o.store.mun >= (cost.mun || 0) + PHALANX_MUN_RESERVE,
+      );
+      if (!hasStock) continue;
+      const p = this.findSite('phalanx', f.x, f.y, this.cfg.fort.fobs ? FORT_CLEAR : DEF_RING_MIN, DEF_RING_MAX, {
+        angle: towardFoe(f),
+        corridor: f === s.home,
+      });
+      if (p) {
+        g.issue(t, { type: 'build', building: 'phalanx', x: p.x, y: p.y });
+        return true;
+      }
+    }
+    return false;
+  },
+
+  /** Je FOB (nahe der Zone zuerst) ein Mörser und eine Flugabwehr, dazu bedingt eine Phalanx (normal und schwer). */
   buildDefense(s) {
     const g = this.game;
     const t = this.team;
     if (this.difficulty === 'easy' || !s.builtFobs.length) return;
-    const mode = this.defenseMode(s);
-    if (!mode) return;
-    if (mode === 'alarm' && s.own.some((b) => b.type === 'mortar' || b.type === 'aa')) return;
     if (s.own.filter((b) => !b.built && b.type !== 'fob').length >= DEF_BUSY_MAX) return; // Baufahrzeug ausgelastet
     const z = s.zone;
-    const fobs = [...s.builtFobs].sort((a, b) => dist(a.x, a.y, z.x, z.y) - dist(b.x, b.y, z.x, z.y));
     const toZone = Math.atan2(s.dir.y, s.dir.x);
     const foe = g.foeSpawn(t);
     // Zonen-FOB: Verteidigung zur Gegnerseite hin; sie ist der Brennpunkt und bekommt einen zweiten Mörser.
     const towardFoe = (f) => (f === s.zoneFob ? Math.atan2(foe.y - f.y, foe.x - f.x) : toZone);
+
+    if (this.buildPhalanx(s, towardFoe)) return;
+
+    const mode = this.defenseMode(s);
+    if (!mode) return;
+    if (mode === 'alarm' && s.own.some((b) => b.type === 'mortar' || b.type === 'aa')) return;
+    const fobs = [...s.builtFobs].sort((a, b) => dist(a.x, a.y, z.x, z.y) - dist(b.x, b.y, z.x, z.y));
 
     for (const f of fobs) {
       for (const type of ['aa', 'mortar']) {

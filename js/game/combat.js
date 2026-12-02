@@ -291,6 +291,7 @@ function fireWeapon(game, u, w, t) {
   let dmg = shotDamage(w.spec, u, t, heightMult(game, u, t)) * dealtMul(game, u, t);
   if (!u.def.air) dmg *= coverHit(game, t, u.x, u.y, w.spec.damage); // Deckung hinter Zäunen und Mauern (props.js); aus der Luft keine
   hit(game, t, dmg, w.spec.occupantMul ?? 1, u.team);
+  if (u.def.air && t.kind === 'building') t.lastShellHit = game.time;
   if (w.spec.splash) flameSplash(game, u, t, w.spec.splash, dmg);
 }
 
@@ -304,8 +305,10 @@ function wallHit(game, u, w, bl) {
   game.addEffect('explosion', p.x, p.y, u.team, p.x, p.y, 'hit');
   if (u.def.stealth || u.def.stillCamo) u.revealedUntil = game.time + revealFor(u);
   const dmg = wallDamage(w.spec.damage) * modOf(game, u, 'dmg');
-  if (bl.b) hit(game, bl.b, dmg, 1, u.team);
-  else damageProp(game, bl.prop, dmg * (p.gate ? (PROPS.kinds[p.kind]?.gateMul ?? 1) : 1));
+  if (bl.b) {
+    hit(game, bl.b, dmg, 1, u.team);
+    if (u.def.air) bl.b.lastShellHit = game.time;
+  } else damageProp(game, bl.prop, dmg * (p.gate ? (PROPS.kinds[p.kind]?.gateMul ?? 1) : 1));
 }
 
 /** Flammenstrahl (Paket E3, Waffe mit splash): trifft zusätzlich gegnerische Einheiten im Umkreis R um das Ziel, linear abfallend und mit halbem Schaden. */
@@ -512,6 +515,7 @@ export function impact(game, p) {
     if (d >= R) return;
     const dmg = dmgVs(p.damage, e, true) * (1 - d / R) * (p.mul ?? 1);
     hit(game, e, dmg, 1, p.team);
+    if (e.kind === 'building') e.lastShellHit = game.time;
   };
   for (const list of [game.units, game.buildings]) for (const e of list) splash(e);
   splashProps(game, p.tx, p.ty, R, p.damage, p.mul ?? 1); // Zäune, Mauern … (props.js)

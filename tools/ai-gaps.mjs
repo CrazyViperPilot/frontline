@@ -27,7 +27,7 @@ export const AI_GAPS = {
     mlrs: 'selten',
   },
   buildings: {
-    phalanx: 'nie',
+    phalanx: 'selten',
     drill: 'selten',
   },
   kinds: {

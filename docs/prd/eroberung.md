@@ -95,5 +95,5 @@ Modus des Startmenüs (Standard **An**; `new Game()` ohne Angabe: aus, dann gilt
   (alle `CQ_SPAWN_EVERY` 15 s neu gewählt).
 - Überfälle der Stadt-KI gelten nur Städten, deren Viertel offen ist. Die Zonen-FOB und Festungen richten ihre Verteidigung zur fernen Seite
   der Zone (Punkt gegenüber der eigenen Ecke, `foeSpawn`), die übrigen Verteidigungsbauten wie bisher zur Zone.
-- Die Armee-KI der Eroberung ersetzt die klassische Armee (`army()`): Wellenstärke aus der Zonenbesatzung, Späher-Schätzung und
-  Flankenangriff gelten nur klassisch ([ki.md](ki.md)).
+- Die Armee-KI der Eroberung ersetzt die klassische Armee (`army()`): Wellenstärke aus der Zonenbesatzung und Späher-Schätzung
+  gelten nur klassisch; Zangenmanöver, kontextabhängige Formationen und Flanken-Überfälle (`startRaid()`) laufen auch in der Eroberung ([ki.md](ki.md)).

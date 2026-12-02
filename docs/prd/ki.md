@@ -54,9 +54,21 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
   Fehlt der Stahl für den Festungs-Hubschrauber, gilt dafür der höhere Deckel `metalMaxPriceHeli` (2,0);
   bis er da ist, spart die KI den Stahl (Trucks und Ingenieure können ihn vorher verbrauchen) und baut keine Drohne, die denselben Heliport-Platz belegen würde.
   Späher, Drohnen und FPV bestellen ohne Stahlkauf (nur eigener Stahl).
-- **Flankenangriff** (nur klassisch): Die KI merkt sich gesehene gegnerische FOBs (Standort bleibt bekannt, bis er eingesehen und leer ist oder die FOB zerstört wird).
-  Ist die Zone gegnerfrei und stehen dort mindestens 12 freie Einheiten, zweigen 30 % davon ab und greifen die gemerkte FOB abseits der Zone an, die der Zone am nächsten liegt.
-  Ist das Ziel zerstört, rücken die Überlebenden wieder in die Armee ein.
+- **Flankenangriff und Überfälle (Paket „KI-Manöver und Flanken“, Klassisch & Eroberung):** Die KI merkt sich gesehene gegnerische FOBs
+  (Standort bleibt bekannt, bis er eingesehen und leer ist oder die FOB zerstört wird). Ist die Zone gegnerfrei (bzw. stehen in der Eroberung
+  genug Reserven frei), zweigt `startRaid()` ab `RAID_MIN` 6 freien Einheiten auf Schwer (`RAID_SHARE` 30 %, Pause `RAID_EVERY` 45 s) bzw.
+  verkleinert ab `RAID_MIN_NORMAL` 8 auf Normal (`RAID_SHARE_NORMAL` 25 %, Pause `RAID_EVERY_NORMAL` 75 s) die schnellsten mobilen Einheiten
+  (`FLANK_TYPES`: `scout`, `ifv`, `tank`) ab und greift ungedeckte gegnerische FOBs (< `RAID_MAX_GUARDS` 4 Verteidiger im Umkreis
+  `RAID_GUARD_R` 450 px) oder ersatzweise erkundete gegnerische Stadtränder über eine 2-Wegpunkt-Flanke an. Ist das Ziel zerstört, rücken die
+  Überlebenden wieder in die Armee ein.
+- **Zangenmanöver (`launchWave`, Normal und Schwer):** Hat eine Angriffswelle mindestens `FLANK_WAVE_MIN` 6 Einheiten und mindestens
+  `FLANK_MOBILE_MIN` 2 schnelle mobile Einheiten (`scout`, `ifv`, `tank`), spaltet sie ~28 % (`FLANK_SHARE`, mindestens `FLANK_MAIN_MIN` 3
+  bleiben im Hauptangriff) als Flankengruppe ab und schickt sie per 2-Wegpunkt-Pfad (Kolonne zu einem passierbaren seitlichen Wegpunkt
+  `FLANK_OFFSET` 550 px quer zur Angriffsachse, danach `queue: true` Angriffsmarsch in Linie in Flanke/Rücken `FLANK_REAR_PUSH` 180 px oder
+  auf sichtbare gegnerische Artillerie bis `FLANK_ARTY_R` 900 px). Die Flankenseite wechselt deterministisch über `this.rng` und meidet
+  bekannte Verteidigungsbauten (`FLANK_DEF_BLDGS` im Umkreis `FLANK_DEF_R` 450 px). Gemessen (15 min KI gegen KI, Seeds 3 & 7, Klassisch &
+  Eroberung, Normal & Schwer, 8 Partien, vorher → nachher): `startRaid` 0 → 21, Wegpunkte (`queue: true`) 0 → 49, Formationen Keil/Linie/Kolonne
+  280/0/0 → 75/366/182, Seiten-/Hecktreffer auf Fahrzeuge 21,6 % → 36,5 % (auf Panzer 16,4 % → 39,4 %, Hecktreffer 1 → 27). Tests: `test/ai-manoever.test.js`.
 - **Gruppen-Rückzug:** Steht eine Gruppe im Feuer (mindestens 4 Gegner sichtbar) und ist der Wert der Gegner mindestens 1,8-mal so hoch wie der der eigenen Einheiten dort,
   zieht die ganze Gruppe 1400 px Richtung Basis ab (nicht bei Angriff auf die Basis).
   30 s lang gibt die KI danach keine Angriffsbefehle, damit sich die Gruppe sammelt; ein laufender Überfall wird abgebrochen.
@@ -108,7 +120,10 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
   Sind gegnerische Pionier-Minen sichtbar (`mineVisible`) und stehen keine sichtbaren bewaffneten Gegner näher als `MINE_SWEEP_SAFE` 300 px,
   schickt die KI alle `MINE_SWEEP_EVERY` 4 s einen freien Pionier bis in `clearRange` zum Räumen.
   Brückenleger, C-130 und Fallschirmjäger baut die KI nicht.
-- **Formation:** Angriffswellen marschieren im **Keil** (§8): Panzer vorn, alle kommen zusammen an statt nacheinander.
+- **Formation (Paket „KI-Manöver und Flanken“):** Die KI wählt kontextabhängig alle drei Formationen (§8): **Kolonne** (`column`) für lange
+  unbedrängte Anmärsche (ab `FORM_COLUMN_DIST` 1400 px), Rückzüge, Nachziehen zum Sammelpunkt und Flanken-Anmärsche; **Keil** (`wedge`) für
+  Durchbrüche in verteidigte Stellungen; **Linie** (`line`) für Verteidigungsperimeter (FOB-Verteidigung, Zonenring), Flanken-Einbrüche und
+  offene Gefechte gegen breite gegnerische Linien (ab `FORM_LINE_FOES` 4 Gegnern mit Streuung `FORM_LINE_SPREAD` 220 px oder Artillerie).
 - **Kommandeur:** zieht nie mit der Welle, sondern steht 220 px hinter dem Schwerpunkt der Armee draußen (Richtung Hauptstadt;
   in der Eroberung Schwerpunkt der größten Kampfgruppe `mainCluster` mit `CLUSTER_R` 650 px, Paket „KI-Eroberung bündeln“),
   damit seine Aura wirkt; ohne Armee draußen wartet er am Sammelpunkt.
@@ -404,7 +419,10 @@ je Zeile mit Kommentar; die Tabelle nennt nur die wichtigsten.
 | Forschung | ab Spielzeit (`research[0]`) · doppelte Reserve ohne `upgrades` | Leicht 240 s · Normal 150 s · Schwer 90 s · Leicht doppelt |
 | Forschung | Reserve danach (`UPGRADE_RESERVE`) · Reihenfolge der Äste (`UPGRADES`) | 400 Geld · Kampfpanzer, Infanterie, Schützenpanzer/Flugabwehr, Elektronik, Stellungen, Luftwaffe, Logistik |
 | Brücken | Takt (`BRIDGE_EVERY`) / Geld danach (`BRIDGE_RESERVE`) | 10 s / 150 Geld |
-| Flankenangriff | Mindestbesatzung / Anteil | 12 / 30 % |
+| Flanken-Überfall (`startRaid`) | Mindestzahl Schwer/Normal (`RAID_MIN`/`RAID_MIN_NORMAL`) · Anteil (`RAID_SHARE`/`RAID_SHARE_NORMAL`) · Takt (`RAID_EVERY`/`RAID_EVERY_NORMAL`) · Schutz (`RAID_GUARD_R`/`RAID_MAX_GUARDS`) | 6 / 8 · 30 / 25 % · 45 / 75 s · 450 px / 4 |
+| Zangenmanöver (`launchWave`) | Welle ab `FLANK_WAVE_MIN` · mobile `FLANK_TYPES` ab `FLANK_MOBILE_MIN` · Anteil `FLANK_SHARE` (Hauptgruppe ≥ `FLANK_MAIN_MIN`) · Distanz/Versatz `FLANK_MIN_DIST`/`FLANK_OFFSET` | 6 · `scout`/`ifv`/`tank` ≥ 2 · 28 % (≥ 3) · 600 / 550 px |
+| Zangenmanöver (Geometrie) | Achse `FLANK_FORWARD` · Rücken `FLANK_REAR_PUSH` · Artillerie `FLANK_ARTY_R` · Abwehr `FLANK_DEF_R` (`FLANK_DEF_BLDGS`) · Rand `FLANK_MARGIN` | 0,65 · 180 px · 900 px · 450 px · 160 px |
+| Formationen (`pickFormation`) | Kolonne ab `FORM_COLUMN_DIST` · Linie im offenen Feld ab `FORM_LINE_FOES` Gegnern mit Streuung `FORM_LINE_SPREAD` | 1400 px · 4 · 220 px |
 | Gruppen-Rückzug | Wertverhältnis / Mindestgegner / Strecke / Angriffssperre | 1,8 / 4 / 1400 px / 30 s |
 | Expansion | FOB-Grenze Leicht/Normal/Schwer · Relais-Abstand · Flanken-FOB-Abstand | 3/5/7 · 1000 px · 1000 px |
 | Zonen-FOB | Sperre nach Verlust (`ZONE_BAN`) · Suche bis Zonenradius + (`ZONE_REACH`) | 150 s · 900 px |

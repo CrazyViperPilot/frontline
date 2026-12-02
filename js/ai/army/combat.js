@@ -14,11 +14,11 @@ import { canGarrison } from '../../game/garrison.js';
 import { rangeMul } from '../../game/research.js';
 import { weatherSight } from '../../game/weather.js';
 import { mineVisible } from '../../game/mines.js';
-import { DRONE_ARMY, DRONE_FROM, DRONE_MONEY, FPV_ARMY, FPV_MAX, FPV_MONEY, FPV_NEAR, FPV_EVERY, RESERVE_FROM, WAVE_NEUTRAL, SCOUT_EVERY, SCOUT_MOVE, JET_GROUP, JET_EVERY, JET_QUEUE, JET_SAVE_MIN_ARMY, JET_SAVE_MAX, JET_SAVE_PAUSE, JET_SAVE_COOLDOWN, THREAT_RANGE, THREAT_DANGER, GATHER_DIST, ZONE_GATHER_DIST, RALLY_MOVE, RESERVE, DRY, THREAT_PER_UNIT, WAVE_ODDS, WAVE_PATIENCE, WAVE_MIN, SCOUT_MIN_ARMY, SCOUT_FROM, SCOUT_FUEL, SCOUT_REFILL, WX_SCOUT_SIGHT, WX_SCOUT_ARMY, WX_SCOUT_FROM, RAID_MIN, RAID_SHARE, FALLBACK_ODDS, FALLBACK_MIN_FOES, FALLBACK_DIST, FALLBACK_HOLD, ART_BEHIND, ART_EVERY, ART_RANGE_SHARE, ART_MIN_MARGIN, ART_DANGER_PAD, ART_DANGER_MIN, ART_RETREAT_STEP, ART_FLEE_EVERY, ART_ZONE_PAD, ART_ENGAGE_R, ART_FOB_MIN, GARRISON_SHARE, GARRISON_RANGE, GARRISON_EVERY, STORM_EVERY, STORM_RANGE, STORM_RATIO, STORM_WIRE, STORM_MIN, STORM_MAX, STORM_MARCH, HOUSE_WORK_EVERY, HOUSE_WORK_ORDER, HOUSE_WORK_RESERVE, CMD_BEHIND, CMD_DANGER, CMD_MOVE, ARTY_FIRE_TYPES, ARTY_FIRE_EVERY, ARTY_GROUP, ARTY_VEH_GROUP, ARTY_GROUP_R, ARTY_HV_TYPES, ARTY_DEF_BLDGS, SAPPER_ARMY, SAPPER_MAX, SAPPER_MONEY, MINE_EVERY, MINE_FROM, MINE_TO, MINE_SPREAD, MINE_ROAD, MINE_BLDG, MINE_TRIES, MINE_SWEEP_EVERY, MINE_SWEEP_SAFE, DEFEND_NEAR, LONE_CONTACT, GATHER_HIGH_R, RETREAT_MIN, RETREAT_AMPLE, RETREAT_EMPTY_PEN, RETREAT_SPREAD, RETREAT_OFFSET, SCOUT_EDGE, SCOUT_HOME_EVERY, DRONE_HOME_EVERY, ART_NEAR, ART_SPACING, RAID_FAR, FALLBACK_GROUP_EXTRA, CMD_FRONT, CMD_FIELD_MIN, WAVE_SEEN_SHARE, CLUMP_DIST, CLUMP_GROUPS, CLUMP_RING, CLUMP_HIGH_R, CLUMP_MIN, JET_STEEL_LOTS, FIELD_MUL, CMD_ARRIVED, ART_COLS, GUNSHIPS, GUN_FROM, GUN_RESERVE, GUN_SAVE_FROM, GUN_SAVE_MAX, GUN_SAVE_PAUSE, GUN_SAVE_COOLDOWN, SCOUT_HP, SCOUT_HP_BACK, SCOUT_MARGIN, SCOUT_STEP, SCOUT_FLEE_EVERY, STRIKE_EVERY, STRIKE_MIN, STRIKE_CLUSTER_R, STRIKE_CONTACT_R, STRIKE_CONTACT_MUL, STRIKE_AA_MARGIN, STRIKE_AA_DMG, STRIKE_AIR_MIN, RECON_FOBS, GUN_EVERY, GUN_HP, GUN_HP_BACK, GUN_FUEL, GUN_AMMO, GUN_MIN, GUN_REACH, GUN_AA_MARGIN, GUN_CHASE, GUN_HOME_R, CLUSTER_R } from '../../data/ai.js';
+import { DRONE_ARMY, DRONE_FROM, DRONE_MONEY, FPV_ARMY, FPV_MAX, FPV_MONEY, FPV_NEAR, FPV_EVERY, RESERVE_FROM, WAVE_NEUTRAL, SCOUT_EVERY, SCOUT_MOVE, JET_GROUP, JET_EVERY, JET_QUEUE, JET_SAVE_MIN_ARMY, JET_SAVE_MAX, JET_SAVE_PAUSE, JET_SAVE_COOLDOWN, THREAT_RANGE, THREAT_DANGER, GATHER_DIST, ZONE_GATHER_DIST, RALLY_MOVE, RESERVE, DRY, THREAT_PER_UNIT, WAVE_ODDS, WAVE_PATIENCE, WAVE_MIN, SCOUT_MIN_ARMY, SCOUT_FROM, SCOUT_FUEL, SCOUT_REFILL, WX_SCOUT_SIGHT, WX_SCOUT_ARMY, WX_SCOUT_FROM, RAID_MIN, RAID_MIN_NORMAL, RAID_SHARE, RAID_SHARE_NORMAL, RAID_SIZE_MIN, RAID_KEEP_MIN, RAID_EVERY, RAID_EVERY_NORMAL, RAID_GUARD_R, RAID_MAX_GUARDS, FLANK_TYPES, FLANK_WAVE_MIN, FLANK_MOBILE_MIN, FLANK_MAIN_MIN, FLANK_SHARE, FLANK_MIN_DIST, FLANK_OFFSET, FLANK_OFFSET_SHARE, FLANK_FORWARD, FLANK_REAR_PUSH, FLANK_ARTY_R, FLANK_DEF_R, FLANK_DEF_BLDGS, FLANK_MARGIN, FORM_COLUMN_DIST, FORM_LINE_FOES, FORM_LINE_SPREAD, FALLBACK_ODDS, FALLBACK_MIN_FOES, FALLBACK_DIST, FALLBACK_HOLD, ART_BEHIND, ART_EVERY, ART_RANGE_SHARE, ART_MIN_MARGIN, ART_DANGER_PAD, ART_DANGER_MIN, ART_RETREAT_STEP, ART_FLEE_EVERY, ART_ZONE_PAD, ART_ENGAGE_R, ART_FOB_MIN, GARRISON_SHARE, GARRISON_RANGE, GARRISON_EVERY, STORM_EVERY, STORM_RANGE, STORM_RATIO, STORM_WIRE, STORM_MIN, STORM_MAX, STORM_MARCH, HOUSE_WORK_EVERY, HOUSE_WORK_ORDER, HOUSE_WORK_RESERVE, CMD_BEHIND, CMD_DANGER, CMD_MOVE, ARTY_FIRE_TYPES, ARTY_FIRE_EVERY, ARTY_GROUP, ARTY_VEH_GROUP, ARTY_GROUP_R, ARTY_HV_TYPES, ARTY_DEF_BLDGS, SAPPER_ARMY, SAPPER_MAX, SAPPER_MONEY, MINE_EVERY, MINE_FROM, MINE_TO, MINE_SPREAD, MINE_ROAD, MINE_BLDG, MINE_TRIES, MINE_SWEEP_EVERY, MINE_SWEEP_SAFE, DEFEND_NEAR, LONE_CONTACT, GATHER_HIGH_R, RETREAT_MIN, RETREAT_AMPLE, RETREAT_EMPTY_PEN, RETREAT_SPREAD, RETREAT_OFFSET, SCOUT_EDGE, SCOUT_HOME_EVERY, DRONE_HOME_EVERY, ART_NEAR, ART_SPACING, RAID_FAR, FALLBACK_GROUP_EXTRA, CMD_FRONT, CMD_FIELD_MIN, WAVE_SEEN_SHARE, CLUMP_DIST, CLUMP_GROUPS, CLUMP_RING, CLUMP_HIGH_R, CLUMP_MIN, JET_STEEL_LOTS, FIELD_MUL, CMD_ARRIVED, ART_COLS, GUNSHIPS, GUN_FROM, GUN_RESERVE, GUN_SAVE_FROM, GUN_SAVE_MAX, GUN_SAVE_PAUSE, GUN_SAVE_COOLDOWN, SCOUT_HP, SCOUT_HP_BACK, SCOUT_MARGIN, SCOUT_STEP, SCOUT_FLEE_EVERY, STRIKE_EVERY, STRIKE_MIN, STRIKE_CLUSTER_R, STRIKE_CONTACT_R, STRIKE_CONTACT_MUL, STRIKE_AA_MARGIN, STRIKE_AA_DMG, STRIKE_AIR_MIN, RECON_FOBS, GUN_EVERY, GUN_HP, GUN_HP_BACK, GUN_FUEL, GUN_AMMO, GUN_MIN, GUN_REACH, GUN_AA_MARGIN, GUN_CHASE, GUN_HOME_R, CLUSTER_R } from '../../data/ai.js';
 import { block, ready as cooldownReady } from '../cooldown.js';
 import { DEF_RANGE, ZONE_FOB_R, TWO_PI, dist, unitVec, mainCluster } from './util.js';
 import { inZone as inZoneOf } from '../../game/zonegeo.js';
-import { nearestOf } from '../../game/teams.js';
+import { nearestOf, enemiesOf } from '../../game/teams.js';
 
 /** Nächster Punkt auf einer Straße oder einem Feldweg der Karte (Projektion), höchstens MINE_ROAD px entfernt; sonst null. */
 function nearestRoad(game, x, y) {
@@ -91,6 +91,152 @@ export function airReach(def, cls = 'air', min = Number.MIN_VALUE) {
   }
   if (!def?.weapons && dmg(def?.damage) >= min) r = Math.max(r, def.range ?? 0);
   return r;
+}
+
+const centroid = (list) => ({
+  x: list.reduce((a, u) => a + u.x, 0) / list.length,
+  y: list.reduce((a, u) => a + u.y, 0) / list.length,
+});
+
+/** Sortiert Einheiten für Flanken und Überfälle: schnelle mobile Typen (FLANK_TYPES) zuerst, dann Tempo absteigend. */
+function mobileSort(list) {
+  return list.slice().sort((a, b) => {
+    const am = FLANK_TYPES.includes(a.type) ? 0 : 1;
+    const bm = FLANK_TYPES.includes(b.type) ? 0 : 1;
+    return am - bm || b.def.speed - a.def.speed || a.id - b.id;
+  });
+}
+
+/** Zählt bekannte gegnerische statische Verteidigungsbauten (FLANK_DEF_BLDGS) im Umkreis r um (x, y). */
+function knownDefenses(ai, x, y, r) {
+  const g = ai.game;
+  const t = ai.team;
+  let n = 0;
+  for (const b of g.buildings) {
+    if (!b.alive || !b.built || b.team === t || !FLANK_DEF_BLDGS.includes(b.type)) continue;
+    if (dist(b.x, b.y, x, y) > r) continue;
+    if (g.sees(t, b) || ai.seenFobs.has(b.id)) n++;
+  }
+  return n;
+}
+
+/**
+ * Passierbarer seitlicher Flanken-Wegpunkt quer zur Angriffsachse (sx, sy) → (tx, ty) (Paket „KI-Manöver und Flanken“).
+ * Wechselt deterministisch links/rechts über ai.rng / ai.flankSign, prüft Kartenrand/Passierbarkeit/Sperrviertel
+ * und meidet bekannte gegnerische Verteidigungscluster. Liefert { x, y, v } oder null.
+ */
+function flankWaypoint(ai, sx, sy, tx, ty) {
+  const d = dist(sx, sy, tx, ty);
+  if (d < FLANK_MIN_DIST) return null;
+  const g = ai.game;
+  const W = BALANCE.map.width;
+  const H = BALANCE.map.height;
+  if (!ai.flankSign) ai.flankSign = ai.rng.next() < 0.5 ? 1 : -1;
+  const first = ai.flankSign;
+  const v = unitVec(tx - sx, ty - sy);
+  const lat = Math.min(FLANK_OFFSET, d * FLANK_OFFSET_SHARE);
+  let best = null;
+  for (const sign of [first, -first]) {
+    const wx = sx + v.x * (d * FLANK_FORWARD) - v.y * sign * lat;
+    const wy = sy + v.y * (d * FLANK_FORWARD) + v.x * sign * lat;
+    if (wx < FLANK_MARGIN || wx > W - FLANK_MARGIN || wy < FLANK_MARGIN || wy > H - FLANK_MARGIN) continue;
+    if (g.conquest && g.mode.locked(g, ai.team, wx, wy)) continue;
+    const p = ai.freeNear(wx, wy);
+    if (p.x < FLANK_MARGIN || p.x > W - FLANK_MARGIN || p.y < FLANK_MARGIN || p.y > H - FLANK_MARGIN) continue;
+    if (!g.grid.passable(g.grid.toCell(p.x), g.grid.toCell(p.y), ai.team)) continue;
+    if (g.conquest && g.mode.locked(g, ai.team, p.x, p.y)) continue;
+    const defs = knownDefenses(ai, p.x, p.y, FLANK_DEF_R);
+    if (!best || defs < best.defs) best = { sign, p, defs };
+  }
+  if (!best) return null;
+  ai.flankSign = -best.sign;
+  return { x: best.p.x, y: best.p.y, v };
+}
+
+/** Zweiter Flanken-Wegpunkt: sichtbare gegnerische Artillerie nahe (tx, ty), sonst Einbruch in Flanke/Rücken hinter dem Ziel. */
+function flankStrikePoint(ai, s, wp, tx, ty) {
+  const g = ai.game;
+  const W = BALANCE.map.width;
+  const H = BALANCE.map.height;
+  let arty = null;
+  let bd = Infinity;
+  for (const e of s.enemies) {
+    if (e.def.air || e.house) continue;
+    if (!e.def.indirect && !ARTY_HV_TYPES.includes(e.type)) continue;
+    if (dist(e.x, e.y, tx, ty) > FLANK_ARTY_R) continue;
+    if (g.conquest && g.mode.locked(g, ai.team, e.x, e.y)) continue;
+    const d = dist(e.x, e.y, wp.x, wp.y);
+    if (d < bd) {
+      bd = d;
+      arty = e;
+    }
+  }
+  if (arty) return { x: arty.x, y: arty.y };
+  const rx = Math.min(Math.max(tx + wp.v.x * FLANK_REAR_PUSH, FLANK_MARGIN), W - FLANK_MARGIN);
+  const ry = Math.min(Math.max(ty + wp.v.y * FLANK_REAR_PUSH, FLANK_MARGIN), H - FLANK_MARGIN);
+  if (g.conquest && g.mode.locked(g, ai.team, rx, ry)) return { x: tx, y: ty };
+  return ai.freeNear(rx, ry);
+}
+
+/** Schickt eine Flanken-/Überfallgruppe per 2-Wegpunkt-Pfad los: Kolonne zum Seitenpunkt, dann queue:true attackMove in Linie. */
+function issueFlankOrder(ai, ids, wp, goal) {
+  const form1 = ids.length >= 2 ? { formation: 'column' } : {};
+  const form2 = ids.length >= 2 ? { formation: 'line' } : {};
+  ai.game.issue(ai.team, { type: 'attackMove', ids, x: wp.x, y: wp.y, ...form1 });
+  ai.game.issue(ai.team, { type: 'attackMove', ids, x: goal.x, y: goal.y, queue: true, ...form2 });
+}
+
+/**
+ * Ungedecktes Überfallziel (Paket „KI-Manöver und Flanken“):
+ * 1. gemerkte gegnerische FOB (klassisch abseits der Zone, Eroberung ungesperrt),
+ * 2. ungedeckte gegnerische Außen-FOB (!main),
+ * 3. ungedeckter gegnerischer Stadtrand (erkundet oder außerhalb DEF_RANGE der feindlichen Hauptstadt),
+ * 4. in der Eroberung eine schwach gedeckte feindliche Flagge.
+ */
+function pickRaidTarget(ai, s, go) {
+  const g = ai.game;
+  const t = ai.team;
+  const z = s.zone;
+  const c = centroid(go);
+  const exposed = (x, y) => s.enemies.filter((e) => !e.def.air && e.def.range > 0 && dist(e.x, e.y, x, y) <= RAID_GUARD_R).length < RAID_MAX_GUARDS;
+  const validFob = (b) => b.alive && (!g.conquest || !g.mode.locked(g, t, b.x, b.y)) && (g.conquest ? true : dist(b.x, b.y, z.x, z.y) > ZONE_FOB_R + RAID_FAR) && exposed(b.x, b.y);
+  const byDist = (a, b) => dist(a.x, a.y, c.x, c.y) - dist(b.x, b.y, c.x, c.y) || a.id - b.id;
+
+  const seen = [...ai.seenFobs.values()].filter(validFob).sort(byDist);
+  if (seen.length) return seen[0];
+
+  const outerFobs = g.buildings.filter((b) => b.team !== t && b.type === 'fob' && b.built && !b.main && validFob(b)).sort(byDist);
+  if (outerFobs.length) return outerFobs[0];
+
+  let bestCity = null;
+  let bd = Infinity;
+  for (const o of enemiesOf(g, t)) {
+    const city = g.city?.[o.id];
+    if (!city) continue;
+    if (g.conquest && !g.conquest.open[o.id]) continue;
+    const hq = g.mainFob(o.id);
+    for (const e of city.ents.values()) {
+      if (!e.alive) continue;
+      if (g.conquest && g.mode.locked(g, t, e.x, e.y)) continue;
+      if (!g.isExplored(t, e.x, e.y) && (!hq || dist(e.x, e.y, hq.x, hq.y) <= DEF_RANGE)) continue;
+      if (!exposed(e.x, e.y)) continue;
+      const d = dist(e.x, e.y, c.x, c.y);
+      if (d < bd) {
+        bd = d;
+        bestCity = e;
+      }
+    }
+  }
+  if (bestCity) return bestCity;
+
+  if (g.conquest) {
+    const flags = g.conquest.flags
+      .filter((f) => f.owner >= 0 && f.owner !== t && !g.mode.locked(g, t, f.x, f.y))
+      .filter((f) => f.counts.reduce((n, k, i) => (i === t ? n : n + k), 0) < RAID_MAX_GUARDS && exposed(f.x, f.y))
+      .sort(byDist);
+    if (flags.length) return { flagId: flags[0].id, x: flags[0].x, y: flags[0].y };
+  }
+  return null;
 }
 
 export const combatMethods = {
@@ -450,7 +596,7 @@ export const combatMethods = {
         .filter((u) => !(u.order.type === 'attackMove' && dist(u.order.x, u.order.y, cx, cy) < DEFEND_NEAR))
         .filter((u) => u.order.type !== 'attack')
         .map((u) => u.id);
-      if (ids.length) this.game.issue(this.team, { type: 'attackMove', ids, x: cx, y: cy });
+      if (ids.length) this.game.issue(this.team, { type: 'attackMove', ids, x: cx, y: cy, ...(ids.length >= 2 ? { formation: 'line' } : {}) });
     }
   },
 
@@ -499,7 +645,7 @@ export const combatMethods = {
     }
     for (const gr of groups.values()) {
       const p = gr.fob ? this.freeNear(gr.x + (this.rng.next() - 0.5) * RETREAT_SPREAD, gr.y + RETREAT_OFFSET) : { x: gr.x, y: gr.y };
-      this.game.issue(this.team, { type: 'move', ids: gr.ids, x: p.x, y: p.y });
+      this.game.issue(this.team, { type: 'move', ids: gr.ids, x: p.x, y: p.y, ...(gr.ids.length >= 2 ? { formation: 'column' } : {}) });
     }
   },
 
@@ -525,7 +671,7 @@ export const combatMethods = {
       if (foeValue < FALLBACK_ODDS * myValue) continue;
       const v = unitVec(s.ax - cx, s.ay - cy);
       const p = this.freeNear(cx + v.x * FALLBACK_DIST, cy + v.y * FALLBACK_DIST);
-      g.issue(this.team, { type: 'move', ids: mine.map((m) => m.id), x: p.x, y: p.y });
+      g.issue(this.team, { type: 'move', ids: mine.map((m) => m.id), x: p.x, y: p.y, ...(mine.length >= 2 ? { formation: 'column' } : {}) });
       this.fallbackUntil = g.time + FALLBACK_HOLD;
       if (this.raid) this.raid = null;
       return;
@@ -1123,32 +1269,86 @@ export const combatMethods = {
     }
   },
 
-  /** Laufender Überfall: gefallene Räuber austragen; ist das Ziel zerstört oder niemand mehr übrig, endet er (Überlebende rücken in die Armee ein). */
+  /** Laufender Überfall: gefallene Räuber austragen; ist das Ziel zerstört/eingenommen oder niemand mehr übrig, endet er (Überlebende rücken ein). */
   updateRaid(s) {
     const r = this.raid;
     if (!r) return;
-    const target = this.game.buildings.find((b) => b.id === r.targetId);
     for (const id of [...r.ids]) if (!s.combat.some((u) => u.id === id)) r.ids.delete(id);
-    if (!r.ids.size || !target || !target.alive) this.raid = null;
+    if (!r.ids.size) {
+      this.raid = null;
+      return;
+    }
+    if (r.flagId != null) {
+      const f = this.game.conquest?.flags[r.flagId];
+      if (!f || f.owner === this.team) this.raid = null;
+      return;
+    }
+    const target = this.game.getEntity(r.targetId) ?? this.game.buildings.find((b) => b.id === r.targetId);
+    if (!target || !target.alive) this.raid = null;
   },
 
-  /**
-   * Flankenangriff: Steht die Zone gegnerfrei, zweigt von der Besatzung (ab RAID_MIN Einheiten) ein Teil ab und greift
-   * die gemerkte gegnerische FOB abseits der Zone an, die der Zone am nächsten liegt. Liefert die Resteinheiten der Besatzung.
-   */
-  startRaid(s, go) {
+  /** Kontextabhängige Formation (column / wedge / line). */
+  pickFormation(s, units, tx, ty, { context = 'wave', defended = false, enemies = [] } = {}) {
+    if (context === 'transit') return 'column';
+    if (context === 'perimeter') return 'line';
+    const c = centroid(units);
+    if (!defended && !enemies.length && dist(c.x, c.y, tx, ty) >= FORM_COLUMN_DIST) return 'column';
+    if (enemies.length >= FORM_LINE_FOES && knownDefenses(this, tx, ty, FLANK_DEF_R) === 0) {
+      const ec = centroid(enemies);
+      const spread = enemies.reduce((a, e) => a + dist(e.x, e.y, ec.x, ec.y), 0) / enemies.length;
+      const hasArty = s.enemies.some((e) => e.def.indirect && dist(e.x, e.y, tx, ty) <= FLANK_ARTY_R);
+      if (spread >= FORM_LINE_SPREAD || hasArty) return 'line';
+    }
+    return 'wedge';
+  },
+
+  /** Welle mit kontextabhängiger Formation und koordiniertem Zangenmanöver (Normal & Schwer). */
+  launchWave(s, units, tx, ty, opts = {}) {
     const g = this.game;
-    const z = s.zone;
-    if (!this.cfg.raid || this.raid || go.length < RAID_MIN) return go;
-    const targets = [...this.seenFobs.values()]
-      .filter((b) => dist(b.x, b.y, z.x, z.y) > ZONE_FOB_R + RAID_FAR)
-      .sort((a, b) => dist(a.x, a.y, z.x, z.y) - dist(b.x, b.y, z.x, z.y));
-    if (!targets.length) return go;
-    const raiders = go.slice(-Math.floor(go.length * RAID_SHARE));
-    const target = targets[0];
-    g.issue(this.team, { type: 'attackMove', ids: raiders.map((u) => u.id), x: target.x, y: target.y });
-    this.raid = { ids: new Set(raiders.map((u) => u.id)), targetId: target.id };
-    return go.slice(0, go.length - raiders.length);
+    const t = this.team;
+    const form = this.pickFormation(s, units, tx, ty, { context: 'wave', ...opts });
+    if (this.cfg.scout && opts.canFlank !== false && units.length >= FLANK_WAVE_MIN) {
+      const mobile = units.filter((u) => FLANK_TYPES.includes(u.type)).sort((a, b) => b.def.speed - a.def.speed || a.id - b.id);
+      const maxFlank = Math.min(mobile.length, units.length - FLANK_MAIN_MIN);
+      const n = Math.min(maxFlank, Math.max(FLANK_MOBILE_MIN, Math.round(units.length * FLANK_SHARE)));
+      if (mobile.length >= FLANK_MOBILE_MIN && n >= FLANK_MOBILE_MIN) {
+        const flankers = mobile.slice(0, n);
+        const c = centroid(flankers);
+        const wp = flankWaypoint(this, c.x, c.y, tx, ty);
+        if (wp) {
+          const flankIds = flankers.map((u) => u.id);
+          const flankSet = new Set(flankIds);
+          const mainIds = units.filter((u) => !flankSet.has(u.id)).map((u) => u.id);
+          g.issue(t, { type: 'attackMove', ids: mainIds, x: tx, y: ty, ...(mainIds.length >= 2 ? { formation: form } : {}) });
+          issueFlankOrder(this, flankIds, wp, flankStrikePoint(this, s, wp, tx, ty));
+          return true;
+        }
+      }
+    }
+    const ids = units.map((u) => u.id);
+    g.issue(t, { type: 'attackMove', ids, x: tx, y: ty, ...(ids.length >= 2 ? { formation: form } : {}) });
+    return false;
+  },
+
+  /** Flanken-Überfall gegen ungedeckte gegnerische FOBs oder Stadtränder (Klassisch & Eroberung, schnelle Fahrzeuge zuerst). */
+  startRaid(s, go) {
+    if ((!this.cfg.raid && !this.cfg.scout) || this.raid) return go;
+    const hard = !!this.cfg.raid;
+    const minU = hard ? RAID_MIN : RAID_MIN_NORMAL;
+    if (go.length < minU) return go;
+    const target = pickRaidTarget(this, s, go);
+    if (!target || !this.once('raid', hard ? RAID_EVERY : RAID_EVERY_NORMAL)) return go;
+    const share = hard ? RAID_SHARE : RAID_SHARE_NORMAL;
+    const n = Math.min(go.length - RAID_KEEP_MIN, Math.max(RAID_SIZE_MIN, Math.floor(go.length * share)));
+    if (n < RAID_SIZE_MIN) return go;
+    const raiders = mobileSort(go).slice(0, n);
+    const ids = raiders.map((u) => u.id);
+    const c = centroid(raiders);
+    const wp = flankWaypoint(this, c.x, c.y, target.x, target.y);
+    if (wp) issueFlankOrder(this, ids, wp, target);
+    else this.game.issue(this.team, { type: 'attackMove', ids, x: target.x, y: target.y, ...(ids.length >= 2 ? { formation: 'column' } : {}) });
+    this.raid = target.flagId != null ? { ids: new Set(ids), flagId: target.flagId } : { ids: new Set(ids), targetId: target.id };
+    return go.filter((u) => !this.raid.ids.has(u.id));
   },
 
   /**
@@ -1324,9 +1524,8 @@ export const combatMethods = {
           go.sort((a, b) => dist(a.x, a.y, s.ax, s.ay) - dist(b.x, b.y, s.ax, s.ay));
           go = go.slice(Math.ceil(go.length * RESERVE));
         }
-        const ids = go.map((u) => u.id);
-        if (ids.length) {
-          g.issue(t, { type: 'attackMove', ids, x: tx, y: ty, formation: 'wedge' }); // im Keil: Panzer vorn, alle kommen zusammen an
+        if (go.length) {
+          this.launchWave(s, go, tx, ty, { defended: (z.owner >= 0 && z.owner !== t) || inside.length > 0, enemies: inside });
           this.lastWave = g.time;
         }
       }
@@ -1339,7 +1538,7 @@ export const combatMethods = {
       const lone = idle
         .filter((u) => inZone(u) && !u.house && !inside.some((e) => dist(e.x, e.y, u.x, u.y) < LONE_CONTACT))
         .map((u) => u.id);
-      if (lone.length) g.issue(t, { type: 'attackMove', ids: lone, x: tx, y: ty });
+      if (lone.length) g.issue(t, { type: 'attackMove', ids: lone, x: tx, y: ty, ...(lone.length >= 2 ? { formation: 'line' } : {}) });
       return;
     }
 
@@ -1357,7 +1556,7 @@ export const combatMethods = {
         if (!ids.length) continue;
         const a = base + (i * TWO_PI) / groups;
         const p = this.highGround(z.x + Math.cos(a) * CLUMP_RING, z.y + Math.sin(a) * CLUMP_RING, CLUMP_HIGH_R); // Kuppen bevorzugt
-        g.issue(t, { type: 'attackMove', ids, x: p.x, y: p.y });
+        g.issue(t, { type: 'attackMove', ids, x: p.x, y: p.y, ...(ids.length >= 2 ? { formation: 'line' } : {}) });
       }
     }
   },

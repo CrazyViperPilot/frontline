@@ -33,11 +33,11 @@ const PLAY_S = 120; // Länge des Laufs mit allen Schaltern (vorher sind beide S
 const FULL = { weather: 'random', research: true, river: true }; // wie BALANCE.menuDefaults
 
 // prettier-ignore
-// Läufe (play) neu gesetzt mit v5.61 (Review-Paket P8: Wegsuche mit Budget je Schritt, unerreichbare Ziele, lange Suchen); Paket K1: KI bildet Unterstützer aus; Paket K2: KI bildet Artillerie aus und lässt sie feuern; Start und Läufe: Paket „Startaufstellung mit Stadt“ (Einheiten nach dem Startviertel aufgestellt); Karten und Läufe: Paket „Zäune und Mauern“ (Props an Äckern, Wege je Bewegungsklasse), Militär-Props (Feldlager an Kisten), Industrie-Props (Lagerhöfe an Hallen), Zivil-Props (Hecken, Kriegsspuren, Kleinkram an Häusern); Läufe: Paket „Schnelle Wegsuche“ (Sichtlinien-Fast-Path, verzögerte Taschenprüfung, Mikro-Bewegung, Verfolgung ohne Stillstand, Spieler-Priorität); Läufe: Paket „Mikro-Wegpunkte“ (weicheres Vorbeigleiten um stehende eigene Einheiten); Läufe: Paket „KI-Artillerie an der Front“ (Frontanker, Reichweiten-Stellung, Zielwahl für alle indirekten Typen, ARTY_MONEY 200)
+// Läufe (play) neu gesetzt mit v5.61 (Review-Paket P8: Wegsuche mit Budget je Schritt, unerreichbare Ziele, lange Suchen); Paket K1: KI bildet Unterstützer aus; Paket K2: KI bildet Artillerie aus und lässt sie feuern; Start und Läufe: Paket „Startaufstellung mit Stadt“ (Einheiten nach dem Startviertel aufgestellt); Karten und Läufe: Paket „Zäune und Mauern“ (Props an Äckern, Wege je Bewegungsklasse), Militär-Props (Feldlager an Kisten), Industrie-Props (Lagerhöfe an Hallen), Zivil-Props (Hecken, Kriegsspuren, Kleinkram an Häusern); Läufe: Paket „Schnelle Wegsuche“ (Sichtlinien-Fast-Path, verzögerte Taschenprüfung, Mikro-Bewegung, Verfolgung ohne Stillstand, Spieler-Priorität); Läufe: Paket „Mikro-Wegpunkte“ (weicheres Vorbeigleiten um stehende eigene Einheiten); Läufe: Paket „KI-Artillerie an der Front“ (Frontanker, Reichweiten-Stellung, Zielwahl für alle indirekten Typen, ARTY_MONEY 200); Läufe: Paket „KI-Manöver und Flanken“ (Zangenmanöver, kontextabhängige Formationen, mobile Flanken-Überfälle)
 const GOLDEN = {
-  2: { map: 'd6ac9a39354b', river: 'fb126771b3fa', start: '22569bcc0b96', play: ['193ac6f65dd7', '3fbfec0d9994', '2ccb56db7d1b', 'edbf01f1f0d5'] },
-  3: { map: '1e484afad6dd', river: '1e9ceb1e6039', start: 'edc66d25a734', play: ['46c718c48ec7', '1a7a76aae36e', 'e31152bd92a5', 'a5e0449da4b6'] },
-  7: { map: '64731b43c2ab', river: '7085f4df1117', start: 'eb52cc8c8cf9', play: ['6fe8d2b00cb8', '3e4d36d0363a', '65b20a39db10', 'd2cbdbe48818'] },
+  2: { map: 'd6ac9a39354b', river: 'fb126771b3fa', start: '22569bcc0b96', play: ['806f70f64f2a', '570c0b1a2731', 'c9913bd61844', '727c69dcc5fd'] },
+  3: { map: '1e484afad6dd', river: '1e9ceb1e6039', start: 'edc66d25a734', play: ['ae1e4d62d041', 'b83c9a743a94', '7303333e3f24', '352f30698dea'] },
+  7: { map: '64731b43c2ab', river: '7085f4df1117', start: 'eb52cc8c8cf9', play: ['5def05626e0a', 'b548ed045113', 'a128e07155d5', '3cd07415ee2c'] },
 };
 
 /** Prüfsumme (12 Hex-Zeichen) über einen Wert: Zahlen exakt (String), Typed Arrays als Bytes, Objekte mit sortierten Schlüsseln. */

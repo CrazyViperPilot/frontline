@@ -74,10 +74,13 @@ export const conquestMethods = {
     const g = this.game;
     const t = this.team;
     this.flagSpawn(s);
+    this.rememberFobs();
+    this.updateRaid(s);
     if (g.time < this.fallbackUntil) return;
+    const raiding = this.raid ? this.raid.ids : null;
     const crew = this.crewHold(s); // Schützen für leere Türme bleiben zurück (Paket „Turmbesatzung“)
     const sap = this.sapperHold(s); // Pioniere im Minen-/Räumdienst bleiben aus Frontalwellen heraus
-    const idle = s.combat.filter((u) => u.order.type === 'idle' && !this.dryKind(u) && !u.house && !crew.has(u.id) && !sap.has(u.id));
+    const idle = s.combat.filter((u) => u.order.type === 'idle' && !this.dryKind(u) && !u.house && !(raiding && raiding.has(u.id)) && !crew.has(u.id) && !sap.has(u.id));
     if (!idle.length) return;
     const taken = new Set();
     const unitVal = (u) => UNITS[u.type].cost.money || 0;
@@ -95,7 +98,8 @@ export const conquestMethods = {
           go = go.slice().sort((a, b) => dist(a.x, a.y, s.ax, s.ay) - dist(b.x, b.y, s.ax, s.ay));
           go = go.slice(Math.ceil(go.length * RESERVE));
         }
-        g.issue(t, { type: 'attackMove', ids: go.map((u) => u.id), x: goal.x, y: goal.y, formation: 'wedge' });
+        const foesAtGoal = s.enemies.filter((e) => flagAt(g, e.x, e.y) === goal);
+        this.launchWave(s, go, goal.x, goal.y, { defended: goal.owner >= 0 || foeCount(goal) > 0, enemies: foesAtGoal });
         this.lastWave = g.time;
         taken.add(goal.id);
       }
@@ -119,7 +123,7 @@ export const conquestMethods = {
         if (lone.length && this.once(`cq-f${id}`, CQ_EVERY)) {
           const x = foes.reduce((a, e) => a + e.x, 0) / foes.length;
           const y = foes.reduce((a, e) => a + e.y, 0) / foes.length;
-          g.issue(t, { type: 'attackMove', ids: lone, x, y });
+          g.issue(t, { type: 'attackMove', ids: lone, x, y, ...(lone.length >= 2 ? { formation: 'line' } : {}) });
         }
         continue;
       }
@@ -149,11 +153,20 @@ export const conquestMethods = {
       const go = near.map((r) => r.u);
       for (const u of go) used.add(u.id);
       taken.add(tf.id);
-      g.issue(t, { type: 'attackMove', ids: go.map((u) => u.id), x: tf.x, y: tf.y, formation: 'wedge' });
+      const ids = go.map((u) => u.id);
+      g.issue(t, { type: 'attackMove', ids, x: tf.x, y: tf.y, ...(ids.length >= 2 ? { formation: 'wedge' } : {}) });
     }
 
-    const avail = reserves.filter((r) => !used.has(r.u.id));
+    let avail = reserves.filter((r) => !used.has(r.u.id));
     if (!avail.length) return;
+
+    // 1b. Opportunistischer Flanken-Überfall gegen ungedeckte gegnerische FOBs oder offene Stadtränder
+    const leftAfterRaid = this.startRaid(s, avail.map((r) => r.u));
+    if (leftAfterRaid.length < avail.length) {
+      const keep = new Set(leftAfterRaid.map((u) => u.id));
+      avail = avail.filter((r) => keep.has(r.u.id));
+      if (!avail.length) return;
+    }
 
     // 2. Sammelpunkt (vorderste eigene unbestrittene Flagge Richtung Ziel, wie flagSpawn)
     const own = spawnFlags(g, t);
@@ -178,14 +191,15 @@ export const conquestMethods = {
       const goal = this.flagTarget(cx, cy, taken);
       if (!goal) return false;
       const foes = foeCount(goal);
-      // Unverteidigte neutrale Flagge: schnelle Abteilung darf vorstoßen
+      // Unverteidigte neutrale Flagge: schnelle Abteilung darf vorstoßen (Kolonne für schnellen Transit)
       if (goal.owner < 0 && foes === 0) {
         if (units.length < CQ_SNATCH_MIN || !this.once(`cq-snatch${goal.id}`, CQ_EVERY)) return false;
         const go = units.length >= CQ_SNATCH_MIN + CQ_SNATCH_MAX
           ? units.slice().sort((a, b) => dist(a.x, a.y, goal.x, goal.y) - dist(b.x, b.y, goal.x, goal.y) || a.id - b.id).slice(0, CQ_SNATCH_MAX)
           : units;
         taken.add(goal.id);
-        g.issue(t, { type: 'attackMove', ids: go.map((u) => u.id), x: goal.x, y: goal.y, formation: 'wedge' });
+        const ids = go.map((u) => u.id);
+        g.issue(t, { type: 'attackMove', ids, x: goal.x, y: goal.y, ...(ids.length >= 2 ? { formation: 'column' } : {}) });
         return true;
       }
       // Besetzte oder feindliche Flagge: gebündelte verbundene Einsatzgruppe (Mindeststärke & Gruppengröße, mit Geduld)
@@ -197,16 +211,18 @@ export const conquestMethods = {
       if (!ready || !this.once(key, CQ_EVERY)) return false;
       taken.add(goal.id);
       this.lastCqWave = g.time;
-      g.issue(t, { type: 'attackMove', ids: units.map((u) => u.id), x: goal.x, y: goal.y, formation: 'wedge' });
+      const foesAtGoal = s.enemies.filter((e) => flagAt(g, e.x, e.y) === goal);
+      this.launchWave(s, units, goal.x, goal.y, { defended: true, enemies: foesAtGoal });
       return true;
     };
 
     // 3. Gesammelte Einsatzgruppe am Sammelpunkt losschicken (falls stark genug)
     launch(staged, 'cq-push');
 
-    // 4. Ferne Reserven: wenn sie selbst schon eine volle Einsatzgruppe bilden, direkt angreifen; sonst zum Sammelpunkt zusammenziehen
+    // 4. Ferne Reserven: wenn sie selbst schon eine volle Einsatzgruppe bilden, direkt angreifen; sonst in Kolonne zum Sammelpunkt
     if (far.length && !launch(far, 'cq-far') && this.once('cq-rally', CQ_RALLY_EVERY)) {
-      g.issue(t, { type: 'attackMove', ids: far.map((u) => u.id), x: stage.x, y: stage.y });
+      const ids = far.map((u) => u.id);
+      g.issue(t, { type: 'attackMove', ids, x: stage.x, y: stage.y, ...(ids.length >= 2 ? { formation: 'column' } : {}) });
     }
   },
 };

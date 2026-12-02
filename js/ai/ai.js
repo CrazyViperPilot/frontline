@@ -55,6 +55,7 @@ export class AI {
     this.seenFobs = new Map(); // Gebäude-ID -> gesehene gegnerische FOB
     this.fallbackUntil = 0; // bis dahin greift army nicht an (Gruppen-Rückzug läuft)
     this.raid = null; // laufender Flankenangriff { ids, targetId }
+    this.flankSign = 0; // Flankenseite (+1 / -1), wechselt deterministisch über this.rng (Paket „KI-Manöver und Flanken“)
     this.lastWave = 0; // Zeitpunkt der letzten Angriffswelle
     this.lastCqWave = 0; // Zeitpunkt der letzten gebündelten Eroberungsgruppe
     this.zoneBan = 0; // bis dahin keine neue Zonen-FOB (nach Verlust, gegen Nachschub in den Tod)
@@ -196,6 +197,7 @@ export class AI {
     if (this.jetSaveSince === undefined) this.jetSaveSince = null;
     if (this.gunSaveSince === undefined) this.gunSaveSince = null;
     if (this.lastCqWave === undefined) this.lastCqWave = 0;
+    if (this.flankSign === undefined) this.flankSign = 0;
   }
 }
 

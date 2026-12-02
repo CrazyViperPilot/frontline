@@ -3,8 +3,9 @@
 // Exporte: aiAirport, aiHeliDepots. Kein DOM, deterministisch.
 import { CITY } from '../../data/city.js';
 import { KINDS, KIND_ID, WORKS } from '../../data/citykinds.js';
-import { isPart, cellAt, cellFree, buildAllowed, buildWhy, canZone } from '../../game/city/cells.js';
-import { connectCells, connectPath, mainRoadReach } from '../../game/city/roadnet.js';
+import { isPart, cellAt, cellFree, buildAllowed, buildWhy, canZone, nbrsOf, roadsAround, roadAt } from '../../game/city/cells.js';
+import { connectCells, connectPath, mainRoadReach, mainZone } from '../../game/city/roadnet.js';
+import { gridBfs } from '../../game/city/gridbfs.js';
 import { block, ready } from '../cooldown.js';
 import { inDanger, touchesRoad } from './common.js';
 import { keepsOutlets, keepsPassage } from './roads.js';
@@ -218,6 +219,38 @@ export function aiHeliDepots(game, c, main, reserve, mem = null) {
   const wait = mem?.wait ?? {};
   const keep = mem?.parkKeep ?? {};
   const reach = mainRoadReach(game, c);
+  let netDist = null; // einmalige Breitensuche vom Straßennetz aus (vermeidet bis zu 24 einzelne connectPath-Suchen je Takt)
+  const getNetDist = () => {
+    if (netDist) return netDist;
+    const zone = mainZone(game, c);
+    const n = c.cols * c.rows;
+    const roadOk = (j) => !c.kind[j] && buildAllowed(game, c, j, 'road') && cellFree(game, c, j % c.cols, Math.floor(j / c.cols));
+    const starts = [];
+    for (let i = 0; i < n; i++) {
+      if (zone[i] && roadOk(i)) {
+        starts.push(i);
+        continue;
+      }
+      if (!reach[i]) continue;
+      for (const j of nbrsOf(c, i)) if (roadOk(j)) starts.push(j);
+    }
+    netDist = gridBfs(c, starts, roadOk, CITY.transport.connectMax, { base: 1 }).dist;
+    return netDist;
+  };
+  const islandDist = new Map(); // Straßenzelle einer unverbundenen Insel → kürzester Abstand zum Hauptnetz (einmal je Insel)
+  const islandMinD = (h) => {
+    if (islandDist.has(h)) return islandDist.get(h);
+    const dist = getNetDist();
+    const r = gridBfs(c, [h], (j) => roadAt(c, j), CITY.transport.maxDist, { scratch: true });
+    let best = Infinity;
+    for (let k = 0; k < r.count; k++) {
+      for (const nb of nbrsOf(c, r.queue[k])) {
+        if (dist[nb] > 0 && dist[nb] < best) best = dist[nb];
+      }
+    }
+    for (let k = 0; k < r.count; k++) islandDist.set(r.queue[k], best);
+    return best;
+  };
 
   for (const kind of ['ktank', 'mdepot']) {
     const waitKey = `heli_${kind}`;
@@ -229,6 +262,10 @@ export function aiHeliDepots(game, c, main, reserve, mem = null) {
       .filter((p) => !depots.some((d) => Math.hypot(d.x - p.x, d.y - p.y) <= R));
     if (!uncovered.length) continue;
     if (money < CITY.cost[kind] + reserve || main.store.bm < (CITY.costBm[kind] ?? 0) + A.heliDepotBm) continue;
+
+    const maxBm = CITY.costBm.road > 0 ? Math.floor((main.store.bm - (CITY.costBm[kind] ?? 0) - A.heliDepotBm) / CITY.costBm.road) : CITY.transport.connectMax;
+    const maxMoney = CITY.cost.road > 0 ? Math.floor((money - CITY.cost[kind] - reserve) / CITY.cost.road) : CITY.transport.connectMax;
+    const maxRoad = Math.min(CITY.transport.connectMax, maxBm, maxMoney);
 
     const anchor = uncovered[0];
     const [aq, ar] = cellAt(c, anchor.x, anchor.y);
@@ -270,12 +307,24 @@ export function aiHeliDepots(game, c, main, reserve, mem = null) {
     for (const cand of cands) {
       if (++tries > A.heliDepotTries) break;
       if (!keepsOutlets(game, c, cand.cells) || !keepsPassage(game, c, cand.cells)) continue;
-      const path = connectPath(game, c, cand.cells, true);
-      if (path === null) continue;
-      const bmNeed = path.length * CITY.costBm.road + (CITY.costBm[kind] ?? 0) + A.heliDepotBm;
-      const moneyNeed = path.length * CITY.cost.road + CITY.cost[kind] + reserve;
-      if (main.store.bm < bmNeed || money < moneyNeed) continue;
-      if (connectCells(game, c, cand.cells, true) < 0) continue;
+      if (cand.onNet) {
+        const have = roadsAround(c, cand.cells, []);
+        const dist = getNetDist();
+        let minD = Infinity;
+        for (const ci of cand.cells) {
+          for (const j of nbrsOf(c, ci)) {
+            if (!cand.cells.includes(j) && dist[j] > 0 && dist[j] < minD) minD = dist[j];
+          }
+        }
+        for (const h of have) {
+          const d = islandMinD(h);
+          if (d < minD) minD = d;
+        }
+        if (minD > maxRoad) continue;
+        const path = connectPath(game, c, cand.cells, true, null, have, maxRoad);
+        if (path === null) continue;
+        if (connectCells(game, c, cand.cells, true, null, have, maxRoad) < 0) continue;
+      }
       if (game.issue(c.team, { type: 'city', kind, c0: cand.q, r0: cand.r, c1: cand.q, r1: cand.r }).ok) return true;
     }
     if (mem) block(wait, waitKey, A.heliDepotRetry, game.time);

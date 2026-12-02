@@ -99,7 +99,7 @@ export function connectPath(game, c, cells, pay, goal = null, have = roadsAround
   const n = c.cols * c.rows;
   // Baugebiet (seit v5.78) gilt für Anschlüsse, die der Spieler oder die KI bezahlen (pay); das Startviertel (pay false) baut ohne Regel
   const inside = new Set(cells);
-  const ok = (j) => !inside.has(j) && (pay ? buildAllowed(game, c, j, 'road') : canZone(game, c, j)) && !c.kind[j] && cellFree(game, c, j % c.cols, Math.floor(j / c.cols));
+  const ok = (j) => !c.kind[j] && !inside.has(j) && (pay ? buildAllowed(game, c, j, 'road') : canZone(game, c, j)) && cellFree(game, c, j % c.cols, Math.floor(j / c.cols));
   // Startzellen (Schicht 1): freie Nachbarn der Zellen des Gebäudes
   const starts = [];
   for (const i of cells) for (const j of nbrsOf(c, i)) if (ok(j)) starts.push(j);

@@ -2,6 +2,7 @@
 // Methoden der Klasse AI (js/ai/ai.js), eingehängt über Object.assign. Befehle nur über game.issue. Kein DOM.
 
 import { heliTrainCheck } from '../../game/helipad.js';
+import { trainRate } from '../../game/transport.js';
 import { BALANCE } from '../../data/balance.js';
 import { CITY } from '../../data/city.js';
 import { UNITS } from '../../data/units.js';
@@ -50,6 +51,7 @@ export const produceMethods = {
     let bestKey = Infinity;
     for (const b of s.producers) {
       if (!b.built || !b.produces.includes(type) || b.queue.length >= qmax) continue;
+      if (trainRate(this.game, b) <= 0) continue; // ohne Straßenanschluss zum Lager steht die Ausbildung still (rate 0)
       if (UNITS[type]?.air && !UNITS[type].jet && heliTrainCheck(this.game, b)) continue; // Heliport belegt (ein Hubschrauber je Heliport, seit v5.51)
       const key = b.queue.length * 100000 + (towardZone ? dist(b.x, b.y, s.zone.x, s.zone.y) : b.id);
       if (key < bestKey) {

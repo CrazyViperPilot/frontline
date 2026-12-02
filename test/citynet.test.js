@@ -54,11 +54,10 @@ const PARK_STEPS = Math.round((10 * 60) / 0.05);
  * Partie). Die Abfragen unterwegs (Spuren am Start, Güterbahnhof je Schritt, Netz jede Minute) lesen nur: Spielstand mit und ohne sie
  * bitgleich (gemessen bei den Paketen „Schnellere Tests“ und „Gemeinsame KI-Partien“).
  * Spielminuten je Seed (Paket „Gemeinsame KI-Partien“): die Schwellen des Straßennetzes (≥ 15 Werke, ≥ 80 Straßenzellen, +10 Spuren) gelten
- * auf Seed 7 ab Minute 14,5, mit Reserve 18 min. Seed 3 bleibt 20 min: dort galten sie vorher ab Minute 14, nach dem Paket
- * „KI-Heliports“ erst ab 16,5 (eine Kürzung auf 16 min war danach rot). Seed 11 dient nur dem Industriepark (10 min) und dem Offenen Netz
- * (vorher 20 min, siehe dort).
+ * auf Seed 3 und Seed 7 mit 20 min (nach „KI-Heliports“ bzw. „KI-Pioniere“ waren Kürzungen auf 16 bzw. 18 min knapp zu kurz).
+ * Seed 11 dient nur dem Industriepark (10 min) und dem Offenen Netz (vorher 20 min, siehe dort).
  */
-const ROAD_MIN = { 3: 20, 7: 18, 11: 10 };
+const ROAD_MIN = { 3: 20, 7: 20, 11: 10 };
 
 /** Straßennetz einer Stadt: Werke ohne Weg zum Lager, Straßen-Inseln an der Hauptstadt (eigene Straßen im Ausbau-Umkreis ohne Weg zum Lager). */
 function netOf(g, t) {

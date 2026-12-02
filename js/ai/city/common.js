@@ -71,6 +71,9 @@ export function cityAiMemory() {
     airportSaveSince: null, // Spielzeit (s), seit der die KI auf die Bahn spart (null = gerade nicht; Paket „KI-Sparlogik“)
     jetSave: false, // true: die Armee spart auf einen Jet (combat.js jets; aiCity bremst dann nicht-kritischen Ausbau, Paket „KI-Sparlogik“)
     gunSave: false, // true: die Armee spart begrenzt auf einen Kampfhubschrauber (combat.js gunships; Paket „KI-Heliports und Kampfhubschrauber“)
+    growFail: 0, // Takte in Folge mit zu wenigen freien Bauzellen um die Hauptstadt (grow.js, Bagger-Bedarf)
+    digCells: [], // vorgemerkte blockierte, räumbare Stadtzellen nahe der Hauptstadt für den Bagger (grow.js → build.js)
+    raidRoadCount: 0, // Zähler der Stadt-Überfälle auf Schwer für gelegentlichen Straßenkrieg (raid.js, CITY.ai.raidRoadEvery)
   };
 }
 

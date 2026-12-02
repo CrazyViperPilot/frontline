@@ -114,6 +114,7 @@ export class AI {
     this.paratroops(s); // Fliegerhorst: C-130 + Fallschirmjäger im Spätspiel aus Überschuss (Paket „KI-Truppentransport“)
     this.artillery(s); // Panzerhaubitzen hinter der Armee in Stellung (seit v5.26)
     this.artilleryFire(s); // Mörsertrupps und Raketenwerfer feuern auf Ziele (K2)
+    this.shellEnemyRoads(s); // Straßenkrieg per Artillerie auf Schwer (Paket „KI-Pioniertechnik und Straßenkrieg“)
     this.buildDefense(s);
     this.buildWall(s);
     this.fortify(s);
@@ -126,7 +127,9 @@ export class AI {
     this.minesweep(s); // sichtbare gegnerische Minen räumen, wenn sicher (Paket „KI-Pioniere reparieren“)
     this.minelay(s); // Pioniere legen Minen im Bauradius der vordersten FOB (K4)
     this.rebuildBridges(s);
+    this.bridgeLayers(s); // Brückenleger für umkämpfte/ferne zerstörte Schlüsselbrücken (Paket „KI-Pioniertechnik und Straßenkrieg“)
     this.repairRoads(s); // Schutt eigener Straßen räumen (Paket „Straßen“)
+    this.excavators(s); // situativer Bagger bei blockiertem Stadtwachstum (Paket „KI-Pioniertechnik und Straßenkrieg“)
     this.manageEngineers(s);
     this.manageTrucks(s);
     this.rally(s);
@@ -137,6 +140,7 @@ export class AI {
     this[this.game.mode.aiArmy](s); // Armee je Spielart (modes.js: army bzw. conquestArmy)
     this.heliAssault(s); // Transporthubschrauber-Luftlandung bei freier Kapazität (Paket „KI-Truppentransport“)
     this.focusFire(s); // Fokusfeuer auf Hochwertziele und besetzte Häuser (Paket „KI-Einheiten-Mikro“)
+    this.clearEnemyProps(s); // gegnerische Feldstellungen räumen (Paket „KI-Pioniertechnik und Straßenkrieg“)
     this.sniperMicro(s); // Scharfschützen hinter der Front hinlegen und ausweichen (Paket „KI-Einheiten-Mikro“)
     this.digIn(s); // nach der Armee: wer untätig bleibt, gräbt sich ein (Paket „Deckung“, cover.js)
     this.takeCover(s); // und besetzt freie eigene Sandsack-Stellungen
@@ -163,7 +167,7 @@ export class AI {
     const enemies = g.units.filter((u) => u.alive && u.team !== t && g.sees(t, u));
     this.corridor = home ? { x: home.x, y: home.y, dx: dir.x, dy: dir.y } : null;
 
-    const combat = units.filter((u) => u.def.range > 0 && !u.crate && !u.def.hero && !u.def.jet && !u.def.indirect && u.type !== 'gunship'); // Kistenträger kämpfen nicht, der Kommandeur bleibt hinten, Jets führt jets(), Artillerie artillery(), Kampfhubschrauber gunshipOps()
+    const combat = units.filter((u) => u.def.range > 0 && !u.crate && !u.def.hero && !u.def.jet && !u.def.indirect && !u.def.digger && u.type !== 'gunship'); // Kistenträger kämpfen nicht, der Kommandeur bleibt hinten, Jets führt jets(), Artillerie artillery(), Bagger excavators(), Kampfhubschrauber gunshipOps()
     // Ausbildende Gebäude (seit v4.96): Kaserne, Fabrikhalle und Heliport der Stadt; FOBs bilden nichts aus
     const producers = cityTrainers(g, t);
     const queuedCombat = producers.reduce((n, b) => n + b.queue.filter((e) => UNITS[e.unit ?? e].range > 0).length, 0);
@@ -213,6 +217,7 @@ export class AI {
     this.cityMem = { ...cityAiMemory(), ...this.cityMem };
     for (const k of ['importNext', 'defendAt', 'parkFail', 'linkFail', 'laneFail']) delete this.cityMem[k];
     if (this.cityMem.importAt === undefined) this.cityMem.importAt = null;
+    if (!Array.isArray(this.cityMem.digCells)) this.cityMem.digCells = [];
     if (this.memo instanceof Map || !this.memo) this.memo = {};
     if (!this.airMemo) this.airMemo = {};
     if (this.jetSaveSince === undefined) this.jetSaveSince = null;

@@ -470,5 +470,10 @@ export const CITY = {
     netRoads: true,
     roadLink: 12, // eine Musterstraße ohne Anschluss baut sie nur mit einer Zufahrt vom Netz aus höchstens so vielen neuen Zellen (im selben Takt)
     stationBusy: 0.9, // Anteil des Durchsatzes (CITY.import.station je Stufe), ab dem ein Bahnhof als ausgelastet gilt (dann darf ein zweiter kommen)
+    // Bagger bei blockiertem Stadtwachstum (Paket „KI-Pioniertechnik und Straßenkrieg“, grow.js + build.js)
+    excavMinFree: 4, // weniger als so viele freie Bauzellen um die Hauptstadt zählen als Platzmangel
+    excavFails: 3, // so viele Ausbautakte in Folge ohne genug freie Bauzellen, bevor räumbare Hindernisse (Bäume/leere Häuser) für den Bagger vorgemerkt werden
+    excavBatch: 4, // höchstens so viele räumbare blockierende Zellen nahe der Hauptstadt merkt sich die Stadt-KI für den Bagger
+    raidRoadEvery: 3, // jeder so vielte Stadt-Überfall auf Schwer beschießt eine hochwertige gegnerische Versorgungsstraße (shellRoad), wenn keine dringenden Kampfziele nah sind
   },
 };

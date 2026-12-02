@@ -5,7 +5,8 @@
 // Exporte: growCells. Kein DOM, deterministisch.
 import { CITY } from '../../data/city.js';
 import { WORKS } from '../../data/citykinds.js';
-import { idx, sizeOf, fitBig, bigCells, hasRoad, buildAllowed, nbrsOf } from '../../game/city/cells.js';
+import { cellAt, idx, sizeOf, fitBig, bigCells, hasRoad, buildAllowed, nbrsOf } from '../../game/city/cells.js';
+import { woodScan, fellTiles, clearableAt } from '../../game/city/clearing.js';
 import { mainRoadReach, mainZone } from '../../game/city/roadnet.js';
 import { block } from '../cooldown.js';
 import { nearCells, inDanger, aiCandidates, cellCmd, touchesRoad } from './common.js';
@@ -178,6 +179,35 @@ function placeCell(ctx, cand) {
   ctx.n++;
 }
 
+/** Räumbare blockierte Stadtzellen (Bäume oder leere Kartenhäuser) um (x, y) bis rad Zellen, nach Abstand sortiert. */
+function findClearableNear(game, city, x, y, rad, reach) {
+  const [ac, ar] = cellAt(city, x, y);
+  const c0 = Math.max(0, ac - rad);
+  const c1 = Math.min(city.cols - 1, ac + rad);
+  const r0 = Math.max(0, ar - rad);
+  const r1 = Math.min(city.rows - 1, ar + rad);
+  const S = city.cell;
+  const scan = woodScan(game, c0 * S, r0 * S, (c1 + 1) * S, (r1 + 1) * S);
+  const out = [];
+  for (let row = r0; row <= r1; row++) {
+    for (let col = c0; col <= c1; col++) {
+      const i = idx(city, col, row);
+      if (!city.blocked[i] || city.kind[i] || city.inZone[i]) continue;
+      if (city.own && !city.own[i]) continue;
+      if (inDanger(city, col, row, game.time)) continue;
+      const houses = clearableAt(game, city, col, row);
+      const hasHouse = !!(houses && houses.length);
+      const trees = hasHouse ? null : fellTiles(game, city, col, row, scan);
+      if (!hasHouse && !(trees && trees.length)) continue;
+      const far = reach && !touchesRoad(city, i, reach) ? CITY.ai.connectRing * CITY.ai.ringWeight : 0;
+      const d = Math.max(Math.abs(col - ac), Math.abs(row - ar)) * CITY.ai.ringWeight + Math.abs(col - ac) + Math.abs(row - ar) + far;
+      out.push({ i, d });
+    }
+  }
+  out.sort((a, b) => a.d - b.d || a.i - b.i);
+  return out.slice(0, CITY.ai.excavBatch).map((e) => e.i);
+}
+
 /**
  * Zweiter Teil des Ausbau-Schritts: weist die nächsten Zellen um den Anker aus, solange der Zähler n unter CITY.ai.perStep bleibt und
  * das Geld über der Reserve liegt. n: schon gebaute Dinge dieses Takts, hot: Maske der Zellen neben überlasteten Straßen (aiLanes),
@@ -186,8 +216,16 @@ function placeCell(ctx, cand) {
 export function growCells(game, team, city, main, anchor, rad, n, reserve, mem, hot, saving = false, difficulty = 'normal') {
   const ctx = growContext(game, team, city, main, anchor, rad, n, reserve, mem, hot, saving, difficulty);
   for (const cand of ctx.cands) {
-    if (ctx.n >= CITY.ai.perStep) return;
+    if (ctx.n >= CITY.ai.perStep) break;
     placeCell(ctx, cand);
     if (!Number.isFinite(ctx.n)) return;
+  }
+  if (anchor !== main || saving) return;
+  if (ctx.cands.length < CITY.ai.excavMinFree || ctx.n === n) {
+    mem.growFail = (mem.growFail ?? 0) + 1;
+    if (mem.growFail >= CITY.ai.excavFails) mem.digCells = findClearableNear(game, city, main.x, main.y, rad, ctx.reach);
+  } else {
+    mem.growFail = 0;
+    mem.digCells = [];
   }
 }

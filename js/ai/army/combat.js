@@ -16,7 +16,12 @@ import { rangeMul, hasUnlock } from '../../game/research.js';
 import { weatherSight } from '../../game/weather.js';
 import { mineVisible } from '../../game/mines.js';
 import { flagAt } from '../../game/conquest.js';
-import { DRONE_ARMY, DRONE_FROM, DRONE_MONEY, FPV_ARMY, FPV_MAX, FPV_MONEY, FPV_EVERY, FPV_TARGET_PRIO, FPV_RANGE_SHARE, PATROL_FLANK_FWD, PATROL_FLANK_LAT, PATROL_PEEK_FWD, PATROL_PEEK_LAT, PATROL_FOB_STANDOFF, PATROL_ARRIVE, PATROL_HOLD, PATROL_MARGIN, SEAD_UNIT_TYPES, SEAD_BLDG_TYPES, SEAD_ROOFS, SEAD_MEMORY, SEAD_STALE_R, SEAD_ZONE_PAD, SEAD_PRIO, JAM_TARGETS, RESERVE_FROM, WAVE_NEUTRAL, SCOUT_EVERY, SCOUT_MOVE, JET_GROUP, JET_EVERY, JET_QUEUE, JET_SAVE_MIN_ARMY, JET_SAVE_MAX, JET_SAVE_PAUSE, JET_SAVE_COOLDOWN, THREAT_RANGE, THREAT_DANGER, GATHER_DIST, ZONE_GATHER_DIST, RALLY_MOVE, RESERVE, DRY, THREAT_PER_UNIT, WAVE_ODDS, WAVE_PATIENCE, WAVE_MIN, SCOUT_MIN_ARMY, SCOUT_FROM, SCOUT_FUEL, SCOUT_REFILL, WX_SCOUT_SIGHT, WX_SCOUT_ARMY, WX_SCOUT_FROM, RAID_MIN, RAID_MIN_NORMAL, RAID_SHARE, RAID_SHARE_NORMAL, RAID_SIZE_MIN, RAID_KEEP_MIN, RAID_EVERY, RAID_EVERY_NORMAL, RAID_GUARD_R, RAID_MAX_GUARDS, FLANK_TYPES, FLANK_WAVE_MIN, FLANK_MOBILE_MIN, FLANK_MAIN_MIN, FLANK_SHARE, FLANK_MIN_DIST, FLANK_OFFSET, FLANK_OFFSET_SHARE, FLANK_FORWARD, FLANK_REAR_PUSH, FLANK_ARTY_R, FLANK_DEF_R, FLANK_DEF_BLDGS, FLANK_MARGIN, FORM_COLUMN_DIST, FORM_LINE_FOES, FORM_LINE_SPREAD, FALLBACK_ODDS, FALLBACK_MIN_FOES, FALLBACK_DIST, FALLBACK_HOLD, ART_BEHIND, ART_EVERY, ART_RANGE_SHARE, ART_MIN_MARGIN, ART_DANGER_PAD, ART_DANGER_MIN, ART_RETREAT_STEP, ART_FLEE_EVERY, ART_ZONE_PAD, ART_ENGAGE_R, ART_FOB_MIN, GARRISON_SHARE, GARRISON_RANGE, GARRISON_EVERY, STORM_EVERY, STORM_RANGE, STORM_RATIO, STORM_WIRE, STORM_MIN, STORM_MAX, STORM_MARCH, HOUSE_WORK_EVERY, HOUSE_WORK_ORDER, HOUSE_WORK_RESERVE, CMD_BEHIND, CMD_DANGER, CMD_MOVE, ARTY_FIRE_TYPES, ARTY_FIRE_EVERY, ARTY_GROUP, ARTY_VEH_GROUP, ARTY_GROUP_R, ARTY_HV_TYPES, ARTY_DEF_BLDGS, SAPPER_ARMY, SAPPER_MAX, SAPPER_MONEY, MINE_EVERY, MINE_FROM, MINE_TO, MINE_SPREAD, MINE_ROAD, MINE_BLDG, MINE_TRIES, MINE_SWEEP_EVERY, MINE_SWEEP_SAFE, DEFEND_NEAR, LONE_CONTACT, GATHER_HIGH_R, RETREAT_MIN, RETREAT_AMPLE, RETREAT_EMPTY_PEN, RETREAT_SPREAD, RETREAT_OFFSET, SCOUT_EDGE, SCOUT_HOME_EVERY, DRONE_HOME_EVERY, ART_NEAR, ART_SPACING, RAID_FAR, FALLBACK_GROUP_EXTRA, CMD_FRONT, CMD_FIELD_MIN, WAVE_SEEN_SHARE, CLUMP_DIST, CLUMP_GROUPS, CLUMP_RING, CLUMP_HIGH_R, CLUMP_MIN, JET_STEEL_LOTS, FIELD_MUL, CMD_ARRIVED, ART_COLS, GUNSHIPS, GUN_FROM, GUN_RESERVE, GUN_SAVE_FROM, GUN_SAVE_MAX, GUN_SAVE_PAUSE, GUN_SAVE_COOLDOWN, SCOUT_HP, SCOUT_HP_BACK, SCOUT_MARGIN, SCOUT_STEP, SCOUT_FLEE_EVERY, STRIKE_EVERY, STRIKE_MIN, STRIKE_CLUSTER_R, STRIKE_CONTACT_R, STRIKE_CONTACT_MUL, STRIKE_AA_MARGIN, STRIKE_AA_DMG, STRIKE_AIR_MIN, RECON_FOBS, GUN_EVERY, GUN_HP, GUN_HP_BACK, GUN_FUEL, GUN_AMMO, GUN_MIN, GUN_REACH, GUN_AA_MARGIN, GUN_CHASE, GUN_HOME_R, CLUSTER_R, SNIPER_BEHIND, SNIPER_HIGH_R, SNIPER_NEAR, SNIPER_DANGER, SNIPER_RETREAT_STEP, SNIPER_EVERY, SNIPER_FLEE_EVERY, RETREAT_HP_VEH, RETREAT_HP, RETREAT_INF_HP, RETREAT_HP_BACK, RETREAT_REPAIR_NEAR, UNGARRISON_HP, UNGARRISON_HIT_RECENT, UNGARRISON_SAFE_R, UNGARRISON_REAR_DIST, FOCUS_TYPES, FOCUS_EVERY, FOCUS_RANGE, FOCUS_MAX, FOCUS_HOUSE_RANGE, FOCUS_HOUSE_MAX, FOCUS_STRUCT_DMG, SMOKE_VEH_TYPES, SMOKE_HIT_WINDOW, SMOKE_HP, SMOKE_CLOSE_R, SMOKE_HEAVY_FOES, ENG_MINE_FOB_R, ENG_MINE_ROAD_R, ENG_MINE_HOME_CLEAR, ENG_MINE_SPACE, ENG_MINE_EVERY, HOT_HIGH_SHARE, HOT_HOLD_SHARE, HOT_HOLD_MIN, HOT_HOLD_EVERY, HOT_INSIDE_SHARE, HOT_SCATTER_FOES, HOT_SCATTER_DIST } from '../../data/ai.js';
+import { PROPS } from '../../data/props.js';
+import { stateOf, PROP_STATE } from '../../game/props.js';
+import { roadWeapon } from '../../game/roadwar.js';
+import { propWeapon } from '../../game/propfire.js';
+import { pickEnemyRoad } from '../city/raid.js';
+import { DRONE_ARMY, DRONE_FROM, DRONE_MONEY, FPV_ARMY, FPV_MAX, FPV_MONEY, FPV_EVERY, FPV_TARGET_PRIO, FPV_RANGE_SHARE, PATROL_FLANK_FWD, PATROL_FLANK_LAT, PATROL_PEEK_FWD, PATROL_PEEK_LAT, PATROL_FOB_STANDOFF, PATROL_ARRIVE, PATROL_HOLD, PATROL_MARGIN, SEAD_UNIT_TYPES, SEAD_BLDG_TYPES, SEAD_ROOFS, SEAD_MEMORY, SEAD_STALE_R, SEAD_ZONE_PAD, SEAD_PRIO, JAM_TARGETS, RESERVE_FROM, WAVE_NEUTRAL, SCOUT_EVERY, SCOUT_MOVE, JET_GROUP, JET_EVERY, JET_QUEUE, JET_SAVE_MIN_ARMY, JET_SAVE_MAX, JET_SAVE_PAUSE, JET_SAVE_COOLDOWN, THREAT_RANGE, THREAT_DANGER, GATHER_DIST, ZONE_GATHER_DIST, RALLY_MOVE, RESERVE, DRY, THREAT_PER_UNIT, WAVE_ODDS, WAVE_PATIENCE, WAVE_MIN, SCOUT_MIN_ARMY, SCOUT_FROM, SCOUT_FUEL, SCOUT_REFILL, WX_SCOUT_SIGHT, WX_SCOUT_ARMY, WX_SCOUT_FROM, RAID_MIN, RAID_MIN_NORMAL, RAID_SHARE, RAID_SHARE_NORMAL, RAID_SIZE_MIN, RAID_KEEP_MIN, RAID_EVERY, RAID_EVERY_NORMAL, RAID_GUARD_R, RAID_MAX_GUARDS, FLANK_TYPES, FLANK_WAVE_MIN, FLANK_MOBILE_MIN, FLANK_MAIN_MIN, FLANK_SHARE, FLANK_MIN_DIST, FLANK_OFFSET, FLANK_OFFSET_SHARE, FLANK_FORWARD, FLANK_REAR_PUSH, FLANK_ARTY_R, FLANK_DEF_R, FLANK_DEF_BLDGS, FLANK_MARGIN, FORM_COLUMN_DIST, FORM_LINE_FOES, FORM_LINE_SPREAD, FALLBACK_ODDS, FALLBACK_MIN_FOES, FALLBACK_DIST, FALLBACK_HOLD, ART_BEHIND, ART_EVERY, ART_RANGE_SHARE, ART_MIN_MARGIN, ART_DANGER_PAD, ART_DANGER_MIN, ART_RETREAT_STEP, ART_FLEE_EVERY, ART_ZONE_PAD, ART_ENGAGE_R, ART_FOB_MIN, GARRISON_SHARE, GARRISON_RANGE, GARRISON_EVERY, STORM_EVERY, STORM_RANGE, STORM_RATIO, STORM_WIRE, STORM_MIN, STORM_MAX, STORM_MARCH, HOUSE_WORK_EVERY, HOUSE_WORK_ORDER, HOUSE_WORK_RESERVE, CMD_BEHIND, CMD_DANGER, CMD_MOVE, ARTY_FIRE_TYPES, ARTY_FIRE_EVERY, ARTY_GROUP, ARTY_VEH_GROUP, ARTY_GROUP_R, ARTY_HV_TYPES, ARTY_DEF_BLDGS, SAPPER_ARMY, SAPPER_MAX, SAPPER_MONEY, MINE_EVERY, MINE_FROM, MINE_TO, MINE_SPREAD, MINE_ROAD, MINE_BLDG, MINE_TRIES, MINE_SWEEP_EVERY, MINE_SWEEP_SAFE, DEFEND_NEAR, LONE_CONTACT, GATHER_HIGH_R, RETREAT_MIN, RETREAT_AMPLE, RETREAT_EMPTY_PEN, RETREAT_SPREAD, RETREAT_OFFSET, SCOUT_EDGE, SCOUT_HOME_EVERY, DRONE_HOME_EVERY, ART_NEAR, ART_SPACING, RAID_FAR, FALLBACK_GROUP_EXTRA, CMD_FRONT, CMD_FIELD_MIN, WAVE_SEEN_SHARE, CLUMP_DIST, CLUMP_GROUPS, CLUMP_RING, CLUMP_HIGH_R, CLUMP_MIN, JET_STEEL_LOTS, FIELD_MUL, CMD_ARRIVED, ART_COLS, GUNSHIPS, GUN_FROM, GUN_RESERVE, GUN_SAVE_FROM, GUN_SAVE_MAX, GUN_SAVE_PAUSE, GUN_SAVE_COOLDOWN, SCOUT_HP, SCOUT_HP_BACK, SCOUT_MARGIN, SCOUT_STEP, SCOUT_FLEE_EVERY, STRIKE_EVERY, STRIKE_MIN, STRIKE_CLUSTER_R, STRIKE_CONTACT_R, STRIKE_CONTACT_MUL, STRIKE_AA_MARGIN, STRIKE_AA_DMG, STRIKE_AIR_MIN, RECON_FOBS, GUN_EVERY, GUN_HP, GUN_HP_BACK, GUN_FUEL, GUN_AMMO, GUN_MIN, GUN_REACH, GUN_AA_MARGIN, GUN_CHASE, GUN_HOME_R, CLUSTER_R, SNIPER_BEHIND, SNIPER_HIGH_R, SNIPER_NEAR, SNIPER_DANGER, SNIPER_RETREAT_STEP, SNIPER_EVERY, SNIPER_FLEE_EVERY, RETREAT_HP_VEH, RETREAT_HP, RETREAT_INF_HP, RETREAT_HP_BACK, RETREAT_REPAIR_NEAR, UNGARRISON_HP, UNGARRISON_HIT_RECENT, UNGARRISON_SAFE_R, UNGARRISON_REAR_DIST, FOCUS_TYPES, FOCUS_EVERY, FOCUS_RANGE, FOCUS_MAX, FOCUS_HOUSE_RANGE, FOCUS_HOUSE_MAX, FOCUS_STRUCT_DMG, SMOKE_VEH_TYPES, SMOKE_HIT_WINDOW, SMOKE_HP, SMOKE_CLOSE_R, SMOKE_HEAVY_FOES, ENG_MINE_FOB_R, ENG_MINE_ROAD_R, ENG_MINE_HOME_CLEAR, ENG_MINE_SPACE, ENG_MINE_EVERY, HOT_HIGH_SHARE, HOT_HOLD_SHARE, HOT_HOLD_MIN, HOT_HOLD_EVERY, HOT_INSIDE_SHARE, HOT_SCATTER_FOES, HOT_SCATTER_DIST, ROAD_SHELL_EVERY, ROAD_SHELL_ARTY_TYPES, PROP_FIRE_EVERY, PROP_FIRE_KINDS, PROP_FIRE_UNITS, PROP_FIRE_INF_R, PROP_FIRE_VEH_R, PROP_FIRE_RANGE, PROP_FIRE_MAX } from '../../data/ai.js';
 import { block, ready as cooldownReady } from '../cooldown.js';
 import { DEF_RANGE, ZONE_FOB_R, TWO_PI, dist, unitVec, mainCluster } from './util.js';
 import { inZone as inZoneOf } from '../../game/zonegeo.js';
@@ -1071,7 +1076,7 @@ export const combatMethods = {
         g.issue(this.team, { type: 'move', ids: [u.id], x: q.x, y: q.y });
         return;
       }
-      if (u.order.type === 'attack' || u.fireTarget) return;
+      if (u.order.type === 'attack' || u.order.type === 'shellRoad' || u.order.type === 'attackProp' || u.fireTarget) return;
       let p;
       let near = ART_NEAR;
       if (anchor) {
@@ -1205,11 +1210,118 @@ export const combatMethods = {
       }
 
       if (best) {
+        if (u.order.type === 'shellRoad' || u.order.type === 'attackProp') g.issue(t, { type: 'stop', ids: [u.id] });
         if (!u.fireTarget || dist(u.fireTarget.x, u.fireTarget.y, best.x, best.y) >= 1) {
           g.issue(t, { type: 'mortarTarget', ids: [u.id], x: best.x, y: best.y });
         }
       } else if (u.fireTarget) {
         g.issue(t, { type: 'mortarTarget', ids: [u.id] });
+      }
+    }
+  },
+
+  /**
+   * Straßenkrieg per Artillerie (Paket „KI-Pioniertechnik und Straßenkrieg“, nur Schwer): wenn erkundete hochwertige gegnerische
+   * Stadtstraßen (Verbindung von Werken/Ausbildern zur Hauptstadt) in Reichweite einer freien Panzerhaubitze oder eines
+   * Raketenwerfers ohne dringende Kampfziele liegen, erteilt die KI `shellRoad`.
+   */
+  shellEnemyRoads(s) {
+    const g = this.game;
+    const t = this.team;
+    if (this.difficulty !== 'hard' || !this.once('shellRoad', ROAD_SHELL_EVERY)) return;
+    const foes = s.enemies.filter((e) => !e.def.air && !e.house);
+    const guns = s.artillery.filter(
+      (u) =>
+        ROAD_SHELL_ARTY_TYPES.includes(u.type) &&
+        u.order.type === 'idle' &&
+        !u.fireTarget &&
+        !this.dryKind(u) &&
+        (s.alarm || !this.hpRetreat.has(u.id)) &&
+        !foes.some((e) => dist(e.x, e.y, u.x, u.y) <= this.artilleryDanger(u)),
+    );
+    if (!guns.length) return;
+    for (const u of guns) {
+      const w = roadWeapon(u);
+      if (!w || w.rounds <= 0) continue;
+      const road = pickEnemyRoad(g, t, { x: u.x, y: u.y, minR: w.spec.minRange ?? 0, maxR: w.spec.range * CITY.roadWar.rangeMul });
+      if (road) g.issue(t, { type: 'shellRoad', ids: [u.id], c0: road.c, r0: road.r, c1: road.c, r1: road.r });
+    }
+  },
+
+  /**
+   * Gegnerische Feldstellungen räumen (Paket „KI-Pioniertechnik und Straßenkrieg“, Normal & Schwer): gesichtete feindliche
+   * Feldstellungen (`sandbag_nest`, `hesco`, `jersey`), die feindliche Infanterie decken oder eigene Fahrzeugwege blockieren,
+   * werden von nahen Panzern oder freier Artillerie in Reichweite per `attackProp` zerstört.
+   */
+  clearEnemyProps(s) {
+    const g = this.game;
+    const t = this.team;
+    const props = g.map.props;
+    if (this.difficulty === 'easy' || !props?.length || !this.once('attackProp', PROP_FIRE_EVERY)) return;
+    const foeInf = s.enemies.filter((e) => !e.def.air && !e.house && e.def.armor === 'inf');
+    const foes = s.enemies.filter((e) => !e.def.air && !e.house);
+    const ownVeh = s.combat.filter((u) => !u.def.air && !u.house && u.def.armor !== 'inf');
+    const targets = [];
+    for (let i = 0; i < props.length; i++) {
+      const p = props[i];
+      if (!p.built || p.team == null || p.team < 0 || p.team === t) continue;
+      if (!PROP_FIRE_KINDS.includes(p.kind)) continue;
+      if (stateOf(g.propSt[i]) !== PROP_STATE.ok) continue;
+      if (!g.isVisible(t, p.x, p.y)) continue;
+      if (g.conquest && g.mode.locked(g, t, p.x, p.y)) continue;
+      const K = PROPS.kinds[p.kind];
+      if (!K || K.target === false) continue;
+      const shieldsInf = foeInf.some((e) => dist(e.x, e.y, p.x, p.y) <= PROP_FIRE_INF_R);
+      const blocksVeh = ownVeh.some((v) => dist(v.x, v.y, p.x, p.y) <= PROP_FIRE_VEH_R);
+      if (!shieldsInf && !blocksVeh) continue;
+      targets.push({ i, p, armor: K.armor, prio: shieldsInf ? 0 : 1 });
+    }
+    if (!targets.length) return;
+    targets.sort((a, b) => a.prio - b.prio || dist(a.p.x, a.p.y, s.zone.x, s.zone.y) - dist(b.p.x, b.p.y, s.zone.x, s.zone.y) || a.i - b.i);
+
+    const raiding = this.raid ? this.raid.ids : null;
+    const tanks = s.combat.filter(
+      (u) =>
+        PROP_FIRE_UNITS.includes(u.type) &&
+        !u.house &&
+        !this.dryKind(u) &&
+        (s.alarm || !this.hpRetreat.has(u.id)) &&
+        !(raiding && raiding.has(u.id)) &&
+        (u.order.type === 'idle' || u.order.type === 'attackMove'),
+    );
+    const arty = s.artillery.filter(
+      (u) =>
+        PROP_FIRE_UNITS.includes(u.type) &&
+        u.order.type === 'idle' &&
+        !u.fireTarget &&
+        !this.dryKind(u) &&
+        (s.alarm || !this.hpRetreat.has(u.id)) &&
+        !foes.some((e) => dist(e.x, e.y, u.x, u.y) <= this.artilleryDanger(u)),
+    );
+    const pool = [...tanks, ...arty];
+    if (!pool.length) return;
+    const assigned = new Set();
+
+    for (const tg of targets) {
+      const already = s.units.filter((u) => u.order.type === 'attackProp' && u.order.prop === tg.i).length;
+      const need = PROP_FIRE_MAX - already;
+      if (need <= 0) continue;
+      const near = pool
+        .filter((u) => {
+          if (assigned.has(u.id)) return false;
+          const w = propWeapon(u, tg.armor);
+          if (!w) return false;
+          const d = dist(u.x, u.y, tg.p.x, tg.p.y);
+          const maxR = w.spec.range * rangeMul(g, u);
+          if (u.def.indirect) return d <= maxR && d >= (w.spec.minRange ?? 0);
+          return d <= Math.max(PROP_FIRE_RANGE, maxR);
+        })
+        .sort((a, b) => dist(a.x, a.y, tg.p.x, tg.p.y) - dist(b.x, b.y, tg.p.x, tg.p.y) || a.id - b.id)
+        .slice(0, need);
+      if (!near.length) continue;
+      const ids = near.map((u) => u.id);
+      if (g.issue(t, { type: 'attackProp', ids, x: tg.p.x, y: tg.p.y }).ok) {
+        for (const id of ids) assigned.add(id);
       }
     }
   },

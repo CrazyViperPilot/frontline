@@ -51,7 +51,7 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
   `strikeTarget`-Treffer 113/173 (65 %) → 132/178 (74 %), `noEnemy` 52 → 35 (−33 %; Klassisch 18 → 1), `blockedAA` 1 → 0,
   FPV-Starts 18 → 43 (+139 %, ausgebildet 23 → 35), abgedeckte 400-px-Zellen Little Bird 450 → 1497 (+233 %), Drohne 226 → 473 (+109 %).
   Tests: `test/ai-aufklaerung-sead.test.js`.
-- **Nicht gebaut:** Die KI baut keinen Bagger (nicht in `MIX`): Ihre Stadt plant auf freiem Bauland, und Straßen der Zone zu zerstören hilft ihr nicht.
+- **Situativ gebaut:** Bagger, Brückenleger und C-130 baut die KI nur situativ (siehe „Truppentransport“ und „Pioniertechnik und Straßenkrieg“).
   Flak, SAM und Scharfschützen baut sie seit v5.71 (siehe Luftabwehr und Scharfschützen).
 - **Konter-Mix:** Sieht die KI mindestens 8 gegnerische Kampfeinheiten am Boden, verschiebt sie die Grundmischung (50 % Schützen, 20 % PAK, 20 % Schützenpanzer, 10 % Panzer):
   viele Gepanzerte → mehr PAK und Panzer, viel Infanterie → mehr Schützen und Schützenpanzer (jede Sorte mindestens 5 %).
@@ -165,7 +165,6 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
   Pioniere mit offenen Minen, beim Räumen sowie mindestens ein Reserve-Pionier bleiben aus Frontalwellen (`army`, `conquestArmy`), Häuserbesetzung, Haussturm und Kistensuche heraus.
   Sind gegnerische Pionier-Minen sichtbar (`mineVisible`) und stehen keine sichtbaren bewaffneten Gegner näher als `MINE_SWEEP_SAFE` 300 px,
   schickt die KI alle `MINE_SWEEP_EVERY` 4 s einen freien Pionier bis in `clearRange` zum Räumen.
-  Brückenleger baut die KI nicht.
 - **Truppentransport (Paket „KI-Truppentransport“, `js/ai/army/transport.js`):**
   - *Mechanisierte Infanterie (`ifv`, Normal & Schwer):* Bilden Angriffswelle (`launchWave`) oder Überfall (`startRaid`) über weite Strecke
     (`MECH_MIN_DIST` 1800 px) eine Gruppe mit freien IFVs (`MECH_BOARD_HP` 60 %) und langsamer Infanterie (`MECH_INF_TYPES`: `flamer`, `at`,
@@ -228,6 +227,21 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
 - **Brücken** (Fluss an): Alle 10 s prüft die KI eingestürzte Brücken, die näher an ihrer Hauptstadt als am gegnerischen Start liegen, und schickt das nächste freie Baufahrzeug zum Wiederaufbau,
   wenn danach noch 150 Geld übrig bleiben.
   Sie sprengt selbst keine Brücken; Wege über Furten nimmt ihre Wegsuche von selbst, wenn die Brücken fehlen.
+- **Pioniertechnik und Straßenkrieg (Paket „KI-Pioniertechnik und Straßenkrieg“):**
+  - *Brückenleger* (`bridgeLayers` in `js/ai/army/build.js`, Flusskarten, Normal und Schwer): Ist eine zerstörte Schlüsselbrücke auf der Angriffsachse (`BRIDGELAYER_AXIS_R`, `BRIDGELAYER_ZONE_PAD`)
+    umkämpft (`BRIDGELAYER_CONTEST_R`), fern/gegnerseitig (`BRIDGELAYER_FAR_DIST`) oder ohne Baufahrzeug-Wiederaufbau, bildet die KI alle `BRIDGELAYER_EVERY` (12 s) bis zu `BRIDGELAYER_MAX` (1)
+    Brückenleger (`BRIDGELAYER_RESERVE` 250 Geld Reserve) aus und legt per `layBridge` eine Behelfsbrücke auf eine sichere (`BRIDGELAYER_SAFE_R`) Flusszelle am Ufer als Flankenquerung.
+  - *Straßenkrieg* (`shellEnemyRoads` in `js/ai/army/combat.js` und `aiRaid` in `js/ai/city/raid.js`, nur Schwer): Sind erkundete hochwertige gegnerische Stadtstraßen (neben Werken/Ausbildern oder
+    nahe der feindlichen Hauptstadt, `ROAD_SHELL_HQ_R`) in Reichweite einer freien `pzh` oder `mlrs` ohne dringende Kampfziele, erteilt die KI alle `ROAD_SHELL_EVERY` (12 s) `shellRoad`;
+    bei einem dringenden Kampfziel wechselt `artilleryFire()` sofort per `stop` + `mortarTarget` zurück. Zudem beschießt jeder `CITY.ai.raidRoadEvery`-te Stadt-Überfall (`aiRaid`) auf Schwer
+    eine sichere (`ROAD_SHELL_SAFE_R`) gegnerische Versorgungsstraße per `shellRoad`.
+  - *Feldstellungen räumen* (`clearEnemyProps` in `js/ai/army/combat.js`, Normal und Schwer): Alle `PROP_FIRE_EVERY` (6 s) bekämpfen nahe Panzer (`PROP_FIRE_RANGE`) oder freie Artillerie
+    (`PROP_FIRE_UNITS`: `tank`, `pzh`, `mlrs`, höchstens `PROP_FIRE_MAX` 2 je Stellung) gesichtete gegnerische Feldstellungen (`PROP_FIRE_KINDS`: `sandbag_nest`, `hesco`, `jersey`),
+    die gegnerische Infanterie decken (`PROP_FIRE_INF_R`) oder eigene Fahrzeugwege blockieren (`PROP_FIRE_VEH_R`), per `attackProp`.
+  - *Bagger* (`excavators` in `js/ai/army/build.js` und `growCells` in `js/ai/city/grow.js`, Normal und Schwer, situativ): Findet das Stadtwachstum um die Hauptstadt `CITY.ai.excavFails` (3)
+    Takte in Folge weniger als `CITY.ai.excavMinFree` (4) freie Zellen oder baut nichts wegen räumbarer Hindernisse (Bäume/leere Kartenhäuser), merkt `cityMem.digCells` bis zu `CITY.ai.excavBatch`
+    (4) Zellen vor; `excavators()` bildet alle `EXCAV_EVERY` (15 s) bis zu `EXCAV_MAX` (1) Bagger (`EXCAV_RESERVE` 300 Geld Reserve) aus und erteilt `dig` auf sichere (`EXCAV_SAFE_R`) Zellen.
+    Bagger zählen nicht zur Kampfarmee (`combat`). Tests: `test/ai-pionier-strassenkrieg.test.js`.
 - **Festung:** Ab 10 min (Schwer 7 min, Leicht nie) baut die KI die Hauptstadt zur Festung aus (Normal 1 FOB mit 1 Turm, Schwer bis zu 2 FOBs mit je 2 Türmen;
   die zweite ist die vorderste FOB, bevorzugt die Zonen-FOB).
   Alle 15 s ruft sie `fortify` auf, sobald das FOB-Lager mindestens 250 Baumaterial hat (nicht bei Alarm),

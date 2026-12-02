@@ -6,14 +6,25 @@ import { UNITS } from '../../data/units.js';
 import { BUILDINGS } from '../../data/buildings.js';
 import { block } from '../cooldown.js';
 import { CITY } from '../../data/city.js';
-import { ZONE_REACH, WALL_RETRY, RELAY_STEP, FLANK_R, FOBV_MAX, DEPLOY_REACH, FOBV_RETRY, BAD_TIME, WALL_OFFSET, WALL_HALF, ENG_NEAR, BRIDGE_EVERY, ROAD_REPAIR_EVERY, ROAD_REPAIR_SAFE, BRIDGE_RESERVE, FORT_EVERY, FORT_BM_MIN, FORT_CREW_RANGE, FORT_CREW_EVERY, FORT_CREW_GIVEUP, FORT_ROOFS, FORT_CLEAR, ZONE_CAND_STEP, ZONE_CAND_MARGIN, ZONE_CAND_RING_N, ZONE_HELD_MIN, RELAY_STOP, FRONT_SITE_R, FRONT_SITE_ANGLES, FLANK_ANGLES, SITE_ANGLES_DEG, SITE_RING_STEP, FREE_SEARCH_CELLS, BAD_SITE_R, CORRIDOR_FROM, CORRIDOR_TO, CORRIDOR_HALF, HIGH_CENTER_BONUS, HIGH_SAMPLES, DEF_FULL_FOBS, DEF_BUSY_MAX, DEF_PER_FOB, DEF_ZONE_MORTARS, DEF_RING_MIN, DEF_RING_MAX, WALL_EVERY, WALL_BUILDERS_R, WALL_BUILDERS, ENG_EVERY, ENG_GAP, ENG_TAKEN_PEN, CQ_FOB_ENEMY_R, UNGARRISON_HP, DRILL_MAX, DRILL_BM_MIN, DRILL_FUEL_MIN, DRILL_ACTIVATE_FUEL, DRILL_GUARD_R, DRILL_MIN_GUARDS, DRILL_CONTEST_RATIO, PHALANX_MAX, PHALANX_THREAT_UNITS, PHALANX_THREAT_BLDGS, PHALANX_HIT_WINDOW, PHALANX_MONEY_RESERVE, PHALANX_BM_RESERVE, PHALANX_MUN_RESERVE } from '../../data/ai.js';
+import { ZONE_REACH, WALL_RETRY, RELAY_STEP, FLANK_R, FOBV_MAX, DEPLOY_REACH, FOBV_RETRY, BAD_TIME, WALL_OFFSET, WALL_HALF, ENG_NEAR, BRIDGE_EVERY, ROAD_REPAIR_EVERY, ROAD_REPAIR_SAFE, BRIDGE_RESERVE, FORT_EVERY, FORT_BM_MIN, FORT_CREW_RANGE, FORT_CREW_EVERY, FORT_CREW_GIVEUP, FORT_ROOFS, FORT_CLEAR, ZONE_CAND_STEP, ZONE_CAND_MARGIN, ZONE_CAND_RING_N, ZONE_HELD_MIN, RELAY_STOP, FRONT_SITE_R, FRONT_SITE_ANGLES, FLANK_ANGLES, SITE_ANGLES_DEG, SITE_RING_STEP, FREE_SEARCH_CELLS, BAD_SITE_R, CORRIDOR_FROM, CORRIDOR_TO, CORRIDOR_HALF, HIGH_CENTER_BONUS, HIGH_SAMPLES, DEF_FULL_FOBS, DEF_BUSY_MAX, DEF_PER_FOB, DEF_ZONE_MORTARS, DEF_RING_MIN, DEF_RING_MAX, WALL_EVERY, WALL_BUILDERS_R, WALL_BUILDERS, ENG_EVERY, ENG_GAP, ENG_TAKEN_PEN, CQ_FOB_ENEMY_R, UNGARRISON_HP, DRILL_MAX, DRILL_BM_MIN, DRILL_FUEL_MIN, DRILL_ACTIVATE_FUEL, DRILL_GUARD_R, DRILL_MIN_GUARDS, DRILL_CONTEST_RATIO, PHALANX_MAX, PHALANX_THREAT_UNITS, PHALANX_THREAT_BLDGS, PHALANX_HIT_WINDOW, PHALANX_MONEY_RESERVE, PHALANX_BM_RESERVE, PHALANX_MUN_RESERVE, BRIDGELAYER_EVERY, BRIDGELAYER_MAX, BRIDGELAYER_RESERVE, BRIDGELAYER_AXIS_R, BRIDGELAYER_ZONE_PAD, BRIDGELAYER_CONTEST_R, BRIDGELAYER_FAR_DIST, BRIDGELAYER_SEARCH_R, BRIDGELAYER_FLANK_MIN, BRIDGELAYER_FLANK_PEN, BRIDGELAYER_SAFE_R, EXCAV_EVERY, EXCAV_MAX, EXCAV_RESERVE, EXCAV_SAFE_R } from '../../data/ai.js';
 import { flagAt } from '../../game/conquest.js';
+import { RELIEF } from '../../game/relief.js';
 import { DEF_RANGE, ZONE_FOB_R, TWO_PI, dist, unitVec } from './util.js';
 
 const DEG = Math.PI / 180;
 const SITE_ANGLES = SITE_ANGLES_DEG.map((d) => d * DEG);
+const CARDINALS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 const TILE = BALANCE.map.tile;
+
+/** Abstand eines Punktes (px, py) zur Strecke (ax, ay) → (bx, by). */
+function segDist(px, py, ax, ay, bx, by) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const l2 = dx * dx + dy * dy || 1;
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
 
 export const buildMethods = {
   /** canPlace mit Budget; liefert das Ergebnis, wenn zulässig, sonst null. */
@@ -613,6 +624,127 @@ export const buildMethods = {
       const holdsOrContests = s.zone.owner === t || (ownNear >= DRILL_MIN_GUARDS && ownNear >= foeNear * DRILL_CONTEST_RATIO);
       if (!holdsOrContests) continue;
       g.issue(t, { type: 'drill', ids: [d.id] });
+    }
+  },
+
+  /**
+   * Brückenleger (Paket „KI-Pioniertechnik und Straßenkrieg“, Flusskarten, Normal & Schwer): ist eine Schlüsselbrücke auf der
+   * Angriffsachse zerstört und nicht sicher per Baufahrzeug reparierbar (umkämpft, fern/gegnerseitig oder kein Baufahrzeug),
+   * bildet die KI bis zu BRIDGELAYER_MAX Brückenleger aus und legt eine Behelfsbrücke (`layBridge`) an einer freien Flusszelle
+   * am Ufer als Flankenquerung Richtung Zone/Gegner.
+   */
+  bridgeLayers(s) {
+    const g = this.game;
+    const t = this.team;
+    if (this.difficulty === 'easy' || !g.bridges?.length || !g.relief || !this.once('bridgelayer', BRIDGELAYER_EVERY)) return;
+    const foe = g.foeSpawn(t);
+    const z = s.zone;
+    const armedFoes = s.enemies.filter((e) => !e.def.air && e.def.range > 0);
+    const broken = g.bridges
+      .filter((b) => {
+        if (!b.broken) return false;
+        const onAxis =
+          segDist(b.x, b.y, s.ax, s.ay, z.x, z.y) <= BRIDGELAYER_AXIS_R ||
+          segDist(b.x, b.y, s.ax, s.ay, foe.x, foe.y) <= BRIDGELAYER_AXIS_R ||
+          dist(b.x, b.y, z.x, z.y) <= z.r + BRIDGELAYER_ZONE_PAD;
+        if (!onAxis) return false;
+        const contested = armedFoes.some((e) => dist(e.x, e.y, b.x, b.y) <= BRIDGELAYER_CONTEST_R);
+        if (!contested && s.engineers.some((u) => u.order.type === 'repairBridge' && u.order.targetId === b.id)) return false;
+        const dOwn = dist(b.x, b.y, s.ax, s.ay);
+        const farOrEnemy = dOwn >= dist(b.x, b.y, foe.x, foe.y) || dOwn >= BRIDGELAYER_FAR_DIST;
+        return contested || farOrEnemy || (!s.engineers.length && !b.rebuild);
+      })
+      .sort((a, b) => dist(a.x, a.y, s.ax, s.ay) - dist(b.x, b.y, s.ax, s.ay) || a.id - b.id);
+    if (!broken.length) return;
+    const br = broken[0];
+
+    const layers = s.units.filter((u) => u.type === 'bridgelayer' && !u.house).sort((a, b) => a.id - b.id);
+    if (
+      layers.length + this.queued(s, 'bridgelayer') < BRIDGELAYER_MAX &&
+      !this.saveForJet &&
+      !this.saveForGunship &&
+      !this.cityMem.airportSave &&
+      g.teams[t].res.money >= UNITS.bridgelayer.cost.money + BRIDGELAYER_RESERVE
+    ) {
+      const prod = this.pickProducer(s, 'bridgelayer', BALANCE.queueMax - 1, false);
+      if (prod) this.trainOrWant(prod, 'bridgelayer');
+    }
+
+    const G = g.grid;
+    const isWater = (c, r) => g.relief.heightAt(G.center(c), G.center(r)) < RELIEF.water;
+    const rad = Math.ceil(BRIDGELAYER_SEARCH_R / TILE);
+    const bc = G.toCell(br.x);
+    const brRow = G.toCell(br.y);
+    for (const u of layers) {
+      if (u.order.type !== 'idle') continue;
+      if (u.laid != null && G.terrain[u.laid] === 0) {
+        const lx = G.center(u.laid % G.cols);
+        const ly = G.center(Math.floor(u.laid / G.cols));
+        if (dist(lx, ly, br.x, br.y) <= BRIDGELAYER_SEARCH_R) continue; // Behelfsbrücke liegt bereits an dieser Querung
+      }
+      let best = null;
+      for (let r = Math.max(1, brRow - rad); r <= Math.min(G.rows - 2, brRow + rad); r++) {
+        for (let c = Math.max(1, bc - rad); c <= Math.min(G.cols - 2, bc + rad); c++) {
+          const i = G.idx(c, r);
+          if (G.terrain[i] === 0 || !isWater(c, r)) continue;
+          const bank = CARDINALS.find(([dc, dr]) => {
+            const q = c + dc;
+            const p = r + dr;
+            return q >= 0 && p >= 0 && q < G.cols && p < G.rows && G.terrain[G.idx(q, p)] === 0 && !isWater(q, p);
+          });
+          if (!bank) continue;
+          const px = G.center(c);
+          const py = G.center(r);
+          if (g.conquest && g.mode.locked(g, t, px, py)) continue;
+          if (armedFoes.some((e) => dist(e.x, e.y, px, py) <= BRIDGELAYER_SAFE_R)) continue;
+          const dBr = dist(px, py, br.x, br.y);
+          const score = dist(px, py, z.x, z.y) + dist(px, py, s.ax, s.ay) * 0.5 + (dBr < BRIDGELAYER_FLANK_MIN ? BRIDGELAYER_FLANK_PEN : 0);
+          if (!best || score < best.score || (score === best.score && i < best.i)) best = { c, r, i, score };
+        }
+      }
+      if (best) g.issue(t, { type: 'layBridge', ids: [u.id], c: best.c, r: best.r });
+    }
+  },
+
+  /**
+   * Bagger (Paket „KI-Pioniertechnik und Straßenkrieg“, Normal & Schwer, situativ): nur wenn die Stadt-KI um die Hauptstadt
+   * wiederholt zu wenige freie Bauzellen fand und räumbare Hindernisse (Bäume/leere Häuser) in `cityMem.digCells` vorgemerkt hat,
+   * bildet die KI 1 Bagger aus und erteilt `dig` auf die nächsten sicheren blockierenden Zellen.
+   */
+  excavators(s) {
+    const g = this.game;
+    const t = this.team;
+    const city = g.city?.[t];
+    if (this.difficulty === 'easy' || !s.home || !city || !this.once('excavator', EXCAV_EVERY)) return;
+    const cells = (this.cityMem.digCells ?? []).filter((i) => city.blocked[i] && !city.kind[i]);
+    this.cityMem.digCells = cells;
+    if (!cells.length) return;
+
+    const diggers = s.units.filter((u) => u.type === 'excavator' && !u.house).sort((a, b) => a.id - b.id);
+    if (
+      diggers.length + this.queued(s, 'excavator') < EXCAV_MAX &&
+      !this.saveForJet &&
+      !this.saveForGunship &&
+      !this.cityMem.airportSave &&
+      g.teams[t].res.money >= UNITS.excavator.cost.money + EXCAV_RESERVE
+    ) {
+      const prod = this.pickProducer(s, 'excavator', BALANCE.queueMax - 1, false);
+      if (prod) this.trainOrWant(prod, 'excavator');
+    }
+
+    const armedFoes = s.enemies.filter((e) => !e.def.air && e.def.range > 0);
+    const S = city.cell;
+    for (const u of diggers) {
+      if (u.order.type !== 'idle') continue;
+      const target = cells.find((i) => {
+        const px = ((i % city.cols) + 0.5) * S;
+        const py = (Math.floor(i / city.cols) + 0.5) * S;
+        return !armedFoes.some((e) => dist(e.x, e.y, px, py) <= EXCAV_SAFE_R);
+      });
+      if (target == null) continue;
+      const c = target % city.cols;
+      const r = Math.floor(target / city.cols);
+      g.issue(t, { type: 'dig', ids: [u.id], c0: c, r0: r, c1: c, r1: r });
     }
   },
 };

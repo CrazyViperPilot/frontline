@@ -61,6 +61,7 @@ export class AI {
     this.fallbackUntil = 0; // bis dahin greift army nicht an (Gruppen-Rückzug läuft)
     this.raid = null; // laufender Flankenangriff { ids, targetId }
     this.flankSign = 0; // Flankenseite (+1 / -1), wechselt deterministisch über this.rng (Paket „KI-Manöver und Flanken“)
+    this.hpRetreat = new Set(); // Einheiten-IDs im Reparatur-/Heilungsrückzug (Paket „KI-Einheiten-Mikro“)
     this.lastWave = 0; // Zeitpunkt der letzten Angriffswelle
     this.lastCqWave = 0; // Zeitpunkt der letzten gebündelten Eroberungsgruppe
     this.zoneBan = 0; // bis dahin keine neue Zonen-FOB (nach Verlust, gegen Nachschub in den Tod)
@@ -120,10 +121,13 @@ export class AI {
     this.manageEngineers(s);
     this.manageTrucks(s);
     this.rally(s);
+    this.ungarrisonSmart(s); // einsturzgefährdete Gebäude und sichere Hinterland-Häuser räumen (Paket „KI-Einheiten-Mikro“)
     this.garrisonZone(s);
     this.stormHouses(s); // Häuser stürmen (seit v5.67)
     this.fortifyHouses(); // eigene Besatzungshäuser ausbauen (seit v5.67)
     this[this.game.mode.aiArmy](s); // Armee je Spielart (modes.js: army bzw. conquestArmy)
+    this.focusFire(s); // Fokusfeuer auf Hochwertziele und besetzte Häuser (Paket „KI-Einheiten-Mikro“)
+    this.sniperMicro(s); // Scharfschützen hinter der Front hinlegen und ausweichen (Paket „KI-Einheiten-Mikro“)
     this.digIn(s); // nach der Armee: wer untätig bleibt, gräbt sich ein (Paket „Deckung“, cover.js)
     this.takeCover(s); // und besetzt freie eigene Sandsack-Stellungen
     this.guardCommander(s);
@@ -209,6 +213,7 @@ export class AI {
     if (this.dronePatrolIdx === undefined) this.dronePatrolIdx = 0;
     if (this.dronePatrolSince === undefined) this.dronePatrolSince = 0;
     if (!(this.seadTargets instanceof Map)) this.seadTargets = new Map();
+    if (!(this.hpRetreat instanceof Set)) this.hpRetreat = new Set(Array.isArray(this.hpRetreat) ? this.hpRetreat : []);
   }
 }
 

@@ -87,9 +87,11 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
   Gesamtanteil Luftabwehr = min(25 %, Luftziele × 4 %, `AIR_MAX`, `AIR_PER`) der Kampfeinheiten, verteilt nach `AIR_SPLIT`:
   gegen Hubschrauber Gepard 60 % und Flak 40 %, gegen Flugzeuge SAM 70 % und Gepard 30 %, gewichtet mit dem Anteil der Luftart.
   Die Flak trifft Hubschrauber, die SAM Flugzeuge; der Gepard beides.
-- **Scharfschützen (Normal und Schwer):** Sieht die KI mindestens 10 gegnerische Soldaten (`SNIPER_FROM`) und hat selbst mindestens 12 Kampfeinheiten (`SNIPER_ARMY`),
-  kommen 4 % Scharfschützen in die Mischung (`SNIPER_SHARE`).
-  Sie laufen mit der Armee wie die anderen Soldaten und werden in der Kaserne ausgebildet.
+- **Scharfschützen (Normal und Schwer, Paket „KI-Einheiten-Mikro“):** Sieht die KI mindestens 10 gegnerische Soldaten (`SNIPER_FROM`)
+  und hat selbst mindestens 12 Kampfeinheiten (`SNIPER_ARMY`), kommen 4 % Scharfschützen in die Mischung (`SNIPER_SHARE`).
+  In `sniperMicro()` laufen sie nicht in Frontalwellen mit, sondern beziehen `SNIPER_BEHIND` (160 px) hinter dem Frontanker Stellung
+  (Kuppen im Umkreis `SNIPER_HIGH_R` 140 px), legen sich bei guter Schussweite oder untätig in Stellung hin (`sniper`, `prone: true`)
+  und weichen bei nahen Bodengegnern (`SNIPER_DANGER` 220 px) um `SNIPER_RETREAT_STEP` (240 px) Richtung Basis aus.
 - **Panzerhaubitze (nicht auf Leicht):** Ab 15 eigenen Kampfeinheiten bildet sie Panzerhaubitzen aus (6 %, `ART_SHARE`, `ART_FROM`).
   Die Anteile der Luftabwehr, Scharfschützen und Haubitzen sind genaue Zielanteile; die Grundmischung schrumpft entsprechend.
   Alle indirekten Artillerie-Einheiten (Mörsertrupp, Panzerhaubitze, Raketenwerfer) fahren nicht in den Wellen mit, sondern beziehen hinter dem
@@ -97,16 +99,26 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
   Richtung nächste eigene FOB auf der eigenen Seite Stellung – je nach eigener Waffenreichweite bei 75 % (`ART_RANGE_SHARE`, streng über `minRange` + `ART_MIN_MARGIN`,
   Stellungswechsel höchstens alle 5 s). Kommen sichtbare gegnerische Bodeneinheiten unter den Gefahrenabstand (`max(minRange + ART_DANGER_PAD, ART_DANGER_MIN)`),
   ziehen sie sofort zurück (`ART_RETREAT_STEP`, alle `ART_FLEE_EVERY` 2 s).
-- **Unterstützer (nicht auf Leicht, Paket K1):** Die Mischung nimmt Sanitäter (1 je 8 eigene Infanterie, höchstens 3, `MEDIC_EVERY`, `MEDIC_MAX`),
+- **Unterstützer (nicht auf Leicht, Paket K1 / „KI-Einheiten-Mikro“):** Die Mischung nimmt Sanitäter (1 je 8 eigene Infanterie, höchstens 3, `MEDIC_EVERY`, `MEDIC_MAX`),
   MANPADS-Soldaten (gegen gemerkte Luftziele, 40 % des Luftabwehr-Anteils, höchstens 4, `MANPADS_SPLIT`, `MANPADS_MAX`),
   Flammenwerfer (höchstens 3, solange gesehene Gegner Häuser besetzen, `FLAMER_MAX`), ein Aufklärungsfahrzeug (ab 10 Kampfeinheiten, `RECON_ARMY`),
   einen Bergepanzer (ab 5 eigenen Fahrzeugen, `RECOVERY_VEH`) und einen Störsender (wenn gemerkte gegnerische Flugabwehr
   SAM, Gepard, MANPADS oder ein SAM-Turm da ist und die KI Luftfahrzeuge hat, `JAM_TARGETS`).
   Die Anzahlen werden als Anteil an den Kampfeinheiten gerechnet.
   Alle Sonderziele zusammen höchstens 60 % (`SHARE_CAP`).
-  Sanitäter und Störsender folgen der Armee (untätig weit weg: Befehl Bewegung zum Schwerpunkt, alle 10 s, `ESCORT_TYPES`, `ESCORT_EVERY`, `ESCORT_DIST`);
-  bei erkannter gegnerischer Lenk-Flugabwehr rückt der Störsender seit „KI-Aufklärung und SEAD“ gezielt mit dem vorderen Frontstoß (`JAM_PUSH_AHEAD` 120 px Richtung Flugabwehr/Zone).
-  Das Aufklärungsfahrzeug und der Bergepanzer fahren ohne eigenen Befehl mit (Aufklärungsfahrzeug ist bewaffnet, Bergepanzer repariert selbst).
+  Sanitäter, Störsender und Bergepanzer folgen der Armee (`ESCORT_TYPES`, alle 10 s `ESCORT_EVERY` ab `ESCORT_DIST` 250 px);
+  bei erkannter gegnerischer Lenk-Flugabwehr rückt der Störsender seit „KI-Aufklärung und SEAD“ gezielt mit dem vorderen Frontstoß
+  (`JAM_PUSH_AHEAD` 120 px Richtung Flugabwehr/Zone); Bergepanzer folgen bevorzugt gepanzerten Fahrzeugen und brechen laufende Reparaturen
+  im Umkreis `pickupRange` nicht ab.
+- **HP-Rückzug (Paket „KI-Einheiten-Mikro“, `retreat()`):** Außer bei Basis-Alarm ziehen schwer beschädigte teure Fahrzeuge
+  (`RETREAT_HP_VEH`: `tank`, `pzh`, `mlrs`, `gepard`, `ifv` unter `RETREAT_HP` 35 % HP) zum nächsten Bergepanzer bzw. zur Fabrikhalle
+  (Fallback FOB) ab und kehren erst ab `RETREAT_HP_BACK` (75 % HP) zurück; verwundete Infanterie (< `RETREAT_INF_HP` 35 % HP) zieht
+  zu einem Sanitäter oder Krankenhaus ab, sofern vorhanden.
+- **Fokusfeuer (Normal und Schwer, Paket „KI-Einheiten-Mikro“, `focusFire()`):** Alle `FOCUS_EVERY` (4 s) greift eine kleine Teilgruppe
+  (höchstens `FOCUS_MAX` 4) naher untätiger oder vorrückender Einheiten im Umkreis `FOCUS_RANGE` (450 px) sichtbare Hochwertziele
+  (`FOCUS_TYPES`: `commander`, `fobTruck`, `pzh`, `mlrs`) gezielt per `attack` an.
+  Gegen besetzte gegnerische Häuser werden bevorzugt Flammenwerfer und schwere Anti-Gebäude-Einheiten (`damage.struct` ≥ `FOCUS_STRUCT_DMG` 60,
+  höchstens `FOCUS_HOUSE_MAX` 3 im Umkreis `FOCUS_HOUSE_RANGE` 450 px) angesetzt. Tests: `test/ai-mikro.test.js`.
 - **Artillerie (nicht auf Leicht, Paket K2 / „KI-Artillerie an der Front“ / SEAD):** Ab 12 eigenen Kampfeinheiten bildet die KI
   Mörsertrupps (Kaserne, höchstens 2, `MORTAR_MAX`, ab Preis + `ARTY_MONEY` 200)
   und einen Raketenwerfer (Fabrikhalle, höchstens 1, `MLRS_MAX`, ab Geld über `ARTY_MONEY`, damit die Produktion auf ihn spart) aus.
@@ -188,6 +200,9 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
 - **Häuserkampf:** Bis zu 40 % der Infanterie in der Zone besetzen Häuser in der Nähe und halten sie (§7).
   Seit v5.67 stürmt sie besetzte gegnerische Häuser in der Zone (seit „KI stürmt Häuser wirklich“ auch mit Infanterie,
   die gerade in einer Welle in die Zone marschiert) und baut eigene Besatzungshäuser aus (Sandsäcke, Stacheldraht, MG-Nest), nicht auf Leicht.
+  Seit Paket „KI-Einheiten-Mikro“ räumt `ungarrisonSmart()` beschossene eigene Häuser und Gefechtstürme unter `UNGARRISON_HP` (25 % HP,
+  Treffer innerhalb `UNGARRISON_HIT_RECENT` 6 s) sofort per `ungarrison` und evakuiert in der Eroberung Häuser an sicheren Hinterland-Flaggen
+  (Abstand > `UNGARRISON_REAR_DIST` 1,4 × Flaggengröße zu fremden Flaggen, keine Gegner bis `UNGARRISON_SAFE_R` 1200 px).
 - **Deckung (Paket „Deckung“, `js/ai/army/cover.js`):** Nach den Armeebefehlen gräbt sich untätige Infanterie im umkämpften Gebiet
   (klassisch Konfliktzone, Eroberung Flaggenquadrat) ein: Steht im Umkreis `FIELD_R` keine eigene Sandsack-Stellung, baut ein Soldat mit
   genug getragenem Baumaterial eine `FIELD_AHEAD` vor sich Richtung Feind (nächster gesehener Gegner, sonst weg von der Hauptstadt),

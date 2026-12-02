@@ -165,7 +165,7 @@ export const FLAMER_MAX = 3; // Flammenwerfer, solange gesehene Gegner Häuser b
 export const RECON_ARMY = 10; // Kampfeinheiten, ab denen ein Aufklärungsfahrzeug mitfährt (ein Stück)
 export const RECOVERY_VEH = 5; // eigene Fahrzeuge, ab denen ein Bergepanzer mitfährt (ein Stück)
 export const JAM_TARGETS = ['sam', 'gepard', 'manpads']; // gegnerische Flugabwehr: gesehen → die KI baut einen Störsender
-export const ESCORT_TYPES = ['medic', 'jammer']; // Sanitäter und Störsender folgen der Armee (sie kämpfen nicht)
+export const ESCORT_TYPES = ['medic', 'jammer', 'recovery']; // Sanitäter, Störsender und Bergepanzer folgen der Armee (sie kämpfen nicht)
 export const ESCORT_EVERY = 10; // s zwischen zwei Prüfungen, ob ein Begleiter zurückbleibt
 export const ESCORT_DIST = 250; // px: ein untätiger Begleiter, der weiter als das vom Schwerpunkt der Armee steht, rückt nach
 // Panzerhaubitze (seit v5.26, nicht auf Leicht): Haubitze ab einer Armee von ART_FROM Kampfeinheiten; sie fährt nicht in den Wellen mit,
@@ -383,3 +383,28 @@ export const COVER_R = 180; // px: untätige Infanterie so nah an einer freien e
 export const COVER_SEATS = 2; // so viele Soldaten passen in eine Sandsack-Stellung
 export const COVER_SEAT_R = 16; // px um die Mitte: wer so nah steht, sitzt schon in der Stellung
 export const COVER_SEAT_OFF = 10; // px: zwei Plätze links und rechts der Mitte, entlang der Längsseite
+// Einheiten-Mikro (Paket „KI-Einheiten-Mikro“, js/ai/army/combat.js / produce.js): Scharfschützen, HP-Rückzug, Räumen, Fokusfeuer
+export const SNIPER_BEHIND = 160; // px: Scharfschützen halten so weit hinter der Frontlinie (überwachen aus sicherer Entfernung)
+export const SNIPER_HIGH_R = 140; // px: Suchradius für eine Kuppe (Höhenvorteil) an der Scharfschützen-Stellung
+export const SNIPER_NEAR = 120; // px: steht der Scharfschütze so nah an seiner Stellung, legt er sich hin statt neu zu laufen
+export const SNIPER_DANGER = 220; // px: sichtbare gegnerische Bodeneinheiten so nah lösen ein Ausweichen des Scharfschützen aus
+export const SNIPER_RETREAT_STEP = 240; // px: Ausweichstrecke eines bedrängten Scharfschützen Richtung eigene Basis
+export const SNIPER_EVERY = 5; // s zwischen zwei Stellungswechseln eines Scharfschützen
+export const SNIPER_FLEE_EVERY = 2; // s zwischen zwei Ausweichbefehlen eines bedrängten Scharfschützen
+export const RETREAT_HP_VEH = ['tank', 'pzh', 'mlrs', 'gepard', 'ifv']; // teure Fahrzeuge, die bei schwerem Schaden zur Reparatur abziehen
+export const RETREAT_HP = 0.35; // Anteil maxHp, unter dem teure Fahrzeuge zur Reparatur (Bergepanzer / Fabrikhalle / FOB) abziehen
+export const RETREAT_INF_HP = 0.35; // Anteil maxHp, unter dem verwundete Infanterie zu Sanitäter oder Krankenhaus abzieht
+export const RETREAT_HP_BACK = 0.75; // Anteil maxHp, ab dem reparierte Fahrzeuge bzw. geheilte Infanterie wieder ins Gefecht zurückkehren
+export const RETREAT_REPAIR_NEAR = 120; // px: Abstand zu Bergepanzer, Fabrikhalle, Sanitäter oder Krankenhaus, ab dem kein neuer Rückzugsbefehl nötig ist
+export const UNGARRISON_HP = 0.25; // Anteil maxHp, unter dem beschossene eigene Häuser und Türme geräumt werden (schützt vor Einsturzschaden)
+export const UNGARRISON_HIT_RECENT = 6; // s: ein Treffer innerhalb dieser Zeit gilt als aktiver Beschuss für die Räumung
+export const UNGARRISON_SAFE_R = 1200; // px: Mindestabstand zu sichtbaren Gegnern, ab dem ein eigenes Haus im Hinterland der Eroberung als sicher gilt
+export const UNGARRISON_REAR_DIST = 1.4; // Vielfaches der Flaggengröße: Mindestabstand zu fremden/umkämpften Flaggen, damit eine Flagge als Hinterland zählt
+export const FOCUS_TYPES = ['commander', 'fobTruck', 'pzh', 'mlrs']; // Hochwertziele für gezieltes Fokusfeuer in Prioritätsreihenfolge
+export const FOCUS_EVERY = 4; // s zwischen zwei Fokusfeuer-Prüfungen
+export const FOCUS_RANGE = 450; // px: Umkreis um ein Hochwertziel, in dem nahe freie/vorrückende Einheiten zum Fokusfeuer herangezogen werden
+export const FOCUS_MAX = 4; // höchstens so viele Einheiten erhalten gleichzeitig einen gezielten Angriffsbefehl auf dasselbe Hochwertziel
+export const FOCUS_HOUSE_RANGE = 450; // px: Umkreis um ein vom Gegner besetztes Haus für Flammenwerfer und schwere Anti-Gebäude-Einheiten
+export const FOCUS_HOUSE_MAX = 3; // höchstens so viele Spezialisten greifen gleichzeitig dasselbe besetzte Haus gezielt an
+export const FOCUS_STRUCT_DMG = 60; // Mindest-Gebäudeschaden einer Waffe (damage.struct), ab dem eine Einheit als schwere Anti-Gebäude-Einheit zählt
+

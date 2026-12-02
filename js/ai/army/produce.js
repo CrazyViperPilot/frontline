@@ -258,38 +258,38 @@ export const produceMethods = {
   },
 
   /**
-   * Sanitäter und Störsender (Paket K1, gebündelt in „KI-Eroberung bündeln“, Störsender-Frontfokus seit „KI-Aufklärung und SEAD“):
-   * Sanitäter folgen dem Armeeschwerpunkt (in der Eroberung mainCluster); bei erkannter gegnerischer Lenk-Flugabwehr rückt der
-   * Störsender gezielt mit dem vorderen Frontstoß (vordere Feldtruppen, um JAM_PUSH_AHEAD Richtung Lenk-Flugabwehr/Zone verschoben).
+   * Sanitäter, Störsender und Bergepanzer (Paket K1 / „KI-Aufklärung und SEAD“ / „KI-Einheiten-Mikro“) folgen der größten
+   * Kampfgruppe (mainCluster): bei erkannter gegnerischer Lenk-Flugabwehr rückt der Störsender gezielt mit dem vorderen Frontstoß
+   * (um JAM_PUSH_AHEAD Richtung Lenk-Flugabwehr/Zone verschoben); Bergepanzer folgen bevorzugt gepanzerten Fahrzeugen und werden
+   * nicht von laufenden Reparaturen im Umkreis pickupRange abgezogen.
    */
   escort(s) {
     if (!s.combat?.length || !this.once('escort', ESCORT_EVERY)) return;
-    let x = 0;
-    let y = 0;
-    if (this.game.conquest) {
-      const ground = s.combat.filter((u) => !u.def?.air && !u.house);
-      const cl = mainCluster(ground.length ? ground : s.combat, CLUSTER_R);
-      if (!cl) return;
-      x = cl.x;
-      y = cl.y;
-    } else {
-      for (const u of s.combat) {
+    const center = (list) => {
+      if (!list.length) return null;
+      if (this.game.conquest) return mainCluster(list, CLUSTER_R);
+      let x = 0;
+      let y = 0;
+      for (const u of list) {
         x += u.x;
         y += u.y;
       }
-      x /= s.combat.length;
-      y /= s.combat.length;
-    }
+      return { x: x / list.length, y: y / list.length };
+    };
+    const ground = s.combat.filter((u) => !u.def?.air && !u.house);
+    const mainPos = center(ground.length ? ground : s.combat);
+    if (!mainPos) return;
+    const armor = [...s.combat, ...(s.artillery ?? [])].filter((u) => !u.def?.air && u.def?.armor !== 'inf' && !u.house);
+    const armorPos = center(armor) ?? mainPos;
     const guidedSead = [...(this.seadTargets?.values() ?? [])].filter((r) => r.guided);
     const seenGuided = (s.enemies ?? []).filter((e) => JAM_TARGETS.includes(e.type));
     const hasGuided = guidedSead.length > 0 || seenGuided.length > 0 || ((this.airMemo?.aa?.n ?? 0) > 0 && this.airMemo.aa.t != null && this.game.time - this.airMemo.aa.t <= AIR_MEMORY);
     let jamPos = null;
     if (hasGuided) {
-      const ground = s.combat.filter((u) => !u.def?.air && !u.house);
       const field = s.ax != null ? ground.filter((u) => dist(u.x, u.y, s.ax, s.ay) > GATHER_DIST * FIELD_MUL) : ground;
       const pool = field.length ? field : ground.length ? ground : s.combat;
-      let jx = x;
-      let jy = y;
+      let jx = mainPos.x;
+      let jy = mainPos.y;
       if (this.game.conquest) {
         const cl = mainCluster(pool, CLUSTER_R);
         if (cl) {
@@ -313,12 +313,14 @@ export const produceMethods = {
       }
       jamPos = { x: jx, y: jy };
     }
+    const damagedVeh = (s.units ?? []).filter((v) => v.alive && !v.house && !v.def?.air && v.def?.armor !== 'inf' && v.hp < v.maxHp);
+    const pickR = UNITS.recovery.pickupRange;
     for (const u of s.units ?? []) {
       if (!ESCORT_TYPES.includes(u.type) || u.order.type !== 'idle') continue;
-      const gx = u.type === 'jammer' && jamPos ? jamPos.x : x;
-      const gy = u.type === 'jammer' && jamPos ? jamPos.y : y;
-      if (dist(u.x, u.y, gx, gy) <= ESCORT_DIST) continue;
-      this.game.issue(this.team, { type: 'move', ids: [u.id], x: gx, y: gy });
+      if (u.type === 'recovery' && damagedVeh.some((v) => v !== u && dist(u.x, u.y, v.x, v.y) <= pickR)) continue;
+      const goal = u.type === 'jammer' && jamPos ? jamPos : u.type === 'recovery' ? armorPos : mainPos;
+      if (dist(u.x, u.y, goal.x, goal.y) <= ESCORT_DIST) continue;
+      this.game.issue(this.team, { type: 'move', ids: [u.id], x: goal.x, y: goal.y });
     }
   },
 

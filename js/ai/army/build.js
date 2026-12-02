@@ -6,7 +6,7 @@ import { UNITS } from '../../data/units.js';
 import { BUILDINGS } from '../../data/buildings.js';
 import { block } from '../cooldown.js';
 import { CITY } from '../../data/city.js';
-import { ZONE_REACH, WALL_RETRY, RELAY_STEP, FLANK_R, FOBV_MAX, DEPLOY_REACH, FOBV_RETRY, BAD_TIME, WALL_OFFSET, WALL_HALF, ENG_NEAR, BRIDGE_EVERY, ROAD_REPAIR_EVERY, ROAD_REPAIR_SAFE, BRIDGE_RESERVE, FORT_EVERY, FORT_BM_MIN, FORT_CREW_RANGE, FORT_CREW_EVERY, FORT_CREW_GIVEUP, FORT_ROOFS, FORT_CLEAR, ZONE_CAND_STEP, ZONE_CAND_MARGIN, ZONE_CAND_RING_N, ZONE_HELD_MIN, RELAY_STOP, FRONT_SITE_R, FRONT_SITE_ANGLES, FLANK_ANGLES, SITE_ANGLES_DEG, SITE_RING_STEP, FREE_SEARCH_CELLS, BAD_SITE_R, CORRIDOR_FROM, CORRIDOR_TO, CORRIDOR_HALF, HIGH_CENTER_BONUS, HIGH_SAMPLES, DEF_FULL_FOBS, DEF_BUSY_MAX, DEF_PER_FOB, DEF_ZONE_MORTARS, DEF_RING_MIN, DEF_RING_MAX, WALL_EVERY, WALL_BUILDERS_R, WALL_BUILDERS, ENG_EVERY, ENG_GAP, ENG_TAKEN_PEN, CQ_FOB_ENEMY_R } from '../../data/ai.js';
+import { ZONE_REACH, WALL_RETRY, RELAY_STEP, FLANK_R, FOBV_MAX, DEPLOY_REACH, FOBV_RETRY, BAD_TIME, WALL_OFFSET, WALL_HALF, ENG_NEAR, BRIDGE_EVERY, ROAD_REPAIR_EVERY, ROAD_REPAIR_SAFE, BRIDGE_RESERVE, FORT_EVERY, FORT_BM_MIN, FORT_CREW_RANGE, FORT_CREW_EVERY, FORT_CREW_GIVEUP, FORT_ROOFS, FORT_CLEAR, ZONE_CAND_STEP, ZONE_CAND_MARGIN, ZONE_CAND_RING_N, ZONE_HELD_MIN, RELAY_STOP, FRONT_SITE_R, FRONT_SITE_ANGLES, FLANK_ANGLES, SITE_ANGLES_DEG, SITE_RING_STEP, FREE_SEARCH_CELLS, BAD_SITE_R, CORRIDOR_FROM, CORRIDOR_TO, CORRIDOR_HALF, HIGH_CENTER_BONUS, HIGH_SAMPLES, DEF_FULL_FOBS, DEF_BUSY_MAX, DEF_PER_FOB, DEF_ZONE_MORTARS, DEF_RING_MIN, DEF_RING_MAX, WALL_EVERY, WALL_BUILDERS_R, WALL_BUILDERS, ENG_EVERY, ENG_GAP, ENG_TAKEN_PEN, CQ_FOB_ENEMY_R, UNGARRISON_HP } from '../../data/ai.js';
 import { flagAt } from '../../game/conquest.js';
 import { DEF_RANGE, ZONE_FOB_R, TWO_PI, dist, unitVec } from './util.js';
 
@@ -372,11 +372,11 @@ export const buildMethods = {
     const plan = new Map();
     const used = new Set();
     for (const tw of s.own) {
-      if (tw.type !== 'tower' || !tw.built) continue;
+      if (tw.type !== 'tower' || !tw.built || tw.hp / tw.maxHp < UNGARRISON_HP) continue;
       const free = this.towerSeats(s, tw);
       if (free <= 0) continue;
       const ids = s.units
-        .filter((u) => u.type === 'rifleman' && !used.has(u.id) && !u.house && !u.crate && (u.order.type === 'idle' || u.order.type === 'move') && !this.dryKind(u) && !this.crewStuck(u) && dist(u.x, u.y, tw.x, tw.y) <= FORT_CREW_RANGE)
+        .filter((u) => u.type === 'rifleman' && !used.has(u.id) && !u.house && !u.crate && !this.hpRetreat.has(u.id) && (u.order.type === 'idle' || u.order.type === 'move') && !this.dryKind(u) && !this.crewStuck(u) && dist(u.x, u.y, tw.x, tw.y) <= FORT_CREW_RANGE)
         .sort((a, b) => dist(a.x, a.y, tw.x, tw.y) - dist(b.x, b.y, tw.x, tw.y) || a.id - b.id)
         .slice(0, free);
       for (const u of ids) used.add(u.id);

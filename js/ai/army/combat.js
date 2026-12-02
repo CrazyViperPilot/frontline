@@ -2,7 +2,7 @@
 // Methoden der Klasse AI (js/ai/ai.js), eingehängt über Object.assign. Befehle nur über game.issue. Kein DOM.
 
 import { CITY } from '../../data/city.js';
-import { KIND_ID } from '../../data/citykinds.js';
+import { KIND_ID, KINDS } from '../../data/citykinds.js';
 import { standsOf, freeSpace, isHighAlt, supplier } from '../../game/aircraft.js';
 import { heliTrainCheck } from '../../game/helipad.js';
 import { alertable, alertOn } from '../../game/scramble.js';
@@ -14,11 +14,45 @@ import { canGarrison } from '../../game/garrison.js';
 import { rangeMul } from '../../game/research.js';
 import { weatherSight } from '../../game/weather.js';
 import { mineVisible } from '../../game/mines.js';
-import { DRONE_ARMY, DRONE_FROM, DRONE_MONEY, FPV_ARMY, FPV_MAX, FPV_MONEY, FPV_EVERY, FPV_TARGET_PRIO, FPV_RANGE_SHARE, PATROL_FLANK_FWD, PATROL_FLANK_LAT, PATROL_PEEK_FWD, PATROL_PEEK_LAT, PATROL_FOB_STANDOFF, PATROL_ARRIVE, PATROL_HOLD, PATROL_MARGIN, SEAD_UNIT_TYPES, SEAD_BLDG_TYPES, SEAD_ROOFS, SEAD_MEMORY, SEAD_STALE_R, SEAD_ZONE_PAD, SEAD_PRIO, JAM_TARGETS, RESERVE_FROM, WAVE_NEUTRAL, SCOUT_EVERY, SCOUT_MOVE, JET_GROUP, JET_EVERY, JET_QUEUE, JET_SAVE_MIN_ARMY, JET_SAVE_MAX, JET_SAVE_PAUSE, JET_SAVE_COOLDOWN, THREAT_RANGE, THREAT_DANGER, GATHER_DIST, ZONE_GATHER_DIST, RALLY_MOVE, RESERVE, DRY, THREAT_PER_UNIT, WAVE_ODDS, WAVE_PATIENCE, WAVE_MIN, SCOUT_MIN_ARMY, SCOUT_FROM, SCOUT_FUEL, SCOUT_REFILL, WX_SCOUT_SIGHT, WX_SCOUT_ARMY, WX_SCOUT_FROM, RAID_MIN, RAID_MIN_NORMAL, RAID_SHARE, RAID_SHARE_NORMAL, RAID_SIZE_MIN, RAID_KEEP_MIN, RAID_EVERY, RAID_EVERY_NORMAL, RAID_GUARD_R, RAID_MAX_GUARDS, FLANK_TYPES, FLANK_WAVE_MIN, FLANK_MOBILE_MIN, FLANK_MAIN_MIN, FLANK_SHARE, FLANK_MIN_DIST, FLANK_OFFSET, FLANK_OFFSET_SHARE, FLANK_FORWARD, FLANK_REAR_PUSH, FLANK_ARTY_R, FLANK_DEF_R, FLANK_DEF_BLDGS, FLANK_MARGIN, FORM_COLUMN_DIST, FORM_LINE_FOES, FORM_LINE_SPREAD, FALLBACK_ODDS, FALLBACK_MIN_FOES, FALLBACK_DIST, FALLBACK_HOLD, ART_BEHIND, ART_EVERY, ART_RANGE_SHARE, ART_MIN_MARGIN, ART_DANGER_PAD, ART_DANGER_MIN, ART_RETREAT_STEP, ART_FLEE_EVERY, ART_ZONE_PAD, ART_ENGAGE_R, ART_FOB_MIN, GARRISON_SHARE, GARRISON_RANGE, GARRISON_EVERY, STORM_EVERY, STORM_RANGE, STORM_RATIO, STORM_WIRE, STORM_MIN, STORM_MAX, STORM_MARCH, HOUSE_WORK_EVERY, HOUSE_WORK_ORDER, HOUSE_WORK_RESERVE, CMD_BEHIND, CMD_DANGER, CMD_MOVE, ARTY_FIRE_TYPES, ARTY_FIRE_EVERY, ARTY_GROUP, ARTY_VEH_GROUP, ARTY_GROUP_R, ARTY_HV_TYPES, ARTY_DEF_BLDGS, SAPPER_ARMY, SAPPER_MAX, SAPPER_MONEY, MINE_EVERY, MINE_FROM, MINE_TO, MINE_SPREAD, MINE_ROAD, MINE_BLDG, MINE_TRIES, MINE_SWEEP_EVERY, MINE_SWEEP_SAFE, DEFEND_NEAR, LONE_CONTACT, GATHER_HIGH_R, RETREAT_MIN, RETREAT_AMPLE, RETREAT_EMPTY_PEN, RETREAT_SPREAD, RETREAT_OFFSET, SCOUT_EDGE, SCOUT_HOME_EVERY, DRONE_HOME_EVERY, ART_NEAR, ART_SPACING, RAID_FAR, FALLBACK_GROUP_EXTRA, CMD_FRONT, CMD_FIELD_MIN, WAVE_SEEN_SHARE, CLUMP_DIST, CLUMP_GROUPS, CLUMP_RING, CLUMP_HIGH_R, CLUMP_MIN, JET_STEEL_LOTS, FIELD_MUL, CMD_ARRIVED, ART_COLS, GUNSHIPS, GUN_FROM, GUN_RESERVE, GUN_SAVE_FROM, GUN_SAVE_MAX, GUN_SAVE_PAUSE, GUN_SAVE_COOLDOWN, SCOUT_HP, SCOUT_HP_BACK, SCOUT_MARGIN, SCOUT_STEP, SCOUT_FLEE_EVERY, STRIKE_EVERY, STRIKE_MIN, STRIKE_CLUSTER_R, STRIKE_CONTACT_R, STRIKE_CONTACT_MUL, STRIKE_AA_MARGIN, STRIKE_AA_DMG, STRIKE_AIR_MIN, RECON_FOBS, GUN_EVERY, GUN_HP, GUN_HP_BACK, GUN_FUEL, GUN_AMMO, GUN_MIN, GUN_REACH, GUN_AA_MARGIN, GUN_CHASE, GUN_HOME_R, CLUSTER_R } from '../../data/ai.js';
+import { flagAt } from '../../game/conquest.js';
+import { DRONE_ARMY, DRONE_FROM, DRONE_MONEY, FPV_ARMY, FPV_MAX, FPV_MONEY, FPV_EVERY, FPV_TARGET_PRIO, FPV_RANGE_SHARE, PATROL_FLANK_FWD, PATROL_FLANK_LAT, PATROL_PEEK_FWD, PATROL_PEEK_LAT, PATROL_FOB_STANDOFF, PATROL_ARRIVE, PATROL_HOLD, PATROL_MARGIN, SEAD_UNIT_TYPES, SEAD_BLDG_TYPES, SEAD_ROOFS, SEAD_MEMORY, SEAD_STALE_R, SEAD_ZONE_PAD, SEAD_PRIO, JAM_TARGETS, RESERVE_FROM, WAVE_NEUTRAL, SCOUT_EVERY, SCOUT_MOVE, JET_GROUP, JET_EVERY, JET_QUEUE, JET_SAVE_MIN_ARMY, JET_SAVE_MAX, JET_SAVE_PAUSE, JET_SAVE_COOLDOWN, THREAT_RANGE, THREAT_DANGER, GATHER_DIST, ZONE_GATHER_DIST, RALLY_MOVE, RESERVE, DRY, THREAT_PER_UNIT, WAVE_ODDS, WAVE_PATIENCE, WAVE_MIN, SCOUT_MIN_ARMY, SCOUT_FROM, SCOUT_FUEL, SCOUT_REFILL, WX_SCOUT_SIGHT, WX_SCOUT_ARMY, WX_SCOUT_FROM, RAID_MIN, RAID_MIN_NORMAL, RAID_SHARE, RAID_SHARE_NORMAL, RAID_SIZE_MIN, RAID_KEEP_MIN, RAID_EVERY, RAID_EVERY_NORMAL, RAID_GUARD_R, RAID_MAX_GUARDS, FLANK_TYPES, FLANK_WAVE_MIN, FLANK_MOBILE_MIN, FLANK_MAIN_MIN, FLANK_SHARE, FLANK_MIN_DIST, FLANK_OFFSET, FLANK_OFFSET_SHARE, FLANK_FORWARD, FLANK_REAR_PUSH, FLANK_ARTY_R, FLANK_DEF_R, FLANK_DEF_BLDGS, FLANK_MARGIN, FORM_COLUMN_DIST, FORM_LINE_FOES, FORM_LINE_SPREAD, FALLBACK_ODDS, FALLBACK_MIN_FOES, FALLBACK_DIST, FALLBACK_HOLD, ART_BEHIND, ART_EVERY, ART_RANGE_SHARE, ART_MIN_MARGIN, ART_DANGER_PAD, ART_DANGER_MIN, ART_RETREAT_STEP, ART_FLEE_EVERY, ART_ZONE_PAD, ART_ENGAGE_R, ART_FOB_MIN, GARRISON_SHARE, GARRISON_RANGE, GARRISON_EVERY, STORM_EVERY, STORM_RANGE, STORM_RATIO, STORM_WIRE, STORM_MIN, STORM_MAX, STORM_MARCH, HOUSE_WORK_EVERY, HOUSE_WORK_ORDER, HOUSE_WORK_RESERVE, CMD_BEHIND, CMD_DANGER, CMD_MOVE, ARTY_FIRE_TYPES, ARTY_FIRE_EVERY, ARTY_GROUP, ARTY_VEH_GROUP, ARTY_GROUP_R, ARTY_HV_TYPES, ARTY_DEF_BLDGS, SAPPER_ARMY, SAPPER_MAX, SAPPER_MONEY, MINE_EVERY, MINE_FROM, MINE_TO, MINE_SPREAD, MINE_ROAD, MINE_BLDG, MINE_TRIES, MINE_SWEEP_EVERY, MINE_SWEEP_SAFE, DEFEND_NEAR, LONE_CONTACT, GATHER_HIGH_R, RETREAT_MIN, RETREAT_AMPLE, RETREAT_EMPTY_PEN, RETREAT_SPREAD, RETREAT_OFFSET, SCOUT_EDGE, SCOUT_HOME_EVERY, DRONE_HOME_EVERY, ART_NEAR, ART_SPACING, RAID_FAR, FALLBACK_GROUP_EXTRA, CMD_FRONT, CMD_FIELD_MIN, WAVE_SEEN_SHARE, CLUMP_DIST, CLUMP_GROUPS, CLUMP_RING, CLUMP_HIGH_R, CLUMP_MIN, JET_STEEL_LOTS, FIELD_MUL, CMD_ARRIVED, ART_COLS, GUNSHIPS, GUN_FROM, GUN_RESERVE, GUN_SAVE_FROM, GUN_SAVE_MAX, GUN_SAVE_PAUSE, GUN_SAVE_COOLDOWN, SCOUT_HP, SCOUT_HP_BACK, SCOUT_MARGIN, SCOUT_STEP, SCOUT_FLEE_EVERY, STRIKE_EVERY, STRIKE_MIN, STRIKE_CLUSTER_R, STRIKE_CONTACT_R, STRIKE_CONTACT_MUL, STRIKE_AA_MARGIN, STRIKE_AA_DMG, STRIKE_AIR_MIN, RECON_FOBS, GUN_EVERY, GUN_HP, GUN_HP_BACK, GUN_FUEL, GUN_AMMO, GUN_MIN, GUN_REACH, GUN_AA_MARGIN, GUN_CHASE, GUN_HOME_R, CLUSTER_R, SNIPER_BEHIND, SNIPER_HIGH_R, SNIPER_NEAR, SNIPER_DANGER, SNIPER_RETREAT_STEP, SNIPER_EVERY, SNIPER_FLEE_EVERY, RETREAT_HP_VEH, RETREAT_HP, RETREAT_INF_HP, RETREAT_HP_BACK, RETREAT_REPAIR_NEAR, UNGARRISON_HP, UNGARRISON_HIT_RECENT, UNGARRISON_SAFE_R, UNGARRISON_REAR_DIST, FOCUS_TYPES, FOCUS_EVERY, FOCUS_RANGE, FOCUS_MAX, FOCUS_HOUSE_RANGE, FOCUS_HOUSE_MAX, FOCUS_STRUCT_DMG } from '../../data/ai.js';
 import { block, ready as cooldownReady } from '../cooldown.js';
 import { DEF_RANGE, ZONE_FOB_R, TWO_PI, dist, unitVec, mainCluster } from './util.js';
 import { inZone as inZoneOf } from '../../game/zonegeo.js';
 import { nearestOf, enemiesOf } from '../../game/teams.js';
+
+/** Eigene Stadt-Pflegegebäude (Fabrikhallen für Fahrzeuge, Krankenhäuser für Infanterie). */
+function cityCareBuildings(g, t) {
+  const factories = [];
+  const hospitals = [];
+  const c = g.city?.[t];
+  if (!c) return { factories, hospitals };
+  for (const [i, e] of c.ents) {
+    if (!e.alive) continue;
+    const k = KINDS[c.kind[i] - 1];
+    if (k === 'factory') factories.push(e);
+    else if (k === 'hospital') hospitals.push(e);
+  }
+  return { factories, hospitals };
+}
+
+/** Gesicherte Hinterland-Flagge in der Eroberung: voll eigen, gegnerfrei und fern jeder fremden/umkämpften Flagge. */
+function isConquestRearFlag(g, t, f) {
+  if (!g.conquest || !f || f.owner !== t || f.contested || f.p < 1) return false;
+  if (f.counts.reduce((n, c, i) => (i === t ? n : n + c), 0) > 0) return false;
+  const rearR = g.conquest.size * UNGARRISON_REAR_DIST;
+  return !g.conquest.flags.some((o) => o !== f && (o.owner !== t || o.contested || o.p < 1) && dist(o.x, o.y, f.x, f.y) <= rearR);
+}
+
+/** Größter Gebäudeschaden (damage.struct) der Waffen einer Einheit. */
+function antiStructDmg(u) {
+  let max = 0;
+  for (const w of u.def.weapons ?? []) {
+    const d = w.damage?.struct ?? 0;
+    if (d > max) max = d;
+  }
+  return max;
+}
 
 /** Nächster Punkt auf einer Straße oder einem Feldweg der Karte (Projektion), höchstens MINE_ROAD px entfernt; sonst null. */
 function nearestRoad(game, x, y) {
@@ -677,7 +711,7 @@ export const combatMethods = {
       const cx = near.reduce((a, e) => a + e.x, 0) / near.length;
       const cy = near.reduce((a, e) => a + e.y, 0) / near.length;
       const ids = s.combat
-        .filter((u) => !u.house && u.order.type !== 'layMine' && dist(u.x, u.y, cx, cy) <= THREAT_RANGE) // Besatzer halten ihr Haus, Pioniere legen zu Ende
+        .filter((u) => !u.house && !u.def.prone && (s.alarm || !this.hpRetreat.has(u.id)) && u.order.type !== 'layMine' && dist(u.x, u.y, cx, cy) <= THREAT_RANGE) // Besatzer halten ihr Haus, Pioniere legen zu Ende, Scharfschützen bleiben in Stellung
         .filter((u) => !(u.order.type === 'attackMove' && dist(u.order.x, u.order.y, cx, cy) < DEFEND_NEAR))
         .filter((u) => u.order.type !== 'attack')
         .map((u) => u.id);
@@ -693,44 +727,107 @@ export const combatMethods = {
   },
 
   /**
-   * Einheiten mit fast leerem Vorrat ziehen sich zur nächsten FOB (mit Vorrat) oder zum Versorger zurück,
-   * sofern sie nicht schon dort nachgefüllt werden. Nicht bei Angriff auf die Basis.
+   * Einheiten mit fast leerem Vorrat ziehen sich zur nächsten FOB (mit Vorrat) oder zum Versorger zurück;
+   * schwer beschädigte teure Fahrzeuge (RETREAT_HP_VEH < RETREAT_HP) weichen zu Bergepanzer, Fabrikhalle oder FOB aus,
+   * verwundete Infanterie (< RETREAT_INF_HP) zu Sanitäter oder Krankenhaus, bis RETREAT_HP_BACK erreicht ist.
+   * Nicht bei Angriff auf die Basis.
    */
   retreat(s) {
-    if (s.alarm || !s.builtFobs.length) return;
-    const groups = new Map(); // Zielschlüssel -> { x, y, ids }
-    const supplyTrucks = s.trucks.filter((t) => this.roles.get(t.id) === 'vers');
-    for (const u of s.combat) {
-      const k = this.dryKind(u);
-      if (!k || u.order.type === 'move' || u.order.type === 'attack') continue;
-      // wird dort, wo die Einheit steht, bereits nachgefüllt?
-      if (s.builtFobs.some((f) => f.store[k] > RETREAT_MIN && dist(f.x, f.y, u.x, u.y) <= DEF_RANGE)) continue;
-      const lorry = s.trucks.find((t) => t.cargo[k] > RETREAT_MIN && dist(t.x, t.y, u.x, u.y) <= BALANCE.logistics.truckSupplyRange);
-      if (lorry) continue;
+    const g = this.game;
+    const t = this.team;
+    // Reparierte/geheilte oder gefallene Einheiten aus dem HP-Rückzug austragen
+    const byId = new Map(s.units.map((u) => [u.id, u]));
+    for (const id of [...this.hpRetreat]) {
+      const u = byId.get(id);
+      if (!u || !u.alive || u.hp / u.maxHp >= RETREAT_HP_BACK) this.hpRetreat.delete(id);
+    }
+    if (s.alarm) return;
+
+    // 1. Vorrats-Rückzug (Munition / Treibstoff)
+    if (s.builtFobs.length) {
+      const groups = new Map(); // Zielschlüssel -> { x, y, ids }
+      const supplyTrucks = s.trucks.filter((tr) => this.roles.get(tr.id) === 'vers');
+      for (const u of s.combat) {
+        const k = this.dryKind(u);
+        if (!k || u.order.type === 'move' || u.order.type === 'attack') continue;
+        // wird dort, wo die Einheit steht, bereits nachgefüllt?
+        if (s.builtFobs.some((f) => f.store[k] > RETREAT_MIN && dist(f.x, f.y, u.x, u.y) <= DEF_RANGE)) continue;
+        const lorry = s.trucks.find((tr) => tr.cargo[k] > RETREAT_MIN && dist(tr.x, tr.y, u.x, u.y) <= BALANCE.logistics.truckSupplyRange);
+        if (lorry) continue;
+        let best = null;
+        let bd = Infinity;
+        for (const f of s.builtFobs) {
+          const d = dist(f.x, f.y, u.x, u.y) + (f.store[k] >= RETREAT_AMPLE ? 0 : RETREAT_EMPTY_PEN);
+          if (d < bd) {
+            bd = d;
+            best = { key: `f${f.id}`, x: f.x, y: f.y, fob: f };
+          }
+        }
+        for (const tr of supplyTrucks) {
+          if (tr.cargo[k] < RETREAT_AMPLE) continue;
+          const d = dist(tr.x, tr.y, u.x, u.y);
+          if (d < bd) {
+            bd = d;
+            best = { key: `t${tr.id}`, x: tr.x, y: tr.y, fob: null };
+          }
+        }
+        if (!best) continue;
+        if (!groups.has(best.key)) groups.set(best.key, { ...best, ids: [] });
+        groups.get(best.key).ids.push(u.id);
+      }
+      for (const gr of groups.values()) {
+        const p = gr.fob ? this.freeNear(gr.x + (this.rng.next() - 0.5) * RETREAT_SPREAD, gr.y + RETREAT_OFFSET) : { x: gr.x, y: gr.y };
+        g.issue(t, { type: 'move', ids: gr.ids, x: p.x, y: p.y, ...(gr.ids.length >= 2 ? { formation: 'column' } : {}) });
+      }
+    }
+
+    // 2. HP-Rückzug: teure Fahrzeuge (Bergepanzer / Fabrikhalle / FOB) und verwundete Infanterie (Sanitäter / Krankenhaus)
+    const recoveries = s.units.filter((u) => u.type === 'recovery' && !u.house);
+    const medics = s.units.filter((u) => u.type === 'medic' && !u.house);
+    const { factories, hospitals } = cityCareBuildings(g, t);
+    const vehTargets = recoveries.length || factories.length ? [...recoveries, ...factories] : s.builtFobs;
+    const infTargets = [...medics, ...hospitals];
+    const pickTarget = (u, list) => {
       let best = null;
       let bd = Infinity;
-      for (const f of s.builtFobs) {
-        const d = dist(f.x, f.y, u.x, u.y) + (f.store[k] >= RETREAT_AMPLE ? 0 : RETREAT_EMPTY_PEN);
+      for (const trg of list) {
+        const d = dist(u.x, u.y, trg.x, trg.y);
         if (d < bd) {
           bd = d;
-          best = { key: `f${f.id}`, x: f.x, y: f.y, fob: f };
+          best = trg;
         }
       }
-      for (const t of supplyTrucks) {
-        if (t.cargo[k] < RETREAT_AMPLE) continue;
-        const d = dist(t.x, t.y, u.x, u.y);
-        if (d < bd) {
-          bd = d;
-          best = { key: `t${t.id}`, x: t.x, y: t.y, fob: null };
-        }
+      return best;
+    };
+    const sendRepair = (u, dest) => {
+      if (u.fireTarget) g.issue(t, { type: 'mortarTarget', ids: [u.id] });
+      const near = dist(u.x, u.y, dest.x, dest.y) <= RETREAT_REPAIR_NEAR;
+      if (near) {
+        if (u.order.type === 'attack' || u.order.type === 'attackMove') g.issue(t, { type: 'stop', ids: [u.id] });
+        return;
       }
-      if (!best) continue;
-      if (!groups.has(best.key)) groups.set(best.key, { ...best, ids: [] });
-      groups.get(best.key).ids.push(u.id);
+      if (u.order.type === 'move' && dist(u.order.x, u.order.y, dest.x, dest.y) <= RETREAT_REPAIR_NEAR) return;
+      const p = this.freeNear(dest.x, dest.y);
+      g.issue(t, { type: 'move', ids: [u.id], x: p.x, y: p.y });
+    };
+
+    if (vehTargets.length) {
+      for (const u of [...s.combat, ...s.artillery]) {
+        if (u.house || !RETREAT_HP_VEH.includes(u.type)) continue;
+        if (u.hp / u.maxHp < RETREAT_HP) this.hpRetreat.add(u.id);
+        if (!this.hpRetreat.has(u.id)) continue;
+        const dest = pickTarget(u, vehTargets);
+        if (dest) sendRepair(u, dest);
+      }
     }
-    for (const gr of groups.values()) {
-      const p = gr.fob ? this.freeNear(gr.x + (this.rng.next() - 0.5) * RETREAT_SPREAD, gr.y + RETREAT_OFFSET) : { x: gr.x, y: gr.y };
-      this.game.issue(this.team, { type: 'move', ids: gr.ids, x: p.x, y: p.y, ...(gr.ids.length >= 2 ? { formation: 'column' } : {}) });
+    if (infTargets.length) {
+      for (const u of s.combat) {
+        if (u.house || u.def.armor !== 'inf' || u.def.hero) continue;
+        if (u.hp / u.maxHp < RETREAT_INF_HP) this.hpRetreat.add(u.id);
+        if (!this.hpRetreat.has(u.id)) continue;
+        const dest = pickTarget(u, infTargets);
+        if (dest) sendRepair(u, dest);
+      }
     }
   },
 
@@ -876,6 +973,7 @@ export const combatMethods = {
       }
     }
     s.artillery.forEach((u, k) => {
+      if (!s.alarm && this.hpRetreat.has(u.id)) return;
       const dangerR = this.artilleryDanger(u);
       const close = groundFoes.filter((e) => dist(e.x, e.y, u.x, u.y) <= dangerR);
       if (close.length) {
@@ -920,7 +1018,7 @@ export const combatMethods = {
    * Kein Ziel oder nahe Bodenbedrohung: fireTarget löschen, damit die Einheit wieder verlegt bzw. ausweicht.
    */
   artilleryFire(s) {
-    const guns = s.artillery.filter((u) => ARTY_FIRE_TYPES.includes(u.type));
+    const guns = s.artillery.filter((u) => ARTY_FIRE_TYPES.includes(u.type) && (s.alarm || !this.hpRetreat.has(u.id)));
     if (!guns.length || !this.once('artFire', ARTY_FIRE_EVERY)) return;
     this.updateSead(s);
     const t = this.team;
@@ -1551,6 +1649,37 @@ export const combatMethods = {
   },
 
   /**
+   * Intelligentes Räumen (Paket „KI-Einheiten-Mikro“):
+   * 1. Beschossene eigene Häuser und Gefechtstürme unter UNGARRISON_HP Trefferpunkten sofort räumen (rettet Besatzung vor Einsturzschaden).
+   * 2. In der Eroberung Häuser an sicheren Hinterland-Flaggen fern jeder Bedrohung (UNGARRISON_SAFE_R) räumen, damit die Infanterie wieder einrückt.
+   */
+  ungarrisonSmart(s) {
+    const g = this.game;
+    const t = this.team;
+    const groundFoes = s.enemies.filter((e) => !e.def.air);
+    const occupied = [
+      ...(g.houses ?? []).filter((h) => h.alive && h.team === t && h.occupants.length > 0),
+      ...s.own.filter((b) => b.type === 'tower' && b.built && b.occupants?.length > 0),
+    ];
+    for (const b of occupied) {
+      if (b.hp / b.maxHp >= UNGARRISON_HP) continue;
+      const underFire =
+        g.time - b.lastHitTime <= UNGARRISON_HIT_RECENT ||
+        s.enemies.some((e) => e.targetId === b.id || (!e.def.air && e.def.range > 0 && dist(e.x, e.y, b.x, b.y) <= e.def.range));
+      if (underFire) g.issue(t, { type: 'ungarrison', ids: b.occupants.map((u) => u.id) });
+    }
+    if (g.conquest && g.houses?.length) {
+      for (const h of g.houses) {
+        if (!h.alive || h.team !== t || !h.occupants.length) continue;
+        const f = flagAt(g, h.x, h.y);
+        if (!isConquestRearFlag(g, t, f)) continue;
+        if (groundFoes.some((e) => dist(e.x, e.y, h.x, h.y) <= UNGARRISON_SAFE_R)) continue;
+        g.issue(t, { type: 'ungarrison', ids: h.occupants.map((u) => u.id) });
+      }
+    }
+  },
+
+  /**
    * Häuserkampf: Ein Teil der freien Infanterie in der Zone (GARRISON_SHARE) besetzt Stadthäuser in der Nähe. Dort ist sie geschützt,
    * steht höher und schießt ab der Hauswand; nur schwere Waffen vertreiben sie. Je Haus höchstens so viele, wie Plätze frei sind.
    */
@@ -1560,7 +1689,7 @@ export const combatMethods = {
     const z = s.zone;
     const t = this.team;
     const inZone = (e) => inZoneOf(z, e.x, e.y);
-    const inf = s.units.filter((u) => u.def.armor === 'inf' && u.def.range > 0 && !u.def.hero && inZone(u));
+    const inf = s.units.filter((u) => u.def.armor === 'inf' && u.def.range > 0 && !u.def.hero && !u.def.prone && inZone(u));
     const pending = new Map(); // Haus-ID → Soldaten auf dem Weg hinein
     let housed = 0;
     for (const u of inf) {
@@ -1572,12 +1701,20 @@ export const combatMethods = {
     }
     let want = Math.floor(inf.length * GARRISON_SHARE) - housed;
     if (want <= 0) return;
-    const houses = g.houses.filter((h) => h.alive && (h.team < 0 || h.team === t) && inZone(h));
+    const groundFoes = s.enemies.filter((e) => !e.def.air);
+    const houses = g.houses.filter(
+      (h) =>
+        h.alive &&
+        h.hp / h.maxHp >= UNGARRISON_HP &&
+        (h.team < 0 || h.team === t) &&
+        inZone(h) &&
+        !(g.conquest && isConquestRearFlag(g, t, flagAt(g, h.x, h.y)) && !groundFoes.some((e) => dist(e.x, e.y, h.x, h.y) <= UNGARRISON_SAFE_R)),
+    );
     const raiding = this.raid ? this.raid.ids : null;
     const sap = this.sapperHold(s);
     for (const u of inf) {
       if (want <= 0) break;
-      if (u.house || u.order.type !== 'idle' || this.dryKind(u) || (raiding && raiding.has(u.id)) || sap.has(u.id)) continue;
+      if (u.house || u.order.type !== 'idle' || this.dryKind(u) || this.hpRetreat.has(u.id) || (raiding && raiding.has(u.id)) || sap.has(u.id)) continue;
       let best = null;
       let bd = GARRISON_RANGE;
       for (const h of houses) {
@@ -1610,7 +1747,7 @@ export const combatMethods = {
     const raiding = this.raid ? this.raid.ids : null;
     const sap = this.sapperHold(s);
     const ready = (o) => o.type === 'idle' || (STORM_MARCH && o.type === 'attackMove' && inZoneOf(z, o.x, o.y));
-    const free = s.units.filter((u) => canGarrison(u) && u.def.range > 0 && !u.def.hero && !u.house && !sap.has(u.id) && ready(u.order) && !(raiding && raiding.has(u.id)));
+    const free = s.units.filter((u) => canGarrison(u) && u.def.range > 0 && !u.def.hero && !u.def.prone && !u.house && !this.hpRetreat.has(u.id) && !sap.has(u.id) && ready(u.order) && !(raiding && raiding.has(u.id)));
     for (const h of foes) {
       const near = free.filter((u) => dist(u.x, u.y, h.x, h.y) <= STORM_RANGE).sort((a, b) => dist(a.x, a.y, h.x, h.y) - dist(b.x, b.y, h.x, h.y) || a.id - b.id);
       const need = STORM_RATIO * h.occupants.length * (h.works.wire ? STORM_WIRE : 1);
@@ -1634,6 +1771,135 @@ export const combatMethods = {
       const work = HOUSE_WORK_ORDER.find((w) => !h.works[w]);
       if (!work || money < BALANCE.garrison.works[work].cost.money + HOUSE_WORK_RESERVE) continue;
       if (g.issue(t, { type: 'fortifyHouse', houseId: h.id, work }).ok) return;
+    }
+  },
+
+  /**
+   * Scharfschützen-Mikro (Paket „KI-Einheiten-Mikro“): Scharfschützen bleiben hinter der Frontlinie (SNIPER_BEHIND, bevorzugt auf
+   * Kuppen im Umkreis SNIPER_HIGH_R), legen sich bei guter Schussweite oder untätig in Stellung hin (Befehl sniper, prone: true)
+   * und weichen bei zu nahen gegnerischen Bodeneinheiten (< SNIPER_DANGER) Richtung eigener Basis aus.
+   */
+  sniperMicro(s) {
+    const g = this.game;
+    const t = this.team;
+    const snipers = s.units.filter((u) => u.def.prone && !u.house);
+    if (!snipers.length) return;
+    const groundFoes = s.enemies.filter((e) => !e.def.air && !e.house);
+    const anchor = this.artilleryAnchor(s);
+    let overwatch;
+    if (anchor) {
+      const back = this.artilleryBackDir(s, anchor);
+      const hg = this.highGround(anchor.x + back.x * SNIPER_BEHIND, anchor.y + back.y * SNIPER_BEHIND, SNIPER_HIGH_R);
+      overwatch = this.freeNear(hg.x, hg.y);
+    } else {
+      overwatch = this.gatherPoint(s);
+    }
+    for (const u of snipers) {
+      if (this.dryKind(u) || (!s.alarm && this.hpRetreat.has(u.id))) continue;
+      const close = groundFoes.filter((e) => dist(e.x, e.y, u.x, u.y) < SNIPER_DANGER);
+      if (close.length) {
+        if (this.once(`sniperFlee${u.id}`, SNIPER_FLEE_EVERY)) {
+          const tx = close.reduce((a, e) => a + e.x, 0) / close.length;
+          const ty = close.reduce((a, e) => a + e.y, 0) / close.length;
+          const away = unitVec(u.x - tx, u.y - ty);
+          const home = unitVec(s.ax - u.x, s.ay - u.y);
+          const dir = unitVec(away.x + home.x * 0.5, away.y + home.y * 0.5);
+          const q = this.freeNear(u.x + dir.x * SNIPER_RETREAT_STEP, u.y + dir.y * SNIPER_RETREAT_STEP);
+          g.issue(t, { type: 'move', ids: [u.id], x: q.x, y: q.y });
+        }
+        continue;
+      }
+      const maxR = u.def.range * rangeMul(g, u);
+      if (groundFoes.some((e) => dist(e.x, e.y, u.x, u.y) <= maxR)) {
+        if (!u.prone) g.issue(t, { type: 'sniper', ids: [u.id], prone: true });
+        continue;
+      }
+      if (dist(u.x, u.y, overwatch.x, overwatch.y) <= SNIPER_NEAR) {
+        if (!u.prone && u.order.type === 'idle') g.issue(t, { type: 'sniper', ids: [u.id], prone: true });
+      } else if (u.order.type === 'idle' || (u.order.type === 'move' && dist(u.order.x, u.order.y, overwatch.x, overwatch.y) > SNIPER_NEAR)) {
+        if (this.once(`sniperMove${u.id}`, SNIPER_EVERY)) {
+          g.issue(t, { type: 'move', ids: [u.id], x: overwatch.x, y: overwatch.y });
+        }
+      }
+    }
+  },
+
+  /**
+   * Fokusfeuer (Paket „KI-Einheiten-Mikro“, Normal & Schwer):
+   * 1. Sichtbare gegnerische Hochwertziele (FOCUS_TYPES: Kommandeur, FOB-Fahrzeug, Artillerie) erhalten gezielte attack-Befehle
+   *    von einer kleinen Teilgruppe (höchstens FOCUS_MAX) naher untätiger oder vorrückender Einheiten.
+   * 2. Sichtbare vom Gegner besetzte Häuser werden bevorzugt von Flammenwerfern und schweren Anti-Gebäude-Einheiten
+   *    (damage.struct >= FOCUS_STRUCT_DMG, höchstens FOCUS_HOUSE_MAX) gezielt bekämpft.
+   */
+  focusFire(s) {
+    if (!this.cfg.scout || !this.once('focus', FOCUS_EVERY)) return;
+    const g = this.game;
+    const t = this.team;
+    const raiding = this.raid ? this.raid.ids : null;
+    const sap = this.sapperHold(s);
+    const pool = s.combat.filter(
+      (u) =>
+        !u.house &&
+        !u.def.air &&
+        !u.def.prone &&
+        !this.dryKind(u) &&
+        (s.alarm || !this.hpRetreat.has(u.id)) &&
+        !sap.has(u.id) &&
+        !(raiding && raiding.has(u.id)) &&
+        (u.order.type === 'idle' || u.order.type === 'attackMove'),
+    );
+    if (!pool.length) return;
+    const assigned = new Set();
+
+    // 1. Hochwertziele: Kommandeur, FOB-Fahrzeug, Panzerhaubitze, Raketenwerfer
+    const hvts = s.enemies
+      .filter((e) => !e.def.air && !e.house && FOCUS_TYPES.includes(e.type))
+      .sort((a, b) => FOCUS_TYPES.indexOf(a.type) - FOCUS_TYPES.indexOf(b.type) || a.id - b.id);
+    for (const e of hvts) {
+      const already = s.combat.filter((u) => u.order.type === 'attack' && u.order.targetId === e.id).length;
+      const need = FOCUS_MAX - already;
+      if (need <= 0) continue;
+      const near = pool
+        .filter(
+          (u) =>
+            !assigned.has(u.id) &&
+            u.def.weapons?.some((w) => (w.damage?.[e.def.armor] ?? 0) > 0) &&
+            dist(u.x, u.y, e.x, e.y) <= Math.max(FOCUS_RANGE, u.def.range * rangeMul(g, u)),
+        )
+        .sort((a, b) => dist(a.x, a.y, e.x, e.y) - dist(b.x, b.y, e.x, e.y) || a.id - b.id)
+        .slice(0, need);
+      if (!near.length) continue;
+      const ids = near.map((u) => u.id);
+      if (g.issue(t, { type: 'attack', ids, targetId: e.id }).ok) {
+        for (const id of ids) assigned.add(id);
+      }
+    }
+
+    // 2. Vom Gegner besetzte Häuser: Flammenwerfer zuerst, dann schwere Anti-Gebäude-Einheiten (z. B. Panzer)
+    const foeHouses = (g.houses ?? [])
+      .filter((h) => h.alive && h.team >= 0 && h.team !== t && h.occupants.length > 0 && g.sees(t, h))
+      .sort((a, b) => b.occupants.length - a.occupants.length || a.id - b.id);
+    for (const h of foeHouses) {
+      const already = s.combat.filter((u) => u.order.type === 'attack' && u.order.targetId === h.id).length;
+      const need = FOCUS_HOUSE_MAX - already;
+      if (need <= 0) continue;
+      const near = pool
+        .filter((u) => {
+          if (assigned.has(u.id)) return false;
+          if (u.type !== 'flamer' && antiStructDmg(u) < FOCUS_STRUCT_DMG) return false;
+          return dist(u.x, u.y, h.x, h.y) <= Math.max(FOCUS_HOUSE_RANGE, u.def.range * rangeMul(g, u));
+        })
+        .sort((a, b) => {
+          const af = a.type === 'flamer' ? 0 : 1;
+          const bf = b.type === 'flamer' ? 0 : 1;
+          return af - bf || antiStructDmg(b) - antiStructDmg(a) || dist(a.x, a.y, h.x, h.y) - dist(b.x, b.y, h.x, h.y) || a.id - b.id;
+        })
+        .slice(0, need);
+      if (!near.length) continue;
+      const ids = near.map((u) => u.id);
+      if (g.issue(t, { type: 'attack', ids, targetId: h.id }).ok) {
+        for (const id of ids) assigned.add(id);
+      }
     }
   },
 
@@ -1697,7 +1963,7 @@ export const combatMethods = {
     const raiding = this.raid ? this.raid.ids : null;
     const crew = this.crewHold(s); // Schützen für leere Türme bleiben zurück (Paket „Turmbesatzung“)
     const sap = this.sapperHold(s); // Pioniere im Minen-/Räumdienst bleiben aus Frontalwellen heraus
-    const idle = s.combat.filter((u) => u.order.type === 'idle' && !this.dryKind(u) && !(raiding && raiding.has(u.id)) && !crew.has(u.id) && !sap.has(u.id));
+    const idle = s.combat.filter((u) => u.order.type === 'idle' && !this.dryKind(u) && !u.def.prone && (s.alarm || !this.hpRetreat.has(u.id)) && !(raiding && raiding.has(u.id)) && !crew.has(u.id) && !sap.has(u.id));
     if (!idle.length) return;
     const inZone = (u) => dist(u.x, u.y, z.x, z.y) <= z.r;
     const ammoOk = true; // die Hauptstadt hat unendlich Munition

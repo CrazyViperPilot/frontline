@@ -17,7 +17,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - RECON_ARMY – Kampfeinheiten, ab denen ein Aufklärungsfahrzeug mitfährt (ein Stück)
 - RECOVERY_VEH – eigene Fahrzeuge, ab denen ein Bergepanzer mitfährt (ein Stück)
 - JAM_TARGETS – gegnerische Flugabwehr: gesehen → die KI baut einen Störsender
-- ESCORT_TYPES – Sanitäter und Störsender folgen der Armee (sie kämpfen nicht)
+- ESCORT_TYPES – Sanitäter, Störsender und Bergepanzer folgen der Armee (sie kämpfen nicht)
 - ESCORT_EVERY – s zwischen zwei Prüfungen, ob ein Begleiter zurückbleibt
 - ESCORT_DIST – px: ein untätiger Begleiter, der weiter als das vom Schwerpunkt der Armee steht…
 - ART_SHARE – Panzerhaubitze (nicht auf Leicht): Haubitze ab einer Armee von ART_FROM Kampfei…

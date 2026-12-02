@@ -285,6 +285,8 @@ export const logisticsMethods = {
       (u) =>
         u.def.armor === 'inf' &&
         !u.def.hero &&
+        !u.def.prone &&
+        !this.hpRetreat.has(u.id) &&
         !u.crate &&
         !u.house &&
         !sap.has(u.id) &&

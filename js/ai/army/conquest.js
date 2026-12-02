@@ -80,7 +80,7 @@ export const conquestMethods = {
     const raiding = this.raid ? this.raid.ids : null;
     const crew = this.crewHold(s); // Schützen für leere Türme bleiben zurück (Paket „Turmbesatzung“)
     const sap = this.sapperHold(s); // Pioniere im Minen-/Räumdienst bleiben aus Frontalwellen heraus
-    const idle = s.combat.filter((u) => u.order.type === 'idle' && !this.dryKind(u) && !u.house && !(raiding && raiding.has(u.id)) && !crew.has(u.id) && !sap.has(u.id));
+    const idle = s.combat.filter((u) => u.order.type === 'idle' && !this.dryKind(u) && !u.house && !u.def.prone && (s.alarm || !this.hpRetreat.has(u.id)) && !(raiding && raiding.has(u.id)) && !crew.has(u.id) && !sap.has(u.id));
     if (!idle.length) return;
     const taken = new Set();
     const unitVal = (u) => UNITS[u.type].cost.money || 0;

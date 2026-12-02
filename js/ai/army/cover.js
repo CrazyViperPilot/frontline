@@ -32,9 +32,9 @@ export const coverMethods = {
     return best ? unitVec(best.x - x, best.y - y) : unitVec(x - s.ax, y - s.ay);
   },
 
-  /** Untätige Infanterie (nicht im Haus) im umkämpften Gebiet. */
+  /** Untätige Infanterie (nicht im Haus, keine Scharfschützen, nicht im HP-Rückzug) im umkämpften Gebiet. */
   idleInfantry(s) {
-    return s.units.filter((u) => u.def.armor === 'inf' && !u.house && !u.def.hero && u.order.type === 'idle' && this.inFight(s, u.x, u.y)).sort((a, b) => a.id - b.id);
+    return s.units.filter((u) => u.def.armor === 'inf' && !u.house && !u.def.hero && !u.def.prone && !this.hpRetreat.has(u.id) && u.order.type === 'idle' && this.inFight(s, u.x, u.y)).sort((a, b) => a.id - b.id);
   },
 
   /**

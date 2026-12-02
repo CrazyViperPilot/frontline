@@ -40,7 +40,7 @@ const SHORT = { money: 'G', bm: 'BM', mun: 'MUN', fuel: 'TS' };
 const CMD = BALANCE.commander;
 const COMMANDER_TIP = `. Einmalig, belegt keinen Platz. Aura ${CMD.aura} px: eigene Einheiten schießen ${Math.round((CMD.fireRate - 1) * 100)} % schneller, verletzte Infanterie heilt. Fällt er, bekommt der Gegner ${CMD.deathPoints} Punkte (Eroberung: das eigene Team verliert ${CMD.deathPoints} Tickets).`;
 
-// Ladungsart: Taste, Kurzname, Bezeichnung (Q setzt Gemischt; W/E/R schalten je eine Sorte an oder ab)
+// Ladungsart: Taste, Kurzname, Bezeichnung (Q schaltet Gemischt ↔ Munition + Treibstoff; W/E/R schalten je ihre Sorte an oder ab)
 const PRESET_BTN = [
   ['mix', 'Q', 'Gemischt', 'Gemischt'],
   ['bm', 'W', 'Baumat.', 'Baumaterial'],
@@ -395,11 +395,12 @@ export const cardMethods = {
       for (const [preset, key, label, long] of PRESET_BTN) {
         const ids = trucks.map((t) => t.id);
         if (preset === 'mix') {
+          const allMix = trucks.every((t) => t.preset === 'mix');
           card.push(
             entry(label, key, {
-              tip: `Ladungsart ${long} (${key})`,
-              active: trucks.every((t) => t.preset === 'mix'),
-              action: () => this.issue({ type: 'setPreset', ids, preset: 'mix' }),
+              tip: `Ladungsart ${long} (${key}): alle drei Sorten; nochmal drücken für Munition + Treibstoff`,
+              active: allMix,
+              action: () => this.issue({ type: 'setPreset', ids, preset: allMix ? 'mun+fuel' : 'mix' }),
             }),
           );
           continue;
@@ -408,7 +409,7 @@ export const cardMethods = {
         card.push(
           entry(label, key, {
             tip: `Ladungsart ${long} an/aus (${key}): mehrere Sorten zugleich möglich, z. B. Munition und Treibstoff`,
-            active: trucks.every((t) => t.preset !== 'mix' && presetKinds(t.preset).includes(preset)),
+            active: trucks.every((t) => presetKinds(t.preset).includes(preset)),
             action: () => {
               const kinds = presetKinds(trucks[0].preset);
               const next = kinds.includes(preset) ? kinds.filter((k) => k !== preset) : [...kinds, preset];

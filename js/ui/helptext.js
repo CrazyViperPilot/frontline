@@ -125,7 +125,7 @@ export const KEYS = [
   ['G (Bagger)', `Bagger gewählt: Baggern, dann eine Zelle anklicken (Shift: mehrere) · räumt Zonenstraßen der Karte (nicht Brücken) für beide Seiten, Bäume, ` +
     `leere Häuser und eigene Stadtgebäude (je ${BALANCE.excavator.digTime} s) · räumt Schutt zerstörter Straßen (die Straße ist wieder da) und reißt gegnerische Straßen ab · ` +
     `gegnerische Gebäude per Rechtsklick langsam mit der Schaufel zerstören · ausgebildet in Fabrikhalle oder Hauptstadt (${UNITS.excavator.hotkey})`],
-  ['Q / W / E / R', 'LKW gewählt: Q Gemischt (alle Sorten) · W/E/R schalten Baumaterial, Munition, Treibstoff einzeln an oder ab (z. B. Munition und Treibstoff zugleich)'],
+  ['Q / W / E / R', 'LKW gewählt: Q Gemischt (alle Sorten; nochmal drücken für Munition + Treibstoff) · W/E/R schalten Baumaterial, Munition, Treibstoff einzeln an oder ab'],
   ['Entf', `Gebäude abreißen (${pct(BALANCE.demolishRefund)} % des Baumaterials zurück)`],
   ['Lager', 'Das Lager der Hauptstadt (Baumaterial, Munition, Treibstoff) füllen die Werke der Stadt. ' +
     'Vordere FOBs haben ein eigenes Lager, das LKW füllen · Gebäude bezahlt die FOB in Reichweite · LKW versorgen Einheiten in der Nähe aus ihrer Ladung'],

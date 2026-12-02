@@ -134,7 +134,7 @@ test('LKW mit „bm+fuel“ lädt nur, was die Sorte im Lager hergibt: Munition 
   assert.equal(f.store.mun, 1000, 'Munition nicht angerührt');
 });
 
-test('Umschalter W/E/R auf der Befehlskarte: eine Sorte dazu, eine weg, Gemischt setzt alle drei', () => {
+test('Umschalter W/E/R auf der Befehlskarte: eine Sorte dazu, eine weg, Gemischt schaltet zwischen alle drei und Munition + Treibstoff', () => {
   const g = mk({ seed: 7 });
   const f = fobOf(g, 0);
   silence(g, 0);
@@ -151,21 +151,30 @@ test('Umschalter W/E/R auf der Befehlskarte: eine Sorte dazu, eine weg, Gemischt
   };
 
   assert.equal(truck.preset, 'mix');
-  expectActive(['Gemischt']);
-  pick(c, [truck], 'Munition').action(); // aus „alle drei“ wird „Baumaterial + Treibstoff“
+  expectActive(['Gemischt', 'Baumat.', 'Munition', 'Treibstoff']);
+  pick(c, [truck], 'Gemischt').action(); // von Gemischt direkt auf Munition + Treibstoff
+  assert.equal(truck.preset, 'mun+fuel');
+  expectActive(['Munition', 'Treibstoff']);
+  pick(c, [truck], 'Gemischt').action(); // wieder zurück auf Gemischt (alle drei)
+  assert.equal(truck.preset, 'mix');
+  expectActive(['Gemischt', 'Baumat.', 'Munition', 'Treibstoff']);
+  pick(c, [truck], 'Munition').action(); // nur Munition aus, Baumaterial und Treibstoff bleiben an
   assert.equal(truck.preset, 'bm+fuel');
+  expectActive(['Baumat.', 'Treibstoff']);
   pick(c, [truck], 'Treibstoff').action();
   assert.equal(truck.preset, 'bm');
+  expectActive(['Baumat.']);
   pick(c, [truck], 'Munition').action();
   assert.equal(truck.preset, 'bm+mun');
   expectActive(['Baumat.', 'Munition']);
   pick(c, [truck], 'Baumat.').action(); // Baumaterial weg, Munition bleibt
   assert.equal(truck.preset, 'mun');
+  expectActive(['Munition']);
   pick(c, [truck], 'Baumat.').action(); // wieder dazu
   assert.equal(truck.preset, 'bm+mun');
-  pick(c, [truck], 'Gemischt').action();
+  pick(c, [truck], 'Treibstoff').action(); // dritte Sorte dazu -> wieder Gemischt
   assert.equal(truck.preset, 'mix');
-  expectActive(['Gemischt']);
+  expectActive(['Gemischt', 'Baumat.', 'Munition', 'Treibstoff']);
 });
 
 test('Umschalter: die letzte Sorte lässt sich nicht abschalten, die Art bleibt', () => {
@@ -212,4 +221,10 @@ test('Aktiv-Anzeige: bei gemischten LKW leuchtet eine Sorte nur, wenn alle sie h
   assert.equal(pick(c, [a, b], 'Treibstoff').active, true, 'beide haben Treibstoff');
   assert.equal(pick(c, [a, b], 'Munition').active, false, 'nur einer hat Munition');
   assert.equal(pick(c, [a, b], 'Gemischt').active, false);
+  pick(c, [a, b], 'Gemischt').action(); // nicht alle Gemischt -> setzt alle auf Gemischt
+  assert.equal(a.preset, 'mix');
+  assert.equal(b.preset, 'mix');
+  pick(c, [a, b], 'Gemischt').action(); // alle Gemischt -> schaltet auf Munition + Treibstoff
+  assert.equal(a.preset, 'mun+fuel');
+  assert.equal(b.preset, 'mun+fuel');
 });

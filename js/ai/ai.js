@@ -17,6 +17,7 @@ import { logisticsMethods } from './army/logistics.js';
 import { combatMethods } from './army/combat.js';
 import { conquestMethods } from './army/conquest.js';
 import { coverMethods } from './army/cover.js';
+import { transportMethods } from './army/transport.js';
 
 export class AI {
   constructor(game, team, difficulty = 'normal') {
@@ -62,6 +63,9 @@ export class AI {
     this.raid = null; // laufender Flankenangriff { ids, targetId }
     this.flankSign = 0; // Flankenseite (+1 / -1), wechselt deterministisch über this.rng (Paket „KI-Manöver und Flanken“)
     this.hpRetreat = new Set(); // Einheiten-IDs im Reparatur-/Heilungsrückzug (Paket „KI-Einheiten-Mikro“)
+    this.transports = new Map(); // Fahrzeug-ID -> laufende Truppentransport-Mission (Paket „KI-Truppentransport“)
+    this.boardSince = new Map(); // Einheiten-ID -> Spielzeit (s) seit Beginn des board-Befehls (Timeout)
+    this.cargoSince = new Map(); // Fahrzeug-ID -> Spielzeit (s) seit Beginn einer Passagierbeförderung (Timeout)
     this.lastWave = 0; // Zeitpunkt der letzten Angriffswelle
     this.lastCqWave = 0; // Zeitpunkt der letzten gebündelten Eroberungsgruppe
     this.zoneBan = 0; // bis dahin keine neue Zonen-FOB (nach Verlust, gegen Nachschub in den Tod)
@@ -92,6 +96,7 @@ export class AI {
     this.budget = MAX_PLACE;
     if (this.hadZoneFob && !s.zoneFob) this.zoneBan = this.game.time + ZONE_BAN;
     this.hadZoneFob = !!s.zoneFob;
+    this.manageTransports(s); // laufende Truppentransporte pflegen, Not-Absitzen & Sicherheits-Timeouts (Paket „KI-Truppentransport“)
     this.defend(s);
     this.retreat(s);
     this.fallBack(s);
@@ -106,6 +111,7 @@ export class AI {
     this.jets(s); // Fliegerhorst: Jets kaufen und losschicken (seit v5.03); vor produce, sonst bekommen die Bodentruppen alles Geld (Paket „Jets und Späher“)
     this.recon(s); // Fliegerhorst: U-2 zur Aufklärung (seit v5.83)
     this.produce(s);
+    this.paratroops(s); // Fliegerhorst: C-130 + Fallschirmjäger im Spätspiel aus Überschuss (Paket „KI-Truppentransport“)
     this.artillery(s); // Panzerhaubitzen hinter der Armee in Stellung (seit v5.26)
     this.artilleryFire(s); // Mörsertrupps und Raketenwerfer feuern auf Ziele (K2)
     this.buildDefense(s);
@@ -127,6 +133,7 @@ export class AI {
     this.stormHouses(s); // Häuser stürmen (seit v5.67)
     this.fortifyHouses(); // eigene Besatzungshäuser ausbauen (seit v5.67)
     this[this.game.mode.aiArmy](s); // Armee je Spielart (modes.js: army bzw. conquestArmy)
+    this.heliAssault(s); // Transporthubschrauber-Luftlandung bei freier Kapazität (Paket „KI-Truppentransport“)
     this.focusFire(s); // Fokusfeuer auf Hochwertziele und besetzte Häuser (Paket „KI-Einheiten-Mikro“)
     this.sniperMicro(s); // Scharfschützen hinter der Front hinlegen und ausweichen (Paket „KI-Einheiten-Mikro“)
     this.digIn(s); // nach der Armee: wer untätig bleibt, gräbt sich ein (Paket „Deckung“, cover.js)
@@ -215,7 +222,10 @@ export class AI {
     if (this.dronePatrolSince === undefined) this.dronePatrolSince = 0;
     if (!(this.seadTargets instanceof Map)) this.seadTargets = new Map();
     if (!(this.hpRetreat instanceof Set)) this.hpRetreat = new Set(Array.isArray(this.hpRetreat) ? this.hpRetreat : []);
+    if (!(this.transports instanceof Map)) this.transports = new Map();
+    if (!(this.boardSince instanceof Map)) this.boardSince = new Map();
+    if (!(this.cargoSince instanceof Map)) this.cargoSince = new Map();
   }
 }
 
-Object.assign(AI.prototype, buildMethods, produceMethods, logisticsMethods, combatMethods, conquestMethods, coverMethods);
+Object.assign(AI.prototype, buildMethods, produceMethods, logisticsMethods, combatMethods, conquestMethods, coverMethods, transportMethods);

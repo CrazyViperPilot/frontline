@@ -186,12 +186,13 @@ test('KI: setzt die Startarmee sofort ein, die Reserve bleibt an der Hauptstadt'
   const ai = new AI(g, 1, 'normal');
   ai.update(DT); // erster Denkschritt sofort
   const combat = unitsOf(g, 1).filter((u) => u.def.range > 0 && !u.def.hero); // der Kommandeur bleibt hinter der Armee
-  const moving = combat.filter((u) => u.order.type === 'attackMove');
+  const advancing = (u) => u.order.type === 'attackMove' || u.order.type === 'board' || ai.transports.has(u.id);
+  const moving = combat.filter(advancing);
   assert.equal(combat.length, 34);
   assert.ok(moving.length >= 0.75 * combat.length, `${moving.length} von ${combat.length} rücken aus`);
   assert.ok(moving.length < combat.length, 'Reserve bleibt zurück');
   const home = fobOf(g, 1);
-  const reserve = combat.filter((u) => u.order.type !== 'attackMove');
+  const reserve = combat.filter((u) => !advancing(u));
   for (const u of reserve) {
     const dh = Math.hypot(u.x - home.x, u.y - home.y);
     assert.ok(dh < 400, `Reserve ${dh.toFixed(0)} px von der Hauptstadt`);

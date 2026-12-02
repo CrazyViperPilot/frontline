@@ -1,4 +1,4 @@
-# Symbol-Index data (Teil 3 von 4, ai.js bis citykinds.js)
+# Symbol-Index data (Teil 3 von 4, ai.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/data/`. Pfade relativ zu `js/data/`.
 
@@ -120,24 +120,11 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - ENG_MINE_HOME_CLEAR – px: Mindestabstand zur eigenen Hauptstadt, damit Baufahrzeuge den Basisausgang…
 - ENG_MINE_SPACE – px: Mindestabstand zu eigenen Forschungs-Minen (game.mines), gegen doppeltes Le…
 - ENG_MINE_EVERY – s: Drosselung je Baufahrzeug zwischen zwei Minenbefehlen (zusätzlich zur Fähigk…
-
-## balance.js (46 KB)
-- QUICK – == SCHNELLEINSTELLUNGEN == Hier ändern; BALANCE unten liest diese Werte
-- BALANCE
-
-## buildings.js (6.6 KB)
-- BUILDINGS
-
-## city.js (46 KB)
-- CITY
-
-## citykinds.js (16 KB)
-- CITY_KINDS – Register der Stadtzellenarten (Review-Paket P6, Befunde E-01, Q-03, A-02): eine…
-- KIND – Eintrag je Schlüssel (auch das Werkzeug Räumen)
-- KINDS – Zellenarten nach Code (Code = Index + 1; 0 = leer)
-- KIND_ID
-- KIND_NAME
-- WORKS – Werke (Verarbeitung nach CITY.chain)
-- SUPPLIER_KINDS – Lieferanten (Förderung und Werke): ihr Ausstoß fährt über die Straße zu einem W…
-- WORKPLACE_KINDS – Arbeitsstätten mit Pendlerweg (alle Arten mit Arbeitsplätzen)
-- FLAT_KINDS – Flache Zellen (Straße, Bahn, Rollfeld): sofort fertig, kein Gebäude
+- MECH_INF_TYPES – Truppentransport (Paket „KI-Truppentransport“, js/ai/army/transport.js): mechan…
+- MECH_MIN_DIST – px: Mindestabstand zum Ziel einer Welle oder eines Überfalls, ab dem Infanterie…
+- MECH_BOARD_R – px: Suchradius um einen freien IFV nach aufzusitzender Infanterie derselben Gru…
+- MECH_MIN_RIDERS – Mindestzahl Infanteristen je IFV, damit sich das Aufsitzen lohnt
+- MECH_BOARD_HP – Anteil maxHp, ab dem ein IFV neue Passagiere aufnimmt
+- MECH_DISMOUNT_DIST – px: sicherer Absitzabstand vor dem Ziel oder einem vom Gegner besetzten Haus
+- MECH_HOUSE_R – px: Umkreis um das Ziel zur Prüfung auf sichtbare feindlich besetzte Häuser für…
+- MECH_DISMOUNT_TRIGGER – px: Abstand zum Ziel, ab dem ein beladener IFV spätestens absitzt

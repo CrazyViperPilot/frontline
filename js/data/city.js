@@ -397,6 +397,13 @@ export const CITY = {
     a10Heavy: 2, // gleichzeitig gesehene gegnerische schwere Fahrzeuge, ab denen die KI A-10 bestellt (vorher 4: in 25-min-Partien fast nie erreicht)
     a10Share: 0.25, // Anteil der A-10 an den Kampfflugzeugen
     a10Reserve: 400, // Geld, das nach dem Kauf einer A-10 übrig bleiben muss (wie jetReserve; vorher 1000)
+    // C-130 Fallschirmjäger (Paket „KI-Truppentransport“, Logik js/ai/army/transport.js paratroops): im Spätspiel auf Schwer optional
+    // 1 C-130 bei freiem Stellplatz (aiAirport baut ab c130From 1 Zusatz-Stellplatz) und hohem Geld-/Stahlüberschuss
+    c130Max: 1,
+    c130From: { easy: null, normal: null, hard: 720 },
+    c130Reserve: 1500, // Geld, das nach dem Kauf der C-130 übrig bleiben muss
+    c130SteelReserve: 400, // Stahl, der nach dem Kauf der C-130 im Stadtlager übrig bleiben muss
+    c130Every: 90, // s Pause zwischen zwei Fallschirmjäger-Einsätzen der C-130
     roadTries: 4, // seit v5.20 (AP4): so viele Gebäude ohne Lieferweg oder Pendlerweg prüft die KI je Takt auf einen Straßenanschluss
     connectNear: 5, // seit v5.20 (AP4): Werke ohne Straße zum Lager nur an Straßen höchstens so viele Zellen vom Lagernetz entfernt (sonst wird der Anschluss zu weit)
     connectRing: 1, // seit v5.20 (AP4): Zellen neben einer Straße zum Lager zählen so viele Ringe näher (Großbauten und Werke bevorzugt dort)

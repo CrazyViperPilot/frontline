@@ -128,6 +128,7 @@ const ASSETS = [
   './js/ai/army/cover.js',
   './js/ai/army/logistics.js',
   './js/ai/army/produce.js',
+  './js/ai/army/transport.js',
   './js/ai/army/util.js',
   './js/ai/cityai.js',
   './js/ai/city/common.js',

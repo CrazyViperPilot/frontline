@@ -401,8 +401,8 @@ export const combatMethods = {
     const alert = BALANCE.difficulty[this.difficulty]?.scramble !== false;
     const flip = jets.filter((u) => alertable(u) && alertOn(u) !== alert);
     if (flip.length) g.issue(t, { type: 'scramble', ids: flip.map((u) => u.id), on: alert });
-    const fighters = jets.filter((u) => !u.def.highAlt); // U-2 nicht mitzählen (recon)
-    const queuedFighters = ports.flatMap((p) => p.queue.map((e) => e.unit ?? e)).filter((ty) => !UNITS[ty].highAlt);
+    const fighters = jets.filter((u) => !u.def.highAlt && !(u.def.seats > 0)); // U-2 (recon) und C-130 (paratroops) nicht mitzählen
+    const queuedFighters = ports.flatMap((p) => p.queue.map((e) => e.unit ?? e)).filter((ty) => !UNITS[ty].highAlt && !(UNITS[ty].seats > 0));
     const want = CITY.ai.jets[this.difficulty] ?? CITY.ai.jets.normal;
     const total = fighters.length + queuedFighters.length;
     const f22Have = fighters.filter((u) => u.type === 'f22').length + queuedFighters.filter((ty) => ty === 'f22').length;
@@ -669,7 +669,7 @@ export const combatMethods = {
     const queued = ports.reduce((n, p) => n + p.queue.filter((e) => (e.unit ?? e) === 'u2').length, 0);
     const have = s.units.filter((u) => u.def.highAlt).length + queued;
     // Erst ein Kampfjet (Paket „Jets und Späher“): sonst kaufte sie mit dem Geld, auf das jets() spart, die etwas billigere U-2
-    const fighters = s.units.filter((u) => u.def.jet && !u.def.highAlt).length;
+    const fighters = s.units.filter((u) => u.def.jet && !u.def.highAlt && !(u.def.seats > 0)).length;
     if (!this.saveForJet && !this.cityMem.airportSave && have < A.reconMax && fighters > 0 && g.teams[t].res.money >= UNITS.u2.cost.money + A.jetReserve) {
       const b = ports.filter((p) => p.queue.length < JET_QUEUE && freeSpace(g, p) >= UNITS.u2.standSlots && supplied(g, p)).sort((p, q) => p.queue.length - q.queue.length || p.id - q.id)[0];
       if (b && steelFor(g, t, 'u2')) g.issue(t, { type: 'train', buildingId: b.id, unit: 'u2' });
@@ -712,7 +712,7 @@ export const combatMethods = {
       const cx = near.reduce((a, e) => a + e.x, 0) / near.length;
       const cy = near.reduce((a, e) => a + e.y, 0) / near.length;
       const ids = s.combat
-        .filter((u) => !u.house && !u.def.prone && (s.alarm || !this.hpRetreat.has(u.id)) && u.order.type !== 'layMine' && dist(u.x, u.y, cx, cy) <= THREAT_RANGE) // Besatzer halten ihr Haus, Pioniere legen zu Ende, Scharfschützen bleiben in Stellung
+        .filter((u) => !u.house && !u.def.prone && (s.alarm || !this.hpRetreat.has(u.id)) && !this.inTransport(u) && u.order.type !== 'layMine' && dist(u.x, u.y, cx, cy) <= THREAT_RANGE) // Besatzer halten ihr Haus, Pioniere legen zu Ende, Scharfschützen bleiben in Stellung
         .filter((u) => !(u.order.type === 'attackMove' && dist(u.order.x, u.order.y, cx, cy) < DEFEND_NEAR))
         .filter((u) => u.order.type !== 'attack')
         .map((u) => u.id);
@@ -749,6 +749,7 @@ export const combatMethods = {
       const groups = new Map(); // Zielschlüssel -> { x, y, ids }
       const supplyTrucks = s.trucks.filter((tr) => this.roles.get(tr.id) === 'vers');
       for (const u of s.combat) {
+        if (this.inTransport(u)) continue;
         const k = this.dryKind(u);
         if (!k || u.order.type === 'move' || u.order.type === 'attack') continue;
         // wird dort, wo die Einheit steht, bereits nachgefüllt?
@@ -814,7 +815,7 @@ export const combatMethods = {
 
     if (vehTargets.length) {
       for (const u of [...s.combat, ...s.artillery]) {
-        if (u.house || !RETREAT_HP_VEH.includes(u.type)) continue;
+        if (u.house || this.inTransport(u) || !RETREAT_HP_VEH.includes(u.type)) continue;
         if (u.hp / u.maxHp < RETREAT_HP) this.hpRetreat.add(u.id);
         if (!this.hpRetreat.has(u.id)) continue;
         const dest = pickTarget(u, vehTargets);
@@ -823,7 +824,7 @@ export const combatMethods = {
     }
     if (infTargets.length) {
       for (const u of s.combat) {
-        if (u.house || u.def.armor !== 'inf' || u.def.hero) continue;
+        if (u.house || this.inTransport(u) || u.def.armor !== 'inf' || u.def.hero) continue;
         if (u.hp / u.maxHp < RETREAT_INF_HP) this.hpRetreat.add(u.id);
         if (!this.hpRetreat.has(u.id)) continue;
         const dest = pickTarget(u, infTargets);
@@ -1682,15 +1683,17 @@ export const combatMethods = {
     return 'wedge';
   },
 
-  /** Welle mit kontextabhängiger Formation und koordiniertem Zangenmanöver (Normal & Schwer). */
+  /** Welle mit kontextabhängiger Formation, mechanisierter Infanterie und koordiniertem Zangenmanöver (Normal & Schwer). */
   launchWave(s, units, tx, ty, opts = {}) {
     const g = this.game;
     const t = this.team;
-    const form = this.pickFormation(s, units, tx, ty, { context: 'wave', ...opts });
-    if (this.cfg.scout && opts.canFlank !== false && units.length >= FLANK_WAVE_MIN) {
-      const mobile = units.filter((u) => FLANK_TYPES.includes(u.type)).sort((a, b) => b.def.speed - a.def.speed || a.id - b.id);
-      const maxFlank = Math.min(mobile.length, units.length - FLANK_MAIN_MIN);
-      const n = Math.min(maxFlank, Math.max(FLANK_MOBILE_MIN, Math.round(units.length * FLANK_SHARE)));
+    const rest = this.mechanizeWave(s, units, tx, ty);
+    if (!rest.length) return false;
+    const form = this.pickFormation(s, rest, tx, ty, { context: 'wave', ...opts });
+    if (this.cfg.scout && opts.canFlank !== false && rest.length >= FLANK_WAVE_MIN) {
+      const mobile = rest.filter((u) => FLANK_TYPES.includes(u.type)).sort((a, b) => b.def.speed - a.def.speed || a.id - b.id);
+      const maxFlank = Math.min(mobile.length, rest.length - FLANK_MAIN_MIN);
+      const n = Math.min(maxFlank, Math.max(FLANK_MOBILE_MIN, Math.round(rest.length * FLANK_SHARE)));
       if (mobile.length >= FLANK_MOBILE_MIN && n >= FLANK_MOBILE_MIN) {
         const flankers = mobile.slice(0, n);
         const c = centroid(flankers);
@@ -1698,14 +1701,14 @@ export const combatMethods = {
         if (wp) {
           const flankIds = flankers.map((u) => u.id);
           const flankSet = new Set(flankIds);
-          const mainIds = units.filter((u) => !flankSet.has(u.id)).map((u) => u.id);
+          const mainIds = rest.filter((u) => !flankSet.has(u.id)).map((u) => u.id);
           g.issue(t, { type: 'attackMove', ids: mainIds, x: tx, y: ty, ...(mainIds.length >= 2 ? { formation: form } : {}) });
           issueFlankOrder(this, flankIds, wp, flankStrikePoint(this, s, wp, tx, ty));
           return true;
         }
       }
     }
-    const ids = units.map((u) => u.id);
+    const ids = rest.map((u) => u.id);
     g.issue(t, { type: 'attackMove', ids, x: tx, y: ty, ...(ids.length >= 2 ? { formation: form } : {}) });
     return false;
   },
@@ -1722,12 +1725,16 @@ export const combatMethods = {
     const n = Math.min(go.length - RAID_KEEP_MIN, Math.max(RAID_SIZE_MIN, Math.floor(go.length * share)));
     if (n < RAID_SIZE_MIN) return go;
     const raiders = mobileSort(go).slice(0, n);
-    const ids = raiders.map((u) => u.id);
-    const c = centroid(raiders);
-    const wp = flankWaypoint(this, c.x, c.y, target.x, target.y);
-    if (wp) issueFlankOrder(this, ids, wp, target);
-    else this.game.issue(this.team, { type: 'attackMove', ids, x: target.x, y: target.y, ...(ids.length >= 2 ? { formation: 'column' } : {}) });
-    this.raid = target.flagId != null ? { ids: new Set(ids), flagId: target.flagId } : { ids: new Set(ids), targetId: target.id };
+    const allIds = raiders.map((u) => u.id);
+    const foot = this.mechanizeWave(s, raiders, target.x, target.y);
+    if (foot.length) {
+      const ids = foot.map((u) => u.id);
+      const c = centroid(foot);
+      const wp = flankWaypoint(this, c.x, c.y, target.x, target.y);
+      if (wp) issueFlankOrder(this, ids, wp, target);
+      else this.game.issue(this.team, { type: 'attackMove', ids, x: target.x, y: target.y, ...(ids.length >= 2 ? { formation: 'column' } : {}) });
+    }
+    this.raid = target.flagId != null ? { ids: new Set(allIds), flagId: target.flagId } : { ids: new Set(allIds), targetId: target.id };
     return go.filter((u) => !this.raid.ids.has(u.id));
   },
 
@@ -1797,7 +1804,7 @@ export const combatMethods = {
     const sap = this.sapperHold(s);
     for (const u of inf) {
       if (want <= 0) break;
-      if (u.house || u.order.type !== 'idle' || this.dryKind(u) || this.hpRetreat.has(u.id) || (raiding && raiding.has(u.id)) || sap.has(u.id)) continue;
+      if (u.house || u.order.type !== 'idle' || this.dryKind(u) || this.hpRetreat.has(u.id) || this.inTransport(u) || (raiding && raiding.has(u.id)) || sap.has(u.id)) continue;
       let best = null;
       let bd = GARRISON_RANGE;
       for (const h of houses) {
@@ -1830,7 +1837,7 @@ export const combatMethods = {
     const raiding = this.raid ? this.raid.ids : null;
     const sap = this.sapperHold(s);
     const ready = (o) => o.type === 'idle' || (STORM_MARCH && o.type === 'attackMove' && inZoneOf(z, o.x, o.y));
-    const free = s.units.filter((u) => canGarrison(u) && u.def.range > 0 && !u.def.hero && !u.def.prone && !u.house && !this.hpRetreat.has(u.id) && !sap.has(u.id) && ready(u.order) && !(raiding && raiding.has(u.id)));
+    const free = s.units.filter((u) => canGarrison(u) && u.def.range > 0 && !u.def.hero && !u.def.prone && !u.house && !this.hpRetreat.has(u.id) && !this.inTransport(u) && !sap.has(u.id) && ready(u.order) && !(raiding && raiding.has(u.id)));
     for (const h of foes) {
       const near = free.filter((u) => dist(u.x, u.y, h.x, h.y) <= STORM_RANGE).sort((a, b) => dist(a.x, a.y, h.x, h.y) - dist(b.x, b.y, h.x, h.y) || a.id - b.id);
       const need = STORM_RATIO * h.occupants.length * (h.works.wire ? STORM_WIRE : 1);
@@ -1927,6 +1934,7 @@ export const combatMethods = {
         !u.def.prone &&
         !this.dryKind(u) &&
         (s.alarm || !this.hpRetreat.has(u.id)) &&
+        !this.inTransport(u) &&
         !sap.has(u.id) &&
         !(raiding && raiding.has(u.id)) &&
         (u.order.type === 'idle' || u.order.type === 'attackMove'),
@@ -2046,7 +2054,7 @@ export const combatMethods = {
     const raiding = this.raid ? this.raid.ids : null;
     const crew = this.crewHold(s); // Schützen für leere Türme bleiben zurück (Paket „Turmbesatzung“)
     const sap = this.sapperHold(s); // Pioniere im Minen-/Räumdienst bleiben aus Frontalwellen heraus
-    const idle = s.combat.filter((u) => u.order.type === 'idle' && !this.dryKind(u) && !u.def.prone && (s.alarm || !this.hpRetreat.has(u.id)) && !(raiding && raiding.has(u.id)) && !crew.has(u.id) && !sap.has(u.id));
+    const idle = s.combat.filter((u) => u.order.type === 'idle' && !this.dryKind(u) && !u.def.prone && (s.alarm || !this.hpRetreat.has(u.id)) && !this.inTransport(u) && !(raiding && raiding.has(u.id)) && !crew.has(u.id) && !sap.has(u.id));
     if (!idle.length) return;
     const inZone = (u) => dist(u.x, u.y, z.x, z.y) <= z.r;
     const ammoOk = true; // die Hauptstadt hat unendlich Munition

@@ -325,7 +325,7 @@ export function canSeat(vehicle, rider) {
  * Gebäudeblock des Stellplatzes: dort der nächste begehbare Punkt, sonst ist er nicht erreichbar.
  */
 function boardPoint(game, heli, team) {
-  if (!heli.parked) return { x: heli.x, y: heli.y };
+  if (!heli.parked && heli.heli?.phase !== 'landed') return { x: heli.x, y: heli.y };
   return nearestPassable(game.grid, heli.x, heli.y, team) || { x: heli.x, y: heli.y };
 }
 
@@ -366,7 +366,7 @@ function stepBoard(game, u, dt) {
     setIdle(u);
     return;
   }
-  const p = heli.parked ? u.order : heli; // abgestellter Jet: der Punkt am Stellplatz (boardPoint), sonst das Fahrzeug selbst
+  const p = heli.parked || heli.heli?.phase === 'landed' ? u.order : heli; // abgestellter Jet oder gelandeter Hubschrauber: Punkt am Bauwerk (boardPoint), sonst das Fahrzeug selbst
   const st = driveTo(game, u, p.x, p.y, BOARD_REACH, dt);
   if (st === 'stuck') {
     game.message(u.team, 'Kein Weg zum Fahrzeug', u.x, u.y);

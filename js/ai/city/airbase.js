@@ -102,7 +102,12 @@ export function aiAirport(game, c, main, reserve, want = 2, difficulty = 'normal
     }
     // weitere Stellplätze an der Bahn (beide Längsseiten); so viele, dass jeder Jet einen Platz hat (CITY.air.standJets je Stellplatz)
     // + ein ganzer Stellplatz für die U-2 zur Aufklärung, wenn sie fliegen darf (seit v5.83: sie belegt beide Plätze)
-    const wantStands = Math.ceil(want / CITY.air.standJets) + (CITY.ai.reconFrom[difficulty] != null ? CITY.ai.reconMax : 0);
+    // + 1 Zusatz-Stellplatz auf Schwer im Spätspiel für eine C-130 (Paket „KI-Truppentransport“)
+    const c130From = CITY.ai.c130From?.[difficulty];
+    const wantStands =
+      Math.ceil(want / CITY.air.standJets) +
+      (CITY.ai.reconFrom[difficulty] != null ? CITY.ai.reconMax : 0) +
+      (c130From != null && game.time >= c130From ? CITY.ai.c130Max : 0);
     if (mem?.jetSave || stands.length >= wantStands || money < CITY.cost.stand + reserve || main.store.bm < CITY.costBm.stand + A.standBuffer) return false;
     const rw = c.list.filter((i) => c.kind[i] === KIND_ID.runway);
     for (const i of rw) {

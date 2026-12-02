@@ -48,7 +48,7 @@ test('KI bildet ab einer größeren Armee Panzerhaubitzen aus und stellt sie hin
   }
   const pzh = g.units.find((u) => u.alive && u.team === 1 && u.type === 'pzh');
   assert.ok(pzh, 'Panzerhaubitze ausgebildet');
-  run(g, ai, 30);
+  run(g, ai, 50);
   const army = g.units.filter((u) => u.alive && u.team === 1 && u.def.range > 0 && !u.def.indirect && !u.def.hero && !u.def.jet);
   const cx = army.reduce((a, u) => a + u.x, 0) / army.length;
   const cy = army.reduce((a, u) => a + u.y, 0) / army.length;

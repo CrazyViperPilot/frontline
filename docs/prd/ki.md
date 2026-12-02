@@ -147,7 +147,27 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
   Pioniere mit offenen Minen, beim Räumen sowie mindestens ein Reserve-Pionier bleiben aus Frontalwellen (`army`, `conquestArmy`), Häuserbesetzung, Haussturm und Kistensuche heraus.
   Sind gegnerische Pionier-Minen sichtbar (`mineVisible`) und stehen keine sichtbaren bewaffneten Gegner näher als `MINE_SWEEP_SAFE` 300 px,
   schickt die KI alle `MINE_SWEEP_EVERY` 4 s einen freien Pionier bis in `clearRange` zum Räumen.
-  Brückenleger, C-130 und Fallschirmjäger baut die KI nicht.
+  Brückenleger baut die KI nicht.
+- **Truppentransport (Paket „KI-Truppentransport“, `js/ai/army/transport.js`):**
+  - *Mechanisierte Infanterie (`ifv`, Normal & Schwer):* Bilden Angriffswelle (`launchWave`) oder Überfall (`startRaid`) über weite Strecke
+    (`MECH_MIN_DIST` 1800 px) eine Gruppe mit freien IFVs (`MECH_BOARD_HP` 60 %) und langsamer Infanterie (`MECH_INF_TYPES`: `flamer`, `at`,
+    `rifleman`, mindestens `MECH_MIN_RIDERS` 2 je IFV im Umkreis `MECH_BOARD_R` 450 px), sitzen bis zu `ifv.def.seats` (6) Soldaten per `board`
+    auf; voll beladen fährt der IFV per `dropoff` bis zum sicheren Absitzabstand (`MECH_DISMOUNT_DIST` 400 px vor Ziel bzw. feindlich besetztem
+    Haus im Umkreis `MECH_HOUSE_R` 450 px). Bei schwerem Schaden (`MECH_EMERGENCY_HP` 45 %), Zielnähe (`MECH_DISMOUNT_TRIGGER` 450 px) oder
+    nahem Feindkontakt (`MECH_CONTACT_DISMOUNT` 350 px) sitzt der IFV sofort ab.
+  - *Hubschrauber-Luftlandung (`transporter`, Schwer & Normal):* Ist ein gesunder, betankter Transporthubschrauber (`HELI_ASSAULT_HP` 70 %,
+    `HELI_ASSAULT_FUEL` 65 %) ohne dringende FOB-Frachtroute frei (ab `HELI_ASSAULT_ARMY` 8 Kampfeinheiten, Pause `HELI_ASSAULT_EVERY` 90 s
+    bzw. `HELI_ASSAULT_EVERY_NORMAL` 150 s), lädt er `HELI_MIN_SQUAD`..`HELI_MAX_SQUAD` (3–5) freie Infanteristen nahe Hauptstadt/Heliport
+    (`HELI_BOARD_R` 900 px) und setzt sie per `dropoff` an einer ungedeckten Flagge (`HELI_MAX_GUARDS` 1) bzw. klassischen Flankenkuppe
+    (`HELI_FLANK_OFFSET` 700 px) außerhalb gesehener Flugabwehr (`aaCover` + SEAD mit `HELI_AA_MARGIN` 150 px) ab; Not-Absitzen unter
+    `HELI_EMERGENCY_HP` (40 %).
+  - *Fallschirmjäger (`c130` + `paradrop`, Schwer Spätspiel):* Ab `CITY.ai.c130From.hard` (720 s) baut der Fliegerhorst 1 Zusatz-Stellplatz
+    (`c130Max` 1) und bildet bei hohem Geld-/Stahlüberschuss (`c130Reserve` 1500, `c130SteelReserve` 400, ab `PARA_MIN_ARMY` 14 Kampfeinheiten)
+    optional 1 C-130 aus. Startbereit lädt sie alle `c130Every` (90 s) `PARA_MIN_SQUAD`..`PARA_MAX_SQUAD` (4–8) freie Infanteristen nahe dem
+    Fliegerhorst (`PARA_BOARD_R` 1400 px) und springt per `paradrop` hinter den feindlichen Linien (ungedeckte Flagge oder Flanke einer
+    gegnerischen FOB, `PARA_FOB_FLANK` 500 px) abseits gesehener Flugabwehr (`PARA_AA_MARGIN` 220 px) ab.
+  - *Sicherheits-Timeouts:* Hängende `board`-Befehle enden nach `BOARD_TIMEOUT` (25 s), Passagiere in Transportern werden nach höchstens
+    `TRANSPORT_MAX_HOLD` (90 s) oder im Leerlauf automatisch abgesetzt. Tests: `test/ai-truppentransport.test.js`.
 - **Formation (Paket „KI-Manöver und Flanken“):** Die KI wählt kontextabhängig alle drei Formationen (§8): **Kolonne** (`column`) für lange
   unbedrängte Anmärsche (ab `FORM_COLUMN_DIST` 1400 px), Rückzüge, Nachziehen zum Sammelpunkt und Flanken-Anmärsche; **Keil** (`wedge`) für
   Durchbrüche in verteidigte Stellungen; **Linie** (`line`) für Verteidigungsperimeter (FOB-Verteidigung, Zonenring), Flanken-Einbrüche und

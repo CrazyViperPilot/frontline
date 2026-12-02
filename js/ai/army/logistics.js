@@ -84,7 +84,7 @@ export const logisticsMethods = {
     for (const tr of s.trucks) {
       if (this.roles.get(tr.id) === 'pend') this.managePendler(s, tr, taken);
     }
-    for (const h of s.helis) this.managePendler(s, h, taken); // Transporthubschrauber pendeln wie LKW (Luftweg)
+    for (const h of s.helis) if (!this.transports?.has(h.id) && !h.passengers?.length) this.managePendler(s, h, taken); // Transporthubschrauber pendeln wie LKW (Luftweg), außer im Truppentransport
   },
 
   /** Fertige FOB mit dem größten Vorrat einer Sorte. */
@@ -287,6 +287,7 @@ export const logisticsMethods = {
         !u.def.hero &&
         !u.def.prone &&
         !this.hpRetreat.has(u.id) &&
+        !this.inTransport(u) &&
         !u.crate &&
         !u.house &&
         !sap.has(u.id) &&

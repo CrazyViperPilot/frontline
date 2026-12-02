@@ -376,7 +376,7 @@ export const buildMethods = {
       const free = this.towerSeats(s, tw);
       if (free <= 0) continue;
       const ids = s.units
-        .filter((u) => u.type === 'rifleman' && !used.has(u.id) && !u.house && !u.crate && !this.hpRetreat.has(u.id) && (u.order.type === 'idle' || u.order.type === 'move') && !this.dryKind(u) && !this.crewStuck(u) && dist(u.x, u.y, tw.x, tw.y) <= FORT_CREW_RANGE)
+        .filter((u) => u.type === 'rifleman' && !used.has(u.id) && !u.house && !u.crate && !this.hpRetreat.has(u.id) && !this.inTransport(u) && (u.order.type === 'idle' || u.order.type === 'move') && !this.dryKind(u) && !this.crewStuck(u) && dist(u.x, u.y, tw.x, tw.y) <= FORT_CREW_RANGE)
         .sort((a, b) => dist(a.x, a.y, tw.x, tw.y) - dist(b.x, b.y, tw.x, tw.y) || a.id - b.id)
         .slice(0, free);
       for (const u of ids) used.add(u.id);

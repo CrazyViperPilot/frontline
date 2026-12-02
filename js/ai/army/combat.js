@@ -9,13 +9,14 @@ import { alertable, alertOn } from '../../game/scramble.js';
 import { supplyOf } from '../../game/transport.js';
 import { marketBuyPrice } from '../../game/city/query.js';
 import { BALANCE } from '../../data/balance.js';
+import { RESEARCH } from '../../data/research.js';
 import { UNITS } from '../../data/units.js';
 import { canGarrison } from '../../game/garrison.js';
-import { rangeMul } from '../../game/research.js';
+import { rangeMul, hasUnlock } from '../../game/research.js';
 import { weatherSight } from '../../game/weather.js';
 import { mineVisible } from '../../game/mines.js';
 import { flagAt } from '../../game/conquest.js';
-import { DRONE_ARMY, DRONE_FROM, DRONE_MONEY, FPV_ARMY, FPV_MAX, FPV_MONEY, FPV_EVERY, FPV_TARGET_PRIO, FPV_RANGE_SHARE, PATROL_FLANK_FWD, PATROL_FLANK_LAT, PATROL_PEEK_FWD, PATROL_PEEK_LAT, PATROL_FOB_STANDOFF, PATROL_ARRIVE, PATROL_HOLD, PATROL_MARGIN, SEAD_UNIT_TYPES, SEAD_BLDG_TYPES, SEAD_ROOFS, SEAD_MEMORY, SEAD_STALE_R, SEAD_ZONE_PAD, SEAD_PRIO, JAM_TARGETS, RESERVE_FROM, WAVE_NEUTRAL, SCOUT_EVERY, SCOUT_MOVE, JET_GROUP, JET_EVERY, JET_QUEUE, JET_SAVE_MIN_ARMY, JET_SAVE_MAX, JET_SAVE_PAUSE, JET_SAVE_COOLDOWN, THREAT_RANGE, THREAT_DANGER, GATHER_DIST, ZONE_GATHER_DIST, RALLY_MOVE, RESERVE, DRY, THREAT_PER_UNIT, WAVE_ODDS, WAVE_PATIENCE, WAVE_MIN, SCOUT_MIN_ARMY, SCOUT_FROM, SCOUT_FUEL, SCOUT_REFILL, WX_SCOUT_SIGHT, WX_SCOUT_ARMY, WX_SCOUT_FROM, RAID_MIN, RAID_MIN_NORMAL, RAID_SHARE, RAID_SHARE_NORMAL, RAID_SIZE_MIN, RAID_KEEP_MIN, RAID_EVERY, RAID_EVERY_NORMAL, RAID_GUARD_R, RAID_MAX_GUARDS, FLANK_TYPES, FLANK_WAVE_MIN, FLANK_MOBILE_MIN, FLANK_MAIN_MIN, FLANK_SHARE, FLANK_MIN_DIST, FLANK_OFFSET, FLANK_OFFSET_SHARE, FLANK_FORWARD, FLANK_REAR_PUSH, FLANK_ARTY_R, FLANK_DEF_R, FLANK_DEF_BLDGS, FLANK_MARGIN, FORM_COLUMN_DIST, FORM_LINE_FOES, FORM_LINE_SPREAD, FALLBACK_ODDS, FALLBACK_MIN_FOES, FALLBACK_DIST, FALLBACK_HOLD, ART_BEHIND, ART_EVERY, ART_RANGE_SHARE, ART_MIN_MARGIN, ART_DANGER_PAD, ART_DANGER_MIN, ART_RETREAT_STEP, ART_FLEE_EVERY, ART_ZONE_PAD, ART_ENGAGE_R, ART_FOB_MIN, GARRISON_SHARE, GARRISON_RANGE, GARRISON_EVERY, STORM_EVERY, STORM_RANGE, STORM_RATIO, STORM_WIRE, STORM_MIN, STORM_MAX, STORM_MARCH, HOUSE_WORK_EVERY, HOUSE_WORK_ORDER, HOUSE_WORK_RESERVE, CMD_BEHIND, CMD_DANGER, CMD_MOVE, ARTY_FIRE_TYPES, ARTY_FIRE_EVERY, ARTY_GROUP, ARTY_VEH_GROUP, ARTY_GROUP_R, ARTY_HV_TYPES, ARTY_DEF_BLDGS, SAPPER_ARMY, SAPPER_MAX, SAPPER_MONEY, MINE_EVERY, MINE_FROM, MINE_TO, MINE_SPREAD, MINE_ROAD, MINE_BLDG, MINE_TRIES, MINE_SWEEP_EVERY, MINE_SWEEP_SAFE, DEFEND_NEAR, LONE_CONTACT, GATHER_HIGH_R, RETREAT_MIN, RETREAT_AMPLE, RETREAT_EMPTY_PEN, RETREAT_SPREAD, RETREAT_OFFSET, SCOUT_EDGE, SCOUT_HOME_EVERY, DRONE_HOME_EVERY, ART_NEAR, ART_SPACING, RAID_FAR, FALLBACK_GROUP_EXTRA, CMD_FRONT, CMD_FIELD_MIN, WAVE_SEEN_SHARE, CLUMP_DIST, CLUMP_GROUPS, CLUMP_RING, CLUMP_HIGH_R, CLUMP_MIN, JET_STEEL_LOTS, FIELD_MUL, CMD_ARRIVED, ART_COLS, GUNSHIPS, GUN_FROM, GUN_RESERVE, GUN_SAVE_FROM, GUN_SAVE_MAX, GUN_SAVE_PAUSE, GUN_SAVE_COOLDOWN, SCOUT_HP, SCOUT_HP_BACK, SCOUT_MARGIN, SCOUT_STEP, SCOUT_FLEE_EVERY, STRIKE_EVERY, STRIKE_MIN, STRIKE_CLUSTER_R, STRIKE_CONTACT_R, STRIKE_CONTACT_MUL, STRIKE_AA_MARGIN, STRIKE_AA_DMG, STRIKE_AIR_MIN, RECON_FOBS, GUN_EVERY, GUN_HP, GUN_HP_BACK, GUN_FUEL, GUN_AMMO, GUN_MIN, GUN_REACH, GUN_AA_MARGIN, GUN_CHASE, GUN_HOME_R, CLUSTER_R, SNIPER_BEHIND, SNIPER_HIGH_R, SNIPER_NEAR, SNIPER_DANGER, SNIPER_RETREAT_STEP, SNIPER_EVERY, SNIPER_FLEE_EVERY, RETREAT_HP_VEH, RETREAT_HP, RETREAT_INF_HP, RETREAT_HP_BACK, RETREAT_REPAIR_NEAR, UNGARRISON_HP, UNGARRISON_HIT_RECENT, UNGARRISON_SAFE_R, UNGARRISON_REAR_DIST, FOCUS_TYPES, FOCUS_EVERY, FOCUS_RANGE, FOCUS_MAX, FOCUS_HOUSE_RANGE, FOCUS_HOUSE_MAX, FOCUS_STRUCT_DMG } from '../../data/ai.js';
+import { DRONE_ARMY, DRONE_FROM, DRONE_MONEY, FPV_ARMY, FPV_MAX, FPV_MONEY, FPV_EVERY, FPV_TARGET_PRIO, FPV_RANGE_SHARE, PATROL_FLANK_FWD, PATROL_FLANK_LAT, PATROL_PEEK_FWD, PATROL_PEEK_LAT, PATROL_FOB_STANDOFF, PATROL_ARRIVE, PATROL_HOLD, PATROL_MARGIN, SEAD_UNIT_TYPES, SEAD_BLDG_TYPES, SEAD_ROOFS, SEAD_MEMORY, SEAD_STALE_R, SEAD_ZONE_PAD, SEAD_PRIO, JAM_TARGETS, RESERVE_FROM, WAVE_NEUTRAL, SCOUT_EVERY, SCOUT_MOVE, JET_GROUP, JET_EVERY, JET_QUEUE, JET_SAVE_MIN_ARMY, JET_SAVE_MAX, JET_SAVE_PAUSE, JET_SAVE_COOLDOWN, THREAT_RANGE, THREAT_DANGER, GATHER_DIST, ZONE_GATHER_DIST, RALLY_MOVE, RESERVE, DRY, THREAT_PER_UNIT, WAVE_ODDS, WAVE_PATIENCE, WAVE_MIN, SCOUT_MIN_ARMY, SCOUT_FROM, SCOUT_FUEL, SCOUT_REFILL, WX_SCOUT_SIGHT, WX_SCOUT_ARMY, WX_SCOUT_FROM, RAID_MIN, RAID_MIN_NORMAL, RAID_SHARE, RAID_SHARE_NORMAL, RAID_SIZE_MIN, RAID_KEEP_MIN, RAID_EVERY, RAID_EVERY_NORMAL, RAID_GUARD_R, RAID_MAX_GUARDS, FLANK_TYPES, FLANK_WAVE_MIN, FLANK_MOBILE_MIN, FLANK_MAIN_MIN, FLANK_SHARE, FLANK_MIN_DIST, FLANK_OFFSET, FLANK_OFFSET_SHARE, FLANK_FORWARD, FLANK_REAR_PUSH, FLANK_ARTY_R, FLANK_DEF_R, FLANK_DEF_BLDGS, FLANK_MARGIN, FORM_COLUMN_DIST, FORM_LINE_FOES, FORM_LINE_SPREAD, FALLBACK_ODDS, FALLBACK_MIN_FOES, FALLBACK_DIST, FALLBACK_HOLD, ART_BEHIND, ART_EVERY, ART_RANGE_SHARE, ART_MIN_MARGIN, ART_DANGER_PAD, ART_DANGER_MIN, ART_RETREAT_STEP, ART_FLEE_EVERY, ART_ZONE_PAD, ART_ENGAGE_R, ART_FOB_MIN, GARRISON_SHARE, GARRISON_RANGE, GARRISON_EVERY, STORM_EVERY, STORM_RANGE, STORM_RATIO, STORM_WIRE, STORM_MIN, STORM_MAX, STORM_MARCH, HOUSE_WORK_EVERY, HOUSE_WORK_ORDER, HOUSE_WORK_RESERVE, CMD_BEHIND, CMD_DANGER, CMD_MOVE, ARTY_FIRE_TYPES, ARTY_FIRE_EVERY, ARTY_GROUP, ARTY_VEH_GROUP, ARTY_GROUP_R, ARTY_HV_TYPES, ARTY_DEF_BLDGS, SAPPER_ARMY, SAPPER_MAX, SAPPER_MONEY, MINE_EVERY, MINE_FROM, MINE_TO, MINE_SPREAD, MINE_ROAD, MINE_BLDG, MINE_TRIES, MINE_SWEEP_EVERY, MINE_SWEEP_SAFE, DEFEND_NEAR, LONE_CONTACT, GATHER_HIGH_R, RETREAT_MIN, RETREAT_AMPLE, RETREAT_EMPTY_PEN, RETREAT_SPREAD, RETREAT_OFFSET, SCOUT_EDGE, SCOUT_HOME_EVERY, DRONE_HOME_EVERY, ART_NEAR, ART_SPACING, RAID_FAR, FALLBACK_GROUP_EXTRA, CMD_FRONT, CMD_FIELD_MIN, WAVE_SEEN_SHARE, CLUMP_DIST, CLUMP_GROUPS, CLUMP_RING, CLUMP_HIGH_R, CLUMP_MIN, JET_STEEL_LOTS, FIELD_MUL, CMD_ARRIVED, ART_COLS, GUNSHIPS, GUN_FROM, GUN_RESERVE, GUN_SAVE_FROM, GUN_SAVE_MAX, GUN_SAVE_PAUSE, GUN_SAVE_COOLDOWN, SCOUT_HP, SCOUT_HP_BACK, SCOUT_MARGIN, SCOUT_STEP, SCOUT_FLEE_EVERY, STRIKE_EVERY, STRIKE_MIN, STRIKE_CLUSTER_R, STRIKE_CONTACT_R, STRIKE_CONTACT_MUL, STRIKE_AA_MARGIN, STRIKE_AA_DMG, STRIKE_AIR_MIN, RECON_FOBS, GUN_EVERY, GUN_HP, GUN_HP_BACK, GUN_FUEL, GUN_AMMO, GUN_MIN, GUN_REACH, GUN_AA_MARGIN, GUN_CHASE, GUN_HOME_R, CLUSTER_R, SNIPER_BEHIND, SNIPER_HIGH_R, SNIPER_NEAR, SNIPER_DANGER, SNIPER_RETREAT_STEP, SNIPER_EVERY, SNIPER_FLEE_EVERY, RETREAT_HP_VEH, RETREAT_HP, RETREAT_INF_HP, RETREAT_HP_BACK, RETREAT_REPAIR_NEAR, UNGARRISON_HP, UNGARRISON_HIT_RECENT, UNGARRISON_SAFE_R, UNGARRISON_REAR_DIST, FOCUS_TYPES, FOCUS_EVERY, FOCUS_RANGE, FOCUS_MAX, FOCUS_HOUSE_RANGE, FOCUS_HOUSE_MAX, FOCUS_STRUCT_DMG, SMOKE_VEH_TYPES, SMOKE_HIT_WINDOW, SMOKE_HP, SMOKE_CLOSE_R, SMOKE_HEAVY_FOES, ENG_MINE_FOB_R, ENG_MINE_ROAD_R, ENG_MINE_HOME_CLEAR, ENG_MINE_SPACE, ENG_MINE_EVERY } from '../../data/ai.js';
 import { block, ready as cooldownReady } from '../cooldown.js';
 import { DEF_RANGE, ZONE_FOB_R, TWO_PI, dist, unitVec, mainCluster } from './util.js';
 import { inZone as inZoneOf } from '../../game/zonegeo.js';
@@ -54,10 +55,10 @@ function antiStructDmg(u) {
   return max;
 }
 
-/** Nächster Punkt auf einer Straße oder einem Feldweg der Karte (Projektion), höchstens MINE_ROAD px entfernt; sonst null. */
-function nearestRoad(game, x, y) {
+/** Nächster Punkt auf einer Straße oder einem Feldweg der Karte (Projektion), höchstens maxDist px entfernt; sonst null. */
+function nearestRoad(game, x, y, maxDist = MINE_ROAD) {
   let best = null;
-  let bd = MINE_ROAD;
+  let bd = maxDist;
   for (const r of game.map.town?.roads ?? []) {
     const ex = r.x2 - r.x1;
     const ey = r.y2 - r.y1;
@@ -856,7 +857,89 @@ export const combatMethods = {
       g.issue(this.team, { type: 'move', ids: mine.map((m) => m.id), x: p.x, y: p.y, ...(mine.length >= 2 ? { formation: 'column' } : {}) });
       this.fallbackUntil = g.time + FALLBACK_HOLD;
       if (this.raid) this.raid = null;
+      this.popSmoke(mine);
       return;
+    }
+  },
+
+  /**
+   * Zündet Nebelwerfer (Forschung log5) für bereite Bodenfahrzeuge (SMOKE_VEH_TYPES) und fliegende Hubschrauber aus `units`,
+   * schwerstbeschädigte zuerst; meidet überlappende eigene Nebelwolken innerhalb RESEARCH.smoke.r.
+   */
+  popSmoke(units) {
+    const g = this.game;
+    const t = this.team;
+    if (this.difficulty === 'easy' || !hasUnlock(g, t, 'smoke')) return 0;
+    const r = RESEARCH.smoke.r;
+    const popped = [];
+    const covered = (x, y) =>
+      (g.smokes ?? []).some((sm) => sm.team === t && sm.until > g.time && dist(sm.x, sm.y, x, y) <= r) ||
+      popped.some((p) => dist(p.x, p.y, x, y) <= r);
+    const list = units
+      .filter((u) => u.alive && !(u.abilityCd > 0) && (SMOKE_VEH_TYPES.includes(u.type) || (u.def.air && !u.def.jet && u.heli?.phase !== 'landed')))
+      .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp || a.id - b.id);
+    let count = 0;
+    for (const u of list) {
+      if (covered(u.x, u.y)) continue;
+      if (g.issue(t, { type: 'smoke', ids: [u.id] }).ok) {
+        popped.push({ x: u.x, y: u.y });
+        count++;
+      }
+    }
+    return count;
+  },
+
+  /**
+   * Forschungs-Fähigkeiten (Paket „KI-Fähigkeiten“, Normal und Schwer):
+   * 1. Nebelwerfer (log5): Bodenfahrzeuge (SMOKE_VEH_TYPES) und fliegende Hubschrauber werfen Nebel bei aktivem Beschuss
+   *    (u.lastHitTime > g.time - SMOKE_HIT_WINDOW) unter SMOKE_HP, im Rückzug (fallbackUntil) unter Beschuss oder im Nahkontakt
+   *    mit schwerem gegnerischem Feuer (mindestens SMOKE_HEAVY_FOES bewaffnete Gegner innerhalb SMOKE_CLOSE_R).
+   * 2. Minenleger (log7): untätige Baufahrzeuge nahe einer vorderen FOB (ENG_MINE_FOB_R) oder einer Straßenzufahrt Richtung
+   *    Zone/Gegner (ENG_MINE_ROAD_R, abseits Hauptstadt/Korridor) legen Forschungs-Minen bis RESEARCH.mine.max.
+   */
+  useAbilities(s) {
+    const g = this.game;
+    const t = this.team;
+    if (this.difficulty === 'easy') return;
+    if (hasUnlock(g, t, 'smoke')) {
+      const armedFoes = s.enemies.filter((e) => e.def.range > 0);
+      const retreating = g.time < this.fallbackUntil;
+      const needSmoke = s.units.filter((u) => {
+        if (u.abilityCd > 0) return false;
+        const okType = SMOKE_VEH_TYPES.includes(u.type) || (u.def.air && !u.def.jet && u.heli?.phase !== 'landed');
+        if (!okType) return false;
+        const takingFire = u.lastHitTime > g.time - SMOKE_HIT_WINDOW;
+        if (takingFire && (u.hp < u.maxHp * SMOKE_HP || retreating)) return true;
+        const closeFoes = armedFoes.filter((e) => dist(e.x, e.y, u.x, u.y) <= SMOKE_CLOSE_R).length;
+        return closeFoes >= SMOKE_HEAVY_FOES;
+      });
+      if (needSmoke.length) this.popSmoke(needSmoke);
+    }
+    if (hasUnlock(g, t, 'mines')) {
+      const maxMines = RESEARCH.mine.max;
+      let active = (g.mines ?? []).filter((m) => m.team === t).length;
+      if (active >= maxMines) return;
+      const frontFobs = s.builtFobs.filter((f) => !f.main);
+      const dropped = [];
+      const tooClose = (x, y) =>
+        (g.mines ?? []).some((m) => m.team === t && dist(m.x, m.y, x, y) < ENG_MINE_SPACE) ||
+        dropped.some((p) => dist(p.x, p.y, x, y) < ENG_MINE_SPACE);
+      for (const u of s.engineers) {
+        if (active >= maxMines) break;
+        if (u.order.type !== 'idle' || u.abilityCd > 0) continue;
+        if (this.inCorridor(u.x, u.y)) continue;
+        if (s.home && dist(u.x, u.y, s.home.x, s.home.y) < ENG_MINE_HOME_CLEAR) continue;
+        if (tooClose(u.x, u.y)) continue;
+        const nearFrontFob = frontFobs.some((f) => dist(u.x, u.y, f.x, f.y) <= ENG_MINE_FOB_R);
+        const forward = (u.x - s.ax) * s.dir.x + (u.y - s.ay) * s.dir.y > 0;
+        const nearRoad = forward && !!nearestRoad(g, u.x, u.y, ENG_MINE_ROAD_R);
+        if (!nearFrontFob && !nearRoad) continue;
+        if (!this.once(`engMine${u.id}`, ENG_MINE_EVERY)) continue;
+        if (g.issue(t, { type: 'mine', ids: [u.id] }).ok) {
+          dropped.push({ x: u.x, y: u.y });
+          active++;
+        }
+      }
     }
   },
 

@@ -95,6 +95,7 @@ export class AI {
     this.defend(s);
     this.retreat(s);
     this.fallBack(s);
+    this.useAbilities(s); // Forschungs-Fähigkeiten: Nebelwerfer (log5) und Minenleger (log7) (Paket „KI-Fähigkeiten“)
     this.expand(s); // FOB-Fahrzeuge ausbilden, hinschicken und aufbauen
     this.updateSead(s); // gesichtete gegnerische Flugabwehr für SEAD-Schleife erfassen (Paket „KI-Aufklärung und SEAD“)
     this.scout(s); // vor produce: der Späher bekommt das Geld zuerst

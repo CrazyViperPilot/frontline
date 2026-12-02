@@ -179,6 +179,14 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
 - **Wetter** (Normal und Schwer): Bei schlechter Sicht (unter 90 %, also Regen oder Schnee) bildet die KI den Späher schon ab 90 s Spielzeit und 5 Kampfeinheiten aus.
 - **Forschung** (wenn eingeschaltet): ab 150 s (Leicht 240 s, Schwer 90 s) Stufe für Stufe durch den Baum, in jeder Stufe die Äste nach `UPGRADES`,
   nur aus Überschuss (400 Geld Reserve, Leicht 800) und mit höchstens einer wartenden Forschung (§7 „Forschung“).
+- **Forschungs-Fähigkeiten (Paket „KI-Fähigkeiten“, Normal und Schwer, `useAbilities` / `popSmoke` in `js/ai/army/combat.js`):**
+  Ist **Nebelwerfer** (`log5`, `smoke`) erforscht, zünden bereite Bodenfahrzeuge (`SMOKE_VEH_TYPES`: `tank`, `ifv`, `pzh`, `gepard`, `sam`) und fliegende Hubschrauber
+  bei aktivem Beschuss (`SMOKE_HIT_WINDOW` 4 s) unter `SMOKE_HP` (75 %), beim Gruppen-Rückzug (`fallBack`) oder im Nahkontakt mit mindestens `SMOKE_HEAVY_FOES` (3) bewaffneten Gegnern
+  innerhalb `SMOKE_CLOSE_R` (420 px) Nebel (`{ type: 'smoke' }`), schwerstbeschädigte zuerst; überlappende eigene Wolken innerhalb `RESEARCH.smoke.r` werden vermieden.
+  Ist **Minenleger** (`log7`, `mines`) erforscht, legen untätige, bereite Baufahrzeuge nahe einer vorderen FOB (`ENG_MINE_FOB_R` 650 px) oder einer Straßenzufahrt Richtung Zone/Gegner
+  (`ENG_MINE_ROAD_R` 120 px) abseits der Hauptstadt (`ENG_MINE_HOME_CLEAR` 360 px, nicht im Korridor) und bestehender eigener Minen (`ENG_MINE_SPACE` 80 px)
+  alle `ENG_MINE_EVERY` (15 s) Forschungs-Minen (`{ type: 'mine' }`) bis `RESEARCH.mine.max`.
+  Tests: `test/ai-faehigkeiten.test.js`.
 - **Brücken** (Fluss an): Alle 10 s prüft die KI eingestürzte Brücken, die näher an ihrer Hauptstadt als am gegnerischen Start liegen, und schickt das nächste freie Baufahrzeug zum Wiederaufbau,
   wenn danach noch 150 Geld übrig bleiben.
   Sie sprengt selbst keine Brücken; Wege über Furten nimmt ihre Wegsuche von selbst, wenn die Brücken fehlen.
@@ -451,6 +459,8 @@ je Zeile mit Kommentar; die Tabelle nennt nur die wichtigsten.
 | Wetter | schlechte Sicht unter (`WX_SCOUT_SIGHT`): Späher ab / Mindestarmee | 90 % : 90 s / 5 Einheiten |
 | Forschung | ab Spielzeit (`research[0]`) · doppelte Reserve ohne `upgrades` | Leicht 240 s · Normal 150 s · Schwer 90 s · Leicht doppelt |
 | Forschung | Reserve danach (`UPGRADE_RESERVE`) · Reihenfolge der Äste (`UPGRADES`) | 400 Geld · Kampfpanzer, Infanterie, Schützenpanzer/Flugabwehr, Elektronik, Stellungen, Luftwaffe, Logistik |
+| KI-Fähigkeiten (Nebel, `log5`) | Typen `SMOKE_VEH_TYPES` · Beschussfenster `SMOKE_HIT_WINDOW` · HP-Schwelle `SMOKE_HP` · Nahfeuer `SMOKE_HEAVY_FOES` in `SMOKE_CLOSE_R` | 5 Typen + Helis · 4 s · 75 % · ≥ 3 in 420 px |
+| KI-Fähigkeiten (Minen, `log7`) | vordere FOB `ENG_MINE_FOB_R` · Straße `ENG_MINE_ROAD_R` · Basisabstand `ENG_MINE_HOME_CLEAR` · Minenabstand `ENG_MINE_SPACE` · Takt `ENG_MINE_EVERY` | 650 px · 120 px · 360 px · 80 px · 15 s |
 | Brücken | Takt (`BRIDGE_EVERY`) / Geld danach (`BRIDGE_RESERVE`) | 10 s / 150 Geld |
 | Flanken-Überfall (`startRaid`) | Mindestzahl Schwer/Normal (`RAID_MIN`/`RAID_MIN_NORMAL`) · Anteil (`RAID_SHARE`/`RAID_SHARE_NORMAL`) · Takt (`RAID_EVERY`/`RAID_EVERY_NORMAL`) · Schutz (`RAID_GUARD_R`/`RAID_MAX_GUARDS`) | 6 / 8 · 30 / 25 % · 45 / 75 s · 450 px / 4 |
 | Zangenmanöver (`launchWave`) | Welle ab `FLANK_WAVE_MIN` · mobile `FLANK_TYPES` ab `FLANK_MOBILE_MIN` · Anteil `FLANK_SHARE` (Hauptgruppe ≥ `FLANK_MAIN_MIN`) · Distanz/Versatz `FLANK_MIN_DIST`/`FLANK_OFFSET` | 6 · `scout`/`ifv`/`tank` ≥ 2 · 28 % (≥ 3) · 600 / 550 px |

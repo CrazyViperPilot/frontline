@@ -1,6 +1,6 @@
 // Einsatzfähigkeiten und Selbstheilung aus der Forschung (§7): Nebelwand (V, Fahrzeuge), Minen (M, Baufahrzeuge) und Selbstheilung
 // (Wert regen der Forschung: Feldsanitäter, Bordwerkstatt, Feldwerkstatt …). Zustand: game.smokes [{x,y,r,team,until}],
-// game.mines [{x,y,team}], u.abilityCd (Sekunden bis zur nächsten Fähigkeit). Kein DOM. Die KI nutzt Nebel und Minen nicht.
+// game.mines [{x,y,team}], u.abilityCd (Sekunden bis zur nächsten Fähigkeit). Kein DOM. Die KI nutzt Nebel und Minen ab Normal (js/ai/army/combat.js).
 import { RESEARCH } from '../data/research.js';
 import { hasUnlock, fxMul, modOf } from './research.js';
 import { hit } from './combat.js';

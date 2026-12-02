@@ -407,4 +407,15 @@ export const FOCUS_MAX = 4; // höchstens so viele Einheiten erhalten gleichzeit
 export const FOCUS_HOUSE_RANGE = 450; // px: Umkreis um ein vom Gegner besetztes Haus für Flammenwerfer und schwere Anti-Gebäude-Einheiten
 export const FOCUS_HOUSE_MAX = 3; // höchstens so viele Spezialisten greifen gleichzeitig dasselbe besetzte Haus gezielt an
 export const FOCUS_STRUCT_DMG = 60; // Mindest-Gebäudeschaden einer Waffe (damage.struct), ab dem eine Einheit als schwere Anti-Gebäude-Einheit zählt
+// Forschungs-Fähigkeiten (Paket „KI-Fähigkeiten“, combat.js useAbilities / popSmoke, Normal und Schwer): Nebelwerfer (log5) und Minenleger (log7)
+export const SMOKE_VEH_TYPES = ['tank', 'ifv', 'pzh', 'gepard', 'sam']; // Bodenfahrzeuge, die bei Beschuss oder Rückzug Nebelwerfer zünden
+export const SMOKE_HIT_WINDOW = 4; // s: Treffer innerhalb dieser Zeit zählen als aktiver Beschuss (u.lastHitTime > g.time - SMOKE_HIT_WINDOW)
+export const SMOKE_HP = 0.75; // Anteil der Trefferpunkte, unter dem ein Fahrzeug oder Hubschrauber unter aktivem Beschuss Nebel wirft
+export const SMOKE_CLOSE_R = 420; // px: Nahkontakt-Radius für schweres gegnerisches Feuer (Nebel sofort, auch über SMOKE_HP)
+export const SMOKE_HEAVY_FOES = 3; // sichtbare bewaffnete Gegner innerhalb SMOKE_CLOSE_R, ab denen sofort Nebel geworfen wird
+export const ENG_MINE_FOB_R = 650; // px: Umkreis einer vorderen FOB, in dem ein untätiges Baufahrzeug eine Forschungs-Mine legt
+export const ENG_MINE_ROAD_R = 120; // px: Abstand zu einer Straßenzufahrt Richtung Zone/Gegner, ab dem ein untätiges Baufahrzeug eine Mine legt
+export const ENG_MINE_HOME_CLEAR = 360; // px: Mindestabstand zur eigenen Hauptstadt, damit Baufahrzeuge den Basisausgang nicht vermienen
+export const ENG_MINE_SPACE = 80; // px: Mindestabstand zu eigenen Forschungs-Minen (game.mines), gegen doppeltes Legen an derselben Stelle
+export const ENG_MINE_EVERY = 15; // s: Drosselung je Baufahrzeug zwischen zwei Minenbefehlen (zusätzlich zur Fähigkeits-Abklingzeit)
 

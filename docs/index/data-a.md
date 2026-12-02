@@ -1,8 +1,8 @@
-# Symbol-Index data (Teil 1 von 3, ai.js)
+# Symbol-Index data (Teil 1 von 4, ai.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/data/`. Pfade relativ zu `js/data/`.
 
-## ai.js (46 KB)
+## ai.js (48 KB)
 - MAX_PLACE – canPlace-Aufrufe je Denkschritt (Budget für die Platzsuche)
 - THREAT_RANGE – Kampfeinheiten in dieser Nähe zur Bedrohung reagieren
 - THREAT_DANGER – Gegner in dieser Nähe machen ein FOB-Ziel unattraktiver

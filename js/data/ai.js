@@ -455,5 +455,22 @@ export const PARA_FOB_FLANK = 500; // px: Flankenabstand hinter/neben einer geme
 export const PARA_ZONE_BEHIND = 0.75; // Anteil des Zonenradius hinter der Konfliktzone Richtung Gegner für klassische Absprünge
 export const BOARD_TIMEOUT = 25; // s: Höchstzeit im Befehl „board“, bevor Einsteiger abgebrochen bzw. beladene Transporter losgeschickt werden
 export const TRANSPORT_MAX_HOLD = 90; // s: Höchstzeit, die Passagiere in einem Transporter sitzen, bevor zwangsweise abgesetzt wird
+// Hot Zone und Bohrer (Paket „KI-Hot-Zone“, Klassisch, combat.js army / build.js buildDrill & manageDrills / logistics.js)
+export const HOT_HIGH_SHARE = 0.5; // Anteil von game.hot.r: Suchradius für eine Kuppe in der Hot Zone (bleibt sicher im Bonus-Kreis)
+export const HOT_HOLD_SHARE = 0.4; // Anteil der freien Zonenverteidiger, die bei gegnerfreier/verstreuter Zone in die Hot Zone rücken
+export const HOT_HOLD_MIN = 2; // Mindestzahl eigener Kampfeinheiten, die die Hot Zone halten sollen (sofern genug frei sind)
+export const HOT_HOLD_EVERY = 6; // s zwischen zwei Verschiebebefehlen freier Zonenverteidiger in die wandernde Hot Zone
+export const HOT_INSIDE_SHARE = 0.85; // Anteil von game.hot.r: Einheiten weiter außen rücken der wandernden Hot Zone nach
+export const HOT_SCATTER_FOES = 3; // sichtbare Gegner in der Zone (außerhalb der Hot Zone), bis zu denen sie als verstreut gelten und ein Teil die Hot Zone besetzt
+export const HOT_SCATTER_DIST = 450; // px: mittlere Gegner-Streuung in der Zone, ab der Gegner als verstreut gelten
+export const DRILL_MAX = 1; // höchstens so viele Bohrer baut die KI (an der Zonen-FOB, Normal und Schwer, Klassisch)
+export const DRILL_BM_MIN = 250; // Baumaterial im Lager der Zonen-FOB, ab dem die KI einen Bohrer baut (150 Preis + Puffer)
+export const DRILL_FUEL_MIN = 80; // Treibstoff im Lager der Zonen-FOB, ab dem die KI einen Bohrer baut
+export const DRILL_ACTIVATE_FUEL = 90; // Treibstoff-Puffer der versorgenden FOB, ab dem ein bereiter Bohrer gestartet wird
+export const DRILL_WANT_FUEL = 100; // zusätzlicher Treibstoff-Sollbestand einer FOB mit Bohrer (Pendler liefern nach)
+export const DRILL_GUARD_R = 600; // px: Umkreis der versorgenden FOB für eigene/gegnerische Bodentruppen bei der Bohrer-Aktivierung
+export const DRILL_MIN_GUARDS = 2; // Mindestzahl eigener Bodeneinheiten nahe der Zonen-FOB, um den Bohrer bei umkämpfter Zone zu starten
+export const DRILL_CONTEST_RATIO = 0.5; // Mindestverhältnis eigene zu sichtbaren gegnerischen Bodeneinheiten nahe der FOB für die Aktivierung
+
 
 

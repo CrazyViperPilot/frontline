@@ -16,7 +16,7 @@ import { rangeMul, hasUnlock } from '../../game/research.js';
 import { weatherSight } from '../../game/weather.js';
 import { mineVisible } from '../../game/mines.js';
 import { flagAt } from '../../game/conquest.js';
-import { DRONE_ARMY, DRONE_FROM, DRONE_MONEY, FPV_ARMY, FPV_MAX, FPV_MONEY, FPV_EVERY, FPV_TARGET_PRIO, FPV_RANGE_SHARE, PATROL_FLANK_FWD, PATROL_FLANK_LAT, PATROL_PEEK_FWD, PATROL_PEEK_LAT, PATROL_FOB_STANDOFF, PATROL_ARRIVE, PATROL_HOLD, PATROL_MARGIN, SEAD_UNIT_TYPES, SEAD_BLDG_TYPES, SEAD_ROOFS, SEAD_MEMORY, SEAD_STALE_R, SEAD_ZONE_PAD, SEAD_PRIO, JAM_TARGETS, RESERVE_FROM, WAVE_NEUTRAL, SCOUT_EVERY, SCOUT_MOVE, JET_GROUP, JET_EVERY, JET_QUEUE, JET_SAVE_MIN_ARMY, JET_SAVE_MAX, JET_SAVE_PAUSE, JET_SAVE_COOLDOWN, THREAT_RANGE, THREAT_DANGER, GATHER_DIST, ZONE_GATHER_DIST, RALLY_MOVE, RESERVE, DRY, THREAT_PER_UNIT, WAVE_ODDS, WAVE_PATIENCE, WAVE_MIN, SCOUT_MIN_ARMY, SCOUT_FROM, SCOUT_FUEL, SCOUT_REFILL, WX_SCOUT_SIGHT, WX_SCOUT_ARMY, WX_SCOUT_FROM, RAID_MIN, RAID_MIN_NORMAL, RAID_SHARE, RAID_SHARE_NORMAL, RAID_SIZE_MIN, RAID_KEEP_MIN, RAID_EVERY, RAID_EVERY_NORMAL, RAID_GUARD_R, RAID_MAX_GUARDS, FLANK_TYPES, FLANK_WAVE_MIN, FLANK_MOBILE_MIN, FLANK_MAIN_MIN, FLANK_SHARE, FLANK_MIN_DIST, FLANK_OFFSET, FLANK_OFFSET_SHARE, FLANK_FORWARD, FLANK_REAR_PUSH, FLANK_ARTY_R, FLANK_DEF_R, FLANK_DEF_BLDGS, FLANK_MARGIN, FORM_COLUMN_DIST, FORM_LINE_FOES, FORM_LINE_SPREAD, FALLBACK_ODDS, FALLBACK_MIN_FOES, FALLBACK_DIST, FALLBACK_HOLD, ART_BEHIND, ART_EVERY, ART_RANGE_SHARE, ART_MIN_MARGIN, ART_DANGER_PAD, ART_DANGER_MIN, ART_RETREAT_STEP, ART_FLEE_EVERY, ART_ZONE_PAD, ART_ENGAGE_R, ART_FOB_MIN, GARRISON_SHARE, GARRISON_RANGE, GARRISON_EVERY, STORM_EVERY, STORM_RANGE, STORM_RATIO, STORM_WIRE, STORM_MIN, STORM_MAX, STORM_MARCH, HOUSE_WORK_EVERY, HOUSE_WORK_ORDER, HOUSE_WORK_RESERVE, CMD_BEHIND, CMD_DANGER, CMD_MOVE, ARTY_FIRE_TYPES, ARTY_FIRE_EVERY, ARTY_GROUP, ARTY_VEH_GROUP, ARTY_GROUP_R, ARTY_HV_TYPES, ARTY_DEF_BLDGS, SAPPER_ARMY, SAPPER_MAX, SAPPER_MONEY, MINE_EVERY, MINE_FROM, MINE_TO, MINE_SPREAD, MINE_ROAD, MINE_BLDG, MINE_TRIES, MINE_SWEEP_EVERY, MINE_SWEEP_SAFE, DEFEND_NEAR, LONE_CONTACT, GATHER_HIGH_R, RETREAT_MIN, RETREAT_AMPLE, RETREAT_EMPTY_PEN, RETREAT_SPREAD, RETREAT_OFFSET, SCOUT_EDGE, SCOUT_HOME_EVERY, DRONE_HOME_EVERY, ART_NEAR, ART_SPACING, RAID_FAR, FALLBACK_GROUP_EXTRA, CMD_FRONT, CMD_FIELD_MIN, WAVE_SEEN_SHARE, CLUMP_DIST, CLUMP_GROUPS, CLUMP_RING, CLUMP_HIGH_R, CLUMP_MIN, JET_STEEL_LOTS, FIELD_MUL, CMD_ARRIVED, ART_COLS, GUNSHIPS, GUN_FROM, GUN_RESERVE, GUN_SAVE_FROM, GUN_SAVE_MAX, GUN_SAVE_PAUSE, GUN_SAVE_COOLDOWN, SCOUT_HP, SCOUT_HP_BACK, SCOUT_MARGIN, SCOUT_STEP, SCOUT_FLEE_EVERY, STRIKE_EVERY, STRIKE_MIN, STRIKE_CLUSTER_R, STRIKE_CONTACT_R, STRIKE_CONTACT_MUL, STRIKE_AA_MARGIN, STRIKE_AA_DMG, STRIKE_AIR_MIN, RECON_FOBS, GUN_EVERY, GUN_HP, GUN_HP_BACK, GUN_FUEL, GUN_AMMO, GUN_MIN, GUN_REACH, GUN_AA_MARGIN, GUN_CHASE, GUN_HOME_R, CLUSTER_R, SNIPER_BEHIND, SNIPER_HIGH_R, SNIPER_NEAR, SNIPER_DANGER, SNIPER_RETREAT_STEP, SNIPER_EVERY, SNIPER_FLEE_EVERY, RETREAT_HP_VEH, RETREAT_HP, RETREAT_INF_HP, RETREAT_HP_BACK, RETREAT_REPAIR_NEAR, UNGARRISON_HP, UNGARRISON_HIT_RECENT, UNGARRISON_SAFE_R, UNGARRISON_REAR_DIST, FOCUS_TYPES, FOCUS_EVERY, FOCUS_RANGE, FOCUS_MAX, FOCUS_HOUSE_RANGE, FOCUS_HOUSE_MAX, FOCUS_STRUCT_DMG, SMOKE_VEH_TYPES, SMOKE_HIT_WINDOW, SMOKE_HP, SMOKE_CLOSE_R, SMOKE_HEAVY_FOES, ENG_MINE_FOB_R, ENG_MINE_ROAD_R, ENG_MINE_HOME_CLEAR, ENG_MINE_SPACE, ENG_MINE_EVERY } from '../../data/ai.js';
+import { DRONE_ARMY, DRONE_FROM, DRONE_MONEY, FPV_ARMY, FPV_MAX, FPV_MONEY, FPV_EVERY, FPV_TARGET_PRIO, FPV_RANGE_SHARE, PATROL_FLANK_FWD, PATROL_FLANK_LAT, PATROL_PEEK_FWD, PATROL_PEEK_LAT, PATROL_FOB_STANDOFF, PATROL_ARRIVE, PATROL_HOLD, PATROL_MARGIN, SEAD_UNIT_TYPES, SEAD_BLDG_TYPES, SEAD_ROOFS, SEAD_MEMORY, SEAD_STALE_R, SEAD_ZONE_PAD, SEAD_PRIO, JAM_TARGETS, RESERVE_FROM, WAVE_NEUTRAL, SCOUT_EVERY, SCOUT_MOVE, JET_GROUP, JET_EVERY, JET_QUEUE, JET_SAVE_MIN_ARMY, JET_SAVE_MAX, JET_SAVE_PAUSE, JET_SAVE_COOLDOWN, THREAT_RANGE, THREAT_DANGER, GATHER_DIST, ZONE_GATHER_DIST, RALLY_MOVE, RESERVE, DRY, THREAT_PER_UNIT, WAVE_ODDS, WAVE_PATIENCE, WAVE_MIN, SCOUT_MIN_ARMY, SCOUT_FROM, SCOUT_FUEL, SCOUT_REFILL, WX_SCOUT_SIGHT, WX_SCOUT_ARMY, WX_SCOUT_FROM, RAID_MIN, RAID_MIN_NORMAL, RAID_SHARE, RAID_SHARE_NORMAL, RAID_SIZE_MIN, RAID_KEEP_MIN, RAID_EVERY, RAID_EVERY_NORMAL, RAID_GUARD_R, RAID_MAX_GUARDS, FLANK_TYPES, FLANK_WAVE_MIN, FLANK_MOBILE_MIN, FLANK_MAIN_MIN, FLANK_SHARE, FLANK_MIN_DIST, FLANK_OFFSET, FLANK_OFFSET_SHARE, FLANK_FORWARD, FLANK_REAR_PUSH, FLANK_ARTY_R, FLANK_DEF_R, FLANK_DEF_BLDGS, FLANK_MARGIN, FORM_COLUMN_DIST, FORM_LINE_FOES, FORM_LINE_SPREAD, FALLBACK_ODDS, FALLBACK_MIN_FOES, FALLBACK_DIST, FALLBACK_HOLD, ART_BEHIND, ART_EVERY, ART_RANGE_SHARE, ART_MIN_MARGIN, ART_DANGER_PAD, ART_DANGER_MIN, ART_RETREAT_STEP, ART_FLEE_EVERY, ART_ZONE_PAD, ART_ENGAGE_R, ART_FOB_MIN, GARRISON_SHARE, GARRISON_RANGE, GARRISON_EVERY, STORM_EVERY, STORM_RANGE, STORM_RATIO, STORM_WIRE, STORM_MIN, STORM_MAX, STORM_MARCH, HOUSE_WORK_EVERY, HOUSE_WORK_ORDER, HOUSE_WORK_RESERVE, CMD_BEHIND, CMD_DANGER, CMD_MOVE, ARTY_FIRE_TYPES, ARTY_FIRE_EVERY, ARTY_GROUP, ARTY_VEH_GROUP, ARTY_GROUP_R, ARTY_HV_TYPES, ARTY_DEF_BLDGS, SAPPER_ARMY, SAPPER_MAX, SAPPER_MONEY, MINE_EVERY, MINE_FROM, MINE_TO, MINE_SPREAD, MINE_ROAD, MINE_BLDG, MINE_TRIES, MINE_SWEEP_EVERY, MINE_SWEEP_SAFE, DEFEND_NEAR, LONE_CONTACT, GATHER_HIGH_R, RETREAT_MIN, RETREAT_AMPLE, RETREAT_EMPTY_PEN, RETREAT_SPREAD, RETREAT_OFFSET, SCOUT_EDGE, SCOUT_HOME_EVERY, DRONE_HOME_EVERY, ART_NEAR, ART_SPACING, RAID_FAR, FALLBACK_GROUP_EXTRA, CMD_FRONT, CMD_FIELD_MIN, WAVE_SEEN_SHARE, CLUMP_DIST, CLUMP_GROUPS, CLUMP_RING, CLUMP_HIGH_R, CLUMP_MIN, JET_STEEL_LOTS, FIELD_MUL, CMD_ARRIVED, ART_COLS, GUNSHIPS, GUN_FROM, GUN_RESERVE, GUN_SAVE_FROM, GUN_SAVE_MAX, GUN_SAVE_PAUSE, GUN_SAVE_COOLDOWN, SCOUT_HP, SCOUT_HP_BACK, SCOUT_MARGIN, SCOUT_STEP, SCOUT_FLEE_EVERY, STRIKE_EVERY, STRIKE_MIN, STRIKE_CLUSTER_R, STRIKE_CONTACT_R, STRIKE_CONTACT_MUL, STRIKE_AA_MARGIN, STRIKE_AA_DMG, STRIKE_AIR_MIN, RECON_FOBS, GUN_EVERY, GUN_HP, GUN_HP_BACK, GUN_FUEL, GUN_AMMO, GUN_MIN, GUN_REACH, GUN_AA_MARGIN, GUN_CHASE, GUN_HOME_R, CLUSTER_R, SNIPER_BEHIND, SNIPER_HIGH_R, SNIPER_NEAR, SNIPER_DANGER, SNIPER_RETREAT_STEP, SNIPER_EVERY, SNIPER_FLEE_EVERY, RETREAT_HP_VEH, RETREAT_HP, RETREAT_INF_HP, RETREAT_HP_BACK, RETREAT_REPAIR_NEAR, UNGARRISON_HP, UNGARRISON_HIT_RECENT, UNGARRISON_SAFE_R, UNGARRISON_REAR_DIST, FOCUS_TYPES, FOCUS_EVERY, FOCUS_RANGE, FOCUS_MAX, FOCUS_HOUSE_RANGE, FOCUS_HOUSE_MAX, FOCUS_STRUCT_DMG, SMOKE_VEH_TYPES, SMOKE_HIT_WINDOW, SMOKE_HP, SMOKE_CLOSE_R, SMOKE_HEAVY_FOES, ENG_MINE_FOB_R, ENG_MINE_ROAD_R, ENG_MINE_HOME_CLEAR, ENG_MINE_SPACE, ENG_MINE_EVERY, HOT_HIGH_SHARE, HOT_HOLD_SHARE, HOT_HOLD_MIN, HOT_HOLD_EVERY, HOT_INSIDE_SHARE, HOT_SCATTER_FOES, HOT_SCATTER_DIST } from '../../data/ai.js';
 import { block, ready as cooldownReady } from '../cooldown.js';
 import { DEF_RANGE, ZONE_FOB_R, TWO_PI, dist, unitVec, mainCluster } from './util.js';
 import { inZone as inZoneOf } from '../../game/zonegeo.js';
@@ -2048,6 +2048,7 @@ export const combatMethods = {
     const g = this.game;
     const t = this.team;
     const z = s.zone;
+    const hot = !g.conquest && g.hot ? g.hot : null;
     this.rememberFobs();
     this.updateRaid(s);
     if (g.time < this.fallbackUntil) return; // Rückzug läuft: erst sammeln
@@ -2057,13 +2058,32 @@ export const combatMethods = {
     const idle = s.combat.filter((u) => u.order.type === 'idle' && !this.dryKind(u) && !u.def.prone && (s.alarm || !this.hpRetreat.has(u.id)) && !this.inTransport(u) && !(raiding && raiding.has(u.id)) && !crew.has(u.id) && !sap.has(u.id));
     if (!idle.length) return;
     const inZone = (u) => dist(u.x, u.y, z.x, z.y) <= z.r;
+    const inHot = (e) => !!hot && dist(e.x, e.y, hot.x, hot.y) <= hot.r;
+    const hotSpot = hot
+      ? (() => {
+          const hg = this.highGround(hot.x, hot.y, hot.r * HOT_HIGH_SHARE);
+          return this.freeNear(hg.x, hg.y);
+        })()
+      : null;
+    const foeHot = !!hot && hot.owner >= 0 && hot.owner !== t;
     const ammoOk = true; // die Hauptstadt hat unendlich Munition
 
-    // Gegner in der Zone (sichtbar): deren Schwerpunkt ist das Ziel, sonst das Zonenzentrum
+    // Gegner in der Zone (sichtbar): hält der Gegner die Hot Zone (oder kämpft darin), hat die Hot Zone Vorrang;
+    // sonst Schwerpunkt der Gegner in der Zone, ohne sichtbare Gegner die Kuppe in der Hot Zone (Klassisch) bzw. das Zonenzentrum.
     const inside = s.enemies.filter((e) => dist(e.x, e.y, z.x, z.y) <= z.r);
-    let tx = z.x;
-    let ty = z.y;
-    if (inside.length) {
+    const inHotFoes = hot ? inside.filter(inHot) : [];
+    let tx = hotSpot ? hotSpot.x : z.x;
+    let ty = hotSpot ? hotSpot.y : z.y;
+    if (foeHot) {
+      if (inHotFoes.length) {
+        tx = inHotFoes.reduce((a, e) => a + e.x, 0) / inHotFoes.length;
+        ty = inHotFoes.reduce((a, e) => a + e.y, 0) / inHotFoes.length;
+      }
+      // sonst bleibt (tx, ty) auf hotSpot: Gegenstoß direkt in die vom Gegner gehaltene Hot Zone (auch im Nebel)
+    } else if (inHotFoes.length) {
+      tx = inHotFoes.reduce((a, e) => a + e.x, 0) / inHotFoes.length;
+      ty = inHotFoes.reduce((a, e) => a + e.y, 0) / inHotFoes.length;
+    } else if (inside.length) {
       tx = inside.reduce((a, e) => a + e.x, 0) / inside.length;
       ty = inside.reduce((a, e) => a + e.y, 0) / inside.length;
     }
@@ -2081,29 +2101,85 @@ export const combatMethods = {
           go = go.slice(Math.ceil(go.length * RESERVE));
         }
         if (go.length) {
-          this.launchWave(s, go, tx, ty, { defended: (z.owner >= 0 && z.owner !== t) || inside.length > 0, enemies: inside });
+          this.launchWave(s, go, tx, ty, { defended: (z.owner >= 0 && z.owner !== t) || foeHot || inside.length > 0, enemies: inHotFoes.length ? inHotFoes : inside });
           this.lastWave = g.time;
         }
       }
     }
 
+    // Zählt eigene Kampfeinheiten, die bereits sicher in der Hot Zone stehen oder dorthin unterwegs sind
+    const hotAssigned = () =>
+      s.combat.filter(
+        (u) =>
+          !u.house &&
+          (dist(u.x, u.y, hot.x, hot.y) <= hot.r * HOT_INSIDE_SHARE ||
+            ((u.order.type === 'attackMove' || u.order.type === 'move') && dist(u.order.x, u.order.y, hot.x, hot.y) <= hot.r)),
+      ).length;
+
     if (inside.length) {
       if (!ammoOk) return;
       // Gegner in der Zone, eigene Einheit ohne Feindkontakt: auf die Gegner zu, sonst stehen beide Seiten
       // außer Sichtweite und das Gefecht kommt nie zustande.
-      const lone = idle
-        .filter((u) => inZone(u) && !u.house && !inside.some((e) => dist(e.x, e.y, u.x, u.y) < LONE_CONTACT))
-        .map((u) => u.id);
-      if (lone.length) g.issue(t, { type: 'attackMove', ids: lone, x: tx, y: ty, ...(lone.length >= 2 ? { formation: 'line' } : {}) });
+      let lone = idle.filter((u) => inZone(u) && !u.house && !inside.some((e) => dist(e.x, e.y, u.x, u.y) < LONE_CONTACT));
+      // Sind Gegner in der Zone verstreut (außerhalb der Hot Zone) und die Hot Zone unbesetzt, hält ein Teil die Kuppe in der Hot Zone
+      if (hot && !foeHot && !inHotFoes.length && lone.length >= HOT_HOLD_MIN) {
+        const ec = centroid(inside);
+        const spread = inside.reduce((a, e) => a + dist(e.x, e.y, ec.x, ec.y), 0) / inside.length;
+        const scattered = inside.length <= HOT_SCATTER_FOES || spread >= HOT_SCATTER_DIST;
+        if (scattered) {
+          const want = Math.max(HOT_HOLD_MIN, Math.round(lone.length * HOT_HOLD_SHARE));
+          const need = want - hotAssigned();
+          if (need > 0 && this.once('hotHold', HOT_HOLD_EVERY)) {
+            const pick = lone
+              .filter((u) => dist(u.x, u.y, hot.x, hot.y) > hot.r * HOT_INSIDE_SHARE)
+              .sort((a, b) => dist(a.x, a.y, hotSpot.x, hotSpot.y) - dist(b.x, b.y, hotSpot.x, hotSpot.y) || a.id - b.id)
+              .slice(0, need);
+            if (pick.length) {
+              const hotIds = pick.map((u) => u.id);
+              const hotSet = new Set(hotIds);
+              g.issue(t, { type: 'attackMove', ids: hotIds, x: hotSpot.x, y: hotSpot.y, ...(hotIds.length >= 2 ? { formation: 'line' } : {}) });
+              lone = lone.filter((u) => !hotSet.has(u.id));
+            }
+          }
+        }
+      }
+      const loneIds = lone.map((u) => u.id);
+      if (loneIds.length) g.issue(t, { type: 'attackMove', ids: loneIds, x: tx, y: ty, ...(loneIds.length >= 2 ? { formation: 'line' } : {}) });
+      return;
+    }
+
+    // Gegner hält die Hot Zone (im Nebel ohne sichtbare Gegner in der Zone): freie Zonenverteidiger rücken sofort in die Hot Zone vor
+    const garrison = idle.filter((u) => inZone(u) && !u.house);
+    if (foeHot) {
+      const push = garrison.filter((u) => !inHot(u)).map((u) => u.id);
+      if (push.length) g.issue(t, { type: 'attackMove', ids: push, x: hotSpot.x, y: hotSpot.y, ...(push.length >= 2 ? { formation: 'line' } : {}) });
       return;
     }
 
     // Zone ist gegnerfrei: ein Teil der Besatzung überfällt eine gemerkte gegnerische FOB abseits der Zone (wer in einem Haus sitzt, bleibt).
-    const garrison = idle.filter((u) => inZone(u) && !u.house);
     const left = this.startRaid(s, garrison);
     if (left.length < garrison.length) return;
 
-    const clumped = idle.filter((u) => !u.house && dist(u.x, u.y, z.x, z.y) < CLUMP_DIST);
+    // Zone ist gegnerfrei (Klassisch): ein Teil der freien Zonenverteidiger hält die Kuppe in der Hot Zone (doppeltes Geld & Punkte)
+    const sentToHot = new Set();
+    if (hot && left.length) {
+      const zoneTotal = s.combat.filter((u) => inZone(u) && !u.house).length;
+      const want = Math.min(left.length + hotAssigned(), Math.max(HOT_HOLD_MIN, Math.round(zoneTotal * HOT_HOLD_SHARE)));
+      const need = want - hotAssigned();
+      if (need > 0 && this.once('hotHold', HOT_HOLD_EVERY)) {
+        const pick = left
+          .filter((u) => dist(u.x, u.y, hot.x, hot.y) > hot.r * HOT_INSIDE_SHARE)
+          .sort((a, b) => dist(a.x, a.y, hotSpot.x, hotSpot.y) - dist(b.x, b.y, hotSpot.x, hotSpot.y) || a.id - b.id)
+          .slice(0, need);
+        if (pick.length) {
+          const ids = pick.map((u) => u.id);
+          g.issue(t, { type: 'attackMove', ids, x: hotSpot.x, y: hotSpot.y, ...(ids.length >= 2 ? { formation: 'line' } : {}) });
+          for (const id of ids) sentToHot.add(id);
+        }
+      }
+    }
+
+    const clumped = idle.filter((u) => !u.house && !sentToHot.has(u.id) && !inHot(u) && dist(u.x, u.y, z.x, z.y) < CLUMP_DIST);
     if (clumped.length >= CLUMP_MIN) {
       const groups = CLUMP_GROUPS;
       const base = this.rng.next() * TWO_PI;

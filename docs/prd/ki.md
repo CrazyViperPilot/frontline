@@ -25,6 +25,17 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
   Hält der Gegner die Zone, greift sie erst an, wenn ihr Wert mindestens das 1,2-Fache der geschätzten Besatzung (Anzahl × 150) beträgt, nie darunter.
   Ging lange keine Welle los, sinkt die geforderte Stärke bis auf 60 % (nach 10 min).
   Für die Stärke einer Welle zählt nur, wer noch nicht in der Zone steht.
+- **Hot Zone und Bohrer (Paket „KI-Hot-Zone“, Klassisch, `army` / `buildDrill` / `manageDrills`):**
+  Im Klassikmodus (`!game.conquest && game.hot`) nutzt die KI die wandernde Hot Zone (2× Zonengeld und 2× Siegpunkte):
+  Ohne sichtbare Gegner in der Zone zielen Angriffswellen auf eine Kuppe in `game.hot` (`HOT_HIGH_SHARE`); bei gegnerfreier oder verstreuter Zone
+  (`HOT_SCATTER_FOES`, `HOT_SCATTER_DIST`) rückt ein Teil der freien Zonenverteidiger (`HOT_HOLD_SHARE`, mind. `HOT_HOLD_MIN`, alle `HOT_HOLD_EVERY` s)
+  der Hot Zone nach (`HOT_INSIDE_SHARE`), ohne dass Einheiten in der Hot Zone von der Entklumpung weggestreut werden.
+  Hält der Gegner `game.hot` (oder kämpft darin), priorisiert `army()` den Vorstoß in die Hot Zone (auch im Nebel).
+  Auf Normal und Schwer baut `buildDrill()` 1 Bohrer (`DRILL_MAX`, `drill`) auf der eigenen Seite im Bauradius der fertigen Zonen-FOB, sobald diese
+  mindestens `DRILL_BM_MIN` Baumaterial und `DRILL_FUEL_MIN` Treibstoff lagert (nicht bei Alarm); FOBs mit Bohrer erhalten `DRILL_WANT_FUEL`
+  zusätzlichen Treibstoff-Sollbestand für Pendler. `manageDrills()` startet bereite Bohrer (`{ type: 'drill', ids }`), sobald die versorgende FOB
+  mindestens `DRILL_ACTIVATE_FUEL` Treibstoff hält und die KI die Zone hält oder den FOB-Bereich (`DRILL_GUARD_R`) mit mindestens `DRILL_MIN_GUARDS`
+  Bodeneinheiten behauptet (`DRILL_CONTEST_RATIO`). Tests: `test/ai-hot-zone.test.js`.
 - **Späher:** Ab 3 min Spielzeit und mit mindestens 10 Kampfeinheiten spart die KI auf einen Little Bird (unbewaffnet).
   Seit Paket „KI-Aufklärung und SEAD“ fliegen Späher (`littlebird`) und Aufklärungsdrohne (`drone`) **getrennte aktive Patrouillenrouten**
   (`patrolRoute` / `patrolFly`) statt auf demselben Punkt zu schweben: klassisch Zonenmitte-Gegnerseite (`SCOUT_EDGE`), linke und rechte Flanke
@@ -531,6 +542,8 @@ je Zeile mit Kommentar; die Tabelle nennt nur die wichtigsten.
 | Stellwerte der Armee-KI (Paket „KI-Zahlen in die Daten“) | „draußen“ ab `GATHER_DIST` × `FIELD_MUL` · Kommandeur am Ziel bis `CMD_MOVE` × `CMD_ARRIVED` · Stahl-Lose vor einer Flugzeugbestellung (`JET_STEEL_LOTS`) | 2 · 0,5 · 10 |
 | Stellwerte der Stadt-KI (Paket „KI-Zahlen in die Daten“) | Ausbau-Umkreis (`CITY.ai.growRing` × `territory.building`) · Ring × `ringWeight` + Abstand · Großbau-Versuche (`bigTries`) · Reihe an der Bahn (`airportRow`) | 4 · 100 · 8 · 2 Stellplätze, Tower |
 | Stellwerte der Stadt-KI (Paket „KI-Zahlen in die Daten“) | Grundriss des Industrieparks `CITY.parkPlan` (9 × 5, Bahnhof in der Mitte, Gleis nach unten) · Fliegerhorst-Geometrie aus `CITY.air.runwayWidth` und `CITY.size.stand` | – |
+| Hot Zone (Paket „KI-Hot-Zone“, Klassisch) | Kuppen-Anteil `HOT_HIGH_SHARE` · Verteidiger-Anteil/Min/Takt (`HOT_HOLD_SHARE`/`MIN`/`EVERY`) · Innenanteil `HOT_INSIDE_SHARE` · Verstreut (`HOT_SCATTER_FOES`/`DIST`) | 0,5 · 40 % / 2 / 6 s · 0,85 · 3 / 450 px |
+| Bohrer (Paket „KI-Hot-Zone“, Normal & Schwer) | Max `DRILL_MAX` · Bau ab BM/Treibstoff (`DRILL_BM_MIN`/`FUEL_MIN`) · Startpuffer `DRILL_ACTIVATE_FUEL` · Extra-Soll `DRILL_WANT_FUEL` · Schutz (`DRILL_GUARD_R`/`MIN_GUARDS`/`CONTEST_RATIO`) | 1 · 250 / 80 · 90 · +100 · 600 px / 2 / 0,5 |
 
 Prüftest `test/literals.test.js` („js/ai: keine Spielwerte als Zahlenliterale“, ebenso für `js/game`): in `js/ai` sind außer 0, 1, 2 und 0,5 keine Zahlenliterale
 erlaubt; Ausnahmen (Geometrie, Rechengenauigkeit, Sortierschlüssel) stehen begründet in `ALLOWED`.

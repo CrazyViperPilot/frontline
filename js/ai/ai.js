@@ -118,6 +118,8 @@ export class AI {
     this.buildWall(s);
     this.fortify(s);
     this.crewTowers(s); // Türme besetzen, jeden Denkschritt (Paket „Turmbesatzung“)
+    this.buildDrill(s); // Bohrer an der Zonen-FOB (Klassisch, Normal & Schwer; Paket „KI-Hot-Zone“)
+    this.manageDrills(s); // bereite Bohrer aktivieren, wenn Treibstoff und Zonenpräsenz reichen
     this.drone(s); // Aufklärungsdrohne am Heliport, nach der Festung: sie bekommt nur Geld, das übrig ist (K3)
     this.kamikaze(s); // Kamikazedrohnen greifen Panzer nahe der Zone an (K3)
     this.sappers(s); // Pioniere in der Kaserne (K4)

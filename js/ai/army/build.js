@@ -6,7 +6,7 @@ import { UNITS } from '../../data/units.js';
 import { BUILDINGS } from '../../data/buildings.js';
 import { block } from '../cooldown.js';
 import { CITY } from '../../data/city.js';
-import { ZONE_REACH, WALL_RETRY, RELAY_STEP, FLANK_R, FOBV_MAX, DEPLOY_REACH, FOBV_RETRY, BAD_TIME, WALL_OFFSET, WALL_HALF, ENG_NEAR, BRIDGE_EVERY, ROAD_REPAIR_EVERY, ROAD_REPAIR_SAFE, BRIDGE_RESERVE, FORT_EVERY, FORT_BM_MIN, FORT_CREW_RANGE, FORT_CREW_EVERY, FORT_CREW_GIVEUP, FORT_ROOFS, FORT_CLEAR, ZONE_CAND_STEP, ZONE_CAND_MARGIN, ZONE_CAND_RING_N, ZONE_HELD_MIN, RELAY_STOP, FRONT_SITE_R, FRONT_SITE_ANGLES, FLANK_ANGLES, SITE_ANGLES_DEG, SITE_RING_STEP, FREE_SEARCH_CELLS, BAD_SITE_R, CORRIDOR_FROM, CORRIDOR_TO, CORRIDOR_HALF, HIGH_CENTER_BONUS, HIGH_SAMPLES, DEF_FULL_FOBS, DEF_BUSY_MAX, DEF_PER_FOB, DEF_ZONE_MORTARS, DEF_RING_MIN, DEF_RING_MAX, WALL_EVERY, WALL_BUILDERS_R, WALL_BUILDERS, ENG_EVERY, ENG_GAP, ENG_TAKEN_PEN, CQ_FOB_ENEMY_R, UNGARRISON_HP } from '../../data/ai.js';
+import { ZONE_REACH, WALL_RETRY, RELAY_STEP, FLANK_R, FOBV_MAX, DEPLOY_REACH, FOBV_RETRY, BAD_TIME, WALL_OFFSET, WALL_HALF, ENG_NEAR, BRIDGE_EVERY, ROAD_REPAIR_EVERY, ROAD_REPAIR_SAFE, BRIDGE_RESERVE, FORT_EVERY, FORT_BM_MIN, FORT_CREW_RANGE, FORT_CREW_EVERY, FORT_CREW_GIVEUP, FORT_ROOFS, FORT_CLEAR, ZONE_CAND_STEP, ZONE_CAND_MARGIN, ZONE_CAND_RING_N, ZONE_HELD_MIN, RELAY_STOP, FRONT_SITE_R, FRONT_SITE_ANGLES, FLANK_ANGLES, SITE_ANGLES_DEG, SITE_RING_STEP, FREE_SEARCH_CELLS, BAD_SITE_R, CORRIDOR_FROM, CORRIDOR_TO, CORRIDOR_HALF, HIGH_CENTER_BONUS, HIGH_SAMPLES, DEF_FULL_FOBS, DEF_BUSY_MAX, DEF_PER_FOB, DEF_ZONE_MORTARS, DEF_RING_MIN, DEF_RING_MAX, WALL_EVERY, WALL_BUILDERS_R, WALL_BUILDERS, ENG_EVERY, ENG_GAP, ENG_TAKEN_PEN, CQ_FOB_ENEMY_R, UNGARRISON_HP, DRILL_MAX, DRILL_BM_MIN, DRILL_FUEL_MIN, DRILL_ACTIVATE_FUEL, DRILL_GUARD_R, DRILL_MIN_GUARDS, DRILL_CONTEST_RATIO } from '../../data/ai.js';
 import { flagAt } from '../../game/conquest.js';
 import { DEF_RANGE, ZONE_FOB_R, TWO_PI, dist, unitVec } from './util.js';
 
@@ -522,4 +522,44 @@ export const buildMethods = {
     g.issue(this.team, { type: 'clearRubble', ids: [eng.id], c0: q, r0: r, c1: q, r1: r });
   },
 
+  // ---- Bohrer / Hot Zone (Paket „KI-Hot-Zone“, Klassisch, Normal & Schwer) ----------
+
+  /**
+   * Baut 1 Bohrer (DRILL_MAX) im Bauradius der eigenen Zonen-FOB, sobald diese fertig ist und genug Baumaterial
+   * (DRILL_BM_MIN) sowie Treibstoff (DRILL_FUEL_MIN) im Lager hat. Nur klassisch (mit Hot Zone), Normal und Schwer, nicht bei Alarm.
+   */
+  buildDrill(s) {
+    const g = this.game;
+    const t = this.team;
+    if (this.difficulty === 'easy' || g.conquest || !g.hot || s.alarm) return;
+    const zf = s.zoneFob;
+    if (!zf || !zf.built) return;
+    if (s.own.filter((b) => b.type === 'drill').length >= DRILL_MAX) return;
+    if (s.own.filter((b) => !b.built && b.type !== 'fob').length >= DEF_BUSY_MAX) return;
+    if (zf.store.bm < DRILL_BM_MIN || zf.store.fuel < DRILL_FUEL_MIN) return;
+    const towardHome = Math.atan2(s.ay - zf.y, s.ax - zf.x);
+    const p = this.findSite('drill', zf.x, zf.y, this.cfg.fort.fobs ? FORT_CLEAR : DEF_RING_MIN, DEF_RING_MAX, { angle: towardHome });
+    if (p) g.issue(t, { type: 'build', building: 'drill', x: p.x, y: p.y });
+  },
+
+  /**
+   * Aktiviert bereite eigene Bohrer (`state === 'ready'`), wenn die versorgende FOB genug Treibstoff über einem sicheren Puffer
+   * hat (DRILL_ACTIVATE_FUEL) und die KI die Zone hält oder den Bereich der Zonen-FOB aktiv behauptet/umkämpft.
+   */
+  manageDrills(s) {
+    const g = this.game;
+    const t = this.team;
+    if (this.difficulty === 'easy' || g.conquest || !g.hot) return;
+    const ready = s.own.filter((b) => b.type === 'drill' && b.built && b.drill?.state === 'ready');
+    if (!ready.length) return;
+    for (const d of ready) {
+      const sup = g.supplierOf(d);
+      if (!sup || sup.store.fuel < DRILL_ACTIVATE_FUEL) continue;
+      const ownNear = s.combat.filter((u) => !u.def.air && dist(u.x, u.y, sup.x, sup.y) <= DRILL_GUARD_R).length;
+      const foeNear = s.enemies.filter((e) => !e.def.air && e.def.range > 0 && dist(e.x, e.y, sup.x, sup.y) <= DRILL_GUARD_R).length;
+      const holdsOrContests = s.zone.owner === t || (ownNear >= DRILL_MIN_GUARDS && ownNear >= foeNear * DRILL_CONTEST_RATIO);
+      if (!holdsOrContests) continue;
+      g.issue(t, { type: 'drill', ids: [d.id] });
+    }
+  },
 };

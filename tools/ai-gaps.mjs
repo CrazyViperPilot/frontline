@@ -28,7 +28,7 @@ export const AI_GAPS = {
   },
   buildings: {
     phalanx: 'nie',
-    drill: 'nie',
+    drill: 'selten',
   },
   kinds: {
     warehouse: 'selten',
@@ -55,7 +55,7 @@ export const AI_GAPS = {
     dropCrate: 'nie',
     dropoff: 'selten',
     paradrop: 'selten',
-    drill: 'nie',
+    drill: 'selten',
     scramble: 'selten',
     dig: 'nie',
     layBridge: 'nie',

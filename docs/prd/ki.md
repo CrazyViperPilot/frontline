@@ -26,12 +26,20 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
   Ging lange keine Welle los, sinkt die geforderte Stärke bis auf 60 % (nach 10 min).
   Für die Stärke einer Welle zählt nur, wer noch nicht in der Zone steht.
 - **Späher:** Ab 3 min Spielzeit und mit mindestens 10 Kampfeinheiten spart die KI auf einen Little Bird (unbewaffnet).
-  Er hält am Zonenrand auf der Gegnerseite, damit die Besatzung der Zone sichtbar wird; seit Paket „Jets und Späher“ aber außer Reichweite
-  gesehener Waffen gegen Luftziele (plus `SCOUT_MARGIN`; der Beobachtungspunkt rückt je `SCOUT_STEP` Richtung Hauptstadt), weicht aus, sobald
-  eine solche Waffe ihn erreicht, und landet unter `SCOUT_HP` Trefferpunkten am Heliport (Reparatur, Start ab `SCOUT_HP_BACK`). Ebenso
-  die Aufklärungsdrohne. Gemessen (Seed 7, 25 min): vorher 28 Späher verloren (Lebensdauer im Mittel 55 s), danach einer;
-  ist ein Großteil der Besatzer (70 %) zu sehen, schätzt die KI die Stärke aus deren echtem Geldwert statt aus Anzahl × 150 (klassisch; der Späher fliegt in beiden Modi).
+  Seit Paket „KI-Aufklärung und SEAD“ fliegen Späher (`littlebird`) und Aufklärungsdrohne (`drone`) **getrennte aktive Patrouillenrouten**
+  (`patrolRoute` / `patrolFly`) statt auf demselben Punkt zu schweben: klassisch Zonenmitte-Gegnerseite (`SCOUT_EDGE`), linke und rechte Flanke
+  (`PATROL_FLANK_FWD` / `PATROL_FLANK_LAT`) sowie Blick in den gegnerischen Anmarsch-/FOB-Korridor (`PATROL_PEEK_FWD` / `PATROL_PEEK_LAT`,
+  FOB-Abstand `PATROL_FOB_STANDOFF`, gegengleiche Reihenfolge und seitlich versetzt); in der Eroberung alle ungesperrten umkämpften, feindlichen und neutralen Flaggen, nach geraden/ungeraden
+  Indizes überschneidungsfrei auf Späher und Drohne aufgeteilt. Wegpunkte schalten bei Ankunft (`PATROL_ARRIVE` 180 px) oder nach `PATROL_HOLD`
+  (25 s) weiter. Beide bleiben dabei außer Reichweite gesehener Waffen gegen Luftziele (`safeSpot` mit `SCOUT_MARGIN`, Rückzug je `SCOUT_STEP`),
+  weichen aus (`airSafety`) und landen unter `SCOUT_HP` am Heliport (Start ab `SCOUT_HP_BACK`).
+  Ist ein Großteil der Besatzer (70 %) zu sehen, schätzt die KI die Stärke aus deren echtem Geldwert statt aus Anzahl × 150 (klassisch; der Späher fliegt in beiden Modi).
   Unter 35 % Treibstoff fliegt er heim und tankt auf 90 %.
+  Gemessen (Paket „KI-Aufklärung und SEAD“, 25 min KI gegen KI, Seeds 3 & 7, Klassisch & Eroberung, Normal & Schwer, 16 Teams, vorher → nachher):
+  erkannte gegnerische FOBs 55,0 % → 64,6 % (Klassisch Normal Team 1: 0 % → 68 %), erkannte Flugabwehr 11,4 % → 13,9 % (Klassisch SEAD-Artillerieschüsse 0 → 24),
+  `strikeTarget`-Treffer 113/173 (65 %) → 132/178 (74 %), `noEnemy` 52 → 35 (−33 %; Klassisch 18 → 1), `blockedAA` 1 → 0,
+  FPV-Starts 18 → 43 (+139 %, ausgebildet 23 → 35), abgedeckte 400-px-Zellen Little Bird 450 → 1497 (+233 %), Drohne 226 → 473 (+109 %).
+  Tests: `test/ai-aufklaerung-sead.test.js`.
 - **Nicht gebaut:** Die KI baut keinen Bagger (nicht in `MIX`): Ihre Stadt plant auf freiem Bauland, und Straßen der Zone zu zerstören hilft ihr nicht.
   Flak, SAM und Scharfschützen baut sie seit v5.71 (siehe Luftabwehr und Scharfschützen).
 - **Konter-Mix:** Sieht die KI mindestens 8 gegnerische Kampfeinheiten am Boden, verschiebt sie die Grundmischung (50 % Schützen, 20 % PAK, 20 % Schützenpanzer, 10 % Panzer):
@@ -92,21 +100,29 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
 - **Unterstützer (nicht auf Leicht, Paket K1):** Die Mischung nimmt Sanitäter (1 je 8 eigene Infanterie, höchstens 3, `MEDIC_EVERY`, `MEDIC_MAX`),
   MANPADS-Soldaten (gegen gemerkte Luftziele, 40 % des Luftabwehr-Anteils, höchstens 4, `MANPADS_SPLIT`, `MANPADS_MAX`),
   Flammenwerfer (höchstens 3, solange gesehene Gegner Häuser besetzen, `FLAMER_MAX`), ein Aufklärungsfahrzeug (ab 10 Kampfeinheiten, `RECON_ARMY`),
-  einen Bergepanzer (ab 5 eigenen Fahrzeugen, `RECOVERY_VEH`) und einen Störsender (wenn gemerkte gegnerische Flugabwehr SAM, Gepard oder MANPADS da ist und die KI Luftfahrzeuge hat, `JAM_TARGETS`).
+  einen Bergepanzer (ab 5 eigenen Fahrzeugen, `RECOVERY_VEH`) und einen Störsender (wenn gemerkte gegnerische Flugabwehr
+  SAM, Gepard, MANPADS oder ein SAM-Turm da ist und die KI Luftfahrzeuge hat, `JAM_TARGETS`).
   Die Anzahlen werden als Anteil an den Kampfeinheiten gerechnet.
   Alle Sonderziele zusammen höchstens 60 % (`SHARE_CAP`).
-  Sanitäter und Störsender folgen der Armee (untätig weit weg: Befehl Bewegung zum Schwerpunkt, alle 10 s, `ESCORT_TYPES`, `ESCORT_EVERY`, `ESCORT_DIST`).
+  Sanitäter und Störsender folgen der Armee (untätig weit weg: Befehl Bewegung zum Schwerpunkt, alle 10 s, `ESCORT_TYPES`, `ESCORT_EVERY`, `ESCORT_DIST`);
+  bei erkannter gegnerischer Lenk-Flugabwehr rückt der Störsender seit „KI-Aufklärung und SEAD“ gezielt mit dem vorderen Frontstoß (`JAM_PUSH_AHEAD` 120 px Richtung Flugabwehr/Zone).
   Das Aufklärungsfahrzeug und der Bergepanzer fahren ohne eigenen Befehl mit (Aufklärungsfahrzeug ist bewaffnet, Bergepanzer repariert selbst).
-- **Artillerie (nicht auf Leicht, Paket K2 / „KI-Artillerie an der Front“):** Ab 12 eigenen Kampfeinheiten bildet die KI Mörsertrupps (Kaserne, höchstens 2, `MORTAR_MAX`, ab Preis + `ARTY_MONEY` 200)
+- **Artillerie (nicht auf Leicht, Paket K2 / „KI-Artillerie an der Front“ / SEAD):** Ab 12 eigenen Kampfeinheiten bildet die KI
+  Mörsertrupps (Kaserne, höchstens 2, `MORTAR_MAX`, ab Preis + `ARTY_MONEY` 200)
   und einen Raketenwerfer (Fabrikhalle, höchstens 1, `MLRS_MAX`, ab Geld über `ARTY_MONEY`, damit die Produktion auf ihn spart) aus.
   Alle 4 s (`ARTY_FIRE_EVERY`) wählt jede indirekte Einheit (`ARTY_FIRE_TYPES`: `mortarteam`, `pzh`, `mlrs`) ein Ziel in ihrer Reichweite (`minRange` bis `range × rangeMul`):
-  zuerst die wertvollste gegnerische Bodengruppe (mindestens 2 Fahrzeuge `ARTY_VEH_GROUP` oder 3 Einheiten `ARTY_GROUP` im Umkreis `ARTY_GROUP_R` 140 px),
+  zuerst gesichtete/gemerkte gegnerische Flugabwehr aus der **SEAD-Schleife** (`updateSead`, `SEAD_UNIT_TYPES`: `sam`, `gepard`, `flak`, `manpads`;
+  `SEAD_BLDG_TYPES`: `aa`; Türme mit `SEAD_ROOFS`: `sam`/`flak`; blockierende AA zuerst, dann `SEAD_PRIO`, Gedächtnis `SEAD_MEMORY` 45 s),
+  dann die wertvollste gegnerische Bodengruppe (mindestens 2 Fahrzeuge `ARTY_VEH_GROUP` oder 3 Einheiten `ARTY_GROUP` im Umkreis `ARTY_GROUP_R` 140 px),
   dann das am stärksten besetzte gesehene feindliche Haus (`game.houses`), dann gesehene gegnerische Artillerie/Flugabwehr (`ARTY_HV_TYPES`) sowie Verteidigungsgebäude und FOBs (`ARTY_DEF_BLDGS`),
   sonst übrige gesehene gegnerische Gebäude. Ohne Ziel oder bei naher Bodenbedrohung stellt sie das Feuer ein (Befehl `mortarTarget`), damit sie wieder verlegt bzw. ausweicht.
-- **Luft (nicht auf Leicht, Paket K3):** Am Heliport bildet die KI eine Aufklärungsdrohne aus (ab 10 Kampfeinheiten und `DRONE_FROM` 240 s, mit 800 Geld danach, nach der Festung);
-  sie fliegt wie der Späher an den Zonenrand zur Gegnerseite und kehrt bei wenig Treibstoff heim.
-  Kamikazedrohnen (höchstens `FPV_MAX` 2, ab 12 Kampfeinheiten, mit 600 Geld danach) kauft sie nur, wenn ein gesehener gegnerischer Panzer höchstens `FPV_NEAR` 400 px hinter dem Zonenradius steht;
-  alle 6 s bekommt jede bereite Drohne einen Angriffsbefehl auf einen solchen Panzer.
+- **Luft (nicht auf Leicht, Paket K3, erweitert in „KI-Aufklärung und SEAD“):** Am Heliport bildet die KI eine Aufklärungsdrohne aus
+  (ab 10 Kampfeinheiten und `DRONE_FROM` 240 s, mit 800 Geld danach, nach der Festung);
+  sie fliegt eine vom Späher getrennte aktive Patrouillenroute (`patrolRoute` / `patrolFly`) und kehrt bei wenig Treibstoff heim.
+  Kamikazedrohnen (höchstens `FPV_MAX` 2, ab 12 Kampfeinheiten, mit 600 Geld danach, unter Wahrung von `saveForJet` und freien Heliports)
+  greifen innerhalb der Einsatzreichweite (`FPV_RANGE_SHARE` 0,85 × Einweg-Reichweite) in Prioritätsfolge (`FPV_TARGET_PRIO`)
+  exponierte gegnerische `pzh`/`mlrs`, `sam`/`gepard`, `tank`, `commander` und `ifv` an —
+  blockierende `sam`/`gepard` aus der SEAD-Schleife erhalten dabei höchsten Vorrang; alle 6 s bekommt jede bereite Drohne ein noch unbeschossenes Ziel.
   Die A-10 (Fliegerhorst) ersetzt einen Teil der F-16, sobald die KI mindestens `CITY.ai.a10Heavy` 2 gegnerische schwere Fahrzeuge gesehen hat (gemerkt wie die Luftziele);
   Anteil `a10Share` 0,25, nur mit `a10Reserve` 400 Geld über dem Preis (Paket „KI-Luftschläge und Kerosin“, vorher 4 / 1000).
   Den Kampfhubschrauber (Gunship) baut die KI nicht.
@@ -389,7 +405,9 @@ je Zeile mit Kommentar; die Tabelle nennt nur die wichtigsten.
 | Artillerie (K2 / Front) | Ab `ARTY_ARMY` 12 · `MORTAR_MAX` 2 · `MLRS_MAX` 1 · `ARTY_MONEY` 200 · Zielwahl `ARTY_FIRE_EVERY` 4 s (`ARTY_FIRE_TYPES`) | siehe §10 |
 | Artillerie (Ziele) | Gruppen `ARTY_GROUP` 3 / `ARTY_VEH_GROUP` 2 im Umkreis `ARTY_GROUP_R` 140 px · Hochwertziele `ARTY_HV_TYPES` / `ARTY_DEF_BLDGS` | siehe §10 |
 | Luft (seit K3) | Drohne ab `DRONE_ARMY` 10 und `DRONE_FROM` 240 s, Geld `DRONE_MONEY` 800 | siehe §10 |
-| Luft (seit K3) | Kamikazedrohnen `FPV_MAX` 2 ab `FPV_ARMY` 12, Geld `FPV_MONEY` 600, Ziel `FPV_NEAR` 400 px, Takt `FPV_EVERY` 6 s | siehe §10 |
+| Luft (K3 / Aufklärung & SEAD) | Kamikazedrohnen `FPV_MAX` 2 ab `FPV_ARMY` 12, Geld `FPV_MONEY` 600, Reichweite `FPV_RANGE_SHARE` 0,85, Priorität `FPV_TARGET_PRIO`, Takt `FPV_EVERY` 6 s | siehe §10 |
+| Aufklärung (Patrouille) | Flanken `PATROL_FLANK_FWD` / `PATROL_FLANK_LAT` · Korridor `PATROL_PEEK_FWD` / `PATROL_PEEK_LAT` / `PATROL_FOB_STANDOFF` · Weiterschalten `PATROL_ARRIVE` / `PATROL_HOLD` · Rand `PATROL_MARGIN` | 0,35 / 0,55 · 0,92 / 0,25 / 320 px · 180 px / 25 s · 160 px |
+| SEAD-Schleife | Einheiten `SEAD_UNIT_TYPES` · Gebäude `SEAD_BLDG_TYPES` / `SEAD_ROOFS` · Gedächtnis `SEAD_MEMORY` / `SEAD_STALE_R` · Zone `SEAD_ZONE_PAD` · Störsender `JAM_PUSH_AHEAD` | 45 s / 120 px · 450 px · 120 px |
 | Luft (seit K3) | A-10 ab `CITY.ai.a10Heavy` 2 gesehenen schweren Fahrzeugen, `CITY.ai.a10Share` 0,25, Geld `CITY.ai.a10Reserve` 400 | siehe §10 |
 | Pioniere (K4 / Minen) | ab `SAPPER_ARMY` 12 · höchstens `SAPPER_MAX` 2 · Geld `SAPPER_MONEY` 800 · alle `MINE_EVERY` 15 s · Bauradius `MINE_FROM` 0,3 bis `MINE_TO` 0,85 · Straße `MINE_ROAD` 60 px · Abstand `MINE_BLDG` 50 px | siehe §10 |
 | Pioniere (Räumen) | sichtbare gegnerische Minen alle `MINE_SWEEP_EVERY` 4 s · sicher ab `MINE_SWEEP_SAFE` 300 px | siehe §10 |

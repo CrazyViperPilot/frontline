@@ -14,7 +14,7 @@ import { canGarrison } from '../../game/garrison.js';
 import { rangeMul } from '../../game/research.js';
 import { weatherSight } from '../../game/weather.js';
 import { mineVisible } from '../../game/mines.js';
-import { DRONE_ARMY, DRONE_FROM, DRONE_MONEY, FPV_ARMY, FPV_MAX, FPV_MONEY, FPV_NEAR, FPV_EVERY, RESERVE_FROM, WAVE_NEUTRAL, SCOUT_EVERY, SCOUT_MOVE, JET_GROUP, JET_EVERY, JET_QUEUE, JET_SAVE_MIN_ARMY, JET_SAVE_MAX, JET_SAVE_PAUSE, JET_SAVE_COOLDOWN, THREAT_RANGE, THREAT_DANGER, GATHER_DIST, ZONE_GATHER_DIST, RALLY_MOVE, RESERVE, DRY, THREAT_PER_UNIT, WAVE_ODDS, WAVE_PATIENCE, WAVE_MIN, SCOUT_MIN_ARMY, SCOUT_FROM, SCOUT_FUEL, SCOUT_REFILL, WX_SCOUT_SIGHT, WX_SCOUT_ARMY, WX_SCOUT_FROM, RAID_MIN, RAID_MIN_NORMAL, RAID_SHARE, RAID_SHARE_NORMAL, RAID_SIZE_MIN, RAID_KEEP_MIN, RAID_EVERY, RAID_EVERY_NORMAL, RAID_GUARD_R, RAID_MAX_GUARDS, FLANK_TYPES, FLANK_WAVE_MIN, FLANK_MOBILE_MIN, FLANK_MAIN_MIN, FLANK_SHARE, FLANK_MIN_DIST, FLANK_OFFSET, FLANK_OFFSET_SHARE, FLANK_FORWARD, FLANK_REAR_PUSH, FLANK_ARTY_R, FLANK_DEF_R, FLANK_DEF_BLDGS, FLANK_MARGIN, FORM_COLUMN_DIST, FORM_LINE_FOES, FORM_LINE_SPREAD, FALLBACK_ODDS, FALLBACK_MIN_FOES, FALLBACK_DIST, FALLBACK_HOLD, ART_BEHIND, ART_EVERY, ART_RANGE_SHARE, ART_MIN_MARGIN, ART_DANGER_PAD, ART_DANGER_MIN, ART_RETREAT_STEP, ART_FLEE_EVERY, ART_ZONE_PAD, ART_ENGAGE_R, ART_FOB_MIN, GARRISON_SHARE, GARRISON_RANGE, GARRISON_EVERY, STORM_EVERY, STORM_RANGE, STORM_RATIO, STORM_WIRE, STORM_MIN, STORM_MAX, STORM_MARCH, HOUSE_WORK_EVERY, HOUSE_WORK_ORDER, HOUSE_WORK_RESERVE, CMD_BEHIND, CMD_DANGER, CMD_MOVE, ARTY_FIRE_TYPES, ARTY_FIRE_EVERY, ARTY_GROUP, ARTY_VEH_GROUP, ARTY_GROUP_R, ARTY_HV_TYPES, ARTY_DEF_BLDGS, SAPPER_ARMY, SAPPER_MAX, SAPPER_MONEY, MINE_EVERY, MINE_FROM, MINE_TO, MINE_SPREAD, MINE_ROAD, MINE_BLDG, MINE_TRIES, MINE_SWEEP_EVERY, MINE_SWEEP_SAFE, DEFEND_NEAR, LONE_CONTACT, GATHER_HIGH_R, RETREAT_MIN, RETREAT_AMPLE, RETREAT_EMPTY_PEN, RETREAT_SPREAD, RETREAT_OFFSET, SCOUT_EDGE, SCOUT_HOME_EVERY, DRONE_HOME_EVERY, ART_NEAR, ART_SPACING, RAID_FAR, FALLBACK_GROUP_EXTRA, CMD_FRONT, CMD_FIELD_MIN, WAVE_SEEN_SHARE, CLUMP_DIST, CLUMP_GROUPS, CLUMP_RING, CLUMP_HIGH_R, CLUMP_MIN, JET_STEEL_LOTS, FIELD_MUL, CMD_ARRIVED, ART_COLS, GUNSHIPS, GUN_FROM, GUN_RESERVE, GUN_SAVE_FROM, GUN_SAVE_MAX, GUN_SAVE_PAUSE, GUN_SAVE_COOLDOWN, SCOUT_HP, SCOUT_HP_BACK, SCOUT_MARGIN, SCOUT_STEP, SCOUT_FLEE_EVERY, STRIKE_EVERY, STRIKE_MIN, STRIKE_CLUSTER_R, STRIKE_CONTACT_R, STRIKE_CONTACT_MUL, STRIKE_AA_MARGIN, STRIKE_AA_DMG, STRIKE_AIR_MIN, RECON_FOBS, GUN_EVERY, GUN_HP, GUN_HP_BACK, GUN_FUEL, GUN_AMMO, GUN_MIN, GUN_REACH, GUN_AA_MARGIN, GUN_CHASE, GUN_HOME_R, CLUSTER_R } from '../../data/ai.js';
+import { DRONE_ARMY, DRONE_FROM, DRONE_MONEY, FPV_ARMY, FPV_MAX, FPV_MONEY, FPV_EVERY, FPV_TARGET_PRIO, FPV_RANGE_SHARE, PATROL_FLANK_FWD, PATROL_FLANK_LAT, PATROL_PEEK_FWD, PATROL_PEEK_LAT, PATROL_FOB_STANDOFF, PATROL_ARRIVE, PATROL_HOLD, PATROL_MARGIN, SEAD_UNIT_TYPES, SEAD_BLDG_TYPES, SEAD_ROOFS, SEAD_MEMORY, SEAD_STALE_R, SEAD_ZONE_PAD, SEAD_PRIO, JAM_TARGETS, RESERVE_FROM, WAVE_NEUTRAL, SCOUT_EVERY, SCOUT_MOVE, JET_GROUP, JET_EVERY, JET_QUEUE, JET_SAVE_MIN_ARMY, JET_SAVE_MAX, JET_SAVE_PAUSE, JET_SAVE_COOLDOWN, THREAT_RANGE, THREAT_DANGER, GATHER_DIST, ZONE_GATHER_DIST, RALLY_MOVE, RESERVE, DRY, THREAT_PER_UNIT, WAVE_ODDS, WAVE_PATIENCE, WAVE_MIN, SCOUT_MIN_ARMY, SCOUT_FROM, SCOUT_FUEL, SCOUT_REFILL, WX_SCOUT_SIGHT, WX_SCOUT_ARMY, WX_SCOUT_FROM, RAID_MIN, RAID_MIN_NORMAL, RAID_SHARE, RAID_SHARE_NORMAL, RAID_SIZE_MIN, RAID_KEEP_MIN, RAID_EVERY, RAID_EVERY_NORMAL, RAID_GUARD_R, RAID_MAX_GUARDS, FLANK_TYPES, FLANK_WAVE_MIN, FLANK_MOBILE_MIN, FLANK_MAIN_MIN, FLANK_SHARE, FLANK_MIN_DIST, FLANK_OFFSET, FLANK_OFFSET_SHARE, FLANK_FORWARD, FLANK_REAR_PUSH, FLANK_ARTY_R, FLANK_DEF_R, FLANK_DEF_BLDGS, FLANK_MARGIN, FORM_COLUMN_DIST, FORM_LINE_FOES, FORM_LINE_SPREAD, FALLBACK_ODDS, FALLBACK_MIN_FOES, FALLBACK_DIST, FALLBACK_HOLD, ART_BEHIND, ART_EVERY, ART_RANGE_SHARE, ART_MIN_MARGIN, ART_DANGER_PAD, ART_DANGER_MIN, ART_RETREAT_STEP, ART_FLEE_EVERY, ART_ZONE_PAD, ART_ENGAGE_R, ART_FOB_MIN, GARRISON_SHARE, GARRISON_RANGE, GARRISON_EVERY, STORM_EVERY, STORM_RANGE, STORM_RATIO, STORM_WIRE, STORM_MIN, STORM_MAX, STORM_MARCH, HOUSE_WORK_EVERY, HOUSE_WORK_ORDER, HOUSE_WORK_RESERVE, CMD_BEHIND, CMD_DANGER, CMD_MOVE, ARTY_FIRE_TYPES, ARTY_FIRE_EVERY, ARTY_GROUP, ARTY_VEH_GROUP, ARTY_GROUP_R, ARTY_HV_TYPES, ARTY_DEF_BLDGS, SAPPER_ARMY, SAPPER_MAX, SAPPER_MONEY, MINE_EVERY, MINE_FROM, MINE_TO, MINE_SPREAD, MINE_ROAD, MINE_BLDG, MINE_TRIES, MINE_SWEEP_EVERY, MINE_SWEEP_SAFE, DEFEND_NEAR, LONE_CONTACT, GATHER_HIGH_R, RETREAT_MIN, RETREAT_AMPLE, RETREAT_EMPTY_PEN, RETREAT_SPREAD, RETREAT_OFFSET, SCOUT_EDGE, SCOUT_HOME_EVERY, DRONE_HOME_EVERY, ART_NEAR, ART_SPACING, RAID_FAR, FALLBACK_GROUP_EXTRA, CMD_FRONT, CMD_FIELD_MIN, WAVE_SEEN_SHARE, CLUMP_DIST, CLUMP_GROUPS, CLUMP_RING, CLUMP_HIGH_R, CLUMP_MIN, JET_STEEL_LOTS, FIELD_MUL, CMD_ARRIVED, ART_COLS, GUNSHIPS, GUN_FROM, GUN_RESERVE, GUN_SAVE_FROM, GUN_SAVE_MAX, GUN_SAVE_PAUSE, GUN_SAVE_COOLDOWN, SCOUT_HP, SCOUT_HP_BACK, SCOUT_MARGIN, SCOUT_STEP, SCOUT_FLEE_EVERY, STRIKE_EVERY, STRIKE_MIN, STRIKE_CLUSTER_R, STRIKE_CONTACT_R, STRIKE_CONTACT_MUL, STRIKE_AA_MARGIN, STRIKE_AA_DMG, STRIKE_AIR_MIN, RECON_FOBS, GUN_EVERY, GUN_HP, GUN_HP_BACK, GUN_FUEL, GUN_AMMO, GUN_MIN, GUN_REACH, GUN_AA_MARGIN, GUN_CHASE, GUN_HOME_R, CLUSTER_R } from '../../data/ai.js';
 import { block, ready as cooldownReady } from '../cooldown.js';
 import { DEF_RANGE, ZONE_FOB_R, TWO_PI, dist, unitVec, mainCluster } from './util.js';
 import { inZone as inZoneOf } from '../../game/zonegeo.js';
@@ -505,6 +505,80 @@ export const combatMethods = {
   },
 
   /**
+   * SEAD-Lagebild (Paket „KI-Aufklärung und SEAD“): erfasst gesichtete gegnerische Flugabwehr (SEAD_UNIT_TYPES: sam, gepard, flak, manpads;
+   * SEAD_BLDG_TYPES: aa; sowie Gefechtstürme mit SEAD_ROOFS: sam/flak) samt letzter bekannter Position, Lenkwaffen-Flag (guided) und ob sie
+   * Luftoperationen blockiert (deckt gegnerische Bodenziele/FOBs oder liegt nahe Zone/umkämpfter Flagge). Veraltete oder zerstörte Einträge entfallen.
+   */
+  updateSead(s) {
+    const g = this.game;
+    const t = this.team;
+    const now = g.time;
+    if (!(this.seadTargets instanceof Map)) this.seadTargets = new Map();
+    const seenIds = new Set();
+    for (const e of s.enemies ?? []) if (SEAD_UNIT_TYPES.includes(e.type)) seenIds.add(e.id);
+    for (const b of g.buildings ?? []) {
+      if (b.alive && b.built && b.team !== t && g.sees(t, b) && (SEAD_BLDG_TYPES.includes(b.type) || (b.type === 'tower' && SEAD_ROOFS.includes(b.roof)))) {
+        seenIds.add(b.id);
+      }
+    }
+    for (const [id, rec] of this.seadTargets) {
+      if (seenIds.has(id)) continue;
+      const raw = g.entities?.get(id);
+      if ((raw && !raw.alive) || now - rec.t > SEAD_MEMORY) {
+        this.seadTargets.delete(id);
+        continue;
+      }
+      if (g.isVisible(t, rec.x, rec.y) && (!raw || dist(raw.x, raw.y, rec.x, rec.y) > SEAD_STALE_R)) {
+        this.seadTargets.delete(id);
+      }
+    }
+    const groundFoes = (s.enemies ?? []).filter((e) => !e.def?.air && !e.house);
+    const fobs = [...this.seenFobs.values()].filter((b) => b.alive && !b.main);
+    const z = s.zone;
+    const isBlocking = (x, y, r) => {
+      const reach = r + STRIKE_AA_MARGIN;
+      if (groundFoes.some((e) => !SEAD_UNIT_TYPES.includes(e.type) && dist(e.x, e.y, x, y) <= reach)) return true;
+      if (fobs.some((b) => dist(b.x, b.y, x, y) <= reach)) return true;
+      if (g.conquest) return g.conquest.flags.some((f) => (f.contested || f.owner !== t) && dist(f.x, f.y, x, y) <= g.conquest.size);
+      return !!z && dist(x, y, z.x, z.y) <= z.r + SEAD_ZONE_PAD;
+    };
+    for (const e of s.enemies ?? []) {
+      if (!SEAD_UNIT_TYPES.includes(e.type)) continue;
+      const r = Math.max(airReach(e.def, 'jet'), airReach(e.def, 'air'));
+      const prev = this.seadTargets.get(e.id);
+      this.seadTargets.set(e.id, {
+        id: e.id,
+        kind: 'unit',
+        type: e.type,
+        roof: null,
+        x: e.x,
+        y: e.y,
+        guided: JAM_TARGETS.includes(e.type),
+        blocking: (prev?.blocking && now - prev.t <= SEAD_MEMORY) || isBlocking(e.x, e.y, r),
+        t: now,
+      });
+    }
+    for (const b of g.buildings ?? []) {
+      if (!b.alive || !b.built || b.team === t || !g.sees(t, b)) continue;
+      const isAA = SEAD_BLDG_TYPES.includes(b.type) || (b.type === 'tower' && SEAD_ROOFS.includes(b.roof));
+      if (!isAA) continue;
+      const r = Math.max(b.def?.weapon?.range ?? 0, b.def?.aa?.range ?? 0);
+      const prev = this.seadTargets.get(b.id);
+      this.seadTargets.set(b.id, {
+        id: b.id,
+        kind: 'building',
+        type: b.type,
+        roof: b.roof ?? null,
+        x: b.x,
+        y: b.y,
+        guided: b.type === 'tower' && b.roof === 'sam',
+        blocking: (prev?.blocking && now - prev.t <= SEAD_MEMORY) || isBlocking(b.x, b.y, r),
+        t: now,
+      });
+    }
+  },
+
+  /**
    * Beste gesehene gegnerische Bodengruppe für einen Angriff aus der Luft (Luftschlag, Kampfhubschrauber): jede gesehene Bodeneinheit
    * (nicht im Haus) mit dem Geldwert aller Gegner bis STRIKE_CLUSTER_R um sie, mal STRIKE_CONTACT_MUL bei eigenen Bodeneinheiten bis
    * STRIKE_CONTACT_R; nicht unter Flugabwehr (aaCover), ab Wert low, optional nur bis reach px von (fx, fy) und nur mit Kontakt (contact:
@@ -513,7 +587,18 @@ export const combatMethods = {
   bestGroup(s, { cls, min, margin, low, fx = null, fy = null, reach = Infinity, contact = false }) {
     const foes = s.enemies.filter((e) => e.kind === 'unit' && !e.def.air && !e.house);
     if (!foes.length) return null;
-    const covered = this.aaCover(s, { cls, min, margin });
+    const aa = s.enemies.filter((e) => airReach(e.def, cls, min) > 0);
+    const covered = (x, y) => {
+      let hit = false;
+      for (const a of aa) {
+        if (dist(a.x, a.y, x, y) <= airReach(a.def, cls, min) + margin) {
+          hit = true;
+          const rec = this.seadTargets?.get(a.id);
+          if (rec) rec.blocking = true;
+        }
+      }
+      return hit;
+    };
     const own = s.units.filter((u) => !u.def.air);
     const value = (e) => UNITS[e.type]?.cost.money ?? 0;
     let best = null;
@@ -826,20 +911,23 @@ export const combatMethods = {
   },
 
   /**
-   * Zielwahl für alle indirekten Artillerie-Einheiten (Mörsertrupp, Panzerhaubitze, Raketenwerfer; Paket „KI-Artillerie an der Front“):
-   * alle ARTY_FIRE_EVERY s wählt jede Einheit ein Ziel in Reichweite (minRange bis range × rangeMul):
-   * 1. gegnerische Bodengruppen (wertgewichtet: ≥ ARTY_VEH_GROUP Fahrzeuge oder ≥ ARTY_GROUP Einheiten im Umkreis ARTY_GROUP_R),
-   * 2. vom Gegner besetzte gesehene Häuser (game.houses, meiste Besatzer zuerst),
-   * 3. gesehene gegnerische Artillerie / Flugabwehr (ARTY_HV_TYPES) sowie Verteidigungsgebäude und FOBs (ARTY_DEF_BLDGS), sonst übrige Gebäude.
+   * Zielwahl für alle indirekten Artillerie-Einheiten (Mörsertrupp, Panzerhaubitze, Raketenwerfer; Paket „KI-Artillerie an der Front“,
+   * erweitert um SEAD-Vorrang in „KI-Aufklärung und SEAD“): alle ARTY_FIRE_EVERY s wählt jede Einheit ein Ziel in Reichweite:
+   * 1. gesichtete/gemerkte gegnerische Flugabwehr (SEAD: blockierend zuerst, dann SEAD_PRIO, dann Entfernung),
+   * 2. gegnerische Bodengruppen (wertgewichtet: ≥ ARTY_VEH_GROUP Fahrzeuge oder ≥ ARTY_GROUP Einheiten im Umkreis ARTY_GROUP_R),
+   * 3. vom Gegner besetzte gesehene Häuser (game.houses, meiste Besatzer zuerst),
+   * 4. gesehene gegnerische Artillerie / Flugabwehr (ARTY_HV_TYPES) sowie Verteidigungsgebäude und FOBs (ARTY_DEF_BLDGS), sonst übrige Gebäude.
    * Kein Ziel oder nahe Bodenbedrohung: fireTarget löschen, damit die Einheit wieder verlegt bzw. ausweicht.
    */
   artilleryFire(s) {
     const guns = s.artillery.filter((u) => ARTY_FIRE_TYPES.includes(u.type));
     if (!guns.length || !this.once('artFire', ARTY_FIRE_EVERY)) return;
+    this.updateSead(s);
     const t = this.team;
     const g = this.game;
     const foes = s.enemies.filter((e) => !e.def.air && !e.house);
     const value = (e) => UNITS[e.type]?.cost.money ?? 0;
+    const seadList = [...(this.seadTargets?.values() ?? [])];
 
     const groups = [];
     for (const e of foes) {
@@ -876,9 +964,28 @@ export const combatMethods = {
       };
 
       let best = null;
-      for (const p of groups) {
-        if (!inReach(p.x, p.y)) continue;
-        if (!best || p.val > best.val || (p.val === best.val && p.n > best.n)) best = p;
+      if (seadList.length) {
+        let bestBlock = -1;
+        let bestPrio = Infinity;
+        let bestD = Infinity;
+        for (const a of seadList) {
+          if (!inReach(a.x, a.y)) continue;
+          const blk = a.blocking ? 1 : 0;
+          const prio = SEAD_PRIO[a.type] ?? Infinity;
+          const d = dist(u.x, u.y, a.x, a.y);
+          if (blk > bestBlock || (blk === bestBlock && (prio < bestPrio || (prio === bestPrio && d < bestD)))) {
+            best = a;
+            bestBlock = blk;
+            bestPrio = prio;
+            bestD = d;
+          }
+        }
+      }
+      if (!best) {
+        for (const p of groups) {
+          if (!inReach(p.x, p.y)) continue;
+          if (!best || p.val > best.val || (p.val === best.val && p.n > best.n)) best = p;
+        }
       }
       if (!best) {
         let bestOcc = 0;
@@ -1005,13 +1112,95 @@ export const combatMethods = {
   },
 
   /**
-   * Späher (Little Bird, unbewaffnet): fliegt an den Zonenrand auf der Gegnerseite, damit die Besatzung der Zone sichtbar wird
-   * (army schätzt die Gegnerstärke dann aus dem Wert der gesehenen Einheiten). Tank fast leer → landen/heim, auftanken, wieder los.
+   * Aktive Patrouillenroute für Späher (`scout`) und Aufklärungsdrohne (`drone`) (Paket „KI-Aufklärung und SEAD“):
+   * - Eroberung: umkämpfte, gegnerische und neutrale Flaggen (ungesperrt), nach geraden/ungeraden Indizes auf Späher und Drohne aufgeteilt.
+   * - Klassisch: Zonenmitte-Gegnerseite, linke Flanke, rechte Flanke sowie Blick in den gegnerischen Anmarsch-/FOB-Korridor;
+   *   Späher und Drohne fliegen gegengleiche Reihenfolgen und seitlich versetzte Korridorpunkte, damit sie nicht überlappen.
+   */
+  patrolRoute(s, key) {
+    const g = this.game;
+    const t = this.team;
+    const W = BALANCE.map.width;
+    const H = BALANCE.map.height;
+    const clamp = (x, y) => ({
+      x: Math.min(Math.max(x, PATROL_MARGIN), W - PATROL_MARGIN),
+      y: Math.min(Math.max(y, PATROL_MARGIN), H - PATROL_MARGIN),
+    });
+    if (g.conquest) {
+      const unlocked = g.conquest.flags.filter((f) => !g.mode.locked(g, t, f.x, f.y));
+      const active = unlocked.filter((f) => f.contested || f.owner !== t);
+      const rank = (f) => (f.contested ? 0 : f.owner >= 0 ? 1 : 2);
+      const pool = (active.length ? active : unlocked).slice().sort(
+        (a, b) => rank(a) - rank(b) || dist(a.x, a.y, s.ax, s.ay) - dist(b.x, b.y, s.ax, s.ay) || a.id - b.id,
+      );
+      const parity = key === 'drone' ? 1 : 0;
+      const mine = pool.length >= 2 ? pool.filter((_, i) => i % 2 === parity) : pool;
+      return mine.map((f) => clamp(f.x, f.y));
+    }
+    const z = s.zone;
+    const foe = g.foeSpawn(t);
+    const v = unitVec(foe.x - z.x, foe.y - z.y);
+    const px = -v.y;
+    const py = v.x;
+    const centerFar = clamp(z.x + v.x * z.r * SCOUT_EDGE, z.y + v.y * z.r * SCOUT_EDGE);
+    const leftFlank = clamp(
+      z.x + v.x * z.r * PATROL_FLANK_FWD + px * z.r * PATROL_FLANK_LAT,
+      z.y + v.y * z.r * PATROL_FLANK_FWD + py * z.r * PATROL_FLANK_LAT,
+    );
+    const rightFlank = clamp(
+      z.x + v.x * z.r * PATROL_FLANK_FWD - px * z.r * PATROL_FLANK_LAT,
+      z.y + v.y * z.r * PATROL_FLANK_FWD - py * z.r * PATROL_FLANK_LAT,
+    );
+    const outerFobs = [...this.seenFobs.values()]
+      .filter((b) => b.alive && !b.main)
+      .sort((a, b) => dist(a.x, a.y, z.x, z.y) - dist(b.x, b.y, z.x, z.y) || a.id - b.id);
+    const peekSign = key === 'drone' ? -1 : 1;
+    const fobPeek = outerFobs[key === 'drone' && outerFobs.length > 1 ? 1 : 0];
+    let peek;
+    if (fobPeek) {
+      const fv = unitVec(s.ax - fobPeek.x, s.ay - fobPeek.y);
+      peek = clamp(fobPeek.x + fv.x * PATROL_FOB_STANDOFF, fobPeek.y + fv.y * PATROL_FOB_STANDOFF);
+    } else {
+      peek = clamp(
+        z.x + v.x * z.r * PATROL_PEEK_FWD + px * peekSign * z.r * PATROL_PEEK_LAT,
+        z.y + v.y * z.r * PATROL_PEEK_FWD + py * peekSign * z.r * PATROL_PEEK_LAT,
+      );
+    }
+    if (key === 'drone') return [rightFlank, peek, leftFlank, centerFar];
+    return [centerFar, leftFlank, peek, rightFlank];
+  },
+
+  /** Fliegt die Patrouillenroute für `u` (`key` = `'scout'` | `'drone'`) unter Wahrung von `safeSpot()` ab und schaltet bei Ankunft/Timeout weiter. */
+  patrolFly(s, u, key) {
+    const g = this.game;
+    const wps = this.patrolRoute(s, key);
+    if (!wps.length) return;
+    const idxKey = `${key}PatrolIdx`;
+    const sinceKey = `${key}PatrolSince`;
+    let idx = (this[idxKey] ?? 0) % wps.length;
+    let p = this.safeSpot(s, wps[idx].x, wps[idx].y);
+    const arrived = dist(u.x, u.y, p.x, p.y) <= PATROL_ARRIVE;
+    const timedOut = this[sinceKey] > 0 && g.time - this[sinceKey] >= PATROL_HOLD;
+    if (wps.length > 1 && (arrived || timedOut)) {
+      idx = (idx + 1) % wps.length;
+      this[idxKey] = idx;
+      this[sinceKey] = g.time;
+      p = this.safeSpot(s, wps[idx].x, wps[idx].y);
+    } else if (!this[sinceKey]) {
+      this[sinceKey] = g.time;
+    }
+    if (dist(u.x, u.y, p.x, p.y) > SCOUT_MOVE && this.once(`${key}-go`, SCOUT_EVERY)) {
+      g.issue(this.team, { type: 'move', ids: [u.id], x: p.x, y: p.y });
+    }
+  },
+
+  /**
+   * Späher (Little Bird, unbewaffnet): fliegt eine aktive Patrouillenroute (patrolRoute / patrolFly; klassisch Zonenmitte, Flanken,
+   * gegnerischer Anmarsch-/FOB-Korridor; Eroberung eigene Flaggenhälfte), weicht Flugabwehr aus (airSafety / safeSpot) und tankt heim.
    */
   scout(s) {
     const g = this.game;
     const t = this.team;
-    const z = s.zone;
     if (!this.cfg.scout) return;
     const bird = s.units.find((u) => u.type === 'littlebird');
     if (!bird) {
@@ -1039,28 +1228,23 @@ export const combatMethods = {
     this.scoutHome = false;
     if (this.airSafety(s, bird, 'scout')) return; // angeschlagen landen, aus Reichweite der Flugabwehr ausweichen (Paket „Jets und Späher“)
     // Umland erkunden (Paket „KI-Fliegerhorst“): findet die Stadt-KI keinen Platz für die Bahn, weil das Land nahe der Hauptstadt unerkundet
-    // ist, deckt der Späher es zuerst auf (cityMem.exploreAt aus aiAirport); danach wieder an die Zone
+    // ist, deckt der Späher es zuerst auf (cityMem.exploreAt aus aiAirport); danach wieder auf Patrouille
     const ex = this.cityMem.exploreAt;
     if (ex && g.fog[t].isExplored(ex.x, ex.y)) this.cityMem.exploreAt = null;
     else if (ex) {
       if (dist(bird.x, bird.y, ex.x, ex.y) > SCOUT_MOVE && this.once('scout-go', SCOUT_EVERY)) g.issue(t, { type: 'move', ids: [bird.id], x: ex.x, y: ex.y });
       return;
     }
-    // Zielpunkt: Zonenrand zur Gegnerseite (vom eigenen Zonenrand aus gesehen auf der anderen Seite)
-    const foe = g.foeSpawn(t);
-    const v = unitVec(foe.x - z.x, foe.y - z.y);
-    const p = this.safeSpot(s, z.x + v.x * z.r * SCOUT_EDGE, z.y + v.y * z.r * SCOUT_EDGE);
-    if (dist(bird.x, bird.y, p.x, p.y) > SCOUT_MOVE && this.once('scout-go', SCOUT_EVERY)) g.issue(t, { type: 'move', ids: [bird.id], x: p.x, y: p.y });
+    this.patrolFly(s, bird, 'scout');
   },
 
   /**
-   * Aufklärungsdrohne (Paket K3, nicht auf Leicht): eine am Heliport, ab DRONE_ARMY Kampfeinheiten und DRONE_FROM s, mit DRONE_MONEY Geld
-   * danach. Sie fliegt wie der Späher an den Zonenrand zur Gegnerseite und kehrt zum Tanken heim.
+   * Aufklärungsdrohne (Paket K3, aktiv patrouillierend seit „KI-Aufklärung und SEAD“, nicht auf Leicht): eine am Heliport, ab DRONE_ARMY
+   * Kampfeinheiten und DRONE_FROM s, mit DRONE_MONEY Geld danach. Sie fliegt eine eigene, vom Späher getrennte Patrouillenroute und tankt heim.
    */
   drone(s) {
     const g = this.game;
     const t = this.team;
-    const z = s.zone;
     if (!this.cfg.scout) return;
     const dr = s.units.find((u) => u.type === 'drone');
     if (!dr) {
@@ -1081,26 +1265,34 @@ export const combatMethods = {
     }
     this.droneHome = false;
     if (this.airSafety(s, dr, 'drone')) return;
-    const foe = g.foeSpawn(t);
-    const v = unitVec(foe.x - z.x, foe.y - z.y);
-    const p = this.safeSpot(s, z.x + v.x * z.r * SCOUT_EDGE, z.y + v.y * z.r * SCOUT_EDGE);
-    if (dist(dr.x, dr.y, p.x, p.y) > SCOUT_MOVE && this.once('drone-go', SCOUT_EVERY)) g.issue(t, { type: 'move', ids: [dr.id], x: p.x, y: p.y });
+    this.patrolFly(s, dr, 'drone');
   },
 
   /**
-   * Kamikazedrohnen (Paket K3, nicht auf Leicht): höchstens FPV_MAX am Heliport, ab FPV_ARMY Kampfeinheiten, mit FPV_MONEY Geld danach.
-   * Nur mit einem gesehenen gegnerischen Panzer nahe der Konfliktzone (Zonenradius + FPV_NEAR) wird gekauft; alle FPV_EVERY s bekommt
-   * jede bereite Drohne einen Angriffsbefehl auf einen dieser Panzer (der nächste zuerst).
+   * Kamikazedrohnen (Paket K3, erweitert in „KI-Aufklärung und SEAD“, nicht auf Leicht): höchstens FPV_MAX am Heliport, ab FPV_ARMY
+   * Kampfeinheiten, mit FPV_MONEY Geld danach (achtet auf saveForJet und freie Heliports für Kampfhubschrauber). Zielauswahl innerhalb der
+   * Einsatzreichweite (FPV_RANGE_SHARE × Einweg-Reichweite) nach Rangfolge FPV_TARGET_PRIO: blockierende SAM/Gepard (SEAD) zuerst,
+   * danach pzh/mlrs, sam/gepard, tank, commander, ifv (ungeschützt, nicht im Haus, nicht im gesperrten Eroberungsviertel).
    */
   kamikaze(s) {
     const g = this.game;
     const t = this.team;
     const z = s.zone;
     if (!this.cfg.scout) return;
-    const tanks = s.enemies
-      .filter((e) => e.def.armor === 'heavy' && !e.def.air && inZoneOf(z, e.x, e.y, FPV_NEAR))
-      .sort((a, b) => dist(a.x, a.y, z.x, z.y) - dist(b.x, b.y, z.x, z.y) || a.id - b.id);
-    if (!tanks.length) return; // ohne gesehenen Panzer nahe der Zone kauft die KI keine Kamikazedrohne
+    this.updateSead(s);
+    const fullRange = ((UNITS.fpv.speed * UNITS.fpv.fuelMax) / UNITS.fpv.fuelPerSec) * FPV_RANGE_SHARE;
+    const prioOf = (e) => {
+      const base = FPV_TARGET_PRIO[e.type];
+      if (base == null) return Infinity;
+      if ((e.type === 'sam' || e.type === 'gepard') && this.seadTargets?.get(e.id)?.blocking) return 0;
+      return base;
+    };
+    const targets = s.enemies
+      .filter((e) => !e.def?.air && !e.house && FPV_TARGET_PRIO[e.type] != null)
+      .filter((e) => !g.conquest || !g.mode.locked(g, t, e.x, e.y))
+      .filter((e) => s.ax == null || dist(e.x, e.y, s.ax, s.ay) <= fullRange)
+      .sort((a, b) => prioOf(a) - prioOf(b) || dist(a.x, a.y, z.x, z.y) - dist(b.x, b.y, z.x, z.y) || a.id - b.id);
+    if (!targets.length) return; // ohne lohnendes Ziel in Einsatzreichweite kauft die KI keine Kamikazedrohne
     const drones = s.units.filter((u) => u.type === 'fpv');
     if (!this.saveForJet && !this.saveForGunship && !this.cityMem.airportSave && !this.reserveForGunship(s) && drones.length + this.queued(s, 'fpv') < FPV_MAX && s.combat.length >= FPV_ARMY && g.teams[t].res.money >= UNITS.fpv.cost.money + FPV_MONEY) {
       const b = this.pickProducer(s, 'fpv', BALANCE.queueMax - 1, false);
@@ -1108,9 +1300,16 @@ export const combatMethods = {
     }
     const ready = drones.filter((u) => u.order.type === 'idle').sort((a, b) => a.id - b.id);
     if (!ready.length || !this.once('fpv', FPV_EVERY)) return;
-    ready.forEach((u, k) => {
-      if (tanks[k]) g.issue(t, { type: 'attack', ids: [u.id], targetId: tanks[k].id });
-    });
+    const engaged = new Set(drones.filter((u) => u.order.type === 'attack' && u.order.targetId != null).map((u) => u.order.targetId));
+    for (const u of ready) {
+      const reach = u.fuel != null && u.def?.speed && u.def?.fuelPerSec ? ((u.def.speed * u.fuel) / u.def.fuelPerSec) * FPV_RANGE_SHARE : fullRange;
+      const ux = u.x ?? s.ax;
+      const uy = u.y ?? s.ay;
+      const tg = targets.find((e) => !engaged.has(e.id) && (ux == null || dist(e.x, e.y, ux, uy) <= reach));
+      if (!tg) continue;
+      g.issue(t, { type: 'attack', ids: [u.id], targetId: tg.id });
+      engaged.add(tg.id);
+    }
   },
 
   /**

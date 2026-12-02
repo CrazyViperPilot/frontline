@@ -9,8 +9,8 @@ import { UNITS } from '../../data/units.js';
 import { hasCommander } from '../../game/commander.js';
 import { researchBlock, RESEARCH_KEYS } from '../../game/research.js';
 import { RESEARCH } from '../../data/research.js';
-import { COUNTER_FLOOR, QUEUE_RICH, QUEUE_LONG, QUEUE_SHORT, MIX, COUNTER_MIN, COUNTER_WEIGHT, AIR_PER, AIR_MAX, AIR_SPLIT, AIR_MEMORY, SNIPER_FROM, SNIPER_ARMY, SNIPER_SHARE, SHARE_CAP, MEDIC_EVERY, MEDIC_MAX, MANPADS_SPLIT, MANPADS_MAX, FLAMER_MAX, RECON_ARMY, RECOVERY_VEH, JAM_TARGETS, ESCORT_TYPES, ESCORT_EVERY, ESCORT_DIST, ART_SHARE, ART_FROM, ARTY_ARMY, ARTY_MONEY, MORTAR_MAX, MLRS_MAX, CMD_RESERVE, CMD_FROM, UPGRADES, UPGRADE_RESERVE, HELI_MIN_MONEY, ENG_BASE, ENG_MORE, ENG_MORE_FOBS, TRUCK_QUEUE_MAX, TRAIN_PER_THINK, SAVE_DEFICIT, SAVE_STEEL_DEFICIT, COUNTER_ARMOR_W, TANK_MIN_SHARE, UPGRADE_QUEUE, UPGRADE_LEAN_MUL, CLUSTER_R } from '../../data/ai.js';
-import { dist, mainCluster } from './util.js';
+import { COUNTER_FLOOR, QUEUE_RICH, QUEUE_LONG, QUEUE_SHORT, MIX, COUNTER_MIN, COUNTER_WEIGHT, AIR_PER, AIR_MAX, AIR_SPLIT, AIR_MEMORY, SNIPER_FROM, SNIPER_ARMY, SNIPER_SHARE, SHARE_CAP, MEDIC_EVERY, MEDIC_MAX, MANPADS_SPLIT, MANPADS_MAX, FLAMER_MAX, RECON_ARMY, RECOVERY_VEH, JAM_TARGETS, JAM_PUSH_AHEAD, ESCORT_TYPES, ESCORT_EVERY, ESCORT_DIST, GATHER_DIST, FIELD_MUL, ART_SHARE, ART_FROM, ARTY_ARMY, ARTY_MONEY, MORTAR_MAX, MLRS_MAX, CMD_RESERVE, CMD_FROM, UPGRADES, UPGRADE_RESERVE, HELI_MIN_MONEY, ENG_BASE, ENG_MORE, ENG_MORE_FOBS, TRUCK_QUEUE_MAX, TRAIN_PER_THINK, SAVE_DEFICIT, SAVE_STEEL_DEFICIT, COUNTER_ARMOR_W, TANK_MIN_SHARE, UPGRADE_QUEUE, UPGRADE_LEAN_MUL, CLUSTER_R } from '../../data/ai.js';
+import { dist, unitVec, mainCluster } from './util.js';
 
 export const produceMethods = {
   /** Eingereihte Einheiten eines Typs in den Warteschlangen. */
@@ -238,8 +238,9 @@ export const produceMethods = {
     // Bergepanzer: 1 ab RECOVERY_VEH eigenen Bodenfahrzeugen (repariert selbst)
     const veh = own.filter((u) => u.def.armor !== 'inf' && !u.def.air).length;
     if (veh >= RECOVERY_VEH) add('recovery', per(1));
-    // Störsender: 1, wenn Gegner Flugabwehr gesehen hat (gemerkt) und die KI selbst Luftfahrzeuge besitzt
-    const aa = this.rememberSeen('aa', s.enemies.filter((e) => JAM_TARGETS.includes(e.type)).length);
+    // Störsender: 1, wenn Gegner Flugabwehr gesehen hat (gemerkt, inkl. SAM-Turm) und die KI selbst Luftfahrzeuge besitzt
+    const aaTowers = (this.game.buildings ?? []).filter((b) => b.alive && b.built && b.team !== this.team && b.type === 'tower' && b.roof === 'sam' && this.game.sees(this.team, b)).length;
+    const aa = this.rememberSeen('aa', s.enemies.filter((e) => JAM_TARGETS.includes(e.type)).length + aaTowers);
     if (aa > 0 && own.some((u) => u.def.air)) add('jammer', per(1));
   },
 
@@ -257,8 +258,9 @@ export const produceMethods = {
   },
 
   /**
-   * Sanitäter und Störsender (Paket K1, gebündelt in „KI-Eroberung bündeln“) folgen der größten Kampfgruppe (mainCluster):
-   * stehen sie untätig weit weg vom Schwerpunkt, rücken sie dorthin nach (alle ESCORT_EVERY s geprüft).
+   * Sanitäter und Störsender (Paket K1, gebündelt in „KI-Eroberung bündeln“, Störsender-Frontfokus seit „KI-Aufklärung und SEAD“):
+   * Sanitäter folgen dem Armeeschwerpunkt (in der Eroberung mainCluster); bei erkannter gegnerischer Lenk-Flugabwehr rückt der
+   * Störsender gezielt mit dem vorderen Frontstoß (vordere Feldtruppen, um JAM_PUSH_AHEAD Richtung Lenk-Flugabwehr/Zone verschoben).
    */
   escort(s) {
     if (!s.combat?.length || !this.once('escort', ESCORT_EVERY)) return;
@@ -278,9 +280,45 @@ export const produceMethods = {
       x /= s.combat.length;
       y /= s.combat.length;
     }
+    const guidedSead = [...(this.seadTargets?.values() ?? [])].filter((r) => r.guided);
+    const seenGuided = (s.enemies ?? []).filter((e) => JAM_TARGETS.includes(e.type));
+    const hasGuided = guidedSead.length > 0 || seenGuided.length > 0 || ((this.airMemo?.aa?.n ?? 0) > 0 && this.airMemo.aa.t != null && this.game.time - this.airMemo.aa.t <= AIR_MEMORY);
+    let jamPos = null;
+    if (hasGuided) {
+      const ground = s.combat.filter((u) => !u.def?.air && !u.house);
+      const field = s.ax != null ? ground.filter((u) => dist(u.x, u.y, s.ax, s.ay) > GATHER_DIST * FIELD_MUL) : ground;
+      const pool = field.length ? field : ground.length ? ground : s.combat;
+      let jx = x;
+      let jy = y;
+      if (this.game.conquest) {
+        const cl = mainCluster(pool, CLUSTER_R);
+        if (cl) {
+          jx = cl.x;
+          jy = cl.y;
+        }
+      } else {
+        const sorted = s.ax != null ? pool.slice().sort((a, b) => dist(b.x, b.y, s.ax, s.ay) - dist(a.x, a.y, s.ax, s.ay)) : pool;
+        const front = sorted.slice(0, Math.max(1, Math.ceil(sorted.length * 0.5)));
+        jx = front.reduce((a, u) => a + u.x, 0) / front.length;
+        jy = front.reduce((a, u) => a + u.y, 0) / front.length;
+      }
+      const aaPool = guidedSead.length ? guidedSead : seenGuided;
+      const aim = aaPool.length
+        ? aaPool.slice().sort((a, b) => dist(a.x, a.y, jx, jy) - dist(b.x, b.y, jx, jy))[0]
+        : s.zone;
+      if (aim && dist(jx, jy, aim.x, aim.y) > JAM_PUSH_AHEAD) {
+        const v = unitVec(aim.x - jx, aim.y - jy);
+        jx += v.x * JAM_PUSH_AHEAD;
+        jy += v.y * JAM_PUSH_AHEAD;
+      }
+      jamPos = { x: jx, y: jy };
+    }
     for (const u of s.units ?? []) {
-      if (!ESCORT_TYPES.includes(u.type) || u.order.type !== 'idle' || dist(u.x, u.y, x, y) <= ESCORT_DIST) continue;
-      this.game.issue(this.team, { type: 'move', ids: [u.id], x, y });
+      if (!ESCORT_TYPES.includes(u.type) || u.order.type !== 'idle') continue;
+      const gx = u.type === 'jammer' && jamPos ? jamPos.x : x;
+      const gy = u.type === 'jammer' && jamPos ? jamPos.y : y;
+      if (dist(u.x, u.y, gx, gy) <= ESCORT_DIST) continue;
+      this.game.issue(this.team, { type: 'move', ids: [u.id], x: gx, y: gy });
     }
   },
 

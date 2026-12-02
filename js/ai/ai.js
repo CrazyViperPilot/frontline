@@ -52,7 +52,12 @@ export class AI {
     this.scoutHome = false; // Späher fliegt zum Auftanken heim
     this.scoutHurt = false; // Späher angeschlagen: landet am Heliport, bis er repariert ist (airSafety)
     this.droneHurt = false; // ebenso die Aufklärungsdrohne
+    this.scoutPatrolIdx = 0; // aktueller Wegpunkt-Index der Späher-Patrouille (Paket „KI-Aufklärung und SEAD“)
+    this.scoutPatrolSince = 0; // Spielzeit (s), seit der der Späher den aktuellen Patrouillenpunkt anfliegt
+    this.dronePatrolIdx = 0; // aktueller Wegpunkt-Index der Drohnen-Patrouille
+    this.dronePatrolSince = 0; // Spielzeit (s), seit der die Drohne den aktuellen Patrouillenpunkt anfliegt
     this.seenFobs = new Map(); // Gebäude-ID -> gesehene gegnerische FOB
+    this.seadTargets = new Map(); // Entity-ID -> gesichtete gegnerische Flugabwehr für SEAD (Paket „KI-Aufklärung und SEAD“)
     this.fallbackUntil = 0; // bis dahin greift army nicht an (Gruppen-Rückzug läuft)
     this.raid = null; // laufender Flankenangriff { ids, targetId }
     this.flankSign = 0; // Flankenseite (+1 / -1), wechselt deterministisch über this.rng (Paket „KI-Manöver und Flanken“)
@@ -90,6 +95,7 @@ export class AI {
     this.retreat(s);
     this.fallBack(s);
     this.expand(s); // FOB-Fahrzeuge ausbilden, hinschicken und aufbauen
+    this.updateSead(s); // gesichtete gegnerische Flugabwehr für SEAD-Schleife erfassen (Paket „KI-Aufklärung und SEAD“)
     this.scout(s); // vor produce: der Späher bekommt das Geld zuerst
     this.replaceCommander(s);
     this.research(s); // vor produce: die nächste Stufe bekommt das Geld zuerst
@@ -198,6 +204,11 @@ export class AI {
     if (this.gunSaveSince === undefined) this.gunSaveSince = null;
     if (this.lastCqWave === undefined) this.lastCqWave = 0;
     if (this.flankSign === undefined) this.flankSign = 0;
+    if (this.scoutPatrolIdx === undefined) this.scoutPatrolIdx = 0;
+    if (this.scoutPatrolSince === undefined) this.scoutPatrolSince = 0;
+    if (this.dronePatrolIdx === undefined) this.dronePatrolIdx = 0;
+    if (this.dronePatrolSince === undefined) this.dronePatrolSince = 0;
+    if (!(this.seadTargets instanceof Map)) this.seadTargets = new Map();
   }
 }
 

@@ -216,8 +216,26 @@ export const DRONE_MONEY = 800; // Geld, das nach dem Kauf einer Aufklärungsdro
 export const FPV_ARMY = 12; // eigene Kampfeinheiten, ab denen die KI Kamikazedrohnen ausbildet
 export const FPV_MAX = 2; // höchstens so viele Kamikazedrohnen gleichzeitig (Heliport)
 export const FPV_MONEY = 600; // Geld, das nach dem Kauf einer Kamikazedrohne übrig bleiben muss
-export const FPV_NEAR = 400; // px: gegnerische Panzer höchstens so weit hinter dem Zonenradius sind Ziel der Kamikazedrohnen
-export const FPV_EVERY = 6; // s zwischen zwei Zielbefehlen an die Kamikazedrohnen (wer bereit ist, bekommt einen Panzer)
+export const FPV_EVERY = 6; // s zwischen zwei Zielbefehlen an die Kamikazedrohnen (wer bereit ist, bekommt ein Ziel)
+export const FPV_TARGET_PRIO = { pzh: 1, mlrs: 1, sam: 2, gepard: 2, tank: 3, commander: 4, ifv: 5 }; // Zielrangfolge der Kamikazedrohnen (Paket „KI-Aufklärung und SEAD“; kleinere Zahl = höhere Priorität)
+export const FPV_RANGE_SHARE = 0.85; // Anteil der Einweg-Flugreichweite einer Kamikazedrohne als Einsatzradius
+// Aktive Luftaufklärung und SEAD (Paket „KI-Aufklärung und SEAD“, combat.js / produce.js)
+export const PATROL_FLANK_FWD = 0.35; // Anteil des Zonenradius Richtung Gegner für die Flanken-Wegpunkte der Luftaufklärung (Klassisch)
+export const PATROL_FLANK_LAT = 0.55; // Anteil des Zonenradius seitlich der Zonenachse für die Flanken-Wegpunkte (Klassisch)
+export const PATROL_PEEK_FWD = 0.92; // Anteil des Zonenradius Richtung gegnerischer Anmarsch-/FOB-Korridor (Klassisch, ohne Überflug der feindlichen Basis)
+export const PATROL_PEEK_LAT = 0.25; // Anteil des Zonenradius seitlicher Versatz beim Korridor-Blick, damit Späher und Drohne sich nicht überlappen
+export const PATROL_FOB_STANDOFF = 320; // px Abstand auf der eigenen Seite einer gemerkten gegnerischen FOB (in Sichtweite, ohne Überflug ihrer Abwehr)
+export const PATROL_ARRIVE = 180; // px: ab diesem Abstand zum aktuellen Patrouillenpunkt schaltet die Luftaufklärung auf den nächsten Wegpunkt weiter
+export const PATROL_HOLD = 25; // s: Höchstzeit je Patrouillenpunkt, bevor weitergeschaltet wird (verhindert Hängenbleiben bei Ausweichmanövern)
+export const PATROL_MARGIN = 160; // px: Mindestabstand eines Patrouillenpunkts vom Kartenrand
+export const SEAD_UNIT_TYPES = ['sam', 'gepard', 'flak', 'manpads']; // gegnerische Flugabwehr-Einheiten für die SEAD-Priorisierung
+export const SEAD_BLDG_TYPES = ['aa']; // gegnerische Flugabwehr-Gebäude für die SEAD-Priorisierung
+export const SEAD_ROOFS = ['sam', 'flak']; // Dachaufbauten auf Gefechtstürmen, die als gegnerische Flugabwehr zählen
+export const SEAD_MEMORY = 45; // s: so lange bleibt eine gesichtete gegnerische Flugabwehr-Position für SEAD gemerkt
+export const SEAD_STALE_R = 120; // px: sichtbare gemerkte Flugabwehr, die weiter als das von ihrer letzten Stelle weg ist, wird gelöscht
+export const SEAD_ZONE_PAD = 450; // px über den Zonenradius hinaus: gegnerische Flugabwehr so nah an der Zone gilt als luftblockierend
+export const SEAD_PRIO = { sam: 1, gepard: 2, tower: 2, aa: 3, flak: 4, manpads: 5 }; // SEAD-Zielrangfolge für Artillerie (kleinere Zahl = höhere Priorität)
+export const JAM_PUSH_AHEAD = 120; // px: Störsender rückt bei gegnerischer Lenk-Flugabwehr so weit vor den Front-Schwerpunkt Richtung Flugabwehr/Zone
 // Pioniere (Paket K4, repariert in „KI-Pioniere reparieren“, nicht auf Leicht): legen Minen im Bauradius der vordersten FOB Richtung Zone/Gegner (Befehl layMine) und räumen sichtbare gegnerische Minen
 export const SAPPER_ARMY = 12; // eigene Kampfeinheiten, ab denen die KI Pioniere ausbildet (Kaserne)
 export const SAPPER_MAX = 2; // höchstens so viele Pioniere (Kaserne)

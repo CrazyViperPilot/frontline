@@ -8,7 +8,7 @@ import { needA10 } from '../js/ai/army/combat.js';
 import { BALANCE } from '../js/data/balance.js';
 import { UNITS } from '../js/data/units.js';
 import { CITY } from '../js/data/city.js';
-import { DRONE_ARMY, DRONE_FROM, DRONE_MONEY, FPV_ARMY, FPV_MONEY, FPV_NEAR } from '../js/data/ai.js';
+import { DRONE_ARMY, DRONE_FROM, DRONE_MONEY, FPV_ARMY, FPV_MONEY } from '../js/data/ai.js';
 
 BALANCE.slotCap = 1000; // diese Tests prüfen nicht das Einheitenlimit
 
@@ -80,7 +80,7 @@ test('Kamikazedrohnen: nur mit gesehenem Panzer nahe der Zone kaufen, Angriff au
   ai.kamikaze(s);
   assert.equal(issued.length, 0, 'ohne Panzer kein Kauf');
   const near = { id: 21, type: 'tank', x: z.x + 100, y: z.y, def: { armor: 'heavy', air: false } };
-  const far = { id: 22, type: 'tank', x: z.x + z.r + FPV_NEAR + 600, y: z.y, def: { armor: 'heavy', air: false } };
+  const far = { id: 22, type: 'tank', x: z.x + z.r + 1000, y: z.y, def: { armor: 'heavy', air: false } };
   s.enemies.push(far, near);
   ai.kamikaze(s);
   assert.deepEqual(issued, [{ type: 'train', buildingId: 9, unit: 'fpv' }], 'mit Panzer nahe der Zone: eine Kamikazedrohne');

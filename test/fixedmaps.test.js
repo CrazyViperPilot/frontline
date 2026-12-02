@@ -12,13 +12,15 @@ import { snapshotGame, restoreGame } from '../js/game/savegame.js';
 const Q = BALANCE.conquest;
 const W = BALANCE.map.width;
 const EER = 'fest:east-europe-railway';
+const VIL = 'fest:village';
 const run = (g, secs) => {
   for (let i = 0; i < secs * 20 && g.winner === null; i++) g.update(0.05);
 };
 
-test('Feste Karten: Register mit East Europe Railway, Laden liefert eine frische, spielbare Karte', () => {
+test('Feste Karten: Register mit East Europe Railway und Village, Laden liefert eine frische, spielbare Karte', () => {
   const list = listFixedMaps();
   assert.ok(list.some((m) => m.id === EER));
+  assert.ok(list.some((m) => m.id === VIL));
   for (const m of list) {
     assert.ok(m.id.startsWith('fest:'), 'IDs fester Karten beginnen mit „fest:“');
     assert.ok(isFixedMap(m.id));
@@ -41,6 +43,30 @@ test('East Europe Railway: 7 Flaggen A bis G, 4 Startpunkte an den Seiten, Bahn 
   assert.equal(map.town.buildings.filter((b) => b.kind === 'plant').length, 1, 'große Fabrikhalle');
   assert.ok(map.town.buildings.filter((b) => b.kind === 'pylon').length >= 20, 'Strommasten');
   assert.deepEqual(checkFlags(map), []);
+});
+
+test('Village: 7 Flaggen A bis G mit Dorfplatz in der Zonenmitte, 4 Startpunkte an den Seiten, Kirche, Häuser, Props', () => {
+  const map = loadMap(VIL);
+  assert.equal(map.flags.length, 7);
+  assert.equal(map.flags[0].name, 'Dorfplatz');
+  assert.equal(map.flags[0].x, map.zone.x);
+  assert.equal(map.flags[0].y, map.zone.y);
+  assert.equal(map.spawns.length, 4);
+  assert.equal(map.layout, 'sides');
+  assert.deepEqual(map.spawns.map((s) => sideOf(map.zone, s.x, s.y)), [2, 0, 3, 1], 'Blau unten, Rot oben, Grün links, Gelb rechts');
+  assert.ok(map.town.buildings.filter((b) => b.kind === 'house').length >= 50, 'Dorfhäuser');
+  assert.equal(map.town.buildings.filter((b) => b.kind === 'tower').length, 1, 'Kirchturm');
+  assert.ok((map.props ?? []).length >= 50, 'Dorf-Props (Friedhofsmauer, Brunnen, Zäune …)');
+  assert.deepEqual(checkFlags(map), []);
+  const g = new Game({ seed: 7, map, conquest: true, players: 4 });
+  assert.ok(g.conquest.round && g.conquest.sides);
+  assert.equal(flagLabel(g.conquest.flags[0]), 'A (Dorfplatz)');
+  for (const t of g.teams) {
+    const sp = g.map.spawns[t.id];
+    assert.equal(quarterAt(g, sp.x, sp.y), t.id, `${t.name}: Startpunkt im eigenen Baugebiet`);
+    assert.ok(g.mainFob(t.id));
+    assert.ok(g.city[t.id].own.some((v) => v), 'Stadt hat Bauland');
+  }
 });
 
 test('Kartenformat: 2 bis 4 Startpunkte, Flaggen mit Halbmesser in den Grenzen, Layout nur „sides“', () => {

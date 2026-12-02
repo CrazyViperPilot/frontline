@@ -41,6 +41,27 @@ Hochspannungsleitungen auf **großen Strommasten** laufen vom Umspannwerk über 
 sind nur Bild). Blau und Rot stehen sich punktsymmetrisch gegenüber, ebenso Grün und Gelb. Die Karte entsteht mit
 `node tools/maps/east-europe-railway.mjs`.
 
+## Village
+
+Feste Karte nach dem Vorbild des Hunsrück-Dorfs **Horn** (Rhein-Hunsrück-Kreis, Rheinland-Pfalz; 440 m ü. NHN), normale Kartengröße
+(11 072 px), **7 Flaggen**, **bis zu 4 Spieler** an den vier Kartenseiten (`layout: 'sides'`: Blau Süden, Rot Norden, Grün Westen, Gelb
+Osten). Die Dorfmitte von Horn – der gepflasterte **Dorfplatz** an der Kreuzung von Hauptstraße (K 39), Wilhelm-Oertel-Straße und
+Simmerner Straße (K 40) – liegt exakt in der Mitte der Konfliktzone (5536, 5536). Rings um den historischen Ortskern mit
+Fachwerk-Quereinhäusern, Gemeindehaus, Seitenstraßen („An der Port“, „Am Budenbacher Weg“) und Gärten liegen Äcker, Viehweiden und
+bewaldete Hunsrück-Höhenzüge.
+
+| Flagge | Ort |
+|---|---|
+| A Dorfplatz | Mitte der Konfliktzone, gepflasterter Dorfplatz mit Brunnen, Bushaltestelle, Gemeindehaus und Wohnhäusern |
+| B Kirche | Norden (Wilhelm-Oertel-Straße), Evangelische Kirche mit Turm, barocker Bruchstein-Friedhofsmauer und historischem Brunnen |
+| C Horner Burg | Westen, mittelalterliche Turmhügelburg (Motte) am Klingelbach-Quellteich |
+| D Feuerlöschteich | Osten (K 39), Dorf-Löschteich, Freiwillige Feuerwehr und Osthof |
+| E Laubacher Höhe | Nordosten, bewaldeter Hunsrück-Höhenzug Richtung Laubach mit Grillhütte und Feldscheune |
+| F Klingelbach-Höhe | Südwesten, bewaldeter Höhenzug mit Aussiedlerhof und Feldern |
+| G Simmerner Straße | Süden (K 40), südlicher Ortseingang mit Bauernhöfen und Viehweiden |
+
+Die Karte entsteht wiederholbar mit `node tools/maps/village.mjs`.
+
 ## Karteneditor
 
 - Werkzeuge **Start Grün** und **Start Gelb** (dritter und vierter Startpunkt; nur der letzte lässt sich löschen), **Flagge** (Größe und

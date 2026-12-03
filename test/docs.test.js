@@ -102,6 +102,7 @@ test('CLAUDE.md: jede im Wegweiser genannte Datei existiert, jedes Rezept unter 
 test('Einstiegs- und Strukturdoku ohne Versionsvermerke „seit v…“', () => {
   const files = [
     'CLAUDE.md', 'test/CLAUDE.md', 'ARCHITEKTUR.md', 'docs/wo-aendern.md', 'docs/testen.md', 'docs/betrieb.md',
+    'docs/prd/ki.md', // Paket „KI-PRD gliedern“; die übrigen PRD-Dateien folgen in einem späteren Paket
     ...findFiles('js/', (n) => n === 'CLAUDE.md'),
     ...findFiles('docs/rezepte/', (n) => n.endsWith('.md')),
     ...findFiles('docs/architektur/', (n) => n.endsWith('.md')),

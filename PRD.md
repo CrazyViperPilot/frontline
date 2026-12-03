@@ -18,7 +18,8 @@ Der Änderungsverlauf steht in [docs/changelog.md](docs/changelog.md) (nur bei B
 | 7 | Häuserkampf | [haeuserkampf.md](docs/prd/haeuserkampf.md) | Häuser besetzen, Stürmen, Ausbau zur Stellung, Zonengewicht, Ruinen als Deckung, Feuerbereich zur Straße, KI im Häuserkampf |
 | 7 | Wetter, Jahreszeiten, Forschung | [wetter-forschung.md](docs/prd/wetter-forschung.md) | Wetterlagen und ihre Wirkung, Jahreszeiten; Forschungsbaum mit 10 Stufen und 8 Ästen |
 | 8, 9, 9a | Steuerung, Oberfläche, Karten, Editor | [steuerung-oberflaeche.md](docs/prd/steuerung-oberflaeche.md) | Tasten und Befehle, HUD, Befehlskarte, Anzeigen, Iso-Ansicht, Endbildschirm; Zufallskarten und Karteneditor |
-| 10 | KI-Gegner | [ki.md](docs/prd/ki.md) | Verhalten der Armee-KI (Wellen, Späher, Expansion, Konter-Mix, Luftabwehr), was sie nicht baut, Tabelle „KI-Konstanten“ |
+| 10 | KI-Gegner | [ki.md](docs/prd/ki.md) | Verhalten der KI je Thema: Schwierigkeit, Bauen, Ausbildung, Logistik, Angriff, Aufklärung, Eroberung, Luft, Truppentransport, Stadt-KI |
+| 10 | KI-Konstanten | [ki-konstanten.md](docs/prd/ki-konstanten.md) | Alle Stellwerte der KI mit Wert und Bedeutung (erzeugt mit `npm run docs`): `js/data/ai.js`, `CITY.ai`, `BALANCE.difficulty` |
 | 13 | Geparkte Ideen | [ideen.md](docs/prd/ideen.md) | Ideen, die nur festgehalten werden (nicht bauen, Regel 8 in CLAUDE.md) |
 | 14, 16 | Ton, Musik, Spielstand | [ton-speichern.md](docs/prd/ton-speichern.md) | Synthetisierte Geräusche und Musik, Lautstärke; Speichern und Laden |
 | 17 | Benutzerkonten | [konto.md](docs/prd/konto.md) | Gast spielt ohne Konto; (weiter unten) |

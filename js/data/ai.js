@@ -1,7 +1,9 @@
-// KI-Werte (Computergegner, js/ai/ai.js). Bedeutung und Wirkung: Kommentar je Zeile und PRD §10 „KI-Konstanten“.
+// KI-Werte (Computergegner, js/ai/ai.js). Bedeutung und Wirkung: Kommentar je Zeile; Tabelle in docs/prd/ki-konstanten.md
+// (erzeugt mit `npm run docs`: jeder Kopfkommentar wie „// Suche nach Bauplätzen …“ beginnt dort einen Abschnitt, die erste Zeile ist die Überschrift).
 // Werte je Schwierigkeit (Denktakt, Angriffsschwelle, FOB-Grenze, Kistenholer …): BALANCE.difficulty in balance.js.
 // Aus BALANCE oder UNITS abgeleitete KI-Werte stehen am Anfang von js/ai/ai.js.
 
+// Grundwerte: Platzsuche, Bedrohung, Sammelpunkte, Verteilen an der Zone, Relais- und Flanken-FOBs, FOB-Fahrzeug (ai.js, build.js, combat.js)
 export const MAX_PLACE = 100; // canPlace-Aufrufe je Denkschritt (Budget für die Platzsuche)
 export const THREAT_RANGE = 900; // Kampfeinheiten in dieser Nähe zur Bedrohung reagieren
 export const THREAT_DANGER = 600; // Gegner in dieser Nähe machen ein FOB-Ziel unattraktiver
@@ -47,6 +49,7 @@ export const CORRIDOR_TO = 300; // px: ... bis hier
 export const CORRIDOR_HALF = 130; // px: halbe Breite der Gasse
 export const HIGH_CENTER_BONUS = 4; // Höhenpunkte: Bonus für die Mitte bei der Suche nach dem höchsten Punkt (bei Gleichstand gewinnt die Mitte)
 export const HIGH_SAMPLES = 8; // Punkte auf dem Kreis, die die Suche nach dem höchsten Punkt prüft (gleichmäßig verteilt, dazu die Mitte)
+// Alarm an der Basis und Rückzug zum Nachfüllen (combat.js / logistics.js)
 export const ALARM_TIME = 30; // s, Treffer an der Basis gelten als Angriff auf die Basis
 export const DRY = 0.2; // Einheiten mit weniger Munition/Treibstoff (Anteil) ziehen sich zurück
 export const RETREAT_MIN = 2; // Einheiten: so viel Vorrat braucht eine FOB oder ein LKW, damit er als Nachfüllquelle für einen Rückzug zählt
@@ -54,12 +57,14 @@ export const RETREAT_AMPLE = 20; // Einheiten: ab so viel Vorrat ist eine FOB (o
 export const RETREAT_EMPTY_PEN = 1500; // px: Malus für eine FOB unter RETREAT_AMPLE bei der Wahl des Rückzugsziels
 export const RETREAT_SPREAD = 200; // px: seitliche Streuung der Rückzugspunkte an einer FOB (zufällig)
 export const RETREAT_OFFSET = 120; // px: Versatz der Rückzugspunkte von der FOB
+// Mauerlinie vor der Hauptstadt (build.js)
 export const WALL_OFFSET = 4; // Mauer im Abstand (Zellen) vom Zentrum der Hauptstadt
 export const WALL_HALF = 3; // Mauerlinie: 2 × WALL_HALF + 1 Zellen, Tor in der Mitte
 export const WALL_RETRY = 110; // s Pause, wenn die Mauerlinie schon steht oder nichts baubar war
 export const WALL_EVERY = 10; // s zwischen zwei Versuchen, die Mauerlinie vor der Hauptstadt zu bauen
 export const WALL_BUILDERS_R = 700; // px: nur Schützen in diesem Umkreis der Mauerlinie bauen sie
 export const WALL_BUILDERS = 3; // höchstens so viele Schützen bauen die Mauer
+// Armeemischung, Sparen und Angriffswellen (produce.js / combat.js)
 export const MIX = { rifleman: 0.5, at: 0.2, ifv: 0.2, tank: 0.1 }; // Zielanteile der Kampfeinheiten
 export const SAVE_DEFICIT = 0.5; // Defizit einer Sorte (Anteil am Auftrag), ab dem die KI auf sie spart, statt die nächste Sorte auszubilden
 export const SAVE_STEEL_DEFICIT = 0.5; // Defizit einer stahlpflichtigen Sorte, ab dem die KI Stahl für sie zurückhält (Infanterie ohne Stahlkosten bildet weiter aus)
@@ -69,6 +74,7 @@ export const WAVE_PATIENCE = 600; // s ohne Welle, bis die geforderte Stärke au
 export const WAVE_MIN = 0.6; // Untergrenze des Geduld-Faktors
 export const WAVE_NEUTRAL = 0.6; // gehört die Zone niemandem, geht die Welle schon mit diesem Anteil der geforderten Stärke los
 export const WAVE_SEEN_SHARE = 0.7; // Anteil der Besatzung einer gegnerischen Zone, den die KI sehen muss, damit der echte Wert statt der Schätzung zählt
+// Späher und Aufklärungsdrohne (Normal und Schwer, combat.js); bei schlechtem Wetter früher (WX_*)
 export const SCOUT_MIN_ARMY = 10; // Kampfeinheiten, ab denen sich die KI einen Späher leistet
 export const SCOUT_FROM = 180; // s Spielzeit, ab der ein Späher gebaut wird
 export const SCOUT_FUEL = 0.35; // Späher kehrt unter diesem Treibstoffanteil zur Hauptstadt zurück
@@ -86,11 +92,13 @@ export const DRONE_HOME_EVERY = 10; // s zwischen zwei Heimflug-Befehlen an die 
 export const WX_SCOUT_SIGHT = 0.9; // Sichtfaktor (Wetter), unter dem der Späher früher kommt:
 export const WX_SCOUT_ARMY = 5; // schon ab so vielen Kampfeinheiten
 export const WX_SCOUT_FROM = 90; // und ab dieser Spielzeit (s)
-export const COUNTER_MIN = 8; // sichtbare gegnerische Kampfeinheiten, ab denen die Mischung angepasst wird
+// Konter-Mix (Normal und Schwer, produce.js counterBase): Mischung gegen die gesehene Gegnerarmee
+export const COUNTER_MIN = 8; // sichtbare gegnerische Kampfeinheiten, ab denen die Mischung angepasst wird (Gegner nach Geldwert gewichtet)
 export const COUNTER_WEIGHT = 0.8; // Stärke der Anpassung (0 = Grundmischung)
 export const COUNTER_FLOOR = 0.05; // Mindestanteil jeder Einheitenart nach der Anpassung
 export const COUNTER_ARMOR_W = 2; // Gewicht der Anpassung an gepanzerte Gegner für PAK und Panzer (Schützen und Schützenpanzer gehen dagegen mit −1)
 export const TANK_MIN_SHARE = 0.1; // Mindestanteil Kampfpanzer an der Gesamtmischung (Paket „KI-Panzer und Stahl“: schützt den Panzerkern vor Sonderzielen und Infanterie-Übergewicht)
+// Flanken-Überfälle (RAID_*: Schwer, *_NORMAL: Normal, combat.js startRaid)
 export const RAID_MIN = 6; // Besatzung/Reserven ab so vielen freien Einheiten schicken auf Schwer einen Flanken-Überfall
 export const RAID_MIN_NORMAL = 8; // freie Einheiten auf Normal für einen verkleinerten Flanken-Überfall
 export const RAID_SHARE = 0.3; // Anteil der Gruppe für den Überfall (Schwer)
@@ -120,11 +128,13 @@ export const FLANK_MARGIN = 160; // px: Mindestabstand eines Flanken-Wegpunkts v
 export const FORM_COLUMN_DIST = 1400; // px: ab dieser Marschdistanz nutzt ein unbedrängter Marsch die Kolonne
 export const FORM_LINE_FOES = 4; // sichtbare Gegner am Ziel, ab denen im offenen Feld die Linie statt Keil gewählt wird
 export const FORM_LINE_SPREAD = 220; // px: mittlere Gegner-Streuung am Ziel, ab der die Linie die breitere Feuerfront bietet
+// Gruppen-Rückzug (Schwer, combat.js)
 export const FALLBACK_ODDS = 1.8; // Gruppe zieht ab, wenn die Gegner im Feuer so viel Mal ihren Wert übertreffen
 export const FALLBACK_MIN_FOES = 4; // und mindestens so viele Gegner sichtbar sind
 export const FALLBACK_DIST = 1400; // Rückzugsstrecke Richtung Basis
 export const FALLBACK_GROUP_EXTRA = 200; // px: eigene Einheiten zählen zur Rückzugsgruppe bis THREAT_RANGE + so viel um den Schwerpunkt der Gegner
 export const FALLBACK_HOLD = 30; // s, in denen nach einem Rückzug keine Angriffsbefehle kommen
+// Baufahrzeuge (build.js / produce.js)
 export const ENG_NEAR = 250; // Baufahrzeug näher an einer Baustelle: die automatische Zuweisung übernimmt
 export const ENG_BASE = 1; // Baufahrzeuge, die die KI hält, solange sie weniger fertige FOBs als ENG_MORE_FOBS hat
 export const ENG_MORE = 2; // Baufahrzeuge, die die KI ab ENG_MORE_FOBS fertigen FOBs hält
@@ -132,26 +142,26 @@ export const ENG_MORE_FOBS = 3; // fertige FOBs, ab denen die KI ENG_MORE Baufah
 export const ENG_EVERY = 8; // s zwischen zwei Anfahrtbefehlen an ein Baufahrzeug je Baustelle
 export const ENG_GAP = 40; // px: der Anfahrtspunkt liegt so weit unter dem Rand der Baustelle
 export const ENG_TAKEN_PEN = 1000; // px: Malus für eine Baustelle, die schon ein anderes Baufahrzeug anfährt
+// LKW-Versorger der Armee und Pendler (logistics.js)
 export const SUPPLY_BEHIND = 150; // Versorger steht so weit hinter dem Schwerpunkt der Armee
 export const SUPPLY_FROM = 15; // Kampfeinheiten, ab denen ein LKW als Versorger der Armee fährt
 export const PEND_PER = 2; // ein Pendler-LKW je so vielen Außen-FOBs (aufgerundet)
 export const PEND_MAX = 3; // höchstens so viele Pendler-LKW
+// Warteschlangen der Ausbildung und Aufträge je Denkschritt (produce.js)
 export const QUEUE_RICH = 900; // Geld, ab dem die Warteschlange eines Ausbildungsgebäudes länger sein darf:
 export const QUEUE_LONG = 4; // so viele Aufträge mit genug Geld
 export const QUEUE_SHORT = 2; // sonst so viele
 export const TRUCK_QUEUE_MAX = 2; // LKW: ein Auftrag kommt nur in ein Gebäude, dessen Warteschlange kürzer als so viele ist
 export const TRAIN_PER_THINK = 4; // Ausbildungsaufträge je Denkschritt (produce)
-// Soll-Lagerstand je FOB (Zonen-FOB, Hauptstadt, übrige FOBs); Pendler füllen darauf auf, Versorger laden dort (dazu FORT_WANT)
-export const FOB_WANT = { zone: { bm: 400, mun: 300, fuel: 150 }, home: { bm: 300, mun: 200, fuel: 200 }, other: { bm: 300, mun: 150, fuel: 80 } };
-// Luftabwehr (seit v5.71, nicht auf Leicht): nach gesehenen gegnerischen Hubschraubern und Flugzeugen (je Art gemerkt AIR_MEMORY s)
+export const FOB_WANT = { zone: { bm: 400, mun: 300, fuel: 150 }, home: { bm: 300, mun: 200, fuel: 200 }, other: { bm: 300, mun: 150, fuel: 80 } }; // Soll-Lagerstand je FOB (Zonen-FOB, Hauptstadt, übrige FOBs); Pendler füllen darauf auf, Versorger laden dort (dazu FORT_WANT)
+// Luftabwehr (nicht auf Leicht): nach gesehenen gegnerischen Hubschraubern und Flugzeugen (je Art gemerkt AIR_MEMORY s)
 // baut die KI Gepard, Flak (gegen Hubschrauber) und SAM (gegen Flugzeuge). Gesamtanteil = min(AIR_MAX, Luftziele × AIR_PER)
 // der Kampfeinheiten, aufgeteilt nach AIR_SPLIT und gewichtet mit dem Anteil der Luftart an den gesehenen Luftzielen.
 export const AIR_PER = 0.04; // Zielanteil Luftabwehr je gesehenem gegnerischen Hubschrauber oder Flugzeug
 export const AIR_MAX = 0.25; // höchstens dieser Anteil Luftabwehr an den Kampfeinheiten
-// Verteilung je Luftart (je Art Summe 1): Hubschrauber → Gepard und Flak, Flugzeuge → SAM und Gepard
-export const AIR_SPLIT = { heli: { gepard: 0.6, flak: 0.4 }, jet: { sam: 0.7, gepard: 0.3 } };
+export const AIR_SPLIT = { heli: { gepard: 0.6, flak: 0.4 }, jet: { sam: 0.7, gepard: 0.3 } }; // Verteilung je Luftart (je Art Summe 1): Hubschrauber → Gepard und Flak, Flugzeuge → SAM und Gepard
 export const AIR_MEMORY = 120; // s, so lange merkt sich die KI gesehene Luftziele je Art (für die Luftabwehr)
-// Scharfschützen (seit v5.71, Normal und Schwer): gegen viele gesehene gegnerische Soldaten, wenn die KI selbst eine Armee hat
+// Scharfschützen (Normal und Schwer): gegen viele gesehene gegnerische Soldaten, wenn die KI selbst eine Armee hat
 export const SNIPER_FROM = 10; // sichtbare gegnerische Soldaten, ab denen Scharfschützen in die Mischung kommen
 export const SNIPER_ARMY = 12; // und die KI selbst mindestens so viele Kampfeinheiten hat
 export const SNIPER_SHARE = 0.04; // Zielanteil Scharfschützen an den Kampfeinheiten (laufen mit der Armee)
@@ -168,20 +178,21 @@ export const JAM_TARGETS = ['sam', 'gepard', 'manpads']; // gegnerische Flugabwe
 export const ESCORT_TYPES = ['medic', 'jammer', 'recovery']; // Sanitäter, Störsender und Bergepanzer folgen der Armee (sie kämpfen nicht)
 export const ESCORT_EVERY = 10; // s zwischen zwei Prüfungen, ob ein Begleiter zurückbleibt
 export const ESCORT_DIST = 250; // px: ein untätiger Begleiter, der weiter als das vom Schwerpunkt der Armee steht, rückt nach
-// Panzerhaubitze (seit v5.26, nicht auf Leicht): Haubitze ab einer Armee von ART_FROM Kampfeinheiten; sie fährt nicht in den Wellen mit,
+// Panzerhaubitze (nicht auf Leicht): Haubitze ab einer Armee von ART_FROM Kampfeinheiten; sie fährt nicht in den Wellen mit,
 // sondern steht ART_BEHIND px hinter der Armee
 export const ART_SHARE = 0.06; // Zielanteil Panzerhaubitzen an den Kampfeinheiten
 export const ART_FROM = 15; // eigene Kampfeinheiten, ab denen sie Panzerhaubitzen ausbildet
 // Kampfhubschrauber (Paket „KI-Einheiten“): hält GUNSHIPS[Schwierigkeit] am Heliport ab GUN_FROM eigenen Kampfeinheiten (Geld danach
 // GUN_RESERVE), nur aus Überschuss (Sparen ließ die Armee minutenlang ohne Nachschub). Er fliegt mit den Wellen
 // und tankt wie die Bodentruppen an FOB und LKW.
-export const GUNSHIPS = { easy: 0, normal: 1, hard: 2 };
-export const GUN_FROM = 12;
-export const GUN_RESERVE = 200;
+export const GUNSHIPS = { easy: 0, normal: 1, hard: 2 }; // so viele Kampfhubschrauber hält sie je Schwierigkeit am Heliport
+export const GUN_FROM = 12; // eigene Kampfeinheiten, ab denen sie Kampfhubschrauber ausbildet
+export const GUN_RESERVE = 200; // Geld, das nach dem Kauf eines Kampfhubschraubers übrig bleiben muss
 export const GUN_SAVE_FROM = 600; // s Spielzeit, ab der die KI begrenzt auf einen Kampfhubschrauber spart (davor nur aus Überschuss, damit Bahn und erster Jet nicht verzögern)
 export const GUN_SAVE_MAX = 90; // s: längste Sparphase je Versuch auf einen Kampfhubschrauber (Paket „KI-Heliports und Kampfhubschrauber“); danach Pause
 export const GUN_SAVE_PAUSE = 150; // s Pause nach einem abgebrochenen Sparversuch auf einen Kampfhubschrauber
 export const GUN_SAVE_COOLDOWN = 60; // s Pause nach einer Kampfhubschrauber-Bestellung, bevor auf den nächsten gespart wird
+// Stellung der Panzerhaubitzen hinter der Armee (combat.js)
 export const ART_BEHIND = 450; // px hinter dem Schwerpunkt der Armee (Fallback ohne Feldtruppen)
 export const ART_EVERY = 5; // s zwischen zwei Stellungswechseln einer Artillerie-Einheit
 export const ART_SPACING = 40; // px: Abstand der Stellplätze der Artillerie (Raster, je Reihe ART_COLS)
@@ -236,7 +247,8 @@ export const SEAD_STALE_R = 120; // px: sichtbare gemerkte Flugabwehr, die weite
 export const SEAD_ZONE_PAD = 450; // px über den Zonenradius hinaus: gegnerische Flugabwehr so nah an der Zone gilt als luftblockierend
 export const SEAD_PRIO = { sam: 1, gepard: 2, tower: 2, aa: 3, flak: 4, manpads: 5 }; // SEAD-Zielrangfolge für Artillerie (kleinere Zahl = höhere Priorität)
 export const JAM_PUSH_AHEAD = 120; // px: Störsender rückt bei gegnerischer Lenk-Flugabwehr so weit vor den Front-Schwerpunkt Richtung Flugabwehr/Zone
-// Pioniere (Paket K4, repariert in „KI-Pioniere reparieren“, nicht auf Leicht): legen Minen im Bauradius der vordersten FOB Richtung Zone/Gegner (Befehl layMine) und räumen sichtbare gegnerische Minen
+// Pioniere (Paket K4, repariert in „KI-Pioniere reparieren“, nicht auf Leicht): legen Minen im Bauradius der vordersten FOB
+// Richtung Zone/Gegner (Befehl layMine) und räumen sichtbare gegnerische Minen
 export const SAPPER_ARMY = 12; // eigene Kampfeinheiten, ab denen die KI Pioniere ausbildet (Kaserne)
 export const SAPPER_MAX = 2; // höchstens so viele Pioniere (Kaserne)
 export const SAPPER_MONEY = 800; // Geld, das nach dem Kauf eines Pioniers übrig bleiben muss (Festung und Drohnen gehen vor)
@@ -249,6 +261,7 @@ export const MINE_BLDG = 50; // px: eigene Gebäude so nah – dort keine Mine
 export const MINE_TRIES = 6; // Zufallspunkte je Minenbefehl
 export const MINE_SWEEP_EVERY = 4; // s zwischen zwei Minenräum-Befehlen je Pionier
 export const MINE_SWEEP_SAFE = 300; // px: kein Minenräumen, solange sichtbare gegnerische Kampfeinheiten so nah an der Mine stehen
+// Versorger, Pendler und Werk als Quelle (logistics.js)
 export const SUPPLY_MIN = 0.25; // Versorger lädt nach, wenn die Ladung unter diesem Anteil liegt
 export const VERS_STOCK_MIN = 100; // Lagerstand einer FOB, ab dem der Versorger dort Munition oder Treibstoff lädt
 export const VERS_LOAD_EVERY = 6; // s zwischen zwei Ladebefehlen an einen Versorger
@@ -263,13 +276,14 @@ export const SURPLUS_KEEP = 0.5; // Anteil des Sollbestands, den eine FOB als ei
 export const ROUTE_LOAD = 50; // Ladung eines LKW (Einheiten): ab ihr gilt die Route als beladen, sie lohnt die Abgabe
 export const ROUTE_STOCK = 60; // Lagerstand einer Quell-FOB, ab dem eine Pendler-Route weiterläuft
 export const ROUTE_NEED_MIN = 0.1; // Anteil des Bedarfs, unter dem eine Pendler-Route endet (Ziel ist fast voll)
-export const WORK_SOURCE_NEAR = 0.5; // Pendler holt am eigenen Werk (Ausgangslager, seit v5.70), wenn es höchstens so weit von der Bedarfs-FOB liegt wie die beste FOB-Quelle mal diesen Faktor (oder keine FOB Überschuss hat)
+export const WORK_SOURCE_NEAR = 0.5; // Pendler holt am eigenen Werk (Ausgangslager), wenn es höchstens so weit von der Bedarfs-FOB liegt wie die beste FOB-Quelle mal diesen Faktor (oder keine FOB Überschuss hat)
 export const WORK_SOURCE_TRUCKS = 1; // so viele KI-LKW pendeln höchstens gleichzeitig ab demselben Werk
 export const WORK_SOURCE_MIN_RATE = 0.2; // Ware je s: ein Werk taugt als Quelle für Pendler nur, wenn es gerade mindestens so viel erzeugt (sonst zählt nur sein Ausgangslager ab SURPLUS_MIN)
+// Häuserkampf: Häuser besetzen, stürmen und ausbauen (combat.js)
 export const GARRISON_SHARE = 0.4; // Anteil der Infanterie in der Zone, der Stadthäuser besetzt (Häuserkampf)
 export const GARRISON_RANGE = 500; // ein Soldat geht nur in ein Haus in diesem Umkreis
 export const GARRISON_EVERY = 8; // s zwischen zwei Besetzungsrunden
-export const STORM_EVERY = 8; // s zwischen zwei Prüfungen, ob die KI ein vom Gegner besetztes Haus stürmt (Häuserkampf II, seit v5.67)
+export const STORM_EVERY = 8; // s zwischen zwei Prüfungen, ob die KI ein vom Gegner besetztes Haus stürmt (Häuserkampf II)
 export const STORM_RANGE = 450; // px: freie Infanterie in diesem Umkreis um das Haus zählt als Sturmtruppe
 export const STORM_RATIO = 2; // so viele Stürmer je Besatzer braucht die KI mindestens
 export const STORM_WIRE = 1.5; // hat das Haus Stacheldraht, steigt dieses Verhältnis um diesen Faktor
@@ -279,9 +293,11 @@ export const STORM_MARCH = true; // auch Infanterie im Angriffsmarsch mit Ziel i
 export const HOUSE_WORK_EVERY = 10; // s zwischen zwei Ausbau-Runden für die eigenen Besatzungshäuser
 export const HOUSE_WORK_ORDER = ['sandbags', 'wire', 'mgnest']; // Reihenfolge, in der die KI ein Haus ausbaut (Schlüssel aus BALANCE.garrison.works)
 export const HOUSE_WORK_RESERVE = 400; // Geld, das nach dem Preis eines Ausbaus übrig bleiben soll
+// Versorgungskisten (logistics.js)
 export const CRATE_EVERY = 6; // s zwischen zwei Runden der Kistensuche
-export const CRATE_RANGE = 5500; // ein Soldat holt nur Kisten in diesem Umkreis (seit v5.14 mit der größeren Karte 5500 statt 4500)
+export const CRATE_RANGE = 5500; // ein Soldat holt nur Kisten in diesem Umkreis 
 export const CRATE_ZONE_PEN = 800; // px: Malus für Soldaten in der Konfliktzone bei der Wahl des Kistenholers (sie verdienen dort Geld)
+// Kommandeur (combat.js / produce.js)
 export const CMD_BEHIND = 220; // Kommandeur steht so weit hinter dem Schwerpunkt der Armee (seine Aura reicht 300 px)
 export const CMD_FRONT = 120; // px: bei nahen Gegnern weicht der Kommandeur auf einen Punkt so weit vor der Hauptstadt (Richtung Zone) aus
 export const CMD_FIELD_MIN = 3; // Kampfeinheiten draußen, ab denen der Kommandeur dem Schwerpunkt folgt (sonst wartet er am Sammelpunkt)
@@ -290,20 +306,23 @@ export const CMD_MOVE = 200; // neuer Marschbefehl erst, wenn der Wunschplatz so
 export const CMD_ARRIVED = 0.5; // Anteil von CMD_MOVE: steht der Kommandeur so nah am Wunschplatz, bekommt er keinen Befehl
 export const CMD_RESERVE = 300; // Geld, das nach der Ausbildung eines neuen Kommandeurs übrig bleiben soll
 export const CMD_FROM = 90; // s Spielzeit, ab der ein gefallener Kommandeur ersetzt wird
-export const UPGRADES = ['tank', 'inf', 'mech', 'elec', 'def', 'air', 'log', 'art']; // Forschung (seit v5.04): Äste nach Vorliebe; die KI forscht Stufe für Stufe, in jeder Stufe in dieser Reihenfolge
+// Forschung (produce.js)
+export const UPGRADES = ['tank', 'inf', 'mech', 'elec', 'def', 'air', 'log', 'art']; // Forschung: Äste (Kampfpanzer, Infanterie, Schützenpanzer/Flugabwehr, Elektronik, Stellungen, Luftwaffe, Logistik, Artillerie) nach Vorliebe; die KI forscht Stufe für Stufe, in jeder Stufe in dieser Reihenfolge
 export const UPGRADE_RESERVE = 400; // Geld, das nach einer Verbesserung übrig bleiben soll (sie kommt nur aus Überschuss)
 export const UPGRADE_QUEUE = 1; // wartende Forschungen hinter der laufenden (mehr nimmt die KI nicht an)
 export const UPGRADE_LEAN_MUL = 2; // Faktor auf UPGRADE_RESERVE, wenn der Schwierigkeitsgrad Leicht keine Forschung hat (cfg.upgrades aus)
+// Brücken und Straßen räumen (build.js)
 export const BRIDGE_EVERY = 10; // s zwischen zwei Prüfungen der eigenen Brücken
 export const BRIDGE_RESERVE = 150; // Geld, das nach dem Wiederaufbau einer Brücke übrig bleiben soll
 export const ROAD_REPAIR_EVERY = 10; // s zwischen zwei Prüfungen auf Schutt eigener Straßen (Paket „Straßen“): je Prüfung höchstens ein Baufahrzeug zum Räumen
 export const ROAD_REPAIR_SAFE = 400; // px: kein Räumen, solange sichtbare gegnerische Kampfeinheiten so nah am Schutt stehen
+// Festung und Verteidigung an den FOBs (build.js)
 export const FORT_EVERY = 15; // s zwischen zwei Ausbau-Runden der Festung (der Befehl ergänzt nur, was fehlt)
 export const FORT_BM_MIN = 250; // Baumaterial im Lager der FOB, ab dem der Ausbau beginnt (damit Mauern nicht alles aufbrauchen)
 export const FORT_CREW_RANGE = 800; // ein freier Schütze geht nur in einen Turm in diesem Umkreis
 export const FORT_CREW_GIVEUP = 60; // s: wer so lange mit Befehl „in den Turm“ nicht drin ist, kommt nicht hin (eingeschlossen) und zählt nicht mehr
 export const FORT_CREW_EVERY = 90; // s: fehlt Turmbesatzung in der Nähe, bildet die KI höchstens so oft Schützen dafür aus (Paket „Turmbesatzung“)
-export const FORT_CLEAR = 224; // px ab Mitte einer FOB: Mörser und Flak bauen die KI außerhalb des Mauerrings (sonst belegen sie die Ringzellen, seit v5.164)
+export const FORT_CLEAR = 224; // px ab Mitte einer FOB: Mörser und Flak bauen die KI außerhalb des Mauerrings (sonst belegen sie die Ringzellen)
 export const FORT_ROOFS = ['mortar', 'sam', 'flak']; // Reihenfolge der Dachaufbauten je Festung (mit gegnerischen Luftzielen zuerst SAM)
 export const DEF_FULL_FOBS = 2; // fertige FOBs, ab denen die KI die volle Verteidigung baut (sonst nur bei Alarm an der Hauptstadt)
 export const DEF_BUSY_MAX = 2; // unfertige Baustellen (ohne FOB), ab denen kein weiterer Verteidigungsbau beginnt (Baufahrzeug ausgelastet)
@@ -312,8 +331,9 @@ export const DEF_ZONE_MORTARS = 2; // Mörser an der Zonen-FOB (Brennpunkt)
 export const DEF_RING_MIN = 130; // px: Verteidigungsgebäude stehen mindestens so weit vom FOB-Mittelpunkt (bei Festungen gilt FORT_CLEAR)
 export const DEF_RING_MAX = 330; // px: ... und höchstens so weit
 export const FORT_WANT = { bm: 150, mun: 150 }; // zusätzlicher Soll-Lagerstand einer ausgebauten FOB (Nachschub für Mörser, Flak, Reparatur)
-export const HELI_MIN_MONEY = 300; // seit v5.26: so viel über seinem Preis spart die KI auf den Transporthubschrauber (erst bei einer Festung), keine Kampfeinheiten bis dahin; gekauft wird ab seinem Preis
-export const JET_GROUP = 2; // so viele startbereite F-16 fliegen zusammen los (seit v5.03; Zahl der Jets und Reserve: CITY.ai.jets/jetReserve)
+// Transporthubschrauber und Kampfflugzeuge (produce.js / combat.js jets)
+export const HELI_MIN_MONEY = 300; // so viel über seinem Preis spart die KI auf den Transporthubschrauber (erst bei einer Festung), keine Kampfeinheiten bis dahin; gekauft wird ab seinem Preis
+export const JET_GROUP = 2; // so viele startbereite F-16 fliegen zusammen los (Zahl der Jets und Reserve: CITY.ai.jets/jetReserve)
 export const JET_EVERY = 6; // s zwischen zwei Startbefehlen an die Jets
 export const JET_STEEL_LOTS = 10; // fehlt Stahl für ein Flugzeug, kauft sie davor höchstens so viele Lose am Markt (combat.js steelFor)
 // Sparlogik für Kampfflugzeuge (Paket „KI-Sparlogik“, combat.js jets): begrenzt die Sparphase und schützt die Bodentruppen
@@ -321,7 +341,6 @@ export const JET_SAVE_MIN_ARMY = 10; // eigene Kampfeinheiten, unter denen die K
 export const JET_SAVE_MAX = 120; // s: längste Sparphase je Versuch auf einen Jet; danach bricht sie ab und bildet wieder Bodentruppen aus
 export const JET_SAVE_PAUSE = 180; // s Pause nach einem abgebrochenen Sparversuch, bevor die KI erneut auf einen Jet spart
 export const JET_SAVE_COOLDOWN = 60; // s Pause nach einer Jet-Bestellung, bevor die KI wieder für den nächsten Jet spart (Bodentruppen nachziehen)
-// Luftschlag der KI (Paket „Aufklären und Luftschlag“, combat.js strikeTarget): Jets mit Bodenwaffen greifen gesehene Gruppen an und landen danach
 // Kampfhubschrauber im Einsatz (Paket „Hubschrauber im Gefecht“, combat.js gunshipOps): Luftnahunterstützung vom Heliport aus
 export const GUN_EVERY = 4; // s zwischen zwei Einsatzentscheidungen
 export const GUN_HP = 0.5; // unter diesem Anteil der Trefferpunkte landet er am Heliport (Reparatur)
@@ -333,6 +352,7 @@ export const GUN_REACH = 0.45; // Einsatzradius vom Heliport: Anteil seiner Reic
 export const GUN_AA_MARGIN = 100; // px über die Reichweite gesehener reiner Flugabwehr (Flak, SAM, Gepard, Fliegerfaust) hinaus: Ziele darin greift er nicht an
 export const GUN_HOME_R = 600; // px: Gegner so nah an eigenen Gebäuden (FOB, Stadt) gelten als Kontakt, auch ohne eigene Truppen daneben
 export const GUN_CHASE = 800; // px: in der Luft ohne Ziel greift er die nächste Gruppe so nah an, sonst landet er
+// Luftschlag der KI (Paket „Aufklären und Luftschlag“, combat.js strikeTarget): Jets mit Bodenwaffen greifen gesehene Gruppen an und landen danach
 export const STRIKE_EVERY = 20; // s zwischen zwei Luftschlägen
 export const STRIKE_MIN = 450; // Geldwert der Gegner um das Ziel, ab dem sich ein Luftschlag lohnt (Paket „KI-Luftschläge und Kerosin“, vorher 800)
 export const STRIKE_CLUSTER_R = 320; // px: gesehene Gegner so nah am Ziel zählen zu seinem Wert (Gruppe; vorher 180)

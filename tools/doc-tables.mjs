@@ -1,4 +1,5 @@
 // Erzeugt die Wertetabellen des PRD (§6; „Werte“ seit Paket „Einheitentabelle Stadt“ mit Stahl, Einwohnern und Ausbildungsgebäude aus CITY) in docs/prd/einheiten.md, Forschung in docs/prd/wetter-forschung.md, seit v5.79) aus js/data/ (Einheiten, Gebäude, Waffen), damit das PRD nie veraltet.
+// KI-Werte (Paket „KI-PRD gliedern“): docs/prd/ki-konstanten.md aus js/data/ai.js, CITY.ai und BALANCE.difficulty samt ihren Kommentaren.
 // Aufruf: `npm run docs` (schreibt die Dateien unter docs/prd/). test/doctables.test.js schlägt fehl, wenn die Tabellen nicht mehr zur Config passen.
 // Die Tabellen stehen in den Dateien unter docs/prd/ zwischen <!-- auto:NAME:start --> und <!-- auto:NAME:end -->; dazwischen nichts von Hand ändern.
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
@@ -10,6 +11,7 @@ import { RESEARCH } from '../js/data/research.js';
 import { CITY } from '../js/data/city.js';
 import { KIND_NAME } from '../js/data/citykinds.js';
 import { researchEffect } from '../js/game/research.js';
+import * as AI_CONST from '../js/data/ai.js';
 
 export const PRD_DIR = fileURLToPath(new URL('../docs/prd/', import.meta.url)); // Themen-Dateien des PRD (seit v5.79)
 export const PRD_FILES = readdirSync(PRD_DIR).filter((f) => f.endsWith('.md')).sort().map((f) => PRD_DIR + f);
@@ -104,9 +106,104 @@ function researchTable() {
   return table(['Stufe', 'Ast', 'Forschung', 'Schlüssel', 'Preis, Zeit', 'Wirkung'], rows);
 }
 
+// ---- KI-Werte (docs/prd/ki-konstanten.md): Wert aus dem Modul, Bedeutung aus dem Kommentar der Quellzeile ----
+const src = (rel) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8').split('\n');
+const cell = (t) => (t ? t.replace(/\|/g, '\\|') : '–');
+
+/** Wert für eine Tabellenzelle: Zahlen deutsch, Listen mit Komma, Objekte als „Schlüssel Wert“. */
+function fmtVal(v) {
+  if (typeof v === 'number') return v === Infinity ? '∞' : fmt(v);
+  if (typeof v === 'boolean') return v ? 'ja' : 'nein';
+  if (v === null || v === undefined) return '–';
+  if (typeof v === 'string') return `\`${v}\``;
+  if (Array.isArray(v)) return v.map(fmtVal).join(', ');
+  return Object.entries(v)
+    .map(([k, x]) => `${k} ${x && typeof x === 'object' && !Array.isArray(x) ? `(${fmtVal(x)})` : fmtVal(x)}`)
+    .join(', ');
+}
+
+/**
+ * Liest Zeilen „Schlüssel = Wert; // Kommentar“ und Kopfkommentare (eine oder mehrere Zeilen „// …“ direkt hintereinander).
+ * Jeder Kopfkommentar beginnt einen Abschnitt: Überschrift = erste Zeile bis „ (“ oder „:“, darunter der ganze Kopf.
+ */
+function sections(lines, keyRe, headRe, first) {
+  const out = [{ title: first, head: [], rows: [] }];
+  let head = null;
+  let afterKey = false; // eine Kommentarzeile direkt nach einem Schlüssel, die klein beginnt, setzt dessen Kommentar fort
+  for (const line of lines) {
+    const h = line.match(headRe);
+    if (h && afterKey && /^[a-zäöü]/.test(h[1])) {
+      const row = out.at(-1).rows.at(-1);
+      row[1] = `${row[1]} ${h[1]}`;
+      continue;
+    }
+    afterKey = false;
+    if (h) {
+      (head ??= []).push(h[1]);
+      continue;
+    }
+    const k = line.match(keyRe);
+    if (!k) {
+      head = null;
+      continue;
+    }
+    afterKey = true;
+    if (head) out.push({ title: head[0].split(/ \(|: /)[0].replace(/[.:]$/, ''), head, rows: [] });
+    head = null;
+    out.at(-1).rows.push([k[1], (k[2] ?? '').trim()]);
+  }
+  return out.filter((s) => s.rows.length);
+}
+
+function sectionTables(secs, values, what) {
+  const keys = secs.flatMap((s) => s.rows.map(([k]) => k));
+  const missing = Object.keys(values).filter((k) => !keys.includes(k));
+  const extra = keys.filter((k) => !(k in values));
+  if (missing.length || extra.length) throw new Error(`${what}: Quelltext und Werte passen nicht (fehlt: ${missing.join(', ')}; zu viel: ${extra.join(', ')})`);
+  return secs
+    .map((s) => {
+      const rows = s.rows.map(([k, c]) => [`\`${k}\``, cell(fmtVal(values[k])), cell(c)]);
+      return [`### ${s.title}`, '', ...s.head.map((l) => `> ${l}`), ...(s.head.length ? [''] : []), table(['Konstante', 'Wert', 'Bedeutung'], rows)].join('\n');
+    })
+    .join('\n\n');
+}
+
+/** Armee-KI: alle Exporte aus js/data/ai.js, gegliedert nach den Kopfkommentaren der Datei. */
+function aiConstTables() {
+  const lines = src('../js/data/ai.js');
+  const body = lines.slice(lines.indexOf('')); // ohne den Dateikopf
+  return sectionTables(sections(body, /^export const (\w+) = .*?;(?: \/\/ (.*))?$/, /^\/\/ (.*)$/, 'Allgemein'), AI_CONST, 'js/data/ai.js');
+}
+
+/** Stadt-KI: CITY.ai aus js/data/city.js, gegliedert nach den Kommentarblöcken. */
+function aiCityTables() {
+  const lines = src('../js/data/city.js');
+  const i = lines.indexOf('  ai: {');
+  const j = lines.indexOf('  },', i);
+  return sectionTables(sections(lines.slice(i + 1, j), /^ {4}(\w+): .*?,(?: \/\/ (.*))?$/, /^ {4}\/\/ (.*)$/, 'Grundwerte'), CITY.ai, 'CITY.ai');
+}
+
+/** Je Schwierigkeit: BALANCE.difficulty, Bedeutung aus den Kommentarzeilen „// schlüssel: …“ im Block. */
+function aiDiffTable() {
+  const lines = src('../js/data/balance.js');
+  const i = lines.indexOf('  difficulty: {');
+  const desc = {};
+  for (const l of lines.slice(i + 1, lines.indexOf('  },', i))) {
+    const m = l.match(/^ {4}\/\/ (\w+): (.*)$/);
+    if (m) desc[m[1]] = m[2];
+  }
+  const D = BALANCE.difficulty;
+  const keys = Object.keys(D.normal);
+  const missing = keys.filter((k) => !desc[k]);
+  if (missing.length) throw new Error(`BALANCE.difficulty: Kommentarzeile „// schlüssel: …“ fehlt für ${missing.join(', ')}`);
+  const rows = keys.map((k) => [`\`${k}\``, ...['easy', 'normal', 'hard'].map((d) => cell(fmtVal(D[d][k]))), cell(desc[k])]);
+  return table(['Schlüssel', 'Leicht', 'Normal', 'Schwer', 'Bedeutung'], rows);
+}
+
 /** Alle erzeugten Tabellen: Name → Markdown. */
 export function renderTables() {
-  return { units: unitsTable(), buildings: buildingsTable(), weapons: weaponsTable(), research: researchTable() };
+  return { units: unitsTable(), buildings: buildingsTable(), weapons: weaponsTable(), research: researchTable(),
+    aiconst: aiConstTables(), aicity: aiCityTables(), aidiff: aiDiffTable() };
 }
 
 /**

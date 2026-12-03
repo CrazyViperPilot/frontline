@@ -9,7 +9,8 @@ import { RESEARCH } from '../data/research.js';
 import { canBuild } from '../game/construction.js';
 import { PROPS } from '../data/props.js';
 
-const GK = BALANCE.garrison.kinds;
+const GAR = BALANCE.garrison;
+const GK = GAR.kinds;
 const WX = BALANCE.weather;
 const FOB = BALANCE.fob;
 const AIR = CITY.air;
@@ -36,8 +37,8 @@ export const KEYS = [
   ['G', 'Kaserne oder Fabrikhalle gewählt: Sammelpunkt setzen (Knopf, auch per Touch), dann Stelle antippen bzw. anklicken; neue Bodeneinheiten fahren dorthin'],
   ['Touch', 'Ein Finger ziehen = Karte schieben · zwei Finger = Zoomen und Schieben · Knopf „Auswahl“ rechts, dann ein Finger ziehen = Rahmen um viele Einheiten'],
   ['Q', 'Pionier gewählt: Mine legen (dann Stelle anklicken; getarnt, bei gegnerischen Fahrzeugen, Infanterie löst nicht aus) · Taste F im Kasernenmenü = Pionier ausbilden'],
-  ['C-130 gewählt', 'Befehlskarte „Fallschirm absetzen“ (ohne Taste): Zielpunkt anklicken, das Flugzeug fliegt hin und setzt die Passagiere im Umkreis 80 px ab; ' +
-    'sie hängen 3 s am Fallschirm (schießen nicht)'],
+  ['C-130 gewählt', `Befehlskarte „Fallschirm absetzen“ (ohne Taste): Zielpunkt anklicken, das Flugzeug fliegt hin und setzt die Passagiere im Umkreis ${UNITS.c130.dropRadius} px ab; ` +
+    `sie hängen ${de(UNITS.c130.chuteTime)} s am Fallschirm (schießen nicht)`],
   ['I', 'Soldaten gewählt: Einsteigen (dann LKW, Baufahrzeug, Schützenpanzer, Hubschrauber oder ein Haus der Stadt antippen) · O = Absetzen bzw. Raus aus dem Haus'],
   ['Kisten', `Versorgungskisten (gelbe Quadrate auf der Minimap) liegen abseits der Zone: Soldaten gewählt, Rechtsklick oder Tippen auf die Kiste – der nächste holt sie, ` +
     `die übrigen begleiten ihn. Der Träger geht langsamer, schießt nicht und bringt sie zur nächsten eigenen FOB · jede eingelagerte Kiste +${BALANCE.crates.income} Geld/s · ` +
@@ -46,8 +47,8 @@ export const KEYS = [
     `Fabrik ${GK.factory.cap} Plätze). Drinnen geschützt, ein Stockwerk höher, Reichweite ab der Hauswand · Klick aufs eigene Haus wählt die Besatzung · ` +
     `O oder ein Marschbefehl = Raus · Handwaffen kratzen nur, Kanonen, RPG, Granaten und Mörser bringen das Haus zum Einsturz (Besatzung verletzt); ` +
     `Splitter treffen die Besatzung schon vorher · X = Stürmen (Soldaten laufen an ein gegnerisches Haus, kämpfen an der Wand und ziehen ein) · Besatzer bauen das Haus aus: ` +
-    `Z Sandsäcke, N MG-Nest, W Stacheldraht · Ein besetztes Haus zählt in der Konfliktzone zusätzlich zu den Besatzern wie 2 Soldaten (in der Hot Zone 4) · ` +
-    `Besatzer sehen 25 % weiter · Infanterie an einer Ruine (bis 40 px vom Rand) nimmt nur 70 % Schaden · Besatzer schießen nur zur Straßenseite des Hauses (Fenster zur Straße, ` +
+    `Z Sandsäcke, N MG-Nest, W Stacheldraht · Ein besetztes Haus zählt in der Konfliktzone zusätzlich zu den Besatzern wie ${GAR.zoneWeight} Soldaten (in der Hot Zone ${GAR.zoneWeight * 2}) · ` +
+    `Besatzer sehen ${pct(GAR.sightMul - 1)} % weiter · Infanterie an einer Ruine (bis ${GAR.ruinCover.r} px vom Rand) nimmt nur ${pct(GAR.ruinCover.mul)} % Schaden · Besatzer schießen nur zur Straßenseite des Hauses (Fenster zur Straße, ` +
     `Seiten ohne Straße in der Nähe sind blind)`],
   ['Zäune und Mauern', 'Halten Infanterie und Radfahrzeuge auf; Kettenfahrzeuge (Panzer, Schützenpanzer …) walzen Zäune und Bruchsteinmauern nieder, Betonmauern nicht · ' +
     'Infanterie dahinter nimmt weniger Schaden, wenn die Mauer zwischen ihr und dem Schützen liegt (Mörser und Luftangriffe ausgenommen) · Betonmauern verdecken die Sicht · ' +
@@ -102,7 +103,7 @@ export const KEYS = [
     'Z legt eine Mine (trifft Bodeneinheiten des Gegners)'],
   ['L / U / T', 'LKW gewählt: Laden (dann FOB anklicken) · Entladen (FOB anklicken) · Pendeln (Start: FOB oder Werk mit Ausgangslager, dann Ziel-FOB)'],
   ['O (U-2)', 'Stellplatz gewählt: O bildet eine U-2 aus (Höhenaufklärer, belegt den ganzen Stellplatz allein). ' +
-    'In der Luft sieht sie 1800 px weit (am Boden normal) und ist nur von der F-22 angreifbar; Flak, SAM, F-16 und Gebäude treffen sie nicht · Befehl Ziel auf der Karte: ' +
+    `In der Luft sieht sie ${UNITS.u2.airSight} px weit (am Boden normal) und ist nur von der F-22 angreifbar; Flak, SAM, F-16 und Gebäude treffen sie nicht · Befehl Ziel auf der Karte: ` +
     'sie kreist dort, bis der Treibstoff knapp wird, dann Heimflug'],
   ['S (Su-27)', 'Stellplatz gewählt: S bildet eine Su-27 aus (Kampfflugzeug wie die F-16, etwas schneller und mit größerer Reichweite, ' +
     'belegt einen der zwei Plätze am Stellplatz) · Start, Landung und Waffen wie bei der F-16 (Luft-Luft-Lenkraketen gegen Hubschrauber und Flugzeuge, ' +
@@ -160,7 +161,7 @@ export const KEYS = [
     `Heliport (Hubschrauber) und Stellplätze des Fliegerhorsts (F-16 mit ${UNITS.f16.hotkey}, F-22 mit ${UNITS.f22.hotkey}, Su-27 mit ${UNITS.su27.hotkey}, ` +
     `A-10 mit ${UNITS.a10.hotkey}, C-130 mit ${UNITS.c130.hotkey}; ${CITY.air.standJets} Flugzeuge je Stellplatz, F-16, F-22, Su-27, A-10 und C-130 teilen sich die Plätze) aus, ` +
     `bezahlt direkt aus der Stadt; sie bilden nur mit einem Straßenweg zum Lager der Hauptstadt aus (Stellplatz und Heliport auch über einen Kerosintank oder ein Munitionslager ` +
-    `mit Straße im Umkreis), bis 15 Felder Weg voll schnell, weiter weg langsamer (nie unter 30 %), Stau bremst zusätzlich, ohne Weg steht die Ausbildung (rotes X); ` +
+    `mit Straße im Umkreis), bis ${CITY.supply.free} Felder Weg voll schnell, weiter weg langsamer (nie unter ${pct(CITY.supply.min)} %), Stau bremst zusätzlich, ohne Weg steht die Ausbildung (rotes X); ` +
     `das Startviertel hat Kaserne und Fabrikhalle · ✈ Fliegerhorst (Kerosintank, Munitionslager oder Tower gewählt: ihr Umkreis als Kreis, der Tower rahmt die Bahnen grün, ` +
     `die er lotst; Stellplatz oder Heliport gewählt: Umkreis, in dem Tank und Lager stehen müssen; ` +
     `im Baumodus mit einem Fliegerhorst-Werkzeug alle Umkreise blass und der des gerade gezogenen Baus): Bahn (wie Straße ziehen; ` +

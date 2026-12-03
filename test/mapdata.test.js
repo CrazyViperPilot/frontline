@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { Game } from '../js/game/game.js';
 import { AI } from '../js/ai/ai.js';
 import { generateMap } from '../js/game/map.js';
-import { createEmptyMap, normalizeMap, cloneMap, checkMap, listMaps, loadMap, saveMap, deleteMap } from '../js/game/mapdata.js';
+import { createEmptyMap, normalizeMap, cloneMap, checkMap, loadFixedMap } from '../js/game/mapdata.js';
+import { listMaps, loadMap, saveMap, deleteMap } from '../js/ui/mapstore.js';
 import { BALANCE } from '../js/data/balance.js';
 import { Relief, RELIEF, reliefOf } from '../js/game/relief.js';
 
@@ -63,6 +64,8 @@ test('Kartenspeicher: speichern, laden, löschen', () => {
     deleteMap(id);
     assert.equal(listMaps().length, 0);
     assert.equal(loadMap('gibtsnicht'), null);
+    assert.equal(loadMap('fest:east-europe-railway').name, loadFixedMap('fest:east-europe-railway').name, 'feste Karte über den Speicher');
+    assert.equal(loadFixedMap(id), null, 'gespeicherte Karte ist keine feste');
   } finally {
     delete globalThis.localStorage;
   }

@@ -3,7 +3,7 @@
 // Debug: ?mood=morning|day|evening|night (Lichtstimmung) · ?weather=summer|autumn|winter (Jahreszeit) · ?wx=clear|rain|fog|snow (Wetter sofort, ohne Wechsel).
 import { BALANCE } from './data/balance.js';
 import { Game } from './game/game.js';
-import { loadMap } from './game/mapdata.js';
+import { loadMap } from './ui/mapstore.js';
 import { AI } from './ai/ai.js';
 import { createLoop } from './core/loop.js';
 import { Sound } from './audio/sound.js';

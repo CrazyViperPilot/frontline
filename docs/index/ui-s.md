@@ -1,8 +1,13 @@
-# Symbol-Index ui (Teil 2 von 2, stats.js bis status.js)
+# Symbol-Index ui (Teil 2 von 2, saves.js bis status.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/ui/`. Pfade relativ zu `js/ui/`.
 
-## stats.js (Fortsetzung)
+## saves.js (Fortsetzung)
+- syncUp() – Abgleich nach dem Start oder nach Offline-Spielen: Löschungen nachholen, neuere…
+- describe(meta, source) – Eine Zeile für die Anzeige: Spielzeit, Punkte (Eroberung: Tickets) aller Teams,…
+
+## stats.js (3.6 KB)
+- hm(sec) – Spielzeit in Sekunden als „12 min“ oder „2 h 05 min“
 - statsHtml(st) – HTML der Spielstatistik aus der Antwort von matchStats(): Kasse, Kennzahlen und…
 
 ## status.js (3.1 KB)

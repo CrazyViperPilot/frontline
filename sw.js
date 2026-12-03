@@ -1,6 +1,6 @@
 // Frontline Service Worker: network-first (immer die neueste Version), Cache nur als Offline-Fallback.
 // Bei Änderungen an Dateien CACHE_VERSION erhöhen, damit Clients die neue Version laden.
-const CACHE_VERSION = 'frontline-v371';
+const CACHE_VERSION = 'frontline-v372';
 const CACHE_PREFIX = 'frontline-';
 const CACHE_NAME = CACHE_VERSION;
 
@@ -42,6 +42,7 @@ const ASSETS = [
   './js/core/snapshot.js',
   './js/game/savegame.js',
   './js/ui/saves.js',
+  './js/ui/mapstore.js',
   './js/ui/match.js',
   './js/ui/stats.js',
   './js/data/balance.js',

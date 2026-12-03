@@ -5,6 +5,7 @@
 //   intern  – nur die eigene Datei nutzt ihn (Schlüsselwort export entfernen)
 // Aufruf: npm run deadcode            (Liste, Endcode 0)
 //         npm run deadcode -- --json (maschinenlesbar)
+// Als Modul: findDeadExports() liefert { intern, tot }, je Eintrag { file, line, name, list } (test/altlasten.test.js).
 // Die Prüfung ist bewusst einfach (Wortsuche, kein Parser): ein Name, der zufällig auch anderswo vorkommt,
 // gilt als genutzt. Treffer sind deshalb sicher ungenutzt, die Liste ist aber nicht vollständig.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -26,14 +27,6 @@ function walk(dir, exts, out = []) {
   return out;
 }
 
-const jsFiles = walk(join(ROOT, 'js'), ['.js']);
-const otherFiles = [
-  ...walk(join(ROOT, 'test'), ['.js', '.mjs']),
-  ...walk(join(ROOT, 'tools'), ['.js', '.mjs']).filter((p) => !p.endsWith('deadcode.mjs')),
-  ...readdirSync(ROOT).filter((n) => n.endsWith('.html')).map((n) => join(ROOT, n)),
-  ...walk(join(ROOT, 'admin'), ['.html', '.js']),
-];
-const text = new Map([...jsFiles, ...otherFiles].map((p) => [p, readFileSync(p, 'utf8')]));
 
 /** Kommentare entfernen (grob: Block- und Zeilenkommentare außerhalb von Zeichenketten reichen hier). */
 const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
@@ -62,27 +55,43 @@ function exportsOf(src) {
 
 const word = (name) => new RegExp(`(^|[^\\w$])${name.replace(/\$/g, '\\$')}(?![\\w$])`, 'g');
 
-const results = [];
-for (const file of jsFiles) {
-  const src = text.get(file);
-  for (const ex of exportsOf(src)) {
-    const re = word(ex.name);
-    let usedElsewhere = false;
-    for (const [p, t] of text) {
-      if (p === file) continue;
-      re.lastIndex = 0;
-      if (re.test(stripComments(t))) { usedElsewhere = true; break; }
+/** Exporte ohne Nutzer außerhalb ihrer Datei, getrennt nach „intern“ und „tot“. */
+export function findDeadExports() {
+  const jsFiles = walk(join(ROOT, 'js'), ['.js']);
+  const otherFiles = [
+    ...walk(join(ROOT, 'test'), ['.js', '.mjs']),
+    ...walk(join(ROOT, 'tools'), ['.js', '.mjs']).filter((p) => !p.endsWith('deadcode.mjs')),
+    ...readdirSync(ROOT).filter((n) => n.endsWith('.html')).map((n) => join(ROOT, n)),
+    ...walk(join(ROOT, 'admin'), ['.html', '.js']),
+  ];
+  const text = new Map([...jsFiles, ...otherFiles].map((p) => [p, readFileSync(p, 'utf8')]));
+  const results = [];
+  for (const file of jsFiles) {
+    const src = text.get(file);
+    for (const ex of exportsOf(src)) {
+      const re = word(ex.name);
+      let usedElsewhere = false;
+      for (const [p, t] of text) {
+        if (p === file) continue;
+        re.lastIndex = 0;
+        if (re.test(stripComments(t))) { usedElsewhere = true; break; }
+      }
+      if (usedElsewhere) continue;
+      const own = (stripComments(src).match(word(ex.local)) || []).length;
+      results.push({ file: relative(ROOT, file), line: ex.line, name: ex.name, kind: own <= 1 ? 'tot' : 'intern', list: !!ex.list });
     }
-    if (usedElsewhere) continue;
-    const own = (stripComments(src).match(word(ex.local)) || []).length;
-    results.push({ file: relative(ROOT, file), line: ex.line, name: ex.name, kind: own <= 1 ? 'tot' : 'intern', list: !!ex.list });
   }
+  
+  return { results, intern: results.filter((r) => r.kind === 'intern'), tot: results.filter((r) => r.kind === 'tot') };
 }
 
-if (process.argv.includes('--json')) {
-  console.log(JSON.stringify(results, null, 2));
-} else {
-  for (const r of results) console.log(`${r.kind.padEnd(6)} ${r.file}:${r.line}  ${r.name}${r.list ? '  (export-Liste)' : ''}`);
-  const tot = results.filter((r) => r.kind === 'tot').length;
-  console.log(`\n${results.length} Exporte ohne Nutzer außerhalb ihrer Datei (${tot} ganz ungenutzt).`);
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const { results } = findDeadExports();
+  if (process.argv.includes('--json')) {
+    console.log(JSON.stringify(results, null, 2));
+  } else {
+    for (const r of results) console.log(`${r.kind.padEnd(6)} ${r.file}:${r.line}  ${r.name}${r.list ? '  (export-Liste)' : ''}`);
+    const tot = results.filter((r) => r.kind === 'tot').length;
+    console.log(`\n${results.length} Exporte ohne Nutzer außerhalb ihrer Datei (${tot} ganz ungenutzt).`);
+  }
 }

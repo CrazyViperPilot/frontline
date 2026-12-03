@@ -117,19 +117,27 @@ export const produceMethods = {
 
     const mix = this.counterMix(s);
 
-    // Kampfeinheiten: welche Typen sind gerade ausbildbar?
+    // Kampfeinheiten: welche Typen sind gerade ausbildbar? Noch nicht erforschte (RESEARCH.unitReq) zählen in der Mischung mit
+    // (`mixed`), werden aber nicht bestellt: die freien Sorten wachsen nur bis zu ihrem eigenen Anteil, statt den Anteil der
+    // gesperrten mit billiger Infanterie zu füllen (die Einwohner und Geld der Stadt bindet); das Geld bleibt für Stadt und Forschung.
     const avail = new Set();
+    const mixed = new Set();
     for (const b of s.producers) {
       if (!b.built || b.queue.length >= qmax) continue;
-      for (const u of b.produces) if (mix[u] && this.unitOk(u)) avail.add(u); // Gesperrtes fällt aus der Mischung, sein Anteil geht an die übrigen
+      for (const u of b.produces) {
+        if (!mix[u]) continue;
+        mixed.add(u);
+        if (this.unitOk(u)) avail.add(u);
+      }
     }
     if (!avail.size) return;
+    const locked = mixed.size > avail.size;
     let sumW = 0;
-    for (const u of avail) sumW += mix[u];
+    for (const u of mixed) sumW += mix[u];
     const counts = {};
-    for (const u of avail) counts[u] = s.units.filter((x) => x.type === u).length + this.queued(s, u);
+    for (const u of mixed) counts[u] = s.units.filter((x) => x.type === u).length + this.queued(s, u);
     let total = 0;
-    for (const u of avail) total += counts[u];
+    for (const u of mixed) total += counts[u];
 
     // Global nach Defizit: der wichtigste Typ bekommt die knappen Mittel. Fehlt er nur an Geld, wird gespart;
     // fehlt Stahl für einen wichtigen Typ (Defizit > SAVE_STEEL_DEFICIT, Paket „KI-Panzer und Stahl“), wird der Stahl zurückgehalten
@@ -140,6 +148,7 @@ export const produceMethods = {
     for (let k = 0, tries = 0; k < TRAIN_PER_THINK && tries < avail.size; tries++) {
       const entries = [];
       for (const u of avail) if (!failed.has(u)) entries.push({ u, deficit: (mix[u] / sumW) * (total + 1) - counts[u] });
+      if (locked) for (let i = entries.length - 1; i >= 0; i--) if (entries[i].deficit <= 0) entries.splice(i, 1); // über dem eigenen Anteil: sparen
       entries.sort((a, c) => c.deficit - a.deficit);
       let pick = null;
       let saveSteel = false;

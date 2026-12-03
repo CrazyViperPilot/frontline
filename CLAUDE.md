@@ -20,7 +20,7 @@ Vanilla JS mit ES-Modulen, Bild in 3D (three.js, WebGL), kein Build-Schritt, off
 9. Startmenü-Schalter (Eroberung, Wetter, Forschung, Fluss) sind im Menü an, in `new Game()` ohne Angabe aus;
    Tests verlassen sich darauf. Jede Partie hat eine Stadt.
 10. Texte im Spiel, Kommentare und Doku deutsch, Bezeichner englisch. Nach Änderungen in `js/data/`: `npm run docs` und
-    `npm run test:quick`. Vor dem Push `npm test` (alle grün).
+    `npm run test:quick`. Vor dem Push `npm test` (alle grün, auch [langsam]).
 11. Stadt-Ressourcen (Zellenarten, Waren, Rohwaren, Kette) nur über die Register `js/data/citykinds.js`, `js/data/goods.js`
     und `CITY.chain` (`docs/rezepte/neue-ware.md`).
 12. Aussehen nur in 3D (`js/render3d/`); `js/render/` hat keine Iso-Maler mehr, nur Daten und Oberfläche (`test/nur3d.test.js`).
@@ -30,7 +30,7 @@ Vanilla JS mit ES-Modulen, Bild in 3D (three.js, WebGL), kein Build-Schritt, off
 ```sh
 python3 -m http.server 8765 # Spiel localhost:8765/, Editor /editor.html
 npm run test:quick          # Config, PRD-Tabellen, Doku- und Release-Regeln, Sekunden
-npm run test:fast           # alle ohne „[langsam]“, zum Iterieren
+npm run test:fast           # ohne „[langsam]“, nie vor dem Push
 npm test                    # alle Tests, Minuten: vor dem Push
 node --test --test-reporter=dot test/scramble.test.js # eine Datei
 npm run docs                # Wertetabellen in docs/prd/ neu erzeugen

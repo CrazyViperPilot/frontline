@@ -1,5 +1,5 @@
 // Kartenstadt in 3D aus dem Baukasten (kit3d.js), Paket „Kartenstadt 3D“: alle Gebäude aus render/maptown.js und render/landmarks.js
-// (Altbau mit Hof und Mauer, Klinkerhaus, Fachwerkhaus, Neubau, Gehöft; Lagerhalle, Fabrik mit Shedhalle, Mauer, Zug, Bahnhof,
+// (Altbau mit Hof und Mauer, Klinkerhaus, Fachwerkhaus, Neubau, Plattenbau, Mietshaus, Villa, Reihenhäuser, Holzhaus, Gehöft; Lagerhalle, Fabrik mit Shedhalle, Mauer, Zug, Bahnhof,
 // Bahnsteig, Wachturm; Fabrikhalle und Strommast der festen Karten) mit denselben Maßen, Farben und Bauteilen, dazu alle vier Wände
 // (Fenster, Tore, Türen auch auf den Rückseiten, die gemalt nie zu sehen sind). Gemalte Schatten entfallen (Schattenkarte), Schnee legt
 // der Shader auf Dächer und Rasen. Dazu die Hochspannungsleitung als Linien (Wires3D), die Mast zu Mast mit Durchhang dem Gelände folgt.
@@ -14,7 +14,7 @@ import { gate3d, lorry3d } from './works3d.js';
 import { shade, tint, GLASS } from '../render/isokit.js';
 import {
   mapInfo, towerSide, q8, TW, TW_SIDE, TW_HUT, TW_RADAR, TW_ANT, TW_LAMP, TW_LEG, TW_DECK, TW_GRATE, TW_WALL, TW_RIM, TW_ROOF, TW_GLASS,
-  TW_RAIL, PLASTER, TILES, BRICK, SHUTTER, TIMBER, FACH_WALL, NEU_WALL, NEU_ACC, PLATTE_WALL, PLATTE_ACC, PLATTE_FLOORS, PLATTE_FH, PLATTE_BASE, BARN, HALL_WALL, HALL_BAND, METAL_ROOF, FACT_WALL,
+  TW_RAIL, PLASTER, TILES, BRICK, SHUTTER, TIMBER, FACH_WALL, NEU_WALL, NEU_ACC, PLATTE_WALL, PLATTE_ACC, PLATTE_FLOORS, PLATTE_FH, PLATTE_BASE, HOUSE_TINT, BARN, HALL_WALL, HALL_BAND, METAL_ROOF, FACT_WALL,
   FACT_ROOF, SKY, CONC, YARD, CONTAINER, ALT_WALL, ALT_ROOF, ALT_STONE, ALT_QUOIN, ALT_H, ALT_RH, altPlan, spots,
 } from '../render/maptown.js';
 import { PLANT_BRICK, PLANT_CLAD, PLANT_ROOF, PLANT_SKY, PLANT_STEEL, PY, PYLON_WIRES } from '../render/landmarks.js';
@@ -548,7 +548,235 @@ function gehoeft(k, o) {
   }
 }
 
-const HOUSE_STYLES = { alt: altbau, klinker, fach: fachwerk, neu: neubau, platte5: plattenbau, platte10: plattenbau, farm: gehoeft };
+// ---------- Mietshaus, Stadtvilla, Reihenhäuser, Holzhaus (Paket „Haustypen“) ----------
+// Wandfarbe über instanceColor (k.tint) wie bei Klinker und Neubau; Höhen in maptown.js HOUSE_TOP (Fahne, Rauch, Klick aufs Dach).
+
+/** Mietshaus der Gründerzeit (Kamienica wie an der Piotrkowska in Łódź): Läden mit Markisen im Erdgeschoss, drei Obergeschosse mit
+ *  Gesimsen und Fensterverdachungen, Erker in der Mitte mit Ziergiebel, schmiedeeiserne Balkone, Kranzgesims mit Attika, flaches
+ *  Blechdach, Brandmauern an den Stirnseiten. */
+function mietshaus(k, o) {
+  const f = frame(o.long);
+  const { a0, a1, b0, b1 } = o;
+  const R = f.R;
+  const G = 12; // Erdgeschoss (Läden)
+  const FH = 10.5;
+  const H = G + 3 * FH;
+  const am = (a0 + a1) / 2;
+  k.tint = true;
+  k.box(...R(a0, a1, b0, b1), 0, H, '#ffffff', '#ffffff', { top: false });
+  for (let i = 1; i < 3; i++) k.ledge(...R(a0, a1, b0, b1), G + i * FH, '#f4f1ea', 0.35, 0.6);
+  k.ledge(...R(a0, a1, b0, b1), G, '#ffffff', 0.6, 1.1); // Gurtgesims über den Läden
+  k.tint = false;
+  k.wallBand(...R(a0, a1, b0, b1), 0, G, '#b9ae9c'); // Erdgeschoss in Sandstein
+  // Brandmauern (a0, a1): Ziegel, fensterlos
+  for (const [face, plane] of [[f.face.a1, a1], [f.face.a0, a0]]) k.facePanel(face, plane, b0, b1, G, H, '#9c6a54', 0.05, NOWIN);
+  // Straßenseite b1: Läden, Markisen, Haustür in der Mitte
+  k.storefront(f.face.b1, b1, a0 + 4, am - 5, 1.2, 8.6, 4.4, null, o.seed);
+  k.storefront(f.face.b1, b1, am + 5, a1 - 4, 1.2, 8.6, 4.4, null, o.seed + 3);
+  k.door(f.face.b1, b1, am, 4.6, 9.6, '#4b3a2c');
+  if (!k.coarse) {
+    const aw = [['#2f6f5a', '#e9e3d3'], ['#9a3430', '#efe7d6'], ['#2f4f7a', '#e9e3d3']][o.c % 3];
+    k.awning(f.face.b1, b1, a0 + 4, am - 5, 10.6, 3.4, 2.2, aw);
+    k.awning(f.face.b1, b1, am + 5, a1 - 4, 10.6, 3.4, 2.2, aw);
+  }
+  // Erker über dem Eingang (Obergeschosse), mit eigenem Dach
+  k.tint = true;
+  k.box(...R(am - 8, am + 8, b1, b1 + 3.2), G + 1, H - 2, '#ffffff', '#ffffff');
+  k.tint = false;
+  const rows = [0, 1, 2].map((i) => [G + i * FH + 2.6, G + i * FH + 8.4]);
+  k.winsAt(f.face.b1, b1 + 3.2, [am - 4, am + 4], rows, 3.6, { seed: o.seed + 7, frame: '#f4f1ea', cross: true });
+  // Fenster der Obergeschosse (ohne die Achse des Erkers), Verdachungen
+  const side = spots(a0, a1, 9, 6).filter((a) => Math.abs(a - am) > 10);
+  for (const [face, plane, s] of [[f.face.b1, b1, 0], [f.face.b0, b0, 20]]) {
+    k.winsAt(face, plane, side, rows, 4, { seed: o.seed + s, frame: '#f4f1ea', cross: true });
+    if (!k.coarse && s === 0) for (const [h0, h1] of rows) for (const a of side) fbox(k, face, plane, a - 2.8, a + 2.8, 0.7, h1 + 0.6, h1 + 1.4, '#efe9dc', '#efe9dc', { mat: null });
+  }
+  // Rückseite: Fenster auch im Erdgeschoss (Hof)
+  k.winsAt(f.face.b0, b0, spots(a0, a1, 9, 6), [[3, 8.4]], 4, { seed: o.seed + 30, frame: '#f4f1ea' });
+  // Balkone mit Eisengeländer im ersten Obergeschoss
+  if (side.length >= 2) for (const a of [side[0], side[side.length - 1]]) k.balcony(f.face.b1, b1, a - 3.6, a + 3.6, G + FH + 0.6, 2.4, '#2d3134');
+  // Kranzgesims, Attika, flaches Dach hinter der Attika, Schornsteine auf den Brandmauern
+  k.tint = true;
+  k.ledge(...R(a0, a1, b0, b1), H, '#ffffff', 1, 1.2);
+  k.box(...R(a0, a1, b0, b1), H, H + 3, '#ffffff', '#ffffff', { top: false });
+  k.tint = false;
+  // flaches Blechdach hinter der Attika, Ziergiebel über dem Erker, Schornsteine auf den Brandmauern
+  k.hip(...R(a0 + 1.2, a1 - 1.2, b0 + 1.2, b1 - 1.2), H + 3, 7, '#5f6670', 0.2, 0.5);
+  k.tint = true;
+  k.facePoly(f.face.b1, b1 + 0.2, [[am - 9, H + 3], [am + 9, H + 3], [am, H + 9.5]], '#ffffff', 0, NOWIN);
+  k.tint = false;
+  k.disc(f.face.b1, b1 + 0.2, am, H + 5.3, 1.6, GLASS, 0.1, 10);
+  for (const a of [a0 + 2.5, a1 - 2.5]) chimney(k, f, a, (b0 + b1) / 2, H + 3, H + 9, '#8a5a46');
+}
+
+/** Stadtvilla im Garten: zwei Geschosse unter dem Walmdach, Eckturm mit Zeltdach, Veranda mit Säulen, Zaun, Rasen und Bäume. */
+function villa(k, o) {
+  const f = frame(o.long);
+  const R = f.R;
+  const a0 = o.a0 + 10;
+  const a1 = o.a1 - 14;
+  const b0 = o.b0 + 9;
+  const b1 = o.b1 - 13;
+  const H = 21;
+  const roof = ['#4f5a64', '#9a4a36', '#3f5a4e'][o.c % 3];
+  // Garten
+  k.flat(...R(o.a0, o.a1, o.b0, o.b1), '#7fa65a', 0.04);
+  const am = a0 + (a1 - a0) * 0.38;
+  k.flat(...R(am - 2.5, am + 2.5, b1, o.b1), '#cdbf9f', 0.07);
+  if (!k.coarse) {
+    k.fence(...R(o.a0 + 1, o.a1 - 1, o.b0 + 1, o.b1 - 1), 3);
+    k.tree(...f.at(o.a1 - 6, o.b0 + 8), 1, 3);
+    k.tree(...f.at(o.a0 + 5, o.b1 - 6), 0.8, 4);
+    for (const t of [0.15, 0.62, 0.85]) k.bush(...f.at(a0 + (a1 - a0) * t, o.b1 - 4), 1.2, Math.round(t * 10) + o.seed, 0);
+  }
+  // Haus
+  k.tint = true;
+  k.box(...R(a0, a1, b0, b1), 0, H, '#ffffff', '#ffffff', { top: false });
+  k.ledge(...R(a0, a1, b0, b1), 10.5, '#f6f3ec', 0.35, 0.6);
+  k.tint = false;
+  k.plinth(...R(a0, a1, b0, b1), '#8b8478', 2);
+  const side = spots(a0, a1, 9, 6);
+  const end = spots(b0, b1, 9, 6);
+  for (const [face, plane, s] of [[f.face.b1, b1, 0], [f.face.b0, b0, 10]]) {
+    k.winsAt(face, plane, side, [[3.2, 8.4], [13.2, 18.4]], 3.6, { seed: o.seed + s, frame: '#f4f1ea', cross: true, shutter: s === 0 ? '#3f5f4a' : null, skip: (i, r) => s === 0 && r === 0 && Math.abs(side[i] - am) < 4 });
+  }
+  for (const [face, plane, s] of [[f.face.a1, a1, 2], [f.face.a0, a0, 12]]) {
+    k.winsAt(face, plane, end, [[3.2, 8.4], [13.2, 18.4]], 3.6, { seed: o.seed + s, frame: '#f4f1ea', cross: true });
+  }
+  k.door(f.face.b1, b1, am, 4.2, 8.4, '#5a3d2a');
+  // Veranda: Plattform, Säulen, flaches Dach mit Balkongeländer
+  const v0 = am - 7;
+  const v1 = am + 7;
+  k.box(...R(v0, v1, b1, b1 + 6), 0, 1.2, '#d7d0c2', '#cfc7b7', { mat: null });
+  if (!k.coarse) for (const a of [v0 + 0.8, v1 - 0.8]) k.cyl(...f.at(a, b1 + 5.2), 0.6, 1.2, 9.6, '#f1eee6', { n: 8, mat: null });
+  k.box(...R(v0, v1, b1, b1 + 6), 9.6, 10.6, '#f1eee6', '#bdb6a8', { mat: null });
+  k.balcony(f.face.b1, b1 + 6, v0, v1, 10.6, 0.1, '#f1eee6');
+  // Walmdach, Gaube, Schornstein
+  k.hip(...R(a0, a1, b0, b1), H, 11, roof);
+  chimney(k, f, a0 + (a1 - a0) * 0.3, b0 + (b1 - b0) * 0.35, H + 4, H + 15);
+  roofWins(k, f, (a0 + a1) / 2, 4, (b1 - b0) * 0.12, (b1 - b0) * 0.32, (b0 + b1) / 2, (b1 - b0) / 2, H, 11);
+  // Eckturm an der Ecke (a1, b1): drei Geschosse, Zeltdach
+  const t = 6.5;
+  const [tu, tv] = f.at(a1 - 1, b1 - 1);
+  k.tint = true;
+  k.box(tu - t, tu + t, tv - t, tv + t, 0, H + 8, '#ffffff', '#ffffff', { top: false });
+  k.tint = false;
+  for (const face of ['s', 'n', 'e', 'w']) {
+    const plane = face === 's' ? tv + t : face === 'n' ? tv - t : face === 'e' ? tu + t : tu - t;
+    const c = face === 's' || face === 'n' ? tu : tv;
+    k.winsAt(face, plane, [c], [[3.2, 8.4], [13.2, 18.4], [22.6, 26.8]], 3, { seed: o.seed + plane, frame: '#f4f1ea', cross: true });
+  }
+  k.pyramid(tu, tv, t + 1, H + 8, 12, roof);
+}
+
+/** Reihenhäuser: vier schmale Häuser in einer Zeile, jedes in eigener Farbe, gemeinsames Satteldach,
+ *  Schornsteine auf den Brandwänden, Gauben, Vorgärten mit Hecke und Weg, hinten kleine Gärten mit Schuppen. */
+function reihenhaus(k, o) {
+  const f = frame(o.long);
+  const R = f.R;
+  const { a0, a1 } = o;
+  const b0 = o.b0 + 10;
+  const b1 = o.b1 - 11;
+  const H = 18;
+  const rh = 11;
+  const n = 4;
+  const w = (a1 - a0) / n;
+  const cols = ['#e8d8b8', '#d9a58f', '#c9d4c0', '#e6e1d6', '#b9c8d4', '#e3c98d'];
+  const roof = ['#8d4935', '#5d6066', '#a8503a'][o.c % 3];
+  k.flat(...R(a0, a1, o.b0, o.b1), '#7fa65a', 0.04);
+  for (let i = 0; i < n; i++) {
+    const x0 = a0 + i * w;
+    const x1 = x0 + w;
+    const xm = (x0 + x1) / 2;
+    const wall = cols[(o.c + i * 2) % cols.length];
+    k.box(...R(x0, x1, b0, b1), 0, H, wall, wall, { top: false });
+    k.plinth(...R(x0, x1, b0, b1), '#857e72', 1.2);
+    k.winsAt(f.face.b1, b1, [xm + 3.6], [[3.2, 8.2]], 4.6, { seed: o.seed + i, frame: '#f4f1ea', cross: true });
+    k.winsAt(f.face.b1, b1, [xm - 3, xm + 3.6], [[11.6, 16.2]], 3.4, { seed: o.seed + i + 9, frame: '#f4f1ea', cross: true });
+    k.door(f.face.b1, b1, xm - 4.2, 3.6, 7.8, ['#2f4f7a', '#7a2f2a', '#2f5a3e', '#4b3a2c'][(o.c + i) % 4]);
+    k.winsAt(f.face.b0, b0, [xm - 3, xm + 3], [[3.2, 8.2], [11.6, 16.2]], 3.4, { seed: o.seed + i + 20, frame: '#f4f1ea' });
+    // Vorgarten: Weg zur Tür, Hecke zur Straße, Mülltonne; Garten hinten mit Schuppen
+    k.flat(...R(xm - 6, xm - 2.4, b1, o.b1), '#bfb6a3', 0.07);
+    if (!k.coarse) {
+      k.box(...R(xm - 1.6, x1 - 1, o.b1 - 2.6, o.b1 - 0.8), 0, 2.4, '#4f7a3a', '#5d8a45', { mat: null });
+      k.box(...R(x0 + 1.2, x0 + 3, b1 + 1.5, b1 + 3.3), 0, 2.6, '#3f5a46', '#3f5a46', { mat: null });
+      if ((o.seed + i) % 2 === 0) k.box(...R(xm - 3, xm + 3, o.b0 + 1, o.b0 + 6), 0, 5, '#8a6a4a', '#6f5a48', { mat: 'wood' });
+      else k.bush(...f.at(xm, o.b0 + 4), 1.1, i + o.seed, 0);
+    }
+  }
+  k.gable(f.axis, ...R(a0, a1, b0, b1), H, rh, roof, '#e6e1d6');
+  const bm = (b0 + b1) / 2;
+  const half = (b1 - b0) / 2;
+  for (let i = 0; i < n; i++) {
+    const xm = a0 + (i + 0.5) * w;
+    roofWins(k, f, xm + 2, 4, half * 0.25, half * 0.6, bm, half, H, rh);
+    if (i > 0) {
+      const x = a0 + i * w; // Schornstein auf der Brandwand zwischen zwei Häusern
+      chimney(k, f, x, bm - 1.5, H + rh - 4, H + rh + 3);
+    }
+  }
+}
+
+/** Holzhaus (Datscha): Blockbohlen in Farbe, Fenster mit geschnitzten Rahmen, Veranda unter Pultdach, Blechdach, Garten mit
+ *  Lattenzaun, Brunnen und Holzstapel. */
+function holzhaus(k, o) {
+  const f = frame(o.long);
+  const R = f.R;
+  const a0 = o.a0 + 9;
+  const a1 = o.a1 - 9;
+  const b0 = o.b0 + 9;
+  const b1 = o.b1 - 15;
+  const H = 12;
+  const rh = Math.min(15, (b1 - b0) * 0.48);
+  const roof = ['#5d7a5a', '#8d3a30', '#6a7680'][o.c % 3];
+  k.flat(...R(o.a0, o.a1, o.b0, o.b1), '#86a55e', 0.04);
+  const am = (a0 + a1) / 2;
+  k.flat(...R(am - 2.4, am + 2.4, b1, o.b1), '#b7a383', 0.07);
+  // Bohlenwände (getönt), Fugen als dunkle Linien, Eckverbindungen
+  k.tint = true;
+  k.box(...R(a0, a1, b0, b1), 0, H, '#ffffff', '#ffffff', { top: false, mat: 'wood' });
+  k.tint = false;
+  k.plinth(...R(a0, a1, b0, b1), '#7a7468', 1.4);
+  if (!k.coarse) {
+    for (let h = 2.6; h < H; h += 1.6) k.ledge(...R(a0, a1, b0, b1), h, '#4a3a2c', 0.08, 0.18);
+    for (const a of [a0, a1]) for (const b of [b0, b1]) k.box(...R(a - 0.7, a + 0.7, b - 0.7, b + 0.7), 1.4, H, '#6a5038', '#6a5038', { mat: 'wood' });
+  }
+  const side = spots(a0, a1, 10, 6).filter((a) => Math.abs(a - am) > 4);
+  for (const [face, plane, s] of [[f.face.b1, b1, 0], [f.face.b0, b0, 8]]) {
+    k.winsAt(face, plane, side, [[3.6, 8.6]], 3.4, { seed: o.seed + s, frame: '#f2efe4', cross: true, shutter: '#f2efe4' });
+  }
+  for (const [face, plane, s] of [[f.face.a1, a1, 2], [f.face.a0, a0, 12]]) {
+    k.winsAt(face, plane, [(b0 + b1) / 2], [[3.6, 8.6], [H + 3, H + 7]], 3.2, { seed: o.seed + s, frame: '#f2efe4', cross: true });
+  }
+  k.door(f.face.b1, b1, am, 4, 8, '#5a3d2a');
+  // Veranda unter Pultdach mit Pfosten und Geländer
+  const v0 = a0 + 3;
+  const v1 = a1 - 3;
+  k.box(...R(v0, v1, b1, b1 + 7), 0, 1.4, '#9a7a56', '#a88a64', { mat: 'wood' });
+  if (!k.coarse) {
+    for (const a of spots(v0, v1, 9, 0.8)) k.box(...R(a - 0.5, a + 0.5, b1 + 6.2, b1 + 7), 1.4, 9.4, '#6a5038', '#6a5038', { mat: 'wood' });
+    k.balcony(f.face.b1, b1 + 7, v0, am - 3, 1.4, 0.1, '#7a5c40');
+    k.balcony(f.face.b1, b1 + 7, am + 3, v1, 1.4, 0.1, '#7a5c40');
+  }
+  const P = (a, b, z) => [...f.at(a, b), z];
+  k.poly([P(v0 - 0.5, b1, 10.4), P(v1 + 0.5, b1, 10.4), P(v1 + 0.5, b1 + 8, 9), P(v0 - 0.5, b1 + 8, 9)], roof, { n: f.n(0, 1.4, 8) });
+  // Blechdach, Schornstein
+  k.gable(f.axis, ...R(a0, a1, b0, b1), H, rh, roof, '#d9cfbd'); // Giebel mit hellen Brettern
+  chimney(k, f, a0 + (a1 - a0) * 0.7, (b0 + b1) / 2 - 1.5, H + 4, H + rh + 3, '#8a7a6c');
+  // Garten: Lattenzaun, Brunnen mit Dach, Holzstapel
+  if (!k.coarse) {
+    k.fence(...R(o.a0 + 1, o.a1 - 1, o.b0 + 1, o.b1 - 1), 2.6);
+    const [wu, wv] = f.at(o.a1 - 6, o.b1 - 6);
+    k.cyl(wu, wv, 2, 0, 2.6, '#8a8478', { n: 10, mat: null });
+    k.pyramid(wu, wv, 2.6, 6.4, 2.4, roof);
+    for (const s of [-1, 1]) k.box(wu + s * 2 - 0.25, wu + s * 2 + 0.25, wv - 0.25, wv + 0.25, 2.6, 6.4, '#6a5038', '#6a5038', { mat: 'wood' });
+    k.box(...R(o.a0 + 3, o.a0 + 12, b0 + 1, b0 + 4), 0, 3.4, '#9a7a56', '#c8a878', { mat: 'wood' });
+    k.tree(...f.at(o.a0 + 5, o.b1 - 6), 0.85, 5);
+  }
+}
+
+const HOUSE_STYLES = { alt: altbau, klinker, fach: fachwerk, neu: neubau, platte5: plattenbau, platte10: plattenbau, farm: gehoeft,
+  kamienica: mietshaus, villa, reihe: reihenhaus, holz: holzhaus };
 
 // ---------- Halle, Fabrik, Mauer ----------
 
@@ -1146,7 +1374,9 @@ function computePlan(b) {
               ? PLATTE_WALL[info.c % PLATTE_WALL.length]
             : st === 'farm'
               ? PLASTER[(info.c + 2) % PLASTER.length]
-              : '#ffffff';
+              : HOUSE_TINT[st]
+                ? HOUSE_TINT[st][info.c % HOUSE_TINT[st].length]
+                : '#ffffff';
     const key = st === 'alt' || st === 'neu' || PLATTE_FLOORS[st] ? `house|${st}|${vc}` : `house|${st}`;
     const o = plan(HA, HB, 0, { ...info, c: vc, long: 'u', style: st, seed: st === 'alt' ? vc << 3 : seedOf(key) });
     return { key, yaw, sx: qa / HA, sy: qb / HB, color, build: (kit) => HOUSE_STYLES[st](kit, o) };

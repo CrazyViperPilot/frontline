@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Game } from '../js/game/game.js';
 import { AI } from '../js/ai/ai.js';
 import { generateMap } from '../js/game/map.js';
-import { createEmptyMap, normalizeMap, cloneMap, checkMap, loadFixedMap } from '../js/game/mapdata.js';
+import { createEmptyMap, normalizeMap, cloneMap, checkMap, loadFixedMap, HOUSE_STYLES } from '../js/game/mapdata.js';
 import { listMaps, loadMap, saveMap, deleteMap } from '../js/ui/mapstore.js';
 import { BALANCE } from '../js/data/balance.js';
 import { Relief, RELIEF, reliefOf } from '../js/game/relief.js';
@@ -171,4 +171,18 @@ test('Pflaster: Plätze und Bürgersteige bleiben erhalten, Karten ohne Pflaster
   assert.equal(n.town.walks.length, 1, 'Bürgersteig ohne Länge fällt weg');
   assert.equal(n.town.walks[0].w, 20);
   assert.deepEqual(checkMap(n), checkMap(normalizeMap(createEmptyMap())), 'Pflaster blockiert nichts');
+});
+
+test('Haustyp im Karteneditor: gültiger Typ bleibt beim Speichern, unbekannter und an Nicht-Häusern fällt weg', () => {
+  const m = createEmptyMap();
+  m.town.buildings.push(
+    { x: 1000, y: 1000, w: 90, h: 70, kind: 'house', style: 'kamienica' },
+    { x: 1200, y: 1000, w: 90, h: 70, kind: 'house', style: 'schloss' },
+    { x: 1400, y: 1400, w: 260, h: 170, kind: 'factory', style: 'villa' },
+  );
+  const [a, b, c] = normalizeMap(JSON.parse(JSON.stringify(m))).town.buildings;
+  assert.equal(a.style, 'kamienica');
+  assert.equal(b.style, undefined);
+  assert.equal(c.style, undefined);
+  assert.ok(HOUSE_STYLES.length >= 11 && HOUSE_STYLES.includes('platte10') && HOUSE_STYLES.includes('farm'));
 });

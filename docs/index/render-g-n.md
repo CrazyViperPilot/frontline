@@ -98,7 +98,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - drawPropShadowIso(ctx, cam, o, season, dpr) – Iso: Schatten eines Props, scharf begrenzt in Richtung der festen Sonne (bei Dr…
 - drawPropsMini(ctx, looks, minPx) – Minimap (Weltkoordinaten, Transformation gesetzt): Kacheln als Zellen, Einzelst…
 
-## maptown.js (23 KB)
+## maptown.js (24 KB)
 - setMapTown(map) – Zu Beginn jedes Bilds (Renderer): Felder der Karte merken (Gehöfte erkennt man…
 - houseTall(h) – Höhe eines Gebäudes der Kartenstadt (Welt-Pixel) für Klick aufs Dach, Fahne und…
 - mapPylons(map) – Strommasten der Karte mit Richtung und Nachfolger (pylonNet), neu berechnet, we…
@@ -138,6 +138,8 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - PLATTE_FH
 - PLATTE_BASE
 - platteTop
+- HOUSE_TINT
+- HOUSE_TOP
 - BARN
 - HALL_WALL
 - HALL_BAND

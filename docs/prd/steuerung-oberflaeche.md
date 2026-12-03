@@ -293,7 +293,9 @@
   Erneut gespeichert hat die Karte die neue Größe.
 - **Editor** (`editor.html`, Maus und Touch; Ansicht isometrisch oder 3D wie im Spiel, V bzw. „Iso/3D“, gemerkt; ⟲ ⟳ bzw. `,` `.` drehen,
   in 3D gehalten stufenlos, Umschalt + Mausrad neigt, zwei Finger drehen; die Draufsicht 2D gibt es nicht mehr):
-  Werkzeuge Hand, Wählen, Löschen; Haus, Fabrik, Halle, Wachturm; Lok, Waggon, Kesselwagen, Bahnsteig, Bahnhof, Gleis (ziehen wie eine Straße);
+  Werkzeuge Hand, Wählen, Löschen; **Haus** (rechts den Haustyp wählen: Zufällig nach Lage, Altbau, Mietshaus, Klinker, Fachwerk, Neubau,
+  Plattenbau 5 oder 10 Geschosse, Stadtvilla, Reihenhäuser, Holzhaus, Gehöft; gewähltes Haus: Typ im Inspektor ändern; nur Aussehen),
+  Fabrik, Halle, Wachturm; Lok, Waggon, Kesselwagen, Bahnsteig, Bahnhof, Gleis (ziehen wie eine Straße);
   Straße und Feldweg (ziehen), **Bürgersteig** (ziehen; rastet an der Kante von Straßen und an anderen Bürgersteigen ein, Inspektor: Breite),
   **Platz** (graue Pflasterfläche 64 × 64 px = ein Feld, im 32-px-Raster; Ziehen malt lückenlos weitere; Inspektor: Breite, Höhe in halben Feldern, Drehen in 15°-Schritten),
   Park, **Feld** (Acker oder Weide; Inspektor: Breite, Höhe, Drehen in 15°-Schritten,

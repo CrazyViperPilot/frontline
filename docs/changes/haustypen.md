@@ -1,0 +1,1 @@
+**Neue Haustypen, im Karteneditor wählbar** (§ Gelände „Kartenstadt“, Editor; nur Bild): Mietshaus mit Läden und Erker, Stadtvilla mit Eckturm, Reihenhäuser und Holzhaus kommen in die Kartenstadt; im Karteneditor wählt man rechts für jedes Haus einen der elf Typen oder „Zufällig“ (nach Lage wie bisher).

@@ -21,6 +21,10 @@ const SPAWN_CLEAR = CHECK.spawnClear; // freier Platz um einen Startpunkt (Haupt
 const ED = MAPGEN.editor; // Höchstzahlen und Maße der Editor-Karten
 export const MAX_CRATES = ED.maxCrates; // Versorgungskisten je Karte
 export const FIELD_CROPS = ['wheat', 'green', 'soil', 'rape']; // Ackerarten: Weizen, junge Saat, gepflügt, Raps
+// Haustypen der Kartenstadt, im Karteneditor einzeln wählbar (Feld style eines Hauses; ohne: nach Lage und Zufall der Stelle, nur Bild).
+// alt Altbau, klinker Klinkerhaus, fach Fachwerkhaus, neu Neubau, platte5/platte10 Plattenbau, kamienica Mietshaus, villa Stadtvilla,
+// reihe Reihenhäuser, holz Holzhaus, farm Gehöft
+export const HOUSE_STYLES = ['alt', 'kamienica', 'klinker', 'fach', 'neu', 'platte5', 'platte10', 'villa', 'reihe', 'holz', 'farm'];
 export const MAX_FIELDS = ED.maxFields; // Felder und Weiden je Karte
 export const MAX_PAVING = ED.maxPaving; // Plätze und Bürgersteige je Karte (je Liste)
 export const PLAZA_SIZE = ED.plazaSize; // Kantenlänge eines neuen Platzes (px)
@@ -184,6 +188,7 @@ export function normalizeMap(raw) {
         kind: BUILDING_KINDS.includes(b.kind) ? b.kind : 'house',
         ...(TURNABLE.includes(b.kind) && Number.isFinite(b.angle) && Math.abs(b.angle) > 1e-3 ? { angle: clamp(b.angle, -Math.PI * 2, Math.PI * 2) } : {}),
         ...(b.kind === 'pylon' ? { line: Math.round(clamp(num(b.line, 0), 0, PYLON_LINES - 1)) } : {}),
+        ...(b.kind === 'house' && HOUSE_STYLES.includes(b.style) ? { style: b.style } : {}),
         ...(b.kind === 'train' ? { part: ['loco', 'container', 'tank'].includes(b.part) ? b.part : 'container' } : {}),
       })),
       parks: arr(town.parks).map((p) => circ(p, 40, 400)),

@@ -13,7 +13,7 @@ import { hasWebGL2, showNoWebGL2 } from '../ui/menu/nowebgl.js';
 import { setIsoGround } from '../render/iso.js';
 import { readShadows, readDetail } from '../ui/menu/prefs.js';
 import { Game } from '../game/game.js';
-import { createEmptyMap, normalizeMap, checkMap, accessRoutes, describeMap, isFixedMap, MAX_SPAWNS, MAX_FLAGS, PYLON_LINES, MAX_CRATES, MAX_FIELDS, FIELD_CROPS, MAX_FORDS, MAX_BRIDGES, BRIDGE_LEN, MAX_PAVING, PLAZA_SIZE, WALK_W, MAX_PROPS } from '../game/mapdata.js';
+import { createEmptyMap, normalizeMap, checkMap, accessRoutes, describeMap, isFixedMap, MAX_SPAWNS, MAX_FLAGS, PYLON_LINES, MAX_CRATES, MAX_FIELDS, FIELD_CROPS, HOUSE_STYLES, MAX_FORDS, MAX_BRIDGES, BRIDGE_LEN, MAX_PAVING, PLAZA_SIZE, WALK_W, MAX_PROPS } from '../game/mapdata.js';
 import { loadMap, saveMap } from '../ui/mapstore.js';
 import { spriteMissed } from '../render/spritecache.js';
 import { RIVER_SIZE, riverHeight } from '../game/landscape.js';
@@ -41,7 +41,7 @@ const TOOLS = [
   ['hand', 'Hand', 'Ansicht', '✋', 'Ziehen verschiebt die Karte'],
   ['select', 'Wählen', 'Ansicht', '↖', 'Tippen wählt, Ziehen verschiebt das gewählte Objekt'],
   ['erase', 'Löschen', 'Ansicht', '✕', 'Objekt antippen, um es zu löschen'],
-  ['house', 'Haus', 'Gebäude', '⌂', 'Tippen setzt ein Haus'],
+  ['house', 'Haus', 'Gebäude', '⌂', 'Tippen setzt ein Haus; rechts den Haustyp wählen (Zufällig: nach Lage, wie auf Zufallskarten)'],
   ['factory', 'Fabrik', 'Gebäude', '▣', 'Tippen setzt eine Fabrik mit Schornstein'],
   ['hall', 'Halle', 'Gebäude', '▭', 'Tippen setzt eine Halle'],
   ['tower', 'Wachturm', 'Gebäude', '⍋', 'Tippen setzt einen Wachturm auf Stahlgerüst (blockiert)'],
@@ -141,6 +141,7 @@ const st = {
   propVer: 0,
   lastProp: null, // zuletzt gesetztes Einzelstück (Werkzeug „Deko“), „Drehen“ dreht es mit
   propRot: 0, // Drehung des nächsten Einzelstücks in Achteln (45°)
+  houseStyle: '', // Haustyp für das nächste neue Haus ('' = zufällig nach Lage; HOUSE_STYLES in game/mapdata.js)
   fieldCrop: 'wheat', // Frucht für das nächste neue Feld (wheat, green, soil, rape oder pasture)
   brush: { size: 2, power: 1 }, // Indizes in BRUSH_SIZES und BRUSH_POWER
 };
@@ -591,6 +592,10 @@ function ghostOf(tool, x, y) {
   if (BUILD_DEF[tool]) {
     const o = { x: px, y: py, ...BUILD_DEF[tool] };
     if (tool === 'pylon') o.line = st.pylonLine ?? 0;
+    if (tool === 'house' && st.houseStyle) {
+      o.style = st.houseStyle;
+      [o.w, o.h] = HOUSE_SIZE[st.houseStyle] ?? [o.w, o.h];
+    }
     placeAlongRail(o, x, y);
     return { k: 'building', o };
   }
@@ -1740,6 +1745,17 @@ const SEL_NAMES = {
 };
 const FIELD_NAMES = { wheat: 'Weizenfeld', green: 'Junge Saat', soil: 'Acker (gepflügt)', rape: 'Rapsfeld', pasture: 'Weide' };
 const FIELD_ORDER = [...FIELD_CROPS, 'pasture']; // „Frucht“ schaltet der Reihe nach weiter
+// Haustypen der Kartenstadt (Paket „Haustypen“): Namen und Grundmaß beim Setzen (sonst 90 × 70)
+const HOUSE_NAMES = {
+  alt: 'Altbau mit Hof', kamienica: 'Mietshaus', klinker: 'Klinkerhaus', fach: 'Fachwerkhaus', neu: 'Neubau', platte5: 'Plattenbau (5 Geschosse)',
+  platte10: 'Hochhaus (10 Geschosse)', villa: 'Stadtvilla', reihe: 'Reihenhäuser', holz: 'Holzhaus', farm: 'Gehöft',
+};
+const HOUSE_SIZE = { reihe: [104, 64], villa: [96, 80], platte10: [88, 80], farm: [104, 72] };
+/** Knöpfe der Haustypen; attr: Attribut des Knopfs (data-hs fürs Werkzeug, data-i für ein gewähltes Haus), cur: gewählter Typ. */
+function houseStyleButtons(attr, cur, prefix = '') {
+  const btn = (id, name) => `<button ${attr}="${prefix}${id}" aria-pressed="${id === cur}">${name}</button>`;
+  return `<div class="row wrap">${btn('', 'Zufällig')}${HOUSE_STYLES.map((id) => btn(id, HOUSE_NAMES[id])).join('')}</div>`;
+}
 const KIND_NAMES = { house: 'Haus', factory: 'Fabrik', hall: 'Halle', tower: 'Wachturm', train: 'Zugteil', station: 'Bahnhof', platform: 'Bahnsteig', plant: 'Große Fabrikhalle', pylon: 'Strommast' };
 
 function showInspector() {
@@ -1755,6 +1771,15 @@ function showInspector() {
       '<div class="muted small">Steile Hänge werden zu Fels und sind unpassierbar, ebenso Gipfel und Seen. ' +
       'Wege in die Konfliktzone frei lassen, „Prüfen“ zählt die Zugänge.</div>' +
       (reliefOf(st.map) ? '<div class="row"><button data-b="flat" class="danger">Alles eben</button></div>' : '');
+    el.hidden = false;
+    return;
+  }
+  if (!s && st.tool === 'house') {
+    el.innerHTML =
+      `<h3>Haus: ${HOUSE_NAMES[st.houseStyle] ?? 'Zufällig'}</h3>` +
+      '<div class="muted small">Typ für die nächsten Häuser. „Zufällig“ wählt nach der Lage wie auf Zufallskarten: in der Stadt gemischt, ' +
+      'draußen Fachwerk, Klinker oder Holz, an Feldern Gehöfte. Nur Aussehen, im Spiel ist jedes Haus gleich.</div>' +
+      houseStyleButtons('data-hs', st.houseStyle);
     el.hidden = false;
     return;
   }
@@ -1777,6 +1802,7 @@ function showInspector() {
   let title = SEL_NAMES[s.k];
   if (s.k === 'prop') title = PROPS.kinds[s.o.kind]?.name ?? title;
   if (s.k === 'building') title = KIND_NAMES[s.o.kind] || title;
+  if (s.k === 'building' && s.o.kind === 'house') title = `Haus: ${HOUSE_NAMES[s.o.style] ?? 'Zufällig'}`;
   if (s.k === 'obstacle') title = Math.round(s.o.r) % 2 === 0 ? 'Wald' : 'Fels';
   if (s.k === 'spawn') title = `Start ${BALANCE.teamNames[s.i]}`;
   if (s.k === 'field') title = FIELD_NAMES[s.o.kind === 'pasture' ? 'pasture' : s.o.crop] || title;
@@ -1798,6 +1824,7 @@ function showInspector() {
         ? '<div class="row"><button data-i="rot-">↺ 15°</button><button data-i="rot+">↻ 15°</button></div>'
         : '<div class="row"><button data-i="turn">Drehen</button>' + (s.o.kind !== 'station' ? '<button data-i="kind">Art</button>' : '') + '</div>',
     );
+    if (s.o.kind === 'house') rows.push('<div class="muted small">Haustyp</div>' + houseStyleButtons('data-i', s.o.style ?? '', 'hs:'));
   } else if (s.k === 'field') {
     rows.push('<div class="row"><button data-i="w-">Breite −</button><button data-i="w+">Breite +</button></div>');
     rows.push('<div class="row"><button data-i="h-">Höhe −</button><button data-i="h+">Höhe +</button></div>');
@@ -1911,6 +1938,12 @@ function inspectorAction(a) {
   } else if (a === 'kind') {
     const order = ['house', 'factory', 'hall'];
     o.kind = order[(order.indexOf(o.kind) + 1) % order.length];
+    if (o.kind !== 'house') delete o.style;
+  } else if (a.startsWith('hs:')) {
+    const id = a.slice(3);
+    if (HOUSE_STYLES.includes(id)) o.style = id;
+    else delete o.style;
+    st.houseStyle = id; // die nächsten Häuser bekommen denselben Typ
   } else if (a === 'color') o.color = CAR_COLORS[(CAR_COLORS.indexOf(o.color) + 1) % CAR_COLORS.length];
   else if (a === 'crop') {
     const next = FIELD_ORDER[(FIELD_ORDER.indexOf(o.kind === 'pasture' ? 'pasture' : o.crop) + 1) % FIELD_ORDER.length];
@@ -1973,8 +2006,19 @@ function inspectorAction(a) {
     Object.assign(o, JSON.parse(before));
     st.hist.pop();
   }
+  if (s.k === 'building' && st.sel?.o === o) renew(s);
   showInspector();
   st.needDraw = true;
+}
+
+/** Gebäude nach einer Änderung als neues Objekt in die Liste: Aussehen und Maß der Kartenstadt hängen je Objekt im Zwischenspeicher. */
+function renew(s) {
+  const list = listOf(s.k);
+  const i = list.indexOf(s.o);
+  if (i < 0) return;
+  const copy = { ...s.o };
+  list[i] = copy;
+  st.sel = { ...s, o: copy };
 }
 
 $('[data-insp]').addEventListener('click', (e) => {
@@ -1982,6 +2026,11 @@ $('[data-insp]').addEventListener('click', (e) => {
   if (b) inspectorAction(b.dataset.i);
   const p = e.target.closest('[data-b]');
   if (p) brushAction(p.dataset.b);
+  const hs = e.target.closest('[data-hs]');
+  if (hs) {
+    st.houseStyle = hs.dataset.hs; // Haustyp für das Werkzeug „Haus“
+    showInspector();
+  }
   const k = e.target.closest('[data-p]');
   if (k && PROPS.kinds[k.dataset.p]) {
     st.propKind = k.dataset.p; // Art für das Werkzeug „Deko“

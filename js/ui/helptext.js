@@ -184,7 +184,7 @@ export const KEYS = [
     `Im Baumodus färben sich die Straßen nach Auslastung: grün unter 60 %, gelb unter 100 %, rot ab 100 % (Stau: Waren kommen langsamer) · ` +
     `Pendler (Arbeiter) fahren über die Straße zur nächsten Wohnung, bei Stau kommen sie zu spät · Ein großes rotes X am Schild: Lieferweg oder Pendlerweg fehlt · ` +
     `Gewerbe und Markt brauchen Baumaterial aus dem Lager über die Straße, sonst laufen Steuern und Zufriedenheit schlechter · Kerosin-Raffinerie (2 × 2, Öl → Kerosin, ` +
-    `Vorrat im Stadtlager); F-16 tanken Kerosin am Kerosintank des Fliegerhorsts (der füllt sich über die Straße), ` +
+    `Vorrat im Stadtlager); Flugzeuge tanken Kerosin am Kerosintank des Fliegerhorsts (der füllt sich über die Straße), ` +
     `Hubschrauber gelandet auf ihrem Heliport ebenfalls aus Kerosintank und Munitionslager in der Nähe · Heliport: ein Hubschrauber je Heliport, ` +
     `startet und landet dort senkrecht (Landen L, dann Heliport anklicken; Heliport gewählt: W wählt den Hubschrauber); ` +
     `nach jedem Start und jeder Landung ist der Luftraum ${AIR.heli.sep} s gesperrt, mit Tower ${AIR.heli.sepAtc} s; ` +

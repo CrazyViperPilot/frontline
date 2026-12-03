@@ -19,7 +19,7 @@ Der Weg ab dem Lager der Hauptstadt (LKW, vordere FOBs, Nachfüllen) ist in beid
 | **Munition** | Munitionswerk aus eingeführtem Eisen und Sprengstoff | FOB-Lager, Einheiten, LKW | Mörser/Flak und **Nachladen der Einheiten** |
 | **Treibstoff** | Raffinerie aus eingeführtem Öl | FOB-Lager, Fahrzeuge, LKW | **Verbrauch beim Fahren/Fliegen** und Bohrer |
 | **Stahl** | Stahlwerk aus eingeführtem Eisen | Stadtlager (nicht im Gebäude Hauptstadt), LKW fahren es nicht | Ausbildung von Fahrzeugen und Hubschraubern, Reparatur, Markt |
-| **Kerosin** (seit v5.20) | Kerosin-Raffinerie aus eingeführtem Öl | Stadtlager, LKW fahren es nicht | F-16 am Kerosintank des Fliegerhorsts (seit v5.35), Hubschrauber gelandet am Heliport aus dem Kerosintank (seit v5.51; vorher im Umkreis des Heliports aus dem Stadtlager) |
+| **Kerosin** | Kerosin-Raffinerie aus eingeführtem Öl | Stadtlager, LKW fahren es nicht | Flugzeuge am Kerosintank des Fliegerhorsts, Hubschrauber gelandet auf ihrem Heliport aus dem Kerosintank |
 
 - **Geld, Quelle:** **eingelagerte Versorgungskisten** (§7), **Abschüsse und fertige Bauten** (Eroberung mit
   mehr als zwei Teams: Prämie an das Team des letzten Treffers, [eroberung.md](eroberung.md));

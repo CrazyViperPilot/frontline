@@ -8,7 +8,7 @@
 ### Straßentransport
 
 Die Straßen verbinden alles.
-Werte: `CITY.transport`, `CITY.import`, `CITY.shop`, `CITY.yield`, `CITY.startKero`, `CITY.care.refuel` (`js/data/city.js`), Preise der Rohwaren in `js/data/goods.js`.
+Werte: `CITY.transport`, `CITY.import`, `CITY.shop`, `CITY.yield`, `CITY.startKero` (`js/data/city.js`), Preise der Rohwaren in `js/data/goods.js`.
 Logik: `js/game/transport.js` (Wege, Kapazität, Stau, ohne DOM;
 Wege und Lasten liegen in einer WeakMap je Stadt und werden nicht gespeichert, der geglättete Stau-Faktor je Zelle `c.congestion` schon), die Rechnung in `updateCity` (`js/game/city/economy.js`).
 
@@ -130,10 +130,9 @@ Wege und Lasten liegen in einer WeakMap je Stadt und werden nicht gespeichert, d
   **KI:** Alle 10 s schickt sie ein freies Baufahrzeug zum Schutt ihrer Straßen, der am nächsten an ihrer Hauptstadt liegt,
   wenn dort keine sichtbaren gegnerischen Kampfeinheiten näher als 400 px stehen (`ROAD_REPAIR_EVERY`, `ROAD_REPAIR_SAFE` in `js/data/ai.js`).
   Sie greift gegnerische Straßen nicht an.
-- **Kerosin:** Die F-16 tankt am Kerosintank des Fliegerhorsts (der sich aus `c.kero` füllt).
-  Hubschrauber im Umkreis eines Heliports (2 Felder) tanken dort Kerosin aus dem Stadtlager: `CITY.care.refuel` = 0,05 des Tanks je s, mal Strom, 1 Kerosin je Treibstoffeinheit.
-  Das Tanken an FOBs mit Treibstoff bleibt wie bisher.
-  Ist das Stadtlager leer, tankt niemand Kerosin, und das Spiel meldet „Luftfahrzeuge ohne Kerosin“ (am Heliport auch bei schon leerem Lager).
+- **Kerosin:** Kerosintanks füllen sich über die Straße aus dem Stadtlager (`c.kero`). Flugzeuge auf Stellplätzen und gelandete Hubschrauber
+  auf ihrem Heliport tanken nur aus dem nächsten Kerosintank im Umkreis; fehlt er oder ist er leer, meldet das Spiel Kerosinmangel.
+  Einzelheiten: `docs/prd/stadt-luft.md`. Das Tanken an FOBs mit Treibstoff bleibt wie bisher.
 - **Werkslager und LKW am Werk (P5a):** Die Werke der Arten `CITY.pickup.kinds` (BM-Werk, Munitionswerk, Raffinerie) haben je ein kleines **Ausgangslager** für ihre Ware,
   höchstens `CITY.pickup.cap` = 400. Vom Ausstoß eines Schritts gehen `CITY.pickup.share` = 50 % dorthin, solange es nicht voll ist, **ohne Straßenweg** und ohne Verlust,
   **nur wenn dem Werk gerade ein eigener LKW zugeteilt ist** (ein Ladeauftrag `load` mit `work` auf dieses Werk oder eine Route `route` mit `fromWork` ab diesem Werk,

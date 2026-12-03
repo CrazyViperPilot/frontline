@@ -8,7 +8,7 @@
 Im Startmenü **Stadt An/Aus** (Standard **An** seit v4.80; wer es einmal umgestellt hat, behält seine Wahl).
 Aus: wie bisher, die Hauptstadt hat unendlich Baumaterial, Munition und Treibstoff.
 **An:** Jedes Team hat eine **Zonenstadt**.
-Seit v4.82 deckt ihr Raster **die ganze Karte** (je Zelle 64 × 64 px); gebaut wird seit v4.87 **überall** (Quelle aller Werte: `js/data/city.js`, Logik `js/game/city.js`).
+Seit v4.82 deckt ihr Raster **die ganze Karte** (je Zelle 64 × 64 px); gebaut wird seit v4.87 **überall** (Quelle aller Werte: `js/data/city.js`, Logik `js/game/city/`).
 Das Lager der Hauptstadt (im Gebäude Hauptstadt selbst) wird **endlich** (Start 1500 BM, 600 MUN, 1000 TS, höchstens 100 000 je Sorte;
 vordere FOBs weiter 3000) und nur noch von den **Werken** der Stadt gefüllt, die ihre Rohwaren über die **Einfuhr** holen und ihre Waren über **Straßen** liefern (§15 „Import“, „Straßentransport“).
 LKW und Transporthubschrauber fahren es wie bisher zu den vorderen FOBs; ist es leer, steht der Nachschub.
@@ -57,7 +57,7 @@ LKW und Transporthubschrauber fahren es wie bisher zu den vorderen FOBs; ist es 
   Eine Einheit, die gerade gepflegt wird, zeigt ein kleines grünes Kreuz links am Lebensbalken; ein gewähltes Pflegegebäude zeigt seinen Umkreis grün.
   Insassen (im Hubschrauber) werden nicht gepflegt.
   Die KI baut ab 10 Arbeitsstätten ein Krankenhaus (`CITY.ai.hospitalFrom`).
-  Seit v5.20 tankt der Heliport seinen Hubschraubern im selben Umkreis **Kerosin** aus dem Stadtlager (`CITY.care.refuel`, 0,05 des Tanks je s, 1 Kerosin je Treibstoffeinheit).
+  **Kerosin** tanken Hubschrauber nicht hier, sondern gelandet auf ihrem Heliport aus dem nächsten Kerosintank (`docs/prd/stadt-luft.md`, Heliport).
   Werte: `CITY.care` in `js/data/city.js`.
 - **Universität:** Mit Stadt braucht seit v5.04 **jede** Forschung eine fertige Universität (eine reicht, ihre Stufe zählt nicht für die Forschung). Uni-Arbeitsplätze: 8/16/28 je Stufe.
 - **Rechenzentrum:** beschleunigt seit v5.04 die Forschung: jede Stufe jedes Rechenzentrums +20 %, alle zählen, höchstens dreifaches Tempo (`CITY.research`).

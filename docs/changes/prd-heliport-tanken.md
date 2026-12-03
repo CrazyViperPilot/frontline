@@ -1,1 +1,0 @@
-**PRD: Heliport tankt am Kerosintank** (§15, nur Doku): stadt.md, stadt-transport.md, ressourcen-bau.md und Hilfe beschreiben nicht mehr das alte Tanken der Hubschrauber aus dem Stadtlager (`CITY.care.refuel`), sondern verweisen auf den Kerosintank (stadt-luft.md); Pfad der Stadtlogik `js/game/city/` korrigiert.

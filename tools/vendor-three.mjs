@@ -1,4 +1,4 @@
-// three.js als feste, verkleinerte Kopie nach js/vendor/three/ holen (Plan docs/plan-3d.md, Paket „three.js einbinden“).
+// three.js als feste, verkleinerte Kopie nach js/vendor/three/ holen (Plan docs/archiv/plan-3d.md, Paket „three.js einbinden“).
 // Nur beim Einbinden oder Versionswechsel ausführen, kein Build-Schritt fürs Spiel. Aufruf: node tools/vendor-three.mjs
 // Ergebnis: three.core.min.js und three.module.min.js (je mit Kopfzeile) und LICENSE. Die Dateien sind eingecheckt, nie von Hand ändern.
 import { execFileSync } from 'node:child_process';

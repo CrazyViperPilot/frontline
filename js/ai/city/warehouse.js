@@ -1,4 +1,4 @@
-// Stadt-KI: Lagerhalle (Paket „Lagerhalle 3“, Plan docs/plan-lagerhallen.md). Die KI baut eine Lagerhalle in Reichweite
+// Stadt-KI: Lagerhalle (Paket „Lagerhalle 3“, Plan docs/archiv/plan-lagerhallen.md). Die KI baut eine Lagerhalle in Reichweite
 // (CITY.warehouse.feed.reach) ihrer zur Zone nächsten vorderen FOB, deren Lager bei einer Sorte knapp ist (CITY.ai.hallLow) und die noch
 // keine Halle in Reichweite hat. Platz: der nächste freie, im Baugebiet erlaubte 2 × 2-Platz zur FOB; zuerst die Straße zum Lager
 // (connectCells, bezahlt), dann der Bau (wie Kerosintank und Munitionslager in airbase.js). Bis der erste Güterbahnhof steht, nur aus

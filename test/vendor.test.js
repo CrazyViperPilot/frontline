@@ -1,4 +1,4 @@
-// Fremde Bibliothek three.js als feste Kopie (Plan docs/plan-3d.md, Paket „three.js einbinden“): die verkleinerten Dateien unter
+// Fremde Bibliothek three.js als feste Kopie (Plan docs/archiv/plan-3d.md, Paket „three.js einbinden“): die verkleinerten Dateien unter
 // js/vendor/three/ liegen vor und laden, die Version passt zum Werkzeug tools/vendor-three.mjs, und beide stehen offline in sw.js ASSETS.
 import test from 'node:test';
 import assert from 'node:assert/strict';

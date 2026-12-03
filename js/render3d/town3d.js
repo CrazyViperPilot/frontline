@@ -2,7 +2,7 @@
 // render/townhouses.js (Wohnen, Gewerbe, Markt, Rechenzentrum, Krankenhaus, Heliport je Stufe 1 bis 3) mit denselben Maßen, Farben
 // und Bauteilen, dazu die Rückseiten (Fenster, Läden, Schilder auf allen Wänden), die gemalt nie zu sehen sind. Gemalte Schatten
 // entfallen (Schattenkarte); Schnee legt der Shader auf Rasen und Dächer, Pflaster, Wege und Markierungen bleiben wie gemalt frei;
-// feine Linien werden schmale Leisten oder Stäbe. Gartenbäume sind Kugelbäume des Baukastens wie gemalt (Begründung in docs/plan-3d.md, „Stand“).
+// feine Linien werden schmale Leisten oder Stäbe. Gartenbäume sind Kugelbäume des Baukastens wie gemalt (Begründung in docs/archiv/plan-3d.md, „Stand“).
 // Örtliche Koordinaten wie townhouses.js: u = Welt-x, v = Welt-y ab der Zellmitte, h = Höhe.
 // Town3D zeigt Gebäude im Spiel: eine Liste von Familien (FAMILIES: Stadthäuser 1 × 1 hier, Werke aus works3d.js), je Variante (Art,
 // Stufe, Farbvariante; Teamfarbe bei TEAM_SHOWN und Werken über instanceColor) ein InstancedMesh, also ein

@@ -82,7 +82,7 @@ Wege und Lasten liegen in einer WeakMap je Stadt und werden nicht gespeichert, d
   **Ausbildung an der Lagerhalle (Paket „Ausbildung an der Lagerhalle“):** Hat ein Ausbildungsgebäude auch einen Straßenweg zu einer fertigen
   Lagerhalle mit Weg zum Lager, zählt der kürzere der beiden Wege (Entfernung, Stau und Last auf ihm); das Infofeld nennt dann
   „Weg zur Lagerhalle“. Eine Kaserne neben der Halle an der Front bildet also mit voller Versorgung aus.
-- **Lagerhalle (Paket „Lagerhalle 1“, Plan [docs/plan-lagerhallen.md](../plan-lagerhallen.md), Werte `CITY.warehouse`):** Großbau 2 × 2
+- **Lagerhalle (Paket „Lagerhalle 1“, Plan [docs/archiv/plan-lagerhallen.md](../archiv/plan-lagerhallen.md), Werte `CITY.warehouse`):** Großbau 2 × 2
   der Stadt (150 Geld, 200 Baumaterial, Strom 3). Höchstens **eine je eigene fertige vordere FOB** (`perFob`); ohne vordere FOB keine.
   Wie jede Stadtzelle nur im Baugebiet, also nicht in der Konfliktzone; sie braucht eine Straße zum Lager.
   Über ihren Straßenweg füllt sie sich je Sorte (Baumaterial, Munition, Treibstoff) aus dem Lager der Hauptstadt (Paket „Zulauf nach Straße“):

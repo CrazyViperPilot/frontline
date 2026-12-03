@@ -1,7 +1,7 @@
 # Architektur der Ansicht 3D (`js/render3d/`)
 
 Ausgelagert aus `js/render3d/CLAUDE.md` (dort nur die Dateiliste). Lesen, wenn es um Durchläufe, Hooks der Iso-Maler,
-Licht und Schatten oder Achsen und Kamera der Ansicht 3D geht. Plan und Stand der Pakete: `docs/plan-3d.md`.
+Licht und Schatten oder Achsen und Kamera der Ansicht 3D geht. Plan und Stand der Pakete: `docs/archiv/plan-3d.md`.
 
 ## Schichtung
 - Ansicht „3D“ ist die einzige Darstellung (`js/render3d/renderer3d.js`, Spiel und Editor); ohne WebGL2 Meldung (`ui/menu/nowebgl.js`).

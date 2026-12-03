@@ -1,6 +1,6 @@
 // 3D-Bodenschicht (Plan „3D mit three.js“, Paket „Straßen und Wege 3D“): Stadtstraßen und Gleise der Stadt (render/citylayer.js), Feldwege,
 // Gleise und Felder der Karte (render/ways.js, fields.js) und Pflaster (render/paving.js) liegen als Kacheltexturen auf dem Höhennetz
-// des 3D-Bodens (ground3d.js); die Schienen sind Körper. Begründung und Maße: docs/plan-3d.md „Straßen und Wege 3D“.
+// des 3D-Bodens (ground3d.js); die Schienen sind Körper. Begründung und Maße: docs/archiv/plan-3d.md „Straßen und Wege 3D“.
 //
 // Kacheln: Die Karte ist in Quadrate zu TILE Weltpixeln geteilt. Jede Kachel mit Inhalt malt die heutigen Maler (drawWays, drawCityStreets,
 // drawPaving) von oben (flach, Weltkoordinaten) in eine Leinwand mit d Texeln je Weltpixel (PAD Randtexel, damit Nähte zwischen den Kacheln

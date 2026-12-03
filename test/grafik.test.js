@@ -1,4 +1,4 @@
-// Grafik-Einstellungen (Plan docs/plan-3d.md, Paket „Grafik-Einstellungen“): Geräteklasse, Standardstufen je Gerät, gemerkte Wahl
+// Grafik-Einstellungen (Plan docs/archiv/plan-3d.md, Paket „Grafik-Einstellungen“): Geräteklasse, Standardstufen je Gerät, gemerkte Wahl
 // und URL-Vorrang (js/ui/menu/prefs.js), Detail-Faktoren der Ansicht 3D (Wetterteilchen).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,4 +1,4 @@
-# js/render3d/ – Darstellung mit three.js (Plan `docs/plan-3d.md`; einzige Darstellung, braucht WebGL2)
+# js/render3d/ – Darstellung mit three.js (Plan `docs/archiv/`; einzige Darstellung, braucht WebGL2)
 
 Liest den Spielzustand, ändert ihn nie. Darf `js/render/` lesen (Kamera, Farben, Sprite-Cache), nie umgekehrt.
 three nur aus `../vendor/three/three.module.min.js` (Regel 5).

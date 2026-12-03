@@ -40,11 +40,18 @@ test('Dokumente liegen einmal vor: alte Pläne und verlauf.md nur unter docs/arc
 
 // Paket „Archiv“: Erledigte Pläne liegen unter docs/archiv/ (ein noch offener Plan darf in docs/ bleiben, steht dann hier),
 // und .ignore nimmt Archiv und Changelog aus der Suche (ripgrep), damit sie Suchen nicht aufblähen.
-const OPEN_PLANS = ['plan-lagerhallen.md', 'plan-3d.md']; // laufende Pläne; erledigte nach docs/archiv/
+const OPEN_PLANS = []; // laufende Pläne; erledigte nach docs/archiv/
 
 test('Archiv: unter docs/ liegt keine erledigte plan-*.md auf oberster Ebene', () => {
   const plans = readdirSync(rel('docs/')).filter((f) => /^plan-.*\.md$/.test(f) && !OPEN_PLANS.includes(f));
   assert.deepEqual(plans, [], 'erledigte Pläne nach docs/archiv/');
+});
+
+test('Archiv: keine plan-*.md auf oberster Ebene von docs/ nennt sich in der ersten Zeile „abgeschlossen“', () => {
+  const done = readdirSync(rel('docs/'))
+    .filter((f) => /^plan-.*\.md$/.test(f))
+    .filter((f) => read(`../docs/${f}`).split('\n')[0].includes('abgeschlossen'));
+  assert.deepEqual(done, [], 'abgeschlossene Pläne mit git mv nach docs/archiv/ (Zeile in docs/archiv/README.md)');
 });
 
 test('Archiv: .ignore nimmt docs/archiv/ und docs/changelog.md von der Suche aus', () => {

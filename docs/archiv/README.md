@@ -19,4 +19,7 @@ noch auf den alten Ort unter `docs/`.
 | `plan-konto-seite.md` | Konto-Bereich im Startmenü (KO4) |
 | `plan-match-start.md` | Signierter Match-Start (MS1) |
 | `plan-match-token2.md` | Match-Token speichern und erst am Ende verbrauchen (MS2) |
+| `plan-3d.md` | Plan „3D mit three.js“: Darstellung auf WebGL umgestellt (abgeschlossen v5.304) |
+| `mvp-3d-bericht.md`, `mvp-3d/` | Bericht der MVP-Messung 3D (Stufe 1) mit Fotos alt/neu |
+| `plan-lagerhallen.md` | Plan „Lagerhallen“ 1 bis 3; Paket 4 (Ausbildung bis zur Lagerhalle) später als „Ausbildung an der Lagerhalle“ gebaut |
 | `testrunde.md` | Testrunde für Menschen, Stand v5.83 |

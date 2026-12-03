@@ -1,4 +1,4 @@
-// Leistungs-Wache 3D (Plan docs/plan-3d.md, Grenzwerte docs/testen.md): prüft deterministisch in Node ohne Browser, dass Draw-Calls
+// Leistungs-Wache 3D (Plan docs/archiv/plan-3d.md, Grenzwerte docs/testen.md): prüft deterministisch in Node ohne Browser, dass Draw-Calls
 // und Dreiecke fester Szenen (Seed 3 Kartenstadt, 200 Einheiten, Stadthäuser/Werke, Wracks, grobe Fernform) unter ihren Grenzwerten
 // bleiben. Schlägt an, wenn künftige Änderungen Instancing brechen oder die Dreieckszahl unerwartet in die Höhe treiben.
 import test from 'node:test';

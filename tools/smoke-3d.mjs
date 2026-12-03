@@ -1,5 +1,5 @@
 // Prüfskript Ansicht 3D (Playwright, Chromium mit Software-WebGL): seit Paket „Alte Maler entfernen“ nur noch Prüfungen der Ansicht 3D
-// (der Vergleich gemalt gegen 3D der Umbaupakete entfällt mit den Malern; Geschichte in docs/plan-3d.md).
+// (der Vergleich gemalt gegen 3D der Umbaupakete entfällt mit den Malern; Geschichte in docs/archiv/plan-3d.md).
 //   kamera     Prüfwürfel (?cubes=1): three-Bild genau bei camera.worldToScreen (unter 1 px, 4 Drehungen, 3 Zoomstufen)
 //   speicher   Billboards und Speicher bleiben beim Zoomen und Laufen der Partie begrenzt (--minutes N)
 //   balken     Lebensbalken, Sterne und Schilder über Einheiten und Gebäuden bei jeder Neigung

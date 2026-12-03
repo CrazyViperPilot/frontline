@@ -21,4 +21,5 @@ Lesen, wenn es um Deploy, Secrets oder den Webspace geht.
 - Hochgeladen werden nur die Dateien, die der Browser braucht, plus:
   - `api/`: Spielstand-Backend `api/save.php`, Konten `api/auth.php`, Admin-API `api/admin.php`, gemeinsamer Code `api/lib/` (PHP).
   - `admin/`: Admin-Panel, nicht im Offline-Cache.
+  - Dateien, Spiegelwerte und Tests des Server-Teils: `api/CLAUDE.md`.
 - `api/data/` auf dem Server wird nie überschrieben oder gelöscht.

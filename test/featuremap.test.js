@@ -68,6 +68,23 @@ test('Ordnerdateien js/**/CLAUDE.md: höchstens 4 KB, keine Zeile über 200 Zeic
   }
 });
 
+test('Ordnerdateien des Server-Teils (api/CLAUDE.md, admin/ darin oder eigene): höchstens 4 KB, keine Zeile über 200 Zeichen', () => {
+  const docs = ['api/CLAUDE.md', 'admin/CLAUDE.md'].filter((d) => existsSync(join(ROOT, d)));
+  assert.ok(docs.includes('api/CLAUDE.md'), 'api/CLAUDE.md fehlt');
+  for (const doc of docs) {
+    const text = read(doc);
+    const bytes = Buffer.byteLength(text, 'utf8');
+    assert.ok(bytes <= FOLDER_MAX_BYTES, `${doc}: ${bytes} Bytes (höchstens ${FOLDER_MAX_BYTES})`);
+    text.split('\n').forEach((line, i) => {
+      assert.ok(line.length <= FOLDER_MAX_LINE, `${doc}:${i + 1}: ${line.length} Zeichen (höchstens ${FOLDER_MAX_LINE})`);
+    });
+    const names = new Set([...readdirSync(join(ROOT, 'api')), ...readdirSync(join(ROOT, 'api/lib')), ...readdirSync(join(ROOT, 'admin'))]);
+    const stale = [...text.matchAll(/`(?:[\w-]+\/)*([\w-]+\.(?:php|js|css|html))`/g)].map((m) => m[1])
+      .filter((n) => !names.has(n) && n !== 'config.php' && n !== 'balance.js' && n !== 'sw.js' && !n.endsWith('.test.js'));
+    assert.deepEqual(stale, [], `${doc} nennt Dateien, die es in api/ oder admin/ nicht gibt`);
+  }
+});
+
 test('ARCHITEKTUR.md bleibt schlank: unter 30 000 Bytes, keine Zeile über 250 Zeichen', () => {
   const text = read('ARCHITEKTUR.md');
   const bytes = Buffer.byteLength(text, 'utf8');

@@ -33,7 +33,7 @@ npm run bench3d -- --scene wald --frames 30 --by   # eine Szene, kürzer, Upload
 - `npm run bench3d` (`tools/bench3d.mjs`, Umgebung `tools/node3d.mjs`): Szenen `seed7-mitte`, `seed3-kartenstadt`, `wald`, `winter-bruecke`,
   `stress` (nachgestellt wie `?stress=1`: 4 Teams, 160 Einheiten, 40 Wracks, aufgedeckt), je Zoom 1,0 und 0,5, stehend und Schwenk 8 px/Bild,
   120 Bilder des Durchlaufs „Objekte“. Bis auf `ms` deterministisch: Vorher/Nachher-Zahlen für 3D-Pakete hierauf stützen (Tabelle in den Stand
-  von `docs/plan-3d.md`). Bildzeiten aus headless-Chromium (Software-WebGL) taugen dafür nicht.
+  von `docs/archiv/plan-3d.md`). Bildzeiten aus headless-Chromium (Software-WebGL) taugen dafür nicht.
 
 ## Regeln für Tests
 
@@ -117,7 +117,7 @@ npm run bench3d -- --scene wald --frames 30 --by   # eine Szene, kürzer, Upload
 - `shot(name)` macht ein Foto.
 - Das Skript ist die Vorlage für eigene Prüfskripte.
 - Beispiel: `node tools/smoke-scramble.mjs` legt einen Fliegerhorst an, löst einen Alarmstart aus (Alarmrotte) und fotografiert den rollenden und den fliegenden Jet nach `.smoke/scramble/`.
-- 3D (Plan `docs/plan-3d.md`): `node tools/smoke-3d.mjs` prüft die Ansicht 3D; `--only kamera` (Prüfwürfel `?cubes=1` genau bei
+- 3D (Plan `docs/archiv/plan-3d.md`): `node tools/smoke-3d.mjs` prüft die Ansicht 3D; `--only kamera` (Prüfwürfel `?cubes=1` genau bei
   `camera.worldToScreen`, unter 1 px, 4 Drehungen, 3 Zoomstufen), `speicher` (Atlas und JS-Speicher beim Zoomen begrenzt, `--minutes`),
   `balken` (Lebensbalken, Sterne, Schilder bei 30°/45°/60°), `befehl` (Auswahl per Klick und Marschbefehl), `rundgang` (je Gerät
   `--devices desktop,tablet,phone`: Sommer, Winter, 4 Drehungen, steil, fern, nah, Nacht; Fotos `.smoke/3d/rundgang/`, Bildrate).

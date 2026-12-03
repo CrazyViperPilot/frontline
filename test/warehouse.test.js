@@ -1,4 +1,4 @@
-// Lagerhalle (Paket „Lagerhalle“, Plan docs/plan-lagerhallen.md): Zellenart der Stadt, füllt sich über die Straße aus dem Lager der
+// Lagerhalle (Paket „Lagerhalle“, Plan docs/archiv/plan-lagerhallen.md): Zellenart der Stadt, füllt sich über die Straße aus dem Lager der
 // Hauptstadt, LKW laden dort, Einheiten im Umkreis füllen nach; höchstens eine je vordere FOB.
 import test from 'node:test';
 import assert from 'node:assert/strict';

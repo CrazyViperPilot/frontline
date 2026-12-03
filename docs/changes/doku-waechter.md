@@ -1,1 +1,0 @@
-**Doku-Wächter** (nur Doku und Tests): Neue Tests melden veraltete Bezeichner, Datenpfade, Test- und Index-Verweise in der Agenten-Doku und falsche Dateien in der Feature-Landkarte; gefundene Abweichungen korrigiert, Landkarte um Sanitäter, Bergepanzer, Kamikazedrohne, Minen, Fallschirmabsprung und KI-Truppentransport ergänzt.

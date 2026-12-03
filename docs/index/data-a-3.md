@@ -3,6 +3,7 @@
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/data/`. Pfade relativ zu `js/data/`.
 
 ## ai.js (Fortsetzung)
+- UPGRADE_LEAN_MUL – Faktor auf UPGRADE_RESERVE, wenn der Schwierigkeitsgrad Leicht keine Forschung…
 - BRIDGE_EVERY – Brücken und Straßen räumen (build.js)
 - BRIDGE_RESERVE – Geld, das nach dem Wiederaufbau einer Brücke übrig bleiben soll
 - ROAD_REPAIR_EVERY – s zwischen zwei Prüfungen auf Schutt eigener Straßen (Paket „Straßen“): je Prüf…
@@ -127,4 +128,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - MECH_BOARD_HP – Anteil maxHp, ab dem ein IFV neue Passagiere aufnimmt
 - MECH_DISMOUNT_DIST – px: sicherer Absitzabstand vor dem Ziel oder einem vom Gegner besetzten Haus
 - MECH_HOUSE_R – px: Umkreis um das Ziel zur Prüfung auf sichtbare feindlich besetzte Häuser für…
-- MECH_DISMOUNT_TRIGGER – px: Abstand zum Ziel, ab dem ein beladener IFV spätestens absitzt

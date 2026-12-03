@@ -15,7 +15,7 @@ import { PROPS } from '../../data/props.js';
 import { canGarrison } from '../../game/garrison.js';
 import { FORMATION_NAMES } from '../../game/formation.js';
 import { hasCommander } from '../../game/commander.js';
-import { hasUnlock } from '../../game/research.js';
+import { hasUnlock, unitBlock } from '../../game/research.js';
 import { RESEARCH } from '../../data/research.js';
 import { canShellRoads } from '../../game/roadwar.js';
 import { presetKinds, presetOf } from '../../game/logistics.js';
@@ -72,6 +72,7 @@ function entry(label, hotkey, o = {}) {
     active: !!o.active,
     group: o.group || '', // 'train': Ausbildung (eigene Wischzeile auf dem Telefon, css/style.css), sonst Aktionen
     action: o.action,
+    alt: o.alt, // wird auch gesperrt ausgeführt (nach der Meldung des Grunds), z. B. Forschungsbaum an der fehlenden Forschung
   };
 }
 
@@ -618,8 +619,10 @@ export const cardMethods = {
       const def = UNITS[u];
       const producers = blds.filter((b) => b.produces.includes(u));
       const ready = producers.find((b) => b.built && b.queue.length < BALANCE.queueMax);
+      const locked = unitBlock(this.game, this.team, u); // Forschung fehlt (RESEARCH.unitReq): Tippen öffnet den Forschungsbaum dort
       let reason = '';
-      if (!producers.some((b) => b.built)) reason = 'Gebäude ist noch im Bau';
+      if (locked) reason = locked;
+      else if (!producers.some((b) => b.built)) reason = 'Gebäude ist noch im Bau';
       else if (!ready) reason = 'Warteschlange ist voll';
       else if (this.game.slotsUsed(ready.team) + (def.slots ?? 1) > this.game.slotCap) reason = 'Einheitenlimit erreicht';
       else if (def.hero && hasCommander(this.game, ready.team)) reason = 'Nur ein Kommandeur je Team';
@@ -627,13 +630,14 @@ export const cardMethods = {
       else if (this.game.city[ready.team].metal < (CITY.metalCost[u] ?? 0)) reason = 'Zu wenig Stahl (Stadt: Stahlwerk mit Einfuhr oder Markt)';
       else reason = trainCheck(this.game, ready, u) ?? (def.air && !def.jet ? heliTrainCheck(this.game, ready) : null) ?? this.trainReason(def.cost); // Stellplatz bzw. Heliport: ein Luftfahrzeug je Platz
       card.push(
-        entry(def.short || def.name, def.hotkey, {
+        entry(`${locked ? '🔒 ' : ''}${def.short || def.name}`, def.hotkey, {
           group: 'train',
           cost: costText(def.cost),
           tip: `${def.name}: ${longCost(def.cost)}${CITY.metalCost[u] ? `, ${CITY.metalCost[u]} Stahl` : ''}, ${crewOf(u)} Einwohner${def.hero ? COMMANDER_TIP : ''}`,
           enabled: !reason,
           reason,
           action: () => this.train(u),
+          alt: locked ? () => this.onResearch?.(RESEARCH.unitReq[u]) : undefined,
         }),
       );
     }
@@ -708,7 +712,7 @@ export const cardMethods = {
       const tech = this.game.teams[this.team].tech;
       card.push(
         entry('Forschung', 'U', {
-          tip: `Forschungsmenü (U, auch Knopf „Forschung“ rechts oben): Stufe ${tech.tier} von ${RESEARCH.tiers}, ${tech.done.length} erforscht. Alle Einheiten sind frei; Forschungen verbessern sie (bis zu ${RESEARCH.queueMax} warten in der Warteschlange).`,
+          tip: `Forschungsmenü (U, auch Knopf „Forschung“ rechts oben): Stufe ${tech.tier} von ${RESEARCH.tiers}, ${tech.done.length} erforscht. Forschungen verbessern Einheiten und schalten einige frei (bis zu ${RESEARCH.queueMax} warten in der Warteschlange).`,
           active: !!tech.cur,
           action: () => this.onResearch?.(),
         }),

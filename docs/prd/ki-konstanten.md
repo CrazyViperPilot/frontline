@@ -485,6 +485,7 @@
 | Konstante | Wert | Bedeutung |
 |---|---|---|
 | `UPGRADES` | `tank`, `inf`, `mech`, `elec`, `def`, `air`, `log`, `art` | Forschung: Äste (Kampfpanzer, Infanterie, Schützenpanzer/Flugabwehr, Elektronik, Stellungen, Luftwaffe, Logistik, Artillerie) nach Vorliebe; die KI forscht Stufe für Stufe, in jeder Stufe in dieser Reihenfolge |
+| `UNLOCK_ORDER` | `ifv`, `tank`, `mortarteam`, `manpads`, `littlebird`, `drone`, `sniper`, `recovery`, `transporter`, `jammer`, `f16`, `fpv`, `gunship`, `pzh`, `gepard`, `su27`, `a10`, `mlrs`, `c130`, `u2`, `f22` | Forschung: Reihenfolge, in der die KI Einheiten freischaltet |
 | `UPGRADE_RESERVE` | 400 | Geld, das nach einer Verbesserung übrig bleiben soll (sie kommt nur aus Überschuss) |
 | `UPGRADE_QUEUE` | 1 | wartende Forschungen hinter der laufenden (mehr nimmt die KI nicht an) |
 | `UPGRADE_LEAN_MUL` | 2 | Faktor auf UPGRADE_RESERVE, wenn der Schwierigkeitsgrad Leicht keine Forschung hat (cfg.upgrades aus) |

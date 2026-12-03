@@ -8,6 +8,7 @@ import { importWatch, aiStation } from './station.js';
 import { aiWarehouse, aiHallTrainer } from './warehouse.js';
 import { aiEdge, linkNeeded, linkSpare, extendNet, aiConnect, aiLanes } from './roads.js';
 import { aiAirport, aiHeliDepots } from './airbase.js';
+import { unitSoon } from '../../game/research.js';
 import { aiMarket } from './market.js';
 import { growCells } from './grow.js';
 
@@ -43,7 +44,10 @@ export function aiCity(game, team, difficulty, mem = cityAiMemory()) {
     rad = CITY.territory.main + CITY.territory.building * CITY.ai.growRing;
     if (!anchor) return;
   }
-  if (aiAirport(game, city, main, reserve, CITY.ai.jets[difficulty] ?? CITY.ai.jets.normal, difficulty, mem)) n++;
+  // Fliegerhorst erst, wenn ein Mehrzweckjet erforscht ist oder gerade erforscht wird (Forschung schaltet Jets frei, RESEARCH.unitReq)
+  const jetsSoon = unitSoon(game, city.team, 'f16') || unitSoon(game, city.team, 'su27');
+  if (!jetsSoon) mem.airportSave = false;
+  else if (aiAirport(game, city, main, reserve, CITY.ai.jets[difficulty] ?? CITY.ai.jets.normal, difficulty, mem)) n++;
   const saving = !!(mem.jetSave || mem.airportSave || mem.gunSave); // Paket „KI-Sparlogik“ / „KI-Heliports“: beim Sparen pausiert der nicht-kritische Ausbau
   if (!saving && n < CITY.ai.perStep && aiHeliDepots(game, city, main, reserve, mem)) n++;
   if (!saving && n < CITY.ai.perStep && aiStation(game, city, main, money(), reserve, difficulty, mem)) n++;

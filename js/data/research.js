@@ -2,7 +2,7 @@
 // Inspiration: die Freischaltungen der Fahrzeuge in Battlefield 4 / Battlefield 6 (Optik, Munition, Panzerung, Gegenmaßnahmen,
 // Wartung) und die Ausbaustufen aus Wardogs, als Baum wie in Civilization (Stufen als Spalten, Äste als Zeilen, Linien zum Vorgänger).
 // Regeln: Auf jeder Stufe müssen perTier Forschungen fertig sein, bevor Stufe + 1 offen ist. Jede Forschung braucht ihren Vorgänger
-// im selben Ast (die Stufe davor). Einheiten sind von Anfang an alle frei; die Forschung verbessert nur.
+// im selben Ast (die Stufe davor). Die Forschung verbessert Einheiten und schaltet einige frei (unitReq).
 // Alle Zahlen hier einstellbar; nach Änderungen `npm run docs` und PRD §7 prüfen.
 //
 // Wirkung fx: { Gruppe: { Wert: Faktor } }. Faktoren mehrerer Forschungen multiplizieren sich (regen addiert sich).
@@ -160,6 +160,35 @@ export const RESEARCH = {
       ],
     },
   },
+  // Freischaltung von Einheiten (Paket „Einheiten erforschen“, Daniels Wunsch 2026-12-03): Einheit → Forschung, die sie freischaltet.
+  // Nur mit eingeschalteter Forschung; ohne Eintrag ist die Einheit von Anfang an frei (Schütze, Sanitäter, Panzerabwehr, Pionier,
+  // Flammenwerfer, LKW, Aufklärer, Baufahrzeug, FOB-Fahrzeug, Bagger, Brückenleger, Flakpanzer, Kommandeur). Einheiten auf der Karte
+  // (Startarmee) bleiben; gesperrt ist nur die Ausbildung. Grobe Staffelung: Stufe 1–2 leichte Spezialkräfte, 3–4 Kampfpanzer und
+  // Drohnen, 5–6 Artillerie und Kampfhubschrauber, 7–8 schwere Luftwaffe, 10 F-22.
+  unitReq: {
+    ifv: 'mech1', // Schützenpanzer: Maschinenkanone
+    mortarteam: 'art1', // Mörsertrupp: Ballistikrechner
+    littlebird: 'air1', // Little Bird: Rotorwartung
+    recovery: 'log1', // Bergepanzer: Geländereifen
+    manpads: 'mech2', // MANPADS-Soldat: Suchradar
+    sam: 'mech2', // SAM-Startrampe: Suchradar
+    drone: 'elec2', // Aufklärungsdrohne: Aufklärungsdrohnen
+    tank: 'tank3', // Kampfpanzer: Wuchtgeschosse (Richtoptik und Zusatztanks davor verbessern schon)
+    sniper: 'inf3', // Scharfschütze: Zielfernrohre
+    transporter: 'air3', // Transporthubschrauber: Nachbrenner
+    jammer: 'elec3', // Störsender: Störsender
+    fpv: 'elec4', // Kamikazedrohne: Datenlink
+    pzh: 'art5', // Panzerhaubitze: Automatischer Lader
+    gunship: 'air5', // Kampfhubschrauber: Täuschkörper
+    gepard: 'art6', // Flakpanzer Gepard: Programmierbare Zerlegemunition
+    f16: 'air6', // F-16: Konforme Tanks
+    a10: 'air7', // A-10: Panzerabwehrraketen
+    mlrs: 'art8', // Raketenwerfer: Reichweitengesteigerte Granaten
+    su27: 'air8', // Su-27: Mittelstrecken-Lenkwaffen
+    c130: 'log8', // C-130: Gepanzerte LKW
+    u2: 'elec9', // U-2: Gefechtsfeld-KI
+    f22: 'air10', // F-22: Luftüberlegenheit
+  },
   // Einsatzfähigkeiten (Tasten V und M): Rauch senkt den Schaden eigener Einheiten darin, Minen treffen Bodeneinheiten des Gegners
   smoke: { r: 110, life: 14, cd: 45, taken: 0.5 },
   mine: { trigger: 30, blast: 55, damage: 150, cd: 12, max: 8 },
@@ -178,6 +207,8 @@ for (const [lane, L] of Object.entries(RESEARCH.lanes)) {
       money: it.money ?? RESEARCH.money[i],
       time: it.time ?? RESEARCH.time[i],
       req: tier > 1 ? `${lane}${tier - 1}` : null,
+      units: [], // Einheiten, die diese Forschung freischaltet (aus unitReq)
     };
   });
 }
+for (const [unit, key] of Object.entries(RESEARCH.unitReq)) RESEARCH.items[key].units.push(unit);

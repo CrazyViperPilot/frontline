@@ -2,12 +2,13 @@
 // Ausbildung, eins nach dem anderen; bis zu RESEARCH.queueMax weitere warten (Geld beim Einreihen, Abbruch erstattet voll). Eine
 // Stufe ist offen, wenn auf der Stufe davor RESEARCH.perTier Forschungen fertig sind; jede Forschung braucht ihren Vorgänger im Ast.
 // Mit Stadt braucht jede Forschung eine fertige Universität; Rechenzentren beschleunigen sie (CITY.research), Strommangel bremst.
-// Einheiten sind immer alle frei; Forschungen verbessern Werte je Einheitengruppe (fx) oder schalten Fähigkeiten frei (unlock).
-// Aus (Standard in new Game()): keine Verbesserungen. Zustand je Team: team.tech = { tier, done: [Schlüssel], cur: { key, t } | null,
+// Forschungen verbessern Werte je Einheitengruppe (fx), schalten Fähigkeiten (unlock) und Einheiten (RESEARCH.unitReq) frei.
+// Aus (Standard in new Game()): keine Verbesserungen, alle Einheiten frei. Zustand je Team: team.tech = { tier, done: [Schlüssel], cur: { key, t } | null,
 // queue: [Schlüssel] }. Kein DOM.
 import { BALANCE } from '../data/balance.js';
 import { RESEARCH } from '../data/research.js';
 import { CITY } from '../data/city.js';
+import { UNITS } from '../data/units.js';
 import { cityLevel, citySum, powerRatio } from './city/query.js';
 
 const R = RESEARCH;
@@ -54,7 +55,31 @@ export function researchEffect(key) {
   const text = (g, s, v) => (g === 'art' && s === 'acc' ? `Streuung der Granaten −${Math.round((1 - 1 / v) * 100)} %` : STAT_TEXT[s](v)); // Artillerie: Genauigkeit
   const parts = Object.entries(it.fx ?? {}).map(([g, st]) => `${GROUP_NAME[g]}: ${Object.entries(st).map(([s, v]) => text(g, s, v)).join(', ')}`);
   if (it.unlock) parts.push(UNLOCK_TEXT[it.unlock]);
+  if (it.units.length) parts.unshift(`schaltet frei: ${it.units.map((u) => UNITS[u].name).join(', ')}`);
   return parts.join(' · ');
+}
+
+/**
+ * Warum das Team die Einheit nicht ausbilden darf, weil eine Forschung fehlt (RESEARCH.unitReq); null = frei.
+ * Ohne Forschung in der Partie ist alles frei.
+ */
+export function unitBlock(game, team, unit) {
+  if (!game.research) return null;
+  const key = R.unitReq[unit];
+  if (!key || game.teams[team]?.tech?.done.includes(key)) return null;
+  const it = R.items[key];
+  return `${UNITS[unit]?.name ?? 'Einheit'}: erst „${it.name}“ erforschen (${R.lanes[it.lane].name}, Stufe ${it.tier})`;
+}
+
+/** Darf das Team die Einheit ausbilden (Forschung)? */
+export const unitOpen = (game, team, unit) => !unitBlock(game, team, unit);
+
+/** Frei oder ihre Forschung läuft bzw. wartet schon (KI: Bauten für die Einheit vorbereiten, z. B. den Fliegerhorst). */
+export function unitSoon(game, team, unit) {
+  if (unitOpen(game, team, unit)) return true;
+  const tech = game.teams[team].tech;
+  const key = R.unitReq[unit];
+  return tech.cur?.key === key || tech.queue.includes(key);
 }
 
 // ---- Zustand ----

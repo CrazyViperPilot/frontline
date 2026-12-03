@@ -1,6 +1,10 @@
-# Symbol-Index game (Teil 4 von 4, river.js bis zonegeo.js)
+# Symbol-Index game (Teil 4 von 4, research.js bis zonegeo.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/game/`. Pfade relativ zu `js/game/`.
+
+## research.js (Fortsetzung)
+- dealtMul(game, s, t) – Faktor auf den Schaden eines Schusses von s auf t (allgemein und je Zielklasse)
+- smokeMul(game, u) – Faktor Rauch: eigene Einheiten in einer Nebelwand ihres Teams nehmen weniger Sc…
 
 ## river.js (12 KB)
 - openBridges(grid, bridges, relief) – Öffnet die vom Gelände gesperrten Zellen unter den Brücken (intakt); liefert je…

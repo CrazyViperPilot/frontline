@@ -44,6 +44,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Wetter und Jahreszeiten | `wetter-forschung` | `game/weather.js` | Bild `render/weatherfx.js` | `weather` |
 | Lichtstimmung | `wetter-forschung` | `render/mood.js` | – | `mood` |
 | Forschungsbaum | `wetter-forschung` | `game/research.js` | `game/abilities.js`; UI `ui/researchpanel.js` | `research` |
+| Einheiten erforschen (Sperre bis zur Forschung, 🔒) | `wetter-forschung` | `game/research.js` `unitBlock` | Werte `RESEARCH.unitReq`; `cmd/train.js`; KI `ai/army/produce.js` | `research` |
 | Zufallskarte, Gehöfte, Felder | `zone-gelaende` | `game/map.js` | `game/landscape.js`; Bild `render/terrain.js` | `map`, `golden` |
 | Wracks und Krater, Tiere (nur Optik) | `steuerung-oberflaeche` | `game/scars.js` | `game/animals.js`; Bild `render/nature.js` | `scars`, `animals` |
 | Karteneditor, gespeicherte Karten | `steuerung-oberflaeche` | `editor/editor.js` | `game/mapdata.js`, `ui/mapstore.js` | `mapdata` |

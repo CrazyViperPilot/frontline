@@ -8,6 +8,7 @@ import { freePop, crewOf, trainerKind } from '../city/query.js';
 import { hasCommander } from '../commander.js';
 import { trainCheck } from '../aircraft.js';
 import { heliTrainCheck } from '../helipad.js';
+import { unitBlock } from '../research.js';
 
 const ONE_COMMANDER = 'Nur ein Kommandeur je Team';
 const fail = (reason) => ({ ok: false, reason });
@@ -21,6 +22,8 @@ export function cmdTrain(game, team, cmd) {
     const k = trainerKind(cmd.unit);
     return fail(k ? `${UNITS[cmd.unit]?.name ?? 'Einheit'}: nur in der ${KIND_NAME[k]} der Stadt` : 'Dieses Gebäude bildet das nicht aus');
   }
+  const locked = unitBlock(game, team, cmd.unit); // Forschung schaltet die Einheit erst frei (RESEARCH.unitReq)
+  if (locked) return fail(locked);
   const jetNo = trainCheck(game, b, cmd.unit) ?? (UNITS[cmd.unit].air && !UNITS[cmd.unit].jet ? heliTrainCheck(game, b) : null); // Stellplatz bzw. Heliport: ein Luftfahrzeug je Platz
   if (jetNo) return fail(jetNo);
   if (b.queue.length >= BALANCE.queueMax) return fail('Warteschlange ist voll');

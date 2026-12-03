@@ -60,7 +60,7 @@ export class Controller {
     this.onMessage = null; // Callback für HUD-Meldungen (text)
     this.onMarket = null; // () => Marktmenü öffnen (main.js), Aktion „Handel“ eines gewählten Markts
     this.onCity = null; // () => Baumodus der Stadt an/aus (main.js)
-    this.onResearch = null; // () => Forschungsmenü auf/zu (main.js, seit v4.98 eigenes Fenster)
+    this.onResearch = null; // (key?) => Forschungsmenü auf/zu bzw. mit key an dieser Forschung öffnen (main.js, seit v4.98 eigenes Fenster)
   }
 
   message(text) {
@@ -691,8 +691,10 @@ export class Controller {
     const K = HOTKEY_ALIAS[key] || key;
     const e = this.commandCard().find((c) => c.hotkey === K);
     if (!e) return false;
-    if (!e.enabled) this.message(e.reason || e.tip);
-    else e.action();
+    if (!e.enabled) {
+      this.message(e.reason || e.tip);
+      e.alt?.(); // gesperrt, aber mit Ausweg (z. B. Forschungsbaum bei fehlender Forschung)
+    } else e.action();
     return true;
   }
 }

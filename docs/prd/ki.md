@@ -125,8 +125,13 @@ Die Startarmee rückt sofort aus; ein Fünftel bleibt als Reserve an der Hauptst
   trennt, lag über 5000 px hinter der eigenen Front; mit 48 px/s kam er nie an), Brückenleger (in KI-Partien bricht keine Brücke, zerstörte baut
   das Baufahrzeug wieder auf), C-130 mit Fallschirmjägern (3000 Geld und 380 Stahl ohne Ladung; das Geld der KI blieb unter 1700, Sparen
   darauf ließe die Armee verhungern wie beim Kampfhubschrauber).
-- **Forschung** (wenn eingeschaltet): ab 150 s (Leicht 240 s, Schwer 90 s) Stufe für Stufe durch den Baum, in jeder Stufe die Äste nach `UPGRADES`,
+- **Forschung** (wenn eingeschaltet): ab 150 s (Leicht 240 s, Schwer 90 s) zuerst auf die nächste gesperrte Einheit aus `UNLOCK_ORDER` hin (Vorgänger im Ast zuerst),
+  sonst Stufe für Stufe durch den Baum, in jeder Stufe die Äste nach `UPGRADES`,
   nur aus Überschuss (400 Geld Reserve, Leicht 800) und mit höchstens einer wartenden Forschung (§7 „Forschung“).
+  Gesperrte Einheiten (Paket „Einheiten erforschen“) bestellt sie nie und spart nicht auf sie (`unitOk`, `pickProducer`); ihr Anteil der Mischung geht an die übrigen.
+  Den Fliegerhorst baut die Stadt-KI erst, wenn F-16 oder Su-27 erforscht sind oder gerade erforscht werden (`unitSoon`).
+  Gemessen (30 min, Eroberung, Seeds 1 Normal, 7 Schwer, 42 Leicht): Kampfpanzer kommen etwa gleich früh (14–21 min), Schützenpanzer auf Normal und Schwer früher,
+  auf Leicht später (9–11 statt 1–2 min); die erste F-16 erst nach 23–28 min statt 8–16 min, F-22 in 30 min keine.
 - **Forschungs-Fähigkeiten (Paket „KI-Fähigkeiten“, Normal und Schwer, `useAbilities` / `popSmoke` in `js/ai/army/combat.js`):**
   Ist **Nebelwerfer** (`log5`, `smoke`) erforscht, zünden bereite Bodenfahrzeuge (`SMOKE_VEH_TYPES`: `tank`, `ifv`, `pzh`, `gepard`, `sam`) und fliegende Hubschrauber
   bei aktivem Beschuss (`SMOKE_HIT_WINDOW` 4 s) unter `SMOKE_HP` (75 %), beim Gruppen-Rückzug (`fallBack`) oder im Nahkontakt mit mindestens `SMOKE_HEAVY_FOES` (3) bewaffneten Gegnern

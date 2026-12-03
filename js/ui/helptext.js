@@ -93,8 +93,8 @@ export const KEYS = [
   ['Hauptstadt', `Ausbildung in Kaserne, Fabrikhalle und Heliport der Stadt (Geld, Fahrzeuge auch Stahl, je Einheit Einwohner; je Gebäude mehrere Einheiten gleichzeitig): ${TRAIN_LIST} · Nachschub: ` +
     `klassisch stellt die Hauptstadt alle ${BALANCE.reinforce.interval} s kostenlos einen Schützen bereit, solange weniger als ${BALANCE.reinforce.soldierMin} Soldaten leben; ` +
     `in der Eroberung gibt es keinen kostenlosen Nachschub`],
-  ['U', `Forschungsbaum (falls im Startmenü an), auch über den Knopf „🔬 Forschung“ rechts oben oder U bei gewählter Hauptstadt · Alle Einheiten sind von Anfang an frei, ` +
-    `die Forschung verbessert sie · ${RESEARCH.tiers} Stufen (Spalten) und ${Object.keys(RESEARCH.lanes).length} Äste (Zeilen: Infanterie, Kampfpanzer, ` +
+  ['U', `Forschungsbaum (falls im Startmenü an), auch über den Knopf „🔬 Forschung“ rechts oben oder U bei gewählter Hauptstadt · Die Forschung verbessert Einheiten und schaltet Spezialeinheiten, schwere Fahrzeuge und Flugzeuge erst frei ` +
+    `(🔒 in der Befehlskarte, Antippen öffnet den Baum an der Forschung; ohne Forschung ist alles frei) · ${RESEARCH.tiers} Stufen (Spalten) und ${Object.keys(RESEARCH.lanes).length} Äste (Zeilen: Infanterie, Kampfpanzer, ` +
     `Schützenpanzer und Flugabwehr, Artillerie und Gepard, Luftwaffe, Logistik und Pioniere, Stellungen, Elektronik und KI) · Eine Stufe öffnet sich, ` +
     `wenn auf der Stufe davor ${RESEARCH.perTier} Forschungen fertig sind; jede Forschung braucht ihren Vorgänger im Ast · Die Hauptstadt forscht eins zugleich, ` +
     `bis zu ${RESEARCH.queueMax} weitere warten (bezahlt beim Einreihen, ✕ in der Warteschlange erstattet) · Mit Stadt: ohne Universität ruht die Forschung, ` +

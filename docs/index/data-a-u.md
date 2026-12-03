@@ -3,6 +3,7 @@
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/data/`. Pfade relativ zu `js/data/`.
 
 ## ai.js (Fortsetzung)
+- MECH_DISMOUNT_TRIGGER – px: Abstand zum Ziel, ab dem ein beladener IFV spätestens absitzt
 - MECH_ARRIVE_R – px: Abstand zum Absitzpunkt, ab dem ein beladener IFV absitzt
 - MECH_CONTACT_DISMOUNT – px: sichtbare bewaffnete Bodengegner so nah an einem beladenen IFV lösen sofort…
 - MECH_EMERGENCY_HP – Anteil maxHp, unter dem ein beladener IFV sofort absitzt (schützt Passagiere vo…
@@ -139,7 +140,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## props.js (24 KB)
 - PROPS – Props der Karte (Deko und Gelände: Zäune, Mauern, später Sandsäcke, Container,…
 
-## research.js (12 KB)
+## research.js (14 KB)
 - RESEARCH
 
 ## units.js (36 KB)

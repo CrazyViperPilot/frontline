@@ -141,9 +141,12 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - keepRelief(map, relief) – Gelände `relief` als das der Karte merken, ohne map.relief zu ändern (Laden ein…
 - setRelief(map, relief) – Gelände in die Karte schreiben (Text) und das Objekt für reliefOf merken (Edito…
 
-## research.js (12 KB)
+## research.js (13 KB)
 - RESEARCH_KEYS
 - researchEffect(key) – Wirkung einer Forschung in Worten (Menü, Meldung), z. B. „Kampfpanzer: Waffenre…
+- unitBlock(game, team, unit) – Warum das Team die Einheit nicht ausbilden darf, weil eine Forschung fehlt (RES…
+- unitOpen(game, team, unit) – Darf das Team die Einheit ausbilden (Forschung)?
+- unitSoon(game, team, unit) – Frei oder ihre Forschung läuft bzw. wartet schon (KI: Bauten für die Einheit vo…
 - createResearch(game, on) – Legt game.research und team.tech an (on: Forschung eingeschaltet)
 - hasUnlock(game, team, what) – Hat das Team die Fähigkeit (unlock) freigeschaltet?
 - researchBlock(game, team, key) – Warum die Forschung jetzt nicht eingereiht werden kann (ohne Geld); '' = möglich
@@ -156,5 +159,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - armorMul(game, e, amount) – Schadensfaktor gegen eine Einheit oder ein Militärgebäude
 - sightMul(game, e) – Faktor für die Sicht einer Einheit oder eines Gebäudes
 - rangeMul(game, e) – Faktor für die Waffenreichweite einer Einheit oder eines Gebäudes
-- dealtMul(game, s, t) – Faktor auf den Schaden eines Schusses von s auf t (allgemein und je Zielklasse)
-- smokeMul(game, u) – Faktor Rauch: eigene Einheiten in einer Nebelwand ihres Teams nehmen weniger Sc…

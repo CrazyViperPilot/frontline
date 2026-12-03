@@ -7,9 +7,9 @@ import { BALANCE } from '../../data/balance.js';
 import { CITY } from '../../data/city.js';
 import { UNITS } from '../../data/units.js';
 import { hasCommander } from '../../game/commander.js';
-import { researchBlock, RESEARCH_KEYS } from '../../game/research.js';
+import { researchBlock, unitOpen, unitSoon, RESEARCH_KEYS } from '../../game/research.js';
 import { RESEARCH } from '../../data/research.js';
-import { COUNTER_FLOOR, QUEUE_RICH, QUEUE_LONG, QUEUE_SHORT, MIX, COUNTER_MIN, COUNTER_WEIGHT, AIR_PER, AIR_MAX, AIR_SPLIT, AIR_MEMORY, SNIPER_FROM, SNIPER_ARMY, SNIPER_SHARE, SHARE_CAP, MEDIC_EVERY, MEDIC_MAX, MANPADS_SPLIT, MANPADS_MAX, FLAMER_MAX, RECON_ARMY, RECOVERY_VEH, JAM_TARGETS, JAM_PUSH_AHEAD, ESCORT_TYPES, ESCORT_EVERY, ESCORT_DIST, GATHER_DIST, FIELD_MUL, ART_SHARE, ART_FROM, ARTY_ARMY, ARTY_MONEY, MORTAR_MAX, MLRS_MAX, CMD_RESERVE, CMD_FROM, UPGRADES, UPGRADE_RESERVE, HELI_MIN_MONEY, ENG_BASE, ENG_MORE, ENG_MORE_FOBS, TRUCK_QUEUE_MAX, TRAIN_PER_THINK, SAVE_DEFICIT, SAVE_STEEL_DEFICIT, COUNTER_ARMOR_W, TANK_MIN_SHARE, UPGRADE_QUEUE, UPGRADE_LEAN_MUL, CLUSTER_R } from '../../data/ai.js';
+import { COUNTER_FLOOR, QUEUE_RICH, QUEUE_LONG, QUEUE_SHORT, MIX, COUNTER_MIN, COUNTER_WEIGHT, AIR_PER, AIR_MAX, AIR_SPLIT, AIR_MEMORY, SNIPER_FROM, SNIPER_ARMY, SNIPER_SHARE, SHARE_CAP, MEDIC_EVERY, MEDIC_MAX, MANPADS_SPLIT, MANPADS_MAX, FLAMER_MAX, RECON_ARMY, RECOVERY_VEH, JAM_TARGETS, JAM_PUSH_AHEAD, ESCORT_TYPES, ESCORT_EVERY, ESCORT_DIST, GATHER_DIST, FIELD_MUL, ART_SHARE, ART_FROM, ARTY_ARMY, ARTY_MONEY, MORTAR_MAX, MLRS_MAX, CMD_RESERVE, CMD_FROM, UPGRADES, UNLOCK_ORDER, UPGRADE_RESERVE, HELI_MIN_MONEY, ENG_BASE, ENG_MORE, ENG_MORE_FOBS, TRUCK_QUEUE_MAX, TRAIN_PER_THINK, SAVE_DEFICIT, SAVE_STEEL_DEFICIT, COUNTER_ARMOR_W, TANK_MIN_SHARE, UPGRADE_QUEUE, UPGRADE_LEAN_MUL, CLUSTER_R } from '../../data/ai.js';
 import { dist, unitVec, mainCluster } from './util.js';
 
 export const produceMethods = {
@@ -25,6 +25,11 @@ export const produceMethods = {
   },
 
   // ---- Geld und Platzsuche ----------------------------------------------------------
+
+  /** Darf die KI die Einheit ausbilden (Forschung schaltet sie frei, RESEARCH.unitReq)? Gesperrtes wird nie bestellt oder angespart. */
+  unitOk(type) {
+    return unitOpen(this.game, this.team, type);
+  },
 
   /** Kampfeinheit ausbilden: Geld da (Einheiten kosten nur Geld). */
   canTrain(type) {
@@ -47,6 +52,7 @@ export const produceMethods = {
 
   /** Ausbildende Einrichtung für `type` (Kaserne, Fabrikhalle, Heliport, Stellplatz): kürzeste Warteschlange. */
   pickProducer(s, type, qmax, towardZone) {
+    if (!this.unitOk(type)) return null; // noch nicht erforscht
     let best = null;
     let bestKey = Infinity;
     for (const b of s.producers) {
@@ -99,7 +105,7 @@ export const produceMethods = {
 
     if (this.saveForScout || this.saveForResearch || this.saveForFob || this.saveForJet || this.saveForGunship || this.cityMem.airportSave) return; // Geld für Späher, Stufe, FOB-Fahrzeug, Jet, Kampfhubschrauber bzw. Bahn sparen
     // Festung (seit v5.26): steht ein Turm und fehlt der Transporthubschrauber, zuerst auf ihn sparen (buyHeli in fortify kauft ihn)
-    if (!s.helis.length && !this.queued(s, 'transporter') && s.own.some((b) => b.type === 'tower' && b.built)) {
+    if (!s.helis.length && !this.queued(s, 'transporter') && this.unitOk('transporter') && s.own.some((b) => b.type === 'tower' && b.built)) {
       if (res.money < UNITS.transporter.cost.money + HELI_MIN_MONEY) return;
       // Auch der Stahl für den Hubschrauber geht vor (seit v5.164): fehlt er im Stadtlager, spart die KI ihn und meldet den Bedarf am Markt
       const need = CITY.metalCost.transporter ?? 0;
@@ -115,7 +121,7 @@ export const produceMethods = {
     const avail = new Set();
     for (const b of s.producers) {
       if (!b.built || b.queue.length >= qmax) continue;
-      for (const u of b.produces) if (mix[u]) avail.add(u);
+      for (const u of b.produces) if (mix[u] && this.unitOk(u)) avail.add(u); // Gesperrtes fällt aus der Mischung, sein Anteil geht an die übrigen
     }
     if (!avail.size) return;
     let sumW = 0;
@@ -359,9 +365,10 @@ export const produceMethods = {
   },
 
   /**
-   * Forschung in der Hauptstadt (seit v5.04, Forschungsbaum): ab cfg.research[0] s Stufe für Stufe, in jeder Stufe die Äste in der
-   * Reihenfolge UPGRADES (zuerst die niedrigste offene Stufe), nur aus Überschuss (UPGRADE_RESERVE; auf Leicht ohne cfg.upgrades die
-   * doppelte Reserve) und höchstens eine wartende Forschung hinter der laufenden.
+   * Forschung in der Hauptstadt (seit v5.04, Forschungsbaum): ab cfg.research[0] s, zuerst entlang des Asts zur ersten Einheit aus
+   * UNLOCK_ORDER, die noch gesperrt ist (RESEARCH.unitReq; Vorgänger zuerst). Geht dort gerade nichts (Stufe noch zu), die nächste
+   * Einheit, sonst Stufe für Stufe die Äste in der Reihenfolge UPGRADES (zuerst die niedrigste offene Stufe). Nur aus Überschuss
+   * (UPGRADE_RESERVE; auf Leicht ohne cfg.upgrades die doppelte Reserve) und höchstens eine wartende Forschung hinter der laufenden.
    */
   research(s) {
     const g = this.game;
@@ -372,9 +379,19 @@ export const produceMethods = {
     const tech = g.teams[t].tech;
     if (tech.cur && tech.queue.length >= UPGRADE_QUEUE) return;
     const items = RESEARCH.items;
-    const key = RESEARCH_KEYS.filter((k) => !researchBlock(g, t, k)).sort(
+    const open = RESEARCH_KEYS.filter((k) => !researchBlock(g, t, k)).sort(
       (a, b) => items[a].tier - items[b].tier || UPGRADES.indexOf(items[a].lane) - UPGRADES.indexOf(items[b].lane),
-    )[0];
+    );
+    let key = open[0];
+    for (const u of UNLOCK_ORDER) {
+      if (unitSoon(g, t, u)) continue;
+      const goal = items[RESEARCH.unitReq[u]];
+      const step = open.find((k) => items[k].lane === goal.lane && items[k].tier <= goal.tier); // nächster Schritt im Ast zur Einheit
+      if (step) {
+        key = step;
+        break;
+      }
+    }
     const reserve = UPGRADE_RESERVE * (this.cfg.upgrades ? 1 : UPGRADE_LEAN_MUL);
     if (key && g.teams[t].res.money >= items[key].money + reserve) g.issue(t, { type: 'research', buildingId: s.home.id, key });
   },

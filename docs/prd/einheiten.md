@@ -118,7 +118,8 @@
   Zählt nicht als Soldat für den Nachschub.
   `BALANCE.commander`, `js/game/commander.js`
 
-**Forschung** (§7, wenn im Startmenü an): seit v5.04 sind alle Einheiten von Anfang an frei; der Forschungsbaum verbessert sie nur (Reichweite, Panzerung, Tempo, Treibstoff-Reichweite …).
+**Forschung** (§7, wenn im Startmenü an): Der Forschungsbaum verbessert die Einheiten (Reichweite, Panzerung, Tempo, Treibstoff-Reichweite …).
+Seit dem Paket „Einheiten erforschen“ schaltet er Spezialeinheiten, schwere Fahrzeuge und Flugzeuge erst frei (§7 „Forschung“); ohne Forschung ist alles frei.
 
 **Aussehen:** Alle Einheiten sind kleine 3D-Modelle aus Grundkörpern (Kästen, Prismen, schräge Türme, Zylinder, Kugeln), die das Spiel selbst malt,
 mit dem Licht der Gebäude (links oben) und etwas dunkleren bodennahen Flächen.

@@ -1,5 +1,5 @@
 // Forschungsbaum (seit v5.04): 10 Stufen, 7 Äste, je Stufe 3 fertige Forschungen öffnen die nächste, Vorgänger im Ast nötig,
-// Warteschlange bis 3, Geld beim Einreihen, Abbruch erstattet. Alle Einheiten sind frei; Forschungen verbessern Werte je Gruppe.
+// Warteschlange bis 3, Geld beim Einreihen, Abbruch erstattet. Forschungen verbessern Werte je Gruppe und schalten Einheiten frei (unitReq).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../js/game/game.js';
@@ -9,7 +9,7 @@ import { RESEARCH } from '../js/data/research.js';
 import { UNITS } from '../js/data/units.js';
 import { AI } from '../js/ai/ai.js';
 import { hit } from '../js/game/combat.js';
-import { armorMul, rangeMul, sightMul, modOf, researchEffect, researchBlock, RESEARCH_KEYS } from '../js/game/research.js';
+import { armorMul, rangeMul, sightMul, modOf, researchEffect, researchBlock, unitBlock, RESEARCH_KEYS } from '../js/game/research.js';
 import { Controller } from '../js/ui/controller.js';
 import { setLevel } from './cityhelp.js';
 import { trainer, noCrew } from './util.js';
@@ -54,23 +54,47 @@ test('Baum: 10 Stufen, 8 Äste (seit v5.19), 80 Forschungen; jede hat Vorgänger
   assert.match(researchEffect('tank2'), /Reichweite mit einer Tankfüllung \+18 %/);
 });
 
-test('Aus (Standard): keine Forschung, alle Faktoren 1; an: alle Einheiten von Anfang an frei', () => {
-  const g = empty();
+test('Aus (Standard): keine Forschung, alle Faktoren 1, alle Einheiten frei; an: Forschung schaltet Einheiten frei (unitReq)', () => {
+  const g = empty({ startMoney: 1e6 });
   const tank = g.spawnUnit('tank', 0, 500, 500);
   assert.equal(g.research, false);
   for (const s of ['range', 'sight', 'armor', 'dmg', 'speed', 'fuel']) assert.equal(modOf(g, tank, s), 1);
   assert.equal(research(g, 'tank1').ok, false);
+  g.city[0].metal = 1e5;
+  const train = (game, u) => {
+    const b = trainer(game, u);
+    b.queue.length = 0;
+    return game.issue(0, { type: 'train', buildingId: b.id, unit: u });
+  };
+  noCrew(() => {
+    for (const u of ['sniper', 'ifv', 'tank', 'sam']) assert.ok(train(g, u).ok, `aus, ${u}: ${train(g, u).reason}`);
+  });
   const on = empty({ research: true, startMoney: 1e6 });
   on.city[0].metal = 1e5;
-  // Kaserne und Fabrikhalle des Startviertels; Hubschrauber (Heliport) prüft dieselbe Regel in cmdTrain
+  // Kaserne und Fabrikhalle des Startviertels; Hubschrauber und Jets prüft dieselbe Regel in cmdTrain
   noCrew(() => {
-    for (const u of ['sniper', 'ifv', 'tank', 'flak', 'sam']) {
-      const b = trainer(on, u);
-      b.queue.length = 0;
-      const r = on.issue(0, { type: 'train', buildingId: b.id, unit: u });
-      assert.ok(r.ok, `${u}: ${r.reason}`);
+    assert.ok(train(on, 'flak').ok, 'Flakpanzer ohne Eintrag in unitReq: frei');
+    assert.ok(train(on, 'rifleman').ok);
+    for (const u of ['sniper', 'ifv', 'tank', 'sam']) {
+      const key = R.unitReq[u];
+      const r = train(on, u);
+      assert.equal(r.ok, false, u);
+      assert.equal(r.reason, unitBlock(on, 0, u));
+      assert.ok(r.reason.includes(`erst „${R.items[key].name}“ erforschen`) && r.reason.endsWith(`Stufe ${R.items[key].tier})`), r.reason);
+      on.teams[0].tech.done.push(key);
+      assert.ok(train(on, u).ok, `${u} nach ${key}: ${train(on, u).reason}`);
     }
   });
+});
+
+test('Freischaltung: jede Einheit in unitReq gibt es, ihre Forschung nennt sie; Grundeinheiten bleiben frei', () => {
+  for (const [u, key] of Object.entries(R.unitReq)) {
+    assert.ok(UNITS[u], u);
+    assert.ok(R.items[key]?.units.includes(u), `${u} → ${key}`);
+    assert.ok(researchEffect(key).startsWith('schaltet frei: ') && researchEffect(key).includes(UNITS[u].name), researchEffect(key));
+  }
+  for (const u of ['rifleman', 'medic', 'at', 'sapper', 'truck', 'engineer', 'fobTruck', 'flak', 'commander']) assert.equal(R.unitReq[u], undefined, u);
+  assert.equal(R.items[R.unitReq.f22].tier, 10);
 });
 
 test('Stufen: erst 3 Forschungen der Stufe davor; Vorgänger im Ast; Warteschlange bis 3, Geld beim Einreihen', () => {
@@ -161,14 +185,26 @@ test('Selbstheilung (Feldsanitäter), Nebel und Minen erst nach ihrer Forschung'
   assert.equal(g.issue(0, { type: 'smoke', ids: [tank.id] }).ok, true);
 });
 
-test('Befehlskarte: Forschung (U) öffnet das Menü, keine gesperrten Einheiten', () => {
+test('Befehlskarte: Forschung (U) öffnet das Menü; gesperrte Einheit mit 🔒 öffnet den Baum an ihrer Forschung', () => {
   const g = empty({ research: true, startMoney: 5000 });
   const c = new Controller(g, 0, null);
   let opened = 0;
-  c.onResearch = () => opened++;
+  let at = null;
+  c.onResearch = (key) => {
+    opened++;
+    at = key ?? null;
+  };
   const btn = (k) => c.commandCard().find((e) => e.hotkey === k);
   c.view.selection.add(trainer(g, 'tank').id);
-  assert.doesNotMatch(btn('S').reason, /Forschung|Stufe/, 'Kampfpanzer frei (Fabrikhalle)');
+  assert.match(btn('S').label, /^🔒 /);
+  assert.equal(btn('S').enabled, false);
+  assert.match(btn('S').reason, /erst „Wuchtgeschosse/);
+  c.handleHotkey('S');
+  assert.deepEqual([opened, at], [1, R.unitReq.tank], 'Taste öffnet den Baum an der Forschung');
+  g.teams[0].tech.done.push(R.unitReq.tank);
+  assert.doesNotMatch(btn('S').label, /🔒/);
+  assert.doesNotMatch(btn('S').reason, /erforschen/, 'nach der Forschung frei');
+  opened = 0;
   c.view.selection.clear();
   c.view.selection.add(mainOf(g, 0).id);
   c.handleHotkey('U');

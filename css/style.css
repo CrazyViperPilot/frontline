@@ -711,6 +711,7 @@ body.research-open .research-fab { background: #2e372e; }
 .rs-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #6fa8dc44; border-radius: 4px; }
 .rs-node.ok { border-color: #6fa8dc99; }
 .rs-node.done { border-color: #5c9a5c; background: #24352a; }
+.rs-node > .rs-unit { position: absolute; top: 2px; right: 5px; font-size: 12px; line-height: 1; color: #e8c35a; } /* schaltet Einheiten frei */
 .rs-node.done > small { color: #8fd18f; }
 .rs-node.cur { border-color: #6fa8dc; }
 .rs-node.cur > small, .rs-node.queued > small { color: #a9cdee; }

@@ -503,11 +503,12 @@ const app = {
     return true;
   },
   /** Forschungsmenü auf/zu (Knopf „Forschung“ unter „Stadt“, Befehl „Forschung“ der Hauptstadt). */
-  toggleResearch() {
+  toggleResearch(key) {
     const s = session;
     if (!s || s.ended || !s.research || !overlay.hidden) return;
     if (!s.research.open) s.flow?.toggle(false); // ein Fenster zugleich
-    s.research.toggle();
+    if (key) s.research.show(key);
+    else s.research.toggle();
   },
   /** Ressourcenanzeige auf/zu (Knopf „Ressourcen“ unter „Forschung“, nur mit Stadt). */
   toggleFlow() {
@@ -725,7 +726,7 @@ function buildSession(game, ai, opts, view) {
   controller.onCity = () => app.toggleCity();
   const research = game.research ? new ResearchPanel(hudRoot.parentElement ?? document.body, game, HUMAN, (t) => hud.pushMessage(t)) : null;
   const flow = game.city ? new FlowPanel(hudRoot.parentElement ?? document.body, game, HUMAN) : null;
-  controller.onResearch = () => app.toggleResearch();
+  controller.onResearch = (key) => app.toggleResearch(key); // key: an dieser Forschung öffnen (gesperrte Einheit)
   const s = { game, ai, camera, renderer, minimap, controller, hud, input, cityPanel, market, research, flow, onResize, loop: null, ended: false, last: null, settings: opts, pendingSaves: 0, saveChain: null, lastSave: performance.now() };
   s.loop = createLoop({
     tickRate: BALANCE.tickRate,

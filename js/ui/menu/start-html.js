@@ -19,8 +19,8 @@ function howtoHtml() {
         `in seiner Nähe schießen deine Einheiten schneller und Verwundete heilen; fällt er, bekommt der Gegner 5 Punkte; in der Eroberung verliert dein Team 5 Tickets). ` +
         `Das Einheitenlimit beträgt klassisch ${BALANCE.slotCap} Plätze, in der Eroberung ${BALANCE.conquest.slotCap[2]} je Team: Soldat 1, Schützenpanzer 3, Kampfpanzer 5, ` +
         `Flakpanzer und SAM-Startrampe 2. Die Hauptstadt bildet keine Einheiten aus: Das machen Kaserne, Fabrikhalle und Heliport der Stadt (Geld, Fahrzeuge auch Stahl, je Einheit Einwohner). Sie heilen bzw. ` +
-        `reparieren auch Einheiten in ihrer Nähe; ein Krankenhaus heilt Soldaten im Umkreis von ${CITY.care.by.hospital.radius} Feldern. Alle Einheiten sind von Anfang an frei. Ist oben Forschung an, ` +
-        `verbessert der Forschungsbaum (U) sie in 10 Stufen: mehr Reichweite, Panzerung, Tempo, Treibstoff-Reichweite und mehr.</li>
+        `reparieren auch Einheiten in ihrer Nähe; ein Krankenhaus heilt Soldaten im Umkreis von ${CITY.care.by.hospital.radius} Feldern. Ist oben Forschung an, ` +
+        `verbessert der Forschungsbaum (U) sie in 10 Stufen (mehr Reichweite, Panzerung, Tempo, Treibstoff-Reichweite und mehr) und schaltet Spezialeinheiten, schwere Fahrzeuge und Flugzeuge erst frei (🔒); ohne Forschung ist alles frei.</li>
         <li>LKW (E) bringen Nachschub aus der Hauptstadt zu den vorderen FOBs und versorgen Einheiten in ihrer Nähe.</li>
         <li>FOB-Fahrzeug (B): fahr es an die Front und drück Aufbauen (D), dann steht sofort eine neue FOB mit ${Math.round(BALANCE.fob.startStock * 100)} % Lager (bis zu ${BALANCE.fob.max} FOBs, ohne überlappende Bauradien).</li>
         <li>Baufahrzeug (R): Mörser, Flak, Phalanx (Nahbereichsschutz gegen Hubschrauber und Mörsergranaten, Reichweite halber FOB-Radius, ${de(BUILDINGS.phalanx.buildTime / 60)} min Bauzeit, ` +

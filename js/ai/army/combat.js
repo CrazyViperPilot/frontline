@@ -439,19 +439,21 @@ export const combatMethods = {
       // anderen mit der F-16 (die KI kauft oft nur einen Jet: so fliegen beide Mehrzweckjets)
       const multi = fighters.concat(queuedFighters.map((ty) => ({ type: ty }))).filter((u) => u.type === 'f16' || u.type === 'su27').length;
       if (type === 'f16' && (multi + t) % 2 === 1) type = 'su27';
+      // Forschung (RESEARCH.unitReq): ist der gewünschte Jet gesperrt, ein freier Mehrzweckjet; ist keiner frei, weder bestellen noch sparen
+      if (!this.unitOk(type)) type = ['f16', 'su27'].find((ty) => this.unitOk(ty)) ?? null;
       // Für die U-2 bleibt ein ganz freier Stellplatz frei, solange sie noch fehlt und fliegen darf (recon)
       const from = CITY.ai.reconFrom[this.difficulty];
       const keep = from != null && !jets.some((u) => u.def.highAlt) ? CITY.ai.reconMax : 0;
       const empty = ports.filter((p) => p.queue.length === 0 && freeSpace(g, p) >= (UNITS.u2.standSlots ?? 2) && supplied(g, p));
       const reserved = new Set(empty.slice(-keep || empty.length).map((p) => p.id).slice(0, keep));
-      const price = UNITS[type].cost.money + (type === 'a10' ? CITY.ai.a10Reserve : CITY.ai.jetReserve);
+      const price = (type ? UNITS[type].cost.money : 0) + (type === 'a10' ? CITY.ai.a10Reserve : CITY.ai.jetReserve);
       const b = ports.filter((p) => !reserved.has(p.id) && p.queue.length < JET_QUEUE && freeSpace(g, p) > 0 && supplied(g, p)).sort((p, q) => p.queue.length - q.queue.length || p.id - q.id)[0];
       let ordered = false;
-      if (money >= price && b && steelFor(g, t, type)) {
+      if (type && money >= price && b && steelFor(g, t, type)) {
         ordered = g.issue(t, { type: 'train', buildingId: b.id, unit: type }).ok;
         if (ordered) block(this.memo, 'jetSavePause', JET_SAVE_COOLDOWN, g.time);
       }
-      if (!ordered && b && total < (CITY.ai.jetSave[this.difficulty] ?? 0)) {
+      if (!ordered && type && b && total < (CITY.ai.jetSave[this.difficulty] ?? 0)) {
         // Sparen (Paket „Luftwaffe der KI“, begrenzt seit Paket „KI-Sparlogik“): nur mit genug Bodentruppen und ohne Alarm,
         // höchstens JET_SAVE_MAX s je Versuch (danach JET_SAVE_PAUSE s Pause), damit Bodentruppen nicht dauerhaft einfrieren
         if ((s.combat?.length ?? 0) >= JET_SAVE_MIN_ARMY && !s.alarm && cooldownReady(this.memo, 'jetSavePause', g.time)) {
@@ -685,7 +687,7 @@ export const combatMethods = {
     const have = s.units.filter((u) => u.def.highAlt).length + queued;
     // Erst ein Kampfjet (Paket „Jets und Späher“): sonst kaufte sie mit dem Geld, auf das jets() spart, die etwas billigere U-2
     const fighters = s.units.filter((u) => u.def.jet && !u.def.highAlt && !(u.def.seats > 0)).length;
-    if (!this.saveForJet && !this.cityMem.airportSave && have < A.reconMax && fighters > 0 && g.teams[t].res.money >= UNITS.u2.cost.money + A.jetReserve) {
+    if (!this.saveForJet && !this.cityMem.airportSave && have < A.reconMax && fighters > 0 && this.unitOk('u2') && g.teams[t].res.money >= UNITS.u2.cost.money + A.jetReserve) {
       const b = ports.filter((p) => p.queue.length < JET_QUEUE && freeSpace(g, p) >= UNITS.u2.standSlots && supplied(g, p)).sort((p, q) => p.queue.length - q.queue.length || p.id - q.id)[0];
       if (b && steelFor(g, t, 'u2')) g.issue(t, { type: 'train', buildingId: b.id, unit: 'u2' });
     }
@@ -1514,6 +1516,7 @@ export const combatMethods = {
       const minArmy = bad ? WX_SCOUT_ARMY : SCOUT_MIN_ARMY;
       if (!s.home || s.combat.length < minArmy || g.time < (bad ? WX_SCOUT_FROM : SCOUT_FROM) || this.queued(s, 'littlebird')) return;
       if (!s.producers.some((b) => b.produces.includes('littlebird'))) return; // Stadt ohne Heliport: kein Späher, nicht dafür sparen
+      if (!this.unitOk('littlebird')) return; // noch nicht erforscht: nicht dafür sparen
       if (this.saveForJet || this.cityMem.airportSave) return; // Sparen auf den nächsten Jet oder die Bahn geht vor (Paket „Jets und Späher“ / „KI-Sparlogik“)
       if (g.teams[t].res.money < SCOUT_MONEY) {
         this.saveForScout = true; // produce spart, bis der Späher bezahlbar ist

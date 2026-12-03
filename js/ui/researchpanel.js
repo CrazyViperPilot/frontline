@@ -5,6 +5,7 @@
 // Das Spiel läuft weiter. Liest game.teams[team].tech und ändert es nur über game.issue (research, cancelResearch).
 import { BALANCE } from '../data/balance.js';
 import { RESEARCH } from '../data/research.js';
+import { UNITS } from '../data/units.js';
 import { researchBlock, researchEffect, researchSpeed } from '../game/research.js';
 import { cityLevel, citySum } from '../game/city/query.js';
 
@@ -30,7 +31,9 @@ export class ResearchPanel {
     this.sel = null;
     const node = (lane, tier) => {
       const k = `${lane}${tier}`;
-      return `<button type="button" class="rs-node" data-rs="${k}" style="grid-row:${LANES.indexOf(lane) + 2};grid-column:${tier + 1}"><i class="rs-fill"></i><span>${esc(R.items[k].short ?? R.items[k].name)}</span><small data-rs-sub></small></button>`;
+      const units = R.items[k].units.map((u) => UNITS[u].short || UNITS[u].name); // schaltet Einheiten frei (RESEARCH.unitReq): goldener Stern
+      const badge = units.length ? `<b class="rs-unit" title="${esc(`Schaltet frei: ${units.join(', ')}`)}">★</b>` : '';
+      return `<button type="button" class="rs-node" data-rs="${k}" style="grid-row:${LANES.indexOf(lane) + 2};grid-column:${tier + 1}"><i class="rs-fill"></i>${badge}<span>${esc(R.items[k].short ?? R.items[k].name)}</span><small data-rs-sub></small></button>`;
     };
     const root = document.createElement('div');
     root.className = 'research';
@@ -101,6 +104,18 @@ export class ResearchPanel {
       const lane = this.root.querySelector('.rs-lane');
       if (head && sc) sc.scrollLeft = Math.max(0, head.offsetLeft - (lane?.offsetWidth ?? 120) - 16); // rechts neben die Astnamen
     }
+  }
+
+  /** Öffnet das Fenster an einer Forschung (z. B. vom gesperrten Ausbildungsknopf) und rückt ihre Stufe ins Bild. */
+  show(key) {
+    if (!this.open) this.toggle(true);
+    if (!this.open || !R.items[key]) return;
+    this.sel = key;
+    this.update(true);
+    const node = this.buttons.find((b) => b.dataset.rs === key);
+    const sc = this.root.querySelector('[data-rs-scroll]');
+    const lane = this.root.querySelector('.rs-lane');
+    if (node && sc) sc.scrollLeft = Math.max(0, node.offsetLeft - (lane?.offsetWidth ?? 120) - 16);
   }
 
   /** Beim Öffnen gewählt: laufende Forschung, sonst die erste, die jetzt ginge, sonst die erste nicht erforschte. */

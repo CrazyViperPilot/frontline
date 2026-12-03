@@ -515,7 +515,7 @@ export const transportMethods = {
     const have = c130s.length + queued;
 
     // 1. Optional 1 C-130 aus hohem Geld- und Stahlüberschuss ausbilden
-    if (!this.saveForJet && !this.cityMem.airportSave && !s.alarm && have < A.c130Max && s.combat.length >= PARA_MIN_ARMY) {
+    if (!this.saveForJet && !this.cityMem.airportSave && !s.alarm && have < A.c130Max && s.combat.length >= PARA_MIN_ARMY && this.unitOk('c130')) {
       const money = g.teams[t].res.money;
       const metal = g.city?.[t]?.metal ?? 0;
       const needMoney = UNITS.c130.cost.money + A.c130Reserve;

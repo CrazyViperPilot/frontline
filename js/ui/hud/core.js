@@ -179,7 +179,10 @@ export class Hud {
       const en = this.entries[Number(cb.dataset.i)];
       if (en) {
         if (en.enabled) en.action();
-        else this.controller.message(en.reason || en.tip);
+        else {
+          this.controller.message(en.reason || en.tip);
+          en.alt?.(); // gesperrt mit Ausweg (Forschungsbaum)
+        }
       }
       this.refresh();
       return;

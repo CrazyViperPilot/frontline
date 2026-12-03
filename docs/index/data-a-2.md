@@ -133,6 +133,6 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - CMD_RESERVE – Geld, das nach der Ausbildung eines neuen Kommandeurs übrig bleiben soll
 - CMD_FROM – s Spielzeit, ab der ein gefallener Kommandeur ersetzt wird
 - UPGRADES – Forschung (produce.js)
+- UNLOCK_ORDER – Forschung: Reihenfolge, in der die KI Einheiten freischaltet
 - UPGRADE_RESERVE – Geld, das nach einer Verbesserung übrig bleiben soll (sie kommt nur aus Übersch…
 - UPGRADE_QUEUE – wartende Forschungen hinter der laufenden (mehr nimmt die KI nicht an)
-- UPGRADE_LEAN_MUL – Faktor auf UPGRADE_RESERVE, wenn der Schwierigkeitsgrad Leicht keine Forschung…

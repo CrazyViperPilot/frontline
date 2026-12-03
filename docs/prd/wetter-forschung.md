@@ -35,8 +35,16 @@
 
 ### Forschung (ein Baum mit 10 Stufen)
 - Im Startmenü schaltbar („Forschung“: An/Aus, gemerkt, Standard An; `Game({ research })`, ohne Angabe aus: keine Verbesserungen).
-- **Alle Einheiten sind von Anfang an frei** (auch ohne Forschung).
-  Die Forschung schaltet keine Einheiten mehr frei, sie **verbessert** sie: Werte je Einheitengruppe und drei Fähigkeiten (Nebel, Minen, autonome Türme).
+- **Einheiten erforschen** (Paket „Einheiten erforschen“, Daniels Wunsch 2026-12-03; v4.52 bis v5.03 gab es schon Freischaltungen nach Stufe):
+  Mit Forschung schalten 22 Forschungen je eine oder zwei Einheiten frei (`RESEARCH.unitReq`), erst dann bilden Kaserne, Fabrikhalle, Heliport und Stellplatz sie aus.
+  Gesperrt ist nur die Ausbildung; die Startarmee bleibt. **Frei ab Start:** Schütze, Sanitäter, Panzerabwehr, Pionier, Flammenwerfer, LKW, Aufklärer, Baufahrzeug,
+  FOB-Fahrzeug, Bagger, Brückenleger, Flakpanzer, Kommandeur. **Ohne Forschung** (Startmenü aus, `new Game()` ohne Angabe) ist alles frei.
+  Staffelung: Stufe 1–2 Schützenpanzer, Mörsertrupp, Little Bird, Bergepanzer, MANPADS, SAM, Aufklärungsdrohne; Stufe 3–4 Kampfpanzer, Scharfschütze,
+  Transporthubschrauber, Störsender, Kamikazedrohne; Stufe 5–6 Panzerhaubitze, Kampfhubschrauber, Gepard, F-16; Stufe 7–8 A-10, Raketenwerfer, Su-27, C-130;
+  Stufe 9 U-2, Stufe 10 F-22 (welche Forschung genau: Spalte „Wirkung“ der Tabelle unten, „schaltet frei: …“).
+  Die Befehlskarte zeigt gesperrte Einheiten mit 🔒 und dem Grund („Kampfpanzer: erst „Wuchtgeschosse (APFSDS)“ erforschen (Kampfpanzer, Stufe 3)“);
+  Antippen oder die Taste öffnen den Forschungsbaum an dieser Forschung. Im Baum tragen Freischaltungen einen goldenen Stern ★.
+- Daneben **verbessert** die Forschung Einheiten: Werte je Einheitengruppe und drei Fähigkeiten (Nebel, Minen, autonome Türme).
   Daniels Wunsch: Panzer bekommen von Stufe zu Stufe mehr Kanonenreichweite, mehr Fahr-Reichweite usw.;
   das System lehnt sich an die Freischaltungen der Fahrzeuge in Battlefield 4 / Battlefield 6 (Optik, Munition, Panzerung, Gegenmaßnahmen, Wartung) und an Wardogs an.
 - **Aufbau:** 10 Stufen (Spalten) und 8 Äste (Zeilen): 🪖 Infanterie, 🛡 Kampfpanzer, ⚙ Schützenpanzer und Flugabwehr,
@@ -71,7 +79,8 @@
   Beim Öffnen rückt die aktuelle Stufe ins Bild.
   Das Spiel läuft weiter.
   Knöpfe im Fenster bleiben beim Auffrischen stehen, damit jeder Tipp beim ersten Mal wirkt.
-- **KI:** forscht ab `difficulty.research[0]` s (Leicht 240, Normal 150, Schwer 90) Stufe für Stufe,
+- **KI:** forscht ab `difficulty.research[0]` s (Leicht 240, Normal 150, Schwer 90) zuerst entlang des Asts zur ersten noch gesperrten Einheit aus `UNLOCK_ORDER`
+  (Schützenpanzer, Kampfpanzer, Mörsertrupp, MANPADS, Little Bird, Drohne, Scharfschütze …, F-16 an elfter Stelle, F-22 zuletzt); geht dort nichts, Stufe für Stufe,
   in jeder Stufe die Äste in der Reihenfolge `UPGRADES` (Kampfpanzer, Infanterie, Schützenpanzer und Flugabwehr, Elektronik, Stellungen, Luftwaffe, Logistik),
   nur aus Überschuss (400 Geld Reserve, Leicht 800) und mit höchstens einer wartenden Forschung.
   Nebel und Minen nutzt sie nicht.
@@ -83,28 +92,28 @@ Alle 70 Forschungen (aus `js/data/research.js` erzeugt, `npm run docs`):
 |---|---|---|---|---|---|
 | 1 | 🪖 Infanterie | Gefechtsausbildung | `inf1` | 250 Geld, 30 s | Infanterie: Schaden +8 % |
 | 1 | 🛡 Kampfpanzer | Richtoptik | `tank1` | 250 Geld, 30 s | Kampfpanzer: Waffenreichweite +6 %, Sicht +5 % |
-| 1 | ⚙ Schützenpanzer und Flugabwehr | Maschinenkanone | `mech1` | 250 Geld, 30 s | Schützenpanzer: Schaden +10 % |
-| 1 | 🎯 Artillerie und Gepard | Ballistikrechner | `art1` | 250 Geld, 30 s | Panzerhaubitze: Waffenreichweite +8 % |
-| 1 | ✈ Luftwaffe | Rotorwartung | `air1` | 250 Geld, 30 s | Hubschrauber: Reichweite mit einer Tankfüllung +18 % |
-| 1 | 🔧 Logistik und Pioniere | Geländereifen | `log1` | 250 Geld, 30 s | LKW und Baufahrzeuge: Tempo +10 % |
+| 1 | ⚙ Schützenpanzer und Flugabwehr | Maschinenkanone | `mech1` | 250 Geld, 30 s | schaltet frei: Schützenpanzer · Schützenpanzer: Schaden +10 % |
+| 1 | 🎯 Artillerie und Gepard | Ballistikrechner | `art1` | 250 Geld, 30 s | schaltet frei: Mörsertrupp · Panzerhaubitze: Waffenreichweite +8 % |
+| 1 | ✈ Luftwaffe | Rotorwartung | `air1` | 250 Geld, 30 s | schaltet frei: Little Bird · Hubschrauber: Reichweite mit einer Tankfüllung +18 % |
+| 1 | 🔧 Logistik und Pioniere | Geländereifen | `log1` | 250 Geld, 30 s | schaltet frei: Bergepanzer · LKW und Baufahrzeuge: Tempo +10 % |
 | 1 | 🏰 Stellungen | Sandsäcke | `def1` | 250 Geld, 30 s | Militärgebäude: nehmen 10 % weniger Schaden |
 | 1 | 🖥 Elektronik und KI | Gefechtsfunk | `elec1` | 250 Geld, 30 s | alle Einheiten: Sicht +5 % |
 | 2 | 🪖 Infanterie | Schutzwesten | `inf2` | 350 Geld, 38 s | Infanterie: nehmen 10 % weniger Schaden |
 | 2 | 🛡 Kampfpanzer | Zusatztanks | `tank2` | 350 Geld, 38 s | Kampfpanzer: Reichweite mit einer Tankfüllung +18 % |
-| 2 | ⚙ Schützenpanzer und Flugabwehr | Suchradar | `mech2` | 350 Geld, 38 s | Flak und SAM: Waffenreichweite +8 %, Sicht +10 % |
+| 2 | ⚙ Schützenpanzer und Flugabwehr | Suchradar | `mech2` | 350 Geld, 38 s | schaltet frei: MANPADS-Soldat, SAM-Startrampe · Flak und SAM: Waffenreichweite +8 %, Sicht +10 % |
 | 2 | 🎯 Artillerie und Gepard | Zusatztanks | `art2` | 350 Geld, 38 s | Panzerhaubitze: Reichweite mit einer Tankfüllung +18 % · Flakpanzer Gepard: Reichweite mit einer Tankfüllung +18 % |
 | 2 | ✈ Luftwaffe | Stabilisierte Bordkanone | `air2` | 350 Geld, 38 s | Hubschrauber: Schaden +8 % |
 | 2 | 🔧 Logistik und Pioniere | Schnellbau | `log2` | 350 Geld, 38 s | alle Einheiten: Bautempo +20 % |
 | 2 | 🏰 Stellungen | Schwere MG | `def2` | 350 Geld, 38 s | Militärgebäude: Schaden +10 % |
-| 2 | 🖥 Elektronik und KI | Aufklärungsdrohnen | `elec2` | 350 Geld, 38 s | alle Einheiten: Sicht +10 % |
-| 3 | 🪖 Infanterie | Zielfernrohre | `inf3` | 450 Geld, 46 s | Infanterie: Waffenreichweite +8 %, Sicht +5 % |
-| 3 | 🛡 Kampfpanzer | Wuchtgeschosse (APFSDS) | `tank3` | 450 Geld, 46 s | Kampfpanzer: Schaden +10 % |
+| 2 | 🖥 Elektronik und KI | Aufklärungsdrohnen | `elec2` | 350 Geld, 38 s | schaltet frei: Aufklärungsdrohne · alle Einheiten: Sicht +10 % |
+| 3 | 🪖 Infanterie | Zielfernrohre | `inf3` | 450 Geld, 46 s | schaltet frei: Scharfschütze · Infanterie: Waffenreichweite +8 %, Sicht +5 % |
+| 3 | 🛡 Kampfpanzer | Wuchtgeschosse (APFSDS) | `tank3` | 450 Geld, 46 s | schaltet frei: Kampfpanzer · Kampfpanzer: Schaden +10 % |
 | 3 | ⚙ Schützenpanzer und Flugabwehr | Leichtbaupanzerung | `mech3` | 450 Geld, 46 s | Schützenpanzer: nehmen 10 % weniger Schaden · Flak und SAM: nehmen 10 % weniger Schaden |
 | 3 | 🎯 Artillerie und Gepard | Zielfolgeradar | `art3` | 450 Geld, 46 s | Flakpanzer Gepard: Waffenreichweite +8 %, Sicht +10 % |
-| 3 | ✈ Luftwaffe | Nachbrenner | `air3` | 450 Geld, 46 s | Kampfflugzeuge: Tempo +8 % |
+| 3 | ✈ Luftwaffe | Nachbrenner | `air3` | 450 Geld, 46 s | schaltet frei: Transporthubschrauber · Kampfflugzeuge: Tempo +8 % |
 | 3 | 🔧 Logistik und Pioniere | Zusatzkanister | `log3` | 450 Geld, 46 s | LKW und Baufahrzeuge: Reichweite mit einer Tankfüllung +25 % |
 | 3 | 🏰 Stellungen | Mörser-Feuerleitung | `def3` | 450 Geld, 46 s | Militärgebäude: Waffenreichweite +8 % |
-| 3 | 🖥 Elektronik und KI | Störsender | `elec3` | 450 Geld, 46 s | Hubschrauber und Kampfflugzeuge: gegnerische Flak, SAM und Lenkraketen treffen 20 % seltener |
+| 3 | 🖥 Elektronik und KI | Störsender | `elec3` | 450 Geld, 46 s | schaltet frei: Störsender · Hubschrauber und Kampfflugzeuge: gegnerische Flak, SAM und Lenkraketen treffen 20 % seltener |
 | 4 | 🪖 Infanterie | Erweiterte Magazine | `inf4` | 550 Geld, 54 s | Infanterie: feuern 9 % schneller |
 | 4 | 🛡 Kampfpanzer | Verbundpanzerung | `tank4` | 550 Geld, 54 s | Kampfpanzer: nehmen 10 % weniger Schaden |
 | 4 | ⚙ Schützenpanzer und Flugabwehr | Zusatztanks | `mech4` | 550 Geld, 54 s | Schützenpanzer: Reichweite mit einer Tankfüllung +18 % · Flak und SAM: Reichweite mit einer Tankfüllung +18 % |
@@ -112,20 +121,20 @@ Alle 70 Forschungen (aus `js/data/research.js` erzeugt, `npm run docs`):
 | 4 | ✈ Luftwaffe | Panzerglaskanzel | `air4` | 550 Geld, 54 s | Hubschrauber: nehmen 10 % weniger Schaden · Kampfflugzeuge: nehmen 10 % weniger Schaden |
 | 4 | 🔧 Logistik und Pioniere | Reparaturset | `log4` | 550 Geld, 54 s | alle Einheiten: Reparatur 1,5× so schnell |
 | 4 | 🏰 Stellungen | Stahlbeton | `def4` | 550 Geld, 54 s | Militärgebäude: nehmen 12 % weniger Schaden |
-| 4 | 🖥 Elektronik und KI | Datenlink | `elec4` | 550 Geld, 54 s | alle Einheiten: feuern 5 % schneller |
+| 4 | 🖥 Elektronik und KI | Datenlink | `elec4` | 550 Geld, 54 s | schaltet frei: Kamikazedrohne · alle Einheiten: feuern 5 % schneller |
 | 5 | 🪖 Infanterie | Feldsanitäter | `inf5` | 700 Geld, 62 s | Infanterie: heilen sich selbst um 1,2 % HP/s (nach 6 s ohne Treffer) |
 | 5 | 🛡 Kampfpanzer | Ladeautomat | `tank5` | 700 Geld, 62 s | Kampfpanzer: feuern 14 % schneller |
 | 5 | ⚙ Schützenpanzer und Flugabwehr | Annäherungszünder | `mech5` | 700 Geld, 62 s | Flak und SAM: Trefferchance gelenkter Waffen +10 % |
-| 5 | 🎯 Artillerie und Gepard | Automatischer Lader | `art5` | 700 Geld, 62 s | Panzerhaubitze: feuern 18 % schneller · Flakpanzer Gepard: feuern 9 % schneller |
-| 5 | ✈ Luftwaffe | Täuschkörper (Flares) | `air5` | 700 Geld, 62 s | Hubschrauber und Kampfflugzeuge: gegnerische Flak, SAM und Lenkraketen treffen 15 % seltener |
+| 5 | 🎯 Artillerie und Gepard | Automatischer Lader | `art5` | 700 Geld, 62 s | schaltet frei: Panzerhaubitze · Panzerhaubitze: feuern 18 % schneller · Flakpanzer Gepard: feuern 9 % schneller |
+| 5 | ✈ Luftwaffe | Täuschkörper (Flares) | `air5` | 700 Geld, 62 s | schaltet frei: Kampfhubschrauber · Hubschrauber und Kampfflugzeuge: gegnerische Flak, SAM und Lenkraketen treffen 15 % seltener |
 | 5 | 🔧 Logistik und Pioniere | Nebelwerfer | `log5` | 700 Geld, 62 s | Fahrzeuge und Hubschrauber legen mit V eine Nebelwand: eigene Einheiten darin nehmen halb so viel Schaden |
 | 5 | 🏰 Stellungen | Autonome Türme | `def5` | 700 Geld, 62 s | Dachaufbauten von Gefechtstürmen und Häusern feuern auch ohne Besatzung |
 | 5 | 🖥 Elektronik und KI | KI-Zielerfassung | `elec5` | 700 Geld, 62 s | alle Einheiten: Schaden +8 % |
 | 6 | 🪖 Infanterie | Keramikplatten | `inf6` | 850 Geld, 70 s | Infanterie: nehmen 12 % weniger Schaden |
 | 6 | 🛡 Kampfpanzer | Gasturbine | `tank6` | 850 Geld, 70 s | Kampfpanzer: Tempo +12 % |
 | 6 | ⚙ Schützenpanzer und Flugabwehr | Programmierbare Munition | `mech6` | 850 Geld, 70 s | Schützenpanzer: feuern 14 % schneller, Schaden gegen Infanterie +10 % |
-| 6 | 🎯 Artillerie und Gepard | Programmierbare Zerlegemunition | `art6` | 850 Geld, 70 s | Flakpanzer Gepard: Trefferchance gelenkter Waffen +12 %, Schaden +10 % |
-| 6 | ✈ Luftwaffe | Konforme Tanks | `air6` | 850 Geld, 70 s | Kampfflugzeuge: Reichweite mit einer Tankfüllung +25 % · Hubschrauber: Reichweite mit einer Tankfüllung +11 % |
+| 6 | 🎯 Artillerie und Gepard | Programmierbare Zerlegemunition | `art6` | 850 Geld, 70 s | schaltet frei: Flakpanzer Gepard · Flakpanzer Gepard: Trefferchance gelenkter Waffen +12 %, Schaden +10 % |
+| 6 | ✈ Luftwaffe | Konforme Tanks | `air6` | 850 Geld, 70 s | schaltet frei: F-16 · Kampfflugzeuge: Reichweite mit einer Tankfüllung +25 % · Hubschrauber: Reichweite mit einer Tankfüllung +11 % |
 | 6 | 🔧 Logistik und Pioniere | Fertigteilbau | `log6` | 850 Geld, 70 s | alle Einheiten: Bautempo +20 % |
 | 6 | 🏰 Stellungen | Schnellladung | `def6` | 850 Geld, 70 s | Militärgebäude: feuern 14 % schneller |
 | 6 | 🖥 Elektronik und KI | GPS-Navigation | `elec6` | 850 Geld, 70 s | Bodenfahrzeuge: Tempo +5 %, Reichweite mit einer Tankfüllung +5 % |
@@ -133,16 +142,16 @@ Alle 70 Forschungen (aus `js/data/research.js` erzeugt, `npm run docs`):
 | 7 | 🛡 Kampfpanzer | Feuerleitrechner | `tank7` | 1000 Geld, 78 s | Kampfpanzer: Waffenreichweite +10 % |
 | 7 | ⚙ Schützenpanzer und Flugabwehr | Feuerleitradar | `mech7` | 1000 Geld, 78 s | Flak und SAM: Waffenreichweite +10 % |
 | 7 | 🎯 Artillerie und Gepard | Minenschutz und Zusatzpanzerung | `art7` | 1000 Geld, 78 s | Panzerhaubitze: nehmen 10 % weniger Schaden · Flakpanzer Gepard: nehmen 10 % weniger Schaden |
-| 7 | ✈ Luftwaffe | Panzerabwehrraketen (Hellfire) | `air7` | 1000 Geld, 78 s | Hubschrauber: Schaden gegen Fahrzeuge und Gebäude +15 %, Waffenreichweite +8 % |
+| 7 | ✈ Luftwaffe | Panzerabwehrraketen (Hellfire) | `air7` | 1000 Geld, 78 s | schaltet frei: A-10 · Hubschrauber: Schaden gegen Fahrzeuge und Gebäude +15 %, Waffenreichweite +8 % |
 | 7 | 🔧 Logistik und Pioniere | Minenleger | `log7` | 1000 Geld, 78 s | Baufahrzeuge legen mit M Minen, die Bodeneinheiten des Gegners treffen |
 | 7 | 🏰 Stellungen | Radarstellung | `def7` | 1000 Geld, 78 s | Militärgebäude: Sicht +15 % |
 | 7 | 🖥 Elektronik und KI | Elektronische Gegenmaßnahmen | `elec7` | 1000 Geld, 78 s | alle Einheiten: nehmen 5 % weniger Schaden |
 | 8 | 🪖 Infanterie | Leichtes Sturmgepäck | `inf8` | 1200 Geld, 86 s | Infanterie: Tempo +10 % |
 | 8 | 🛡 Kampfpanzer | Reaktivpanzerung | `tank8` | 1200 Geld, 86 s | Kampfpanzer: nehmen 12 % weniger Schaden |
 | 8 | ⚙ Schützenpanzer und Flugabwehr | Panzerabwehrlenkwaffe | `mech8` | 1200 Geld, 86 s | Schützenpanzer: Schaden gegen Fahrzeuge und Gebäude +20 %, Waffenreichweite +6 % |
-| 8 | 🎯 Artillerie und Gepard | Reichweitengesteigerte Granaten | `art8` | 1200 Geld, 86 s | Panzerhaubitze: Waffenreichweite +12 % |
-| 8 | ✈ Luftwaffe | Mittelstrecken-Lenkwaffen | `air8` | 1200 Geld, 86 s | Kampfflugzeuge: Waffenreichweite +12 %, Trefferchance gelenkter Waffen +6 % |
-| 8 | 🔧 Logistik und Pioniere | Gepanzerte LKW | `log8` | 1200 Geld, 86 s | LKW und Baufahrzeuge: nehmen 15 % weniger Schaden |
+| 8 | 🎯 Artillerie und Gepard | Reichweitengesteigerte Granaten | `art8` | 1200 Geld, 86 s | schaltet frei: Raketenwerfer · Panzerhaubitze: Waffenreichweite +12 % |
+| 8 | ✈ Luftwaffe | Mittelstrecken-Lenkwaffen | `air8` | 1200 Geld, 86 s | schaltet frei: Su-27 · Kampfflugzeuge: Waffenreichweite +12 %, Trefferchance gelenkter Waffen +6 % |
+| 8 | 🔧 Logistik und Pioniere | Gepanzerte LKW | `log8` | 1200 Geld, 86 s | schaltet frei: C-130 · LKW und Baufahrzeuge: nehmen 15 % weniger Schaden |
 | 8 | 🏰 Stellungen | Abfangsystem (C-RAM) | `def8` | 1200 Geld, 86 s | Militärgebäude: Trefferchance gelenkter Waffen +12 % |
 | 8 | 🖥 Elektronik und KI | Satellitenaufklärung | `elec8` | 1200 Geld, 86 s | alle Einheiten: Sicht +10 %, Waffenreichweite +4 % |
 | 9 | 🪖 Infanterie | Wärmebildvisier | `inf9` | 1400 Geld, 94 s | Infanterie: Sicht +12 %, Waffenreichweite +6 % |
@@ -152,12 +161,12 @@ Alle 70 Forschungen (aus `js/data/research.js` erzeugt, `npm run docs`):
 | 9 | ✈ Luftwaffe | Schnellwartung | `air9` | 1400 Geld, 94 s | Kampfflugzeuge: auf dem Stellplatz 30 % schneller bereit · Hubschrauber: heilen sich selbst um 0,8 % HP/s (nach 6 s ohne Treffer) |
 | 9 | 🔧 Logistik und Pioniere | Feldwerkstatt | `log9` | 1400 Geld, 94 s | Bodenfahrzeuge: heilen sich selbst um 0,5 % HP/s (nach 6 s ohne Treffer) · alle Einheiten: Reparatur 1,3× so schnell |
 | 9 | 🏰 Stellungen | Bunkerbau | `def9` | 1400 Geld, 94 s | Militärgebäude: nehmen 10 % weniger Schaden, Waffenreichweite +5 % |
-| 9 | 🖥 Elektronik und KI | Gefechtsfeld-KI | `elec9` | 1400 Geld, 94 s | alle Einheiten: Trefferchance gelenkter Waffen +8 % · Militärgebäude: Trefferchance gelenkter Waffen +5 % |
+| 9 | 🖥 Elektronik und KI | Gefechtsfeld-KI | `elec9` | 1400 Geld, 94 s | schaltet frei: U-2 · alle Einheiten: Trefferchance gelenkter Waffen +8 % · Militärgebäude: Trefferchance gelenkter Waffen +5 % |
 | 10 | 🪖 Infanterie | Spezialkräfte | `inf10` | 1600 Geld, 102 s | Infanterie: Schaden +10 %, feuern 11 % schneller, nehmen 10 % weniger Schaden |
 | 10 | 🛡 Kampfpanzer | Kampfwertsteigerung | `tank10` | 1600 Geld, 102 s | Kampfpanzer: Schaden +10 %, Waffenreichweite +6 %, nehmen 8 % weniger Schaden |
 | 10 | ⚙ Schützenpanzer und Flugabwehr | Vernetzte Flugabwehr | `mech10` | 1600 Geld, 102 s | Flak und SAM: Schaden +15 %, Trefferchance gelenkter Waffen +10 % · Schützenpanzer: nehmen 8 % weniger Schaden |
 | 10 | 🎯 Artillerie und Gepard | GPS-gelenkte Granaten | `art10` | 1600 Geld, 102 s | Panzerhaubitze: Streuung der Granaten −29 %, Schaden +10 % |
-| 10 | ✈ Luftwaffe | Luftüberlegenheit | `air10` | 1600 Geld, 102 s | Hubschrauber und Kampfflugzeuge: Schaden +10 %, nehmen 8 % weniger Schaden |
+| 10 | ✈ Luftwaffe | Luftüberlegenheit | `air10` | 1600 Geld, 102 s | schaltet frei: F-22 · Hubschrauber und Kampfflugzeuge: Schaden +10 %, nehmen 8 % weniger Schaden |
 | 10 | 🔧 Logistik und Pioniere | Pionierbataillon | `log10` | 1600 Geld, 102 s | alle Einheiten: Bautempo +25 %, Nebel und Minen laden 40 % schneller |
 | 10 | 🏰 Stellungen | Festungsartillerie | `def10` | 1600 Geld, 102 s | Militärgebäude: Schaden +12 %, feuern 11 % schneller |
 | 10 | 🖥 Elektronik und KI | Vernetzte Operationsführung | `elec10` | 1600 Geld, 102 s | alle Einheiten: Schaden +8 %, feuern 5 % schneller |

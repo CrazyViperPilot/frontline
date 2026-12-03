@@ -3,6 +3,7 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
+- v5.357: **Altlasten-Bremse** (nur Tests): `test/altlasten.test.js` verhindert neue „seit v…“-Vermerke in Code-Kommentaren und neue ungenutzte Exporte; `tools/deadcode.mjs` liefert sein Ergebnis auch als Daten. Cache v376.
 - v5.356: **Neue Haustypen, im Karteneditor wählbar** (§ Gelände „Kartenstadt“, Editor; nur Bild): Mietshaus mit Läden und Erker, Stadtvilla mit Eckturm, Reihenhäuser und Holzhaus kommen in die Kartenstadt; im Karteneditor wählt man rechts für jedes Haus einen der elf Typen oder „Zufällig“ (nach Lage wie bisher). Cache v375.
 - v5.355: **Plattenbauten in der Kartenstadt** (§ Gelände „Kartenstadt“, nur Bild): Ein Teil der Neubauten steht jetzt als Plattenbau wie in Łódź da, als fünfgeschossige Zeile oder zehngeschossiges Punkthochhaus mit Loggien, Plattenfugen, Parkplatz und manchmal Wandbild; Grundriss, Spielwerte und Karten je Seed bleiben gleich. Cache v374.
 - v5.354: **Objektlicht** (nur Bild): Einheiten, Gebäude, Props und Natur bekommen Himmelslicht von oben, warme Sonnen- und kühle Schattenseite, etwas Kantenlicht und dunkle Umrisslinien (Detail „Hoch“ und „Mittel“). Cache v373.

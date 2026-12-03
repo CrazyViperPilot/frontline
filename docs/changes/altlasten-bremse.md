@@ -1,1 +1,0 @@
-**Altlasten-Bremse** (nur Tests): `test/altlasten.test.js` verhindert neue „seit v…“-Vermerke in Code-Kommentaren und neue ungenutzte Exporte; `tools/deadcode.mjs` liefert sein Ergebnis auch als Daten.

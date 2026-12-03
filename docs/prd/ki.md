@@ -128,7 +128,9 @@ Die Startarmee rückt sofort aus; ein Fünftel bleibt als Reserve an der Hauptst
 - **Forschung** (wenn eingeschaltet): ab 150 s (Leicht 240 s, Schwer 90 s) zuerst auf die nächste gesperrte Einheit aus `UNLOCK_ORDER` hin (Vorgänger im Ast zuerst),
   sonst Stufe für Stufe durch den Baum, in jeder Stufe die Äste nach `UPGRADES`,
   nur aus Überschuss (400 Geld Reserve, Leicht 800) und mit höchstens einer wartenden Forschung (§7 „Forschung“).
-  Gesperrte Einheiten (Paket „Einheiten erforschen“) bestellt sie nie und spart nicht auf sie (`unitOk`, `pickProducer`); ihr Anteil der Mischung geht an die übrigen.
+  Gesperrte Einheiten (Paket „Einheiten erforschen“) bestellt sie nie und spart nicht auf sie (`unitOk`, `pickProducer`).
+  Ihr Anteil an der Mischung (`MIX`) bleibt stehen: die freien Sorten wachsen nur bis zu ihrem eigenen Anteil, der Rest des Geldes bleibt für Stadt und Forschung.
+  Ohne diese Regel füllte billige Infanterie den Anteil der Panzer (Seed 3, 10 min: 121 statt 43 Einheiten), band Einwohner, und die Stadt stockte.
   Den Fliegerhorst baut die Stadt-KI erst, wenn F-16 oder Su-27 erforscht sind oder gerade erforscht werden (`unitSoon`).
   Gemessen (30 min, Eroberung, Seeds 1 Normal, 7 Schwer, 42 Leicht): Kampfpanzer kommen etwa gleich früh (14–21 min), Schützenpanzer auf Normal und Schwer früher,
   auf Leicht später (9–11 statt 1–2 min); die erste F-16 erst nach 23–28 min statt 8–16 min, F-22 in 30 min keine.

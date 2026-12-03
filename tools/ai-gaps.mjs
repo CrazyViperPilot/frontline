@@ -5,6 +5,8 @@
 //   ui = Befehl der Oberfläche. Neue Einheit, neues Gebäude, neuer Befehl: KI beibringen oder hier eintragen (der Test verlangt eins).
 export const AI_GAPS = {
   units: {
+    f16: 'selten', // Paket „Einheiten erforschen“: erst nach der Forschung (RESEARCH.unitReq), in 15 min meist noch nicht erreicht
+    transporter: 'selten', // Paket „Einheiten erforschen“: erst nach der Forschung (RESEARCH.unitReq), in 15 min meist noch nicht erreicht
     f22: 'selten',
     fpv: 'selten',
     drone: 'selten',
@@ -31,6 +33,9 @@ export const AI_GAPS = {
     drill: 'selten',
   },
   kinds: {
+    runway: 'selten', // Fliegerhorst erst mit erforschtem Jet (Paket „Einheiten erforschen“)
+    stand: 'selten', // ebenso
+    atc: 'selten', // ebenso
     warehouse: 'selten',
     station: 'selten',
     rail: 'selten',
@@ -42,6 +47,7 @@ export const AI_GAPS = {
   cmds: {
     storm: 'selten',
     cityUpgrade: 'selten', // Ausbau der Stellplätze am Fliegerhorst; seit Paket „KI-Sparlogik“ in 15 min nicht mehr erreicht
+    airstrike: 'selten', // braucht Jets, seit Paket „Einheiten erforschen“ erst nach der Forschung
     sniper: 'selten',
     buildFob: 'nie',
     repair: 'nie',

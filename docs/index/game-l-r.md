@@ -12,6 +12,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## mapdata.js (22 KB)
 - MAX_CRATES – Versorgungskisten je Karte
 - FIELD_CROPS – Ackerarten: Weizen, junge Saat, gepflügt, Raps
+- HOUSE_STYLES – Haustypen der Kartenstadt, im Karteneditor einzeln wählbar (Feld style eines Ha…
 - MAX_FIELDS – Felder und Weiden je Karte
 - MAX_PAVING – Plätze und Bürgersteige je Karte (je Liste)
 - PLAZA_SIZE – Kantenlänge eines neuen Platzes (px)

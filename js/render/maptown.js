@@ -1,7 +1,8 @@
 // Kartenstadt (seit v5.23, PRD §15): Gebäude der Karte, gemalt wie die Stadtgebäude, in 2D (von oben) und isometrisch.
 //   Häuser in der Stadt: Altbau auf Grundstück (Hof, Mauer, Weg, Hofbäume; Walmdach mit Gauben), Klinkerhaus mit Balkonen, Fachwerkhaus, Neubau mit Flachdach,
-//   Plattenbau wie in Łódź (5 oder 10 Geschosse, Bild in render3d/maptown3d.js; Höhe je Haus: houseTall)
-//   Gehöft (Haus mit Äckern daneben): Wohnhaus, Scheune und Silo; einzelne Häuser auf dem Land: Fachwerk- oder Klinkerhaus
+//   Plattenbau wie in Łódź (5 oder 10 Geschosse, Bild in render3d/maptown3d.js; Höhe je Haus: houseTall), Mietshaus, Villa, Reihenhäuser;
+//   Stil fest gewählt im Karteneditor (b.style, Liste HOUSE_STYLES in game/mapdata.js) oder nach Lage und Zufall der Stelle
+//   Gehöft (Haus mit Äckern daneben): Wohnhaus, Scheune und Silo; einzelne Häuser auf dem Land: Fachwerk-, Klinker- oder Holzhaus
 //   Halle: Lagerhalle aus Wellblech mit Rolltoren, Rampen, Oberlichtern und Büro; Fabrik: Shedhalle, Bürobau, Schornstein, Silos, Hof
 //   Mauern ums Fabrikgelände, der stehende Zug (Lok, Containerwagen, Kesselwagen), Bahnhof und Bahnsteig (Karteneditor)
 //   Parks: Rasen, Rundweg, Wege, Blumenbeet oder Brunnen, Hecke (Boden); Bänke und Bäume bleiben eigene Körper
@@ -17,6 +18,7 @@ import { circle, rectF, polyF } from './isokit.js';
 import { hashXY } from './color.js';
 import { pylonNet } from './landmarks.js';
 import { TOWN_H } from './iso.js';
+import { HOUSE_STYLES } from '../game/mapdata.js';
 
 // ---------- Farben ----------
 
@@ -38,6 +40,15 @@ const PLATTE_FH = 10.5; // Geschosshöhe
 const PLATTE_BASE = 2.4; // Sockel (Kellerfenster) unter dem Erdgeschoss
 /** Oberkante eines Plattenbaus mit fl Geschossen: Sockel, Geschosse, Attika, Dachaufbau (Treppenhaus bzw. Aufzug). */
 const platteTop = (fl) => PLATTE_BASE + fl * PLATTE_FH + 1.4 + (fl > 6 ? 8 : 4);
+// Paket „Haustypen“: Mietshaus (Kamienica wie an der Piotrkowska), Stadtvilla, Reihenhäuser, Holzhaus. Wandfarbe je Haus über die
+// Instanzfarbe (Reihenhäuser: jedes Haus der Zeile in eigener Farbe, fest im Modell). HOUSE_TOP: Oberkante je Stil (Welt-Pixel, alle
+// Stile außer Plattenbau) für Fahne, Rauch und Klick aufs Dach (houseTall).
+const HOUSE_TINT = {
+  kamienica: ['#e9d6b0', '#d8b8a0', '#c9d3c4', '#e8e0cc', '#d7c49a', '#bfcbd3'],
+  villa: ['#efe7d6', '#e8d3b0', '#d9e0e3', '#e6c9b8'],
+  holz: ['#8a5a3a', '#5f7a5a', '#6f8aa3', '#a8743f'],
+};
+const HOUSE_TOP = { alt: 52, klinker: 53, fach: 46, neu: 46, farm: 48, kamienica: 54, villa: 41, reihe: 33, holz: 31 };
 const BARN = ['#8a4b33', '#7a5a3c', '#6f3f2f'];
 const HALL_WALL = ['#c9ccc8', '#d4c8a8', '#a3b2be'];
 const HALL_BAND = ['#2f6aa8', '#c0442f', '#2f8a5a', '#d08a24'];
@@ -203,14 +214,18 @@ function infoOf(b) {
   if (o) return o;
   const seed = hashXY(b.x, b.y);
   o = { seed, c: (seed >>> 9) % 6, c2: (seed >>> 5) % 4, vault: (seed >>> 13) % 4 === 0 };
-  if (b.kind === 'house') {
+  if (b.kind === 'house' && HOUSE_STYLES.includes(b.style)) o.style = b.style; // im Karteneditor gewählt
+  else if (b.kind === 'house') {
     const near = fields.some((f) => Math.abs(f.x - b.x) < f.w / 2 + b.w / 2 + 140 && Math.abs(f.y - b.y) < f.h / 2 + b.h / 2 + 140);
     const inTown = Math.hypot(b.x - BALANCE.map.width / 2, b.y - BALANCE.map.height / 2) < BALANCE.zone.r + 60;
     const r = (seed >>> 4) % 100;
     if (near && !inTown) o.style = 'farm';
-    else if (!inTown) o.style = r < 60 ? 'fach' : 'klinker';
-    // Neubauten (64 … 84) seit Paket „Plattenbau“ zum größten Teil Plattenbauten mit 5 oder 10 Geschossen; Karten bleiben gleich
-    else o.style = r < 34 ? 'alt' : r < 64 ? 'klinker' : r < 70 ? 'neu' : r < 80 ? 'platte5' : r < 84 ? 'platte10' : 'fach';
+    else if (!inTown) o.style = r < 48 ? 'fach' : r < 82 ? 'klinker' : 'holz';
+    // Neubauten (64 … 84) seit Paket „Plattenbau“ zum größten Teil Plattenbauten mit 5 oder 10 Geschossen; seit Paket „Haustypen“
+    // statt eines Teils der Altbauten und Klinkerhäuser auch Mietshäuser, Villen und Reihenhäuser (nur Bild, Karten bleiben gleich)
+    else {
+      o.style = r < 22 ? 'alt' : r < 34 ? 'kamienica' : r < 52 ? 'klinker' : r < 58 ? 'villa' : r < 64 ? 'reihe' : r < 70 ? 'neu' : r < 80 ? 'platte5' : r < 84 ? 'platte10' : 'fach';
+    }
   }
   infos.set(b, o);
   return o;
@@ -223,8 +238,9 @@ function infoOf(b) {
 export function houseTall(h) {
   const b = h.src ?? h;
   if (b.kind === 'house') {
-    const fl = PLATTE_FLOORS[infoOf(b).style];
-    if (fl) return platteTop(fl);
+    const st = infoOf(b).style;
+    if (PLATTE_FLOORS[st]) return platteTop(PLATTE_FLOORS[st]);
+    if (HOUSE_TOP[st]) return HOUSE_TOP[st];
   }
   return TOWN_H[h.type ?? b.kind] || 40;
 }
@@ -515,7 +531,7 @@ export function drawMapTownMini(ctx, town, season = 'summer') {
 
 export {
   infoOf as mapInfo, towerSide, q8, TW, TW_SIDE, TW_HUT, TW_RADAR, TW_ANT, TW_LAMP, TW_LEG, TW_DECK, TW_GRATE, TW_WALL, TW_RIM, TW_ROOF,
-  TW_GLASS, TW_RAIL, PLASTER, TILES, SLATE, BRICK, SHUTTER, TIMBER, FACH_WALL, NEU_WALL, NEU_ACC, PLATTE_WALL, PLATTE_ACC, PLATTE_FLOORS, PLATTE_FH, PLATTE_BASE, platteTop, BARN, HALL_WALL, HALL_BAND, METAL_ROOF,
+  TW_GLASS, TW_RAIL, PLASTER, TILES, SLATE, BRICK, SHUTTER, TIMBER, FACH_WALL, NEU_WALL, NEU_ACC, PLATTE_WALL, PLATTE_ACC, PLATTE_FLOORS, PLATTE_FH, PLATTE_BASE, platteTop, HOUSE_TINT, HOUSE_TOP, BARN, HALL_WALL, HALL_BAND, METAL_ROOF,
   FACT_WALL, FACT_ROOF, SKY, CONC, YARD, CONTAINER, ALT_WALL, ALT_ROOF, ALT_STONE, ALT_QUOIN, ALT_H, ALT_RH, altPlan, spots,
 };
 

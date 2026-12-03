@@ -1,1 +1,0 @@
-**KI-PRD gegliedert** (§10, nur Doku): `docs/prd/ki.md` hat Unterabschnitte je Thema und keine Versionsvermerke mehr; alle 492 Armee-KI-Werte, `CITY.ai` und `BALANCE.difficulty` stehen erzeugt (`npm run docs`) mit Wert und Bedeutung in `docs/prd/ki-konstanten.md` statt in der Handtabelle.

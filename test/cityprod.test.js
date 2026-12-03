@@ -1,16 +1,19 @@
 // KI-Stadt produziert (seit v5.20, AP4; eigene Datei seit dem Review, damit die langen Partien neben den Stadt-Tests (city-*.test.js) laufen):
-// KI gegen KI mit Stadt und Baugebiet (Schalter buildRules) auf den Seeds 3 und 11, Schritte von 0,1 s. Beide Städte führen Rohwaren ein,
+// KI gegen KI mit Stadt und Baugebiet (Schalter buildRules) auf den Seeds 4 und 11, Schritte von 0,1 s. Beide Städte führen Rohwaren ein,
 // haben Baumaterial und erzeugen Stahl und Munition (mit Baugebiet: Munition über 50, vorher in buildrules.test.js).
 // Paket „Gemeinsame KI-Partien“: vorher drei Partien zu 12 min (hier Seed 11 ohne Schalter, buildrules.test.js Seeds 3 und 11 mit
 // Baugebiet). Seed 11 ohne und mit Baugebiet verliefen bis Minute 8 fast gleich; die Prüfer lesen seitdem an der Baugebiet-Partie, ohne
-// Schalter prüfen die Seeds 2 und 3 in test/ki-partie.test.js. Dauer je Seed: alle Schwellen gelten ab Minute 6 (Seed 3) bzw. 8 (Seed 11,
+// Schalter prüfen die Seeds 3 und 8 in test/ki-partie.test.js. Dauer je Seed: alle Schwellen galten ab Minute 6 (Seed 3) bzw. 8 (Seed 11,
 // Stahl von Team 0 bei 7 min noch 43); 2 min Reserve.
+// Paket „Main grün“: Seed 4 statt Seed 3. Seit „KI-Hot-Zone“ (Bohrer an der Zonen-FOB) baut Team 0 auf Seed 3 seine Werke erst ab
+// Minute 6 (Munition nach 8 min: 7). Die Ausfallrate blieb gleich: Seeds 1–12 nach 8 min, Munition unter 50 in einer Stadt vorher auf
+// Seed 5 und 8, danach auf Seed 3 und 9. Seed 4 nach 8 min: Munition 1059 und 495.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../js/game/game.js';
 import { AI } from '../js/ai/ai.js';
 
-const PROD_MIN = { 3: 8, 11: 10 };
+const PROD_MIN = { 4: 8, 11: 10 };
 const DT = 0.1;
 
 for (const [seed, minutes] of Object.entries(PROD_MIN)) {

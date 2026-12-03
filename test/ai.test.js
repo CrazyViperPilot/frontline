@@ -54,7 +54,7 @@ test(`KI allein (Seed 7): nach ${SOLO_MIN} min ≥ 3 FOBs, eine FOB in der Zone,
   assert.ok(s.onlyMainTrains);
 });
 
-// KI gegen KI ohne Schalter (Seeds 2 und 3) und der Späher-Test: gemeinsame Partien in test/ki-partie.test.js
+// KI gegen KI ohne Schalter (Seeds 3 und 8) und der Späher-Test: gemeinsame Partien in test/ki-partie.test.js
 
 test('KI: leicht und schwer laufen ohne Exception (gegeneinander) [langsam]', () => {
   const game = new Game({ seed: 3 });
@@ -114,7 +114,8 @@ test('KI: Besatzung schickt einen Überfall auf eine gemerkte gegnerische FOB (s
   }
   assert.ok(fob, 'Platz für die gegnerische FOB');
   ai.seenFobs.set(fob.id, fob);
-  run(5 * 60, () => ai.raid && ai.raid.ids.size > 0);
+  // Seit „KI-Manöver und Flanken“ kann schon ein Überfall auf einen Stadtrand laufen; die gemerkte FOB geht vor (updateRaid).
+  run(5 * 60, () => ai.raid && ai.raid.ids.size > 0 && ai.raid.targetId === fob.id);
   assert.ok(ai.raid && ai.raid.ids.size > 0, 'kein Überfall gestartet');
   assert.equal(ai.raid.targetId, fob.id);
 });

@@ -79,7 +79,8 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
   verkleinert ab `RAID_MIN_NORMAL` 8 auf Normal (`RAID_SHARE_NORMAL` 25 %, Pause `RAID_EVERY_NORMAL` 75 s) die schnellsten mobilen Einheiten
   (`FLANK_TYPES`: `scout`, `ifv`, `tank`) ab und greift ungedeckte gegnerische FOBs (< `RAID_MAX_GUARDS` 4 Verteidiger im Umkreis
   `RAID_GUARD_R` 450 px) oder ersatzweise erkundete gegnerische Stadtränder über eine 2-Wegpunkt-Flanke an. Ist das Ziel zerstört, rücken die
-  Überlebenden wieder in die Armee ein.
+  Überlebenden wieder in die Armee ein. Gemerkte FOBs gehen vor: Läuft ein Überfall auf ein nachrangiges Ziel (Stadtrand, ungemerkte Außen-FOB)
+  und taugt inzwischen eine gemerkte FOB als Ziel, endet er; der nächste Überfall greift die FOB an (Paket „Main grün“).
 - **Zangenmanöver (`launchWave`, Normal und Schwer):** Hat eine Angriffswelle mindestens `FLANK_WAVE_MIN` 6 Einheiten und mindestens
   `FLANK_MOBILE_MIN` 2 schnelle mobile Einheiten (`scout`, `ifv`, `tank`), spaltet sie ~28 % (`FLANK_SHARE`, mindestens `FLANK_MAIN_MIN` 3
   bleiben im Hauptangriff) als Flankengruppe ab und schickt sie per 2-Wegpunkt-Pfad (Kolonne zu einem passierbaren seitlichen Wegpunkt

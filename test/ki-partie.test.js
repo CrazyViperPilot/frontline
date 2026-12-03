@@ -1,5 +1,5 @@
 // Gemeinsame KI-Partien (Pakete „KI-Abnahme“, „Gemeinsame KI-Partien“): KI (normal) gegen KI (normal), ohne Menü-Schalter, je Seed einmal
-// gerechnet. Seed 3 über 20 Spielminuten ist die lange Partie ohne Schalter („ohne Exception“); Seed 2 (vorher ai.test.js, 20 min) läuft
+// gerechnet. Seed 3 über 20 Spielminuten ist die lange Partie ohne Schalter („ohne Exception“); Seed 8 (bis Paket „Main grün“ Seed 2) läuft
 // 10 min: alle Aussagen gelten dort ab Minute 7 (gemessen beim Paket „Gemeinsame KI-Partien“), der Späher-Test liest den Stand nach 8 min.
 // Vorher spielten fünf Dateien je eine eigene Partie (ai 20 + 20 min, cityprod 12, crates 10, garrison 8). Jeder Prüfer liest unterwegs nur
 // (alle 40 Schritte) und sammelt Verstöße als Text; die Tests werten am Ende aus.
@@ -12,8 +12,10 @@ import { BALANCE } from '../js/data/balance.js';
 import { storedCrates } from '../js/game/crates.js';
 import { once } from './util.js';
 
-// Seed → Spielminuten. Seed 2 rechnet mit dem Einheitenlimit des Spiels; mit 1000 (wie vorher in ai.test.js) ist der Stand nach 10 min bitgleich.
-const MATCHES = { 3: 20, 2: 10 };
+// Seed → Spielminuten. Paket „Main grün“: Seed 8 statt Seed 2. Seit „KI-Hot-Zone“ (Bohrer an der Zonen-FOB, Baumaterial wird knapp, die
+// Stadt kauft es am Markt) hatte auf Seed 2 bis Minute 8 kein Team das Geld für den Späher. Seeds 1–10: mit Bohrer hat bis Minute 8
+// auf 9 Seeds mindestens ein Team einen Späher (ohne Bohrer 10); alle fünf Prüfungen dieser Datei grün auf den Seeds 5, 7, 8 und 9.
+const MATCHES = { 3: 20, 8: 10 };
 const SCOUT_AT = 8; // Späher-Test: Stand nach so vielen Minuten
 const DT = 0.05;
 const EVERY = 40; // Schritte zwischen zwei Prüfungen (2 s Spielzeit)

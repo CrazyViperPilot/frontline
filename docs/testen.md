@@ -51,9 +51,9 @@ npm run bench3d -- --scene wald --frames 30 --by   # eine Szene, kürzer, Upload
 - **Parallelität:** `node --test` startet je Datei einen Prozess, mehrere zugleich. Die Gesamtdauer folgt der Summe aller Dateien
   geteilt durch die Prozesse, nicht der längsten Datei; eine Partie zu sparen hilft also immer, eine Datei zu teilen kaum.
   `npm test` und `npm run test:fast` starten über `tools/runtests.mjs` einen Prozess je Kern (Node allein nimmt einen weniger).
-- **Gemeinsame KI-Partien:** `test/ki-partie.test.js` spielt KI gegen KI (normal, ohne Schalter) auf Seed 3 einmal 20 min und auf Seed 2
+- **Gemeinsame KI-Partien:** `test/ki-partie.test.js` spielt KI gegen KI (normal, ohne Schalter) auf Seed 3 einmal 20 min und auf Seed 8
   einmal 10 min; Prüfer lesen unterwegs nur und sammeln Verstöße als Text, die Tests werten am Ende aus. Neue Prüfungen für eine KI-Partie
-  ohne Schalter dort anhängen; mit Fluss und Forschung (Seeds 3, 7, 11) an den Läufen in `test/citynet.test.js`. Keine eigene lange Partie.
+  ohne Schalter dort anhängen; mit Fluss und Forschung (Seeds 3, 5, 11) an den Läufen in `test/citynet.test.js`. Keine eigene lange Partie.
 - **Dauer einer Partie:** nur so lang, wie ihre Aussagen brauchen. Je Prüfer messen, ab welcher Spielminute die Schwelle erreicht ist
   und bleibt (KI gegen KI an echten Seeds, alle 30 s die gelesenen Größen ausgeben), dann diese Minute plus Reserve (mindestens 2 min bzw.
   ein Viertel) rechnen. Für Aussagen, dass etwas ausbleibt („leicht baut keine Festung“), so lang, wie eine KI braucht, die es täte.
@@ -65,11 +65,11 @@ npm run bench3d -- --scene wald --frames 30 --by   # eine Szene, kürzer, Upload
 
   | Datei | Seed, Optionen, KIs | Schritt | Dauer | gelesen |
   |---|---|---|---|---|
-  | `ki-partie` | 3 und 2, ohne Schalter | 0,05 | 20 / 10 min | FOBs, Ausbildung, Zone, Kisten, Häuser, Stadt, Späher (8 min) |
-  | `citynet` | 3, 7, 11; Fluss, Forschung | 0,05 | 20 / 18 / 10 min | Straßennetz jede Minute, Werke, Spuren, Ausgänge, Güterbahnhof (10 min) |
+  | `ki-partie` | 3 und 8, ohne Schalter | 0,05 | 20 / 10 min | FOBs, Ausbildung, Zone, Kisten, Häuser, Stadt, Späher (8 min) |
+  | `citynet` | 3, 5, 11; Fluss, Forschung | 0,05 | 20 / 20 / 10 min | Straßennetz jede Minute, Werke, Spuren, Ausgänge, Güterbahnhof (10 min) |
   | `conquest` | 3; Eroberung 4, Fluss, Forschung; schwer, normal, schwer, leicht | 0,05 | 12 min | Flaggen, gesperrte Viertel |
   | `research` | 3; Forschung; KI schwer allein | 0,05 | 85 s + 18 × 15 s | Forschung Stufe für Stufe |
-  | `cityprod` | 3 und 11, Baugebiet | 0,1 | 8 / 10 min | Einfuhr, Baumaterial, Munition, Stahl |
+  | `cityprod` | 4 und 11, Baugebiet | 0,1 | 8 / 10 min | Einfuhr, Baumaterial, Munition, Stahl |
   | `fortress-ai` | 11 schwer, 5 leicht, allein | 0,05 | 12; 10 min | Festung |
   | `ai` | 7 allein; 3 leicht/schwer; 1 schwer | 0,05 | 6; 6; bis Rückzug | FOBs, Mörser; ohne Exception; Rückzug |
   | `ledger`, `fieldwork` | 7 alle Schalter; 3 Eroberung, Fluss, Forschung, Baugebiet | 0,05; 0,1 | 5; 5 min | Kassenbuch; Stellungen |

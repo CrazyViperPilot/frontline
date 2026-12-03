@@ -233,13 +233,23 @@ function issueFlankOrder(ai, ids, wp, goal) {
  * 3. ungedeckter gegnerischer Stadtrand (erkundet oder außerhalb DEF_RANGE der feindlichen Hauptstadt),
  * 4. in der Eroberung eine schwach gedeckte feindliche Flagge.
  */
+function raidExposed(s, x, y) {
+  return s.enemies.filter((e) => !e.def.air && e.def.range > 0 && dist(e.x, e.y, x, y) <= RAID_GUARD_R).length < RAID_MAX_GUARDS;
+}
+
+/** Taugt die gegnerische FOB als Überfallziel (lebt, nicht gesperrt, klassisch abseits der Zone, schwach gedeckt)? */
+function raidableFob(ai, s, b) {
+  const g = ai.game;
+  const z = s.zone;
+  return b.alive && (!g.conquest || !g.mode.locked(g, ai.team, b.x, b.y)) && (g.conquest ? true : dist(b.x, b.y, z.x, z.y) > ZONE_FOB_R + RAID_FAR) && raidExposed(s, b.x, b.y);
+}
+
 function pickRaidTarget(ai, s, go) {
   const g = ai.game;
   const t = ai.team;
-  const z = s.zone;
   const c = centroid(go);
-  const exposed = (x, y) => s.enemies.filter((e) => !e.def.air && e.def.range > 0 && dist(e.x, e.y, x, y) <= RAID_GUARD_R).length < RAID_MAX_GUARDS;
-  const validFob = (b) => b.alive && (!g.conquest || !g.mode.locked(g, t, b.x, b.y)) && (g.conquest ? true : dist(b.x, b.y, z.x, z.y) > ZONE_FOB_R + RAID_FAR) && exposed(b.x, b.y);
+  const exposed = (x, y) => raidExposed(s, x, y);
+  const validFob = (b) => raidableFob(ai, s, b);
   const byDist = (a, b) => dist(a.x, a.y, c.x, c.y) - dist(b.x, b.y, c.x, c.y) || a.id - b.id;
 
   const seen = [...ai.seenFobs.values()].filter(validFob).sort(byDist);
@@ -1777,7 +1787,13 @@ export const combatMethods = {
       return;
     }
     const target = this.game.getEntity(r.targetId) ?? this.game.buildings.find((b) => b.id === r.targetId);
-    if (!target || !target.alive) this.raid = null;
+    if (!target || !target.alive) {
+      this.raid = null;
+      return;
+    }
+    // Gemerkte FOBs gehen vor (Rang 1 in pickRaidTarget): Läuft der Überfall auf ein nachrangiges Ziel (Stadtrand, Außen-FOB) und
+    // taugt inzwischen eine gemerkte FOB, endet er, damit der nächste Überfall sie angreift (sonst hängt er an einem zähen Stadtbau).
+    if (!this.seenFobs.has(r.targetId) && [...this.seenFobs.values()].some((b) => raidableFob(this, s, b))) this.raid = null;
   },
 
   /** Kontextabhängige Formation (column / wedge / line). */

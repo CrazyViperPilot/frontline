@@ -10,6 +10,7 @@ import { Sound } from './audio/sound.js';
 import { Camera, TILT_MIN, TILT_MAX } from './render/camera.js';
 import { MAX_DPR_SHARP, MAX_DPR_FAST } from './render/renderer.js';
 import { Minimap } from './render/minimap.js';
+import { setUnitStyle } from './render/unitpaint.js';
 import { Controller } from './ui/controller.js';
 import { Input } from './ui/input.js';
 import { Hud } from './ui/hud.js';
@@ -30,6 +31,7 @@ import { hasWebGL2, showNoWebGL2 } from './ui/menu/nowebgl.js';
 
 const params = new URLSearchParams(location.search);
 const DEBUG = params.get('debug') === '1';
+setUnitStyle(params.get('modelle') ?? ''); // ?modelle=glb: Modelle aus Dateien, wo vorhanden (Paket „Modelle aus Dateien“, render/units/meshunit.js)
 const REVEAL = DEBUG && params.get('fog') !== '1'; // Debug deckt die Karte auf; `fog=1` behält den Nebel (Sicht prüfen)
 // Gewertete Partien (Match-Start, ui/match.js, MS1/MS2): nur mit einem Token des Kontos. Sie starten mit dessen Kasse (w0) und
 // melden am Ende den Endstand. Das Token wird erst dann verbraucht. Der Stand merkt es lokal (meta.match): ein fortgesetzter

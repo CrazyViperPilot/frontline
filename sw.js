@@ -166,6 +166,8 @@ const ASSETS = [
   './js/render/units/u2.js',
   './js/render/units/planes.js',
   './js/render/units/soldier.js',
+  './js/render/units/meshunit.js',
+  './js/render/units/mesh/heavytank.js',
   './js/render/nature.js',
   './js/render/ways.js',
   './js/render/fields.js',

@@ -4,7 +4,7 @@
 // Achsen: Modellkoordinaten bleiben (x vorn, y rechts, z oben) in Welt-Pixeln. Die Wurzelgruppe des 3D-Renderers (camera3d.js)
 // bildet Weltkoordinaten auf three ab; ein Modell hängt später als Kind dort, gedreht um z (yaw). Nichts davon geschieht hier.
 // Umlaufsinn: wie painter.js (Newell-Normale, nach außen weg von der Körpermitte c). Zeigt die Normale nach innen, wird die Fläche
-// umgedreht, so dass alle Dreiecke gegen den Uhrzeigersinn um ihre Außennormale laufen (three dreht die Spiegelung selbst um).
+// umgedreht (nicht bei wound: true, Modelle aus Dateien, units/meshunit.js), so dass alle Dreiecke gegen den Uhrzeigersinn um ihre Außennormale laufen (three dreht die Spiegelung selbst um).
 // Weggelassen: Körper mit only === 'top' (3D ist die Iso-Welt). Ignoriert im MVP: mat/matWhole (Materialfotos), noLine, under, on
 // (Tiefenpuffer ersetzt die Malreihenfolge), vary. Später Textur: mat/matWhole als Bild je Fläche (materials.js).
 import * as THREE from '../vendor/three/three.module.min.js';
@@ -91,6 +91,7 @@ function outwardNormal(face, c) {
   ny /= l;
   nz /= l;
   const k = face.length;
+  if (!c) return { n: [nx, ny, nz], flip: false }; // Körper mit wound: Flächen laufen schon richtig herum
   const flip = nx * (fx / k - c[0]) + ny * (fy / k - c[1]) + nz * (fz / k - c[2]) < 0;
   return flip ? { n: [-nx, -ny, -nz], flip } : { n: [nx, ny, nz], flip };
 }
@@ -132,7 +133,7 @@ export function solidsToGeometry(solids, opts = {}) {
     for (let fi = 0; fi < so.faces.length; fi++) {
       const f = so.faces[fi];
       if (f.length < 3) continue;
-      const o = outwardNormal(f, so.c);
+      const o = outwardNormal(f, so.wound ? null : so.c);
       if (!o) continue;
       faces.push({ pts: o.flip ? f.slice().reverse() : f, n: o.n, src: fi });
     }
@@ -231,7 +232,7 @@ function teamSolidsToGeometry(solidsByTeam, palettes) {
     for (let fi = 0; fi < so.faces.length; fi++) {
       const f = so.faces[fi];
       if (f.length < 3) continue;
-      const o = outwardNormal(f, so.c);
+      const o = outwardNormal(f, so.wound ? null : so.c);
       if (!o) continue;
       faces.push({ pts: o.flip ? f.slice().reverse() : f, n: o.n, src: fi });
     }

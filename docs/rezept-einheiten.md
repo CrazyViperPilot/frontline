@@ -105,6 +105,18 @@ Dann verbessern und erneut ansehen; meist reichen 2–3 Runden.
    `npm run smoke` oder `?debug=1` und die Einheit ausbilden (Ansicht 3D; `,` `.` gedrückt halten dreht, Umschalt + Mausrad neigt).
 4. Die übrigen Schritte einer neuen Einheit (Werte, Ausbildung, KI, Doku) stehen in `docs/rezepte/neue-einheit.md`.
 
+## 6. Fertige Modelle (GLB) statt Bausteinen
+
+Statt aus Bausteinen kann ein Modell aus einer fremden `.glb`-Datei kommen (Paket „Modelle aus Dateien“). Nur freie Lizenzen (CC0),
+Quelle und Urheber stehen im Kopf des Datenmoduls. Gut geeignet: Low-Poly mit Palettentextur (je Fläche eine Farbe), unter ~2000 Dreiecke.
+
+1. `node tools/glb2mesh.mjs <datei.glb> --name <name> --title … --author … --url … --license CC0` → `js/render/units/mesh/<name>.js`.
+   Teile unter einem Knoten „turret“ werden der Turm (Drehpunkt „TurretPivot“), vorn ist die Richtung zum Knoten „Muzzle“.
+2. In `units/meshunit.js` eine Modellfunktion: Maßstab k (Welt-Pixel je Einheit, Größe wie das gebaute Modell, Tabelle oben) und je
+   Palettenfarbe eine Farbe aus `P` (Lack, Metall; Teamfarbe nur kleine Flächen, große gedämpft mit `mix`).
+3. In `unitpaint.js` unter `VARIANTS` als `typ@glb` eintragen, neue Dateien in `sw.js`. Vorschau `node tools/unitpreview.mjs typ@glb`,
+   im Spiel `?modelle=glb`.
+
 ## Welches Modell (KI) für welche Aufgabe
 
 | Aufgabe | Empfehlung |

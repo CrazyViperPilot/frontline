@@ -35,6 +35,10 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - f16
 - su27
 
+## meshunit.js (3.0 KB)
+- meshModel(data, k, cols) – Modell aus einem Datenmodul: k = Welt-Pixel je Modell-Einheit, cols = Farben je…
+- tankMesh(P) – Kampfpanzer aus der Datei (heavytank: „Heavy Tank (extra low poly RTS)“, CC0)
+
 ## painter.js (7.6 KB)
 - paintSolids
 - boundsOf

@@ -32,6 +32,7 @@ import { F22_MISSILES, f22 } from './units/f22.js';
 import { u2 } from './units/u2.js';
 import { a10, c130 } from './units/planes.js';
 import { soldier } from './units/soldier.js';
+import { tankMesh } from './units/meshunit.js';
 import { sprite, blit, spriteDpr, peek } from './spritecache.js';
 import { jetAlt, jetGrounded } from '../game/aircraft.js';
 import { setIsoAt } from './iso.js';
@@ -44,6 +45,14 @@ const ISO_SCALE = 1.35; // Iso: Modelle etwas größer als ihre Grundfläche (wi
  // Richtungen der Soldaten in Iso
 
 const MODELS = { tank, ifv, flak, sam, gepard, pzh, mlrs, truck, scout, fobTruck, engineer, excavator, bridgelayer, littlebird, drone, fpv, gunship, transporter, recovery, jammer, f16, f22, su27, u2, a10, c130 };
+// Modelle aus Dateien (Paket „Modelle aus Dateien“, units/meshunit.js) als Variante „typ@stil“ neben dem gebauten Modell. Im Spiel nur mit
+// URL-Parameter ?modelle=glb (setUnitStyle, main.js); Vorschau: node tools/unitpreview.mjs tank@glb
+const VARIANTS = { 'tank@glb': tankMesh };
+let unitStyle = '';
+/** Stil der Modelle für die ganze Sitzung (vor dem ersten Bild setzen): '' gebaut, 'glb' Modelle aus Dateien, wo vorhanden. */
+export function setUnitStyle(style) {
+  unitStyle = style || '';
+}
 const INFANTRY = { rifleman: 'rifleman', medic: 'medic', at: 'at', manpads: 'manpads', flamer: 'flamer', mortarteam: 'mortar', sniper: 'sniper', sapper: 'sapper', commander: 'commander' };
 // Bildschlüssel je Team (für die Zwischenspeicher in spritecache.js): je Lackierung ein eigener Buchstabe, sodass kein Bild zwei Teams teilt
 const TEAM_KEYS = ['b', 'r', 'g', 'y'];
@@ -86,14 +95,16 @@ function wear(m, P, air) {
 
 const models = new Map(); // Schlüssel → Modell (Körper und Maße); klein, bleibt
 function modelOf(type, team, o = {}) {
+  if (unitStyle && VARIANTS[`${type}@${unitStyle}`]) type = `${type}@${unitStyle}`;
+  const base = type.split('@')[0];
   const key = `${type}|${team}|${o.frame ?? ''}|${o.missiles ?? ''}|${o.gear ? 1 : 0}|${o.camo ?? ''}${o.prone ? 'p' : ''}`;
   let m = models.get(key);
   if (m) return m;
   const P = paintOf(team);
-  m = INFANTRY[type] ? soldier(P, { kind: INFANTRY[type], frame: o.frame ?? 0, prone: o.prone, camo: o.camo }) : MODELS[type]?.(P, o);
+  m = INFANTRY[type] ? soldier(P, { kind: INFANTRY[type], frame: o.frame ?? 0, prone: o.prone, camo: o.camo }) : (MODELS[type] ?? VARIANTS[type])?.(P, o);
   if (!m) return null;
-  if (SIZE[type]) scaleModel(m, SIZE[type]);
-  if (!INFANTRY[type]) wear(m, P, UNITS[type]?.air);
+  if (SIZE[base]) scaleModel(m, SIZE[base]);
+  if (!INFANTRY[type]) wear(m, P, UNITS[base]?.air);
   models.set(key, m);
   return m;
 }
@@ -205,6 +216,10 @@ export function drawUnitShadowIso(ctx, cam, u, p, dpr, now = 0) {
 /** Für Tests: alle Modelle bauen lassen (Körper, Maße), ohne zu malen. */
 export function unitModelTypes() {
   return [...Object.keys(MODELS), ...Object.keys(INFANTRY)];
+}
+/** Varianten aus Dateien (typ@stil), für die Vorschau. */
+export function unitModelVariants() {
+  return Object.keys(VARIANTS);
 }
 export { modelOf as unitModel, lookOf as unitLook };
 

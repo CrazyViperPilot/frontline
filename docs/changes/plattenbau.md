@@ -1,1 +1,0 @@
-**Plattenbauten in der Kartenstadt** (§ Gelände „Kartenstadt“, nur Bild): Ein Teil der Neubauten steht jetzt als Plattenbau wie in Łódź da, als fünfgeschossige Zeile oder zehngeschossiges Punkthochhaus mit Loggien, Plattenfugen, Parkplatz und manchmal Wandbild; Grundriss, Spielwerte und Karten je Seed bleiben gleich.

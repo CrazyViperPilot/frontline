@@ -3,6 +3,7 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
+- v5.355: **Plattenbauten in der Kartenstadt** (§ Gelände „Kartenstadt“, nur Bild): Ein Teil der Neubauten steht jetzt als Plattenbau wie in Łódź da, als fünfgeschossige Zeile oder zehngeschossiges Punkthochhaus mit Loggien, Plattenfugen, Parkplatz und manchmal Wandbild; Grundriss, Spielwerte und Karten je Seed bleiben gleich. Cache v374.
 - v5.354: **Objektlicht** (nur Bild): Einheiten, Gebäude, Props und Natur bekommen Himmelslicht von oben, warme Sonnen- und kühle Schattenseite, etwas Kantenlicht und dunkle Umrisslinien (Detail „Hoch“ und „Mittel“). Cache v373.
 - v5.353: **Modelle aus Dateien** (nur Bild, Probe): Einheiten können ein fertiges Low-Poly-Modell aus einer freien .glb-Datei bekommen (Werkzeug `tools/glb2mesh.mjs`); als erstes der Kampfpanzer, im Spiel mit `?modelle=glb`. Cache v373.
 - v5.352: **Kartenspeicher und Hilfezahlen** (nur Code, Spielverhalten gleich): Das Speichern eigener Karten im Browser liegt jetzt in `js/ui/mapstore.js` statt in der Simulation, Höchstzahlen und Maße der Editor-Karten in `MAPGEN.editor`; Hilfe und Startmenü setzen ihre Zahlen (C-130, Ruinen, U-2, Häuser, Straßentransport, FOB, Phalanx, Krankenhaus) aus den Daten ein; neue Wächtertests für Browserzugriffe in der Simulation und Zahlen von Hand in der Hilfe. Cache v372.

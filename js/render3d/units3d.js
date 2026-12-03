@@ -12,6 +12,7 @@ import { MATS } from '../render/materials.js';
 import { modelTeamGeometry, UNIT_MATS, UNIT_ROLES, trisOf } from './solids3d.js';
 import { HEIGHT_SCALE } from './camera3d.js';
 import { CAST } from './sun3d.js';
+import { SHADE_GLSL } from './shade3d.js';
 
 export const ISO_SCALE = 1.35; // wie unitpaint.js: Modelle in Iso etwas größer als ihre Grundfläche
 const INIT_CAP = 64; // Startkapazität je InstancedMesh; wächst bei Bedarf (Verdopplung)
@@ -62,6 +63,7 @@ varying vec3 vCol;
 varying float vZ;
 varying vec2 vUv;
 varying float vMat;
+${SHADE_GLSL}
 void main() {
   vec3 col = vCol;
   if (uTexOn > 0.5 && vMat > 0.5) {
@@ -72,10 +74,8 @@ void main() {
     vec3 ov = mix(2.0 * col * t, 1.0 - 2.0 * (1.0 - col) * (1.0 - t), step(0.5, col));
     col = mix(col, ov, a);
   }
-  float d = max(0.0, dot(normalize(vN), uLight));
   float ao = vZ < 7.0 ? 0.8 + 0.2 * max(0.0, vZ) / 7.0 : 1.0; // bodennahe Flächen etwas dunkler
-  float k = (0.56 + 0.44 * d) * ao;
-  gl_FragColor = vec4(min(col * k, vec3(1.0)), uAlpha);
+  gl_FragColor = vec4(min(shade(col, normalize(vN), uLight) * ao, vec3(1.0)), uAlpha); // Licht: shade3d.js
 }`;
 
 // ---------- Lackfotos (armor, paint; wie kit3d.js, einmal je Browser-Lauf) ----------

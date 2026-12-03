@@ -18,6 +18,16 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - stats() – Sichtbare Sätze (= Draw-Calls ohne Schattenkarte) je Art und Zahl der Büsche, F…
   - dispose()
 
+## outline3d.js (5.8 KB)
+- OUTLINE – Aussehen der Linien (nur Bild)
+- class Outline3D
+  - constructor()
+  - target(gl) – Tiefe in eine Textur in Größe des Bildpuffers (neu bei Größenwechsel)
+  - hide(scene, skip) – Durchsichtiges und Billboards für den Tiefen-Durchlauf ausblenden (danach show)
+  - show()
+  - draw(gl, groundScene, objScene, cam3, skip) – Linien über das fertige Bild der Objekte legen (gl.autoClear ist aus)
+  - dispose()
+
 ## props3d.js (14 KB)
 - VS
 - FS
@@ -36,7 +46,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - stats() – Props im Bild je Art und sichtbare Sätze (= Draw-Calls ohne Schattenkarte), Dre…
   - dispose()
 
-## renderer3d.js (62 KB)
+## renderer3d.js (63 KB)
 - STATIC_CACHE_MARGIN – Puffer-Rand um den sichtbaren Ausschnitt (Welt-px) für statische Instanzen
 - class Renderer3D
   - constructor(canvas, game, camera, team, gl, opts) – gl: fertiger THREE.WebGLRenderer (make3D)
@@ -92,6 +102,10 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - drawMood(gl, mood, cssW, cssH) – Lichtstimmung (mood.js MOODS) pixelgleich in WebGL: Multiplikation, Lichtschein…
   - dispose()
 
+## shade3d.js (2.4 KB)
+- SHADE – Werte des Lichts (nur Bild, keine Spielwerte)
+- SHADE_GLSL – GLSL: shadeK(n, L) = Lichtfaktor (vec3, Farbton eingerechnet) ohne Kantenlicht;…
+
 ## site3d.js (16 KB)
 - siteKey(b) – Schlüssel der Geometrie: nur, wovon das gemalte Bild abhängt (Größe, Bauabschni…
 - siteGeometry(b) – Geometrie der Baustelle b (cityBuildings: { n, step, variant, zone, wall }), je…
@@ -145,14 +159,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## trees3d.js (22 KB)
 - TREE_SHAPES – Formen je Art in 3D (die Drehung je Baum sorgt für weitere Vielfalt)
 - TREE_SPECIES
-- class Geo – Sammelt Dreiecke: Lage, Normale, Farbe, aTone
-  - constructor()
-  - vert(p, n, col, tone)
-  - frustum(a, b, ra, rb, k, col, tone) – Stumpf von a nach b (Radien ra, rb, k Seiten), Farbe col; Normalen radial
-  - blob(c, rx, ry, rz, detail, tone, rough, seed) – Verbeulter Ellipsoid um c (Halbachsen rx, ry, rz) aus einem Ikosaeder (detail),…
-  - tier(cx, cy, zb, w, th, k, r) – Stockwerk einer Fichte: Kegel mit gezackter, hängender Unterkante (k Zacken) un…
-  - limb(r, a, dir, len, w, depth, col) – Ast mit Verzweigung (kahle Winterkrone): Stümpfe, je Stufe zwei Zweige
-  - build()
-- treeGeometry(sp, shape, bare, lod) – Geometrie einer Form (je Art, Form, kahl, grob einmal gebaut)
-- TREE_VS
-- TREE_FS

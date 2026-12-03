@@ -37,6 +37,7 @@ import { Nature3D } from './nature3d.js';
 import { Props3D } from './props3d.js';
 import { Bridge3D } from './bridge3d.js';
 import { Ways3D } from './ways3d.js';
+import { Outline3D } from './outline3d.js';
 import { RELIEF, Relief, reliefOf } from '../game/relief.js';
 import { Camera, HEIGHT_SCALE } from '../render/camera.js';
 import { treeGone } from '../game/city/clearing.js';
@@ -177,6 +178,7 @@ export class Renderer3D extends Renderer {
     this.shadow3d = false; // drawUnitIsoAt: gemalte Einheitenschatten weglassen (nur während „Objekte“ mit Schattenkarte)
     this.billboards = new Billboards(gl);
     this.objScene.add(this.billboards.mesh);
+    this.outline3d = new Outline3D(); // Umrisslinien an Tiefensprüngen nach dem Durchlauf „Objekte“ (outline3d.js), je Detailstufe
     this.units3d = new Units3D(); // Einheiten als InstancedMesh (units3d.js), gezeigt über unit3d aus drawUnitIsoAt
     this.objRoot.add(this.units3d.group);
     this.unit3d = null; // nur während des Durchlaufs „Objekte“ gesetzt
@@ -449,6 +451,7 @@ export class Renderer3D extends Renderer {
     this.towns3d.lodZoom = L.buildLod;
     this.weather3d.particles = L.particles;
     this.fx3d.smoke = L.smoke;
+    this.outlineOn = L.outline;
   }
 
   /** Pixeldichte so, dass das Bild höchstens PIXEL_BUDGET_3D Gerätepixel hat (mindestens 1×), in Schritten von 0,05. */
@@ -1118,6 +1121,8 @@ export class Renderer3D extends Renderer {
       // 3. Tiefe leeren und Objekte (Ebene 0) direkt in denselben WebGL-Bildpuffer zeichnen; Tiefe bleibt für Effekte/Wetter/Lichter
       gl.clearDepth();
       gl.render(this.objScene, this.cam3);
+      // 4. Umrisslinien über die Objekte (vor Nebel und Wetter, die sie mit abdecken)
+      if (this.outlineOn && !this.cubes) this.outline3d.draw(gl, this.groundScene, this.objScene, this.cam3, this.billboards.mesh);
     } finally {
       this.cam3.layers.set(0);
       gl.autoClear = true;
@@ -1300,6 +1305,7 @@ export class Renderer3D extends Renderer {
     this.props3d.dispose();
     this.bridges3d.dispose();
     this.ways3d.dispose();
+    this.outline3d.dispose();
     this.fog3d.dispose();
     this.weather3d.dispose();
     this.lights3d.dispose();

@@ -16,6 +16,7 @@
 // Umlaufsinn: gegen den Uhrzeiger um die Außennormale in Spielachsen (three spiegelt selbst, camera3d.js); poly() dreht nach dem
 // Normalenhinweis um. Nur Darstellung, liest nichts vom Spiel.
 import * as THREE from '../vendor/three/three.module.min.js';
+import { SHADE_GLSL } from './shade3d.js';
 import { BALANCE } from '../data/balance.js';
 import { FOG_EXPLORED_ALPHA } from '../render/ground.js';
 import { MATS, wallMat, roofMat, flatMat } from '../render/materials.js';
@@ -1146,6 +1147,7 @@ varying vec2 vUv;
 varying vec3 vInfo;
 varying vec3 vTeam;
 varying vec2 vWorld;
+${SHADE_GLSL}
 void main() {
   // beleuchtete Fenster: am Tag warm wie gemalt, nachts heller und mehr davon (Wert ≤ 1 + (NIGHT_MORE − 1) · uNight)
   float on = 1.0 - step(1.0 + ${(NIGHT_MORE - 1).toFixed(2)} * uNight, vInfo.y);
@@ -1172,7 +1174,7 @@ void main() {
     c = mix(c, o, uAlpha[m]);
   }
   float d = max(0.0, dot(n, uLight));
-  float k = vInfo.z > 1.5 ? 1.0 : 0.56 + 0.44 * d; // Bodenflächen ungeschattet wie gemalt
+  vec3 k = vInfo.z > 1.5 ? vec3(1.0) : shadeK(n, uLight) * shadeRim(n); // Bodenflächen ungeschattet wie gemalt; Licht: shade3d.js
   #ifdef USE_SHADOWMAP
   if (vInfo.z < 3.5) k *= 1.0 - uShade * (1.0 - getShadowMask()) * smoothstep(0.0, 0.2, d); // wie der Schattenfänger // nur der Sonne zugewandte Flächen
   #endif

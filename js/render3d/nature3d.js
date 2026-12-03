@@ -10,6 +10,7 @@
 //   Körperlisten von nature.js über den Körper-Wandler (solids3d.js modelGeometry), Licht wie die Einheiten (units3d.js).
 // Alles wirft Schatten in die Schattenkarte (Ebene CAST); die gemalten Schatten lässt isoShadows dann weg (natureShadow3d).
 import * as THREE from '../vendor/three/three.module.min.js';
+import { SHADE_GLSL } from './shade3d.js';
 import { TREE_COLORS, BUSH_COLORS } from '../render/nature.js';
 import { Geo, TREE_VS, TREE_FS, paletteTexture, leafTexture } from './trees3d.js';
 import { modelGeometry, trisOf } from './solids3d.js';
@@ -248,10 +249,10 @@ uniform vec3 uLight;
 varying vec3 vN;
 varying vec3 vCol;
 varying float vZ;
+${SHADE_GLSL}
 void main() {
-  float d = max(0.0, dot(normalize(vN), uLight));
   float ao = vZ < 4.0 ? 0.82 + 0.18 * max(0.0, vZ) / 4.0 : 1.0; // bodennah etwas dunkler
-  gl_FragColor = vec4(min(vCol * (0.56 + 0.44 * d) * ao, vec3(1.0)), 1.0);
+  gl_FragColor = vec4(min(shade(vCol, normalize(vN), uLight) * ao, vec3(1.0)), 1.0); // Licht: shade3d.js
 }`;
 
 // ---------- Natur im Bild ----------

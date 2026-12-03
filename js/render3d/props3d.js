@@ -14,6 +14,7 @@
 // - Licht wie die Einheiten (units3d.js): 0,56 + 0,44 · max(0, n · L), bodennah etwas dunkler. Alles wirft Schatten (Ebene CAST), außer
 //   durchscheinenden Körpern. Höhe, Drehung, Maßstab je Instanz.
 import * as THREE from '../vendor/three/three.module.min.js';
+import { SHADE_GLSL } from './shade3d.js';
 import { solidsToGeometry, trisOf, charColor } from './solids3d.js';
 import { joinIndex } from './index3d.js';
 import { HEIGHT_SCALE } from './camera3d.js';
@@ -59,10 +60,10 @@ uniform float uAlpha;
 varying vec3 vN;
 varying vec3 vCol;
 varying float vZ;
+${SHADE_GLSL}
 void main() {
-  float d = max(0.0, dot(normalize(vN), uLight));
   float ao = vZ < 7.0 ? 0.8 + 0.2 * max(0.0, vZ) / 7.0 : 1.0; // bodennahe Flächen etwas dunkler
-  gl_FragColor = vec4(min(vCol * (0.56 + 0.44 * d) * ao, vec3(1.0)), uAlpha);
+  gl_FragColor = vec4(min(shade(vCol, normalize(vN), uLight) * ao, vec3(1.0)), uAlpha); // Licht: shade3d.js
 }`;
 
 // ---------- Geometrie ----------

@@ -47,7 +47,12 @@ export function makeGl() {
     setSize() {},
     setClearColor() {},
     clearDepth() {},
+    clear() {},
     render() {},
+    getPixelRatio: () => 1,
+    getDrawingBufferSize: (v) => v.set(1280, 800), // Umrisslinien (outline3d.js): Größe der Tiefentextur
+    getRenderTarget: () => null,
+    setRenderTarget() {},
     dispose() {},
     forceContextLoss() {},
     initTexture() {},

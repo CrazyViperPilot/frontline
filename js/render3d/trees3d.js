@@ -11,6 +11,7 @@
 // Licht wie die Einheiten (units3d.js): Sonne = Renderer.lightVec; Laub nimmt die Farbe aus der Palette nach Helligkeit, darüber das
 // Blattmuster aus nature.js (Mischmodus „overlay“ wie im gemalten Baum). Farben in sRGB ohne Umrechnung.
 import * as THREE from '../vendor/three/three.module.min.js';
+import { SHADE_GLSL } from './shade3d.js';
 import { TREE_COLORS, leafCanvas } from '../render/nature.js';
 import { HEIGHT_SCALE } from './camera3d.js';
 import { indexGeometry } from './index3d.js';
@@ -328,13 +329,14 @@ varying vec3 vCol;
 varying vec3 vObj;
 varying float vTone;
 varying float vPal;
+${SHADE_GLSL}
 void main() {
   vec3 n = normalize(vN);
   float d = dot(n, uLight);
   float pat = texture2D(uLeaf, vec2(vObj.x + vObj.z * 0.6, vObj.y - vObj.z * 0.6) / 40.0).r; // Blattmuster, 0,46 = neutral
   vec3 c;
   if (vTone < -0.5) {
-    c = vCol * (0.56 + 0.44 * max(d, 0.0)) * (vObj.z < 4.0 && vTone > -1.5 ? 0.8 : 1.0); // Rinde wie die Einheiten, am Fuß dunkler
+    c = shade(vCol, n, uLight) * (vObj.z < 4.0 && vTone > -1.5 ? 0.8 : 1.0); // Rinde wie die Einheiten, am Fuß dunkler
   } else {
     float t = clamp(vTone + 0.34 * d + 0.02, 0.0, 1.0);
     c = texture2D(uPal, vec2((0.5 + t * 3.0) / 4.0, (vPal + 0.5) / uRows)).rgb;

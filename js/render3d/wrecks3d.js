@@ -12,6 +12,7 @@ import { modelGeometry, trisOf } from './solids3d.js';
 import { HEIGHT_SCALE } from './camera3d.js';
 import { CAST } from './sun3d.js';
 import { ISO_SCALE } from './units3d.js';
+import { SHADE_GLSL } from './shade3d.js';
 
 const TAU = Math.PI * 2;
 const INIT_CAP = 32; // Startkapazität je InstancedMesh; wächst bei Bedarf (Verdopplung)
@@ -53,11 +54,10 @@ uniform vec3 uLight;
 varying vec3 vN;
 varying vec3 vCol;
 varying float vZ;
+${SHADE_GLSL}
 void main() {
-  float d = max(0.0, dot(normalize(vN), uLight));
   float ao = vZ < 7.0 ? 0.8 + 0.2 * max(0.0, vZ) / 7.0 : 1.0; // bodennahe Flächen etwas dunkler
-  float k = (0.56 + 0.44 * d) * ao;
-  gl_FragColor = vec4(min(vCol * k, vec3(1.0)), 1.0);
+  gl_FragColor = vec4(min(shade(vCol, normalize(vN), uLight) * ao, vec3(1.0)), 1.0); // Licht: shade3d.js
 }`;
 
 const FS_FADE = `
@@ -66,11 +66,10 @@ varying vec3 vN;
 varying vec3 vCol;
 varying float vZ;
 varying float vFade;
+${SHADE_GLSL}
 void main() {
-  float d = max(0.0, dot(normalize(vN), uLight));
   float ao = vZ < 7.0 ? 0.8 + 0.2 * max(0.0, vZ) / 7.0 : 1.0;
-  float k = (0.56 + 0.44 * d) * ao;
-  gl_FragColor = vec4(min(vCol * k, vec3(1.0)), vFade);
+  gl_FragColor = vec4(min(shade(vCol, normalize(vN), uLight) * ao, vec3(1.0)), vFade);
 }`;
 
 const _mat = new THREE.Matrix4();

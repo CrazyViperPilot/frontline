@@ -1,0 +1,1 @@
+**Objektlicht** (nur Bild): Einheiten, Gebäude, Props und Natur bekommen Himmelslicht von oben, warme Sonnen- und kühle Schattenseite, etwas Kantenlicht und dunkle Umrisslinien (Detail „Hoch“ und „Mittel“).

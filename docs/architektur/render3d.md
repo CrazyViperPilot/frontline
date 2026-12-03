@@ -9,7 +9,7 @@ Licht und Schatten oder Achsen und Kamera der Ansicht 3D geht. Plan und Stand de
   `pointer-events: none`) hängt im DOM direkt hinter der durchsichtigen 2D-Oberflächenleinwand (`#view` bzw. `#edview`). Alle 3D-Durchläufe
   laufen rein auf der GPU in einem Bildpuffer mit **null** `ctx.drawImage(gl.domElement, …)`-Kopien je Bild:
   `groundScene` → Bodenmarken-Quad (`decalCanvas` aus `isoGround`, `isoMarks`, `isoShadows`, `isoFxGround`) → optional Schattenkarte +
-  `catcher` → `objScene` (Tiefenpuffer bleibt stehen) → `fxScene` → `fogScene` → Wetterschleier + `weatherScene` → Lichtstimmung (`screen3d.drawMood`)
+  `catcher` → `objScene` (Tiefenpuffer bleibt stehen) → Umrisslinien (`outline3d.js`: Gelände und Objekte nur als Tiefe in eine Textur, Linien an Tiefensprüngen; Detailstufe) → `fxScene` → `fogScene` → Wetterschleier + `weatherScene` → Lichtstimmung (`screen3d.drawMood`)
   → `lights3dPass` (Fenster `GLOW` + Lichtflecken additiv mit Nebeldämpfung im Shader). Auf der durchsichtigen 2D-Leinwand darüber bleiben
   nur `scratch` (bei Bedarf), `Schilder`, Minen, Wegziel, `Balken`, `Anzeigen` und im Editor Raster/Marken.
 - „Objekte“: `objects3d` ruft `isoObjects(f, f.items)` einmal je Bild (vorab im Konstruktor gebundene 3D-Hooks, `baseHeight` einmal je Objekt, `cam.pin`/`unpin` nur bei 2D-Rückfall); `setBlitSink` macht aus jedem `blit` ein Billboard und berechnet `clipDepth` erst bei `bb.take`. Was nicht über `blit` malt (Detailstufen-Symbole, Kistenschimmer, Bau-Fortschritt, Rückfall bei `…3dOn = false`), landet auf einer 2D-Zwischenleinwand (`scratch`) mit Merker und umschließendem Rechteck (`markScratch`/`markScratchFull`): `clearRect` und `drawImage` laufen nur bei Bedarf und nur im betroffenen Rechteck.
@@ -44,6 +44,7 @@ Licht und Schatten oder Achsen und Kamera der Ansicht 3D geht. Plan und Stand de
 - Deckende WebGL-Leinwand (`alpha: false`, ohne Kantenglättung) im DOM direkt hinter `#view`/`#edview`; ein WebGL2-Kontext. `Renderer3D.syncRelief` setzt `camera.relief = reliefOf(map)`, Karten ohne Höhengelände bekommen ein flaches `Relief`.
 
 ## Licht und Schatten (`sun3d.js`)
+- Licht der Objekte (`shade3d.js`, `SHADE_GLSL`): Himmelslicht nach Neigung der Fläche (oben hell, unten dunkel), Sonne mit warmem, Eigenschatten mit kühlem Ton, Kantenlicht quer zum Blick; gemeinsam für Einheiten, Wracks, Props, Natur, Baumrinde und Baukasten (Bodenflächen ausgenommen).
 - Sonne = `lightVec` (wie Bodenlicht): feste Himmelsrichtung `LIGHT_AZ` (`render/ground.js`), dreht nicht mit der Kamera (Paket „Sonne fest“;
   bei Drehung 0 Licht von rechts oben im Bild). Gemalte Schatten der Stufe „Aus“ folgen ihr über `camera.sunShift` bzw. `sunSkew` (`mapprops.js`), in 3D mit der Höhe der Lichtstimmung (`BALANCE.lights3d.elev`). Farbe der Stimmung: `screen3d.drawMood` (pixelgleich zu `render/mood.js`).
 - Lichter (`lights3d.js`, Durchlauf „Lichter“ nach „Wetter“): Gebäude (Ebene `GLOW`) noch einmal mit `setKitGlow` (nur leuchtende Fenster und Lampen, `discard` für alles andere, additiv) und Lichtflecken der Laternen/Häuser/Mündungsfeuer (Scheiben, Tiefentest gegen „Objekte“) rein additiv direkt in den WebGL-Bildpuffer; Kriegsnebel-Dämpfung (Nebeltextur `uFog`, Schalter `uFogOn`) erfolgt direkt in beiden Shadern.

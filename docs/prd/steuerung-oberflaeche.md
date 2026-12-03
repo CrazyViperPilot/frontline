@@ -253,7 +253,10 @@
   - **Detail (3D)** (`?detail=low|mid|high`, gemerkt unter `frontline-detail3d`): „Hoch“ zeigt Bäume und Büsche ab Zoom 0,55 und Gebäude (Kartenstadt,
     Stadthäuser, Werke) ab Zoom 0,5 abwärts grob, „Mittel“ ab 0,8 bzw. 0,7, „Niedrig“ immer grob (Büsche grob: ohne 3D-Beeren, Farn mit
     5 statt 9 Wedeln, kahle Sträucher im Winter mit 4 statt 7 Ruten; `BALANCE.detail3d.levels.*.bushLod`); dazu 65 % bzw. 35 % der Regentropfen,
-    Schneeflocken und Spritzer und 75 % bzw. 50 % der Schwaden je Rauch- und Dampfsäule. Wirkt sofort. Alle Bäume bleiben stehen (Wald ist Deckung, darf nicht verschwinden).
+    Schneeflocken und Spritzer und 75 % bzw. 50 % der Schwaden je Rauch- und Dampfsäule.
+    „Hoch“ und „Mittel“ ziehen dunkle Umrisslinien um
+    Einheiten, Gebäude, Bäume und Props (`render3d/outline3d.js`, `BALANCE.detail3d.levels.*.outline`), „Niedrig“ nicht. Wirkt sofort.
+    Alle Bäume bleiben stehen (Wald ist Deckung, darf nicht verschwinden).
   - **Bildrate** (`?fps=30|60|off`, gemerkt unter `frontline-bildrate`, Werte `BALANCE.frameCap`, `js/core/loop.js` `maxFps`): höchstens
     30 oder 60 Bilder je Sekunde, „Frei“ so oft wie der Bildschirm. Standard 60 auf allen Geräten: Für ein Echtzeit-Strategiespiel reicht
     das, auf 120- bis 144-Hz-Bildschirmen schont es Grafikkarte, Lüfter und Akku. Die Schleife lässt zu frühe Frames aus und hält den Takt

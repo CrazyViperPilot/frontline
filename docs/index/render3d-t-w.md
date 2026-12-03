@@ -3,6 +3,17 @@
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render3d/`. Pfade relativ zu `js/render3d/`.
 
 ## trees3d.js (Fortsetzung)
+- class Geo – Sammelt Dreiecke: Lage, Normale, Farbe, aTone
+  - constructor()
+  - vert(p, n, col, tone)
+  - frustum(a, b, ra, rb, k, col, tone) – Stumpf von a nach b (Radien ra, rb, k Seiten), Farbe col; Normalen radial
+  - blob(c, rx, ry, rz, detail, tone, rough, seed) – Verbeulter Ellipsoid um c (Halbachsen rx, ry, rz) aus einem Ikosaeder (detail),…
+  - tier(cx, cy, zb, w, th, k, r) – Stockwerk einer Fichte: Kegel mit gezackter, hängender Unterkante (k Zacken) un…
+  - limb(r, a, dir, len, w, depth, col) – Ast mit Verzweigung (kahle Winterkrone): Stümpfe, je Stufe zwei Zweige
+  - build()
+- treeGeometry(sp, shape, bare, lod) – Geometrie einer Form (je Art, Form, kahl, grob einmal gebaut)
+- TREE_VS
+- TREE_FS
 - paletteTexture(pals) – Palettentextur: je Zeile eine Laubpalette, Spalten Tiefe, Schatten, Mitte, Lich…
 - leafTexture()
 - class Trees3D

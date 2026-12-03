@@ -434,7 +434,7 @@ function rockLook(o, rot) {
   return { v: h % 4, sec, yaw: (sec / 8) * TAU, size: o.r / RR };
 }
 
-/** Fels für die Ansicht 3D: Variante v, Blickwinkel yaw in der Welt (wie drawRockIso in Drehung 0), Größe, Körper S der Jahreszeit. */
+/** Fels für die Ansicht 3D: Variante v, Blickwinkel yaw in der Welt (Drehung 0 wie früher im Iso-Bild), Größe, Körper S der Jahreszeit. */
 export function rockLook3d(o, season = 'summer', out = null) {
   const h = hashXY(o.x, o.y);
   const sec = (h >>> 3) % 8;

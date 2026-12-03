@@ -101,6 +101,9 @@ npm run bench3d -- --scene wald --frames 30 --by   # eine Szene, kürzer, Upload
 - `test/doctables.test.js` meldet veraltete PRD-Tabellen.
 - `test/literals.test.js` (Regel 3) meldet Zahlenliterale in `js/ai` und `js/game` außer 0, 1, 2, 0,5; Technik-Ausnahmen je Datei mit Grund in `ALLOWED`.
 - `test/docs.test.js` meldet u. a. eine Themen-Datei ohne Eintrag in der Übersicht von PRD.md und einen zu großen Einstieg (über 20 000 Zeichen).
+- Doku-Wächter (`test/docs.test.js`, `test/featuremap.test.js`): Bezeichner in Backticks der Ordner-CLAUDE.md, von docs/architektur/ und
+  docs/rezepte/ gibt es im Code, Datenpfade (`BALANCE.…`, Platzhalter `<…>` und `*`) lösen sich auf, genannte Testdateien, Index-Dateien
+  und die Spalten der Feature-Landkarte existieren. Bei einem Fund die Doku korrigieren, nicht den Code.
 - `test/perf3d.test.js` (Leistungs-Wache 3D): prüft deterministisch in Node ohne Browser die Grenzwerte fester 3D-Szenen (Seed-3-Kartenstadt ≤ 70 Draw-Calls / ≤ 620 000 Dreiecke, grob < 65 %, Schattenkarte mit groben Werfern ≤ 300 000 Dreiecke und < 55 %; 200 Einheiten ≤ 12 Draw-Calls / ≤ 160 000 Dreiecke; 40 Wracks ≤ 20 Draw-Calls; Stadthäuser/Werke grob < 78 %).
 - `test/schattenwerfer3d.test.js` (Schattenwerfer und Fernform 3D): grober Gebäude-Werfer nur auf `CAST` mit geteilter Matrix, Kleinkram ohne Schatten auf Mittel, Busch-Fernform und Natur-Cache, Schatten-Signatur.
 - `test/bench3d.test.js` (Leistungsmessung 3D): Billboards und Brücken laden bei gleichem Zustand nichts hoch, Rauchtest von `tools/bench3d.mjs`.

@@ -2,7 +2,7 @@
 // (CC0, textures/CLAUDE.md). Sie färben nichts: Eine Fläche wird wie bisher in ihrer Farbe gemalt, danach legt texture() das Foto
 // mit „overlay“ darüber, so bleiben Farbe, Licht und Schnee erhalten und die Fläche bekommt Körnung, Fugen und Verwitterung.
 // Bis die Bilder geladen sind (und in Node) bleibt alles ohne Foto; nach dem Laden malt spritecache.js die Bilder neu.
-// Welches Material eine Wand bekommt, rät wallMat() aus ihrer Farbe; Maler, die es besser wissen, setzen es mit withMat(). Nur Bild.
+// Welches Material eine Wand bekommt, rät wallMat() aus ihrer Farbe. Nur Bild.
 import { clearSprites } from './spritecache.js';
 
 const TEX_PX = 256; // Bildpunkte je Fotokachel
@@ -74,7 +74,7 @@ const hsl = (hex) => {
 };
 
 const guess = new Map();
-/** Material einer Wand aus ihrer Farbe: rötlich-braun Ziegel, hell Putz, sonst Beton; withMat() geht vor. */
+/** Material einer Wand aus ihrer Farbe: rötlich-braun Ziegel, hell Putz, sonst Beton. */
 export function wallMat(color) {
   if (forced !== undefined) return forced;
   if (typeof color !== 'string' || color[0] !== '#' || color.length !== 7) return null;

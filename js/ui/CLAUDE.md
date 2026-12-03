@@ -32,4 +32,4 @@
 - Die Hilfe liest Zahlen und Tasten aus den Daten; bei Regeländerungen auch die Spielhinweise des Startmenüs (`menu/`) mitpflegen.
 - Neuer Befehl mit Ziel auf der Karte: Zeile in `MODES` plus `confirmX` in `targets.js`.
 
-Exporte dieses Ordners: `docs/index/ui.md`, Unterordner `ui-hud.md`, `ui-controller.md`, `ui-menu.md` (erzeugt; nach Änderungen an Exporten `npm run index`).
+Exporte dieses Ordners: `docs/index/ui-*.md`, nach Anfangsbuchstaben geteilt, Unterordner `ui-hud.md`, `ui-controller.md`, `ui-menu.md` (erzeugt; nach Änderungen an Exporten `npm run index`).

@@ -54,7 +54,7 @@ Darunter listet ein Inhaltsverzeichnis alle weiteren Abschnitte.
 | Ertrag, Marktpreise, Name, Kürzel, Farbe einer Ware (Stahl, Kerosin …) | js/data/goods.js | Eintrag in `GOODS` (`yield`, `sell`, `buy`, …); `CITY.yield`, `CITY.market.sell/buy` werden daraus abgeleitet |
 | Einfuhrpreis je Rohware (Rohmaterial, Eisen, Öl, Sprengstoff): Geld je angekommener Einheit | js/data/goods.js | Eintrag in `IMPORTS` (`price`); `CITY.import.price` wird daraus abgeleitet |
 | Preisregel der Einfuhr (Rohwaren je Werk und Einheit Produkt) | js/data/goods.js | Preisregel (`test/config.test.js`): Rohwaren je Einheit Produkt ≥ Marktverkauf je Einheit und ≤ die Hälfte des Kaufpreises, je Werk (`IMPORTS`, `price`) |
-| Bedarf je Werk (Rohwaren je Einheit Produkt), Ausbeute je Werk | js/data/city.js | `CITY.chain.<Werk>.need` (Rohware → Menge) und `to` (Ware); Ausbeute je Arbeiter `GOODS.yield` |
+| Bedarf je Werk (Rohwaren je Einheit Produkt), Ausbeute je Werk | js/data/city.js | `CITY.chain.<Werk>.need` (Rohware → Menge) und `to` (Ware); Ausbeute je Arbeiter `GOODS.<ware>.yield` (js/data/goods.js) |
 | Einfuhr: Durchsatz des Güterbahnhofs je Stufe, Straßendurchsatz | js/data/city.js | `CITY.import.station` (je s und Stufe, alle Rohwaren zusammen), `CITY.transport.cap`, `maxLanes` (Straßen) |
 | Einfuhr: Baukosten Gleis und Güterbahnhof | js/data/citykinds.js | Baukosten Gleis und Güterbahnhof in `js/data/citykinds.js` (`rail`, `station`) |
 | Wetter, Häuserkampf, Kisten, Kommandeur, Formationen, Fluss, Tiere, Wracks, Tarnung, Flugabwehr | js/data/balance.js | `weather`, `garrison`, `crates`, `commander`, `formation`, `river`, `animals`, `scars`, `stealth`, `airFire` |

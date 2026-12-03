@@ -142,3 +142,105 @@ test('test/CLAUDE.md: höchstens 3 KB, Zeilen bis 200 Zeichen, Vorlage = vorlage
   const named = [...text.matchAll(/`([\w-]+\.(?:test\.)?js)`/g)].map((m) => m[1]);
   assert.deepEqual(named.filter((n) => !existsSync(new URL(n, import.meta.url))), [], 'test/CLAUDE.md nennt fehlende Dateien unter test/');
 });
+
+// Paket „Doku-Wächter“: Die Agenten-Doku nennt Bezeichner, Datenpfade und Testdateien. Diese Tests melden, wenn ein Name
+// nach einem Umbau nicht mehr stimmt. Bei einem Fund die Doku korrigieren, nie den Code an die Doku anpassen.
+
+/** Alle Dateien unter `dir` mit der Endung `ext`, ohne js/vendor/ (fremde Bibliotheken). */
+const filesWith = (dir, ext) => findFiles(dir, (n) => n.endsWith(ext)).filter((p) => !p.startsWith('js/vendor/'));
+
+/** Code ohne Kommentare: Ein Name, der nur noch im Kommentar steht, gilt als verschwunden. */
+const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:\\'"])\/\/.*$/gm, '$1');
+const wordsOf = (files, strip) => new Set(files.flatMap((f) => {
+  const src = readFileSync(rel(f), 'utf8');
+  return (strip ? stripComments(src) : src).match(/[A-Za-z_$][\w$]*/g) ?? [];
+}));
+
+/** Sieht aus wie ein Bezeichner aus dem Code: camelCase oder KONSTANTE, mindestens 4 Zeichen. */
+const looksLikeIdent = (s) => s.length >= 4 && (/^[a-z][a-z0-9]*[A-Z][A-Za-z0-9]*$/.test(s) || /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/.test(s));
+// Ausnahmen (Muster, keine Einzelfälle): Platzhalter wie `cmdX`, `confirmX` (Handler „X“ steht für einen Befehl);
+// Präfixe wie `WAVE_` fallen schon durch das Zerlegen weg (Endung „_“).
+const IDENT_PATTERNS = [/^[a-z]+X$/];
+// PHP-Spiegel der Kontowerte (`FL_…`, js/data/CLAUDE.md) stehen in api/, nicht unter js/: dort gesucht.
+const PHP_PREFIX = 'FL_';
+
+test('Doku-Wächter: Bezeichner in js/**/CLAUDE.md, docs/architektur/ und docs/rezepte/ gibt es im Code', () => {
+  const code = wordsOf(filesWith('js/', '.js'), true);
+  const php = wordsOf(filesWith('api/', '.php'), true);
+  const tests = wordsOf([...filesWith('test/', '.js'), ...filesWith('test/', '.mjs')], true);
+  assert.ok(code.size > 1000, 'zu wenige Bezeichner im Code gefunden: Muster prüfen');
+  const docs = [
+    ...findFiles('js/', (n) => n === 'CLAUDE.md').map((f) => [f, false]),
+    ...filesWith('docs/architektur/', '.md').map((f) => [f, true]),
+    ...filesWith('docs/rezepte/', '.md').map((f) => [f, true]),
+  ];
+  const stale = [];
+  for (const [file, withTests] of docs) {
+    for (const [, inner] of readFileSync(rel(file), 'utf8').matchAll(/`([^`\n]+)`/g)) {
+      if (/\.(?:js|md|mjs|php|html|json)\b|\//.test(inner)) continue; // Pfade prüfen andere Tests
+      for (const word of inner.split(/[^\w$]+/)) {
+        if (!looksLikeIdent(word) || IDENT_PATTERNS.some((re) => re.test(word))) continue;
+        const known = word.startsWith(PHP_PREFIX) ? php.has(word) : code.has(word) || (withTests && tests.has(word));
+        if (!known) stale.push(`${file}: ${word}`);
+      }
+    }
+  }
+  assert.deepEqual([...new Set(stale)], [],
+    'Doku nennt Bezeichner, die es im Code (ohne Kommentare) nicht mehr gibt: Namen in der Doku korrigieren oder streichen');
+});
+
+// Datenpfade wie `BALANCE.difficulty.hard` müssen sich in den Daten auflösen lassen. Platzhalter: `<…>` (ein beliebiger Schlüssel),
+// `*` allein oder am Ende (`CITY.ai.hall*`: ein Schlüssel mit diesem Anfang).
+const DATA_FILES = [
+  ['balance.js', ['BALANCE', 'QUICK']], ['city.js', ['CITY']], ['units.js', ['UNITS']], ['buildings.js', ['BUILDINGS']],
+  ['research.js', ['RESEARCH']], ['mapgen.js', ['MAPGEN']], ['props.js', ['PROPS']], ['goods.js', ['GOODS']],
+];
+const DATA_PATH = /(?<![\w$.])(BALANCE|CITY|UNITS|BUILDINGS|RESEARCH|MAPGEN|PROPS|QUICK|GOODS)((?:\.(?:[\w$]+\*?|<[^>\s]*>|\*))+)/g;
+
+/** Dateien der Doku, deren Datenpfade und Testverweise geprüft werden (ideen.md: nur Ideen, nicht gebaut). */
+function checkedDocs() {
+  const prd = readdirSync(rel('docs/prd/')).filter((f) => f.endsWith('.md') && f !== 'ideen.md').map((f) => 'docs/prd/' + f);
+  return ['CLAUDE.md', 'ARCHITEKTUR.md', 'PRD.md', ...prd, ...filesWith('docs/rezepte/', '.md'),
+    ...filesWith('docs/architektur/', '.md'), 'docs/wo-aendern.md', 'docs/feature-landkarte.md', 'docs/testen.md'];
+}
+
+function resolvesIn(obj, segs) {
+  if (!segs.length) return true;
+  if (obj === null || (typeof obj !== 'object' && typeof obj !== 'function')) return false;
+  const [seg, ...rest] = segs;
+  if (seg === '*' || seg.startsWith('<')) return Object.values(obj).some((v) => resolvesIn(v, rest));
+  if (seg.endsWith('*')) return Object.keys(obj).some((k) => k.startsWith(seg.slice(0, -1)) && resolvesIn(obj[k], rest));
+  return seg in Object(obj) && resolvesIn(obj[seg], rest);
+}
+
+test('Doku-Wächter: jeder Datenpfad (BALANCE.…, CITY.…, UNITS.… …) in der Doku lässt sich in js/data/ auflösen', async () => {
+  const data = {};
+  for (const [file, names] of DATA_FILES) {
+    const mod = await import(`../js/data/${file}`);
+    for (const n of names) data[n] = mod[n];
+  }
+  let count = 0;
+  const broken = [];
+  for (const file of checkedDocs()) {
+    readFileSync(rel(file), 'utf8').split('\n').forEach((line, i) => {
+      for (const m of line.matchAll(DATA_PATH)) {
+        count++;
+        if (!resolvesIn(data[m[1]], m[2].slice(1).split('.'))) broken.push(`${file}:${i + 1} ${m[0]}`);
+      }
+    });
+  }
+  assert.ok(count > 100, `zu wenige Datenpfade gefunden (${count}): Muster prüfen`);
+  assert.deepEqual(broken, [], 'Datenpfade ohne Schlüssel in js/data/: Pfad korrigieren (je Eintrag als `<name>` schreiben, '
+    + 'entfallene Schlüssel nicht mehr nennen)');
+});
+
+test('Doku-Wächter: jede genannte test/<name>.test.js gibt es (Kommentare unter js/, Einstiegs- und Strukturdoku)', () => {
+  const files = [...filesWith('js/', '.js'), ...findFiles('js/', (n) => n === 'CLAUDE.md'), ...checkedDocs()];
+  const missing = [];
+  for (const file of files) {
+    for (const [ref] of readFileSync(rel(file), 'utf8').matchAll(/test\/[\w-]+\.test\.js/g)) {
+      if (!existsSync(rel(ref))) missing.push(`${file}: ${ref}`);
+    }
+  }
+  assert.deepEqual(missing, [], 'Verweise auf Testdateien, die es nicht gibt: die Datei nennen, in der der Test heute steht');
+});

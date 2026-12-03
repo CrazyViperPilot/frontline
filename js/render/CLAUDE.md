@@ -6,7 +6,7 @@ Bild in 3D: `../render3d/`. Hier: Kamera, Daten der Modelle, Bodenschicht, Oberf
 - `camera.js` – Ausschnitt, Zoom, Drehung, Neigung, Perspektive, Welt ↔ Bildschirm (`project`, `screenToWorldAt`). `Camera`, `ROT`, `ISO_K`
 - `color.js` – Farb- und Rechenhilfen aller Malmodule. `rgbOf`, `mix`, `clamp`, `hashXY`
 - `spritecache.js` – malt jede Bildvariante je Maßstab einmal, danach nur `drawImage`. `sprite`, `peek`, `blit`
-- `materials.js` – Materialfotos (Ziegel, Putz, Dach …) über Flächen. `texWall`, `wallMat`, `withMat`
+- `materials.js` – Materialfotos (Ziegel, Putz, Dach …) über Flächen. `texWall`, `wallMat`, `roofMat`
 - `isokit.js` – gemeinsame Bauteile gemalter Gebäude (Wände, Dächer, Zylinder, Bäume, Fahrzeuge), Iso `G`
 - `sprites.js` – einfache Formen von oben für Einheiten, Tiere (Karteneditor: Kisten); Farbhilfen `shade`, `tint`, `hexA`
 - `iso.js`, `isobuild.js` – Bodenebene und Höhen (`buildingHeight`, `unitLift`); Plan des Schutts (`rubblePlan`)
@@ -23,8 +23,8 @@ Bild in 3D: `../render3d/`. Hier: Kamera, Daten der Modelle, Bodenschicht, Oberf
 - `paving.js` – Pflaster der Karte: graue Plätze und Bürgersteige (nur Boden). `drawPaving`, `drawPlaza`, `drawWalk`
 - `maptown.js`, `props.js`, `stronghold.js` – Kartenstadt, Kleinkram (Autos, Bänke, Kisten, Ballen), Besatzungsfahnen, Ausbauten
 - `mapprops.js`, `fences.js`, `milprops.js`, `indprops.js`, `refprops.js`, `civprops.js` – Props: Aussehen, Zäune, Militär, Industrie, Zivil. `propLooks`
-- `nature.js` – Bäume, Büsche, Felsen, Tiere. `drawTreeIso`, `drawRockIso`, `forestKind`
-- `ground.js`, `groundtex.js`, `reliefimg.js`, `terrain.js` – WebGL-Boden, Nebel, Gras, Geländebild, Kartenbild. `getGround`, `buildTerrain`
+- `nature.js` – Bäume, Büsche, Felsen, Tiere. `treeLook3d`, `rockLook3d`, `forestKind`
+- `ground.js`, `groundtex.js`, `reliefimg.js`, `terrain.js` – WebGL-Boden, Nebel, Gras, Geländebild, Kartenbild. `LIGHT_AZ`, `buildTerrain`
 - `ways.js`, `fields.js` – Feldwege, Gleise, Straßenmuster (Fotos `textures/`); Äcker, Weiden. `drawWays`, `buildFields`, `fieldBales`
 - `bridge.js`, `season.js` – Brücken und Furtstangen; Jahreszeitenfarben. `drawBridgeIso`, `seasonal`
 - `mood.js` – Tageslicht. `drawMood`; `weatherfx.js` – Wind der Schneeflocken in 3D. `windDrift`

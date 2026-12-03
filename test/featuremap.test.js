@@ -83,3 +83,45 @@ test('Feature-Landkarte docs/feature-landkarte.md: höchstens 20 000 Bytes, kein
   const long = text.split('\n').map((line, i) => [i + 1, line.length]).filter(([, n]) => n > ARCH_MAX_LINE);
   assert.deepEqual(long, [], 'docs/feature-landkarte.md: Zeilen über 250 Zeichen ([Zeile, Länge])');
 });
+
+// Paket „Doku-Wächter“: Die Spalten der Feature-Landkarte und die Index-Verweise der Ordnerdateien zeigen auf echte Dateien.
+const ticks = (s) => [...s.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+
+test('Feature-Landkarte: jede PRD-Datei, jedes Hauptmodul und jede Testdatei der Tabelle gibt es', () => {
+  const rows = read('docs/feature-landkarte.md').split('\n').filter((l) => l.startsWith('| ') && !l.startsWith('| Feature'));
+  assert.ok(rows.length >= 50, `zu wenige Zeilen in der Feature-Landkarte gefunden (${rows.length}): Muster prüfen`);
+  const jsNames = new Set(jsFiles().map((f) => basename(f)));
+  const problems = [];
+  for (const row of rows) {
+    const [feature, prd, main, , tests] = row.split('|').slice(1, -1).map((c) => c.trim());
+    for (const p of ticks(prd)) {
+      const ok = p === 'PRD.md' || existsSync(join(ROOT, 'docs/prd', `${p}.md`)) || (p.includes('/') && existsSync(join(ROOT, p)));
+      if (!ok) problems.push(`${feature}: PRD \`${p}\` (Name unter docs/prd/ ohne .md, oder PRD.md)`);
+    }
+    // Spalte Hauptmodul: Pfade unter js/ (sonst ab Wurzel); ein bloßer Dateiname liegt im Ordner davor (irgendwo unter js/)
+    // oder in der Wurzel (`sw.js`); Bezeichner werden übersprungen.
+    for (const p of ticks(main).filter((x) => /\.(?:js|php|html)$/.test(x))) {
+      const ok = p.includes('/') ? existsSync(join(ROOT, 'js', p)) || existsSync(join(ROOT, p)) : jsNames.has(p) || existsSync(join(ROOT, p));
+      if (!ok) problems.push(`${feature}: Hauptmodul \`${p}\``);
+    }
+    for (const t of ticks(tests)) {
+      if (!existsSync(join(ROOT, 'test', `${t}.test.js`))) problems.push(`${feature}: Test \`${t}\` (test/${t}.test.js fehlt)`);
+    }
+  }
+  assert.deepEqual(problems, [], 'Feature-Landkarte nennt Dateien, die es nicht gibt: Spalte korrigieren '
+    + '(Test aufgeteilt? die passenden Dateien wie `game-regeln` eintragen)');
+});
+
+test('Ordnerdateien: jede Datei aus „Exporte dieses Ordners“ gibt es unter docs/index/ (`*` als Platzhalter)', () => {
+  const index = readdirSync(join(ROOT, 'docs/index'));
+  const problems = [];
+  for (const doc of folderDocs()) {
+    for (const line of read(doc).split('\n').filter((l) => l.startsWith('Exporte dieses Ordners'))) {
+      for (const name of ticks(line).filter((t) => t.endsWith('.md')).map((t) => t.replace(/^docs\/index\//, ''))) {
+        const re = new RegExp(`^${name.split('*').map(escapeRe).join('.*')}$`);
+        if (!index.some((f) => re.test(f))) problems.push(`${doc}: ${name}`);
+      }
+    }
+  }
+  assert.deepEqual(problems, [], 'Index-Verweise ohne Datei unter docs/index/ (geteilte Indexe allgemein als `docs/index/<ordner>-*.md` nennen)');
+});

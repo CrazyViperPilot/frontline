@@ -159,4 +159,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - fxMul(game, team, stat) – Wirkung `stat` für das ganze Team (Gruppe all: Bautempo, Reparatur, Abklingzeit…
 - armorMul(game, e, amount) – Schadensfaktor gegen eine Einheit oder ein Militärgebäude
 - sightMul(game, e) – Faktor für die Sicht einer Einheit oder eines Gebäudes
-- rangeMul(game, e) – Faktor für die Waffenreichweite einer Einheit oder eines Gebäudes

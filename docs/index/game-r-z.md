@@ -3,6 +3,7 @@
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/game/`. Pfade relativ zu `js/game/`.
 
 ## research.js (Fortsetzung)
+- rangeMul(game, e) – Faktor für die Waffenreichweite einer Einheit oder eines Gebäudes
 - dealtMul(game, s, t) – Faktor auf den Schaden eines Schusses von s auf t (allgemein und je Zielklasse)
 - smokeMul(game, u) – Faktor Rauch: eigene Einheiten in einer Nebelwand ihres Teams nehmen weniger Sc…
 

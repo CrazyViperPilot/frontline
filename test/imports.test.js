@@ -65,3 +65,29 @@ test('Schichten: die Darstellung (js/render) importiert nichts aus der UI (js/ui
     for (const t of list) assert.ok(!t.startsWith('js/ui/'), `${f} importiert ${t}`);
   }
 });
+
+/** Quelltext ohne Kommentare (Block- und Zeilenkommentare; `//` in Adressen wie `http://` bleibt). */
+const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, '')).replace(/(^|[\s;{}(),])\/\/.*$/gm, '$1');
+
+test('Simulation ohne Browser und ohne freien Zufall: kein localStorage, Date.now, Math.random, window, document (Regeln 1 und 4)', () => {
+  const files = [];
+  const walk = (d) => {
+    for (const f of readdirSync(d)) {
+      const p = join(d, f);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (f.endsWith('.js')) files.push(p);
+    }
+  };
+  for (const d of ['js/game', 'js/ai', 'js/data']) walk(join(ROOT, d));
+  files.push(join(ROOT, 'js/core/rng.js'));
+  // window/document als Browser-Objekt (Zugriff `window.…`, `typeof window`); Namen wie `flow.window` (Messfenster) zählen nicht
+  const banned = [/\blocalStorage\b/, /\bDate\.now\b/, /\bMath\.random\b/, /(?<![.\w$])window\s*[.[]|typeof\s+window\b/, /(?<![.\w$])document\s*[.[]|typeof\s+document\b/];
+  const found = [];
+  for (const f of files) {
+    const lines = stripComments(readFileSync(f, 'utf8')).split('\n');
+    lines.forEach((line, i) => {
+      for (const re of banned) if (re.test(line)) found.push(`${relative(ROOT, f)}:${i + 1} ${line.trim().slice(0, 80)}`);
+    });
+  }
+  assert.deepEqual(found, [], `Simulation greift auf Browser oder freien Zufall zu:\n${found.join('\n')}`);
+});

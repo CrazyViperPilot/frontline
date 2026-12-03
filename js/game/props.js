@@ -302,7 +302,7 @@ let coverProp = -1; // Prop der zuletzt gefundenen Deckung (propCover), -1 = kei
 /**
  * Deckung des Ziels t gegen einen Schützen bei (sx, sy) (Direktfeuer): größter Deckungswert der Props höchstens PROPS.cover.r px
  * neben t, die in Schussrichtung liegen (Winkel höchstens arc) und näher sind als der Schütze. 0 = keine Deckung.
- * Fliegende Ziele und Besatzer von Häusern haben keine. Das deckende Prop: lastCoverProp().
+ * Fliegende Ziele und Besatzer von Häusern haben keine. Das deckende Prop merkt sich `coverProp` (für coverHit).
  */
 export function propCover(game, t, sx, sy) {
   coverProp = -1;
@@ -342,9 +342,6 @@ export function propCover(game, t, sx, sy) {
   }
   return best;
 }
-
-/** Prop der zuletzt von propCover gefundenen Deckung (-1 = keine). */
-export const lastCoverProp = () => coverProp;
 
 /** Direktfeuer auf t aus (sx, sy) mit Waffe `damage`: Faktor auf den Schaden; das deckende Prop nimmt seinen Teil ab (PROPS.cover.absorb). */
 export function coverHit(game, t, sx, sy, damage) {

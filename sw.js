@@ -42,6 +42,7 @@ const ASSETS = [
   './js/core/snapshot.js',
   './js/game/savegame.js',
   './js/ui/saves.js',
+  './js/ui/mapstore.js',
   './js/ui/match.js',
   './js/ui/stats.js',
   './js/data/balance.js',

@@ -1,7 +1,8 @@
 // Startmenü: Kartenwahl (Zufall, feste Karte mit Vorschau, gespeicherte Karte, Import, Editor). renderMapBox zeichnet den Bereich unter „Karte“, mapChange ist
 // der change-Handler (Auswahl und Import), mapClick behandelt die Knöpfe des Bereichs. Die gewählte Karte steht in s.mapSel.
 // Exporte: renderMapBox, mapChange, mapClick.
-import { listMaps, deleteMap, saveMap, normalizeMap, describeMap, listFixedMaps, isFixedMap, loadMap } from '../../game/mapdata.js';
+import { normalizeMap, describeMap, listFixedMaps, isFixedMap } from '../../game/mapdata.js';
+import { listMaps, deleteMap, saveMap, loadMap } from '../mapstore.js';
 import { drawMapPreview } from '../../render/mappreview.js';
 import { esc } from './common.js';
 import { writeMapSel } from './prefs.js';

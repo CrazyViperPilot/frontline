@@ -1,4 +1,4 @@
-# Symbol-Index ui (Teil 1 von 2, citypanel.js bis stats.js)
+# Symbol-Index ui (Teil 1 von 2, citypanel.js bis saves.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/ui/`. Pfade relativ zu `js/ui/`.
 
@@ -112,6 +112,12 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - selectGroupKey(n) – Gruppentaste: zweimal kurz hintereinander = Kamera auf die Gruppe
   - onKeyDown(e)
 
+## mapstore.js (1.8 KB)
+- listMaps() – Gespeicherte Karten: [{ id, name, saved, map }] (neueste zuerst)
+- loadMap(id) – Karte laden: feste Karte (mapdata.js), sonst aus dem Browser-Speicher
+- saveMap(map, id) – Speichert eine Karte (neue ID, wenn keine angegeben)
+- deleteMap(id)
+
 ## match.js (9.5 KB)
 - matchStart() – Gewertete Partie beginnen: liefert { token, w0 } eines verwendbaren Tokens aus…
 - matchResume(m) – Eine gespeicherte gewertete Partie fortsetzen (meta.match des Standes, { token,…
@@ -199,8 +205,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - storeSave(rec) – Speichert einen Stand (rec = { meta, bytes }) lokal und auf dem Webspace
 - renameSave(id, name) – Umbenennen (Name 1 bis 60 Zeichen)
 - deleteSave(id) – Löscht einen Stand lokal und auf dem Webspace; ist dieser nicht erreichbar, wir…
-- syncUp() – Abgleich nach dem Start oder nach Offline-Spielen: Löschungen nachholen, neuere…
-- describe(meta, source) – Eine Zeile für die Anzeige: Spielzeit, Punkte (Eroberung: Tickets) aller Teams,…
-
-## stats.js (3.6 KB)
-- hm(sec) – Spielzeit in Sekunden als „12 min“ oder „2 h 05 min“

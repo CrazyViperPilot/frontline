@@ -133,7 +133,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - IMPORTS – Rohwaren (Paket „Import“): kommen von außerhalb der Karte über eine eigene Stra…
 - IMPORT_GOODS – Rohwaren in der Reihenfolge des Registers
 
-## mapgen.js (27 KB)
+## mapgen.js (28 KB)
 - MAPGEN – Werte des Kartengenerators (js/game/map.js, landscape.js, relief.js, river.js,…
 
 ## props.js (24 KB)

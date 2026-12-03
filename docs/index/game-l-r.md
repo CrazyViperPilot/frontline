@@ -9,20 +9,20 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - generateMap(seed, { river = false, players = 2 }) – Erzeugt eine Karte
 - townBigBlocks() – Innenflächen der großen Blöcke der Zonenstadt in px {x0, y0, x1, y1, empty} (Te…
 
-## mapdata.js (23 KB)
+## mapdata.js (22 KB)
 - MAX_CRATES – Versorgungskisten je Karte
 - FIELD_CROPS – Ackerarten: Weizen, junge Saat, gepflügt, Raps
 - MAX_FIELDS – Felder und Weiden je Karte
 - MAX_PAVING – Plätze und Bürgersteige je Karte (je Liste)
-- PLAZA_SIZE – Kantenlänge eines neuen Platzes (px, eine Stadtzelle)
+- PLAZA_SIZE – Kantenlänge eines neuen Platzes (px)
 - WALK_W – Breite eines neuen Bürgersteigs (px)
-- MAX_FORDS – Furten je Karte (Fluss, river.js)
+- MAX_FORDS – Furten je Karte
 - MAX_BRIDGES – Brücken je Karte
 - BRIDGE_LEN – kürzeste und längste Brücke (px)
-- MAX_SPAWNS – Startpunkte je Karte (2 bis 4; Team i startet am Startpunkt i)
+- MAX_SPAWNS – Startpunkte je Karte
 - MAX_FLAGS – eigene Flaggen je Karte (Eroberung)
-- MAX_PROPS – Props je Karte (Zaunkacheln einzeln gezählt)
-- PYLON_LINES – Leitungen je Karte: Strommasten mit gleicher `line` sind in Listenreihenfolge v…
+- MAX_PROPS – Props je Karte
+- PYLON_LINES – Leitungen je Karte (Strommasten)
 - createEmptyMap(name) – Leere Karte: nur Startpunkte in den Ecken und die Konfliktzone in der Mitte
 - normalizeMap(raw) – Beliebiges Kartenobjekt (generiert oder aus JSON) → vollständige, bereinigte Ka…
 - cloneMap(m)
@@ -33,12 +33,9 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - checkFlags(map) – Eigene Flaggen (Eroberung): Gebiet ganz im Quadrat der Konfliktzone (halbe Kant…
 - terrainGrid(map, relief) – Raster einer Karte vor jedem Spielgeschehen: Hindernisse, Stadthäuser, Bäume, G…
 - accessRoutes(map, want) – Getrennte Zugänge von jedem Startpunkt in die Konfliktzone (höchstens want), wi…
-- listMaps() – Gespeicherte Karten: [{ id, name, saved, map }] (neueste zuerst)
 - listFixedMaps() – Feste Karten (js/data/maps/): [{ id, name, info, map }] in Menüreihenfolge
 - isFixedMap(id) – Ist die ID eine feste Karte (nicht im Browser gespeichert)?
-- loadMap(id)
-- saveMap(map, id) – Speichert eine Karte (neue ID, wenn keine angegeben)
-- deleteMap(id)
+- loadFixedMap(id) – Feste Karte als eigene, bereinigte Kopie; null, wenn die ID keine feste Karte i…
 
 ## medic.js (1.1 KB)
 - updateMedics(game, dt) – Ein Schritt: jeder lebende Sanitäter am Boden heilt das verletzteste eigene Inf…
@@ -115,7 +112,6 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - concealed(game, x, y) – Steht (x, y) unter einem heilen Tarnnetz (conceal)? Einheiten darunter sind get…
 - splashProps(game, x, y, R, damage, mul) – Splash um (x, y) mit Radius R (combat.impact): Props darin nehmen Schaden, nach…
 - propCover(game, t, sx, sy) – Deckung des Ziels t gegen einen Schützen bei (sx, sy) (Direktfeuer): größter De…
-- lastCoverProp() – Prop der zuletzt von propCover gefundenen Deckung (-1 = keine)
 - coverHit(game, t, sx, sy, damage) – Direktfeuer auf t aus (sx, sy) mit Waffe `damage`: Faktor auf den Schaden; das…
 - updateProps(game, dt) – Nach der Bewegung: Kettenfahrzeuge (def.crush) überfahren die Props in ihrer Ze…
 - initPropIntel(game) – Lagebild je Team anlegen: zuletzt gesehener Zustand = Zustand der Karte (game.p…
@@ -160,3 +156,5 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - armorMul(game, e, amount) – Schadensfaktor gegen eine Einheit oder ein Militärgebäude
 - sightMul(game, e) – Faktor für die Sicht einer Einheit oder eines Gebäudes
 - rangeMul(game, e) – Faktor für die Waffenreichweite einer Einheit oder eines Gebäudes
+- dealtMul(game, s, t) – Faktor auf den Schaden eines Schusses von s auf t (allgemein und je Zielklasse)
+- smokeMul(game, u) – Faktor Rauch: eigene Einheiten in einer Nebelwand ihres Teams nehmen weniger Sc…

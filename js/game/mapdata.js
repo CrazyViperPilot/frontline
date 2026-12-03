@@ -1,4 +1,4 @@
-// Kartendaten für Karteneditor und gespeicherte Karten: Format, Prüfung, Speicher (localStorage). Kein DOM-Zugriff außer localStorage.
+// Kartendaten für Karteneditor und gespeicherte Karten: Format, Prüfung, feste Karten. Kein DOM, kein Speicher (Browser-Speicher: js/ui/mapstore.js).
 import { BALANCE } from '../data/balance.js';
 import { MAPGEN } from '../data/mapgen.js';
 import { Grid } from './grid.js';
@@ -18,19 +18,20 @@ const BUILDING_KINDS = ['house', 'factory', 'hall', 'tower', 'train', 'station',
 const TURNABLE = ['train', 'platform']; // dürfen beliebig gedreht sein (`angle`, Bogenmaß)
 const CHECK = MAPGEN.check;
 const SPAWN_CLEAR = CHECK.spawnClear; // freier Platz um einen Startpunkt (Hauptstadt und Startunits)
-export const MAX_CRATES = 24; // Versorgungskisten je Karte
+const ED = MAPGEN.editor; // Höchstzahlen und Maße der Editor-Karten
+export const MAX_CRATES = ED.maxCrates; // Versorgungskisten je Karte
 export const FIELD_CROPS = ['wheat', 'green', 'soil', 'rape']; // Ackerarten: Weizen, junge Saat, gepflügt, Raps
-export const MAX_FIELDS = 300; // Felder und Weiden je Karte
-export const MAX_PAVING = 2000; // Plätze und Bürgersteige je Karte (je Liste)
-export const PLAZA_SIZE = 64; // Kantenlänge eines neuen Platzes (px, eine Stadtzelle)
-export const WALK_W = 20; // Breite eines neuen Bürgersteigs (px)
-export const MAX_FORDS = 24; // Furten je Karte (Fluss, river.js)
-export const MAX_BRIDGES = 24; // Brücken je Karte
-export const BRIDGE_LEN = [96, 900]; // kürzeste und längste Brücke (px)
-export const MAX_SPAWNS = 4; // Startpunkte je Karte (2 bis 4; Team i startet am Startpunkt i)
+export const MAX_FIELDS = ED.maxFields; // Felder und Weiden je Karte
+export const MAX_PAVING = ED.maxPaving; // Plätze und Bürgersteige je Karte (je Liste)
+export const PLAZA_SIZE = ED.plazaSize; // Kantenlänge eines neuen Platzes (px)
+export const WALK_W = ED.walkW; // Breite eines neuen Bürgersteigs (px)
+export const MAX_FORDS = ED.maxFords; // Furten je Karte
+export const MAX_BRIDGES = ED.maxBridges; // Brücken je Karte
+export const BRIDGE_LEN = ED.bridgeLen; // kürzeste und längste Brücke (px)
+export const MAX_SPAWNS = ED.maxSpawns; // Startpunkte je Karte
 export const MAX_FLAGS = BALANCE.conquest.names.length; // eigene Flaggen je Karte (Eroberung)
-export const MAX_PROPS = 6000; // Props je Karte (Zaunkacheln einzeln gezählt)
-export const PYLON_LINES = 32; // Leitungen je Karte: Strommasten mit gleicher `line` sind in Listenreihenfolge verbunden
+export const MAX_PROPS = ED.maxProps; // Props je Karte
+export const PYLON_LINES = ED.pylonLines; // Leitungen je Karte (Strommasten)
 
 /** Leere Karte: nur Startpunkte in den Ecken und die Konfliktzone in der Mitte. */
 export function createEmptyMap(name = 'Neue Karte') {
@@ -123,7 +124,7 @@ export function normalizeMap(raw) {
   // Kartenseiten (Teilung entlang der Diagonalen) statt in den Ecken
   const [fr0, fr1] = BALANCE.conquest.mapFlagRange;
   const flags = arr(src.flags).slice(0, MAX_FLAGS).map((f) => ({ ...pt(f), r: Math.round(clamp(num(f.r, BALANCE.conquest.mapFlagR), fr0, fr1)), ...(typeof f.name === 'string' && f.name ? { name: f.name.slice(0, 24) } : {}) }));
-  const zone = circ(src.zone ?? { x: W / 2, y: H / 2, r: BALANCE.zone.r }, 200, 4000);
+  const zone = circ(src.zone ?? { x: W / 2, y: H / 2, r: BALANCE.zone.r }, ...ED.zoneR);
   // Gleise: freie Strecken; die ältere Form (eine Bahnlinie quer über die Karte, `rail: {y}`) wird übernommen
   const railSrc = arr(town.rails).slice();
   if (town.rail && Number.isFinite(town.rail.y)) railSrc.push({ x1: 0, y1: town.rail.y, x2: W, y2: town.rail.y });
@@ -133,7 +134,7 @@ export function normalizeMap(raw) {
     x2: clamp(num(r.x2, 0), 0, W),
     y2: clamp(num(r.y2, 0), 0, H),
   }));
-  const fords = arr(src.fords).slice(0, MAX_FORDS).map((f) => circ(f, 60, 400));
+  const fords = arr(src.fords).slice(0, MAX_FORDS).map((f) => circ(f, ...ED.fordR));
   const bridges = arr(src.bridges)
     .map((b) => ({
       x1: Math.round(clamp(num(b.x1, 0), 0, W)),
@@ -425,34 +426,8 @@ export function accessRoutes(map, want = CHECK.routesShown) {
   );
 }
 
-// ---- Speicher (localStorage) ------------------------------------------------------
-
-const KEY = 'frontline-karten';
-
-function readAll() {
-  try {
-    const v = JSON.parse(localStorage.getItem(KEY) || '[]');
-    return Array.isArray(v) ? v : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeAll(list) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(list));
-    return true;
-  } catch {
-    return false; // voll oder gesperrt
-  }
-}
-
-/** Gespeicherte Karten: [{ id, name, saved, map }] (neueste zuerst). */
-export function listMaps() {
-  return readAll()
-    .filter((e) => e && e.id && e.map)
-    .sort((a, b) => (b.saved || 0) - (a.saved || 0));
-}
+// ---- Feste Karten ------------------------------------------------------------------
+// Das Speichern im Browser (localStorage) liegt außerhalb der Simulation in js/ui/mapstore.js.
 
 /** Feste Karten (js/data/maps/): [{ id, name, info, map }] in Menüreihenfolge. */
 export function listFixedMaps() {
@@ -462,29 +437,8 @@ export function listFixedMaps() {
 /** Ist die ID eine feste Karte (nicht im Browser gespeichert)? */
 export const isFixedMap = (id) => FIXED_MAPS.some((m) => m.id === id);
 
-export function loadMap(id) {
+/** Feste Karte als eigene, bereinigte Kopie; null, wenn die ID keine feste Karte ist. */
+export function loadFixedMap(id) {
   const fixed = FIXED_MAPS.find((m) => m.id === id);
-  if (fixed) return normalizeMap({ ...JSON.parse(JSON.stringify(fixed.map)), name: fixed.name });
-  const e = readAll().find((x) => x.id === id);
-  if (!e) return null;
-  try {
-    return normalizeMap({ ...e.map, name: e.name });
-  } catch {
-    return null;
-  }
-}
-
-/** Speichert eine Karte (neue ID, wenn keine angegeben). Liefert die ID oder null bei Speicherfehler. */
-export function saveMap(map, id = null) {
-  const list = readAll();
-  const key = id || `k${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`;
-  const entry = { id: key, name: map.name || 'Karte', saved: Date.now(), map };
-  const i = list.findIndex((x) => x.id === key);
-  if (i >= 0) list[i] = entry;
-  else list.push(entry);
-  return writeAll(list) ? key : null;
-}
-
-export function deleteMap(id) {
-  return writeAll(readAll().filter((x) => x.id !== id));
+  return fixed ? normalizeMap({ ...JSON.parse(JSON.stringify(fixed.map)), name: fixed.name }) : null;
 }

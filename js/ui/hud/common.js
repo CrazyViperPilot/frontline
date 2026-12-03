@@ -1,5 +1,5 @@
 // HUD, gemeinsame Konstanten und Helfer: Wettersymbole, Ressourcenschlüssel, Farben, Zahlen- und Zeitformate, Balken, Anzeigezeilen.
-// Exporte: WX_ICON, WX_COLOR, RES_KEYS, SHORT_RES, MSG_LIFE, MSG_MAX, DOM_EVERY, NEG_COLOR, COLOR, presetName, STORE_CAP,
+// Exporte: WX_ICON, WX_COLOR, RES_KEYS, MSG_LIFE, MSG_MAX, DOM_EVERY, NEG_COLOR, COLOR, presetName, STORE_CAP,
 // CAPITAL_CAP, esc, pct, hpColor, fmtDe, bar, fmtRate, fmtTime, gauge, storeRow. Kein Zustand, nur Daten und Funktionen.
 import { BALANCE } from '../../data/balance.js';
 import { GOOD_COLOR } from '../../data/goods.js';
@@ -13,7 +13,6 @@ export const WX_ICON = {
 };
 export const WX_COLOR = { clear: '#f2c94c', rain: '#8fb3d9', snow: '#e8f1fb' };
 export const RES_KEYS = ['money']; // Kopfleiste: nur Geld (Paket „Kopfleiste“; die Front-Lager stehen in der Wirtschaftsanzeige)
-export const SHORT_RES = { bm: 'BM', mun: 'MUN', fuel: 'TS' }; // Kürzel der Lagersorten (Wirtschaftsanzeige: Front-Lager)
 export const MSG_LIFE = 6000; // ms
 export const MSG_MAX = 5;
 export const DOM_EVERY = 200; // ms

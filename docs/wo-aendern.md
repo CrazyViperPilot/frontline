@@ -69,6 +69,7 @@ Darunter listet ein Inhaltsverzeichnis alle weiteren Abschnitte.
 | Bagger: Arbeitszeit je Zelle, Reichweite | js/data/balance.js | `BALANCE.excavator` (Einheit `UNITS.excavator`) |
 | Kampfflugzeuge: Wendigkeit, Kreisen, Heimweg-Reserve, Tanken/Nachladen, Flughöhe | js/data/balance.js | `BALANCE.jets` (Werte der F-16: `UNITS.f16`) |
 | Größe der Großbauten (Kraftwerk, Kaserne, Fabrikhalle, Universität, Fliegerhorst-Bausteine) | js/data/citykinds.js | Feld `size` (im Code `CITY.size`) |
+| Editor-Karten: Höchstzahlen je Karte (Startpunkte, Kisten, Brücken, Props …), Brückenlänge, Maße neuer Plätze | js/data/mapgen.js | `MAPGEN.editor` (gekürzt wird beim Laden gespeicherter Karten) |
 | Bauland um die Startpunkte (keine Bäume, Felsen, Gehöfte) | js/data/mapgen.js | `MAPGEN.general.buildLand`, `MAPGEN.terrain.spawnFlat` |
 | Kurznamen in der Befehlskarte | js/data/units.js, js/data/buildings.js | `short` |
 | Standards im Startmenü (Schwierigkeit, Schalter) | js/data/balance.js | `BALANCE.menuDefaults` |

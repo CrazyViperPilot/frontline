@@ -7,7 +7,7 @@ import * as THREE from '../js/vendor/three/three.module.min.js';
 import { Game } from '../js/game/game.js';
 import { RELIEF, FINE_N } from '../js/game/relief.js';
 import { BALANCE } from '../js/data/balance.js';
-import { loadMap } from '../js/game/mapdata.js';
+import { loadFixedMap } from '../js/game/mapdata.js';
 import { Camera } from '../js/render/camera.js';
 import { railList } from '../js/render/terrain.js';
 import { RAIL, invalidateWays } from '../js/render/ways.js';
@@ -80,7 +80,7 @@ test('Bodenschicht: Stufe d folgt der Bildschirmdichte mit Hysterese', () => {
 });
 
 test('Bodenschicht: Kacheln mit Inhalt decken Wege, Gleise, Felder und Pflaster (Seed 3, 7, East Europe Railway)', () => {
-  const maps = [new Game({ seed: 3 }).map, new Game({ seed: 7 }).map, loadMap('fest:east-europe-railway')];
+  const maps = [new Game({ seed: 3 }).map, new Game({ seed: 7 }).map, loadFixedMap('fest:east-europe-railway')];
   for (const map of maps) {
     const set = mapContentTiles(map);
     assert.ok(set.size > 0 && set.size < NT * NT, 'weder leer noch die ganze Karte');

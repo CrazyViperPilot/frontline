@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../js/game/game.js';
 import { BALANCE } from '../js/data/balance.js';
-import { listFixedMaps, isFixedMap, loadMap, normalizeMap, checkMap, checkFlags, createEmptyMap } from '../js/game/mapdata.js';
+import { listFixedMaps, isFixedMap, loadFixedMap, normalizeMap, checkMap, checkFlags, createEmptyMap } from '../js/game/mapdata.js';
 import { flagAt, quarterAt, lockedFor, flagLabel } from '../js/game/conquest.js';
 import { sideOf } from '../js/game/zonegeo.js';
 import { snapshotGame, restoreGame } from '../js/game/savegame.js';
@@ -24,16 +24,16 @@ test('Feste Karten: Register mit East Europe Railway und Village, Laden liefert 
   for (const m of list) {
     assert.ok(m.id.startsWith('fest:'), 'IDs fester Karten beginnen mit „fest:“');
     assert.ok(isFixedMap(m.id));
-    const map = loadMap(m.id);
+    const map = loadFixedMap(m.id);
     assert.equal(map.name, m.name);
     assert.deepEqual(checkMap(map), [], `${m.name} ist spielbar`);
-    assert.notEqual(loadMap(m.id), map, 'jedes Laden eine eigene Kopie (die Partie darf die Karte nicht teilen)');
+    assert.notEqual(loadFixedMap(m.id), map, 'jedes Laden eine eigene Kopie (die Partie darf die Karte nicht teilen)');
   }
   assert.ok(!isFixedMap('random'));
 });
 
 test('East Europe Railway: 7 Flaggen A bis G, 4 Startpunkte an den Seiten, Bahn mit Eisenbahnbrücke, Fabrikhalle, Strommasten', () => {
-  const map = loadMap(EER);
+  const map = loadFixedMap(EER);
   assert.equal(map.flags.length, 7);
   assert.equal(map.spawns.length, 4);
   assert.equal(map.layout, 'sides');
@@ -46,7 +46,7 @@ test('East Europe Railway: 7 Flaggen A bis G, 4 Startpunkte an den Seiten, Bahn 
 });
 
 test('Village: 7 Flaggen A bis G mit Dorfplatz in der Zonenmitte, 4 Startpunkte an den Seiten, Kirche, Häuser, Props', () => {
-  const map = loadMap(VIL);
+  const map = loadFixedMap(VIL);
   assert.equal(map.flags.length, 7);
   assert.equal(map.flags[0].name, 'Dorfplatz');
   assert.equal(map.flags[0].x, map.zone.x);
@@ -87,7 +87,7 @@ test('Kartenformat: 2 bis 4 Startpunkte, Flaggen mit Halbmesser in den Grenzen, 
 });
 
 test('Eroberung auf East Europe Railway: 4 Spieler, Viertel an den Seiten, runde Flaggengebiete', () => {
-  const g = new Game({ seed: 5, map: loadMap(EER), conquest: true, players: 4 });
+  const g = new Game({ seed: 5, map: loadFixedMap(EER), conquest: true, players: 4 });
   const cq = g.conquest;
   assert.ok(cq.round && cq.sides);
   assert.equal(cq.flags.map((f) => f.letter).join(''), 'ABCDEFG');
@@ -110,7 +110,7 @@ test('Eroberung auf East Europe Railway: 4 Spieler, Viertel an den Seiten, runde
 });
 
 test('Eroberung auf fester Karte: Einnahme im Kreis, Zonengeld auch zwischen den Flaggen, Spielstand behält Flaggen', () => {
-  const g = new Game({ seed: 5, map: loadMap(EER), conquest: true, players: 2 });
+  const g = new Game({ seed: 5, map: loadFixedMap(EER), conquest: true, players: 2 });
   const f = g.conquest.flags[6]; // G Steinbruch, vor Blau
   for (let i = 0; i < 4; i++) g.spawnUnit('rifleman', 0, f.x + 60 + i * 20, f.y + 120);
   run(g, 30);
@@ -131,7 +131,7 @@ test('Eroberung auf fester Karte: Einnahme im Kreis, Zonengeld auch zwischen den
 });
 
 test('Klassisch auf East Europe Railway: zwei Teams an den ersten beiden Startpunkten, runde Zone', () => {
-  const g = new Game({ seed: 5, map: loadMap(EER) });
+  const g = new Game({ seed: 5, map: loadFixedMap(EER) });
   assert.equal(g.conquest, null);
   assert.equal(g.teams.length, 2);
   assert.ok(g.zone.r > 0 && !g.zone.half);

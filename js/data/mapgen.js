@@ -26,6 +26,23 @@ export const MAPGEN = {
     zoneSearch: 30, // Suchradius (Zellen) um die Zonenmitte nach der nächsten freien Zelle als Ziel der Wegezählung
     routesShown: 4, // „Prüfen“ zählt höchstens so viele getrennte Zugänge je Startpunkt
   },
+  // Editor-Karten und feste Karten (mapdata.js normalizeMap, Karteneditor): Höchstzahlen je Karte und Maße neuer Objekte.
+  // Zufallskarten unterschreiten diese Grenzen; ein kleinerer Wert kürzt beim Laden gespeicherte Karten.
+  editor: {
+    maxSpawns: 4, // Startpunkte je Karte (2 bis 4; Team i startet am Startpunkt i, so viele Spieler höchstens)
+    maxCrates: 24, // Versorgungskisten je Karte
+    maxFields: 300, // Felder und Weiden je Karte
+    maxPaving: 2000, // Plätze und Bürgersteige je Karte (je Liste)
+    maxFords: 24, // Furten je Karte (Fluss, river.js)
+    maxBridges: 24, // Brücken je Karte
+    maxProps: 6000, // Props je Karte (Zaunkacheln einzeln gezählt)
+    pylonLines: 32, // Leitungen je Karte: Strommasten mit gleicher `line` sind in Listenreihenfolge verbunden
+    bridgeLen: [96, 900], // kürzeste und längste Brücke (px)
+    plazaSize: 64, // Kantenlänge eines neuen Platzes (px, eine Stadtzelle)
+    walkW: 20, // Breite eines neuen Bürgersteigs (px)
+    zoneR: [200, 4000], // Radius der Konfliktzone (px): kleinster und größter
+    fordR: [60, 400], // Radius einer Furt (px): kleinster und größter
+  },
   // Höhengelände (relief.js)
   relief: {
     water: -20, // Wasserspiegel: tiefer liegendes Gelände ist See und unpassierbar

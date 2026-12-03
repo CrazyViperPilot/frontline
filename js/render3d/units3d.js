@@ -134,9 +134,6 @@ function loadUnitTextures() {
   return unitTex;
 }
 
-/** Sind die Lackfotos der Einheiten (armor, paint) geladen? */
-export const unitTexturesReady = () => unitTexReady;
-
 /** Schlüssel eines Modells ohne Team (alle Teams teilen sich Geometrie und InstancedMesh). */
 const baseKeyOf = (type, look) => `${type}|${look.frame ?? ''}|${look.missiles ?? ''}|${look.gear ? 1 : 0}|${look.camo ?? ''}${look.prone ? 'p' : ''}`;
 

@@ -94,15 +94,15 @@
   Ihre Rolle ist das Luftüberlegenheitsjet; sie fliegt wie die F-16 (`jet`, eine Waffe), Treibstoff wie in der Tabelle.
   Leer geschossen fliegt sie heim und lädt am Munitionslager nach wie die F-16.
   Ausbildung am Stellplatz mit Stahl und Einwohnern (Tabelle „Werte“; `UNITS.f22`, `js/game/aircraft.js`).
-  Die KI baut F-22 als Anteil `CITY.ai.f22Share` ihrer Kampfflugzeuge (Abschnitt „Flugzeuge“ in PRD §10).
+  Die KI baut F-22 als Anteil `CITY.ai.f22Share` ihrer Kampfflugzeuge (PRD §10, Abschnitt „Luft“).
 - **A-10 (Erdkampfflugzeug, Paket E12):** Langsamer als F-16, F-22 und Su-27, Kreisen und Heimflug über die vorhandene Jet-Logik.
-  Die KI baut sie, sobald sie genug gegnerische schwere Fahrzeuge gesehen hat (`CITY.ai.a10Heavy`, Abschnitt „Flugzeuge“ in PRD §10).
+  Die KI baut sie, sobald sie genug gegnerische schwere Fahrzeuge gesehen hat (`CITY.ai.a10Heavy`, PRD §10, Abschnitt „Luft“).
 - **C-130 (Transportflugzeug, Paket E13):** Absetzen mit dem Fallschirm (Befehl `paradrop`, `js/game/paradrop.js`, Werte `dropReach`, `dropRadius`, `chuteTime` in `UNITS.c130`)
 - **Su-27 (Kampfflugzeug, Paket „Su-27“):** Luft-Luft-Lenkraketen an den Flügelspitzen, nur gegen Hubschrauber und Flugzeuge, und Luft-Boden-Raketen unter den Flügeln (Panzer, Fahrzeuge,
   Gebäude), parallel feuernd.
   Mehr Treibstoff als die F-16 (Tabelle „Werte“).
   Ausbildung am Stellplatz mit Stahl und Einwohnern (Tabelle „Werte“; `UNITS.su27`, `js/game/aircraft.js`).
-  Die KI baut keine Su-27 (Abschnitt „Flugzeuge“ in PRD §10).
+  Die KI baut keine Su-27 (PRD §10, Abschnitt „Luft“).
 - **U-2 (Höhenaufklärer, seit v5.83):** Sicht **1800 px in der Luft** (`airSight`; am Boden gilt die Sicht der Tabelle).
   **In der Luft nur die F-22 kann sie treffen** (Waffe mit `antiHighAlt`);
   Flak, SAM, Gepard, F-16, Hubschrauber, Gebäude und Granaten treffen sie nicht.

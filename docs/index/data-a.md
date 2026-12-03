@@ -2,8 +2,8 @@
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/data/`. Pfade relativ zu `js/data/`.
 
-## ai.js (61 KB)
-- MAX_PLACE – canPlace-Aufrufe je Denkschritt (Budget für die Platzsuche)
+## ai.js (62 KB)
+- MAX_PLACE – Grundwerte: Platzsuche, Bedrohung, Sammelpunkte, Verteilen an der Zone, Relais-…
 - THREAT_RANGE – Kampfeinheiten in dieser Nähe zur Bedrohung reagieren
 - THREAT_DANGER – Gegner in dieser Nähe machen ein FOB-Ziel unattraktiver
 - DEFEND_NEAR – px: ein Angriffsbefehl auf Gegner im FOB-Umkreis wird nicht neu gegeben, wenn d…
@@ -47,20 +47,20 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - CORRIDOR_HALF – px: halbe Breite der Gasse
 - HIGH_CENTER_BONUS – Höhenpunkte: Bonus für die Mitte bei der Suche nach dem höchsten Punkt (bei Gle…
 - HIGH_SAMPLES – Punkte auf dem Kreis, die die Suche nach dem höchsten Punkt prüft (gleichmäßig…
-- ALARM_TIME – s, Treffer an der Basis gelten als Angriff auf die Basis
+- ALARM_TIME – Alarm an der Basis und Rückzug zum Nachfüllen (combat.js / logistics.js)
 - DRY – Einheiten mit weniger Munition/Treibstoff (Anteil) ziehen sich zurück
 - RETREAT_MIN – Einheiten: so viel Vorrat braucht eine FOB oder ein LKW, damit er als Nachfüllq…
 - RETREAT_AMPLE – Einheiten: ab so viel Vorrat ist eine FOB (oder ein LKW) ein gutes Rückzugsziel…
 - RETREAT_EMPTY_PEN – px: Malus für eine FOB unter RETREAT_AMPLE bei der Wahl des Rückzugsziels
 - RETREAT_SPREAD – px: seitliche Streuung der Rückzugspunkte an einer FOB (zufällig)
 - RETREAT_OFFSET – px: Versatz der Rückzugspunkte von der FOB
-- WALL_OFFSET – Mauer im Abstand (Zellen) vom Zentrum der Hauptstadt
+- WALL_OFFSET – Mauerlinie vor der Hauptstadt (build.js)
 - WALL_HALF – Mauerlinie: 2 × WALL_HALF + 1 Zellen, Tor in der Mitte
 - WALL_RETRY – s Pause, wenn die Mauerlinie schon steht oder nichts baubar war
 - WALL_EVERY – s zwischen zwei Versuchen, die Mauerlinie vor der Hauptstadt zu bauen
 - WALL_BUILDERS_R – px: nur Schützen in diesem Umkreis der Mauerlinie bauen sie
 - WALL_BUILDERS – höchstens so viele Schützen bauen die Mauer
-- MIX – Zielanteile der Kampfeinheiten
+- MIX – Armeemischung, Sparen und Angriffswellen (produce.js / combat.js)
 - SAVE_DEFICIT – Defizit einer Sorte (Anteil am Auftrag), ab dem die KI auf sie spart, statt die…
 - SAVE_STEEL_DEFICIT – Defizit einer stahlpflichtigen Sorte, ab dem die KI Stahl für sie zurückhält (I…
 - THREAT_PER_UNIT – mittlerer Geldwert einer Kampfeinheit (Mix) für die Schätzung einer Besatzung
@@ -69,7 +69,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - WAVE_MIN – Untergrenze des Geduld-Faktors
 - WAVE_NEUTRAL – gehört die Zone niemandem, geht die Welle schon mit diesem Anteil der gefordert…
 - WAVE_SEEN_SHARE – Anteil der Besatzung einer gegnerischen Zone, den die KI sehen muss, damit der…
-- SCOUT_MIN_ARMY – Kampfeinheiten, ab denen sich die KI einen Späher leistet
+- SCOUT_MIN_ARMY – Späher und Aufklärungsdrohne (Normal und Schwer, combat.js); bei schlechtem Wet…
 - SCOUT_FROM – s Spielzeit, ab der ein Späher gebaut wird
 - SCOUT_FUEL – Späher kehrt unter diesem Treibstoffanteil zur Hauptstadt zurück
 - SCOUT_REFILL – und fliegt erst wieder aus, wenn der Tank so voll ist
@@ -86,12 +86,12 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - WX_SCOUT_SIGHT – Sichtfaktor (Wetter), unter dem der Späher früher kommt:
 - WX_SCOUT_ARMY – schon ab so vielen Kampfeinheiten
 - WX_SCOUT_FROM – und ab dieser Spielzeit (s)
-- COUNTER_MIN – sichtbare gegnerische Kampfeinheiten, ab denen die Mischung angepasst wird
+- COUNTER_MIN – Konter-Mix (Normal und Schwer, produce.js counterBase): Mischung gegen die gese…
 - COUNTER_WEIGHT – Stärke der Anpassung (0 = Grundmischung)
 - COUNTER_FLOOR – Mindestanteil jeder Einheitenart nach der Anpassung
 - COUNTER_ARMOR_W – Gewicht der Anpassung an gepanzerte Gegner für PAK und Panzer (Schützen und Sch…
 - TANK_MIN_SHARE – Mindestanteil Kampfpanzer an der Gesamtmischung (Paket „KI-Panzer und Stahl“: s…
-- RAID_MIN – Besatzung/Reserven ab so vielen freien Einheiten schicken auf Schwer einen Flan…
+- RAID_MIN – Flanken-Überfälle (RAID_*: Schwer, *_NORMAL: Normal, combat.js startRaid)
 - RAID_MIN_NORMAL – freie Einheiten auf Normal für einen verkleinerten Flanken-Überfall
 - RAID_SHARE – Anteil der Gruppe für den Überfall (Schwer)
 - RAID_SHARE_NORMAL – Anteil der Gruppe für den Überfall (Normal)
@@ -119,23 +119,23 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - FORM_COLUMN_DIST – px: ab dieser Marschdistanz nutzt ein unbedrängter Marsch die Kolonne
 - FORM_LINE_FOES – sichtbare Gegner am Ziel, ab denen im offenen Feld die Linie statt Keil gewählt…
 - FORM_LINE_SPREAD – px: mittlere Gegner-Streuung am Ziel, ab der die Linie die breitere Feuerfront…
-- FALLBACK_ODDS – Gruppe zieht ab, wenn die Gegner im Feuer so viel Mal ihren Wert übertreffen
+- FALLBACK_ODDS – Gruppen-Rückzug (Schwer, combat.js)
 - FALLBACK_MIN_FOES – und mindestens so viele Gegner sichtbar sind
 - FALLBACK_DIST – Rückzugsstrecke Richtung Basis
 - FALLBACK_GROUP_EXTRA – px: eigene Einheiten zählen zur Rückzugsgruppe bis THREAT_RANGE + so viel um de…
 - FALLBACK_HOLD – s, in denen nach einem Rückzug keine Angriffsbefehle kommen
-- ENG_NEAR – Baufahrzeug näher an einer Baustelle: die automatische Zuweisung übernimmt
+- ENG_NEAR – Baufahrzeuge (build.js / produce.js)
 - ENG_BASE – Baufahrzeuge, die die KI hält, solange sie weniger fertige FOBs als ENG_MORE_FO…
 - ENG_MORE – Baufahrzeuge, die die KI ab ENG_MORE_FOBS fertigen FOBs hält
 - ENG_MORE_FOBS – fertige FOBs, ab denen die KI ENG_MORE Baufahrzeuge hält
 - ENG_EVERY – s zwischen zwei Anfahrtbefehlen an ein Baufahrzeug je Baustelle
 - ENG_GAP – px: der Anfahrtspunkt liegt so weit unter dem Rand der Baustelle
 - ENG_TAKEN_PEN – px: Malus für eine Baustelle, die schon ein anderes Baufahrzeug anfährt
-- SUPPLY_BEHIND – Versorger steht so weit hinter dem Schwerpunkt der Armee
+- SUPPLY_BEHIND – LKW-Versorger der Armee und Pendler (logistics.js)
 - SUPPLY_FROM – Kampfeinheiten, ab denen ein LKW als Versorger der Armee fährt
 - PEND_PER – ein Pendler-LKW je so vielen Außen-FOBs (aufgerundet)
 - PEND_MAX – höchstens so viele Pendler-LKW
-- QUEUE_RICH – Geld, ab dem die Warteschlange eines Ausbildungsgebäudes länger sein darf:
+- QUEUE_RICH – Warteschlangen der Ausbildung und Aufträge je Denkschritt (produce.js)
 - QUEUE_LONG – so viele Aufträge mit genug Geld
 - QUEUE_SHORT – sonst so viele
 - TRUCK_QUEUE_MAX – LKW: ein Auftrag kommt nur in ein Gebäude, dessen Warteschlange kürzer als so v…

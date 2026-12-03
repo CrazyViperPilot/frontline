@@ -9,4 +9,4 @@ Teil der Rezepte für Erweiterungen (Einstieg: `CLAUDE.md` im Wurzelordner, Absc
    Die Armee ist je Spielart verschieden (`game.mode.aiArmy`):
    in der Eroberung läuft `conquestArmy` (`js/ai/army/conquest.js`: Flaggenziele, Erscheinungsort), nicht `army()`.
    Wellenschätzung, Späher-Schätzung und Flankenangriff gelten nur klassisch.
-3. `test/ai.test.js` und `test/ki-partie.test.js` (KI gegen KI über feste Seeds) und `npm run metrics` (Kennzahlen, KI-Abdeckung) laufen lassen; PRD §10 und die Tabelle „KI-Konstanten“ aktualisieren.
+3. `test/ai.test.js` und `test/ki-partie.test.js` (KI gegen KI über feste Seeds) und `npm run metrics` (Kennzahlen, KI-Abdeckung) laufen lassen; PRD §10 (`docs/prd/ki.md`, passender Unterabschnitt) anpassen; die Tabelle `docs/prd/ki-konstanten.md` erzeugt `npm run docs`.

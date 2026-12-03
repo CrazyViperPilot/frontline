@@ -1,1 +1,0 @@
-**Modelle aus Dateien** (nur Bild, Probe): Einheiten können ein fertiges Low-Poly-Modell aus einer freien .glb-Datei bekommen (Werkzeug `tools/glb2mesh.mjs`); als erstes der Kampfpanzer, im Spiel mit `?modelle=glb`.

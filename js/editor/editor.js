@@ -10,7 +10,7 @@ import { generateMap } from '../game/map.js';
 import { drawMapObjects, invalidateTerrain } from '../render/terrain.js';
 import { Camera, ISO_K } from '../render/camera.js';
 import { hasWebGL2, showNoWebGL2 } from '../ui/menu/nowebgl.js';
-import { setIsoGround, TOWN_H } from '../render/iso.js';
+import { setIsoGround } from '../render/iso.js';
 import { readShadows, readDetail } from '../ui/menu/prefs.js';
 import { Game } from '../game/game.js';
 import { createEmptyMap, normalizeMap, checkMap, accessRoutes, describeMap, isFixedMap, MAX_SPAWNS, MAX_FLAGS, PYLON_LINES, MAX_CRATES, MAX_FIELDS, FIELD_CROPS, MAX_FORDS, MAX_BRIDGES, BRIDGE_LEN, MAX_PAVING, PLAZA_SIZE, WALK_W, MAX_PROPS } from '../game/mapdata.js';
@@ -26,6 +26,7 @@ import { GATE } from '../game/props.js';
 import { forgetPropLooks } from '../render/mapprops.js';
 import { Relief, RELIEF, COARSE_N, reliefOf, setRelief } from '../game/relief.js';
 import { footprint, overlaps, blockerOf, stackTarget, blockerName } from './space.js';
+import { houseTall } from '../render/maptown.js';
 
 const W = BALANCE.map.width;
 const H = BALANCE.map.height;
@@ -404,7 +405,7 @@ function pickAt(wx, wy, sx = null, sy = null) {
     if (inside(wx, wy, tol * 0.4)) return { k: 'building', o: b };
     if (sx !== null) {
       // Ein Klick aufs Dach liegt auf dem Boden hinter dem Fußabdruck (Höhe mit der Neigung der freien Kamera)
-      const roof = st.cam.screenToWorld(sx, sy + st.cam.heightPx(b.kind === 'train' ? 30 : TOWN_H[b.kind] ?? 40));
+      const roof = st.cam.screenToWorld(sx, sy + st.cam.heightPx(b.kind === 'train' ? 30 : houseTall(b)));
       if (inside(roof.x, roof.y, 0)) return { k: 'building', o: b };
     }
   }

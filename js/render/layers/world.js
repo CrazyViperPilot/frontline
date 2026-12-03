@@ -1,10 +1,11 @@
 // Renderer, gemeinsames Welt-Zeug für Iso und 3D: Kisten, Narben, Trümmer, Rauchquellen, Bodenhöhe, Gelände.
 // Methoden der Klasse Renderer (layers/core.js), eingehängt über Object.assign (worldMethods).
 import { CITY } from '../../data/city.js';
-import { unitLift, buildingHeight, TOWN_H } from '../iso.js';
+import { unitLift, buildingHeight } from '../iso.js';
 import { drawCrater } from '../fx.js';
 import { mineVisible } from '../../game/mines.js';
 import { TILE } from './consts.js';
+import { houseTall } from '../maptown.js';
 
 const SMOKE_AT = 0.6; // Gebäude und Häuser rauchen unter diesem Lebensanteil, Fahrzeuge unter VEHICLE_SMOKE
 const VEHICLE_SMOKE = 0.5;
@@ -77,7 +78,7 @@ export const worldMethods = {
     for (const h of g.houses ?? []) {
       if (!h.alive || h.ruined || h.hp >= h.maxHp * SMOKE_AT || !inRect(h.x, h.y, pad) || !(h.team === this.team || seen(h.x, h.y))) continue;
       const f = h.hp / h.maxHp;
-      out.push({ x: h.x, y: h.y, lift: (TOWN_H[h.type] || 40) * 0.85, s: 8 + Math.max(h.pw, h.ph) / 14, k: (SMOKE_AT - f) / SMOKE_AT, fire: f < FIRE_AT, seed: -h.id * 7 });
+      out.push({ x: h.x, y: h.y, lift: houseTall(h) * 0.85, s: 8 + Math.max(h.pw, h.ph) / 14, k: (SMOKE_AT - f) / SMOKE_AT, fire: f < FIRE_AT, seed: -h.id * 7 });
     }
     for (const u of g.units) {
       if (!u.alive || u.house || u.def.armor === 'inf' || u.hp >= u.maxHp * VEHICLE_SMOKE || !inRect(u.x, u.y, pad) || !shown(u)) continue;

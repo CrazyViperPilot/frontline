@@ -98,8 +98,9 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - drawPropShadowIso(ctx, cam, o, season, dpr) – Iso: Schatten eines Props, scharf begrenzt in Richtung der festen Sonne (bei Dr…
 - drawPropsMini(ctx, looks, minPx) – Minimap (Weltkoordinaten, Transformation gesetzt): Kacheln als Zellen, Einzelst…
 
-## maptown.js (21 KB)
+## maptown.js (23 KB)
 - setMapTown(map) – Zu Beginn jedes Bilds (Renderer): Felder der Karte merken (Gehöfte erkennt man…
+- houseTall(h) – Höhe eines Gebäudes der Kartenstadt (Welt-Pixel) für Klick aufs Dach, Fahne und…
 - mapPylons(map) – Strommasten der Karte mit Richtung und Nachfolger (pylonNet), neu berechnet, we…
 - drawHouseYard(ctx, b, zoom, season, rot, no3dShadow) – Iso, Bodendurchgang (seit Paket „Wohnhaus“): Hof, Vorplatz, Weg und Schatten ei…
 - houseYardTrees(b, rot)
@@ -131,6 +132,12 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - FACH_WALL
 - NEU_WALL
 - NEU_ACC
+- PLATTE_WALL
+- PLATTE_ACC
+- PLATTE_FLOORS
+- PLATTE_FH
+- PLATTE_BASE
+- platteTop
 - BARN
 - HALL_WALL
 - HALL_BAND
@@ -232,5 +239,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## nature.js (23 KB)
 - SPECIES – Baumarten
 - forestKind(o) – Waldart (fest nach Lage des Walds): Laubwald, Nadelwald oder Mischwald
-- forestSpecies(kind, u) – Art eines Baums im Wald nach Waldart; u ∈ [0, 1) ist der Zufall des Baums
-- treeLook3d(t, season, out) – Aussehen eines Baums für die Ansicht 3D (render3d/trees3d.js), gleich gewürfelt…

@@ -3,7 +3,7 @@
 // Methoden der Klasse Renderer (layers/core.js), eingehängt über Object.assign (isoViewMethods).
 import { railList } from '../terrain.js';
 import { drawStar } from '../sprites.js';
-import { setIsoGround, setUprightAt, unitLift, buildingHeight, TOWN_H } from '../iso.js';
+import { setIsoGround, setUprightAt, unitLift, buildingHeight } from '../iso.js';
 import { scarAlpha } from '../../game/scars.js';
 import { drawBridgeIso, drawBridgeBar, bridgeBar } from '../bridge.js';
 import { drawPark, drawHouseYard } from '../maptown.js';
@@ -13,6 +13,7 @@ import { drawCityGround } from '../citylayer.js';
 import { drawWays } from '../ways.js';
 import { TILE, SMALL_FX, HP_OFFSET, STAR_UP, STAR_R, ISO_PAD, SC } from './consts.js';
 import { ISO_PASSES, runPasses } from './passes.js';
+import { houseTall } from '../maptown.js';
 
 const ISO_STAR_UP = 0; // Iso: zusätzlich angehoben (Welt-px), über dem Kopf der Figur
 
@@ -183,7 +184,7 @@ export const isoViewMethods = {
     for (const h of g.garrisoned ?? []) {
       if (!inRect(h.x, h.y, PAD) || !(h.team === team || f.reveal || g.sees(team, h))) continue;
       if (relief) cam.pin(this.baseHeight({ t: 0, o: h.src }));
-      const p = cam.projectUp(h.x, h.y, (TOWN_H[h.type] || 40) + 20);
+      const p = cam.projectUp(h.x, h.y, houseTall(h) + 20); // Plattenbau höher (maptown.js)
       if (h.team === team) this.drawWindows(ctx, h, cam); // Feuerbereich (seit v5.67), mit derselben Höhe wie das Haus
       cam.unpin();
       this.drawGarrison(ctx, p.x, p.y, h);

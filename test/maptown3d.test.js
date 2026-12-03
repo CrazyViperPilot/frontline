@@ -6,14 +6,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateMap } from '../js/game/map.js';
 import { FIXED_MAPS } from '../js/data/maps/index.js';
-import { setMapTown, mapPylons, q8 } from '../js/render/maptown.js';
+import { setMapTown, mapPylons, q8, platteTop, PLATTE_FLOORS, houseTall, mapInfo } from '../js/render/maptown.js';
+import { TOWN_H } from '../js/render/iso.js';
 import { PYLON_TALL, PLANT_TALL } from '../js/render/landmarks.js';
 import { hasMapTown3d, mapTownGeometry, mapTownKey, mapTownScale, mapTownYaw, mapTownColor, Wires3D, MAP_KINDS } from '../js/render3d/maptown3d.js';
 import { KIT_MATS } from '../js/render3d/kit3d.js';
 import { flat, trisOf } from './geohelp.js';
 
 // Bildhöhen der gemalten Bilder (maptown.js HOUSE_TALL, TALL; Wachturm 115 · k, Zug 36)
-const TALL = { alt: 52, klinker: 53, fach: 46, neu: 46, farm: 48, hall: 44, factory: 122, wall: 22, station: 60, platform: 34, plant: PLANT_TALL, tower: 115, train: 36, pylon: PYLON_TALL };
+const TALL = { alt: 52, klinker: 53, fach: 46, neu: 46, farm: 48, hall: 44, factory: 122, wall: 22, station: 60, platform: 34, plant: PLANT_TALL, tower: 115, train: 36, pylon: PYLON_TALL,
+  platte5: platteTop(PLATTE_FLOORS.platte5), platte10: platteTop(PLATTE_FLOORS.platte10) };
 const MAX_TRIS = { house: 3200, hall: 2000, factory: 2600, wall: 1200, train: 700, station: 3200, platform: 600, plant: 3600, tower: 1800, pylon: 1800 };
 
 const maps = [
@@ -111,12 +113,12 @@ test('Kartenstadt 3D: jede Variante ist gültige Geometrie, begrenzt in Dreiecke
   }
 });
 
-test('Kartenstadt 3D: Häuser teilen ≤ 8 Geometrien über Instanzfarbe, grobe Fernform spart Dreiecke', () => {
+test('Kartenstadt 3D: Häuser teilen ≤ 11 Geometrien über Instanzfarbe, grobe Fernform spart Dreiecke', () => {
   const [, map] = maps[0];
   setMapTown(map);
   const houses = map.town.buildings.filter((b) => b.kind === 'house');
   const keys = new Set(houses.map(mapTownKey));
-  assert.ok(keys.size <= 8, `${keys.size} Hausgeometrien (erwartet ≤ 8)`);
+  assert.ok(keys.size <= 11, `${keys.size} Hausgeometrien (erwartet ≤ 11: 8 und Plattenbau mit/ohne Wandbild, Hochhaus)`);
   assert.ok(houses.length > keys.size * 20, 'zu wenig geteilt');
   const cols = new Set(houses.map(mapTownColor));
   assert.ok(cols.size >= 8, `nur ${cols.size} Hausfarben`);
@@ -182,4 +184,18 @@ test('Kartenstadt 3D: Leitung (Wires3D) folgt den Masten, ohne NaN, mit Durchhan
   assert.equal(w.update(net, () => 0, () => false), 0);
   assert.equal(w.mesh.visible, false);
   assert.equal(w.attr.version, v3);
+});
+
+test('Kartenstadt: Plattenbau mit 5 und 10 Geschossen, Dachhöhe je Haus (Fahne, Rauch, Klick) über houseTall', () => {
+  const [, map] = maps[1];
+  setMapTown(map);
+  const tall = {};
+  for (const b of map.town.buildings) {
+    if (b.kind !== 'house') continue;
+    const st = mapInfo(b).style;
+    tall[st] = houseTall({ src: b, type: 'house' });
+  }
+  assert.ok(tall.platte5 && tall.platte10, 'Seed 7 hat beide Plattenbauten');
+  assert.equal(tall.alt, TOWN_H.house, 'andere Häuser behalten ihre Höhe');
+  assert.ok(tall.platte5 > TOWN_H.house && tall.platte10 > tall.platte5 * 1.6, `Höhen ${tall.platte5} / ${tall.platte10}`);
 });

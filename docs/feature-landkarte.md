@@ -102,7 +102,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Echte Höhen in 3D (Körper nicht gestreckt) | `steuerung-oberflaeche` | `render/camera.js` `HEIGHT_SCALE`, `heightK` | `render3d/camera3d.js` | `freecam`, `camera` |
 | Perspektive in 3D (Bildwinkel, Bodenmarken projiziert) | `steuerung-oberflaeche` | `render/camera.js` `project` | `camera3d.js`, `renderer3d.js` `decalView` | `perspektive` |
 | Straßen, Wege, Gleise, Felder, Pflaster in 3D (Kacheltexturen auf dem Höhennetz, Schienen als Körper) | – | `render3d/ways3d.js` | `renderer3d.js` `terrain3d`, `render/ways.js` | `ways3d` |
-| 3D, Kartenstadt (Häuser, Hallen, Mauern, Turm, Masten, Leitung) | `zone-gelaende` | `render3d/maptown3d.js` | `town3d.js`, `render/maptown.js` | `maptown3d` |
+| 3D, Kartenstadt (Häuser mit Plattenbau, Hallen, Mauern, Turm, Masten, Leitung) | `zone-gelaende` | `render3d/maptown3d.js` | `town3d.js`, `render/maptown.js` | `maptown3d` |
 | Einheiten und Wracks in 3D (Instancing über Teams, Lackfoto, verkohlte Fahrzeugwracks mit Turm) | – | `render3d/units3d.js`, `wrecks3d.js` | `renderer3d.js` `unit3d`, `wreck3d`; `solids3d.js` | `wrecks3d` |
 | Objektlicht: Himmelslicht, Sonne warm/kühl, Umrisslinien (Detailstufe) | `steuerung-oberflaeche` | `render3d/shade3d.js`, `outline3d.js` | `renderer3d.js` Durchlauf „Objekte“ | `outline3d` |
 | Modelle aus Dateien (freie .glb, `?modelle=glb`, Probe: Kampfpanzer) | – | `render/units/meshunit.js`, `tools/glb2mesh.mjs` | `unitpaint.js` `setUnitStyle` | `meshunit` |

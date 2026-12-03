@@ -1,5 +1,6 @@
 // Kartenstadt (seit v5.23, PRD §15): Gebäude der Karte, gemalt wie die Stadtgebäude, in 2D (von oben) und isometrisch.
-//   Häuser in der Stadt: Altbau auf Grundstück (Hof, Mauer, Weg, Hofbäume; Walmdach mit Gauben), Klinkerhaus mit Balkonen, Fachwerkhaus, Neubau mit Flachdach
+//   Häuser in der Stadt: Altbau auf Grundstück (Hof, Mauer, Weg, Hofbäume; Walmdach mit Gauben), Klinkerhaus mit Balkonen, Fachwerkhaus, Neubau mit Flachdach,
+//   Plattenbau wie in Łódź (5 oder 10 Geschosse, Bild in render3d/maptown3d.js; Höhe je Haus: houseTall)
 //   Gehöft (Haus mit Äckern daneben): Wohnhaus, Scheune und Silo; einzelne Häuser auf dem Land: Fachwerk- oder Klinkerhaus
 //   Halle: Lagerhalle aus Wellblech mit Rolltoren, Rampen, Oberlichtern und Büro; Fabrik: Shedhalle, Bürobau, Schornstein, Silos, Hof
 //   Mauern ums Fabrikgelände, der stehende Zug (Lok, Containerwagen, Kesselwagen), Bahnhof und Bahnsteig (Karteneditor)
@@ -15,6 +16,7 @@ import { parkDeco } from './terrain.js';
 import { circle, rectF, polyF } from './isokit.js';
 import { hashXY } from './color.js';
 import { pylonNet } from './landmarks.js';
+import { TOWN_H } from './iso.js';
 
 // ---------- Farben ----------
 
@@ -27,6 +29,15 @@ const TIMBER = '#4d3627';
 const FACH_WALL = '#f2ede1';
 const NEU_WALL = ['#ebe8e1', '#d8d1c3', '#cdd5d8'];
 const NEU_ACC = ['#d0763a', '#4f86b8', '#6d9a4c'];
+// Plattenbau (Paket „Plattenbau“): Großtafelbau wie in Łódź (Widzew, Retkinia). Wand: Beton grau, Beige, wärmegedämmt saniert in
+// Gelb, Lachs, Grün, Blau (Instanzfarbe); Brüstungen der Loggien in einer Akzentfarbe je Variante. Höhen in Welt-Pixeln.
+const PLATTE_WALL = ['#c9c5bb', '#d8ccb0', '#e6d49a', '#e2b8a0', '#bfd2ab', '#b8cad6'];
+const PLATTE_ACC = ['#d9823f', '#5c8fc0', '#7aa35a'];
+const PLATTE_FLOORS = { platte5: 5, platte10: 10 }; // Geschosse je Stil: Riegel ohne Aufzug, Punkthochhaus mit Aufzug
+const PLATTE_FH = 10.5; // Geschosshöhe
+const PLATTE_BASE = 2.4; // Sockel (Kellerfenster) unter dem Erdgeschoss
+/** Oberkante eines Plattenbaus mit fl Geschossen: Sockel, Geschosse, Attika, Dachaufbau (Treppenhaus bzw. Aufzug). */
+const platteTop = (fl) => PLATTE_BASE + fl * PLATTE_FH + 1.4 + (fl > 6 ? 8 : 4);
 const BARN = ['#8a4b33', '#7a5a3c', '#6f3f2f'];
 const HALL_WALL = ['#c9ccc8', '#d4c8a8', '#a3b2be'];
 const HALL_BAND = ['#2f6aa8', '#c0442f', '#2f8a5a', '#d08a24'];
@@ -198,10 +209,24 @@ function infoOf(b) {
     const r = (seed >>> 4) % 100;
     if (near && !inTown) o.style = 'farm';
     else if (!inTown) o.style = r < 60 ? 'fach' : 'klinker';
-    else o.style = r < 34 ? 'alt' : r < 64 ? 'klinker' : r < 84 ? 'neu' : 'fach';
+    // Neubauten (64 … 84) seit Paket „Plattenbau“ zum größten Teil Plattenbauten mit 5 oder 10 Geschossen; Karten bleiben gleich
+    else o.style = r < 34 ? 'alt' : r < 64 ? 'klinker' : r < 70 ? 'neu' : r < 80 ? 'platte5' : r < 84 ? 'platte10' : 'fach';
   }
   infos.set(b, o);
   return o;
+}
+
+/**
+ * Höhe eines Gebäudes der Kartenstadt (Welt-Pixel) für Klick aufs Dach, Fahne und Feuerbereich besetzter Häuser, Rauch: Plattenbau nach
+ * Geschossen, sonst TOWN_H je Art. h: Haus des Spiels (h.src = Gebäude der Karte) oder das Gebäude selbst.
+ */
+export function houseTall(h) {
+  const b = h.src ?? h;
+  if (b.kind === 'house') {
+    const fl = PLATTE_FLOORS[infoOf(b).style];
+    if (fl) return platteTop(fl);
+  }
+  return TOWN_H[h.type ?? b.kind] || 40;
 }
 
 // ---------- Schnittstelle ----------
@@ -490,7 +515,7 @@ export function drawMapTownMini(ctx, town, season = 'summer') {
 
 export {
   infoOf as mapInfo, towerSide, q8, TW, TW_SIDE, TW_HUT, TW_RADAR, TW_ANT, TW_LAMP, TW_LEG, TW_DECK, TW_GRATE, TW_WALL, TW_RIM, TW_ROOF,
-  TW_GLASS, TW_RAIL, PLASTER, TILES, SLATE, BRICK, SHUTTER, TIMBER, FACH_WALL, NEU_WALL, NEU_ACC, BARN, HALL_WALL, HALL_BAND, METAL_ROOF,
+  TW_GLASS, TW_RAIL, PLASTER, TILES, SLATE, BRICK, SHUTTER, TIMBER, FACH_WALL, NEU_WALL, NEU_ACC, PLATTE_WALL, PLATTE_ACC, PLATTE_FLOORS, PLATTE_FH, PLATTE_BASE, platteTop, BARN, HALL_WALL, HALL_BAND, METAL_ROOF,
   FACT_WALL, FACT_ROOF, SKY, CONC, YARD, CONTAINER, ALT_WALL, ALT_ROOF, ALT_STONE, ALT_QUOIN, ALT_H, ALT_RH, altPlan, spots,
 };
 

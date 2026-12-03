@@ -14,7 +14,7 @@ import { gate3d, lorry3d } from './works3d.js';
 import { shade, tint, GLASS } from '../render/isokit.js';
 import {
   mapInfo, towerSide, q8, TW, TW_SIDE, TW_HUT, TW_RADAR, TW_ANT, TW_LAMP, TW_LEG, TW_DECK, TW_GRATE, TW_WALL, TW_RIM, TW_ROOF, TW_GLASS,
-  TW_RAIL, PLASTER, TILES, BRICK, SHUTTER, TIMBER, FACH_WALL, NEU_WALL, NEU_ACC, BARN, HALL_WALL, HALL_BAND, METAL_ROOF, FACT_WALL,
+  TW_RAIL, PLASTER, TILES, BRICK, SHUTTER, TIMBER, FACH_WALL, NEU_WALL, NEU_ACC, PLATTE_WALL, PLATTE_ACC, PLATTE_FLOORS, PLATTE_FH, PLATTE_BASE, BARN, HALL_WALL, HALL_BAND, METAL_ROOF, FACT_WALL,
   FACT_ROOF, SKY, CONC, YARD, CONTAINER, ALT_WALL, ALT_ROOF, ALT_STONE, ALT_QUOIN, ALT_H, ALT_RH, altPlan, spots,
 } from '../render/maptown.js';
 import { PLANT_BRICK, PLANT_CLAD, PLANT_ROOF, PLANT_SKY, PLANT_STEEL, PY, PYLON_WIRES } from '../render/landmarks.js';
@@ -377,6 +377,113 @@ function neubau(k, o) {
   k.box(...R(a1 - 12, a1 - 3, bm - 5, bm + 5), r, r + 6, tint(wall, 0.05), '#a29f97', { mat: null });
 }
 
+// ---------- Plattenbau (Paket „Plattenbau“) ----------
+// Großtafelbau wie in Łódź: 5 Geschosse als Riegel über die Länge des Grundstücks (zwei Treppenhäuser, ohne Aufzug) oder 10 Geschosse als
+// Punkthochhaus (ein Treppenhaus, Aufzugsaufbau). Das Haus steht im Grundriss der Karte, vor der Eingangsseite (b1) ein Vorhof mit Weg,
+// Rasen und Parkplätzen. Fassade: Plattenfugen (waagrecht je Geschoss, senkrecht je Tafel), Fenster je Tafel, Treppenhaus als Glasstreifen
+// mit Vordach; Rückseite (b0) Loggien mit farbigen Brüstungen; Giebel fensterlos, beim ersten Farbton mit Wandbild (wie in Łódź).
+// Wandfarbe über instanceColor (k.tint), Akzent je Variante (o.c).
+const PL_JOINT = '#8f8c84'; // Fugen der Tafeln
+const PL_STAIR = '#b7b2a6'; // Treppenhaus-Wand (ungetönt, etwas dunkler)
+const PL_SOCKEL = '#7f7c75';
+const PL_CARS = ['#9a2f2a', '#d8d8d2', '#2f4f7a', '#56605a', '#c9a227'];
+const MURAL = ['#2f6a9a', '#e0b23a', '#c0442f', '#f1ede0', '#3f8a5a']; // Wandbild am Giebel
+
+function plattenbau(k, o) {
+  const f = frame(o.long);
+  const R = f.R;
+  const fl = PLATTE_FLOORS[o.style];
+  const tall = fl > 6;
+  const FH = PLATTE_FH;
+  const B0 = PLATTE_BASE;
+  const H = B0 + fl * FH;
+  // Grundriss des Hauses im Grundstück: Riegel fast über die ganze Länge, Punkthaus mittig; vorn (b1) bleibt der Vorhof
+  const a0 = tall ? o.a0 + 15 : o.a0 + 3;
+  const a1 = tall ? o.a1 - 15 : o.a1 - 3;
+  const b0 = o.b0 + 6;
+  const b1 = tall ? o.b1 - 22 : o.b1 - 24;
+  const am = (a0 + a1) / 2;
+  // Vorhof: Rasen, Weg zu jedem Eingang, Parkstreifen am Rand
+  k.flat(...R(o.a0, o.a1, o.b0, o.b1), '#86a55e', 0.04);
+  k.flat(...R(o.a0, o.a1, o.b1 - 9, o.b1), '#7d7f7c', 0.06);
+  const stairs = tall ? [am] : [a0 + (a1 - a0) * 0.27, a0 + (a1 - a0) * 0.73];
+  for (const a of stairs) k.flat(...R(a - 3, a + 3, b1, o.b1 - 9), '#a9a69d', 0.07);
+  if (!k.coarse) {
+    const slots = spots(o.a0, o.a1, 11, 7).filter((a) => !stairs.some((s) => Math.abs(a - s) < 6));
+    slots.forEach((a, i) => {
+      if ((o.seed + i * 7) % 3 !== 0) k.car(...f.at(a, o.b1 - 4.5), f.cross, PL_CARS[(o.seed + i) % PL_CARS.length]);
+    });
+    k.tree(...f.at(o.a0 + 5, b1 + 7), 0.9, 1);
+    if (!tall) k.tree(...f.at(o.a1 - 5, b1 + 7), 0.8, 2);
+  }
+  // Baukörper (getönt), Sockel, Attika
+  k.tint = true;
+  k.box(...R(a0, a1, b0, b1), 0, H, '#ffffff', '#ffffff', { top: false });
+  k.box(...R(a0 - 0.4, a1 + 0.4, b0 - 0.4, b1 + 0.4), H, H + 1.4, '#ffffff', '#ffffff', { top: false });
+  k.tint = false;
+  k.wallBand(...R(a0, a1, b0, b1), 0, B0, PL_SOCKEL);
+  k.parapet(...R(a0 - 0.4, a1 + 0.4, b0 - 0.4, b1 + 0.4), H + 1.4, '#a9a59b', '#8f8d86');
+  // waagrechte Fugen je Geschoss (alle vier Wände)
+  for (let i = 1; i <= fl; i++) k.ledge(...R(a0, a1, b0, b1), B0 + i * FH - 0.2, PL_JOINT, 0.1, 0.35);
+  const rows = Array.from({ length: fl }, (_, i) => [B0 + i * FH + 3, B0 + i * FH + 8.6]);
+  const panel = 6.6; // Breite einer Tafel
+  const along = (lo, hi) => spots(lo, hi, panel * 1.55, 4);
+  // senkrechte Fugen auf den Langseiten
+  if (!k.coarse) {
+    for (const [face, plane] of [[f.face.b1, b1], [f.face.b0, b0]]) {
+      for (let a = a0 + panel * 1.55; a < a1 - 2; a += panel * 1.55) k.facePanel(face, plane, a - 0.14, a + 0.14, B0, H, PL_JOINT, 0.1, NOWIN);
+    }
+  }
+  // Eingangsseite b1: Fenster je Tafel, Treppenhäuser als Glasstreifen mit Vordach und Stufen
+  const front = along(a0, a1).filter((a) => !stairs.some((s) => Math.abs(a - s) < 6.5));
+  k.winsAt(f.face.b1, b1, front, rows, 5.6, { seed: o.seed, frame: false, lit: 0.22 });
+  for (const s of stairs) {
+    fbox(k, f.face.b1, b1, s - 4.2, s + 4.2, 0.6, 0, H + 3.5, PL_STAIR, PL_STAIR, { mat: null });
+    for (let i = 0; i < fl; i++) k.facePanel(f.face.b1, b1 + 0.6, s - 2.4, s + 2.4, B0 + i * FH + 5.5, B0 + i * FH + 10.5, '#6f8fa3', 0.12, { win: 0.4, snow: false });
+    k.door(f.face.b1, b1 + 0.6, s, 4, 7.4, '#4a4f52');
+    fbox(k, f.face.b1, b1 + 0.6, s - 4.6, s + 4.6, 4.2, 8.2, 9, '#c3bfb5', '#a3a097', { mat: null }); // Vordach
+    fbox(k, f.face.b1, b1 + 0.6, s - 3.2, s + 3.2, 2.2, 0, 0.8, '#a9a69d', '#bdbab2', { mat: null }); // Stufe
+  }
+  // Rückseite b0: Loggien (Balkontüren und Fenster dahinter, Brüstung in Akzentfarbe), im Erdgeschoss Fenster
+  const back = along(a0, a1);
+  k.winsAt(f.face.b0, b0, back, rows, 5.6, { seed: o.seed + 40, frame: false, lit: 0.22 });
+  if (!k.coarse) {
+    for (let i = 1; i < fl; i++) {
+      back.forEach((a, j) => {
+        if (j % 2 === (tall ? 0 : 1)) k.balcony(f.face.b0, b0, a - 4.6, a + 4.6, B0 + i * FH + 0.8, 3.2, i % 3 === 1 ? PLATTE_ACC[(j >> 1) % PLATTE_ACC.length] : '#e9e6df');
+      });
+    }
+  }
+  // Giebel (a0, a1): fensterlos; Punkthaus mit Fenstern an den Ecken; erster Farbton mit Wandbild auf dem Giebel a1
+  if (tall) {
+    for (const [face, plane, sd] of [[f.face.a1, a1, 3], [f.face.a0, a0, 9]]) {
+      k.winsAt(face, plane, [b0 + 6, b1 - 6], rows, 5, { seed: o.seed + sd, frame: false, lit: 0.22 });
+    }
+  } else if (o.c === 0 && !k.coarse) {
+    const bw = b1 - b0;
+    const h0 = B0 + FH;
+    const h1 = H - FH * 0.6;
+    k.facePanel(f.face.a1, a1, b0 + 3, b1 - 3, h0, h1, MURAL[3], 0.1, NOWIN);
+    k.facePanel(f.face.a1, a1, b0 + 3, b0 + bw * 0.55, h0, h0 + (h1 - h0) * 0.45, MURAL[0], 0.14, NOWIN);
+    k.facePanel(f.face.a1, a1, b0 + bw * 0.35, b1 - 3, h0 + (h1 - h0) * 0.38, h1 - 4, MURAL[1], 0.16, NOWIN);
+    k.facePanel(f.face.a1, a1, b0 + bw * 0.2, b0 + bw * 0.5, h0 + (h1 - h0) * 0.6, h0 + (h1 - h0) * 0.85, MURAL[2], 0.18, NOWIN);
+  }
+  // Dach: Treppenhausköpfe bzw. Aufzugsaufbau, Antennen
+  const r = H + 1.4;
+  if (tall) {
+    k.box(...R(am - 7, am + 7, b0 + (b1 - b0) * 0.3, b1 - 3), r, r + 8, '#b3afa5', '#9c998f', { mat: null });
+  } else {
+    for (const s of stairs) k.box(...R(s - 4, s + 4, b1 - 9, b1 - 1), r, r + 4, '#b3afa5', '#9c998f', { mat: null });
+  }
+  if (!k.coarse) {
+    for (const [t, hh] of [[0.2, 7], [0.62, 5]]) {
+      const [u, v] = f.at(a0 + (a1 - a0) * t, b0 + 5);
+      k.rod([u, v, r], [u, v, r + hh], 0.3, '#5a5f63');
+      k.rod([u - 1.6, v, r + hh - 1], [u + 1.6, v, r + hh - 1], 0.22, '#5a5f63');
+    }
+  }
+}
+
 /** Gehöft: Wohnhaus (Giebel zur Straße), angebaute Scheune mit großem Tor, Silo dahinter, Heuballen. */
 function gehoeft(k, o) {
   const f = frame(o.long);
@@ -441,7 +548,7 @@ function gehoeft(k, o) {
   }
 }
 
-const HOUSE_STYLES = { alt: altbau, klinker, fach: fachwerk, neu: neubau, farm: gehoeft };
+const HOUSE_STYLES = { alt: altbau, klinker, fach: fachwerk, neu: neubau, platte5: plattenbau, platte10: plattenbau, farm: gehoeft };
 
 // ---------- Halle, Fabrik, Mauer ----------
 
@@ -1026,7 +1133,8 @@ function computePlan(b) {
     const qb = Math.min(q8(b.w), q8(b.h));
     const st = info.style;
     // Wandfarbe über instanceColor (TINT_WIN in kit3d.js): 8 statt 30 Hausgeometrien (alt: Schiefer/Ziegel, neu: 3 Dächer, sonst 1 je Stil)
-    const vc = st === 'alt' ? info.c & 1 : st === 'neu' ? info.c % 3 : 0;
+    // Plattenbau: Zeile mit (vc 0, jede dritte) oder ohne Wandbild, Hochhaus eine Form; Farbe der Loggien wechselt je Treppenhaus
+    const vc = st === 'alt' ? info.c & 1 : st === 'neu' ? info.c % 3 : st === 'platte5' ? +(info.c % 3 !== 0) : 0;
     const color =
       st === 'alt'
         ? ALT_WALL[info.c % ALT_WALL.length]
@@ -1034,11 +1142,13 @@ function computePlan(b) {
           ? BRICK[info.c % BRICK.length]
           : st === 'neu'
             ? NEU_WALL[info.c % NEU_WALL.length]
+            : PLATTE_FLOORS[st]
+              ? PLATTE_WALL[info.c % PLATTE_WALL.length]
             : st === 'farm'
               ? PLASTER[(info.c + 2) % PLASTER.length]
               : '#ffffff';
-    const key = st === 'alt' || st === 'neu' ? `house|${st}|${vc}` : `house|${st}`;
-    const o = plan(HA, HB, 0, { ...info, c: vc, long: 'u', seed: st === 'alt' ? vc << 3 : seedOf(key) });
+    const key = st === 'alt' || st === 'neu' || PLATTE_FLOORS[st] ? `house|${st}|${vc}` : `house|${st}`;
+    const o = plan(HA, HB, 0, { ...info, c: vc, long: 'u', style: st, seed: st === 'alt' ? vc << 3 : seedOf(key) });
     return { key, yaw, sx: qa / HA, sy: qb / HB, color, build: (kit) => HOUSE_STYLES[st](kit, o) };
   }
   if (kind === 'hall' || kind === 'factory') {

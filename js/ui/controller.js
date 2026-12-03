@@ -15,6 +15,7 @@ import { isCarrier } from './controller/util.js';
 import { MODES } from './controller/modes.js';
 import { cardMethods } from './controller/cards.js';
 import { targetMethods } from './controller/targets.js';
+import { houseTall } from '../render/maptown.js';
 
 const DOUBLE_MS = 350; // Doppelklick auf einen Typ = alle dieses Typs im Bild
 const GROUP_DOUBLE_MS = 500; // Gruppentaste zweimal = Kamera hin
@@ -168,7 +169,7 @@ export class Controller {
     const sp = cam.worldToScreen(wx, wy);
     for (const h of houses) {
       if (!h.alive || !pred(h)) continue;
-      const roof = roofAt(cam, sp.x, sp.y, TOWN_H[h.type] || 40, h.x, h.y);
+      const roof = roofAt(cam, sp.x, sp.y, houseTall(h), h.x, h.y); // Plattenbau höher (maptown.js)
       if (inside(h, roof.x, roof.y)) return h;
     }
     return null;

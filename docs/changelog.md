@@ -3,6 +3,7 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
+- v5.363: **Messwerkzeug Kassenbuch** (nur Werkzeug): `npm run econ` zeigt je Team und 5-min-Periode Einnahmen je Quelle und Ausgaben je Zweck in Geld/s aus dem Kassenbuch samt Anteil „Front“ (Konfliktzone, Hot Zone, Flaggen, Versorgungskisten, Prämien) am Einkommen, dazu je Ware den Anteil der Messpunkte unter 200 und über 2500 über die Partie; beides auch in `compare` und im JSON. Cache v381.
 - v5.362: **PRD-Größen** (nur Doku): Große PRD-Dateien geteilt (KI-Luft und Stadt-KI nach `ki-luft-stadt.md`, Kisten, Zäune und Hot Zone nach `zone-objekte.md`, §9a nach `karten-editor.md`), `ki-konstanten.md` aus der Suche genommen, neuer Test `test/prdgroesse.test.js` (höchstens 40 000 Bytes je PRD-Datei). Cache v380.
 - v5.361: **Wärmesuchraketen und Flares** (§6 „Wärmesuchraketen und Flares“): Die Raketen von F-16, F-22, Su-27, SAM-Startrampe, MANPADS-Soldat und SAM auf dem Festungsturm fliegen jetzt als Wärmesuchraketen sichtbar zum Ziel und verfolgen es; jedes Flugzeug hat 5 Flares, die es selbst gegen anfliegende Wärmesuchraketen wirft und die die Rakete mit 60 % Chance ablenken (am Stellplatz aufgefüllt). Cache v379.
 - v5.360: **PRD ohne Versionsvermerke:** PRD.md und docs/prd/ beschreiben nur den heutigen Stand, die Versionsgeschichte steht im Änderungsverlauf. Cache v379.

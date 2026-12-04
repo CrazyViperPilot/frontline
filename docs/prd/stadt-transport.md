@@ -178,7 +178,7 @@ Wege und Lasten liegen in einer WeakMap je Stadt und werden nicht gespeichert, d
   Seit dem Paket „Straßennetz der KI“ zählt für die KI nur der Transportweg als Anschluss;
   seit dem Paket „Fliegerhorst-Anschluss“ gilt das für alle Stellen gleich (Bahn und Rollfeld sind keine Straße),
   sie baut an der Hauptstadt Straßen und Gebäude nur am Netz des Lagers (keine Inseln) und legt neben dauerhaft überlastete Straßen eine weitere Spur (`aiLanes`).
-  Die Zahlen stehen in `docs/prd/ki-konstanten.md`; die Werkmischung in `docs/prd/stadt.md` (KI) und `CITY.ai.mix`.
+  Die Zahlen stehen mit Kommentar in `CITY.ai` (`js/data/city.js`); die Werkmischung in `docs/prd/stadt.md` (KI) und `CITY.ai.mix`.
 - **Umbenennung:** Stahl ist die Ware, die bisher Metall hieß (Anzeige, Markt, Kosten, Hilfe).
   Der Schlüssel `metal` bleibt im Code und in Speicherständen (`c.metal`, `CITY.startMetal`, `CITY.metalCost`).
 - **Tests:** `test/airfield-link.test.js` (Fliegerhorst-Anschluss: Bahn keine Straße, Stellplatz an der Bahn, Tank mit und ohne Straße, Tower frei und Umkreis, Heliport und seine Ausbildung),

@@ -36,7 +36,7 @@ Der Weg ab dem Lager der Hauptstadt (LKW, vordere FOBs, Nachfüllen) ist in beid
   Es ist endlich (höchstens 100 000 je Sorte, §15).
   **Raten:** LKW laden/entladen 100/s (400 Ladung in 4 s), Einheiten nachfüllen (Munition 60/s, Treibstoff 4/s, Baumaterial 20/s), Ausbildung in Kaserne,
   Fabrikhalle und Heliport der Stadt (§15, je eigener Fortschritt)
-  (Schütze 5 s, PAK 8 s, Scharfschütze 10 s, LKW 6 s, Baufahrzeug 9 s, SPz 12 s, KPz 20 s, Little Bird 15 s, Transporter 20 s, AH-64 28 s; Warteschlange 5).
+  (Schütze 5 s, PAK 8 s, Scharfschütze 10 s, LKW 6 s, Baufahrzeug 9 s, SPz 12 s, KPz 20 s, Little Bird 15 s, Transporter 20 s, AH-64 28 s; Warteschlange 10, bezahlt beim Start, `docs/prd/stadt.md`).
 - **Vordere FOBs:** eigenes endliches Lager (max. 3000 je Sorte), das nur **LKW oder Transporthubschrauber** füllen.
   Die Summe dieser Lager („Front-Lager“) zeigt die Wirtschaftsanzeige (Knopf „📊 Wirtschaft“); oben steht nur noch das Geld.
 - **Bezahlen:** Gebäude zahlen aus einer FOB, deren Bauradius den Bauort enthält (Baufahrzeug).
@@ -168,6 +168,6 @@ Eine FOB lässt sich zur Festung ausbauen: Mauerring, Tore und Gefechtstürme mi
 Gebäude können abgerissen werden (Erstattung 25 % Baumaterial).
 **Einheitenlimit (v4.54 auf 300 Plätze erhöht):** Jedes Team hat **300 Plätze** (`BALANCE.slotCap`, klassisch; in der Eroberung **500**, `BALANCE.conquest.slotCap`).
 Soldat, LKW, Baufahrzeug und Hubschrauber belegen je 1 Platz, Schützenpanzer 3, Kampfpanzer 5, Flakpanzer und SAM-Startrampe 2 (`slots` in `units.js`).
-Gezählt werden lebende Einheiten, Passagiere und Einträge der Ausbildungs-Warteschlange;
-ist kein Platz frei, wird die Ausbildung abgelehnt („Einheitenlimit erreicht“) und der Soldaten-Nachschub pausiert.
+Gezählt werden lebende Einheiten, Passagiere und laufende (bezahlte) Ausbildungen;
+ist kein Platz frei, wartet der nächste Auftrag („Warten auf: Einheitenlimit“) und der Soldaten-Nachschub pausiert.
 Gefallene geben ihre Plätze wieder frei.

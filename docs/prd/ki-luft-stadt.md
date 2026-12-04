@@ -221,6 +221,9 @@
   (12) Zellen eine Kaserne (`hallTrainer`), höchstens `hallTrainReach` (8) Zellen entfernt, mit Straße zum Lager; Geld und Baumaterial wie bei
   der Halle. Die Ausbildung nimmt die Kaserne mit der kürzesten Warteschlange, bei Gleichstand die nächste zur Zone.
   Gemessen (30 min, Normal, Seeds 3, 7, 11): alle 6 Teams bauen sie (nach 760 bis 1500 s), dort laufen 6 bis 11 Aufträge; Kennzahlen im Rahmen.
+- **Ausbau der Fabrikhalle (Paket „Ausbildung: Warteschlange“, `js/ai/city/factory.js`):** Je Takt baut die Stadt-KI höchstens eine Fabrikhalle
+  der niedrigsten Stufe aus (mehr Fertigungslinien), wenn danach `CITY.ai.factoryReserve` Geld (mindestens die Reserve der Stufe)
+  und `CITY.ai.upgradeBuffer.bm` Baumaterial bleiben.
 - **Überfälle auf Städte (Stadt-KI, `aiRaid`):** Ziel ist die Stadt des lebenden Gegners,
   dessen Hauptstadt der eigenen am nächsten liegt (bei Gleichstand das Team mit der kleineren Nummer; mit zwei Teams gibt es nur einen); in der Eroberung nur Städte mit offenem Viertel.
   Gegner bestimmt `enemiesOf` (`js/game/teams.js`), ausgeschiedene Teams zählen nicht.

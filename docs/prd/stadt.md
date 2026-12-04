@@ -21,16 +21,22 @@ LKW und Transporthubschrauber fahren es wie bisher zu den vorderen FOBs; ist es 
   So fließt Treibstoff von Anfang an und man kann sofort Soldaten und Fahrzeuge ausbilden.
 - **Ausbildung in der Stadt:** Mit Stadt bildet die Hauptstadt **keine** Einheiten mehr aus (sie forscht weiter, schickt den kostenlosen Soldaten-Nachschub und hält das Lager).
   Truppen entstehen in drei Stadtgebäuden, die man im Baumodus ausweist wie andere Zonen (Straße daneben nötig,
-  wachsen nach 15 s, Stufen 2 und 3 bei Bedarf): **Kaserne** (80 Geld + 100 BM; Schütze, Panzerabwehr, Scharfschütze, Kommandeur),
+  wachsen nach 15 s; Kaserne und Heliport erreichen Stufe 2 ab **300 Einwohnern** und Stufe 3 ab **900** (`CITY.trainerPop`, je danach 45 s Ausbau, kein Abstieg),
+  die Fabrikhalle nur per Ausbau, siehe unten): **Kaserne** (80 Geld + 100 BM; Schütze, Panzerabwehr, Scharfschütze, Kommandeur),
   **Fabrikhalle** (150 Geld + 200 BM; LKW, Baufahrzeug, FOB-Fahrzeug, Schützenpanzer, Kampfpanzer, Flakpanzer, SAM, Flakpanzer Gepard, Panzerhaubitze, Bagger) und **Heliport** (200 Geld + 150 BM;
   Little Bird, Transporter, AH-64).
   BM kommt aus dem Lager der Hauptstadt.
   Sie zahlen **direkt aus der Stadt**: Geld aus der Kasse, Stahl aus dem Stadtlager, Einwohner als Truppen; kein LKW nötig, egal wo sie stehen.
-  Gleichzeitige Ausbildungen je Stufe 2 / 3 / 4 (`CITY.trainSlots`), Warteschlange 5. Strom 2 / 8 / 6 je Stufe, keine Arbeitsplätze.
+  Gleichzeitige Ausbildungen von Kaserne und Heliport je Stufe 2 / 3 / 4 (`CITY.trainSlots`); die **Fabrikhalle** hat **Fertigungslinien 1 / 2 / 3** (`CITY.factoryLines`),
+  sie wächst nicht von selbst: Knopf **Ausbauen** (U) auf Stufe 2 für **1000 Geld + 1000 BM**, auf Stufe 3 für **3000 Geld + 3000 BM**
+  (`CITY.factoryUpgrade`, BM aus dem Lager der Hauptstadt, sofort fertig).
+  **Warteschlange 10** (`BALANCE.queueMax`). **Bezahlt wird beim Start** eines Auftrags (Geld, Stahl, Einwohner, Platz im Einheitenlimit), nicht beim Einreihen;
+  fehlt etwas, bleibt der Auftrag stehen, das Infofeld zeigt „Warten auf: Geld / Stahl / Einwohner / Einheitenlimit“, und er startet von selbst, sobald es reicht.
+  Aufträge starten der Reihe nach (kein Überholen); ✕ nimmt den letzten zurück und erstattet nur, was schon bezahlt war. Strom 2 / 8 / 6 je Stufe, keine Arbeitsplätze.
   Antippen wählt das Gebäude: Befehlskarte mit den Einheiten (wie früher an der Hauptstadt, ausgegraut mit Grund: Geld, Einwohner, Stahl, Forschungsstufe, Limit), Abbruch, Baumodus, Abreißen;
-  Info zeigt Stufe, was es ausbildet, und die Warteschlange.
+  Info zeigt Stufe von 3 und den Weg zur nächsten (Einwohner bzw. Ausbaupreis), was es ausbildet, und die Warteschlange.
   Neue Einheiten erscheinen am Gebäude und laufen zum Sammelpunkt (Standard: eine Zelle Richtung Konfliktzone; Rechtsklick setzt ihn).
-  Abreißen oder Räumen erstattet die Warteschlange (Geld und Stahl), wird das Gebäude zerstört, verfällt sie.
+  Abreißen oder Räumen erstattet die laufenden Aufträge (Geld und Stahl), wird das Gebäude zerstört, verfällt sie.
   Wie alle Stadtgebäude überall baubar (keine FOB nötig), auch nah an der Front; dort sind sie aber Ziel (300 / 500 / 800 HP).
   Ohne Stadt bleibt alles wie bisher (die Hauptstadt bildet alles aus).
 - **Großbauten mit gerader Kantenlänge:** **Kraftwerk** 2 × 2 Zellen (als ganze Anlage gezeichnet wie die Werke, siehe dort),
@@ -155,7 +161,7 @@ LKW und Transporthubschrauber fahren es wie bisher zu den vorderen FOBs; ist es 
 - **Einwohner als Truppen:** Jede **ausgebildete** Einheit braucht freie Einwohner:
   1 je Soldat, LKW, Baufahrzeug und Kommandeur, 3 je Schützen- und Kampfpanzer, 2 je Flak, SAM und Hubschrauber (`CITY.crew`).
   Startarmee und kostenloser Soldaten-Nachschub kosten keine.
-  Frei = Einwohner − lebende ausgebildete Einheiten − Warteschlange; reicht es nicht, meldet die Ausbildung „Zu wenig freie Einwohner“.
+  Frei = Einwohner − lebende ausgebildete Einheiten − laufende Aufträge; reicht es nicht, wartet der Auftrag („Warten auf: Einwohner“).
   Truppen wohnen weiter in der Stadt, arbeiten aber nicht und zahlen keine Steuern.
   Fällt eine Einheit, verliert die Stadt ihre Einwohner; neue ziehen mit 2/s nach.
   Wohnen wächst, wenn Arbeitsplätze ≥ 80 % der arbeitsfähigen Einwohner da sind, Arbeitsstätten, wenn arbeitsfähige Einwohner ≥ 80 % der Arbeitsplätze sind.

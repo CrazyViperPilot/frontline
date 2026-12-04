@@ -49,6 +49,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Wracks und Krater, Tiere (nur Optik) | `steuerung-oberflaeche` | `game/scars.js` | `game/animals.js`; Bild `render/nature.js` | `scars`, `animals` |
 | Karteneditor, gespeicherte Karten | `karten-editor` | `editor/editor.js` | `game/mapdata.js`, `ui/mapstore.js` | `mapdata` |
 | Pflaster: Plätze, Bürgersteige; Bauvorschau im Editor | `karten-editor` | `render/paving.js` | `editor/editor.js`, `game/mapdata.js` | `mapdata` |
+| Ausbildung: Warteschlange 10, Zahlen beim Start, Fabriklinien, Stufen nach Einwohnern | `stadt` | `game/trainqueue.js`, `game/city/commands.js` | KI `ai/city/factory.js` | `ausbildung-warteschlange`, `fabrikhalle-linien`, `ausbildung-stufen` |
 | Stadt (Gebiet, Einwohner, Strom, Ausbildung, Pflege) | `stadt` | `game/city/economy.js` | KI `ai/city/build.js`, `ai/city/grow.js`; UI `ui/citypanel.js` | `city-bau`, `city-ausbildung`, `buildrules` |
 | Anschlusspflicht ans Straßennetz, Straßennetz der Stadt-KI | `stadt` | `game/city/cells.js` | `game/city/roadnet.js`; KI `ai/city/roads.js` | `buildrules`, `citynet` |
 | Großbauten mit gerader Kante | `stadt` | `game/city/cells.js` | KI `ai/city/need.js`; Bild `render/bigbuild.js` | `city-grossbau`, `bigbuild` |

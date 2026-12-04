@@ -89,7 +89,7 @@ export function unitBlock(game, team, unit) {
 export const unitOpen = (game, team, unit) => !unitBlock(game, team, unit);
 
 /** Ausbaustufe, die `unit` im Baumenü ersetzt (UNITS[x].replaces, z. B. tank → tank2), sonst null. */
-export function upgradeOf(unit) {
+function upgradeOf(unit) {
   for (const [k, d] of Object.entries(UNITS)) if (d.replaces === unit) return k;
   return null;
 }

@@ -15,7 +15,7 @@ test('Störsender: Werte in units.js, Fabrikhalle ausbildbar, nicht in der Haupt
   assert.equal(UNITS.jammer.jam, 0.35);
   assert.equal(UNITS.jammer.jamRange, 300);
   assert.ok(CITY.produces.factory.includes('jammer'));
-  const keys = CITY.produces.factory.map((t) => UNITS[t].hotkey);
+  const keys = CITY.produces.factory.filter((t) => !UNITS[t].replaces).map((t) => UNITS[t].hotkey); // Ausbaustufe teilt die Taste (Kampfpanzer A2)
   assert.equal(new Set(keys).size, keys.length, 'Fabrikmenü: keine doppelte Taste');
 });
 

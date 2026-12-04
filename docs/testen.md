@@ -26,10 +26,17 @@ node tools/propspreview.mjs       # Props der Karte (Zäune, Mauern) in 3D: Somm
 npm run release                   # Versionen vergeben (nur beim Zusammenführen auf main, siehe „Zusammenarbeit“)
 npm run metrics                   # KI-Kennzahlen: 3 Seeds × 15 min KI gegen KI (~30 s), Summe über die Seeds: Fehler nur bei Ausfall auf 0, Abweichung nur Hinweis; auch in der CI
 npm run econ -- --seeds 3,7,11 --min 25   # Wirtschaft je Team alle 5 Spielminuten (tools/econ.mjs, Optionen im Dateikopf); compare a.json b.json
+                                  #   auch Kassenbuch (ein/s je Quelle, aus/s je Zweck, Anteil Front) und Lagerbänder; siehe unten
 npm run bench3d                   # Leistungsmessung 3D in Node (~15 s): feste Szenen, Draw-Calls, Schatten, Dreiecke, Schatten-Dreiecke (S-Drei), Ecken, KB, Uploads je Bild, ms
 npm run bench3d -- --scene wald --frames 30 --by   # eine Szene, kürzer, Uploads nach Gruppe; --json maschinenlesbar, --shadows mid|high
 ```
 
+- `npm run econ` (`tools/econ.mjs`): je Team und Periode außer den Kennzahlen der Stadt das Kassenbuch aus `team.book` (Differenz zur
+  Vorperiode, Geld/s): `ein/s` je Quelle, `aus/s` je Zweck (nur Schlüssel ≠ 0) und `Front` = Anteil von zone+hot+flags+crates+bounty
+  am Einkommen. Je Lauf eine Zeile `Lager <200/>2500`: je Team und Ware (bm, mun, fuel im Hauptlager; metal, kero im Stadtlager) der
+  Anteil der Messpunkte (alle 5 s) unter 200 bzw. über 2500 über die ganze Partie (ohne Lager, z. B. besiegt: kein Messpunkt).
+  JSON: Felder `income`, `spend`, `front` je Team und Periode, `stockBands` je Lauf. `compare` zeigt je Minute zusätzlich ein/s, Front
+  (nach Einkommen gewichtet) und aus/s, dann ein/s und aus/s je Schlüssel (über die Partie gemittelt) und die Lagerbänder, je „alt → neu“.
 - `npm run bench3d` (`tools/bench3d.mjs`, Umgebung `tools/node3d.mjs`): Szenen `seed7-mitte`, `seed3-kartenstadt`, `wald`, `winter-bruecke`,
   `stress` (nachgestellt wie `?stress=1`: 4 Teams, 160 Einheiten, 40 Wracks, aufgedeckt), je Zoom 1,0 und 0,5, stehend und Schwenk 8 px/Bild,
   120 Bilder des Durchlaufs „Objekte“. Bis auf `ms` deterministisch: Vorher/Nachher-Zahlen für 3D-Pakete hierauf stützen (Tabelle in den Stand

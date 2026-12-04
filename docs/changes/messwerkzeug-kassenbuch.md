@@ -1,0 +1,1 @@
+**Messwerkzeug Kassenbuch** (nur Werkzeug): `npm run econ` zeigt je Team und 5-min-Periode Einnahmen je Quelle und Ausgaben je Zweck in Geld/s aus dem Kassenbuch samt Anteil „Front“ (Konfliktzone, Hot Zone, Flaggen, Versorgungskisten, Prämien) am Einkommen, dazu je Ware den Anteil der Messpunkte unter 200 und über 2500 über die Partie; beides auch in `compare` und im JSON.

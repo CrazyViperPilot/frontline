@@ -1,11 +1,15 @@
 // Messwerkzeug Wirtschaft (Paket „Messwerkzeug Wirtschaft“): KI gegen KI mit Fluss und Forschung, je Seed ein Worker; alle 5 Spielminuten
 // je Team eine Zeile mit Kennzahlen der Stadt-Wirtschaft (Geld, Einfuhr, Werke, Bahnhöfe, Straßenlast, Lager, Ausbildung, Abschüsse,
-// Einwohner). Ersetzt die Messskripte, die für KI- und Wirtschaftspakete immer wieder im Scratchpad entstanden. Kurze Ausgabe.
+// Einwohner), dazu aus dem Kassenbuch (team.book) Einnahmen je Quelle und Ausgaben je Zweck in Geld/s der Periode und der Anteil „Front“
+// (zone+hot+flags+crates+bounty) am Einkommen; je Partie und Ware (bm, mun, fuel im Hauptlager, metal, kero im Stadtlager) der Anteil
+// der Messpunkte (alle 5 s) unter 200 und über 2500. Ersetzt die Messskripte, die für KI- und Wirtschaftspakete immer wieder im
+// Scratchpad entstanden. Kurze Ausgabe.
 //
 // Aufruf (im Repo-Wurzelordner):
 //   npm run econ -- [--seeds 3,7,11] [--min 25] [--conquest] [--players 4] [--diff normal] [--build 0|1] [--json datei.json]
 //                   [--set CITY.transport.cap=18] [--set …]
-//   npm run econ -- compare alt.json neu.json     Mittel je Minute zweier Läufe (angekommen, Anteil, Werke, abgeschnitten, Ausb, Absch)
+//   npm run econ -- compare alt.json neu.json     Mittel je Minute zweier Läufe (angekommen, Anteil, Werke, abgeschnitten, Ausb, Absch,
+//                                                  Einnahmen, Front, Ausgaben), dazu Einnahmen und Ausgaben je Schlüssel und Lagerbänder
 // --set ändert einen Wert in einem Datenobjekt aus js/data (CITY, BALANCE, UNITS, BUILDINGS, RESEARCH, MAPGEN) vor dem Lauf,
 // zum Durchmessen von Werten ohne Codeänderung; Wert als JSON (Zahl, true, [1,2]), sonst Text. QUICK wirkt nicht (BALANCE liest es beim Laden).
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -15,6 +19,14 @@ import { cpus } from 'node:os';
 
 const DT = 0.05;
 const PERIOD = 300; // Messperiode in Spielsekunden (5 min)
+const SAMPLE = 100; // Schritte zwischen zwei Messpunkten (Straßenlast, Lagerbänder): 5 s
+/** Quellen, die als Einkommen „von der Front“ zählen (Rest: Steuer, Markt, debug). */
+export const FRONT_KEYS = ['zone', 'hot', 'flags', 'crates', 'bounty'];
+/** Waren der Lagerbänder; welches Lager, sagt GOODS[ware].store. */
+export const BAND_GOODS = ['bm', 'mun', 'fuel', 'metal', 'kero'];
+/** Grenzen der Lagerbänder (Werkzeug, keine Spielregel): Anteil der Messpunkte darunter bzw. darüber. */
+export const BAND_LOW = 200;
+export const BAND_HIGH = 2500;
 export const DEFAULTS = { seeds: [3, 7, 11], min: 25, conquest: false, players: 4, diff: 'normal', build: true, json: null, set: [] };
 
 /** Kommandozeile → Optionen (siehe Kopf). */
@@ -82,6 +94,7 @@ export async function runSeed(seed, opts = {}) {
   const { isPart, atEdge } = await import('../js/game/city/cells.js');
   const { KINDS, KIND_ID, WORKS } = await import('../js/data/citykinds.js');
   const { STORED_GOODS, GOODS } = await import('../js/data/goods.js');
+  const { IN_KEYS, OUT_KEYS } = await import('../js/game/ledger.js');
   const g = new Game({ seed, river: true, research: true, buildRules: o.build, conquest: o.conquest, players: o.players });
   const T = g.teams.length;
   const ais = g.teams.map((_, t) => new AI(g, t, o.diff));
@@ -93,6 +106,45 @@ export async function runSeed(seed, opts = {}) {
   const ROAD = KIND_ID.road;
   const ST = KIND_ID.station;
   const WORK_IDS = new Set(WORKS.map((k) => KIND_ID[k]));
+  const bookCopy = (t) => {
+    const b = g.teams[t].book ?? { in: {}, out: {} };
+    return { in: { ...b.in }, out: { ...b.out } };
+  };
+  let prevBook = g.teams.map((_, t) => bookCopy(t));
+  let prevK = 0;
+  const bands = g.teams.map(() => Object.fromEntries(BAND_GOODS.map((gd) => [gd, { n: 0, low: 0, high: 0 }])));
+  const stockOf = (t, gd) => {
+    const store = GOODS[gd].store === 'city' ? g.city?.[t] : g.mainFob(t)?.store;
+    return store ? (store[gd] ?? 0) : null;
+  };
+  const sampleBands = (t) => {
+    for (const gd of BAND_GOODS) {
+      const v = stockOf(t, gd);
+      if (v === null) continue; // Lager gibt es nicht (Team besiegt): kein Messpunkt
+      const b = bands[t][gd];
+      b.n++;
+      if (v < BAND_LOW) b.low++;
+      else if (v > BAND_HIGH) b.high++;
+    }
+  };
+  /** Kassenbuch der Periode: Raten je s aus der Differenz zum Stand am Ende der Vorperiode. */
+  const bookRates = (t, dur) => {
+    const now = bookCopy(t);
+    const rates = (side, keys) => {
+      const o = {};
+      for (const k of new Set([...keys, ...Object.keys(now[side])])) {
+        const d = (now[side][k] ?? 0) - (prevBook[t][side][k] ?? 0);
+        if (d) o[k] = r2(d / dur);
+      }
+      return o;
+    };
+    const income = rates('in', IN_KEYS);
+    const spend = rates('out', OUT_KEYS);
+    const inc = sum(income);
+    const front = FRONT_KEYS.reduce((a, k) => a + (income[k] ?? 0), 0);
+    prevBook[t] = now;
+    return { income, spend, front: r2(inc > 0 ? front / inc : 0) };
+  };
 
   const roadLoad = (a, c) => {
     const tr = transportOf(g, c);
@@ -166,19 +218,28 @@ export async function runSeed(seed, opts = {}) {
         a.share += sum(s.inp) / cap;
         a.shareN++;
       }
-      if (k % 100 === 0) roadLoad(a, g.city[t]);
+      if (k % SAMPLE === 0) roadLoad(a, g.city[t]);
     }
+    if (k % SAMPLE === 0) for (let t = 0; t < T; t++) sampleBands(t);
     if (k % per === 0 || k === steps) {
-      periods.push({ min: r1((k * DT) / 60), teams: g.teams.map((_, t) => snapshot(t, acc[t])) });
+      const dur = (k - prevK) * DT;
+      prevK = k;
+      periods.push({ min: r1((k * DT) / 60), teams: g.teams.map((_, t) => ({ ...snapshot(t, acc[t]), ...bookRates(t, dur) })) });
       acc = fresh();
     }
   }
-  return { seed, opts: { min: o.min, conquest: o.conquest, players: T, diff: o.diff, build: o.build, set: o.set }, periods };
+  const stockBands = bands.map((bt) =>
+    Object.fromEntries(BAND_GOODS.map((gd) => [gd, { low: r2(bt[gd].n ? bt[gd].low / bt[gd].n : 0), high: r2(bt[gd].n ? bt[gd].high / bt[gd].n : 0) }])),
+  );
+  return { seed, opts: { min: o.min, conquest: o.conquest, players: T, diff: o.diff, build: o.build, set: o.set }, periods, stockBands };
 }
 
 const TEAM = ['Blau', 'Rot', 'Grün', 'Gelb'];
 const worksText = (w) => Object.entries(w).filter(([, n]) => n).map(([k, n]) => `${k} ${n}`).join(' ') || '–';
 const stockText = (s) => Object.entries(s).map(([k, n]) => `${k} ${n}`).join(' ');
+const rateText = (o) => Object.entries(o ?? {}).map(([k, n]) => `${k} ${n}`).join(' ') || '–';
+const pct = (v) => `${Math.round((v ?? 0) * 100)}%`;
+const bandText = (b) => BAND_GOODS.map((gd) => `${gd} ${pct(b?.[gd]?.low)}/${pct(b?.[gd]?.high)}`).join(' ');
 
 /** Kurze Textzeilen eines Laufs. */
 export function format(run) {
@@ -189,10 +250,12 @@ export function format(run) {
       out.push(
         `  ${TEAM[t]}: Geld ${v.money} · Einfuhr ${v.importCost}/s ×${v.importScale} · Anteil ${v.share} · an ${v.arrived}/s · Werke ${worksText(v.works)}` +
           ` · abgeschn ${v.cutOff} · Rand ${v.edgePoints} · Bhf ${v.stationsLinked}/${v.stations} · amBhf ${v.atStation}` +
-          ` · Straße ${v.roadLoad} (${v.roadOver} über) · Lager ${stockText(v.stock)} · Ausb ${v.trained} · Absch ${v.kills} · Einw ${v.pop}`,
+          ` · Straße ${v.roadLoad} (${v.roadOver} über) · Lager ${stockText(v.stock)} · Ausb ${v.trained} · Absch ${v.kills} · Einw ${v.pop}` +
+          ` · ein/s ${rateText(v.income)} (Front ${pct(v.front)}) · aus/s ${rateText(v.spend)}`,
       );
     });
   }
+  out.push(` Lager <${BAND_LOW}/>${BAND_HIGH} (Anteil der 5-s-Messpunkte): ` + (run.stockBands ?? []).map((b, t) => `${TEAM[t]} ${bandText(b)}`).join(' · '));
   return out;
 }
 
@@ -201,7 +264,7 @@ export function summary(runs) {
   const rows = new Map();
   for (const run of runs) {
     for (const p of run.periods) {
-      const r = rows.get(p.min) ?? { n: 0, arrived: 0, share: 0, works: 0, cutOff: 0, trained: 0, kills: 0 };
+      const r = rows.get(p.min) ?? { n: 0, arrived: 0, share: 0, works: 0, cutOff: 0, trained: 0, kills: 0, income: 0, frontIn: 0, spend: 0 };
       for (const v of p.teams) {
         r.n++;
         r.arrived += v.arrived;
@@ -210,6 +273,10 @@ export function summary(runs) {
         r.cutOff += v.cutOff;
         r.trained += v.trained;
         r.kills += v.kills;
+        const inc = sum(v.income);
+        r.income += inc;
+        r.frontIn += (v.front ?? 0) * inc;
+        r.spend += sum(v.spend);
       }
       rows.set(p.min, r);
     }
@@ -222,10 +289,47 @@ export function summary(runs) {
     cutOff: r1(r.cutOff / r.n),
     trained: r1(r.trained / r.n),
     kills: r1(r.kills / r.n),
+    income: r2(r.income / r.n),
+    front: r2(r.income > 0 ? r.frontIn / r.income : 0),
+    spend: r2(r.spend / r.n),
   }));
 }
 
-const COLS = { arrived: 'an/s', share: 'Anteil', works: 'Werke', cutOff: 'abgeschn', trained: 'Ausb', kills: 'Absch' };
+/**
+ * Kassenbuch und Lagerbänder eines Laufpakets: Einnahmen je Quelle und Ausgaben je Zweck in Geld/s, gemittelt über alle Perioden
+ * (nach ihrer Dauer gewichtet), Seeds und Teams; Lagerbänder (Anteil unter/über) je Ware gemittelt über Seeds und Teams.
+ */
+export function bookSummary(runs) {
+  const income = {};
+  const spend = {};
+  const bands = Object.fromEntries(BAND_GOODS.map((gd) => [gd, { low: 0, high: 0 }]));
+  let n = 0;
+  let nb = 0;
+  for (const run of runs) {
+    let last = 0;
+    for (const p of run.periods) {
+      const w = p.min - last;
+      last = p.min;
+      for (const v of p.teams) {
+        n += w;
+        for (const [k, x] of Object.entries(v.income ?? {})) income[k] = (income[k] ?? 0) + x * w;
+        for (const [k, x] of Object.entries(v.spend ?? {})) spend[k] = (spend[k] ?? 0) + x * w;
+      }
+    }
+    for (const b of run.stockBands ?? []) {
+      nb++;
+      for (const gd of BAND_GOODS) {
+        bands[gd].low += b[gd]?.low ?? 0;
+        bands[gd].high += b[gd]?.high ?? 0;
+      }
+    }
+  }
+  const avg = (o) => Object.fromEntries(Object.entries(o).map(([k, x]) => [k, r2(n > 0 ? x / n : 0)]));
+  for (const gd of BAND_GOODS) bands[gd] = { low: r2(bands[gd].low / Math.max(1, nb)), high: r2(bands[gd].high / Math.max(1, nb)) };
+  return { income: avg(income), spend: avg(spend), bands };
+}
+
+const COLS = { arrived: 'an/s', share: 'Anteil', works: 'Werke', cutOff: 'abgeschn', trained: 'Ausb', kills: 'Absch', income: 'ein/s', front: 'Front', spend: 'aus/s' };
 
 /** Vergleich zweier JSON-Dateien von --json: je Minute „alt → neu“. */
 export function compareRuns(a, b) {
@@ -237,6 +341,13 @@ export function compareRuns(a, b) {
     if (!rb) continue;
     out.push(` ${ra.min} min: ` + Object.keys(COLS).map((k) => `${COLS[k]} ${ra[k]} → ${rb[k]}`).join(' · '));
   }
+  const ba = bookSummary(a.runs);
+  const bb = bookSummary(b.runs);
+  const keys = (x, y) => [...new Set([...Object.keys(x), ...Object.keys(y)])];
+  const pair = (x, y) => keys(x, y).map((k) => `${k} ${x[k] ?? 0} → ${y[k] ?? 0}`).join(' · ') || '–';
+  out.push(` ein/s je Quelle: ${pair(ba.income, bb.income)}`);
+  out.push(` aus/s je Zweck: ${pair(ba.spend, bb.spend)}`);
+  out.push(` Lager <${BAND_LOW}/>${BAND_HIGH}: ` + BAND_GOODS.map((gd) => `${gd} ${pct(ba.bands[gd].low)}/${pct(ba.bands[gd].high)} → ${pct(bb.bands[gd].low)}/${pct(bb.bands[gd].high)}`).join(' · '));
   return out;
 }
 

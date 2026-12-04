@@ -3,6 +3,8 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
+- v5.367: **Su-27 überarbeitet** (nur Bild): gepfeilter Flügel mit schmaler Vorderkantenerweiterung statt Dreiecksflügel, flacher Mittelrumpf zwischen den Triebwerken, Leitwerke weiter außen und sichtbarer blaugrauer Tarnanstrich. Cache v384.
+- v5.366: **Schützenpanzer neu gestaltet** (nur Bild): hohe kastenförmige Wanne mit langem flachem Bug, dicke Schutzplatten über den Ketten, kleiner unbemannter Turm mit Kanone oben in der Wiege, Lenkflugkörper seitlich und Rundblickoptik am Mast. Cache v384.
 - v5.365: **Werkstatt an der Fabrikhalle** (PRD §15 „Großbauten“, nur Bild): Statt der Ausstellungsfahrzeuge hat die Fabrikhalle zur Straße eine offene Werkstatt mit fünf Reparaturplätzen nebeneinander, Kranbahn, Vordach, Werkzeugschränken und Warnstreifen an der Einfahrt. Cache v383.
 - v5.364: **Tooltip der Befehlsknöpfe gut lesbar** (nur Oberfläche): Der Hinweis über einem Knopf, etwa welche Forschung eine gesperrte Einheit braucht, ist nicht mehr mit dem Knopf gedimmt und wird von der Befehlskarte unten rechts nicht mehr abgeschnitten. Cache v382.
 - v5.363: **Messwerkzeug Kassenbuch** (nur Werkzeug): `npm run econ` zeigt je Team und 5-min-Periode Einnahmen je Quelle und Ausgaben je Zweck in Geld/s aus dem Kassenbuch samt Anteil „Front“ (Konfliktzone, Hot Zone, Flaggen, Versorgungskisten, Prämien) am Einkommen, dazu je Ware den Anteil der Messpunkte unter 200 und über 2500 über die Partie; beides auch in `compare` und im JSON. Cache v381.

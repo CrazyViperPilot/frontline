@@ -1,1 +1,0 @@
-**Su-27 überarbeitet** (nur Bild): gepfeilter Flügel mit schmaler Vorderkantenerweiterung statt Dreiecksflügel, flacher Mittelrumpf zwischen den Triebwerken, Leitwerke weiter außen und sichtbarer blaugrauer Tarnanstrich.

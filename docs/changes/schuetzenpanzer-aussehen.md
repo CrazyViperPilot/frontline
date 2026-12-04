@@ -1,1 +1,0 @@
-**Schützenpanzer neu gestaltet** (nur Bild): hohe kastenförmige Wanne mit langem flachem Bug, dicke Schutzplatten über den Ketten, kleiner unbemannter Turm mit Kanone oben in der Wiege, Lenkflugkörper seitlich und Rundblickoptik am Mast.

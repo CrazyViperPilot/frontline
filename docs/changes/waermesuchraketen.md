@@ -1,0 +1,1 @@
+**Wärmesuchraketen und Flares** (§6 „Wärmesuchraketen und Flares“): Die Luft-Luft-Raketen von F-16, F-22 und Su-27 fliegen jetzt als Wärmesuchraketen sichtbar zum Ziel und verfolgen es; jedes Flugzeug hat 5 Flares, die es selbst gegen anfliegende Wärmesuchraketen wirft und die die Rakete mit 60 % Chance ablenken (am Stellplatz aufgefüllt).

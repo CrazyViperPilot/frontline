@@ -17,6 +17,7 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 import { clamp } from '../render/color.js';
 import { ease, SIZE, partsOf, fireCol, smokeIn, MISSILE, FLAK, GUN_H, HIT_H, AIRBURST_H, ARC } from '../render/fx.js';
+import { BALANCE } from '../data/balance.js';
 
 const TAU = Math.PI * 2;
 // Formen (Fragment-Shader)
@@ -30,7 +31,8 @@ export const DISC = 6; // Scheibe mit hartem Rand (Glut, Funken des Feuers)
 
 const START = 4096; // Teilchen zu Beginn (50 Explosionen ≈ 1 500); wächst bei Bedarf (verdoppelt, neue Geometrie)
 // Tiefenversatz zum Betrachter (Welt-px) je Effekt: Feuerball vor der getroffenen Einheit, Rauch vor dem eigenen Dach
-const BIAS = { explosion: 24, line: 4, intercept: 10, muzzle: 8, shell: 6, unit: 16, low: 0.8, column: 8 };
+const BIAS = { explosion: 24, line: 4, intercept: 10, muzzle: 8, shell: 6, unit: 16, low: 0.8, column: 8, flare: 10 };
+const JET_H = BALANCE.jets.lift; // Flughöhe der Jets (Täuschkörper starten dort)
 
 const VS = `
 attribute vec4 aA;   // Anfang: Welt x, y, Höhe; Deckkraft-Anteil am Anfang (Strich)
@@ -476,6 +478,10 @@ export function effect3d(fx, e, ground) {
       else tracer3d(fx, P, Q, k, pw, FLAK.test(e.snd ?? ''));
       break;
     }
+    case 'flare':
+      fx.group(e.x, e.y, h + JET_H, BIAS.flare);
+      flare3d(fx, k, e.x + e.y, wpx(fx, Math.max(0.8, f * 0.9)));
+      break;
     case 'intercept':
       fx.group(e.x, e.y, h + AIRBURST_H, BIAS.intercept);
       intercept3d(fx, k, 10, wpx(fx, Math.max(0.8, f)));
@@ -495,6 +501,43 @@ export function effect3d(fx, e, ground) {
     default:
       break;
   }
+}
+
+/**
+ * Täuschkörper (flare, Paket „Wärmesuchraketen“): drei grelle Leuchtkörper fächern vom Flugzeug nach außen und sinken, jeder mit
+ * weißer Rauchspur; k = Anteil der Brenndauer, seed streut die Richtung, pw = Strichbreite in Welt-px.
+ */
+function flare3d(fx, k, seed, pw) {
+  const a = 1 - k;
+  const g = ease(Math.min(1, k * 1.6));
+  const off = (Math.abs(seed) % 97) / 97;
+  for (let i = 0; i < 3; i++) {
+    const ang = (off + i / 3) * TAU;
+    const spread = 48 * g;
+    const x = Math.cos(ang) * spread;
+    const y = Math.sin(ang) * spread * 0.45 - 60 * k * k; // fächert aus, sinkt immer schneller
+    // Rauchspur zurück zum Ausstoßpunkt
+    fx.line([236, 233, 226], x * 0.2, -5 * k * k, x, y, 1 * pw, 5 * pw, 0.55 * a, LINE, 0);
+    fx.blob('#ffd98a', x, y, 14 * pw * (0.6 + 0.4 * a), 0.55 * a); // Schein
+    fx.blob('#fffbe8', x, y, 4 * pw, Math.min(1, a * 1.4)); // glühender Kern
+  }
+}
+
+/**
+ * Wärmesuchrakete im Flug (Paket „Wärmesuchraketen“, game.missiles): Rauchspur hinter dem Kopf, Feuerstrahl, heller Kopf.
+ * lift = Höhe über dem Boden (Welt-px, vom Renderer zwischen Schütze und Ziel gemittelt).
+ */
+export function missile3d(fx, m, ground, lift) {
+  const pw = wpx(fx, Math.max(0.8, fx.zoom * 0.9));
+  const H = [m.x, m.y, ground(m.x, m.y) + lift];
+  const back = Math.min(m.run, 140);
+  const T = [m.x - m.vx * back, m.y - m.vy * back, H[2]];
+  fx.group(H[0], H[1], H[2], BIAS.shell);
+  ribbon3d(fx, [T, lerp3(T, H, 0.55), lerp3(T, H, 0.93)], 10 * pw, 2.2 * pw, 0.8);
+  fx.seg([255, 170, 60], lerp3(T, H, back > 0 ? 1 - Math.min(1, 14 / back) : 1), H, 1.8 * pw, 1.4 * pw, 0.95);
+  fx.anchor(H[0], H[1], H[2]);
+  fx.blob('#ffcf70', 0, 0, 10 * pw, 0.5);
+  fx.blob('#fff0c0', 0, 0, 4 * pw, 1);
 }
 
 /** Mörsergranate in der Luft (drawShellIso): Bogen über dem Boden, Rauchspur, Glut hinter dem Kopf, dunkler Körper mit Glanz. */

@@ -119,6 +119,13 @@ const SFX = {
       a.tone(t, 0.2, { f0: 110, f1: 45, gain: 0.7, dest: d });
     },
   },
+  flare: {
+    vol: 0.5, gap: 0.1,
+    play(a, t, d) {
+      a.noise(t, 0.35, { type: 'highpass', f0: 3000, f1: 1800, q: 0.7, gain: 0.6, dest: d }); // Zischen des Täuschkörpers
+      a.tone(t, 0.05, { f0: 520, f1: 260, gain: 0.3, dest: d }); // Ausstoß
+    },
+  },
   flak: {
     vol: 0.8, gap: 0.08,
     play(a, t, d) {
@@ -607,6 +614,12 @@ export class Sound {
   /** Neue Effekte des Spiels (Schüsse, Einschläge, Gefallene) in Geräusche übersetzen. */
   effect(e) {
     switch (e.type) {
+      case 'launch': // Abschuss einer Wärmesuchrakete (heatseeker.js)
+        this.at('rocket', e.x, e.y, e.team);
+        break;
+      case 'flare': // Täuschkörper eines Flugzeugs
+        this.at('flare', e.x, e.y, e.team);
+        break;
       case 'tracer':
       case 'shell':
         this.at(SFX[e.snd] ? e.snd : 'rifle', e.x, e.y, e.team);

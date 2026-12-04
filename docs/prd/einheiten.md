@@ -102,6 +102,13 @@
   Gebäude), parallel feuernd.
   Mehr Treibstoff als die F-16 (Tabelle „Werte“).
   Ausbildung am Stellplatz mit Stahl und Einwohnern (Tabelle „Werte“; `UNITS.su27`, `js/game/aircraft.js`).
+- **Wärmesuchraketen und Flares (Paket „Wärmesuchraketen“):** Die Luft-Luft-Raketen von F-16, F-22 und Su-27 sind Wärmesuchraketen
+  (Waffe mit `heat`): Sie treffen nicht sofort, sondern starten beim Abschuss als eigenes Objekt, fliegen mit 900 px/s und folgen dem Ziel
+  bis zum Einschlag (höchstens 3 s, dann zerlegen sie sich). Der Trefferwurf (Trefferchance, Forschung, Störsender) fällt beim Abschuss;
+  eine Rakete, deren Wurf misslingt, fliegt vorbei. Jedes Flugzeug (F-16, F-22, Su-27, A-10, C-130, U-2) hat **5 Flares**: Kommt eine
+  gegnerische Wärmesuchrakete näher als 240 px, wirft es selbst einen Täuschkörper (einen je Rakete); mit 60 % Chance folgt die Rakete
+  dem Täuschkörper und zerlegt sich dort ohne Schaden. Am Stellplatz werden die Flares wieder aufgefüllt. Hubschrauber haben keine Flares.
+  Werte `BALANCE.airFire.heat`, `flares` in `js/data/units.js`; Code `js/game/heatseeker.js`, Bild `js/render3d/fx3d.js` (`missile3d`, `flare3d`).
   Die KI baut keine Su-27 (PRD §10, Abschnitt „Luft“).
 - **U-2 (Höhenaufklärer, seit v5.83):** Sicht **1800 px in der Luft** (`airSight`; am Boden gilt die Sicht der Tabelle).
   **In der Luft nur die F-22 kann sie treffen** (Waffe mit `antiHighAlt`);
@@ -257,11 +264,11 @@ Reichweite in px, Kadenz = Sekunden zwischen Schüssen.
 | Kampfpanzer: MG | 220 | 0,25 | 300 | 5 | 10 | 3 | 0 | 2 | 3 | 1 | Soldat: 2 Treffer |
 | Kampfhubschrauber: Bordkanone | 340 | 0,5 | 300 | 10 | 22 | 26 | 30 | 18 | 10 | 12 | – |
 | Kampfhubschrauber: Raketen | 340 | 3 | 10 | 100 | 40 | 120 | 220 | 120 | 150 | 110 | bevorzugt gegen Schwer, Geb, Luft |
-| F-16: Luft-Luft-Lenkrakete | 640 | 2,5 | 2 | 150 | – | – | – | – | 700 | 700 | bevorzugt gegen Luft; Trefferchance 92 % × Entfernungs-Faktor; nur Luftziele |
+| F-16: Wärmesuchrakete | 640 | 2,5 | 2 | 150 | – | – | – | – | 700 | 700 | bevorzugt gegen Luft; Trefferchance 92 % × Entfernungs-Faktor; nur Luftziele |
 | F-16: Luft-Boden-Rakete | 600 | 2,5 | 2 | 150 | 160 | 650 | 1150 | 700 | – | – | bevorzugt gegen Schwer, Leicht; Trefferchance 92 % × Entfernungs-Faktor |
-| F-22: Luft-Luft-Lenkrakete | 700 | 2,2 | 6 | 150 | – | – | – | – | 700 | 700 | bevorzugt gegen Luft; Trefferchance 94 % × Entfernungs-Faktor; nur Luftziele |
+| F-22: Wärmesuchrakete | 700 | 2,2 | 6 | 150 | – | – | – | – | 700 | 700 | bevorzugt gegen Luft; Trefferchance 94 % × Entfernungs-Faktor; nur Luftziele |
 | A-10: Bordkanone | 340 | 0,12 | 400 | 2 | 25 | 60 | 35 | 40 | – | – | bevorzugt gegen Inf, Leicht, Schwer, Geb; Trefferchance 70 % × Entfernungs-Faktor |
-| Su-27: Luft-Luft-Lenkrakete | 640 | 2,5 | 2 | 150 | – | – | – | – | 700 | 700 | bevorzugt gegen Luft; Trefferchance 92 % × Entfernungs-Faktor; nur Luftziele |
+| Su-27: Wärmesuchrakete | 640 | 2,5 | 2 | 150 | – | – | – | – | 700 | 700 | bevorzugt gegen Luft; Trefferchance 92 % × Entfernungs-Faktor; nur Luftziele |
 | Su-27: Luft-Boden-Rakete | 600 | 2,5 | 2 | 150 | 160 | 650 | 1150 | 700 | – | – | bevorzugt gegen Schwer, Leicht; Trefferchance 92 % × Entfernungs-Faktor |
 | Flakpanzer: Flak | 330 | 0,8 | 30 | 20 | – | – | – | – | 40 | 40 | Trefferchance 85 % × Tempo-Faktor × Entfernungs-Faktor; nur Luftziele |
 | SAM-Startrampe: Wärmesuchrakete | 420 | 10 | 4 | 250 | – | – | – | – | 350 | 350 | Trefferchance 90 % × Entfernungs-Faktor; nur Luftziele |

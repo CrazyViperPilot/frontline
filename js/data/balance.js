@@ -187,7 +187,14 @@ export const BALANCE = {
   // Flugabwehr gegen Luftziele (Flak, SAM in units.js): Trefferchance je Schuss = hitChance der Waffe × Tempo-Faktor × Entfernungs-Faktor.
   // Tempo-Faktor (nur Waffen mit speedRef): speedRef / (speedRef + Zielgeschwindigkeit in px/s), so treffen schnelle Ziele selten.
   // Entfernungs-Faktor: 1 am Waffenrand verliert `falloff` (Anteil), direkt davor 1.
-  airFire: { falloff: 0.3 },
+  airFire: {
+    falloff: 0.3,
+    // Wärmesuchraketen (Paket „Wärmesuchraketen“, Waffen mit heat, js/game/heatseeker.js): die Rakete fliegt nach dem Abschuss als eigenes
+    // Objekt mit speed px/s auf das Ziel zu und folgt ihm; nach life s ohne Treffer zerlegt sie sich. Flugzeuge mit Flares (def.flares)
+    // werfen einen Täuschkörper, sobald eine solche Rakete näher als flareRange px ist; mit Chance decoy folgt sie dem Täuschkörper
+    // und verfehlt. Wie lange ein Täuschkörper brennt (nur Bild): effects.life.flare. hitRadius: ab diesem Abstand (px) zum Ziel trifft sie.
+    heat: { speed: 900, life: 3, flareRange: 240, decoy: 0.6, hitRadius: 12 },
+  },
   // Sicht im Gelände: Weitsicht von oben (+ (Höhe − base) / per, höchstens max), Kämme verdecken, was dahinter liegt.
   // eye = Augenhöhe über dem Boden (Infanterie, Fahrzeuge, Gebäude), target = Höhe, ab der ein Ziel hinter einer Kuppe auftaucht,
   // near = Gelände näher als das verdeckt nichts (man tritt an die Hangkante und schaut hinab)
@@ -455,7 +462,7 @@ export const BALANCE = {
   // 4 → 0,4 je Treffer (Paket „Mauern“): Handwaffen kratzen Mauern nur; Explosionen (Splash) treffen sie voll mit struct
   combat: { cityMargin: 32, cannonDamage: 60, wallOther: 0.1 },
   // Effekte (rein optisch): Lebensdauer je Art in s, ohne Eintrag lifeDefault
-  effects: { life: { tracer: 0.12, shell: 0.3, explosion: 0.5, intercept: 0.4, muzzle: 0.1, death: 0.1 }, lifeDefault: 0.3 },
+  effects: { life: { tracer: 0.12, shell: 0.3, explosion: 0.5, intercept: 0.4, muzzle: 0.1, death: 0.1, flare: 2.2 }, lifeDefault: 0.3 }, // flare: Täuschkörper der Flugzeuge (airFire.heat)
   // Schatten der Ansicht 3D (rein optisch, render3d/sun3d.js; Pausenmenü „Schatten (3D)“): Sonne mit Schattenkarte über dem Bildausschnitt.
   // levels: je Stufe Kantenlänge der Schattenkarte (Texel) und Weichzeichnung (PCF-Radius in Texeln); off = gemalte Schatten wie in Iso.
   // phone/desktop: Startstufe ohne gemerkte Wahl (Handy = grobe Zeiger). margin: so weit (Welt-px) reicht die Karte über den Bildrand,

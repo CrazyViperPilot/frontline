@@ -65,6 +65,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Industriepark der Stadt-KI | `ki` | `ai/city/station.js` | `ai/city/park.js` | `industriepark` |
 | Fliegerhorst, F-16, F-22, Su-27, Anschluss | `stadt-luft` | `game/aircraft.js` | KI `ai/city/airbase.js`; Bild `render3d/airbase3d.js` | `airbase-bahn`, `airbase-einsatz`, `airbase-jets`, `airfield-link` |
 | Alarmrotte (Jets starten selbst gegen Luftziele) | `stadt-luft` | `game/scramble.js` | KI `ai/army/combat.js` `jets()` | `scramble` |
+| Wärmesuchraketen und Flares der Flugzeuge | `einheiten` | `game/heatseeker.js` | `game/combat.js`; Bild `render3d/fx3d.js` | `heatseeker` |
 | Luftschlag (Knopf im HUD, Taste H) | `stadt-luft` | `game/airstrike.js` | UI `hud/core.js`, `controller/modes.js` | `airstrike` |
 | Heliport als Landeplatz | `stadt-luft` | `game/helipad.js` | KI `ai/army/produce.js` | `helipad` |
 | KI allgemein | `ki` | `ai/ai.js` | – | `ai` |

@@ -147,6 +147,7 @@ export class Game {
     this.units = [];
     this.buildings = [];
     this.projectiles = [];
+    this.missiles = []; // Wärmesuchraketen im Flug (heatseeker.js)
     this.effects = [];
     createBridges(this); // Brücken über die Flüsse (Fahrbahn offen, zerstörbar)
     createRoads(this); // Stadtstraßen der Karte: Zonenstraßen und Brückenfahrbahnen im Stadtraster (seit v5.03)

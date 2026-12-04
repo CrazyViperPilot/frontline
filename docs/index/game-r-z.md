@@ -3,6 +3,9 @@
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/game/`. Pfade relativ zu `js/game/`.
 
 ## research.js (Fortsetzung)
+- fxMul(game, team, stat) – Wirkung `stat` für das ganze Team (Gruppe all: Bautempo, Reparatur, Abklingzeit…
+- armorMul(game, e, amount) – Schadensfaktor gegen eine Einheit oder ein Militärgebäude
+- sightMul(game, e) – Faktor für die Sicht einer Einheit oder eines Gebäudes
 - rangeMul(game, e) – Faktor für die Waffenreichweite einer Einheit oder eines Gebäudes
 - dealtMul(game, s, t) – Faktor auf den Schaden eines Schusses von s auf t (allgemein und je Zielklasse)
 - smokeMul(game, u) – Faktor Rauch: eigene Einheiten in einer Nebelwand ihres Teams nehmen weniger Sc…

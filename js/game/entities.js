@@ -45,6 +45,7 @@ export function createUnit(id, type, team, x, y) {
     // Waffen mit eigenem Schussvorrat (rounds) und Abklingzeit (cd); `ammo` ist der Munitionswert aller Schüsse zusammen
     weapons: (def.weapons ?? []).map((spec) => ({ spec, rounds: spec.rounds, cd: 0 })),
     fuel: def.fuelMax ?? 0,
+    flares: def.flares ?? 0, // Täuschkörper gegen Wärmesuchraketen (Flugzeuge, heatseeker.js)
     cargo: { bm: def.bmCap ?? 0, mun: 0, fuel: 0 }, // Soldaten starten mit vollem Baumaterial (bmCap)
     preset: 'mix', // LKW-Ladungsart: 'mix' | 'bm' | 'mun' | 'fuel' | zwei Sorten mit + ('bm+mun', 'bm+fuel', 'mun+fuel'; PRESETS in logistics.js)
     passengers: [], // Hubschrauber: eingestiegene Einheiten (alive = false, solange sie an Bord sind)

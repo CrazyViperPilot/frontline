@@ -556,13 +556,14 @@ export const UNITS = {
     // Luft-Boden-Raketen gegen gepanzerte Fahrzeuge (bevorzugt) und Gebäude. Leer geschossen (alle vier) fliegt sie heim.
     parallel: true,
     weapons: [
-      { id: 'aim', name: 'Luft-Luft-Lenkrakete', range: 640, cooldown: 2.5, rounds: 2, munCost: 150, hitChance: 0.92, guided: true, targets: ['air'], damage: { air: 700 } },
+      { id: 'aim', name: 'Wärmesuchrakete', heat: true, range: 640, cooldown: 2.5, rounds: 2, munCost: 150, hitChance: 0.92, guided: true, targets: ['air'], damage: { air: 700 } },
       { id: 'agm', name: 'Luft-Boden-Rakete', range: 600, cooldown: 2.5, rounds: 2, munCost: 150, hitChance: 0.92, guided: true, targets: ['heavy', 'light'], damage: { inf: 160, light: 650, heavy: 1150, struct: 700 } },
     ],
     cost: { money: 2600 }, // seit Paket Balance-Preise (vorher 1400)
     buildTime: 40,
     fuelPerSec: 1,
     fuelMax: 55, // seit v5.14 55 statt 45: die Zone liegt auf der größeren Karte weiter vom Flughafen, die Zeit über ihr bleibt gleich
+    flares: 5, // Täuschkörper (Paket „Wärmesuchraketen“): lenken gegnerische Wärmesuchraketen ab (BALANCE.airFire.heat); am Stellplatz aufgefüllt
     hotkey: 'K', // feste Tasten (J, H, V, Y, P, M; js/ui/input.js) sind tabu, test/config.test.js prüft das
   },
   // Kampfflugzeug F-22 (seit v5.82, PRD §6 „F-22“): reines Luftüberlegenheitsjet, nur mit Stadt, am selben Stellplatz wie die F-16
@@ -582,12 +583,13 @@ export const UNITS = {
     // Eine Waffe (kein parallel nötig): sechs Luft-Luft-Lenkraketen, nur gegen Hubschrauber und Flugzeuge
     weapons: [
       // antiHighAlt: greift auch die U-2 in großer Höhe an (highAlt); die übrigen Flugabwehr-Waffen können das nicht (combat.js)
-      { id: 'aim', name: 'Luft-Luft-Lenkrakete', range: 700, cooldown: 2.2, rounds: 6, munCost: 150, hitChance: 0.94, guided: true, targets: ['air'], antiHighAlt: true, damage: { air: 700 } },
+      { id: 'aim', name: 'Wärmesuchrakete', heat: true, range: 700, cooldown: 2.2, rounds: 6, munCost: 150, hitChance: 0.94, guided: true, targets: ['air'], antiHighAlt: true, damage: { air: 700 } },
     ],
     cost: { money: 3500 }, // seit Paket Balance-Preise (vorher 1900)
     buildTime: 55,
     fuelPerSec: 1,
     fuelMax: 55, // Sekunden Flug wie die F-16 (Reichweite ≈ speed × fuelMax)
+    flares: 5, // Täuschkörper (Paket „Wärmesuchraketen“): lenken gegnerische Wärmesuchraketen ab (BALANCE.airFire.heat); am Stellplatz aufgefüllt
     hotkey: 'I', // im Stellplatz-Menü frei (I = Einsteigen nur bei gewählten Soldaten, U Ausbauen, K F-16)
   },
   // Erdkampfflugzeug A-10 (Paket E12, PRD §6 „A-10“): langsam, viel HP, lange Einsatzzeit; eine Bordkanone mit schneller Kadenz und
@@ -612,6 +614,7 @@ export const UNITS = {
     buildTime: 45,
     fuelPerSec: 1,
     fuelMax: 90, // lange Einsatzzeit: mehr Sekunden Flug als die F-16 (55), dafür langsamer
+    flares: 5, // Täuschkörper (Paket „Wärmesuchraketen“): lenken gegnerische Wärmesuchraketen ab (BALANCE.airFire.heat); am Stellplatz aufgefüllt
     hotkey: 'D', // im Stellplatz-Menü frei (K F-16, I F-22, S Su-27, O U-2, W Staffel, U Ausbauen)
   },
   // Transportflugzeug C-130 (Paket E13, Teil a, PRD §6 „C-130“): unbewaffnet, langsam, viel HP; 10 Passagiere, nur Infanterie
@@ -637,6 +640,7 @@ export const UNITS = {
     buildTime: 60,
     fuelPerSec: 1,
     fuelMax: 90,
+    flares: 5, // Täuschkörper (Paket „Wärmesuchraketen“): lenken gegnerische Wärmesuchraketen ab (BALANCE.airFire.heat); am Stellplatz aufgefüllt
     hotkey: 'C', // im Stellplatz-Menü frei (K F-16, I F-22, S Su-27, O U-2, D A-10, W Staffel, U Ausbauen, I Einsteigen)
   },
   // Kampfflugzeug Su-27 (Paket „Su-27“, PRD §6 „Su-27“): wie die F-16 (gleiche zwei Waffen, parallel, gleiche Schäden und Munition),
@@ -657,13 +661,14 @@ export const UNITS = {
     // Luft-Boden-Raketen gegen gepanzerte Fahrzeuge (bevorzugt) und Gebäude. Leer geschossen (alle vier) fliegt sie heim.
     parallel: true,
     weapons: [
-      { id: 'aim', name: 'Luft-Luft-Lenkrakete', range: 640, cooldown: 2.5, rounds: 2, munCost: 150, hitChance: 0.92, guided: true, targets: ['air'], damage: { air: 700 } },
+      { id: 'aim', name: 'Wärmesuchrakete', heat: true, range: 640, cooldown: 2.5, rounds: 2, munCost: 150, hitChance: 0.92, guided: true, targets: ['air'], damage: { air: 700 } },
       { id: 'agm', name: 'Luft-Boden-Rakete', range: 600, cooldown: 2.5, rounds: 2, munCost: 150, hitChance: 0.92, guided: true, targets: ['heavy', 'light'], damage: { inf: 160, light: 650, heavy: 1150, struct: 700 } },
     ],
     cost: { money: 2800 }, // seit Paket Balance-Preise (vorher 1600)
     buildTime: 45,
     fuelPerSec: 1,
     fuelMax: 75, // Sekunden Flug (fuelPerSec 1, auch beim Kreisen): 75 statt 55 der F-16 (Reichweite ≈ speed × fuelMax)
+    flares: 5, // Täuschkörper (Paket „Wärmesuchraketen“): lenken gegnerische Wärmesuchraketen ab (BALANCE.airFire.heat); am Stellplatz aufgefüllt
     hotkey: 'S', // im Stellplatz-Menü frei (K F-16, I F-22, O U-2, W Staffel, U Ausbauen)
   },
   // U-2 (Höhenaufklärer, seit v5.83): unbewaffnet, fliegt sehr hoch. In der Luft sieht sie weit (airSight), und nur Waffen mit
@@ -688,6 +693,7 @@ export const UNITS = {
     buildTime: 50,
     fuelPerSec: 1,
     fuelMax: 180, // rund 3 min Flug: Karte Ecke zu Ecke (ca. 15 700 px) hin und zurück mit gut einer Minute Kreisen
+    flares: 5, // Täuschkörper (Paket „Wärmesuchraketen“): lenken gegnerische Wärmesuchraketen ab (BALANCE.airFire.heat); am Stellplatz aufgefüllt
     hotkey: 'O', // im Stellplatz-Menü frei (K F-16, I F-22, W Staffel, U Ausbauen)
   },
   // Flugabwehrpanzer (Flak): Schnellfeuer-Flak gegen Hubschrauber, Munition je Schuss 20. hitChance × speedRef: schnelle Ziele trifft sie selten

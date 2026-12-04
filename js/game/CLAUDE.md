@@ -19,6 +19,7 @@ Regeln: PRD.md und `docs/prd/`, Werte `js/data/`. Stadt: `city/CLAUDE.md`. Jede 
 - `transport.js`, `flow.js` – Straßentransport der Stadt; Ressourcenanzeige (liest nur). `transportOf`, `resourceFlow`
 - `roads.js`, `roadwar.js`, `excavator.js` – Kartenstraßen, Straßen zerstören/räumen, Bagger. `updateRoadWar`, `cmdDig`
 - `aircraft.js`, `helipad.js`, `paradrop.js` – Fliegerhorst und Jets, Heliport, Absetzen aus der C-130. `runwaysOf`, `trainCheck`, `heliTrainCheck`
+- `heatseeker.js` – Wärmesuchraketen im Flug (`game.missiles`) und Flares der Flugzeuge; Schaden in combat.js. `launchMissile`, `stepMissiles`
 - `scramble.js` – Alarmrotte: Jets in Bereitschaft starten selbst gegen Luftziele. `updateScramble`, `cmdScramble`, `alertOn`
 - `airstrike.js` – Luftschlag: startbereite Jets mit Bodenwaffen auf Ziel oder Punkt, danach Landung. `cmdAirstrike`, `strikeJets`
 - `abilities.js`, `mines.js` – Nebel, Minen, Selbstheilung (Forschung); Pionier-Minen. `cmdAbility`, `cmdLayMine`

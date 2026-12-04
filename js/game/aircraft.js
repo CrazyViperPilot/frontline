@@ -399,6 +399,7 @@ function stepParked(game, u, dt) {
     if (got < want - 1e-9 && !d) game.shortage(u.team, 'mun');
   }
   if (u.hp < u.maxHp) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * J.repair * dt);
+  if (u.def.flares) u.flares = u.def.flares; // Täuschkörper am Stellplatz auffüllen (heatseeker.js)
   const was = u.jet.ready;
   u.jet.ready = isFull(u);
   if (u.order.type === 'land') setIdle(u); // steht schon auf diesem Stellplatz

@@ -108,6 +108,8 @@ export const KEYS = [
   ['S (Su-27)', 'Stellplatz gewählt: S bildet eine Su-27 aus (Kampfflugzeug wie die F-16, etwas schneller und mit größerer Reichweite, ' +
     'belegt einen der zwei Plätze am Stellplatz) · Start, Landung und Waffen wie bei der F-16 (Luft-Luft-Lenkraketen gegen Hubschrauber und Flugzeuge, ' +
     'Luft-Boden-Raketen gegen Panzer, Fahrzeuge und Gebäude)'],
+  ['Flares', `Wärmesuchraketen (Luft-Luft-Raketen von F-16, F-22 und Su-27) fliegen sichtbar und verfolgen ihr Ziel · jedes Flugzeug hat ${UNITS.f16.flares} Flares ` +
+    `und wirft sie selbst gegen anfliegende Wärmesuchraketen; ein Täuschkörper lenkt die Rakete mit ${Math.round(BALANCE.airFire.heat.decoy * 100)} % Chance ab · am Stellplatz aufgefüllt`],
   ['L (F-16)', 'Flugzeug gewählt: Landen, dann einen eigenen Stellplatz anklicken (oder Rechtsklick darauf) · Start und Landung wie ein Flugzeug: ' +
     'Rollen über Straßen und Rollfeld zur Bahn, Startlauf, Anflug, Landung, Ausrollen, Rollen zum Stellplatz · Soldaten treffen keine Flugzeuge, Panzer-MGs kaum, ' +
     'Kampfhubschrauber mittel, Flak und SAM gut'],
@@ -171,8 +173,8 @@ export const KEYS = [
     `Stufe 2 Überdachung ${upCost(2)}, Stufe 3 Stahlbeton-Shelter ${upCost(3)}; abgestellte Jets nehmen weniger Schaden und stehen sichtbar unter dem Dach), Tower (steht frei, ` +
     `ohne Straße; lotst die Bahnen in seinem Umkreis, dort ist sie schneller wieder frei; sieht als Radar ${AIR.atcSight} px weit), ` +
     `Kerosintank und Munitionslager (brauchen eine Straße zum Lager und füllen sich über sie, Jets im Umkreis von ${AIR.supplyRadius} Zellen tanken und laden daraus) · F-16: ` +
-    `zwei Luft-Luft-Lenkraketen (nur Hubschrauber und Flugzeuge) und zwei Luft-Boden-Raketen (Panzer, Fahrzeuge, Gebäude), feuern unabhängig, ${UNITS.f16.fuelMax} s Treibstoff, ` +
-    `fliegt leer oder bei knappem Treibstoff selbst zurück; F-22: sechs Luft-Luft-Lenkraketen, keine Luft-Boden-Raketen (greift keine Boden- und Gebäudeziele an), ` +
+    `zwei Wärmesuchraketen (nur Hubschrauber und Flugzeuge) und zwei Luft-Boden-Raketen (Panzer, Fahrzeuge, Gebäude), feuern unabhängig, ${UNITS.f16.fuelMax} s Treibstoff, ` +
+    `fliegt leer oder bei knappem Treibstoff selbst zurück; F-22: sechs Wärmesuchraketen, keine Luft-Boden-Raketen (greift keine Boden- und Gebäudeziele an), ` +
     `${UNITS.f22.fuelMax} s Treibstoff, lädt wie die F-16 am Munitionslager nach; Su-27 (S): wie die F-16 mit schnellerem Flug und größerer Reichweite (${UNITS.su27.fuelMax} s ` +
     `Treibstoff); Befehl = Start, Rechtsklick auf einen eigenen Stellplatz = landen, Stellplatz oder Tower gewählt: W wählt die Staffel · ` +
     `Diese drei pflegen auch ihre Einheiten im Umkreis von ${CARE.barracks.radius} Feldern (Kaserne heilt Soldaten, Fabrikhalle und Heliport reparieren gegen Stahl); ` +

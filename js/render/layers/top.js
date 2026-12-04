@@ -1,6 +1,8 @@
 // Renderer, gemeinsame Methoden für Iso und 3D (früher auch die 2D-Ansicht): Regierungsviertel-Boden, Sammelpunkte, Zielrichtung,
-// sichtbare Effekte, Himmel, Balken-Regel, Bildschirmnotizen. Methoden der Klasse Renderer (layers/core.js), eingehängt über Object.assign (topMethods).
+// sichtbare Effekte und Wärmesuchraketen, Himmel, Balken-Regel, Bildschirmnotizen. Methoden der Klasse Renderer (layers/core.js), eingehängt über Object.assign (topMethods).
 import { isCapital, drawQuarterGround } from '../govquarter.js';
+import { unitLift } from '../iso.js';
+import { BALANCE } from '../../data/balance.js';
 
 // Turm und Waffe zeichnen (aimOf, nur Darstellung): Drehtempo in rad/s (Fahrzeuge, Infanterie) und Haltezeit nach Zielverlust in ms
 const AIM_TURN = 4;
@@ -81,6 +83,26 @@ export const topMethods = {
       if (!f.inRect(p.x, p.y, 80) && !f.inRect(p.tx, p.ty, 80)) continue;
       yield p;
     }
+  },
+
+  /** Wärmesuchraketen im Flug (game.missiles, heatseeker.js), die das eigene Team sieht. */
+  *visibleMissiles(f) {
+    const { g, team, inRect, seen } = f;
+    for (const m of g.missiles ?? []) {
+      if (!m.alive || !inRect(m.x, m.y, 120)) continue;
+      if (m.team !== team && !seen(m.x, m.y)) continue;
+      yield m;
+    }
+  },
+
+  /** Höhe einer Rakete über dem Boden: von der Flughöhe der Jets zum Ziel hin gemittelt nach geflogener Strecke. */
+  missileLift(m) {
+    const L0 = BALANCE.jets.lift;
+    const t = m.decoy ? null : this.game.getEntity(m.targetId);
+    const L1 = t?.alive ? unitLift(t) : L0 * 0.85;
+    const rest = Math.hypot(m.tx - m.x, m.ty - m.y);
+    const k = m.run + rest > 0 ? m.run / (m.run + rest) : 1;
+    return L0 + (L1 - L0) * k;
   },
 
   /** Lebensbalken bei Auswahl, Hover oder Schaden. */

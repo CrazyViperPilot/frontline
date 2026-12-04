@@ -19,7 +19,7 @@ import { Weather3D, weatherShares } from './weather3d.js';
 import { setKitWet, setKitGlow } from './kit3d.js';
 import { Lights3D, GLOW, glowOf, nightOf, elevOf, lightSources, flashSources, flashOf } from './lights3d.js';
 import { Screen3D } from './screen3d.js';
-import { Fx3D, effect3d, shell3d, smoke3d, steam3d, citySmoke3d } from './fx3d.js';
+import { Fx3D, effect3d, shell3d, missile3d, smoke3d, steam3d, citySmoke3d } from './fx3d.js';
 import { drawMine } from '../render/fx.js';
 import { bridgeUnder } from '../game/river.js';
 import { Sun3D, CATCH } from './sun3d.js';
@@ -1241,6 +1241,7 @@ export class Renderer3D extends Renderer {
     this.fxRoot.updateMatrixWorld();
     fx.begin(this.cam3, this.fxRoot, this.camera.zoom, f.dpr, this.lightVec());
     for (const p of shells) shell3d(fx, p, ground);
+    for (const m of this.visibleMissiles(f)) missile3d(fx, m, ground, this.missileLift(m));
     for (const e of ups) effect3d(fx, e, ground);
     const t = f.now / 1000;
     for (const q of smokes) smoke3d(fx, q, t, ground);

@@ -116,6 +116,7 @@ const ASSETS = [
   './js/game/scramble.js',
   './js/game/ledger.js',
   './js/game/airstrike.js',
+  './js/game/heatseeker.js',
   './js/game/zone.js',
   './js/game/conquest.js',
   './js/game/modes.js',

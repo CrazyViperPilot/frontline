@@ -18,6 +18,7 @@ import { forEnemyCity } from './city/query.js';
 import { jetGrounded, parkedArmor, isHighAlt, canHitAltitude } from './aircraft.js';
 import { UNITS } from '../data/units.js';
 import { spend } from './ledger.js';
+import { launchMissile, stepMissiles } from './heatseeker.js';
 
 const SCAN = BALANCE.scanInterval;
 const MAX_UNIT_RADIUS = Math.max(...Object.values(UNITS).map((u) => u.radius ?? 0)); // größter Einheitenradius (Trefferkreis-Suche; seit v5.83 die U-2 mit 22)
@@ -279,6 +280,13 @@ function fireWeapon(game, u, w, t) {
     wallHit(game, u, w, bl);
     return;
   }
+  if (w.spec.heat) {
+    // Wärmesuchrakete (heatseeker.js): fliegt als eigenes Objekt; Trefferwurf und Schaden jetzt, der Einschlag später (updateProjectiles)
+    const hits = game.rng.next() < unitHitChance(u, t, w.spec) * modOf(game, u, 'acc') * modOf(game, t, 'evade') * jamFactor(game, t, w.spec);
+    game.addEffect('launch', u.x, u.y, u.team, t.x, t.y, w.spec.id); // nur Ton (sound.js); das Bild ist die Rakete selbst
+    launchMissile(game, u, w.spec, t, shotDamage(w.spec, u, t, heightMult(game, u, t)) * dealtMul(game, u, t), hits);
+    return;
+  }
   if ((w.spec.damage.light || 0) >= BALANCE.combat.cannonDamage) {
     game.addEffect('shell', u.x, u.y, u.team, t.x, t.y, w.spec.id);
     game.addEffect('explosion', t.x, t.y, u.team, t.x, t.y, 'hit');
@@ -537,6 +545,11 @@ function updateProjectiles(game, dt) {
     p.y = p.sy + (p.ty - p.sy) * f;
   }
   interceptShells(game);
+  for (const { m, t } of stepMissiles(game, dt)) {
+    // Wärmesuchrakete am Ziel (heatseeker.js): Treffer mit dem beim Abschuss berechneten Schaden
+    game.addEffect('explosion', t.x, t.y, m.team, t.x, t.y, 'hit');
+    hit(game, t, m.dmg, 1, m.team);
+  }
   for (const p of game.projectiles) {
     if (p.alive && p.t >= p.duration) impact(game, p);
   }

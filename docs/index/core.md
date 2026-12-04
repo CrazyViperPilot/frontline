@@ -2,7 +2,7 @@
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/`, `js/audio/`, `js/core/`, `js/editor/`. Pfade relativ zu `js/`.
 
-## audio/music.js (10 KB)
+## audio/music.js (15 KB)
 - BATTLE_TYPES – Kampfeffekte (game.effects), die als Gefecht zählen: Schuss, Mündung, Einschlag…
 - class Music
   - constructor(ctx, noise, level) – `ctx`: AudioContext; `noise`: Rausch-Puffer (von Sound erzeugt)
@@ -20,6 +20,9 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - kick(t) – Pauke: tiefer Sinus mit fallender Tonhöhe
   - snare(t) – Marschtrommel: kurzes Rauschen durch das Bandfilter
   - bass(chord, t) – Bass-Ostinato: Grundton in jedem Achtel, Rechteck durch den Tiefpass
+  - xmasPad(chord, t) – Weihnachtsfläche: warmer Dreiklang (Dreieck-Oszillatoren) durch den Tiefpass
+  - chime(freq, t) – Glockenspiel/Celesta (Weihnachtsmelodie): Sinus-Grundton mit hellem Oktav-Obert…
+  - sleigh(t, accent) – Schellenkranz (Weihnachtsgefecht): kurzes helles Rauschen durch das hohe Bandfi…
 
 ## audio/sound.js (25 KB)
 - SOUND_KEY

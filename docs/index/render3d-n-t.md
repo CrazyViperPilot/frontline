@@ -46,7 +46,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - stats() – Props im Bild je Art und sichtbare Sätze (= Draw-Calls ohne Schattenkarte), Dre…
   - dispose()
 
-## renderer3d.js (63 KB)
+## renderer3d.js (64 KB)
 - STATIC_CACHE_MARGIN – Puffer-Rand um den sichtbaren Ausschnitt (Welt-px) für statische Instanzen
 - class Renderer3D
   - constructor(canvas, game, camera, team, gl, opts) – gl: fertiger THREE.WebGLRenderer (make3D)
@@ -156,6 +156,6 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - stats(name) – Gebäude, sichtbare Varianten (= Draw-Calls ohne Schattenkarte) und Dreiecke im…
   - dispose()
 
-## trees3d.js (22 KB)
+## trees3d.js (25 KB)
 - TREE_SHAPES – Formen je Art in 3D (die Drehung je Baum sorgt für weitere Vielfalt)
 - TREE_SPECIES

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../js/game/game.js';
-import { WEATHER_SETTINGS, SEASONS, seasonLabel, fixWeather, setWeather } from '../js/game/weather.js';
+import { WEATHER_SETTINGS, SEASONS, seasonLabel, createWeather, fixWeather, setWeather } from '../js/game/weather.js';
 import { pickMood } from '../js/render/mood.js';
 import { treeGeometry, TREE_SHAPES, Trees3D } from '../js/render3d/trees3d.js';
 import { treeLook3d } from '../js/render/nature.js';
@@ -37,9 +37,9 @@ test('Weihnachtsmodus im Wetter: winter + christmas-Flag, nie bei Zufall, alte S
   assert.equal(g.map.trees.length, gw.map.trees.length);
 
   // Zufall wählt nie Weihnachten
-  for (let seed = 1; seed <= 80; seed++) {
-    const gr = new Game({ seed, weather: 'random' });
-    assert.equal(gr.weather.christmas, false, `Seed ${seed}: Zufall darf kein Weihnachten wählen`);
+  for (let seed = 1; seed <= 200; seed++) {
+    const w = createWeather({ seed, message() {} }, 'random');
+    assert.equal(w.christmas, false, `Seed ${seed}: Zufall darf kein Weihnachten wählen`);
   }
 
   // Alter Spielstand ohne Feld christmas

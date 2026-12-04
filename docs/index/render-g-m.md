@@ -1,8 +1,11 @@
-# Symbol-Index render (Teil 2 von 3, ground.js bis nature.js)
+# Symbol-Index render (Teil 2 von 3, ground.js bis mood.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render/`. Pfade relativ zu `js/render/`.
 
-## ground.js (Fortsetzung)
+## ground.js (14 KB)
+- SKIRT_BOTTOM – Unterkante des Erdschnitts am Kartenrand
+- LIGHT_ELEV – Lichthöhe (z-Anteil des Lichtvektors)
+- LIGHT_AZ – Himmelsrichtung der Sonne in der Welt (Bogenmaß, atan2 des Lichtvektors): fest,…
 - FOG_EXPLORED_ALPHA – Nebel über Erkundetem: abgedunkelt, nicht schwarz (0 … 255)
 - FS_GROUND – Rauschen kommt aus einer kachelbaren Textur (noiseTexture), das ist auf Handys…
 - FS_FOG – Kriegsnebel (seit v5.49 gemalt): Unerforschtes unter einer dunklen Wolkendecke…
@@ -232,12 +235,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - render()
   - cityImage(c, color) – Kleines Bild (eine Zelle = ein Pixel) von Gebiet und Gebäuden einer Stadt
 
-## mood.js (3.4 KB)
+## mood.js (3.5 KB)
 - MOOD_SETTINGS – Einstellungen des Startmenüs: aus, Zufall (aus dem Seed, nach Jahreszeit gewich…
 - MOODS – mult: Farbe der Multiplikation (255 = unverändert) · glow: Lichtschein [r, g, b…
 - pickMood(setting, seed, season) – Stimmung für diese Partie: setting 'off' | 'random' | feste Stimmung; Zufall de…
-- drawMood(ctx, mood, cssW, cssH) – Stimmung über die Welt zeichnen (ctx in CSS-Pixeln, Transform = dpr)
-
-## nature.js (23 KB)
-- SPECIES – Baumarten
-- forestKind(o) – Waldart (fest nach Lage des Walds): Laubwald, Nadelwald oder Mischwald

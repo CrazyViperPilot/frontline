@@ -10,6 +10,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - blob(c, rx, ry, rz, detail, tone, rough, seed) – Verbeulter Ellipsoid um c (Halbachsen rx, ry, rz) aus einem Ikosaeder (detail),…
   - tier(cx, cy, zb, w, th, k, r) – Stockwerk einer Fichte: Kegel mit gezackter, hängender Unterkante (k Zacken) un…
   - limb(r, a, dir, len, w, depth, col) – Ast mit Verzweigung (kahle Winterkrone): Stümpfe, je Stufe zwei Zweige
+  - octa(cx, cy, cz, rx, ry, rz, col, tone) – Oktaeder (Kugel/Stern für Weihnachtsbaum-Schmuck): 8 Dreiecke mit echten Fläche…
   - build()
 - treeGeometry(sp, shape, bare, lod) – Geometrie einer Form (je Art, Form, kahl, grob einmal gebaut)
 - TREE_VS
@@ -18,9 +19,9 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - leafTexture()
 - class Trees3D
   - constructor()
-  - begin(light, season, zoom, keepStatic) – Bildanfang: Sonne (Welt, z oben), Jahreszeit, Zoom (gröbere Formen darunter); k…
+  - begin(light, season, zoom, keepStatic, christmas) – Bildanfang: Sonne (Welt, z oben), Jahreszeit, Zoom (gröbere Formen darunter); k…
   - setOf(sp, shape, bare, lod) – Satz (InstancedMesh) einer Form, beim ersten Gebrauch angelegt
-  - add(L, x, y, h) – Baum (Aussehen L aus treeLook3d) am Weltpunkt (x, y) auf Höhe h
+  - add(L, x, y, h, festive) – Baum (Aussehen L aus treeLook3d) am Weltpunkt (x, y) auf Höhe h
   - end() – Bildende: Zahl der Bäume je Form setzen, leere Formen verstecken
   - stats() – Sichtbare Formen (= Draw-Calls ohne Schattenkarte) und Bäume, je Art
   - dispose()

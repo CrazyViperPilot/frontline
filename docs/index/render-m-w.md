@@ -1,8 +1,13 @@
-# Symbol-Index render (Teil 3 von 3, nature.js bis works.js)
+# Symbol-Index render (Teil 3 von 3, mood.js bis works.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render/`. Pfade relativ zu `js/render/`.
 
-## nature.js (Fortsetzung)
+## mood.js (Fortsetzung)
+- drawMood(ctx, mood, cssW, cssH) – Stimmung über die Welt zeichnen (ctx in CSS-Pixeln, Transform = dpr)
+
+## nature.js (23 KB)
+- SPECIES – Baumarten
+- forestKind(o) – Waldart (fest nach Lage des Walds): Laubwald, Nadelwald oder Mischwald
 - forestSpecies(kind, u) – Art eines Baums im Wald nach Waldart; u ∈ [0, 1) ist der Zufall des Baums
 - treeLook3d(t, season, out) – Aussehen eines Baums für die Ansicht 3D (render3d/trees3d.js), gleich gewürfelt…
 - TREE_COLORS – Farben der Bäume für die Ansicht 3D: alle Laubpaletten (Reihenfolge fest), Rind…

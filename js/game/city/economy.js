@@ -157,7 +157,7 @@ function growCells(game, c, P, dt) {
     if (isFlat(c.kind[i]) || !growLinked(c, i)) continue; // ohne Anschluss wächst nichts (Straße, beim Stellplatz die Bahn)
     const lv = c.level[i];
     if (lv >= CITY.maxLevel) continue;
-    if (lv >= 1 && kind === 'stand') continue; // Stellplatz: Ausbau nur über den Befehl cityUpgrade (seit v5.39)
+    if (lv >= 1 && (kind === 'stand' || kind === 'factory')) continue; // Stellplatz (seit v5.39) und Fabrikhalle: Ausbau nur über den Befehl cityUpgrade
     const need = lv === 0 ? CITY.growTime : CITY.upgradeTime;
     // Gewerbe (seit v5.20, AP3b): eine neue Stufe nur, solange seine Arbeitsplätze höchstens so viele sind wie Arbeitsfähige × CITY.shop.per
     const wanted = lv === 0 || (kind === 'res' ? jobs >= pool * CITY.demand : kind === 'com' ? t.jobsCom <= pool * CITY.shop.per : pool >= jobs * CITY.demand);

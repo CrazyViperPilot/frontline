@@ -558,6 +558,27 @@ export const cardMethods = {
         }),
       );
     }
+    if (CITY_KINDS[c.kind[i] - 1] === 'factory') {
+      // Ausbau der Fabrikhalle: mehr Fertigungslinien (CITY.factoryLines), nur auf Befehl
+      const lv = c.level[i];
+      const up = CITY.factoryUpgrade[lv + 1];
+      const main = this.game.mainFob(this.team);
+      let reason = '';
+      if (!up) reason = 'Schon voll ausgebaut (Stufe 3)';
+      else if (this.game.teams[this.team].res.money < up.money) reason = `Zu wenig Geld (${up.money} nötig)`;
+      else if (up.bm && (!main || main.store.bm < up.bm)) reason = `Zu wenig Baumaterial (${up.bm} nötig)`;
+      card.push(
+        entry('Ausbauen', 'U', {
+          cost: up ? `${up.money} G` : '',
+          tip: up
+            ? `Ausbauen (U) auf Stufe ${lv + 1}: ${up.money} Geld, ${up.bm} Baumaterial. Dann ${CITY.factoryLines[lv + 1]} Fahrzeuge gleichzeitig statt ${CITY.factoryLines[lv]}`
+            : 'Stufe 3: höchste Stufe',
+          enabled: !reason,
+          reason,
+          action: () => this.issue({ type: 'cityUpgrade', buildingId: b.id }),
+        }),
+      );
+    }
     if (CITY_KINDS[c.kind[i] - 1] === 'stand') {
       // Ausbau (seit v5.39): nur auf Befehl, Stufe 2 Überdachung, Stufe 3 Stahlbeton-Shelter
       const lv = c.level[i];

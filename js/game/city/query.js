@@ -12,6 +12,11 @@ export function trainerKind(unit) {
   return TRAINER_KINDS.find((k) => CITY.produces[k].includes(unit)) ?? null;
 }
 
+/** Gleichzeitige Ausbildungen eines Ausbildungsgebäudes der Art kind auf Stufe lv: Fabrikhalle nach Fertigungslinien, sonst trainSlots. */
+export function trainSlotsOf(kind, lv) {
+  return (kind === 'factory' ? CITY.factoryLines : CITY.trainSlots)[lv] ?? 0;
+}
+
 /** Einwohner, die eine Einheit dieser Sorte braucht. */
 export function crewOf(type) {
   return CITY.crew[type] ?? CITY.crew.default;

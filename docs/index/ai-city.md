@@ -6,7 +6,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - aiAirport(game, c, main, reserve, want, difficulty, mem) – Fliegerhorst der KI (ersetzt den Flughafen): ab CITY.ai.airportFrom Arbeitsstät…
 - aiHeliDepots(game, c, main, reserve, mem) – Kerosintank und Munitionslager für Heliports (Paket „KI-Heliports und Kampfhubs…
 
-## build.js (3.9 KB)
+## build.js (4.1 KB)
 - aiCity(game, team, difficulty, mem) – KI-Schritt (alle ai.interval s von ai.js): weist die nächsten Zellen aus, solan…
 
 ## common.js (5.8 KB)
@@ -18,6 +18,9 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - cellCmd(c, kind, j) – Befehl „Zelle j als Art kind bauen“ (ein Feld des Rasters)
 - roadFree(game, c, j) – Für eine Straße frei: leer, ausweisbar (Baugebiet für Straßen), ohne Hindernis
 - touchesRoad(c, i, reach) – Liegt eine verbundene Straße (mit dem Lager) neben Zelle i?
+
+## factory.js (1.2 KB)
+- aiFactoryUpgrade(game, c, main, reserve) – Eine eigene Fabrikhalle der niedrigsten Stufe ausbauen, wenn genug übrig bleibt…
 
 ## grow.js (12 KB)
 - growCells(game, team, city, main, anchor, rad, n, reserve, mem, hot, savin… – Zweiter Teil des Ausbau-Schritts: weist die nächsten Zellen um den Anker aus, s…

@@ -7,7 +7,7 @@ import { UNITS } from '../../data/units.js';
 import { IMPORT_GOODS } from '../../data/goods.js';
 import { nearestPassable } from '../movement.js';
 import { isFlat, cellAt, sizeOf, isPart, bigCenter, bigCells, fitBig, cellRect, eachTile, cellFree } from './cells.js';
-import { trainersOf } from './query.js';
+import { trainersOf, trainSlotsOf } from './query.js';
 
 /** Waren, die Werke erzeugen (Ertrag CITY.yield): je eine Rate in den Stadtzahlen und in cap/inp/gross. */
 const MADE_GOODS = Object.keys(CITY.yield);
@@ -194,7 +194,7 @@ export function syncEntity(game, c, i) {
       // Ausbildungsgebäude (seit v4.96): Warteschlange wie die Hauptstadt früher, Sammelpunkt eine Zelle Richtung Konfliktzone
       const z = game.zone ?? { x: r.x, y: r.y };
       const d = Math.hypot(z.x - r.x, z.y - r.y) || 1;
-      Object.assign(e, { produces: CITY.produces[k], queue: [], queueTimes: [], trainSlots: CITY.trainSlots[lv], rallyX: r.x + ((z.x - r.x) / d) * ((c.cell * n) / 2 + c.cell), rallyY: r.y + ((z.y - r.y) / d) * ((c.cell * n) / 2 + c.cell) });
+      Object.assign(e, { produces: CITY.produces[k], queue: [], queueTimes: [], trainSlots: trainSlotsOf(k, lv), rallyX: r.x + ((z.x - r.x) / d) * ((c.cell * n) / 2 + c.cell), rallyY: r.y + ((z.y - r.y) / d) * ((c.cell * n) / 2 + c.cell) });
       trainersOf(c).add(e);
     }
     c.ents.set(i, e);
@@ -203,7 +203,7 @@ export function syncEntity(game, c, i) {
   }
   e.hp += hp - e.def.hp;
   e.def = { ...e.def, name, hp, cost: { bm: CITY.bountyBm * lv } };
-  if (e.produces) e.trainSlots = CITY.trainSlots[lv];
+  if (e.produces) e.trainSlots = trainSlotsOf(k, lv);
 }
 
 /** Warteschlange eines Ausbildungsgebäudes erstatten (Geld und Metall), wenn der Besitzer es abreißt oder überbaut. */

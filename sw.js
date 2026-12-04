@@ -140,6 +140,7 @@ const ASSETS = [
   './js/ai/city/build.js',
   './js/ai/city/grow.js',
   './js/ai/city/station.js',
+  './js/ai/city/factory.js',
   './js/ai/city/warehouse.js',
   './js/ai/city/park.js',
   './js/ai/city/roads.js',

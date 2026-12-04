@@ -11,6 +11,7 @@ import { aiAirport, aiHeliDepots } from './airbase.js';
 import { unitSoon } from '../../game/research.js';
 import { aiMarket } from './market.js';
 import { growCells } from './grow.js';
+import { aiFactoryUpgrade } from './factory.js';
 
 /** KI-Schritt (alle ai.interval s von ai.js): weist die nächsten Zellen aus, solange Geld über der Reserve bleibt. mem: cityAiMemory() der KI. */
 export function aiCity(game, team, difficulty, mem = cityAiMemory()) {
@@ -44,6 +45,8 @@ export function aiCity(game, team, difficulty, mem = cityAiMemory()) {
     rad = CITY.territory.main + CITY.territory.building * CITY.ai.growRing;
     if (!anchor) return;
   }
+  // Fabrikhalle ausbauen (mehr Fertigungslinien), wenn danach genug Geld und Baumaterial bleiben
+  if (aiFactoryUpgrade(game, city, main, reserve)) n++;
   // Fliegerhorst erst, wenn ein Mehrzweckjet erforscht ist oder gerade erforscht wird (Forschung schaltet Jets frei, RESEARCH.unitReq)
   const jetsSoon = unitSoon(game, city.team, 'f16') || unitSoon(game, city.team, 'su27');
   if (!jetsSoon) mem.airportSave = false;

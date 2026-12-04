@@ -30,7 +30,7 @@ test('Fabrikhalle Stufe 1 baut ein Fahrzeug nach dem anderen', () => {
   assert.equal(g.units.filter((u) => u.team === 0 && u.type === 'truck').length, n0 + 1, 'genau einer fertig');
 });
 
-test('Fabrikhalle wächst nicht von selbst [langsam]', () => {
+test('Fabrikhalle wächst nicht von selbst', () => {
   const g = new Game({ seed: 3, startMoney: 20000 });
   const fab = trainerFor(g, 'truck');
   for (let k = 0; k < 6; k++) {

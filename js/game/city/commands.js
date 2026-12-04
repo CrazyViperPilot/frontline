@@ -121,18 +121,21 @@ function tradeLot(game, team, cmd) {
 
 /**
  * Befehl `{ type: 'cityUpgrade', buildingId }` (seit v5.39): fertigen eigenen Stellplatz eine Stufe ausbauen (2 Überdachung,
- * 3 Stahlbeton-Shelter) gegen Geld, Baumaterial (Lager der Hauptstadt) und Stahl (Stadtlager), CITY.air.upgrade. Sofort fertig.
+ * 3 Stahlbeton-Shelter, CITY.air.upgrade) oder die Fabrikhalle (mehr Fertigungslinien, CITY.factoryUpgrade), gegen Geld,
+ * Baumaterial (Lager der Hauptstadt) und Stahl (Stadtlager). Sofort fertig.
  */
 export function cmdCityUpgrade(game, team, cmd) {
   const c = game.city?.[team];
   const e = game.getEntity(cmd.buildingId);
-  if (!c || !e || !e.alive || e.team !== team || e.cityCell == null) return { ok: false, reason: 'Eigenen Stellplatz wählen' };
+  if (!c || !e || !e.alive || e.team !== team || e.cityCell == null) return { ok: false, reason: 'Eigenen Stellplatz oder eigene Fabrikhalle wählen' };
   const i = e.cityCell;
-  if (KINDS[c.kind[i] - 1] !== 'stand') return { ok: false, reason: 'Nur Stellplätze lassen sich so ausbauen' };
+  const kind = KINDS[c.kind[i] - 1];
+  const stand = kind === 'stand';
+  if (!stand && kind !== 'factory') return { ok: false, reason: 'Nur Stellplätze und die Fabrikhalle lassen sich so ausbauen' };
   const lv = c.level[i];
-  if (!lv) return { ok: false, reason: 'Der Stellplatz ist noch nicht fertig' };
-  const cost = CITY.air.upgrade[lv + 1];
-  if (!cost) return { ok: false, reason: 'Schon voll ausgebaut (Stahlbeton-Shelter)' };
+  if (!lv) return { ok: false, reason: `${stand ? 'Der Stellplatz' : 'Die Fabrikhalle'} ist noch nicht fertig` };
+  const cost = (stand ? CITY.air.upgrade : CITY.factoryUpgrade)[lv + 1];
+  if (!cost) return { ok: false, reason: stand ? 'Schon voll ausgebaut (Stahlbeton-Shelter)' : 'Schon voll ausgebaut (Stufe 3)' };
   const money = game.teams[team].res.money;
   const main = game.mainFob(team);
   if (money < cost.money) return { ok: false, reason: `Zu wenig Geld (${cost.money} nötig)` };
@@ -145,7 +148,7 @@ export function cmdCityUpgrade(game, team, cmd) {
   c.timer[i] = 0;
   c.ver++;
   syncEntity(game, c, i);
-  game.message?.(team, `${CITY.air.standName[lv + 1]} fertig`, e.x, e.y);
+  game.message?.(team, stand ? `${CITY.air.standName[lv + 1]} fertig` : `Fabrikhalle Stufe ${lv + 1}: ${CITY.factoryLines[lv + 1]} Fahrzeuge gleichzeitig`, e.x, e.y);
   return { ok: true, level: lv + 1 };
 }
 

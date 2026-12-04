@@ -858,24 +858,24 @@
 |---|---|---|
 | `steelWait` | 40 | s, so lange gilt ein Stahlbedarf als offen |
 | `metalMaxPrice` | 1,3 | höchstes Vielfache des Grundpreises (CITY.market.buy.metal), zu dem sie Stahl kauft (jedes Los hebt den Preis) |
-| `metalMaxPriceHeli` | 2 | dasselbe, wenn der Stahl für den Transporthubschrauber der Festung fehlt (seit v5.164; sonst bleibt die Festung ohne Hubschrauber) |
-| `buyBmBelow` | 120 | kauft Baumaterial am Markt, wenn das Lager der Hauptstadt darunter liegt und genug Geld (reserve + Preis) bleibt (seit v5.20, AP4) |
+| `metalMaxPriceHeli` | 2 | dasselbe, wenn der Stahl für den Transporthubschrauber der Festung fehlt (sonst bleibt die Festung ohne Hubschrauber) |
+| `buyBmBelow` | 120 | kauft Baumaterial am Markt, wenn das Lager der Hauptstadt darunter liegt und genug Geld (reserve + Preis) bleibt |
 | `raidEvery` | easy 0, normal 240, hard 150 | s zwischen Angriffen auf die gegnerische Stadt (0 = nie) |
 | `raidSize` | 4 | so viele Fahrzeuge greifen an |
 
 ### Freie Planung
 
-> Freie Planung (seit v4.85): Engpässe heben das Gewicht einer Zone im Mix
+> Freie Planung: Engpässe heben das Gewicht einer Zone im Mix
 
 | Konstante | Wert | Bedeutung |
 |---|---|---|
 | `lowStock` | 800 | BM, MUN, TS im Hauptlager darunter = knapp |
 | `highStock` | 2500 | BM, MUN, TS (Lager der Hauptstadt), Stahl, Kerosin (Stadtlager) darüber = Überschuss: kein weiteres Werk für diese Ware (es kostete nur Einfuhrgeld und Straßenkapazität; Paket „Straßennetz der KI“) |
 | `lowMetal` | 700 | Stahl darunter = knapp (Paket „KI-Panzer und Stahl“, vorher 300: höherer Puffer für Panzer, Artillerie und Jets) |
-| `lowKero` | 200 | Kerosin im Stadtlager darunter = knapp (seit v5.20) |
+| `lowKero` | 200 | Kerosin im Stadtlager darunter = knapp |
 | `keroMax` | 3 | höchstens so viele Kerosin-Raffinerien baut die KI (Paket „KI-Luftschläge und Kerosin“: verhindert Wildwuchs bei leerem Stadtlager) |
 | `lowFree` | 8 | freie Einwohner darunter = Wohnen knapp |
-| `lowFill` | 0,8 | seit v5.20: Anteil besetzter Arbeitsplätze darunter = Wohnen zuerst (auch, wenn eine Arbeitsstätte keine Wohnung über die Straße erreicht) |
+| `lowFill` | 0,8 | Anteil besetzter Arbeitsplätze darunter = Wohnen zuerst (auch, wenn eine Arbeitsstätte keine Wohnung über die Straße erreicht) |
 | `lowMoney` | 400 | Geld darunter = Gewerbe knapp |
 | `boost` | 4 | so viel stärker zählt eine knappe Zone |
 | `dangerTime` | 90 | s, so lange meidet sie Zellen nahe einem Treffer auf ihre Stadt |
@@ -897,11 +897,11 @@
 
 ### Ausbildungsgebäude
 
-> Ausbildungsgebäude (seit v4.96): so viele will sie haben; ab moreFrom Arbeitsstätten je eins mehr (Heliport erst, wenn Hubschrauber freigeschaltet sind)
+> Ausbildungsgebäude: so viele will sie haben; ab moreFrom Arbeitsstätten je eins mehr (Heliport erst, wenn Hubschrauber freigeschaltet sind)
 
 | Konstante | Wert | Bedeutung |
 |---|---|---|
-| `producers` | barracks 1, factory 1, heliport 2 | seit v5.51 zwei Heliports (Späher, Transporter); skaliert ab heliMoreFrom bis heliMax[Schwierigkeit] |
+| `producers` | barracks 1, factory 1, heliport 2 | zwei Heliports (Späher, Transporter); skaliert ab heliMoreFrom bis heliMax[Schwierigkeit] |
 | `moreFrom` | 14 | – |
 | `heliMoreFrom` | 12 | Arbeitsstätten, ab denen die Stadt weitere Heliports baut (Paket „KI-Heliports und Kampfhubschrauber“, vorher 20) |
 | `heliStep` | 4 | je so viele zusätzliche Arbeitsstätten ab heliMoreFrom ein weiterer Heliport bis heliMax[Schwierigkeit] |
@@ -909,8 +909,8 @@
 | `heliDepotBm` | 100 | Baumaterial-Polster nach dem Bau eines Kerosintanks oder Munitionslagers für Heliports (aiHeliDepots) |
 | `heliDepotTries` | 12 | höchstens so viele 2 × 2-Plätze prüft aiHeliDepots je Versuch |
 | `heliDepotRetry` | 60 | s Pause nach erfolgloser Platzsuche für ein Heliport-Lager (ktank / mdepot) |
-| `hospitalFrom` | 10 | Arbeitsstätten, ab denen sie ein Krankenhaus baut (seit v5.01, eins reicht) |
-| `airportFrom` | 14 | Arbeitsstätten, ab denen sie einen Fliegerhorst baut (seit v5.35 aus Bahn, Stellplätzen, Tower, Kerosintank, Munitionslager; einer reicht) |
+| `hospitalFrom` | 10 | Arbeitsstätten, ab denen sie ein Krankenhaus baut (eins reicht) |
+| `airportFrom` | 14 | Arbeitsstätten, ab denen sie einen Fliegerhorst baut (aus Bahn, Stellplätzen, Tower, Kerosintank, Munitionslager; einer reicht) |
 | `airportReach` | 60 | so viele Zellen um die Hauptstadt sucht sie Platz für die Bahn mit ihren Bauten (runwayLen × 4 Zellen plus Rand) |
 | `airportReachMax` | 80 | erweiterter Suchradius (Zellen) für die kürzere Ausweichbahn (CITY.air.runwayMin), wenn im Standardradius kein Platz frei ist |
 | `airportMoney` | 900 | Geld über der Reserve, ab dem sie den Fliegerhorst anlegt |
@@ -933,7 +933,7 @@
 | `airportRow` | `stand`, `stand`, `atc` | Bauten in der Reihe neben der neuen Bahn, von ihrem Anfang an (je size.stand Zellen breit) |
 | `standBuffer` | 100 | Baumaterial, das nach einem weiteren Stellplatz im Lager der Hauptstadt bleiben muss |
 | `upgradeBuffer` | bm 200, steel 200 | Baumaterial und Stahl, die nach dem Ausbau eines Stellplatzes bleiben müssen (Geld: CITY.air.upgradeAiReserve) |
-| `jets` | easy 2, normal 4, hard 6 | so viele F-16 hält sie (seit v5.03; seit v5.35 je Stellplatz so viele wie CITY.air.standJets, die KI baut so viele Stellplätze) |
+| `jets` | easy 2, normal 4, hard 6 | so viele F-16 hält sie (je Stellplatz so viele wie CITY.air.standJets, die KI baut so viele Stellplätze) |
 | `jetReserve` | 400 | Geld, das nach dem Kauf einer F-16 übrig bleiben muss |
 
 ### Sparen auf Kampfflugzeuge
@@ -947,7 +947,7 @@
 
 ### F-22
 
-> F-22 (seit v5.83): Anteil der F-22 an ihren Kampfflugzeugen (Zahl nach CITY.ai.jets). Ist der Anteil darunter und das Geld für
+> F-22: Anteil der F-22 an ihren Kampfflugzeugen (Zahl nach CITY.ai.jets). Ist der Anteil darunter und das Geld für
 > eine F-22 mit jetReserve da, bestellt die KI eine F-22, sonst eine F-16. F-22 greifen nur Luftziele an (Hubschrauber, Flugzeuge, U-2).
 > Seit Paket „Jets und Späher“ nur, wenn sie gegnerische Luftfahrzeuge gesehen hat (sonst F-16 bzw. Su-27).
 
@@ -957,7 +957,7 @@
 
 ### U-2 zur Aufklärung
 
-> U-2 zur Aufklärung (seit v5.83, Logik js/ai/army/combat.js recon): höchstens reconMax gleichzeitig (ganzer Stellplatz, nur mit
+> U-2 zur Aufklärung (Logik js/ai/army/combat.js recon): höchstens reconMax gleichzeitig (ganzer Stellplatz, nur mit
 > jetReserve Geld danach), ab reconFrom[Schwierigkeit] s Spielzeit (null = nie), höchstens alle reconEvery s ein Flug, abwechselnd
 > über die Konfliktzone und die gegnerische Hauptstadt, dort kreisend.
 
@@ -990,9 +990,9 @@
 | `c130Reserve` | 1500 | Geld, das nach dem Kauf der C-130 übrig bleiben muss |
 | `c130SteelReserve` | 400 | Stahl, der nach dem Kauf der C-130 im Stadtlager übrig bleiben muss |
 | `c130Every` | 90 | s Pause zwischen zwei Fallschirmjäger-Einsätzen der C-130 |
-| `roadTries` | 4 | seit v5.20 (AP4): so viele Gebäude ohne Lieferweg oder Pendlerweg prüft die KI je Takt auf einen Straßenanschluss |
-| `connectNear` | 5 | seit v5.20 (AP4): Werke ohne Straße zum Lager nur an Straßen höchstens so viele Zellen vom Lagernetz entfernt (sonst wird der Anschluss zu weit) |
-| `connectRing` | 1 | seit v5.20 (AP4): Zellen neben einer Straße zum Lager zählen so viele Ringe näher (Großbauten und Werke bevorzugt dort) |
+| `roadTries` | 4 | so viele Gebäude ohne Lieferweg oder Pendlerweg prüft die KI je Takt auf einen Straßenanschluss |
+| `connectNear` | 5 | Werke ohne Straße zum Lager nur an Straßen höchstens so viele Zellen vom Lagernetz entfernt (sonst wird der Anschluss zu weit) |
+| `connectRing` | 1 | Zellen neben einer Straße zum Lager zählen so viele Ringe näher (Großbauten und Werke bevorzugt dort) |
 
 ### Anschlusspflicht
 

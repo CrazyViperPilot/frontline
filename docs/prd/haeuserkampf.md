@@ -55,12 +55,12 @@
   Ist niemand mehr drin, ziehen die Stürmer ein (Platz vorausgesetzt) und das Haus gehört ihnen.
   Das Haus selbst nimmt dabei keinen Schaden.
   Normaler Rechtsklick auf ein gegnerisches Haus bleibt Beschuss von außen.
-  Die KI stürmt seit v5.67 (siehe unten).
+  Die KI stürmt (siehe unten).
 - **Ausbau zur Stellung:** Besatzer bauen ihr Haus aus, je Haus einmal jede Art und nur eine Arbeit zugleich, gegen Geld, mit Bauzeit, die nur läuft,
   solange eigene Besatzung drin ist (Befehl `fortifyHouse`, Knöpfe in der Karte der Besatzer): **Sandsäcke** (Z, 120 Geld, 14 s): 50 % mehr HP (Zuwachs sofort),
   Splitter auf die Besatzung halbiert · **MG-Nest** (N, 200 Geld, 18 s): Besatzer schießen mit 1,35-facher Feuerrate · **Stacheldraht** (W, 80 Geld, 10 s): Stürmer machen nur 60 % Schaden.
   Das Schild am Haus zeigt `+` je Ausbau und `…` im Bau; stürzt das Haus ein, ist alles weg.
-  Die KI baut seit v5.67 aus (siehe unten).
+  Die KI baut aus (siehe unten).
 - **Aussehen besetzter Häuser:** Am besetzten Haus weht eine **Fahne in Teamfarbe** (Mast außen an der linken Ecke, das Tuch flattert), zusätzlich zum Schild.
   Fertige Ausbauten stehen sichtbar am Haus: **Sandsäcke** in zwei versetzten Lagen vor den Wänden (Lücke als Durchgang),
   **MG-Nest** an der vorderen Ecke (Ring aus Sandsäcken mit Zugang zum Haus, MG auf Dreibein, Munitionskiste), **Stacheldraht** als Rolle auf Pfählen mit Abstand ums Haus (Durchgang vorn).

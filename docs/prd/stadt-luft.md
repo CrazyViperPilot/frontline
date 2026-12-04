@@ -18,8 +18,8 @@
     Ein Stellplatz braucht Rollfeld oder Bahn direkt daneben und von dort einen Weg aus Rollfeld bis zur Bahn (Regel unter „Stellplatz“); Straße ist dafür nicht nötig.
   - **Stellplatz** (2 × 2): bildet die **F-16**, die **F-22**,
     die **Su-27** und die **U-2** aus (die U-2 belegt ihn **allein**, `standSlots: 2` in `js/data/units.js`;
-    kein anderes Flugzeug darauf, und sie braucht einen ganz freien Stellplatz, Meldung „Stellplatz belegt“ sonst; seit v5.83).
-    Die F-22 (seit v5.82) teilt sich mit der F-16 dieselben Stellplätze:
+    kein anderes Flugzeug darauf, und sie braucht einen ganz freien Stellplatz, Meldung „Stellplatz belegt“ sonst).
+    Die F-22 teilt sich mit der F-16 dieselben Stellplätze:
     **zwei Flugzeuge je Stellplatz** (`CITY.air.standJets`; F-16 und F-22 teilen sich diese Plätze, Warteschlange und Flugzeuge zusammen, das Infofeld zeigt „n von 2 Plätzen frei“).
     Jedes Flugzeug hat einen festen Platz am Stellplatz (`u.jet.slot`, 0 links, 1 rechts; `CITY.air.standSlot` ist der Abstand von der Mitte je Seite als Anteil einer Zelle):
     beim Abstellen, auch nach dem Einrollen von der Bahn, nimmt es den kleinsten freien Platz, die Nase zeigt nach Norden.
@@ -99,7 +99,7 @@
     **Munitionslager** 1 / 2 / 3 erdbedeckte Bunker mit Betonstirn und Stahltor, Blitzschutzmasten, Zaun mit Tor und Wache, Gabelstapler mit Munitionskisten, Stufe 3 Wachturm.
     Code: `js/render3d/airbase3d.js` (Plan `js/render/bigplan.js`).
   - **Alte Stände:** Der Flughafen 10 × 10 ist nicht mehr baubar (`CITY.retired`, die Zellenart bleibt nur als Platzhalter für stabile Zell-Nummern).
-    Stände mit Flughafen laden seit v5.56 nicht mehr (§16 „Format-Version“).
+    Stände mit Flughafen laden nicht (§16 „Format-Version“).
 - **Heliport als Landeplatz:** Der Heliport (1 × 1, 200 Geld + 150 BM) ist der Landeplatz eines Hubschraubers, wie ein Stellplatz für die F-16 (Werte `CITY.air.heli`, Code `js/game/helipad.js`):
   - **Anschluss:** gebaut wird er (Baugebiet) an einer Straße zum Lager oder an einem Rollfeld, das über Rollfeld und Bahn an einer gültigen Bahn hängt (sonst frei).
     Seine **Ausbildung** braucht einen Straßenweg zum Lager oder einen Kerosintank bzw. ein Munitionslager mit Straßenweg im Umkreis (Versorgung 100 %, Weg 0;

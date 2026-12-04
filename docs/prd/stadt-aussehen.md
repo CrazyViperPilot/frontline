@@ -46,7 +46,7 @@
   im großen Rohbau stehen Stützen und ein Treppenkern, der über die Wände ragt.
   **Kaserne und Fabrikhalle** haben einen größeren Rohbau und dazu einen Lagerplatz mit Stahlträgern, Steinpaletten und Lkw; ihr Bauzaun fehlt, damit das Bild klein bleibt.
   Isometrisch für jede Drehung dasselbe Bild, in 2D dieselbe Baustelle von oben, im Winter verschneit; der Boden darunter ist Erde, leicht in der Zonenfarbe getönt.
-  Über **eigenen** Baustellen steht ein kleiner (bei Großbauten seit v5.46 über der hinteren Ecke des Rohbaus) **Fortschrittsbalken** (dunkle Spur, hell gefüllt;
+  Über **eigenen** Baustellen steht ein kleiner (bei Großbauten über der hinteren Ecke des Rohbaus) **Fortschrittsbalken** (dunkle Spur, hell gefüllt;
   ganz rot = kein Straßenanschluss, wächst nicht), nicht beim Gegner.
   **Ruinen** zerstörter Stadtgebäude sind Schutthaufen aus Mauerresten,
   Balken und Trümmern in den Farben des Gebäudes (Wohnen wie ein eingestürztes Wohnhaus, Gewerbe wie eine Halle, sonst wie eine Fabrik; Großbau als ein großer Haufen), staubig statt verkohlt.
@@ -64,7 +64,7 @@
     Fahne in Teamfarbe auf der Spitze.
     Die Anlage ist **vierfach symmetrisch**: isometrisch wird für jede Drehung der Karte dasselbe Bild gezeichnet (die Drehung muss nicht beachtet werden), 2D zeigt sie von oben.
     Code: `js/render/university.js`, Boden (Pflaster, Rasen) in `citylayer.js`.
-- **Auf der Karte:** Straßen, Grundstücke und Gebäude sind in 2D und isometrisch zu sehen (Wohnen als Wohnhäuser, Gewerbe als Hallen, Werke seit v5.08 als eigene 2 × 2-Anlagen; Größe nach Stufe).
+- **Auf der Karte:** Straßen, Grundstücke und Gebäude sind in 2D und isometrisch zu sehen (Wohnen als Wohnhäuser, Gewerbe als Hallen, Werke als eigene 2 × 2-Anlagen; Größe nach Stufe).
   **Straßen ** sehen je nach Nachbarzellen wie Straßen aus: Asphalt mit Gehweg an den Seiten ohne Anschluss, weiße gestrichelte Mittellinie (gerade, in Kurven gebogen, in Sackgassen bis zur Mitte),
   Kurven mit runder Außenkante, T-Stücke und Kreuzungen frei mit Gehwegecken und Zebrastreifen in den Zellen davor; breite Straßenflächen (2 Zellen und mehr) bleiben ohne Linien.
   Asphalt und Gehwegplatten (auch auf Brücken) sind **Fotos** (CC0, `textures/`), je Jahreszeit umgefärbt:

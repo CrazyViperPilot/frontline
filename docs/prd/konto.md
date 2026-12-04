@@ -3,7 +3,7 @@
 Benutzersteuerung als Grundlage für späteres Vermarkten (Premium-Konten u. a.). Plan mit allen Paketen: [docs/archiv/plan-konten.md](../archiv/plan-konten.md).
 **Stand:** KO1 (Backend), KO2 (Spielstände ans Konto), KO3 (Oberfläche im Startmenü, Rücksprung von den Mail-Links), das
 Admin-Panel (Benutzerverwaltung, Abschnitt unten), die Kasse am Konto (KA1, Abschnitt unten), der signierte Match-Start
-(MS1, Abschnitt unten), die Spielstatistik am Konto und die Admin-Übersicht (beide seit v5.158, Abschnitte ganz unten) gebaut.
+(MS1, Abschnitt unten), die Spielstatistik am Konto und die Admin-Übersicht (beide in Abschnitten ganz unten) gebaut.
 
 ## Ziel und Regeln
 
@@ -26,7 +26,7 @@ Admin-Panel (Benutzerverwaltung, Abschnitt unten), die Kasse am Konto (KA1, Absc
 | `admin_sessions` | `hash` (SHA-256 des Cookies `fl_admin`), `created_at`, `expires_at` | Admin-Panel, 8 Stunden (Abschnitt „Admin-Panel“) |
 | `meta` | `k` (Schlüssel, Primärschlüssel), `v` (Text) | Match-Start (MS1): hält das Geheimnis unter `match_secret` |
 | `match_tokens` | `jti` (32 Hex, Primärschlüssel), `user_id`, `w0` (Kasse bei der Ausgabe), `issued_at`, `used_at` (leer = noch nicht gewertet) | Match-Start (MS1), Zeilen älter als 7 Tage werden gelöscht |
-| `matches` | `id`, `user_id`, `jti` (eindeutig: eine Partie zählt nur einmal), `started_at` (Ausgabezeit des Tokens), `finished_at`, `wallet_before`, `wallet_after`, | Spielstatistik (seit v5.158, Abschnitt unten): je gewerteter Partie eine Zeile, in derselben Transaktion wie die Kasse; |
+| `matches` | `id`, `user_id`, `jti` (eindeutig: eine Partie zählt nur einmal), `started_at` (Ausgabezeit des Tokens), `finished_at`, `wallet_before`, `wallet_after`, | Spielstatistik (Abschnitt unten): je gewerteter Partie eine Zeile, in derselben Transaktion wie die Kasse; |
 | `matches` | `earned` (negativ möglich), `result` (`win`, `loss` oder leer), `duration` (Sekunden), `difficulty`, `seed`, `points_own`, `points_enemy`, `kills` | beim Löschen des Kontos mit gelöscht |
 
 Die Spalte `users.blocked` (`TINYINT`, Standard 0) kommt seit dem Admin-Panel dazu, die Spalte `users.wallet` (`BIGINT`, Standard
@@ -158,7 +158,7 @@ mit beliebigem Ergebnis melden, solange die Start-Kasse stimmt und die Grenze je
 - **Lebensdauer:** Ein Token gilt 7 Tage ab Ausgabe (`BALANCE.match.tokenDays`, Spiegel `FL_MATCH_TOKEN_DAYS`); danach löscht der
   Server die Zeile.
 - **Zahlen:** `FL_MATCH_TOKENS` = 3, `FL_MATCH_TOKEN_DAYS` = 7, `FL_MATCH_RECENT` = 50, `FL_MATCH_SECONDS_MAX` = 86400 (`api/lib/match.php`), `FL_MATCH_MAX_GAIN` = 3000 (`api/lib/konto.php`).
-- **Statistik (seit v5.158):** `finish` nimmt optional `game` mit (Partie-Infos, siehe „Spielstatistik“) und legt in derselben Transaktion
+- **Statistik:** `finish` nimmt optional `game` mit (Partie-Infos, siehe „Spielstatistik“) und legt in derselben Transaktion
   eine Zeile in `matches` an. Die Antwort bleibt `{ok, wallet}`.
 - **Dateien:** `api/match.php` (Aktionen), `api/lib/match.php` (Tabellen, Geheimnis, Signatur), `js/ui/match.js` (Client),
   `js/main.js` (`matchStart` beim Start, `matchResume` beim Fortsetzen, `finishMatch` am Partieende, `meta.match` beim Speichern),
@@ -230,7 +230,7 @@ abgelehnte Adresse), steht im Protokoll der Grund, im Browser nur „Die E-Mail 
   Startmenü beim ersten Anzeigen aus der Adresszeile (`history.replaceState`).
 - **Keine Aussagen über Adressen:** Die Oberfläche zeigt nur die Antworten der API; ob eine Adresse existiert, erfährt sie nicht.
 
-## Konto im Pausenmenü (seit v5.157)
+## Konto im Pausenmenü
 
 - **Ort:** Im Pausenmenü (P, Esc) steht unter den Reglern ein kompakter Bereich „Konto“ (`js/ui/menu/pause.js`, `showPause(…, account)`,
   Klasse `.account`). Er nutzt denselben Konto-Code wie das Startmenü (`wireAccount`), zeigt aber nur das Nötigste.
@@ -268,8 +268,8 @@ Nicht im Offline-Cache (`admin/` steht nicht in `sw.js`), aber im Deploy hochgel
 
 | Aktion | Wirkung |
 |---|---|
-| `users` | alle Konten, neueste zuerst: id, E-Mail, Nickname, Registrierung, Bestätigung, letzte Anmeldung, Konto-Art, Sperre, Aktiv (seit KO4), Zahl der Spielstände, Zahl der gewerteten Partien (`games`, seit v5.158) |
-| `stats` | Gesamtübersicht (seit v5.158, Abschnitt „Admin-Übersicht“) |
+| `users` | alle Konten, neueste zuerst: id, E-Mail, Nickname, Registrierung, Bestätigung, letzte Anmeldung, Konto-Art, Sperre, Aktiv (seit KO4), Zahl der Spielstände, Zahl der gewerteten Partien (`games`) |
+| `stats` | Gesamtübersicht (Abschnitt „Admin-Übersicht“) |
 | `approve {id}` | Freigeben: E-Mail gilt als bestätigt, offene Bestätigungslinks entfallen |
 | `block {id}` / `unblock {id}` | Sperren: Anmelden 403, bestehende Sitzungen enden sofort; Entsperren hebt nur die Sperre auf |
 | `plan {id, plan, premiumUntil?, note?}` | Konto-Art `free` oder `premium`; `premiumUntil` in Sekunden seit 1970, fehlt es, ist Premium unbefristet; jede Änderung schreibt einen Eintrag in die Premium-Historie (`changed_by` = `admin`, `note` bis 80 Zeichen, seit KO4) |
@@ -291,7 +291,7 @@ Nicht im Offline-Cache (`admin/` steht nicht in `sw.js`), aber im Deploy hochgel
 Von Hand gegen MariaDB und `php -S` geprüft: falsches Passwort, Bremse, 401 ohne Sitzung, Liste, Freigeben, Sperren (Anmelden 403),
 Konto-Art, Löschen samt Spielständen, abgelaufene Sitzung, 503 ohne Zugang, Liste ohne Tabelle `saves`; Oberfläche per Browser auf Desktop und Handy.
 
-## Spielstatistik (seit v5.158)
+## Spielstatistik
 
 Jede **gewertete** Partie (mit Token, siehe „Signierter Match-Start“) steht mit Ergebnis und Verdienst in der Tabelle `matches`.
 Der Spieler sieht sie in seinem Profil.
@@ -327,7 +327,7 @@ Der Spieler sieht sie in seinem Profil.
   und `php -S` geprüft: Wertung mit und ohne Partie-Infos, Dezimalzahl, ungültige Felder, negative Kasse (−350), Doppelmeldung (409), fremder
   Token (403), `stats` mit Sitzung und ohne (401), Löschen eines Kontos entfernt seine Partien und Tokens. Im Browser (Chrome, Handy-Breite): Anmelden, „Meine Spiele“ öffnen und schließen, Liste.
 
-## Admin-Übersicht (seit v5.158)
+## Admin-Übersicht
 
 Im Admin-Panel gibt es zwei Reiter: **Konten** (wie bisher, mit neuer Spalte **Spiele**) und **Übersicht**.
 

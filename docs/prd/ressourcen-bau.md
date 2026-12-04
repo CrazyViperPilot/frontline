@@ -6,9 +6,9 @@
 ## 3. Ressourcen & Logistik
 
 **Zwei Varianten:** Mit **Stadt Aus** gilt diese Tabelle: Die Hauptstadt hat unendlich Baumaterial, Munition und Treibstoff, Geld kommt nur von der Front.
-Mit **Stadt An** (Standard seit v4.80, Einzelheiten §15) füllen die Werke der Stadt das dann endliche Lager der Hauptstadt, dazu kommen Stahl, Kerosin,
+Mit **Stadt An** (Standard, Einzelheiten §15) füllen die Werke der Stadt das dann endliche Lager der Hauptstadt, dazu kommen Stahl, Kerosin,
 die eingeführten Rohwaren (Rohmaterial, Eisen, Öl, Sprengstoff; §15 „Import“), Einwohner, Strom, Steuern und der Markt.
-Rohwaren kommen von außerhalb der Karte an die Werke, Waren fahren über Straßen (§15 „Straßentransport“), seit v5.69 holen LKW Baumaterial,
+Rohwaren kommen von außerhalb der Karte an die Werke, Waren fahren über Straßen (§15 „Straßentransport“), LKW holen Baumaterial,
 Munition und Treibstoff auch direkt an den Werken ab (§15 „Werkslager“).
 Der Weg ab dem Lager der Hauptstadt (LKW, vordere FOBs, Nachfüllen) ist in beiden Varianten gleich.
 
@@ -107,8 +107,8 @@ Der Weg ab dem Lager der Hauptstadt (LKW, vordere FOBs, Nachfüllen) ist in beid
 | Tor | Wie Mauer, aber eigene Einheiten fahren hindurch; Schwachstelle (etwa 10 Schuss). (weiter unten) |
 | Mörser | Indirektes Feuer, Reichweite 800 px (Mindestreichweite 200), Flächenschaden. (weiter unten) |
 | Flugabwehr | Schießt **Hubschrauber** ab (Reichweite 320, 35 Schaden je Schuss), fängt gegnerische Mörsergranaten ab und beschießt Bodenziele schwach. Munition aus der FOB |
-| Phalanx (seit v4.99) | Nahbereichsschutz nach dem CIWS-Geschütz: nur Baufahrzeug (Taste C), im Bauradius einer FOB (Militärgebäude), 2×2, 800 Geld, 300 Baumaterial, 200 Munition, **120 s Bauzeit**. (weiter unten) |
-| Gefechtsturm (seit v4.73) | 2×2, 220 Baumaterial, nur Baufahrzeug; 3 Soldaten besetzen ihn, Dach trägt einen Aufbau (§5a) |
+| Phalanx | Nahbereichsschutz nach dem CIWS-Geschütz: nur Baufahrzeug (Taste C), im Bauradius einer FOB (Militärgebäude), 2×2, 800 Geld, 300 Baumaterial, 200 Munition, **120 s Bauzeit**. (weiter unten) |
+| Gefechtsturm | 2×2, 220 Baumaterial, nur Baufahrzeug; 3 Soldaten besetzen ihn, Dach trägt einen Aufbau (§5a) |
 | Bohrer | Zieht die Hot Zone an (Abschnitt 7); 2×2, 150 Baumaterial, braucht beim Betrieb Treibstoff aus der FOB |
 
 - **Tor:** **2 Felder breit** (seit dem Paket „Tor 2 Felder“): ein Tor besteht aus zwei Hälften (je ein
@@ -124,7 +124,7 @@ Der Weg ab dem Lager der Hauptstadt (LKW, vordere FOBs, Nachfüllen) ist in beid
   Munition hat; ohne Ziel schießt er automatisch auf sichtbare Gegner.
   Reichweitenkreis und Ziel werden bei Auswahl gezeichnet.
   Trifft keine Hubschrauber
-- **Phalanx (seit v4.99):** Reichweite **225 px = halber FOB-Bauradius**.
+- **Phalanx:** Reichweite **225 px = halber FOB-Bauradius**.
   Schießt nur auf **Hubschrauber** (Dauerfeuer, 10 Stöße/s à 25 Schaden) und fängt gegnerische
   **Mörsergranaten** zu 95 % ab (ein Versuch alle 0,2 s).
   **Sehr teurer Betrieb:** je Feuerstoß 5 Munition aus dem FOB-Lager und 1 Geld aus der Kasse (Dauerfeuer = 50

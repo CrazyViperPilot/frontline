@@ -87,11 +87,7 @@ Der Ton liest nur (`game.effects`, Meldungen, Wetter) und ändert nichts am Spie
   Ohne Anmeldung antwortet er mit 401. Ohne `api/config.php` antwortet er mit HTTP 500 und klarer Meldung.
 - **Format-Version** `SAVE_FORMAT` (`js/game/savegame.js`): bei jeder Änderung, die gespeicherte Zustände unlesbar macht (neue Pflichtfelder im Spielzustand ohne Vorgabe, umbenannte Klassen), erhöhen;
   alte Stände werden dann nicht mehr angeboten.
-  Seit v5.14 ist es 2 (größere Karte), seit v5.56 ist es 3: Daniels Entscheidung „alte Spielstände müssen nicht laden“;
-  statt Migrationen (Flughafen räumen, Uni und Werke als Großbau, alter Forschungsbaum, FOB-Baustellen) wird das Format erhöht, Stände von v5.55 und älter werden nicht mehr fortgesetzt.
-  Seit v5.58 ist es 4 (Buchhaltung der Stadt-KI in der KI-Instanz).
-  Seit v5.62 ist es 5 (schlanker Stand ohne Abgeleitetes).
-  Seit dem Paket „Import“ ist es 6: Rohwaren kommen von außerhalb der Karte, Vorkommen und Förderanlagen gibt es nicht mehr, Gleis und Güterbahnhof sind neu, und die Stadtzahlen haben sich geändert.
+  Heute ist es 6. Daniels Entscheidung „alte Spielstände müssen nicht laden“: statt Migrationen wird das Format erhöht.
   **Stände davor laden nicht mehr** (die Liste zeigt sie mit „andere Version, nicht ladbar“, Fortsetzen und Laden fehlen).
   Keine Migrationen bauen: bricht ein Stand, `SAVE_FORMAT` erhöhen.
   Neue Klassen mit Instanzen im Spielzustand in `CLASSES` (`savegame.js`) eintragen, sonst meldet `test/save.test.js` einen Fehler.

@@ -3,7 +3,7 @@
 Echtzeit-Strategiespiel (RTS) im Browser, inspiriert vom Spielprinzip „FOB bauen, Ressourcen beschaffen, Nachschub fahren,
 Konfliktzone halten“. Im Modus **Eroberung** (Standard, §7) spielt der Mensch (Blau) gegen 1 bis 3 Computergegner, jeder gegen jeden; klassisch zwei Parteien: Spieler (Blau) gegen Computer (Rot).
 
-**Aufbau des PRD (seit v5.79):** Diese Datei ist der Einstieg: Ziel, Spielablauf, Qualität, Priorisierung und die Übersicht unten.
+**Aufbau des PRD:** Diese Datei ist der Einstieg: Ziel, Spielablauf, Qualität, Priorisierung und die Übersicht unten.
 Die Regeln je Thema stehen in eigenen Dateien unter [docs/prd/](docs/prd/), die Abschnittsnummern (§3 … §16) sind geblieben, damit
 Verweise wie „PRD §15“ in Code und Doku weiter stimmen. **Für eine Änderung reicht: diese Datei plus die Themen-Datei(en) des Pakets.**
 Der Änderungsverlauf steht in [docs/changelog.md](docs/changelog.md) (nur bei Bedarf lesen).
@@ -48,7 +48,7 @@ Der Änderungsverlauf steht in [docs/changelog.md](docs/changelog.md) (nur bei B
 | Sprache | Deutsch |
 | Spieler | 1 Mensch gegen 1 bis 3 KIs (Eroberung, §7; klassisch 1 KI). Kein Multiplayer. |
 
-Nicht im Umfang: Netzwerk-Multiplayer, Kampagne. Speichern laufender Partien gibt es seit v4.90 (§16). Ton (Geräusche) gibt es seit v4.59, Musik und Lautstärkeregler seit v5.68, §14.
+Nicht im Umfang: Netzwerk-Multiplayer, Kampagne. Speichern laufender Partien gibt es (§16), ebenso Ton (Geräusche), Musik und Lautstärkeregler (§14).
 
 ## 2. Spielablauf
 
@@ -65,7 +65,7 @@ Nicht im Umfang: Netzwerk-Multiplayer, Kampagne. Speichern laufender Partien gib
    Zusammen belegen sie 52 der 300 Plätze des Einheitenlimits (klassisch; in der Eroberung 500, siehe §6 und §7).
 3. Kaserne, Fabrikhalle und Heliport der Stadt bilden Einheiten aus (§15; gegen Geld, Fahrzeuge auch Stahl, und Einwohner;
    mit Forschung schaltet der Forschungsbaum Spezialeinheiten, schwere Fahrzeuge und Flugzeuge erst frei, ohne Forschung ist alles frei, §7).
-   Man bringt Einheiten und Nachschub per LKW an die Front, gründet vordere FOBs (seit v5.09 mit dem FOB-Fahrzeug)
+   Man bringt Einheiten und Nachschub per LKW an die Front, gründet vordere FOBs (mit dem FOB-Fahrzeug)
    (Verschanzen mit Mauern und Tore, Mörser, Flak, Nachladen und Tanken) und hält die Zone.
 4. In der Mitte liegt die **Konfliktzone** (eine Stadt).
    Klassisch ist sie ein großer Kreis: Wer dort mehr Spieler hat (Hot Zone doppelt), füllt den Punktebalken und bekommt Geld.
@@ -87,7 +87,7 @@ Nicht im Umfang: Netzwerk-Multiplayer, Kampagne. Speichern laufender Partien gib
 
 - **Must:** alles in 2–9, KI aus 10, Sieg/Niederlage, Pause.
 - **Should:** Nebel des Krieges, Kontrollgruppen, Doppelklick-Auswahl, Hilfe-Overlay, PWA/offline.
-- **Could:** Statistik am Spielende (gebaut in v5.65, §9 „Endbildschirm“). (Sound ist seit v4.59 gebaut, §14.)
+- **Could:** Statistik am Spielende (gebaut, §9 „Endbildschirm“). (Sound ist gebaut, §14.)
 
 ## Änderungsverlauf
 

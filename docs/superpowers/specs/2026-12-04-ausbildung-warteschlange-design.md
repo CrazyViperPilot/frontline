@@ -20,7 +20,7 @@ nach etwa 2 Minuten schon auf Stufe 3. Gemessen wurde das an 3 Seeds (3, 7, 11),
    an den **Einwohnern der Stadt**: **Stufe 2 ab 300, Stufe 3 ab 900**. Ist die Schwelle erreicht, folgen wie bisher 45 s Ausbau (Baustelle).
    Es gibt **keinen Abstieg**, wenn die Einwohnerzahl später sinkt.
 5. **Infofeld:** Stufe mit Höchststufe und Weg zur nächsten Stufe, z. B. „Stufe 1 von 3 · Stufe 2 ab 300 Einwohnern (jetzt 214)“,
-   auf Stufe 3 „Höchststufe“. Bei der Fabrikhalle stattdessen „Ausbau auf Stufe 2: 300 Geld, 150 BM“.
+   auf Stufe 3 „Höchststufe“. Bei der Fabrikhalle stattdessen „Ausbau auf Stufe 2: 1000 Geld, 1000 BM“.
 
 ## Nicht-Ziele
 
@@ -48,7 +48,7 @@ nach etwa 2 Minuten schon auf Stufe 3. Gemessen wurde das an 3 Seeds (3, 7, 11),
 |---|---|---|
 | Länge der Warteschlange | `BALANCE.queueMax` (`QUICK`) | 10 (heute 5) |
 | Linien der Fabrikhalle je Stufe | neu, z. B. `CITY.factoryLines` | [0, 1, 2, 3] |
-| Ausbau der Fabrikhalle | neu, z. B. `CITY.factoryUpgrade` | Stufe 2: 300 Geld + 150 BM; Stufe 3: 700 Geld + 300 BM + 150 Stahl (Vorschlag, wie Stellplatz) |
+| Ausbau der Fabrikhalle | neu, z. B. `CITY.factoryUpgrade` | Stufe 2: 1000 Geld + 1000 BM; Stufe 3: 3000 Geld + 3000 BM, kein Stahl (Daniel: der Ausbau soll spürbar sein) |
 | Einwohnerschwellen Kaserne, Heliport | neu, z. B. `CITY.trainerPop` | [0, 0, 300, 900] |
 
 ## Entscheidungen des Entwerfers (Claude), zur Prüfung

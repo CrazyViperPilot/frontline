@@ -1,0 +1,1 @@
+**Tooltip der Befehlsknöpfe gut lesbar** (nur Oberfläche): Der Hinweis über einem Knopf, etwa welche Forschung eine gesperrte Einheit braucht, ist nicht mehr mit dem Knopf gedimmt und wird von der Befehlskarte unten rechts nicht mehr abgeschnitten.

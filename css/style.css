@@ -329,12 +329,10 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 }
 .cbtn.off { opacity: .45; filter: saturate(.3); cursor: not-allowed; }
 .cbtn.off:hover { border-color: var(--line-2); background: var(--panel-2); }
-.cbtn::after {
-  content: attr(data-tip);
-  display: none;
-  position: absolute;
-  bottom: calc(100% + 8px);
-  right: 0;
+/* Tooltip der Befehlsknöpfe (hud/commands.js): eigenes Element, nicht gedimmt und nicht von der Befehlskarte abgeschnitten */
+.cmd-tip {
+  position: fixed;
+  z-index: 50;
   width: max-content;
   max-width: 250px;
   padding: 6px 8px;
@@ -348,11 +346,8 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   text-align: left;
   white-space: normal;
   pointer-events: none;
-  z-index: 5;
 }
-.cbtn:hover::after { display: block; }
-/* Touch hat kein Hover: der Tooltip bliebe nach dem Antippen stehen und verdeckte das Spielfeld */
-@media (hover: none) { .cbtn:hover::after { display: none; } }
+.cmd-tip[hidden] { display: none; }
 
 /* ---- Overlay-Menüs ---------------------------------------------------------- */
 .overlay {
@@ -537,8 +532,8 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ---- Tablet (Touch, normale Höhe, z. B. iPad Air quer 1180 × 820 und hoch 820 × 1180) --------------------------------------------
    Infofeld und Befehlskarte sind höher bzw. breiter als ihr Platz: beide wischbar hoch/runter und links/rechts, statt abgeschnitten.
-   Unten Platz für den Home-Balken (safe-area). Nur auf Touch-Geräten: auf dem Desktop ragen die Tooltips der Knöpfe über den
-   Rand der Befehlskarte hinaus und würden mit overflow abgeschnitten. any-pointer: coarse, weil ein iPad mit Trackpad (Magic Keyboard)
+   Unten Platz für den Home-Balken (safe-area). Nur auf Touch-Geräten (die Tooltips der Knöpfe sind ein eigenes Element mit position: fixed
+   und werden davon nicht abgeschnitten). any-pointer: coarse, weil ein iPad mit Trackpad (Magic Keyboard)
    „hover“ melden kann, der Touchscreen aber bleibt. Das Telefon quer (max-height: 520px) hat eigene Regeln unten. */
 @media (hover: none) and (min-height: 521px), (any-pointer: coarse) and (min-height: 521px) {
   .bottom { padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }

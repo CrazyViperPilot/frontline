@@ -15,8 +15,11 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - stationText(g, c, i, lv) – Güterbahnhof (Paket „Import“, nur lesen): Durchsatz je s, also die Rohwaren all…
   - transportText(g, c, i, k, s) – Straßentransport eines Stadtgebäudes (AP5, nur lesen): Lieferziel und Weg, Stau…
 
-## commands.js (2.5 KB)
+## commands.js (4.4 KB)
 - commandMethods
+  - initCmdTip() – Tooltip der Befehlsknöpfe als eigenes Element mit position: fixed
+  - showCmdTip() – Zeigt den Tooltip über dem Knopf unter der Maus, im Fenster gehalten
+  - hideCmdTip()
   - cmdHints() – Telefon quer: Schatten am linken/rechten Rand, wenn links bzw. rechts noch Knöp…
   - updateCommands() – Befehlskarte
 

@@ -35,7 +35,8 @@ export class Hud {
     this.cmdEl = q('[data-cmd]');
     this.cmdWrap = q('.cmd-wrap');
     this.cmdKey = ''; // gewählte Gebäude/Einheiten: Wischposition bleibt nur bei gleicher Auswahl erhalten
-    this.cmdEl.addEventListener('scroll', () => this.cmdHints(), { passive: true });
+    this.cmdEl.addEventListener('scroll', () => { this.cmdHints(); this.hideCmdTip(); }, { passive: true });
+    this.initCmdTip();
     this.timeEl = q('[data-time]');
     this.zoneEl = q('[data-zone]');
     this.hotEl = q('[data-hot]');

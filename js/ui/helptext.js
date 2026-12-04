@@ -87,7 +87,7 @@ export const KEYS = [
     `Baumaterial, Munition, Treibstoff) · höchstens ${FOB.max} FOBs, Bauradien dürfen sich nicht überlappen`],
   ['Festung', `FOB gewählt: I = zur Festung ausbauen (Mauerring mit vier Toren (je 2 Felder breit), zwei Gefechtstürme an den Ecken zum Gegner) · Soldaten gewählt: ` +
     `Rechtsklick oder Tippen auf einen fertigen Turm besetzt ihn (${BUILDINGS.tower.cap} Plätze, geschützt, mehr Reichweite) · Turm gewählt: T Mörser, Z Flak, ` +
-    `N SAM aufs Dach (feuert nur mit Besatzung, Munition aus dem FOB-Lager), O Besatzung raus`],
+    `N SAM aufs Dach (Wärmesuchraketen, feuert nur mit Besatzung, Munition aus dem FOB-Lager), O Besatzung raus`],
   ['Bauen', 'Gebäude brauchen einen Bauer daneben: Baufahrzeug oder Soldaten (nur Mauer/Tor, aus getragenem Baumaterial, im Bauradius einer FOB); ' +
     'ein Tor ist 2 Felder breit und kostet doppelt, seine Richtung folgt den Nachbarmauern'],
   ['Hauptstadt', `Ausbildung in Kaserne, Fabrikhalle und Heliport der Stadt (Geld, Fahrzeuge auch Stahl, je Einheit Einwohner; je Gebäude mehrere Einheiten gleichzeitig): ${TRAIN_LIST} · Nachschub: ` +
@@ -108,7 +108,7 @@ export const KEYS = [
   ['S (Su-27)', 'Stellplatz gewählt: S bildet eine Su-27 aus (Kampfflugzeug wie die F-16, etwas schneller und mit größerer Reichweite, ' +
     'belegt einen der zwei Plätze am Stellplatz) · Start, Landung und Waffen wie bei der F-16 (Luft-Luft-Lenkraketen gegen Hubschrauber und Flugzeuge, ' +
     'Luft-Boden-Raketen gegen Panzer, Fahrzeuge und Gebäude)'],
-  ['Flares', `Wärmesuchraketen (Luft-Luft-Raketen von F-16, F-22 und Su-27) fliegen sichtbar und verfolgen ihr Ziel · jedes Flugzeug hat ${UNITS.f16.flares} Flares ` +
+  ['Flares', `Wärmesuchraketen (F-16, F-22, Su-27, SAM-Startrampe, MANPADS, SAM auf dem Turm) fliegen sichtbar und verfolgen ihr Ziel · jedes Flugzeug hat ${UNITS.f16.flares} Flares ` +
     `und wirft sie selbst gegen anfliegende Wärmesuchraketen; ein Täuschkörper lenkt die Rakete mit ${Math.round(BALANCE.airFire.heat.decoy * 100)} % Chance ab · am Stellplatz aufgefüllt`],
   ['L (F-16)', 'Flugzeug gewählt: Landen, dann einen eigenen Stellplatz anklicken (oder Rechtsklick darauf) · Start und Landung wie ein Flugzeug: ' +
     'Rollen über Straßen und Rollfeld zur Bahn, Startlauf, Anflug, Landung, Ausrollen, Rollen zum Stellplatz · Soldaten treffen keine Flugzeuge, Panzer-MGs kaum, ' +

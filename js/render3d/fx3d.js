@@ -525,13 +525,16 @@ function flare3d(fx, k, seed, pw) {
 
 /**
  * Wärmesuchrakete im Flug (Paket „Wärmesuchraketen“, game.missiles): Rauchspur hinter dem Kopf, Feuerstrahl, heller Kopf.
- * lift = Höhe über dem Boden (Welt-px, vom Renderer zwischen Schütze und Ziel gemittelt).
+ * lift = Höhe des Kopfes über dem Boden (Welt-px, vom Renderer zwischen Schütze und Ziel gemittelt), tailLift = Höhe MISSILE_TRAIL px dahinter.
  */
-export function missile3d(fx, m, ground, lift) {
+export const MISSILE_TRAIL = 140; // Länge der Rauchspur (Welt-px)
+export function missile3d(fx, m, ground, lift, tailLift = lift) {
   const pw = wpx(fx, Math.max(0.8, fx.zoom * 0.9));
   const H = [m.x, m.y, ground(m.x, m.y) + lift];
-  const back = Math.min(m.run, 140);
-  const T = [m.x - m.vx * back, m.y - m.vy * back, H[2]];
+  const back = Math.min(m.run, MISSILE_TRAIL);
+  const tx = m.x - m.vx * back;
+  const ty = m.y - m.vy * back;
+  const T = [tx, ty, ground(tx, ty) + tailLift];
   fx.group(H[0], H[1], H[2], BIAS.shell);
   ribbon3d(fx, [T, lerp3(T, H, 0.55), lerp3(T, H, 0.93)], 10 * pw, 2.2 * pw, 0.8);
   fx.seg([255, 170, 60], lerp3(T, H, back > 0 ? 1 - Math.min(1, 14 / back) : 1), H, 1.8 * pw, 1.4 * pw, 0.95);

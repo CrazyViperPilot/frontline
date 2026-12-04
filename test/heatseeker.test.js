@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { Game } from '../js/game/game.js';
 import { UNITS } from '../js/data/units.js';
 import { BALANCE } from '../js/data/balance.js';
+import { BUILDINGS } from '../js/data/buildings.js';
+import { createEmptyMap } from '../js/game/mapdata.js';
 import { launchMissile } from '../js/game/heatseeker.js';
 
 const DT = 0.05;
@@ -118,4 +120,55 @@ test('Wärmesuchrakete ohne Ziel zerlegt sich nach höchstens life Sekunden', ()
   heli.hp = 0; // Ziel weg: die Rakete fliegt zur letzten Position, ist aber zu weit weg
   run(g, BALANCE.airFire.heat.life + 0.5);
   assert.equal(g.missiles.length, 0);
+});
+
+test('Wärmesuchraketen vom Boden: SAM-Startrampe, MANPADS und SAM auf dem Festungsturm', () => {
+  for (const t of ['sam', 'manpads']) assert.ok(UNITS[t].weapons.some((w) => w.heat), `${t}: Wärmesuchrakete`);
+  assert.ok(BUILDINGS.tower.roofs.sam.weapon.heat, 'Turm-SAM: Wärmesuchrakete');
+  for (const type of ['sam', 'manpads']) {
+    const g = new Game({ seed: 7 });
+    const z = g.zone;
+    const s = g.spawnUnit(type, 0, z.x - 200, z.y);
+    const heli = g.spawnUnit('transporter', 1, z.x, z.y);
+    heli.hp = heli.maxHp = 1e6;
+    g.fog[0].revealAll?.();
+    assert.ok(g.issue(0, { type: 'attack', ids: [s.id], targetId: heli.id }).ok);
+    let m = null;
+    for (let i = 0; i < 200 && !m; i++) {
+      g.update(DT);
+      m = g.missiles.find((x) => x.team === 0) ?? null;
+    }
+    assert.ok(m, `${type}: Rakete im Flug`);
+    assert.equal(m.fromAir, false, 'vom Boden');
+    assert.equal(heli.hp, 1e6, `${type}: kein Sofortschaden`);
+  }
+});
+
+test('Festungsturm mit SAM-Dach startet eine Wärmesuchrakete, die Flares ablenken können', () => {
+  const g = new Game({ map: createEmptyMap('Festung') });
+  for (const u of g.units) u.alive = false;
+  g.cleanup();
+  const fob = g.buildings.find((b) => b.main && b.team === 0);
+  const t = g.spawnBuilding('tower', 0, fob.cx + 6, fob.cy, { built: true });
+  assert.ok(g.issue(0, { type: 'roof', buildingId: t.id, kind: 'sam' }).ok);
+  run(g, BUILDINGS.tower.roofs.sam.time + 1);
+  assert.equal(t.roof, 'sam');
+  const crew = g.spawnUnit('rifleman', 0, t.x - 70, t.y);
+  g.issue(0, { type: 'garrison', ids: [crew.id], houseId: t.id });
+  run(g, 8);
+  assert.ok(t.occupants.length > 0, 'besetzt');
+  const jet = airJet(g, 'f16', 1, t.x + 300, t.y);
+  jet.hp = jet.maxHp = 1e6;
+  fixRng(g, 0); // Ablenkwurf gelingt immer
+  let launched = false;
+  for (let i = 0; i < 6 / DT && jet.flares === 5; i++) {
+    jet.x = t.x + 300; // auf der Stelle halten
+    jet.y = t.y;
+    g.update(DT);
+    launched ||= g.missiles.some((m) => m.team === 0);
+  }
+  assert.ok(launched, 'Turm hat eine Rakete gestartet');
+  run(g, 1.5);
+  assert.ok(jet.flares < 5, 'Flare gegen die Turm-Rakete');
+  assert.equal(jet.hp, 1e6, 'abgelenkt, kein Schaden');
 });

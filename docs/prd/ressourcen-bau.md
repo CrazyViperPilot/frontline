@@ -159,7 +159,8 @@ Eine FOB lässt sich zur Festung ausbauen: Mauerring, Tore und Gefechtstürme mi
   Baufahrzeuge (Türme) und Soldaten (Mauern, Tore) bauen automatisch. Erneut drücken ergänzt, was fehlt. Natürlich geht auch alles einzeln: Turm im Baumenü (F), Mauern und Tore als Linie.
 - **Gefechtsturm:** 1500 HP, 3 Plätze, Reichweitenbonus ab der Wand (60 px) und Höhenvorteil (`fortress.floor`). Soldaten besetzen ihn per Rechtsklick oder Tippen (wie Häuserkampf, §7),
   sind drin geschützt und schießen mit ihren eigenen Waffen. Nur die eigene Seite darf hinein. Fällt der Turm, fallen die Besatzer mit 35 % Schaden heraus (`fortress.ejectDamage`).
-- **Dachaufbau (Befehl `roof`, Turm gewählt):** genau einer je Turm: **Mörser** (T), **Flak** (Z) oder **SAM** (N, nur Luftziele, Reichweite 560).
+- **Dachaufbau (Befehl `roof`, Turm gewählt):** genau einer je Turm: **Mörser** (T), **Flak** (Z) oder **SAM** (N, nur Luftziele, Reichweite 560,
+  Wärmesuchraketen: einheiten.md „Wärmesuchraketen und Flares“).
   Kosten aus dem Lager einer FOB im Bauradius, Bauzeit 10–14 s.
   Der Aufbau feuert wie die freistehende Variante (Mörserziel mit G oder Rechtsklick, Flak fängt auch Granaten ab), aber **nur, solange mindestens ein Soldat im Turm sitzt**.
   Munition aus dem FOB-Lager.

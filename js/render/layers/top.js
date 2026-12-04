@@ -3,6 +3,7 @@
 import { isCapital, drawQuarterGround } from '../govquarter.js';
 import { unitLift } from '../iso.js';
 import { BALANCE } from '../../data/balance.js';
+import { GUN_H } from '../fx.js';
 
 // Turm und Waffe zeichnen (aimOf, nur Darstellung): Drehtempo in rad/s (Fahrzeuge, Infanterie) und Haltezeit nach Zielverlust in ms
 const AIM_TURN = 4;
@@ -95,14 +96,18 @@ export const topMethods = {
     }
   },
 
-  /** Höhe einer Rakete über dem Boden: von der Flughöhe der Jets zum Ziel hin gemittelt nach geflogener Strecke. */
-  missileLift(m) {
-    const L0 = BALANCE.jets.lift;
+  /**
+   * Höhe einer Rakete über dem Boden, ago px hinter dem Kopf: vom Start (Flughöhe der Jets oder Abschusshöhe am Boden) zum Ziel hin
+   * gemittelt nach geflogener Strecke.
+   */
+  missileLift(m, ago = 0) {
+    const L0 = m.fromAir ? BALANCE.jets.lift : GUN_H;
     const t = m.decoy ? null : this.game.getEntity(m.targetId);
-    const L1 = t?.alive ? unitLift(t) : L0 * 0.85;
-    const rest = Math.hypot(m.tx - m.x, m.ty - m.y);
-    const k = m.run + rest > 0 ? m.run / (m.run + rest) : 1;
-    return L0 + (L1 - L0) * k;
+    const L1 = t?.alive ? unitLift(t) : m.fromAir ? L0 * 0.85 : BALANCE.jets.lift;
+    const run = Math.max(0, m.run - ago);
+    const rest = Math.hypot(m.tx - m.x, m.ty - m.y) + (m.run - run);
+    const k = run + rest > 0 ? run / (run + rest) : 1;
+    return L0 + (L1 - L0) * Math.sqrt(k); // vom Boden steil hinauf, dann flacher
   },
 
   /** Lebensbalken bei Auswahl, Hover oder Schaden. */

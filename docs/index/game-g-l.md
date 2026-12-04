@@ -104,8 +104,8 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - gridDelta(grid, base) – Unterschied eines Rasters zu seinem Grundraster (terrainGrid der Karte) für den…
 - patchGrid(base, { delta, keep }) – Wendet einen Unterschied aus gridDelta auf ein frisches Grundraster an (ändert…
 
-## heatseeker.js (3.7 KB)
-- launchMissile(game, u, spec, t, dmg, hits) – Rakete der Waffe spec von u auf t starten
+## heatseeker.js (3.9 KB)
+- launchMissile(game, u, spec, t, dmg, hits) – Rakete der Waffe spec von u (Einheit oder Gebäude) auf t starten
 - stepMissiles(game, dt) – Raketen einen Schritt weiter: Ziel verfolgen, Täuschkörper auslösen, Einschlag…
 
 ## helipad.js (9.7 KB)

@@ -207,6 +207,13 @@ function findTarget(game, hash, s, radius, minRange, allowBuildings, dmg, anti) 
 
 function fireDirect(game, s, t, w) {
   const dmg = shotDamage(w, s, t, heightMult(game, s, t)) * dealtMul(game, s, t); // Forschung (Stellungen)
+  if (w.heat) {
+    // SAM auf dem Festungsturm: Wärmesuchrakete (heatseeker.js), ohne Trefferwurf wie alle Gebäudewaffen; Flares können sie ablenken
+    s.cooldown = w.cooldown * modOf(game, s, 'rof');
+    game.addEffect('launch', s.x, s.y, s.team, t.x, t.y, 'sam');
+    launchMissile(game, s, w, t, dmg, true);
+    return;
+  }
   if ((w.damage.light || 0) >= BALANCE.combat.cannonDamage) {
     // Panzerabwehr / Kampfpanzer: Geschoss plus kleine Explosion
     game.addEffect('shell', s.x, s.y, s.team, t.x, t.y, 'cannon');
@@ -285,6 +292,7 @@ function fireWeapon(game, u, w, t) {
     const hits = game.rng.next() < unitHitChance(u, t, w.spec) * modOf(game, u, 'acc') * modOf(game, t, 'evade') * jamFactor(game, t, w.spec);
     game.addEffect('launch', u.x, u.y, u.team, t.x, t.y, w.spec.id); // nur Ton (sound.js); das Bild ist die Rakete selbst
     launchMissile(game, u, w.spec, t, shotDamage(w.spec, u, t, heightMult(game, u, t)) * dealtMul(game, u, t), hits);
+    if (u.def.stealth || u.def.stillCamo) u.revealedUntil = game.time + revealFor(u); // ein Schuss verrät die Stellung
     return;
   }
   if ((w.spec.damage.light || 0) >= BALANCE.combat.cannonDamage) {

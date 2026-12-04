@@ -1,5 +1,5 @@
 // Wärmesuchraketen und Flares (Paket „Wärmesuchraketen“, PRD docs/prd/einheiten.md „Wärmesuchraketen und Flares“). Kein DOM.
-// Eine Waffe mit heat (Luft-Luft-Raketen von F-16, F-22, Su-27) trifft nicht sofort: beim Abschuss entsteht eine Rakete in
+// Eine Waffe mit heat (Luft-Luft-Raketen von F-16, F-22, Su-27, SAM-Startrampe, MANPADS, SAM auf dem Festungsturm) trifft nicht sofort: beim Abschuss entsteht eine Rakete in
 // game.missiles, die mit BALANCE.airFire.heat.speed px/s dem Ziel folgt (reine Verfolgung, jeden Schritt auf die aktuelle Position).
 // Flugzeuge mit def.flares werfen einen Täuschkörper (Vorrat u.flares, am Stellplatz aufgefüllt: aircraft.js stepParked), sobald eine gegnerische Rakete
 // näher als flareRange ist; mit Chance decoy fliegt die Rakete dann zum Täuschkörper und zerlegt sich dort.
@@ -10,7 +10,7 @@ import { jetGrounded } from './aircraft.js';
 const H = BALANCE.airFire.heat;
 
 /**
- * Rakete der Waffe spec von u auf t starten. dmg = Schaden beim Einschlag (beim Abschuss berechnet, Forschung des Schützen inklusive),
+ * Rakete der Waffe spec von u (Einheit oder Gebäude) auf t starten. dmg = Schaden beim Einschlag (beim Abschuss berechnet, Forschung des Schützen inklusive),
  * hits = Ergebnis des Trefferwurfs beim Abschuss (false: sie fliegt vorbei, Störsender, Entfernung, Forschung „Flares“).
  */
 export function launchMissile(game, u, spec, t, dmg, hits) {
@@ -21,6 +21,7 @@ export function launchMissile(game, u, spec, t, dmg, hits) {
     id: game.newId(),
     team: u.team,
     weapon: spec.id,
+    fromAir: !!u.def?.air, // vom Flugzeug (Start in Flughöhe) oder vom Boden (steigt zum Ziel auf), fürs Bild
     x: u.x,
     y: u.y,
     vx: dx / d, // Flugrichtung (Einheitsvektor), fürs Bild

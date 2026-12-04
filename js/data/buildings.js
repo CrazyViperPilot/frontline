@@ -158,8 +158,8 @@ export const BUILDINGS = {
         hotkey: 'N',
         cost: { bm: 150, mun: 80 },
         time: 14,
-        // Boden-Luft-Rakete: nur gegen Luftziele, weite Reichweite, seltene Schüsse
-        weapon: { range: 560, minRange: 60, cooldown: 2.5, damage: { air: 160 }, splash: 0, shell: false, ammoPerShot: 1 },
+        // Boden-Luft-Rakete: nur gegen Luftziele, weite Reichweite, seltene Schüsse; Wärmesuchrakete (heat, heatseeker.js), Flares lenken sie ab
+        weapon: { heat: true, range: 560, minRange: 60, cooldown: 2.5, damage: { air: 160 }, splash: 0, shell: false, ammoPerShot: 1 },
       },
     },
   },

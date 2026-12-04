@@ -57,7 +57,8 @@
   Kampfflugzeuge trifft sie mit demselben Schaden wie Hubschrauber (ohne eigenen Wert gegen Jets gilt der Wert gegen Luftziele), wegen der geringen Trefferchance aber selten; dafür ist der
   Gepard da.
   Verfehlte Schüsse kosten trotzdem Munition.
-- **SAM-Startrampe:** Trefferchance ohne Tempo-Abzug (die Rakete folgt der Wärme), nur Entfernung (bis −30 %).
+- **SAM-Startrampe:** Trefferchance ohne Tempo-Abzug (die Rakete folgt der Wärme), nur Entfernung (bis −30 %). Die Rakete fliegt sichtbar und
+  kann von Flares abgelenkt werden (Abschnitt „Wärmesuchraketen und Flares“).
 - **Flakpanzer Gepard:** **Zwillingskanone 35 mm** (Werte in der Waffen-Tabelle): Trefferchance mit Tempo-Faktor speedRef 400 (die Flak hat 120), damit trifft auch die schnelle
   F-16 gut (Formel wie bei der Flak: Trefferchance × speedRef / (speedRef + Tempo des Ziels)).
   Bevorzugt Luftziele, gegen leichte Bodenziele brauchbar, gegen Panzer kaum.
@@ -102,9 +103,11 @@
   Gebäude), parallel feuernd.
   Mehr Treibstoff als die F-16 (Tabelle „Werte“).
   Ausbildung am Stellplatz mit Stahl und Einwohnern (Tabelle „Werte“; `UNITS.su27`, `js/game/aircraft.js`).
-- **Wärmesuchraketen und Flares (Paket „Wärmesuchraketen“):** Die Luft-Luft-Raketen von F-16, F-22 und Su-27 sind Wärmesuchraketen
-  (Waffe mit `heat`): Sie treffen nicht sofort, sondern starten beim Abschuss als eigenes Objekt, fliegen mit 900 px/s und folgen dem Ziel
-  bis zum Einschlag (höchstens 3 s, dann zerlegen sie sich). Der Trefferwurf (Trefferchance, Forschung, Störsender) fällt beim Abschuss;
+- **Wärmesuchraketen und Flares (Paket „Wärmesuchraketen“):** Die Luft-Luft-Raketen von F-16, F-22 und Su-27 sowie die Raketen von
+  SAM-Startrampe, MANPADS-Soldat und SAM auf dem Festungsturm sind Wärmesuchraketen (Waffe mit `heat`):
+  Sie treffen nicht sofort, sondern starten beim Abschuss als eigenes Objekt, fliegen mit 900 px/s und folgen dem Ziel
+  bis zum Einschlag (höchstens 3 s, dann zerlegen sie sich); vom Boden gestartet steigen sie zum Ziel auf. Der Trefferwurf (Trefferchance, Forschung,
+  Störsender) fällt beim Abschuss, die SAM auf dem Turm trifft wie alle Gebäudewaffen ohne Wurf;
   eine Rakete, deren Wurf misslingt, fliegt vorbei. Jedes Flugzeug (F-16, F-22, Su-27, A-10, C-130, U-2) hat **5 Flares**: Kommt eine
   gegnerische Wärmesuchrakete näher als 240 px, wirft es selbst einen Täuschkörper (einen je Rakete); mit 60 % Chance folgt die Rakete
   dem Täuschkörper und zerlegt sich dort ohne Schaden. Am Stellplatz werden die Flares wieder aufgefüllt. Hubschrauber haben keine Flares.

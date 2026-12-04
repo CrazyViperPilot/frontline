@@ -73,7 +73,7 @@ export const UNITS = {
     hotkey: 'K', // im Kasernen- und Hauptstadt-Menü frei (K Ablegen nur am Transporter)
   },
   // MANPADS-Soldat (Paket E2): Infanterie mit Flugabwehrrakete zu Fuß. Die Rakete ist wie die SAM-Startrampe, aber nur gegen Luftziele
-  // (targets), Reichweite 300, Schaden 250, 12 s Nachladen. Schießt nicht auf Panzer oder Gebäude.
+  // (targets), Reichweite 300, Schaden 250, 12 s Nachladen. Schießt nicht auf Panzer oder Gebäude. Wärmesuchrakete (heat, heatseeker.js): Flares lenken sie ab.
   manpads: {
     name: 'MANPADS-Soldat',
     short: 'MANPADS', // Kurzname in der Befehlskarte
@@ -83,7 +83,7 @@ export const UNITS = {
     radius: 6,
     sight: 260,
     weapons: [
-      { id: 'sam', name: 'Wärmesuchrakete', range: 300, cooldown: 12, rounds: 4, munCost: 250, hitChance: 0.9, guided: true, targets: ['air'], damage: { air: 250 } },
+      { id: 'sam', name: 'Wärmesuchrakete', heat: true, range: 300, cooldown: 12, rounds: 4, munCost: 250, hitChance: 0.9, guided: true, targets: ['air'], damage: { air: 250 } },
     ],
     cost: { money: 120 }, // wie Panzerabwehrsoldat
     buildTime: 8,
@@ -718,7 +718,7 @@ export const UNITS = {
     hotkey: 'Z', // Z wie Flugabwehr im Baumenü (seit v5.57; J ist die feste Taste „Bauer“)
   },
   // Flugabwehrrakete (SAM): Wärmesuchende Raketen, 250 Munition je Rakete, 10 s Nachladezeit. Die Rakete folgt der Wärme des Ziels,
-  // darum kein Tempo-Abzug (nur die Entfernung). Schießt nur auf Luftziele.
+  // darum kein Tempo-Abzug (nur die Entfernung). Schießt nur auf Luftziele. Fliegt sichtbar zum Ziel (heat, heatseeker.js), Flares lenken sie ab.
   sam: {
     name: 'SAM-Startrampe',
     short: 'SAM', // Kurzname in der Befehlskarte
@@ -729,7 +729,7 @@ export const UNITS = {
     radius: 11,
     sight: 440,
     weapons: [
-      { id: 'sam', name: 'Wärmesuchrakete', range: 420, cooldown: 10, rounds: 4, munCost: 250, hitChance: 0.9, guided: true, damage: { air: 350 } },
+      { id: 'sam', name: 'Wärmesuchrakete', heat: true, range: 420, cooldown: 10, rounds: 4, munCost: 250, hitChance: 0.9, guided: true, damage: { air: 350 } },
     ],
     cost: { money: 400 }, // seit Paket Balance-Preise (vorher 300)
     buildTime: 12,

@@ -22,6 +22,7 @@ import { cmdScramble } from './scramble.js';
 import { cmdAirstrike } from './airstrike.js';
 import { cmdHeliLand, isHeliport } from './helipad.js';
 import { cmdDig } from './excavator.js';
+import { cmdWorkshop } from './workshop.js';
 import { cmdShellRoad, cmdClearRubble } from './roadwar.js';
 import { cmdAttackProp } from './propfire.js';
 import { cmdLayMine } from './mines.js';
@@ -122,6 +123,7 @@ export const COMMANDS = {
   scramble: { run: cmdScramble, sound: true }, // Alarmbereitschaft der Jets an/aus (Paket „Alarmrotte“)
   airstrike: { run: cmdAirstrike, sound: true }, // Luftschlag: startbereite Jets auf Ziel oder Punkt (Paket „Luftschlag“)
   dig: { run: cmdDig, drives: true, sound: true },
+  workshop: { run: cmdWorkshop, sound: true }, // Werkstatt der Fabrikhalle: Fahrzeuge auf die Reparaturplätze (workshop.js)
   layBridge: { run: cmdLayBridge, drives: true, sound: true },
   shellRoad: { run: cmdShellRoad, drives: true, sound: true },
   attackProp: { run: cmdAttackProp, drives: true, sound: true }, // Zaun, Mauer, Container … beschießen (propfire.js)

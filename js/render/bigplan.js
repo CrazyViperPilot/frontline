@@ -213,8 +213,8 @@ export const BIG_KINDS = new Set(['barracks', 'factory', 'stand', 'atc', 'ktank'
 
 /** Bausteine des Fliegerhorsts (seit v5.42 gemalt, airbase.js). */
 const AIRBASE = new Set(['stand', 'atc', 'ktank', 'mdepot']);
-/** Reparaturplätze der Werkstatt an der Fabrikhalle (Paket „Werkstatt“): Anzahl, linke Kante, Breite je Platz (Weltpixel ab Mitte). */
-const FACTORY_BAYS = { n: 5, x0: -146, w: 58.4 };
+/** Reparaturplätze der Werkstatt an der Fabrikhalle (Paket „Werkstatt“): Anzahl, linke Kante, Breite je Platz aus CITY.care.workshop. */
+const FACTORY_BAYS = CITY.care.workshop;
 /** Fahrzeuge auf Höfen (seit v5.11): Länge, Breite, Höhe der Wanne (Weltpixel). */
 const VEH = { tank: { l: 32, w: 17, h: 7 }, apc: { l: 28, w: 15, h: 10 }, truck: { l: 30, w: 13, h: 15 }, jeep: { l: 19, w: 11, h: 9 } };
 

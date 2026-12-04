@@ -106,7 +106,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## buildings.js (6.7 KB)
 - BUILDINGS
 
-## city.js (47 KB)
+## city.js (48 KB)
 - CITY
 
 ## citykinds.js (16 KB)

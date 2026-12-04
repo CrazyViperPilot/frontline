@@ -15,6 +15,23 @@ import { esc, bar, hpColor, fmtDe, fmtRate } from './common.js';
 
 const line = (t) => `<div class="small">${esc(t)}</div>`;
 
+/**
+ * Stufe eines Ausbildungsgebäudes und der Weg zur nächsten (Paket „Ausbildung: Warteschlange“): Kaserne und Heliport nach Einwohnern
+ * (CITY.trainerPop), die Fabrikhalle per Ausbau (CITY.factoryUpgrade). Leer für andere Arten (Stellplatz hat eigene Zeilen).
+ */
+export function nextLevelText(c, kind, lv) {
+  const max = CITY.maxLevel;
+  if (kind !== 'barracks' && kind !== 'heliport' && kind !== 'factory') return '';
+  if (lv >= max) return `Stufe ${lv} von ${max} (Höchststufe)`;
+  if (kind === 'factory') {
+    const up = CITY.factoryUpgrade[lv + 1];
+    return `Stufe ${lv} von ${max} · Ausbau auf Stufe ${lv + 1}: ${fmtDe(up.money)} Geld, ${fmtDe(up.bm)} BM`;
+  }
+  const need = CITY.trainerPop[lv + 1];
+  const pop = Math.floor(c.popF);
+  return pop >= need ? `Stufe ${lv} von ${max} · Ausbau läuft` : `Stufe ${lv} von ${max} · Stufe ${lv + 1} ab ${fmtDe(need)} Einwohnern (jetzt ${fmtDe(pop)})`;
+}
+
 export const cityInfoMethods = {
   /** Stadtgebäude (seit v4.94 antippbar): Stufe, Zustand, Wohn- oder Arbeitsplätze, Leistung, Warnungen (Straße, Strom, Flucht). */
   cityInfo(b) {
@@ -56,7 +73,9 @@ export const cityInfoMethods = {
 
   /** Ausbildungsgebäude der Stadt: Typen, Fortschritt, Heliport- und Stellplatz-Zeilen. */
   trainInfo(g, c, b, k, lv) {
-    let h = line(`Bildet aus: ${b.produces.map((u) => UNITS[u].short || UNITS[u].name).join(', ')} · ${b.trainSlots} gleichzeitig (Stufe ${lv})`);
+    let h = line(`Bildet aus: ${b.produces.map((u) => UNITS[u].short || UNITS[u].name).join(', ')} · ${b.trainSlots} gleichzeitig`);
+    const next = nextLevelText(c, k, lv);
+    h += next ? line(next) : line(`Stufe ${lv}`);
     // Fortschritt gleich unter „Bildet aus“, nicht am Ende: lange Infofelder (Stellplatz) waren unten abgeschnitten
     h += this.queueInfo(b);
     if (k === 'heliport') h += this.heliportInfo(g, c, b);

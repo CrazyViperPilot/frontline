@@ -160,7 +160,9 @@ function growCells(game, c, P, dt) {
     if (lv >= 1 && (kind === 'stand' || kind === 'factory')) continue; // Stellplatz (seit v5.39) und Fabrikhalle: Ausbau nur über den Befehl cityUpgrade
     const need = lv === 0 ? CITY.growTime : CITY.upgradeTime;
     // Gewerbe (seit v5.20, AP3b): eine neue Stufe nur, solange seine Arbeitsplätze höchstens so viele sind wie Arbeitsfähige × CITY.shop.per
-    const wanted = lv === 0 || (kind === 'res' ? jobs >= pool * CITY.demand : kind === 'com' ? t.jobsCom <= pool * CITY.shop.per : pool >= jobs * CITY.demand);
+    // Kaserne und Heliport (Paket „Ausbildung: Warteschlange“): nächste Stufe ab CITY.trainerPop Einwohnern der Stadt, kein Abstieg
+    const trainer = kind === 'barracks' || kind === 'heliport';
+    const wanted = lv === 0 || (trainer ? c.popF >= CITY.trainerPop[lv + 1] : kind === 'res' ? jobs >= pool * CITY.demand : kind === 'com' ? t.jobsCom <= pool * CITY.shop.per : pool >= jobs * CITY.demand);
     if (c.timer[i] < need) c.timer[i] += dt;
     if (c.timer[i] >= need && wanted) {
       const all = cellsOf(c, i);

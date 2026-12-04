@@ -1,6 +1,8 @@
 # Frontline PRD – KI-Konstanten (zu §10)
 
-> Teil des PRD, Nachschlagetabelle zu §10 [ki.md](ki.md). Einstieg und Übersicht aller Teile: [PRD.md](../../PRD.md).
+> Agenten: in der Datendatei suchen, nicht hier (`grep -n` nach dem Namen in `js/data/ai.js`, `js/data/city.js`, `js/data/balance.js`);
+> diese Datei steht in `.ignore` und ist Nachschlagetabelle für Menschen.
+> Teil des PRD, Nachschlagetabelle zu §10 [ki.md](ki.md), [ki-luft-stadt.md](ki-luft-stadt.md). Einstieg und Übersicht aller Teile: [PRD.md](../../PRD.md).
 > Alles unterhalb der Überschriften ist erzeugt (`npm run docs`, `tools/doc-tables.mjs`) aus Wert und Kommentar der Datendateien:
 > Bedeutung ändern = Kommentar in der Datendatei ändern, nie hier. Abschnitte = Kopfkommentare der Datei (`// …` über den Werten).
 

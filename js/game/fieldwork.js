@@ -1,4 +1,4 @@
-// Feldstellungen (Paket „Deckung“, PRD docs/prd/zone-gelaende.md „Feldstellungen“): Infanterie und Baufahrzeuge errichten Props mit
+// Feldstellungen (Paket „Deckung“, PRD docs/prd/zone-objekte.md „Feldstellungen“): Infanterie und Baufahrzeuge errichten Props mit
 // Deckung (Sandsack-Stellung, Sandsackwall, Hesco-Barriere, Betonsperre) überall auf der Karte. Befehl
 // { type: 'fieldwork', ids, kind, x, y, rot?, x2?, y2? }: Einzelstück an (x, y), Kachel-Arten als Linie bis (x2, y2).
 // Der Bauer läuft hin (PROPS.field.reach), arbeitet time s und zahlt erst dann das Baumaterial: aus der eigenen Ladung, sonst aus dem

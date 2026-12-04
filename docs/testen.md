@@ -101,6 +101,8 @@ npm run bench3d -- --scene wald --frames 30 --by   # eine Szene, kürzer, Upload
 - `test/doctables.test.js` meldet veraltete PRD-Tabellen.
 - `test/literals.test.js` (Regel 3) meldet Zahlenliterale in `js/ai` und `js/game` außer 0, 1, 2, 0,5; Technik-Ausnahmen je Datei mit Grund in `ALLOWED`.
 - `test/docs.test.js` meldet u. a. eine Themen-Datei ohne Eintrag in der Übersicht von PRD.md und einen zu großen Einstieg (über 20 000 Zeichen).
+- `test/prdgroesse.test.js` meldet PRD.md oder eine Datei unter docs/prd/ über 40 000 Bytes (an einer Abschnittsgrenze teilen,
+  in PRD.md verlinken); ausgenommen nur erzeugte Nachschlagedateien in `.ignore` (`docs/prd/ki-konstanten.md`).
 - Doku-Wächter (`test/docs.test.js`, `test/featuremap.test.js`): Bezeichner in Backticks der Ordner-CLAUDE.md, von docs/architektur/ und
   docs/rezepte/ gibt es im Code, Datenpfade (`BALANCE.…`, Platzhalter `<…>` und `*`) lösen sich auf, genannte Testdateien, Index-Dateien
   und die Spalten der Feature-Landkarte existieren. Bei einem Fund die Doku korrigieren, nicht den Code.

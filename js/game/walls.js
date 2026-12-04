@@ -1,4 +1,4 @@
-// Mauern als Mauern (Paket „Mauern“, PRD zone-gelaende „Zäune und Mauern“, ressourcen-bau „Mauer, Tor“): hohe Mauern (Gebäude Mauer
+// Mauern als Mauern (Paket „Mauern“, PRD zone-objekte „Zäune und Mauern“, ressourcen-bau „Mauer, Tor“): hohe Mauern (Gebäude Mauer
 // und Tor, Props Betonmauer und Hesco mit blocksFire) halten Direktfeuer auf. Was zwischen Schütze und Ziel steht, findet fireBlocker;
 // Steilfeuer (Waffen mit shell), Luftfahrzeuge (als Schütze oder Ziel) und Schützen in Häusern und Türmen gehen darüber. Schaden
 // gegen die Schadensklasse wall: eigener Wert der Waffe (wall), sonst Splash voll mit struct, Direktfeuer nur BALANCE.combat.wallOther

@@ -12,14 +12,17 @@ Der Änderungsverlauf steht in [docs/changelog.md](docs/changelog.md) (nur bei B
 |---|---|---|---|
 | 3, 4, 5, 5a | Ressourcen, Logistik, FOB, Gebäude, Festung | [ressourcen-bau.md](docs/prd/ressourcen-bau.md) | Geld, Baumaterial, Munition, Treibstoff (auch Stahl, Kerosin); (weiter unten) |
 | 6 | Einheiten, Waffen, Schaden | [einheiten.md](docs/prd/einheiten.md) | Rollen aller Einheiten, Wertetabellen (erzeugt mit `npm run docs`), Waffen je Panzerklasse, Treffer bis zum Abschuss |
-| 7 | Konfliktzone, Gelände, Kisten, Hot Zone, Fluss, Bohrer | [zone-gelaende.md](docs/prd/zone-gelaende.md) | Zonenkontrolle, Punkte und Zonengeld; Hügel, Seen, Natur und Kleinkram der Karte; Versorgungskisten; wandernde Hot Zone; Fluss mit Brücken und Furten; Bohrer |
+| 7 | Konfliktzone, Gelände, Fluss, Bohrer | [zone-gelaende.md](docs/prd/zone-gelaende.md) | Zonenkontrolle, Punkte und Zonengeld; Hügel, Seen, Natur und Kleinkram der Karte; Fluss mit Brücken und Furten; Bohrer |
+| 7 | Kisten, Zäune und Mauern, Hot Zone | [zone-objekte.md](docs/prd/zone-objekte.md) | Versorgungskisten; Zäune, Mauern und Props der Karte, Feldstellungen; wandernde Hot Zone; ausgebauter Sendemast |
 | 7 | Feste Karten | [feste-karten.md](docs/prd/feste-karten.md) | Karten, die mit dem Spiel kommen (East Europe Railway): eigene Flaggen mit rundem Gebiet, 2 bis 4 Startpunkte, Baugebiete an den Kartenseiten, Vorschau im Startmenü, Editor-Werkzeuge |
 | 7 | Eroberung | [eroberung.md](docs/prd/eroberung.md) | Modus mit 2 bis 4 Spielern, jeder gegen jeden: quadratische Konfliktzone mit 16 Flaggen, Tickets, gesperrte Viertel, Einheiten an Flaggen erscheinen lassen, KI in der Eroberung |
 | 7 | Häuserkampf | [haeuserkampf.md](docs/prd/haeuserkampf.md) | Häuser besetzen, Stürmen, Ausbau zur Stellung, Zonengewicht, Ruinen als Deckung, Feuerbereich zur Straße, KI im Häuserkampf |
 | 7 | Wetter, Jahreszeiten, Forschung | [wetter-forschung.md](docs/prd/wetter-forschung.md) | Wetterlagen und ihre Wirkung, Jahreszeiten; Forschungsbaum mit 10 Stufen und 8 Ästen |
-| 8, 9, 9a | Steuerung, Oberfläche, Karten, Editor | [steuerung-oberflaeche.md](docs/prd/steuerung-oberflaeche.md) | Tasten und Befehle, HUD, Befehlskarte, Anzeigen, Iso-Ansicht, Endbildschirm; Zufallskarten und Karteneditor |
-| 10 | KI-Gegner | [ki.md](docs/prd/ki.md) | Verhalten der KI je Thema: Schwierigkeit, Bauen, Ausbildung, Logistik, Angriff, Aufklärung, Eroberung, Luft, Truppentransport, Stadt-KI |
-| 10 | KI-Konstanten | [ki-konstanten.md](docs/prd/ki-konstanten.md) | Alle Stellwerte der KI mit Wert und Bedeutung (erzeugt mit `npm run docs`): `js/data/ai.js`, `CITY.ai`, `BALANCE.difficulty` |
+| 8, 9 | Steuerung, Oberfläche | [steuerung-oberflaeche.md](docs/prd/steuerung-oberflaeche.md) | Tasten und Befehle, HUD, Befehlskarte, Anzeigen, Iso-Ansicht, Endbildschirm |
+| 9a | Karten, Editor | [karten-editor.md](docs/prd/karten-editor.md) | Zufallskarten und Karteneditor |
+| 10 | KI-Gegner | [ki.md](docs/prd/ki.md) | Verhalten der KI je Thema: Schwierigkeit, Bauen, Ausbildung, Logistik, Angriff, Aufklärung, Eroberung |
+| 10 | KI-Gegner: Luft, Stadt | [ki-luft-stadt.md](docs/prd/ki-luft-stadt.md) | Luft (Drohnen, Hubschrauber, Jets, Fliegerhorst), Truppentransport, Stadt-KI |
+| 10 | KI-Konstanten | [ki-konstanten.md](docs/prd/ki-konstanten.md) | Alle Stellwerte der KI mit Wert und Bedeutung (erzeugt mit `npm run docs`): `js/data/ai.js`, `CITY.ai`, `BALANCE.difficulty`; nicht in der Suche (`.ignore`) |
 | 13 | Geparkte Ideen | [ideen.md](docs/prd/ideen.md) | Ideen, die nur festgehalten werden (nicht bauen, Regel 8 in CLAUDE.md) |
 | 14, 16 | Ton, Musik, Spielstand | [ton-speichern.md](docs/prd/ton-speichern.md) | Synthetisierte Geräusche und Musik, Lautstärke; Speichern und Laden |
 | 17 | Benutzerkonten | [konto.md](docs/prd/konto.md) | Gast spielt ohne Konto; (weiter unten) |

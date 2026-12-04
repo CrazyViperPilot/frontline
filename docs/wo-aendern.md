@@ -35,7 +35,7 @@ Darunter listet ein Inhaltsverzeichnis alle weiteren Abschnitte.
 | Forschungsbaum: Forschungen je Ast und ihre Wirkung (fx je Gruppe), Gruppen der Einheiten | js/data/research.js | `RESEARCH` (`lanes.<ast>.items`, `groups`) |
 | Forschungstempo durch Rechenzentren | js/data/city.js | `CITY.research` |
 | Schwierigkeit der KI (Denktakt, Angriffsschwelle, Einkommen, Verhalten, FOB-Grenze, Kistenholer) | js/data/balance.js | `BALANCE.difficulty.<easy\|normal\|hard>` |
-| Weitere KI-Werte (Wellen, Späher, Expansion, Kisten …) | js/data/ai.js | eine Konstante je Zeile mit Kommentar; Tabelle: `docs/prd/ki-konstanten.md` (erzeugt) |
+| Weitere KI-Werte (Wellen, Späher, Expansion, Kisten …) | js/data/ai.js | eine Konstante je Zeile mit Kommentar (Wert und Bedeutung dort nachschlagen) |
 | Höhenvorteil, Tempo am Hang, Weitsicht von oben | js/data/balance.js | `BALANCE.height`, `BALANCE.slope`, `BALANCE.sightHeight` |
 | Festung (Mauerring, Zahl der Türme, Höhenvorteil, Fallschaden) / Turm (Plätze, Dachaufbauten, Preise) | js/data/balance.js / js/data/buildings.js | `BALANCE.fortress` / `BUILDINGS.tower` |
 | Stadt: Ausbildungsgebäude (`produces`, `trainSlots`), Heilen/Reparieren und Krankenhaus (`care`), Zellgröße, Gebiet, Einwohner je Einheit (`crew`) | js/data/city.js | `CITY` |

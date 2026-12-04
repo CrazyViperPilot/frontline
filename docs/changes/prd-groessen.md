@@ -1,0 +1,1 @@
+**PRD-Größen** (nur Doku): Große PRD-Dateien geteilt (KI-Luft und Stadt-KI nach `ki-luft-stadt.md`, Kisten, Zäune und Hot Zone nach `zone-objekte.md`, §9a nach `karten-editor.md`), `ki-konstanten.md` aus der Suche genommen, neuer Test `test/prdgroesse.test.js` (höchstens 40 000 Bytes je PRD-Datei).

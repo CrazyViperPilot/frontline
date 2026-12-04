@@ -20,5 +20,5 @@ Props sind Deko und Gelände der Karte (Zäune, Mauern, später Sandsäcke, Cont
    Panzer und Soldaten) und Bild ansehen. Im Spiel: `?debug=1` und die Stelle ansehen.
 5. Zufallskarten optional: `MAPGEN.props` und `placeProps` in `js/game/map.js` (eigener Zufall, punktsymmetrisch, sparsam);
    ändert die Prüfsummen (`npm run metrics -- --update`, `test/golden.test.js`).
-6. Test in `test/mapprops.test.js`, Tabelle im PRD (`docs/prd/zone-gelaende.md`, „Zäune und Mauern“), Hilfe (`js/ui/helptext.js`),
+6. Test in `test/mapprops.test.js`, Tabelle im PRD (`docs/prd/zone-objekte.md`, „Zäune und Mauern“), Hilfe (`js/ui/helptext.js`),
    Eintrag in `docs/changes/`.

@@ -11,7 +11,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Eroberung (Flaggen, Tickets, Viertel-Sperre) | `eroberung` | `game/conquest.js` | KI `ai/army/conquest.js`; Bild `render/layers/zones.js` | `conquest` |
 | Feste Karten, eigene Flaggen, Seiten-Baugebiete | `feste-karten` | `data/maps/index.js` | `game/mapdata.js`, `game/conquest.js`; Bild `render/landmarks.js` | `fixedmaps` |
 | Konfliktzone, Punkte, Zonengeld | `zone-gelaende` | `game/zone.js` | Bild `render/layers/zones.js` | `economy`, `game-regeln` |
-| Hot Zone und Bohrer | `zone-gelaende` | `game/hotzone.js` | Bild `render/layers/zones.js` | `game-verbrauch` |
+| Hot Zone und Bohrer | `zone-objekte`, `zone-gelaende` | `game/hotzone.js` | Bild `render/layers/zones.js` | `game-verbrauch` |
 | Lager, LKW, Nachfüllen, Werkslager | `ressourcen-bau` | `game/logistics.js` | KI `ai/army/logistics.js`; Bild `render/layers/overlays.js` | `logistics`, `pickup` |
 | LKW-Ladungsarten | `steuerung-oberflaeche` | `game/logistics.js` | UI `ui/controller/cards.js` | `cargo-presets` |
 | Bauen, Reparieren, neue FOBs | `ressourcen-bau` | `game/construction.js` | KI `ai/army/build.js`; UI `ui/controller.js` | `game-bau` |
@@ -29,16 +29,16 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Kamikazedrohne | `einheiten` | `game/fpv.js` | – | `fpv` |
 | Minen des Pioniers | `einheiten` | `game/mines.js` | KI `ai/army/combat.js` | `sapper` |
 | Fallschirmabsprung aus der C-130 | `einheiten` | `game/paradrop.js` | – | `paradrop` |
-| KI-Truppentransport (IFV, Luftlandung, Fallschirmjäger) | `ki` | `ai/army/transport.js` | – | `ai-truppentransport` |
+| KI-Truppentransport (IFV, Luftlandung, Fallschirmjäger) | `ki-luft-stadt` | `ai/army/transport.js` | – | `ai-truppentransport` |
 | U-2 Höhenaufklärer | `einheiten` | `game/aircraft.js` | KI `ai/army/combat.js` | `u2` |
 | Nebel und Sicht | `zone-gelaende` | `game/fog.js` | Bild `render/layers/fog.js` | `terrain`, `fogpaint` |
 | Gelände: Höhe, Hänge, Seen | `zone-gelaende` | `game/relief.js` | Bild `render/ground.js` | `relief`, `terrain` |
 | Fluss, Brücken, Furten | `zone-gelaende` | `game/river.js` | Bild `render/bridge.js` | `river` |
 | Natur: Bäume, Büsche, Felsen | `zone-gelaende` | `render/nature.js` | `render/layers/relief.js` | `nature` |
-| Versorgungskisten | `zone-gelaende` | `game/crates.js` | KI `ai/army/logistics.js`; Bild `render/props.js` | `crates` |
-| Props: Zäune, Militär, Industrie, Raffinerie, Zivil, Kriegsspuren (Sperren je Klasse, Deckung, Sicht) | `zone-gelaende` | `game/props.js` | Werte `data/props.js`; Bild `render/mapprops.js` u. a. | `mapprops` |
-| Hohe Mauern halten Direktfeuer auf (Betonmauer, Hesco, Mauer, Tor; Steilfeuer darüber, Panzer und Panzerabwehr brechen durch) | `zone-gelaende` | `game/walls.js` | `game/combat.js`, `game/props.js` | `walls` |
-| Feldstellungen bauen, KI gräbt sich ein | `zone-gelaende`, `ki` | `game/fieldwork.js` | KI `ai/army/cover.js`; Werte `PROPS.field`, `FIELD_*` | `fieldwork` |
+| Versorgungskisten | `zone-objekte` | `game/crates.js` | KI `ai/army/logistics.js`; Bild `render/props.js` | `crates` |
+| Props: Zäune, Militär, Industrie, Raffinerie, Zivil, Kriegsspuren (Sperren je Klasse, Deckung, Sicht) | `zone-objekte` | `game/props.js` | Werte `data/props.js`; Bild `render/mapprops.js` u. a. | `mapprops` |
+| Hohe Mauern halten Direktfeuer auf (Betonmauer, Hesco, Mauer, Tor; Steilfeuer darüber, Panzer und Panzerabwehr brechen durch) | `zone-objekte` | `game/walls.js` | `game/combat.js`, `game/props.js` | `walls` |
+| Feldstellungen bauen, KI gräbt sich ein | `zone-objekte`, `ki` | `game/fieldwork.js` | KI `ai/army/cover.js`; Werte `PROPS.field`, `FIELD_*` | `fieldwork` |
 | Häuserkampf | `haeuserkampf` | `game/garrison.js` | KI `ai/army/combat.js`; Bild `render/layers/garrison.js` | `garrison`, `housefight` |
 | Festung: Gefechtsturm, Dachaufbau | `ressourcen-bau` | `game/tower.js` | KI `ai/army/build.js` | `tower`, `fortress-ai` |
 | Wetter und Jahreszeiten | `wetter-forschung` | `game/weather.js` | Bild `render/weatherfx.js` | `weather` |
@@ -47,8 +47,8 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Einheiten erforschen (Sperre bis zur Forschung, 🔒) | `wetter-forschung` | `game/research.js` `unitBlock` | Werte `RESEARCH.unitReq`; `cmd/train.js`; KI `ai/army/produce.js` | `research` |
 | Zufallskarte, Gehöfte, Felder | `zone-gelaende` | `game/map.js` | `game/landscape.js`; Bild `render/terrain.js` | `map`, `golden` |
 | Wracks und Krater, Tiere (nur Optik) | `steuerung-oberflaeche` | `game/scars.js` | `game/animals.js`; Bild `render/nature.js` | `scars`, `animals` |
-| Karteneditor, gespeicherte Karten | `steuerung-oberflaeche` | `editor/editor.js` | `game/mapdata.js`, `ui/mapstore.js` | `mapdata` |
-| Pflaster: Plätze, Bürgersteige; Bauvorschau im Editor | `steuerung-oberflaeche` | `render/paving.js` | `editor/editor.js`, `game/mapdata.js` | `mapdata` |
+| Karteneditor, gespeicherte Karten | `karten-editor` | `editor/editor.js` | `game/mapdata.js`, `ui/mapstore.js` | `mapdata` |
+| Pflaster: Plätze, Bürgersteige; Bauvorschau im Editor | `karten-editor` | `render/paving.js` | `editor/editor.js`, `game/mapdata.js` | `mapdata` |
 | Stadt (Gebiet, Einwohner, Strom, Ausbildung, Pflege) | `stadt` | `game/city/economy.js` | KI `ai/city/build.js`, `ai/city/grow.js`; UI `ui/citypanel.js` | `city-bau`, `city-ausbildung`, `buildrules` |
 | Anschlusspflicht ans Straßennetz, Straßennetz der Stadt-KI | `stadt` | `game/city/cells.js` | `game/city/roadnet.js`; KI `ai/city/roads.js` | `buildrules`, `citynet` |
 | Großbauten mit gerader Kante | `stadt` | `game/city/cells.js` | KI `ai/city/need.js`; Bild `render/bigbuild.js` | `city-grossbau`, `bigbuild` |
@@ -62,7 +62,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Wirtschaftsanzeige (Reiter Ressourcen, Geld) | `stadt-wirtschaft` | `game/flow.js` | UI `ui/flowpanel.js` | `flow`, `ledger` |
 | Kassenbuch (Einnahmen und Ausgaben je Grund) | `stadt-wirtschaft` | `game/ledger.js` | UI `ui/flowpanel.js` | `ledger` |
 | Einfuhr der Rohwaren, Güterbahnhof | `stadt-wirtschaft` | `game/transport.js` | `game/city/roadnet.js`; KI `ai/city/roads.js` | `import`, `flow` |
-| Industriepark der Stadt-KI | `ki` | `ai/city/station.js` | `ai/city/park.js` | `industriepark` |
+| Industriepark der Stadt-KI | `ki-luft-stadt` | `ai/city/station.js` | `ai/city/park.js` | `industriepark` |
 | Fliegerhorst, F-16, F-22, Su-27, Anschluss | `stadt-luft` | `game/aircraft.js` | KI `ai/city/airbase.js`; Bild `render3d/airbase3d.js` | `airbase-bahn`, `airbase-einsatz`, `airbase-jets`, `airfield-link` |
 | Alarmrotte (Jets starten selbst gegen Luftziele) | `stadt-luft` | `game/scramble.js` | KI `ai/army/combat.js` `jets()` | `scramble` |
 | Wärmesuchraketen und Flares der Flugzeuge | `einheiten` | `game/heatseeker.js` | `game/combat.js`; Bild `render3d/fx3d.js` | `heatseeker` |

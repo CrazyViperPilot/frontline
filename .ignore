@@ -3,3 +3,5 @@
 # gültig sind PRD.md, docs/prd/ und ARCHITEKTUR.md.
 docs/archiv/
 docs/changelog.md
+# erzeugte Nachschlagetabelle (Werte und Bedeutung stehen in den Datendateien js/data/):
+docs/prd/ki-konstanten.md

@@ -1,0 +1,1 @@
+**Weihnachtsmodus** (§7 „Wetter und Jahreszeiten“, §15 „Ton und Musik“): Im Startmenü unter „Wetter“ wählbar (nie bei Zufall); Winter mit geschmückten Fichten (alle in Stadt/Parks, rund 25 % im Wald), großen Park-Weihnachtsbäumen mit warmem Lichtschein, Schneemännern, Geschenkpaketen und gemeinfreier WebAudio-Weihnachtsmusik.

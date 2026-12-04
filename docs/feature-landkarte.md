@@ -42,6 +42,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Häuserkampf | `haeuserkampf` | `game/garrison.js` | KI `ai/army/combat.js`; Bild `render/layers/garrison.js` | `garrison`, `housefight` |
 | Festung: Gefechtsturm, Dachaufbau | `ressourcen-bau` | `game/tower.js` | KI `ai/army/build.js` | `tower`, `fortress-ai` |
 | Wetter und Jahreszeiten | `wetter-forschung` | `game/weather.js` | Bild `render/weatherfx.js` | `weather` |
+| Weihnachtsmodus (Deko, Bäume, Musik) | `wetter-forschung` | `render/christmas.js` | `game/weather.js`, `render3d/trees3d.js`, `audio/music.js` | `christmas` |
 | Lichtstimmung | `wetter-forschung` | `render/mood.js` | – | `mood` |
 | Forschungsbaum | `wetter-forschung` | `game/research.js` | `game/abilities.js`; UI `ui/researchpanel.js` | `research` |
 | Einheiten erforschen (Sperre bis zur Forschung, 🔒) | `wetter-forschung` | `game/research.js` `unitBlock` | Werte `RESEARCH.unitReq`; `cmd/train.js`; KI `ai/army/produce.js` | `research` |

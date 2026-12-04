@@ -36,6 +36,62 @@ const CHORDS = [
   { root: 65.41, pad: [130.81, 196.0], bell: [261.63, 329.63, 392.0] }, // C: C2 · C3 G3 · C4 E4 G4
 ];
 
+// ---- Weihnachtsmodus: gemeinfreies Medley in C-Dur (100 % GEMA-frei, selbst synthetisiert) -----------------------------------------
+// Melodien aus dem 19. Jh.: Jingle Bells (Pierpont, 1857), O Tannenbaum (1824), We Wish You a Merry Christmas (trad.),
+// Leise rieselt der Schnee (Ebel, 1895). Ruhig: warme Dreiklang-Flächen + Glockenspiel/Celesta; Gefecht: Schellenkranz, Pauke, Bass.
+
+const XCHORD = {
+  C: { root: 65.41, pad: [130.81, 196.0, 261.63] },
+  F: { root: 87.31, pad: [174.61, 220.0, 261.63] },
+  G: { root: 98.0, pad: [146.83, 196.0, 246.94] },
+  Am: { root: 55.0, pad: [164.81, 220.0, 261.63] },
+  Dm: { root: 73.42, pad: [146.83, 220.0, 293.66] },
+};
+const XN = { G4: 392.0, A4: 440.0, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.0 };
+const xm = (ch, ...notes) => ({ chord: XCHORD[ch], notes: notes.map((n) => (n ? XN[n] : 0)) });
+const XMAS_BARS = [
+  // Jingle Bells (Refrain, 8 Takte)
+  xm('C', 'E5', 0, 'E5', 0, 'E5', 0, 0, 0),
+  xm('C', 'E5', 0, 'E5', 0, 'E5', 0, 0, 0),
+  xm('C', 'E5', 0, 'G5', 0, 'C5', 0, 0, 'D5'),
+  xm('C', 'E5', 0, 0, 0, 0, 0, 0, 0),
+  xm('F', 'F5', 0, 'F5', 0, 'F5', 0, 0, 'F5'),
+  xm('C', 'F5', 0, 'E5', 0, 'E5', 0, 'E5', 'E5'),
+  xm('G', 'G5', 0, 'G5', 0, 'F5', 0, 'D5', 0),
+  xm('C', 'C5', 0, 0, 0, 0, 0, 0, 0),
+  // O Tannenbaum (8 Takte)
+  xm('C', 0, 0, 'G4', 0, 'C5', 0, 'C5', 0),
+  xm('C', 'C5', 0, 'D5', 0, 'E5', 0, 'E5', 0),
+  xm('G', 'E5', 0, 'E5', 'D5', 'E5', 0, 'F5', 0),
+  xm('C', 'B4', 0, 'D5', 0, 'C5', 0, 0, 0),
+  xm('G', 'G5', 0, 'G5', 'E5', 'A5', 0, 'G5', 0),
+  xm('F', 'G5', 0, 'F5', 0, 'F5', 0, 0, 0),
+  xm('G', 'F5', 0, 'F5', 'D5', 'G5', 0, 'F5', 0),
+  xm('C', 'F5', 0, 'E5', 0, 'C5', 0, 0, 0),
+  // We Wish You a Merry Christmas (8 Takte)
+  xm('C', 0, 0, 'G4', 0, 'C5', 0, 'C5', 'D5'),
+  xm('F', 'C5', 'B4', 'A4', 0, 'A4', 0, 'A4', 0),
+  xm('G', 'D5', 0, 'D5', 'E5', 'D5', 'C5', 'B4', 0),
+  xm('C', 'G4', 0, 'G4', 0, 'E5', 0, 'E5', 'F5'),
+  xm('Am', 'E5', 'D5', 'C5', 0, 'A4', 0, 'G4', 'G4'),
+  xm('Dm', 'A4', 0, 'D5', 0, 'B4', 0, 0, 0),
+  xm('G', 'C5', 0, 0, 0, 'G4', 0, 'C5', 0),
+  xm('C', 'C5', 0, 'B4', 0, 'C5', 0, 0, 0),
+  // Leise rieselt der Schnee (8 Takte)
+  xm('C', 'E5', 0, 0, 0, 'E5', 0, 'D5', 'E5'),
+  xm('G', 'D5', 0, 0, 0, 'C5', 0, 0, 0),
+  xm('F', 'D5', 0, 'C5', 'B4', 'A4', 0, 0, 0),
+  xm('C', 'G4', 0, 0, 0, 0, 0, 0, 0),
+  xm('G', 'D5', 0, 'C5', 'B4', 'C5', 0, 'E5', 0),
+  xm('Dm', 'D5', 0, 'B4', 0, 'G4', 0, 'A4', 'B4'),
+  xm('C', 'C5', 0, 0, 0, 0, 0, 0, 0),
+  xm('G', 0, 0, 'G4', 0, 'B4', 0, 'D5', 0),
+];
+const XMAS_PAD_GAIN = 0.042;
+const XMAS_CHIME_GAIN = 0.085;
+const XMAS_SLEIGH_GAIN = 0.16;
+const XMAS_SLEIGH_PATTERN = 'x.xxx.xx'; // Schellenkranz im Gefecht
+
 /** Kampfeffekte (game.effects), die als Gefecht zählen: Schuss, Mündung, Einschlag, Explosion, Tod. */
 export const BATTLE_TYPES = new Set(['tracer', 'muzzle', 'shell', 'explosion', 'death']);
 
@@ -56,6 +112,7 @@ export class Music {
     this.ringAt = 0; // ältester Eintrag im Ring
     this.alarmUntil = -1e9; // Spielzeit, bis zu der ein Alarm gilt
     this.intensity = 0; // Lage 0 ruhig … 1 Gefecht
+    this.christmas = false; // Weihnachtsmodus: gemeinfreies Weihnachts-Medley statt d-Moll
     this.next = 0; // AudioContext-Zeit des nächsten Achtels
     this.step = 0; // laufende Nummer des Achtels (bestimmt Akkord und Takt)
     this.last = { bus: -1, quiet: -1, battle: -1 }; // zuletzt gesetzte Pegel (nur bei Änderung neu setzen)
@@ -87,6 +144,11 @@ export class Music {
     this.drumFilter.frequency.value = 2000;
     this.drumFilter.Q.value = 1.2;
     this.drumFilter.connect(this.battle);
+    this.sleighFilter = ctx.createBiquadFilter();
+    this.sleighFilter.type = 'bandpass';
+    this.sleighFilter.frequency.value = 7500;
+    this.sleighFilter.Q.value = 1.6;
+    this.sleighFilter.connect(this.battle);
   }
 
   /** Neues Spiel: Lage und Ring zurücksetzen (die Spielzeit beginnt bei 0). */
@@ -95,6 +157,7 @@ export class Music {
     this.ringAt = 0;
     this.alarmUntil = -1e9;
     this.intensity = 0;
+    this.step = 0;
   }
 
   setLevel(v) {
@@ -122,12 +185,17 @@ export class Music {
 
   /**
    * Einmal je Bild: Lage nachführen, Pegel setzen und die Noten der nächsten LOOKAHEAD Sekunden planen.
-   * `game`: die laufende Partie (liest game.time und game.winner); `paused`: Pause (Musik leiser, nicht stumm).
+   * `game`: die laufende Partie (liest game.time, game.winner und game.weather.christmas); `paused`: Pause (Musik leiser, nicht stumm).
    */
   update(dt, game, paused) {
     const ctx = this.ctx;
     const now = ctx.currentTime;
     const clock = game.time;
+    const xmas = !!game.weather?.christmas;
+    if (xmas !== this.christmas) {
+      this.christmas = xmas;
+      this.step = 0;
+    }
     // Lage: Gefecht, wenn sechs Kampfeffekte im Fenster liegen oder der Alarm gilt; weich nachgeführt
     const battle = clock - this.ring[this.ringAt] <= BATTLE_WINDOW || this.alarmUntil > clock;
     const d = (battle ? 1 : 0) - this.intensity;
@@ -162,6 +230,16 @@ export class Music {
   planStep(s, t) {
     const p = s % BAR_STEPS;
     const bar = Math.floor(s / BAR_STEPS);
+    if (this.christmas) {
+      const entry = XMAS_BARS[bar % XMAS_BARS.length];
+      if (p === 0) this.xmasPad(entry.chord, t);
+      const freq = entry.notes[p];
+      if (freq > 0) this.chime(freq, t);
+      if (p === 0 || p === 4) this.kick(t);
+      if (XMAS_SLEIGH_PATTERN.charAt(p) === 'x') this.sleigh(t, p % 2 === 0);
+      this.bass(entry.chord, t);
+      return;
+    }
     const chord = CHORDS[bar % CHORDS.length];
     if (p === 0) this.pad(chord, t);
     if (p % 4 === 0) this.bell(chord, t, Math.floor(s / 4));
@@ -246,5 +324,64 @@ export class Music {
     g.connect(this.bassFilter);
     o.start(t);
     o.stop(t + dur + 0.05);
+  }
+
+  /** Weihnachtsfläche: warmer Dreiklang (Dreieck-Oszillatoren) durch den Tiefpass. */
+  xmasPad(chord, t) {
+    const ctx = this.ctx;
+    const dur = BAR_STEPS * STEP;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(XMAS_PAD_GAIN, t + 0.6);
+    g.gain.setValueAtTime(XMAS_PAD_GAIN, t + dur);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.6);
+    g.connect(this.padFilter);
+    for (let i = 0; i < chord.pad.length; i++) {
+      const o = ctx.createOscillator();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(chord.pad[i], t);
+      o.detune.setValueAtTime((i - 1) * 4, t);
+      o.connect(g);
+      o.start(t);
+      o.stop(t + dur + 0.7);
+    }
+  }
+
+  /** Glockenspiel/Celesta (Weihnachtsmelodie): Sinus-Grundton mit hellem Oktav-Oberton. */
+  chime(freq, t) {
+    const ctx = this.ctx;
+    const dur = 0.75;
+    const o1 = ctx.createOscillator();
+    o1.type = 'sine';
+    o1.frequency.setValueAtTime(freq, t);
+    const g1 = ctx.createGain();
+    envelope(g1, t, XMAS_CHIME_GAIN, 0.008, dur);
+    o1.connect(g1);
+    g1.connect(this.quiet);
+    o1.start(t);
+    o1.stop(t + dur + 0.05);
+
+    const o2 = ctx.createOscillator();
+    o2.type = 'sine';
+    o2.frequency.setValueAtTime(freq * 2, t);
+    const g2 = ctx.createGain();
+    envelope(g2, t, XMAS_CHIME_GAIN * 0.28, 0.004, dur * 0.45);
+    o2.connect(g2);
+    g2.connect(this.quiet);
+    o2.start(t);
+    o2.stop(t + dur * 0.5 + 0.05);
+  }
+
+  /** Schellenkranz (Weihnachtsgefecht): kurzes helles Rauschen durch das hohe Bandfilter. */
+  sleigh(t, accent) {
+    const ctx = this.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    const g = ctx.createGain();
+    envelope(g, t, XMAS_SLEIGH_GAIN * (accent ? 1 : 0.65), 0.003, 0.07);
+    src.connect(g);
+    g.connect(this.sleighFilter);
+    src.start(t, Math.random() * 2);
+    src.stop(t + 0.08);
   }
 }

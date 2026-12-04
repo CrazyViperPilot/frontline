@@ -10,7 +10,12 @@
   gilt in 2D und Iso, ändert weder Sicht noch Wetter noch KI. In der Ansicht 3D steht die Sonne morgens und abends flacher (längere Schatten), abends
   und nachts leuchten Fenster, Laternen und Glaskanzeln über der Stimmung, Laternen und Häuser werfen warmen Schein auf den Boden (nicht im Kriegsnebel).
   Regen und Schnee liegen darunter und mischen sich mit der Stimmung.
-- Im Startmenü wählbar („Wetter“: Aus · Zufall · Sommer · Herbst · Winter, gemerkt, Standard Zufall; `Game({ weather })`, ohne Angabe aus). Zufall wählt die Jahreszeit aus dem Seed.
+- Im Startmenü wählbar („Wetter“: Aus · Zufall · Sommer · Herbst · Winter · Weihnachten, gemerkt, Standard Zufall; `Game({ weather })`, ohne Angabe aus).
+  Zufall wählt Sommer, Herbst oder Winter aus dem Seed (nie Weihnachten).
+- **Weihnachtsmodus (`weather: 'christmas'`):** läuft regelgleich auf `season: 'winter'` mit Zusatzflag `christmas: true` (alle Winterregeln bleiben gleich).
+  Darstellung: alle Fichten in Stadt, Parks und Höfen sowie etwa 25 % der Waldfichten tragen Kugeln und goldenen Stern (`trees3d.js`);
+  dazu spawnen rein visuell und seed-deterministisch große geschmückte Park-Weihnachtsbäume mit warmem Lichtschein (`lights3d.js`), Schneemänner und Geschenkpakete (`js/render/christmas.js`).
+  Bei „Licht: Zufall“ überwiegen Abend und Nacht; die Musik wechselt auf ein gemeinfreies WebAudio-Weihnachtsmedley (`js/audio/music.js`).
 - Die **Jahreszeit** gilt die ganze Partie, das **Wetter** wechselt: klar hält 180–360 s, Regen 100–200 s, Schnee 100–200 s; nie zweimal dasselbe hintereinander
   (mit nur zwei Arten je Jahreszeit wechseln sich klar und Regen bzw. Schnee ab). Nebel als Wetter gibt es seit Paket „Ohne Wetternebel“ nicht mehr.
   Häufigkeit des nächsten Wetters (Gewichte): Sommer klar 6 · Regen 3; Herbst klar 3 · Regen 4;

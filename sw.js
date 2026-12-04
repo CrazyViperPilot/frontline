@@ -187,6 +187,7 @@ const ASSETS = [
   './js/render/landmarks.js',
   './js/render/mappreview.js',
   './js/render/props.js',
+  './js/render/christmas.js',
   './js/render/mapprops.js',
   './js/render/fences.js',
   './js/render/milprops.js',

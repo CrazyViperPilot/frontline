@@ -167,6 +167,34 @@ export class Geo {
     }
   }
 
+  /** Oktaeder (Kugel/Stern für Weihnachtsbaum-Schmuck): 8 Dreiecke mit echten Flächennormalen, Standard aTone = −3 (selbstleuchtend, schneefrei). */
+  octa(cx, cy, cz, rx, ry, rz, col, tone = -3) {
+    const T = [cx, cy, cz + rz];
+    const B = [cx, cy, cz - rz];
+    const E = [
+      [cx + rx, cy, cz],
+      [cx, cy + ry, cz],
+      [cx - rx, cy, cz],
+      [cx, cy - ry, cz],
+    ];
+    const tri = (a, b, c) => {
+      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+      const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const l = Math.hypot(nx, ny, nz) || 1;
+      const n = [nx / l, ny / l, nz / l];
+      this.vert(a, n, col, tone);
+      this.vert(b, n, col, tone);
+      this.vert(c, n, col, tone);
+    };
+    for (let i = 0; i < 4; i++) {
+      const e0 = E[i];
+      const e1 = E[(i + 1) & 3];
+      tri(e0, e1, T);
+      tri(e1, e0, B);
+    }
+  }
+
   build() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
@@ -251,12 +279,37 @@ const BUILD = {
     const base = H * 0.09;
     G.frustum([0, 0, -2], [0, 0, base + R * 0.3], W * 0.11, W * 0.08, 4, hex(TREE_COLORS.bark.spruce[1]));
     const n = lod ? 4 : 8;
+    const tiers = bare ? [] : null;
     for (let i = 0; i < n; i++) {
       const t0 = i / n;
       const zb = base + (H - base) * t0 * 0.93;
       const th = ((H - base) / n) * 1.9;
       const w = W * Math.pow(1 - t0, 0.92) + W * 0.1;
-      G.tier((r() - 0.5) * W * 0.05, (r() - 0.5) * W * 0.05, zb, w, th, lod ? 6 : 10, r);
+      const tx = (r() - 0.5) * W * 0.05;
+      const ty = (r() - 0.5) * W * 0.05;
+      G.tier(tx, ty, zb, w, th, lod ? 6 : 10, r);
+      if (tiers) tiers.push([tx, ty, zb, w, th]);
+    }
+    if (bare) {
+      // Weihnachtsmodus: bunte Kugeln an den Zweigspitzen und goldener Stern auf der Spitze (aTone = −3, schneefrei)
+      const cols = ['#e53935', '#f7c948', '#52b2ff', '#fff3c4'].map(hex);
+      const star = hex('#ffd54f');
+      const br = lod ? 2.2 : 1.85;
+      let ci = 0;
+      for (let i = 0; i < tiers.length; i++) {
+        const [tx, ty, zb, w, th] = tiers[i];
+        const count = lod ? (i < tiers.length - 1 ? 2 : 1) : i < tiers.length - 2 ? 2 : i === tiers.length - 2 ? 1 : 0;
+        const a0 = i * 2.1 + r() * 0.9;
+        for (let k = 0; k < count; k++) {
+          const a = a0 + (k / Math.max(1, count)) * TAU + (r() - 0.5) * 0.5;
+          const rad = w * 0.88;
+          G.octa(tx + Math.cos(a) * rad, ty + Math.sin(a) * rad, zb + th * 0.12, br, br, br * 1.05, cols[ci++ % cols.length]);
+        }
+      }
+      const top = tiers[tiers.length - 1];
+      const sz = top[2] + top[4] + 1.5;
+      G.octa(top[0], top[1], sz, 2.2, 2.2, 3.4, star);
+      if (!lod) G.octa(top[0], top[1], sz, 3.0, 1.3, 1.5, star);
     }
   },
   pine(G, r, bare, lod) {
@@ -335,7 +388,9 @@ void main() {
   float d = dot(n, uLight);
   float pat = texture2D(uLeaf, vec2(vObj.x + vObj.z * 0.6, vObj.y - vObj.z * 0.6) / 40.0).r; // Blattmuster, 0,46 = neutral
   vec3 c;
-  if (vTone < -0.5) {
+  if (vTone < -2.5) {
+    c = mix(vCol, shade(vCol, n, uLight), 0.35); // Weihnachtsschmuck: leuchtende Kugeln und Stern, ohne Schnee
+  } else if (vTone < -0.5) {
     c = shade(vCol, n, uLight) * (vObj.z < 4.0 && vTone > -1.5 ? 0.8 : 1.0); // Rinde wie die Einheiten, am Fuß dunkler
   } else {
     float t = clamp(vTone + 0.34 * d + 0.02, 0.0, 1.0);
@@ -413,16 +468,18 @@ export class Trees3D {
     this.rows = new Map(TREE_COLORS.palettes.map((P, i) => [P, i]));
     this.count = 0;
     this.season = 'summer';
+    this.christmas = false;
     this.lod = false;
     this.lodZoom = LOD_ZOOM; // Detail (3D): BALANCE.detail3d.levels[…].treeLod
     this._keep = false; // Statische Instanzen-Cache: unveränderte Puffer stehen lassen (kein erneutes Hochladen)
   }
 
   /** Bildanfang: Sonne (Welt, z oben), Jahreszeit, Zoom (gröbere Formen darunter); keepStatic behält die Instanzen bei. */
-  begin(light, season, zoom, keepStatic = false) {
+  begin(light, season, zoom, keepStatic = false, christmas = false) {
     this.uLight.value.set(light[0], light[1], light[2]).normalize();
     this.uSnow.value = season === 'winter' ? 1 : 0;
     this.season = season;
+    this.christmas = !!christmas;
     this._keep = keepStatic;
     if (keepStatic) return;
     this.lod = zoom < this.lodZoom;
@@ -463,9 +520,14 @@ export class Trees3D {
     return s;
   }
 
-  /** Baum (Aussehen L aus treeLook3d) am Weltpunkt (x, y) auf Höhe h. false = Satz voll (dann malt der Renderer). */
-  add(L, x, y, h) {
-    const bare = this.season === 'winter' && (L.sp === 'broad' || L.sp === 'birch');
+  /**
+   * Baum (Aussehen L aus treeLook3d) am Weltpunkt (x, y) auf Höhe h. false = Satz voll (dann malt der Renderer).
+   * festive: Stadt-/Park-/Hofbaum (im Weihnachtsmodus immer geschmückt, sonst etwa 25 % der Fichten).
+   */
+  add(L, x, y, h, festive = false) {
+    const bare =
+      this.season === 'winter' &&
+      (L.sp === 'broad' || L.sp === 'birch' || (this.christmas && L.sp === 'spruce' && (festive || ((L.h >>> 13) & 3) === 0)));
     const s = this.setOf(L.sp, L.shape % TREE_SHAPES, bare, this.lod);
     if (s.n >= CAP) return false;
     const a = (((L.h >>> 17) % 360) * Math.PI) / 180;

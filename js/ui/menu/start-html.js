@@ -90,7 +90,7 @@ export function startHtml() {
         <div class="seg">${POINTS.map((p) => `<button type="button" data-pts="${p}">${p}</button>`).join('')}</div>
       </div>
       <div class="field">
-        <span class="flabel" title="Jahreszeit und wechselndes Wetter: Regen und Schnee senken die Sicht, Schnee bremst Fahrzeuge">Wetter</span>
+        <span class="flabel" title="Jahreszeit und wechselndes Wetter: Regen und Schnee senken die Sicht, Schnee bremst Fahrzeuge. Weihnachten: Winter mit Weihnachtsdeko und Weihnachtsmusik">Wetter</span>
         <div class="seg">${WEATHER_SETTINGS.map((k) => `<button type="button" data-weather="${k}">${WEATHER_LABELS[k]}</button>`).join('')}</div>
       </div>
       <div class="field">

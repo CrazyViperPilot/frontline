@@ -2,7 +2,7 @@
 // Methoden der Klasse Hud (core.js), eingehängt über Object.assign (topMethods). updateTop ruft die Teile in fester Reihenfolge auf.
 import { BALANCE } from '../../data/balance.js';
 import { storedCrates } from '../../game/crates.js';
-import { SEASON_NAMES, WEATHER_NAMES, weatherEffect } from '../../game/weather.js';
+import { seasonLabel, WEATHER_NAMES, weatherEffect } from '../../game/weather.js';
 import { hasMarket } from '../../game/city/query.js';
 import { RES_KEYS, NEG_COLOR, WX_ICON, WX_COLOR, pct, fmtDe, fmtRate, fmtTime } from './common.js';
 
@@ -132,7 +132,7 @@ export const topMethods = {
   weatherText() {
     const w = this.game.weather;
     const eff = weatherEffect(w.kind, w.season);
-    return `${SEASON_NAMES[w.season]}, ${WEATHER_NAMES[w.kind]}${eff ? `: ${eff}` : ': keine Einschränkung'}`;
+    return `${seasonLabel(w)}, ${WEATHER_NAMES[w.kind]}${eff ? `: ${eff}` : ': keine Einschränkung'}`;
   },
 
 
@@ -140,13 +140,13 @@ export const topMethods = {
   updateWeather() {
     const w = this.game.weather;
     if (!this.wxEl || !w?.on) return;
-    const key = `${w.season}/${w.kind}`;
+    const key = `${w.season}/${w.christmas ? 1 : 0}/${w.kind}`;
     if (key === this.wxKey) return;
     this.wxKey = key;
     this.wxEl.style.color = WX_COLOR[w.kind];
     this.wxEl.title = `${this.weatherText()} (antippen für Details)`;
     this.wxEl.innerHTML =
       `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">${WX_ICON[w.kind]}</svg>` +
-      `<span class="wx-name"><small>${SEASON_NAMES[w.season]}</small> ${WEATHER_NAMES[w.kind]}</span>`;
+      `<span class="wx-name"><small>${seasonLabel(w)}</small> ${WEATHER_NAMES[w.kind]}</span>`;
   },
 };

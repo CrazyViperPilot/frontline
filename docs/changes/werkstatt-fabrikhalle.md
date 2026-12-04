@@ -1,1 +1,0 @@
-**Werkstatt an der Fabrikhalle** (PRD §15 „Großbauten“, nur Bild): Statt der Ausstellungsfahrzeuge hat die Fabrikhalle zur Straße eine offene Werkstatt mit fünf Reparaturplätzen nebeneinander, Kranbahn, Vordach, Werkzeugschränken und Warnstreifen an der Einfahrt.

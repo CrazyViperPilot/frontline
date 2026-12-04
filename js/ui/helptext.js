@@ -94,9 +94,10 @@ export const KEYS = [
     `klassisch stellt die Hauptstadt alle ${BALANCE.reinforce.interval} s kostenlos einen Schützen bereit, solange weniger als ${BALANCE.reinforce.soldierMin} Soldaten leben; ` +
     `in der Eroberung gibt es keinen kostenlosen Nachschub`],
   ['U', `Forschungsbaum (falls im Startmenü an), auch über den Knopf „🔬 Forschung“ rechts oben oder U bei gewählter Hauptstadt · Die Forschung verbessert Einheiten und schaltet Spezialeinheiten, schwere Fahrzeuge und Flugzeuge erst frei ` +
-    `(🔒 in der Befehlskarte, Antippen öffnet den Baum an der Forschung; ohne Forschung ist alles frei) · ${RESEARCH.tiers} Stufen (Spalten) und ${Object.keys(RESEARCH.lanes).length} Äste (Zeilen: Infanterie, Kampfpanzer, ` +
-    `Schützenpanzer und Flugabwehr, Artillerie und Gepard, Luftwaffe, Logistik und Pioniere, Stellungen, Elektronik und KI) · Eine Stufe öffnet sich, ` +
-    `wenn auf der Stufe davor ${RESEARCH.perTier} Forschungen fertig sind; jede Forschung braucht ihren Vorgänger im Ast · Die Hauptstadt forscht eins zugleich, ` +
+    `(🔒 in der Befehlskarte, Antippen öffnet den Baum an der Forschung; ohne Forschung ist alles frei) · ${RESEARCH.tiers} Stufen (Spalten) und ${Object.keys(RESEARCH.lanes).length} Stränge (Zeilen: ${Object.values(RESEARCH.lanes).map((l) => l.name).join(', ')}) · ` +
+    `Jeder Strang beginnt mit der Freischaltung seiner Einheit (★), dann folgen Verbesserungen, dann die nächste Einheit, z. B. Kampfpanzer A1 → A2 ` +
+    `(${UNITS.tank2.hp} statt ${UNITS.tank.hp} HP, Tank ${UNITS.tank2.fuelMax} statt ${UNITS.tank.fuelMax} s; ersetzt den A1 in der Fabrikhalle, gleiche Taste) oder F-16 und Su-27 → F-22 · Eine Stufe öffnet sich, ` +
+    `wenn auf der Stufe davor ${RESEARCH.perTier} Forschungen fertig sind; jede Forschung braucht ihren Vorgänger im Strang · Die Hauptstadt forscht eins zugleich, ` +
     `bis zu ${RESEARCH.queueMax} weitere warten (bezahlt beim Einreihen, ✕ in der Warteschlange erstattet) · Mit Stadt: ohne Universität ruht die Forschung, ` +
     `Rechenzentren beschleunigen sie · Antippen zeigt Wirkung, Preis und Voraussetzung, „Erforschen“ bzw. „Einreihen“ startet · Esc schließt`],
   ['N / Z', 'Fahrzeuge gewählt, Nebelwerfer erforscht: N legt eine Nebelwand (eigene Einheiten darin nehmen halb so viel Schaden) · Baufahrzeug, Minen erforscht: ' +

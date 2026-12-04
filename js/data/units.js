@@ -406,8 +406,8 @@ export const UNITS = {
     hotkey: 'A',
   },
   tank: {
-    name: 'Kampfpanzer',
-    short: 'KPz', // Kurzname in der Befehlskarte
+    name: 'Kampfpanzer A1',
+    short: 'KPz A1', // Kurzname in der Befehlskarte
     slots: 5,
     armor: 'heavy',
     parallel: true, // MG und Hauptkanone feuern gleichzeitig auf eigene Ziele (seit v5.15)
@@ -804,6 +804,20 @@ export const UNITS = {
     fuelMax: 40,
     hotkey: 'T', // nur Fabrikhalle: im Fabrikmenü frei (E R B A S Z N L O X K belegt)
   },
+};
+
+// Kampfpanzer A2 (Paket „Forschungsbaum nach Einheiten“, Daniels Wunsch 2026-12-04): Ausbaustufe des Kampfpanzers, gleiches Modell und
+// gleiche Waffen, aber mehr HP und ein größerer Tank (mehr Fahrreichweite). Nur mit Forschung (Kampfpanzer A2, Stufe 5); dann ersetzt er
+// den A1 im Baumenü der Fabrikhalle (replaces, gleiche Taste). Vorhandene A1 bleiben; die Kampfpanzer-Forschungen wirken auf beide.
+UNITS.tank2 = {
+  ...UNITS.tank,
+  name: 'Kampfpanzer A2',
+  short: 'KPz A2', // Kurzname in der Befehlskarte
+  replaces: 'tank', // ersetzt den Kampfpanzer A1 im Baumenü, sobald erforscht (js/game/research.js, unitShown)
+  model: 'tank', // 3D-Modell des A1 (js/render/unitpaint.js)
+  hp: 1400, // A1: 1100
+  fuelMax: 80, // A1: 60 (Sekunden Fahrt)
+  cost: { money: 1200 }, // A1: 1000
 };
 
 // Abgeleitete Gesamtwerte aus den Waffen: größte Reichweite, bester Schaden je Klasse, Munitionswert des vollen Vorrats.

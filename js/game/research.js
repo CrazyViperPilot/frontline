@@ -20,8 +20,8 @@ const ADD = new Set(['regen']); // Werte, die sich addieren (sonst multipliziere
 // ---- Wirkung in Worten ----
 
 const GROUP_NAME = {
-  inf: 'Infanterie', tank: 'Kampfpanzer', ifv: 'Schützenpanzer', aa: 'Flak und SAM', log: 'LKW und Baufahrzeuge', heli: 'Hubschrauber',
-  jet: 'Kampfflugzeuge', spaa: 'Flakpanzer Gepard', art: 'Panzerhaubitze', veh: 'Bodenfahrzeuge', air: 'Hubschrauber und Kampfflugzeuge', all: 'alle Einheiten', bld: 'Militärgebäude',
+  inf: 'Infanterie', tank: 'Kampfpanzer', ifv: 'Schützenpanzer', aa: 'Flugabwehr', log: 'LKW, Baufahrzeug und Bergepanzer', heli: 'Hubschrauber und Drohnen',
+  jet: 'Kampfflugzeuge', cas: 'A-10', spaa: 'Flakpanzer Gepard', art: 'Artillerie', veh: 'Bodenfahrzeuge', air: 'Hubschrauber und Flugzeuge', all: 'alle Einheiten', bld: 'Militärgebäude',
 };
 const STAT_TEXT = {
   range: (m) => `Waffenreichweite +${pct(m)}`,
@@ -48,6 +48,17 @@ const UNLOCK_TEXT = {
   autoturret: 'Dachaufbauten von Gefechtstürmen und Häusern feuern auch ohne Besatzung',
 };
 
+/** Name der freigeschalteten Einheit; eine Ausbaustufe mit dem, was sie mehr hat (z. B. „Kampfpanzer A2 (ersetzt Kampfpanzer A1: 1400 statt 1100 HP, …)“). */
+function unitText(u) {
+  const d = UNITS[u];
+  if (!d.replaces) return d.name;
+  const a = UNITS[d.replaces];
+  const diff = [];
+  if (d.hp !== a.hp) diff.push(`${d.hp} statt ${a.hp} HP`);
+  if (d.fuelMax !== a.fuelMax) diff.push(`Tank ${d.fuelMax} statt ${a.fuelMax} s Fahrt`);
+  return `${d.name} (ersetzt ${a.name}${diff.length ? `: ${diff.join(', ')}` : ''})`;
+}
+
 /** Wirkung einer Forschung in Worten (Menü, Meldung), z. B. „Kampfpanzer: Waffenreichweite +6 %, Sicht +5 %“. */
 export function researchEffect(key) {
   const it = R.items[key];
@@ -55,7 +66,7 @@ export function researchEffect(key) {
   const text = (g, s, v) => (g === 'art' && s === 'acc' ? `Streuung der Granaten −${Math.round((1 - 1 / v) * 100)} %` : STAT_TEXT[s](v)); // Artillerie: Genauigkeit
   const parts = Object.entries(it.fx ?? {}).map(([g, st]) => `${GROUP_NAME[g]}: ${Object.entries(st).map(([s, v]) => text(g, s, v)).join(', ')}`);
   if (it.unlock) parts.push(UNLOCK_TEXT[it.unlock]);
-  if (it.units.length) parts.unshift(`schaltet frei: ${it.units.map((u) => UNITS[u].name).join(', ')}`);
+  if (it.units.length) parts.unshift(`schaltet frei: ${it.units.map(unitText).join(', ')}`);
   return parts.join(' · ');
 }
 
@@ -64,7 +75,10 @@ export function researchEffect(key) {
  * Ohne Forschung in der Partie ist alles frei.
  */
 export function unitBlock(game, team, unit) {
-  if (!game.research) return null;
+  const def = UNITS[unit];
+  if (!game.research) return def?.replaces ? `${def.name}: nur mit Forschung` : null; // Ausbaustufen (Kampfpanzer A2) gibt es nur mit Forschung
+  const up = upgradeOf(unit);
+  if (up && unitOpen(game, team, up)) return `${def.name}: ersetzt durch ${UNITS[up].name}`;
   const key = R.unitReq[unit];
   if (!key || game.teams[team]?.tech?.done.includes(key)) return null;
   const it = R.items[key];
@@ -74,12 +88,33 @@ export function unitBlock(game, team, unit) {
 /** Darf das Team die Einheit ausbilden (Forschung)? */
 export const unitOpen = (game, team, unit) => !unitBlock(game, team, unit);
 
+/** Ausbaustufe, die `unit` im Baumenü ersetzt (UNITS[x].replaces, z. B. tank → tank2), sonst null. */
+export function upgradeOf(unit) {
+  for (const [k, d] of Object.entries(UNITS)) if (d.replaces === unit) return k;
+  return null;
+}
+
+/** Was das Team statt `unit` ausbildet: die freie Ausbaustufe (Kampfpanzer A2 statt A1), sonst `unit` selbst (KI, Befehlskarte). */
+export function trainType(game, team, unit) {
+  const up = upgradeOf(unit);
+  return up && unitOpen(game, team, up) ? up : unit;
+}
+
+/**
+ * Zeigt die Befehlskarte die Einheit? Eine Ausbaustufe erst, wenn sie frei ist, und dann statt ihrer Vorgängerin (ein Knopf, gleiche Taste);
+ * ohne Forschung gibt es keine Ausbaustufen.
+ */
+export function unitShown(game, team, unit) {
+  if (UNITS[unit]?.replaces) return game.research && unitOpen(game, team, unit);
+  return trainType(game, team, unit) === unit;
+}
+
 /** Frei oder ihre Forschung läuft bzw. wartet schon (KI: Bauten für die Einheit vorbereiten, z. B. den Fliegerhorst). */
 export function unitSoon(game, team, unit) {
   if (unitOpen(game, team, unit)) return true;
   const tech = game.teams[team].tech;
   const key = R.unitReq[unit];
-  return tech.cur?.key === key || tech.queue.includes(key);
+  return tech.done.includes(key) || tech.cur?.key === key || tech.queue.includes(key);
 }
 
 // ---- Zustand ----
@@ -87,9 +122,30 @@ export function unitSoon(game, team, unit) {
 /** Legt game.research und team.tech an (on: Forschung eingeschaltet). */
 export function createResearch(game, on) {
   game.research = !!on;
+  game.techTree = R.version; // Fassung des Baums (Spielstände, migrateResearch)
   game.smokes = [];
   game.mines = [];
   for (const t of game.teams) t.tech = { tier: 1, done: [], cur: null, queue: [] };
+}
+
+/**
+ * Spielstand aus einer älteren Fassung des Baums (Paket „Forschungsbaum nach Einheiten“): die Schlüssel bedeuten dort anderes.
+ * Alles Erforschte, Laufende und Wartende wird voll erstattet (Preis nach der Stufe im Schlüssel), die Forschung beginnt neu auf Stufe 1.
+ */
+export function migrateResearch(game) {
+  if (game.techTree === R.version) return;
+  game.techTree = R.version;
+  if (!game.research) return;
+  const price = (k) => R.money[Math.min(R.tiers, Math.max(1, Number(/\d+$/.exec(k)?.[0] ?? 1))) - 1];
+  for (const team of game.teams) {
+    const t = team.tech;
+    if (!t) continue;
+    const keys = [...t.done, ...(t.cur ? [t.cur.key] : []), ...t.queue];
+    const money = keys.reduce((sum, k) => sum + price(k), 0);
+    if (money > 0) game.refund(team.id, { money }, 1, 'research');
+    team.tech = { tier: 1, done: [], cur: null, queue: [] };
+    if (keys.length) game.message(team.id, `Neuer Forschungsbaum: ${keys.length} Forschungen erstattet (${money} Geld), bitte neu erforschen`);
+  }
 }
 
 /** Höchste offene Stufe, wenn `have` (fertig oder geplant) erforscht ist. */

@@ -1,6 +1,6 @@
 // Forschungsbaum (PRD §7 „Forschung“, seit v5.04 nach dem Technologiebaum aus Civilization): eigenes Fenster, geöffnet über den Knopf
 // „Forschung“ rechts oben oder den Befehl „Forschung“ (U) der Hauptstadt. Links der Baum: Stufen 1–10 als Spalten (Kopf mit
-// „fertig / nötig“), Äste als Zeilen, Linien zum Vorgänger; waagrecht scrollbar. Rechts die Warteschlange (laufende Forschung und
+// „fertig / nötig“), Stränge als Zeilen (ein Strang darf später beginnen), Linien zum Vorgänger; waagrecht scrollbar. Rechts die Warteschlange (laufende Forschung und
 // bis zu RESEARCH.queueMax wartende, je mit ✕) und Einzelheiten zur gewählten Forschung mit „Erforschen“ bzw. „Einreihen“.
 // Das Spiel läuft weiter. Liest game.teams[team].tech und ändert es nur über game.issue (research, cancelResearch).
 import { BALANCE } from '../data/balance.js';
@@ -29,8 +29,8 @@ export class ResearchPanel {
     this.onMessage = onMessage;
     this.open = false;
     this.sel = null;
-    const node = (lane, tier) => {
-      const k = `${lane}${tier}`;
+    const node = (k) => {
+      const { lane, tier } = R.items[k];
       const units = R.items[k].units.map((u) => UNITS[u].short || UNITS[u].name); // schaltet Einheiten frei (RESEARCH.unitReq): goldener Stern
       const badge = units.length ? `<b class="rs-unit" title="${esc(`Schaltet frei: ${units.join(', ')}`)}">★</b>` : '';
       return `<button type="button" class="rs-node" data-rs="${k}" style="grid-row:${LANES.indexOf(lane) + 2};grid-column:${tier + 1}"><i class="rs-fill"></i>${badge}<span>${esc(R.items[k].short ?? R.items[k].name)}</span><small data-rs-sub></small></button>`;
@@ -49,7 +49,7 @@ export class ResearchPanel {
             <div class="rs-corner"></div>
             ${TIERS.map((t) => `<div class="rs-tier" data-rs-tier="${t}" style="grid-column:${t + 1}"><b>Stufe ${t}</b><small></small></div>`).join('')}
             ${LANES.map((l, i) => `<div class="rs-lane" style="grid-row:${i + 2}" title="${esc(R.lanes[l].name)}"><i>${R.lanes[l].icon}</i><span>${esc(R.lanes[l].name)}</span></div>`).join('')}
-            ${LANES.map((l) => TIERS.map((t) => node(l, t)).join('')).join('')}
+            ${Object.keys(R.items).map(node).join('')}
           </div>
         </div>
         <div class="rs-side">
@@ -158,7 +158,7 @@ export class ResearchPanel {
       const st = this.state(k);
       const it = R.items[k];
       const prev = it.req ? this.state(it.req).s : 'done';
-      b.className = `rs-node ${st.s}${k === this.sel ? ' pick' : ''}${it.tier > 1 ? ` link-${prev === 'done' ? 'done' : prev === 'cur' || prev === 'queued' ? 'plan' : 'open'}` : ''}`;
+      b.className = `rs-node ${st.s}${k === this.sel ? ' pick' : ''}${it.req ? ` link-${prev === 'done' ? 'done' : prev === 'cur' || prev === 'queued' ? 'plan' : 'open'}` : ''}`;
       b.querySelector('[data-rs-sub]').textContent =
         st.s === 'done' ? '✓' : st.s === 'cur' ? `${Math.floor((tech.cur.t / it.time) * 100)} %` : st.s === 'queued' ? `Platz ${st.n}` : st.s === 'lock' ? '🔒' : `${it.money} G`;
       b.querySelector('.rs-fill').style.width = st.s === 'cur' ? `${Math.min(100, (tech.cur.t / it.time) * 100)}%` : '0';

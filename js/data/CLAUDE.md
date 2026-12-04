@@ -4,9 +4,9 @@ Nur Daten, kein DOM, jeder Wert mit deutschem Kommentar, was er bewirkt. Keine n
 Nach jeder Änderung `npm run docs` und `npm run test:quick`; PRD-Text und Hilfetexte auf die alte Zahl durchsuchen.
 
 - `balance.js` – alle globalen Spielzahlen; oben `QUICK` (Schnelleinstellungen), darunter `BALANCE` mit Inhaltsverzeichnis. `QUICK`, `BALANCE`
-- `units.js` – Einheiten und Waffen (Kosten, Ausbildungszeit, HP, Tempo, Sicht, `weapons[]`). `UNITS`
+- `units.js` – Einheiten und Waffen (Kosten, Ausbildungszeit, HP, Tempo, Sicht, `weapons[]`; Ausbaustufen mit `replaces`). `UNITS`
 - `buildings.js` – Gebäude (Größe, HP, Kosten, Bauzeit, Waffe, Flugabwehr, Taste im Baumenü). `BUILDINGS`
-- `research.js` – Forschungsbaum: Stufen, Äste, Preise, Zeiten, Wirkung je Einheitengruppe, Freischaltung von Einheiten (`unitReq`). `RESEARCH`
+- `research.js` – Forschungsbaum: Stufen, Stränge nach Einheiten, Preise, Zeiten, Wirkung je Einheitengruppe, Freischaltung von Einheiten (`unitReq`). `RESEARCH`
 - `ai.js` – Armee-KI-Werte (Wellen, Späher, Expansion, Kisten, Eroberung `CQ_*`), eine Konstante je Zeile. `MAX_PLACE`, `THREAT_RANGE`, `RESERVE`
 - `props.js` – Props der Karte (Zäune, Mauern …): je Art Sperren, Überfahren, Deckung, Sicht, Trefferpunkte, Trümmer. `PROPS`
 - `mapgen.js` – Kartengenerator (Hügel, Seen, Fluss, Stadt, Häuser, Felder, Kisten-Abstände). `MAPGEN`

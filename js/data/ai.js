@@ -111,7 +111,7 @@ export const RAID_EVERY_NORMAL = 75; // s Pause zwischen zwei Flanken-Überfäll
 export const RAID_GUARD_R = 450; // px: Umkreis um ein Überfallziel zur Prüfung auf sichtbare Verteidiger
 export const RAID_MAX_GUARDS = 4; // sichtbare gegnerische Kampfeinheiten ab dieser Zahl machen ein Ziel zu stark gedeckt für einen Überfall
 // Flankenmanöver und kontextabhängige Formationen (Paket „KI-Manöver und Flanken“, combat.js / conquest.js)
-export const FLANK_TYPES = ['scout', 'ifv', 'tank']; // schnelle mobile Einheiten, bevorzugt für Flankengruppen und Überfälle
+export const FLANK_TYPES = ['scout', 'ifv', 'tank', 'tank2']; // schnelle mobile Einheiten, bevorzugt für Flankengruppen und Überfälle
 export const FLANK_WAVE_MIN = 6; // Mindestgröße einer Welle, ab der eine Flankengruppe abgespalten wird
 export const FLANK_MOBILE_MIN = 2; // Mindestzahl schneller mobiler Einheiten in der Welle für ein Zangenmanöver
 export const FLANK_MAIN_MIN = 3; // Mindestzahl Einheiten, die im Hauptangriff bleiben
@@ -228,7 +228,7 @@ export const FPV_ARMY = 12; // eigene Kampfeinheiten, ab denen die KI Kamikazedr
 export const FPV_MAX = 2; // höchstens so viele Kamikazedrohnen gleichzeitig (Heliport)
 export const FPV_MONEY = 600; // Geld, das nach dem Kauf einer Kamikazedrohne übrig bleiben muss
 export const FPV_EVERY = 6; // s zwischen zwei Zielbefehlen an die Kamikazedrohnen (wer bereit ist, bekommt ein Ziel)
-export const FPV_TARGET_PRIO = { pzh: 1, mlrs: 1, sam: 2, gepard: 2, tank: 3, commander: 4, ifv: 5 }; // Zielrangfolge der Kamikazedrohnen (Paket „KI-Aufklärung und SEAD“; kleinere Zahl = höhere Priorität)
+export const FPV_TARGET_PRIO = { pzh: 1, mlrs: 1, sam: 2, gepard: 2, tank: 3, tank2: 3, commander: 4, ifv: 5 }; // Zielrangfolge der Kamikazedrohnen (Paket „KI-Aufklärung und SEAD“; kleinere Zahl = höhere Priorität)
 export const FPV_RANGE_SHARE = 0.85; // Anteil der Einweg-Flugreichweite einer Kamikazedrohne als Einsatzradius
 // Aktive Luftaufklärung und SEAD (Paket „KI-Aufklärung und SEAD“, combat.js / produce.js)
 export const PATROL_FLANK_FWD = 0.35; // Anteil des Zonenradius Richtung Gegner für die Flanken-Wegpunkte der Luftaufklärung (Klassisch)
@@ -307,8 +307,8 @@ export const CMD_ARRIVED = 0.5; // Anteil von CMD_MOVE: steht der Kommandeur so 
 export const CMD_RESERVE = 300; // Geld, das nach der Ausbildung eines neuen Kommandeurs übrig bleiben soll
 export const CMD_FROM = 90; // s Spielzeit, ab der ein gefallener Kommandeur ersetzt wird
 // Forschung (produce.js)
-export const UPGRADES = ['tank', 'inf', 'mech', 'elec', 'def', 'air', 'log', 'art']; // Forschung: Äste (Kampfpanzer, Infanterie, Schützenpanzer/Flugabwehr, Elektronik, Stellungen, Luftwaffe, Logistik, Artillerie) nach Vorliebe; die KI forscht Stufe für Stufe, in jeder Stufe in dieser Reihenfolge
-export const UNLOCK_ORDER = ['ifv', 'tank', 'mortarteam', 'manpads', 'littlebird', 'drone', 'sniper', 'recovery', 'transporter', 'jammer', 'f16', 'fpv', 'gunship', 'pzh', 'gepard', 'su27', 'a10', 'mlrs', 'c130', 'u2', 'f22']; // Forschung: Reihenfolge, in der die KI Einheiten freischaltet
+export const UPGRADES = ['tank', 'inf', 'ifv', 'aa', 'elec', 'def', 'heli', 'jet', 'cas', 'log', 'art']; // Forschung: Stränge nach Vorliebe (Schlüssel aus RESEARCH.lanes); die KI forscht Stufe für Stufe, in jeder Stufe in dieser Reihenfolge
+export const UNLOCK_ORDER = ['ifv', 'tank', 'mortarteam', 'manpads', 'littlebird', 'drone', 'sniper', 'recovery', 'transporter', 'jammer', 'f16', 'fpv', 'gunship', 'pzh', 'gepard', 'tank2', 'a10', 'mlrs', 'c130', 'u2', 'f22']; // Forschung: Reihenfolge, in der die KI Einheiten freischaltet
 export const UPGRADE_RESERVE = 400; // Geld, das nach einer Verbesserung übrig bleiben soll (sie kommt nur aus Überschuss)
 export const UPGRADE_QUEUE = 1; // wartende Forschungen hinter der laufenden (mehr nimmt die KI nicht an)
 export const UPGRADE_LEAN_MUL = 2; // Faktor auf UPGRADE_RESERVE, wenn der Schwierigkeitsgrad Leicht keine Forschung hat (cfg.upgrades aus)
@@ -412,7 +412,7 @@ export const SNIPER_DANGER = 220; // px: sichtbare gegnerische Bodeneinheiten so
 export const SNIPER_RETREAT_STEP = 240; // px: Ausweichstrecke eines bedrängten Scharfschützen Richtung eigene Basis
 export const SNIPER_EVERY = 5; // s zwischen zwei Stellungswechseln eines Scharfschützen
 export const SNIPER_FLEE_EVERY = 2; // s zwischen zwei Ausweichbefehlen eines bedrängten Scharfschützen
-export const RETREAT_HP_VEH = ['tank', 'pzh', 'mlrs', 'gepard', 'ifv']; // teure Fahrzeuge, die bei schwerem Schaden zur Reparatur abziehen
+export const RETREAT_HP_VEH = ['tank', 'tank2', 'pzh', 'mlrs', 'gepard', 'ifv']; // teure Fahrzeuge, die bei schwerem Schaden zur Reparatur abziehen
 export const RETREAT_HP = 0.35; // Anteil maxHp, unter dem teure Fahrzeuge zur Reparatur (Bergepanzer / Fabrikhalle / FOB) abziehen
 export const RETREAT_INF_HP = 0.35; // Anteil maxHp, unter dem verwundete Infanterie zu Sanitäter oder Krankenhaus abzieht
 export const RETREAT_HP_BACK = 0.75; // Anteil maxHp, ab dem reparierte Fahrzeuge bzw. geheilte Infanterie wieder ins Gefecht zurückkehren
@@ -429,7 +429,7 @@ export const FOCUS_HOUSE_RANGE = 450; // px: Umkreis um ein vom Gegner besetztes
 export const FOCUS_HOUSE_MAX = 3; // höchstens so viele Spezialisten greifen gleichzeitig dasselbe besetzte Haus gezielt an
 export const FOCUS_STRUCT_DMG = 60; // Mindest-Gebäudeschaden einer Waffe (damage.struct), ab dem eine Einheit als schwere Anti-Gebäude-Einheit zählt
 // Forschungs-Fähigkeiten (Paket „KI-Fähigkeiten“, combat.js useAbilities / popSmoke, Normal und Schwer): Nebelwerfer (log5) und Minenleger (log7)
-export const SMOKE_VEH_TYPES = ['tank', 'ifv', 'pzh', 'gepard', 'sam']; // Bodenfahrzeuge, die bei Beschuss oder Rückzug Nebelwerfer zünden
+export const SMOKE_VEH_TYPES = ['tank', 'tank2', 'ifv', 'pzh', 'gepard', 'sam']; // Bodenfahrzeuge, die bei Beschuss oder Rückzug Nebelwerfer zünden
 export const SMOKE_HIT_WINDOW = 4; // s: Treffer innerhalb dieser Zeit zählen als aktiver Beschuss (u.lastHitTime > g.time - SMOKE_HIT_WINDOW)
 export const SMOKE_HP = 0.75; // Anteil der Trefferpunkte, unter dem ein Fahrzeug oder Hubschrauber unter aktivem Beschuss Nebel wirft
 export const SMOKE_CLOSE_R = 420; // px: Nahkontakt-Radius für schweres gegnerisches Feuer (Nebel sofort, auch über SMOKE_HP)
@@ -537,7 +537,7 @@ export const ROAD_SHELL_HQ_BONUS = 30; // Punkte: Höchstbonus für Nähe zur ge
 export const ROAD_SHELL_SAFE_R = 500; // px: Umkreis um eine gegnerische Straßenzelle ohne sichtbare Kampfeinheiten für einen Straßen-Überfall
 export const PROP_FIRE_EVERY = 6; // s zwischen zwei Prüfungen auf gegnerische Feldstellungen (attackProp, Normal & Schwer)
 export const PROP_FIRE_KINDS = ['sandbag_nest', 'hesco', 'jersey']; // gegnerische Feldstellungen, die Panzer und Artillerie gezielt räumen
-export const PROP_FIRE_UNITS = ['tank', 'pzh', 'mlrs']; // Einheitenarten, die gegnerische Feldstellungen gezielt beschießen
+export const PROP_FIRE_UNITS = ['tank', 'tank2', 'pzh', 'mlrs']; // Einheitenarten, die gegnerische Feldstellungen gezielt beschießen
 export const PROP_FIRE_INF_R = 96; // px: sichtbare gegnerische Infanterie so nah an einer Feldstellung gilt als gedeckt
 export const PROP_FIRE_VEH_R = 380; // px: eigene Bodenfahrzeuge so nah an einer blockierenden gegnerischen Barriere lösen Räumbeschuss aus
 export const PROP_FIRE_RANGE = 420; // px: Suchradius für nahe Panzer um eine gesichtete gegnerische Feldstellung

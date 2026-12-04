@@ -17,7 +17,7 @@ Der Änderungsverlauf steht in [docs/changelog.md](docs/changelog.md) (nur bei B
 | 7 | Feste Karten | [feste-karten.md](docs/prd/feste-karten.md) | Karten, die mit dem Spiel kommen (East Europe Railway): eigene Flaggen mit rundem Gebiet, 2 bis 4 Startpunkte, Baugebiete an den Kartenseiten, Vorschau im Startmenü, Editor-Werkzeuge |
 | 7 | Eroberung | [eroberung.md](docs/prd/eroberung.md) | Modus mit 2 bis 4 Spielern, jeder gegen jeden: quadratische Konfliktzone mit 16 Flaggen, Tickets, gesperrte Viertel, Einheiten an Flaggen erscheinen lassen, KI in der Eroberung |
 | 7 | Häuserkampf | [haeuserkampf.md](docs/prd/haeuserkampf.md) | Häuser besetzen, Stürmen, Ausbau zur Stellung, Zonengewicht, Ruinen als Deckung, Feuerbereich zur Straße, KI im Häuserkampf |
-| 7 | Wetter, Jahreszeiten, Forschung | [wetter-forschung.md](docs/prd/wetter-forschung.md) | Wetterlagen und ihre Wirkung, Jahreszeiten; Forschungsbaum mit 10 Stufen und 8 Ästen |
+| 7 | Wetter, Jahreszeiten, Forschung | [wetter-forschung.md](docs/prd/wetter-forschung.md) | Wetterlagen und ihre Wirkung, Jahreszeiten; Forschungsbaum mit 10 Stufen und 11 Strängen nach Einheiten |
 | 8, 9 | Steuerung, Oberfläche | [steuerung-oberflaeche.md](docs/prd/steuerung-oberflaeche.md) | Tasten und Befehle, HUD, Befehlskarte, Anzeigen, Iso-Ansicht, Endbildschirm |
 | 9a | Karten, Editor | [karten-editor.md](docs/prd/karten-editor.md) | Zufallskarten und Karteneditor |
 | 10 | KI-Gegner | [ki.md](docs/prd/ki.md) | Verhalten der KI je Thema: Schwierigkeit, Bauen, Ausbildung, Logistik, Angriff, Aufklärung, Eroberung |

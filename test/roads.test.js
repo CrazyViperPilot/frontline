@@ -30,13 +30,13 @@ test('Straße: schneller, abseits mehr Verbrauch je Strecke', () => {
 
 import { modOf, researchBlock } from '../js/game/research.js';
 
-test('Forschungsbaum: Turbine macht Panzer schneller, Vorgänger nötig, Rauch halbiert Schaden, Mine trifft', () => {
+test('Forschungsbaum: Allradantrieb macht Schützenpanzer schneller, Vorgänger nötig, Rauch halbiert Schaden, Mine trifft', () => {
   const g = new Game({ map: createEmptyMap(), research: true });
   for (const u of g.units) u.alive = false;
   g.cleanup();
-  assert.match(researchBlock(g, 0, 'tank2'), /Richtoptik/);
-  g.teams[0].tech.done.push('tank6', 'log5', 'log7');
-  assert.ok(Math.abs(modOf(g, g.spawnUnit('tank', 0, 500, 500), 'speed') - 1.12) < 1e-9);
+  assert.match(researchBlock(g, 0, 'tank2'), /Kampfpanzer A1/);
+  g.teams[0].tech.done.push('ifv8', 'log5', 'log7');
+  assert.ok(Math.abs(modOf(g, g.spawnUnit('ifv', 0, 500, 500), 'speed') - 1.1) < 1e-9);
   const tank = g.spawnUnit('tank', 0, 1000, 1000);
   const eng = g.spawnUnit('engineer', 0, 1100, 1000);
   assert.equal(g.issue(0, { type: 'smoke', ids: [tank.id] }).ok, true);

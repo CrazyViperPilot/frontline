@@ -89,18 +89,20 @@ test('Panzerhaubitze: Feuer auf einen Punkt (mortarTarget), Reichweite geprüft,
   assert.equal(pzh.fireTarget, null);
 });
 
-test('Forschung: 8. Ast „Artillerie und Gepard“ verbessert Reichweite, Tank, Genauigkeit, Kadenz; Gepard zählt auch zur Flugabwehr', () => {
-  assert.equal(Object.keys(RESEARCH.lanes).length, 8);
+test('Forschung: Strang „Artillerie“ (Mörser, Panzerhaubitze, Raketenwerfer) verbessert Reichweite, Tank, Genauigkeit, Kadenz; Gepard im Strang Flugabwehr', () => {
   assert.equal(RESEARCH.lanes.art.items.length, RESEARCH.tiers);
   const stats = new Set(RESEARCH.lanes.art.items.flatMap((it) => Object.values(it.fx).flatMap((st) => Object.keys(st))));
   for (const s of ['range', 'fuel', 'acc', 'rof']) assert.ok(stats.has(s), `verbessert ${s}`);
   assert.match(researchEffect('art4'), /Streuung der Granaten −20 %/);
+  assert.deepEqual(['mortarteam', 'pzh', 'mlrs'].map((u) => RESEARCH.unitReq[u]), ['art1', 'art3', 'art6']);
   const { g, x, y } = scene(7, { research: true });
   const gep = g.spawnUnit('gepard', 0, x, y);
   const pzh = g.spawnUnit('pzh', 0, x, y + 50);
-  g.teams[0].tech.done.push('art1', 'art2', 'art3', 'art4', 'mech2');
+  const mortar = g.spawnUnit('mortarteam', 0, x, y + 90);
+  g.teams[0].tech.done.push('art1', 'art2', 'art3', 'art4', 'art9', 'aa1', 'aa2');
   assert.ok(Math.abs(modOf(g, pzh, 'range') - 1.08) < 1e-9);
+  assert.ok(Math.abs(modOf(g, mortar, 'range') - 1.08) < 1e-9, 'der Mörsertrupp zählt auch zur Artillerie');
   assert.ok(Math.abs(modOf(g, pzh, 'fuel') - 0.85) < 1e-9);
   assert.ok(Math.abs(modOf(g, pzh, 'acc') - 1.25) < 1e-9);
-  assert.ok(Math.abs(modOf(g, gep, 'range') - 1.08 * 1.08) < 1e-9, 'Gepard: eigener Ast und Flugabwehr (Suchradar)');
+  assert.ok(Math.abs(modOf(g, gep, 'range') - 1.08) < 1e-9, 'Gepard: Flugabwehr (Suchradar)');
 });

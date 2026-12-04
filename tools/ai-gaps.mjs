@@ -8,6 +8,7 @@ export const AI_GAPS = {
     f16: 'selten', // Paket „Einheiten erforschen“: erst nach der Forschung (RESEARCH.unitReq), in 15 min meist noch nicht erreicht
     transporter: 'selten', // Paket „Einheiten erforschen“: erst nach der Forschung (RESEARCH.unitReq), in 15 min meist noch nicht erreicht
     f22: 'selten',
+    tank2: 'selten', // Kampfpanzer A2: erst auf Forschungsstufe 5 (Paket „Forschungsbaum nach Einheiten“), in 15 min meist noch nicht erreicht
     fpv: 'selten',
     drone: 'selten',
     recovery: 'selten',

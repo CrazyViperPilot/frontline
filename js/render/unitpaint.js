@@ -95,6 +95,7 @@ function wear(m, P, air) {
 
 const models = new Map(); // Schlüssel → Modell (Körper und Maße); klein, bleibt
 function modelOf(type, team, o = {}) {
+  type = UNITS[type]?.model ?? type; // Ausbaustufe mit dem Modell ihrer Vorgängerin (Kampfpanzer A2)
   if (unitStyle && VARIANTS[`${type}@${unitStyle}`]) type = `${type}@${unitStyle}`;
   const base = type.split('@')[0];
   const key = `${type}|${team}|${o.frame ?? ''}|${o.missiles ?? ''}|${o.gear ? 1 : 0}|${o.camo ?? ''}${o.prone ? 'p' : ''}`;

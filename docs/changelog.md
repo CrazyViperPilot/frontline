@@ -3,6 +3,7 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
+- v5.368: **Werkstatt der Fabrikhalle befahrbar** (§15 „Heilen und Reparieren“): Fahrzeuge fahren per Rechtsklick auf die eigene Fabrikhalle auf die fünf Reparaturplätze der Werkstatt und werden dort 1,5-mal so schnell repariert; überzählige warten davor. Die KI nutzt die Plätze beim Rückzug. Cache v385.
 - v5.367: **Su-27 überarbeitet** (nur Bild): gepfeilter Flügel mit schmaler Vorderkantenerweiterung statt Dreiecksflügel, flacher Mittelrumpf zwischen den Triebwerken, Leitwerke weiter außen und sichtbarer blaugrauer Tarnanstrich. Cache v384.
 - v5.366: **Schützenpanzer neu gestaltet** (nur Bild): hohe kastenförmige Wanne mit langem flachem Bug, dicke Schutzplatten über den Ketten, kleiner unbemannter Turm mit Kanone oben in der Wiege, Lenkflugkörper seitlich und Rundblickoptik am Mast. Cache v384.
 - v5.365: **Werkstatt an der Fabrikhalle** (PRD §15 „Großbauten“, nur Bild): Statt der Ausstellungsfahrzeuge hat die Fabrikhalle zur Straße eine offene Werkstatt mit fünf Reparaturplätzen nebeneinander, Kranbahn, Vordach, Werkzeugschränken und Warnstreifen an der Einfahrt. Cache v383.

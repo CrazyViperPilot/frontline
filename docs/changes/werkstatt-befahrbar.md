@@ -1,1 +1,0 @@
-**Werkstatt der Fabrikhalle befahrbar** (§15 „Heilen und Reparieren“): Fahrzeuge fahren per Rechtsklick auf die eigene Fabrikhalle auf die fünf Reparaturplätze der Werkstatt und werden dort 1,5-mal so schnell repariert; überzählige warten davor. Die KI nutzt die Plätze beim Rückzug.

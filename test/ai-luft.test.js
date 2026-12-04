@@ -49,7 +49,7 @@ test('Aufklärungsdrohne: erst ab DRONE_ARMY Kampfeinheiten, DRONE_FROM s und Ge
   assert.equal(issued.length, 0, 'vor DRONE_FROM keine Drohne');
   g.time = DRONE_FROM + 1;
   ai.drone(s);
-  assert.deepEqual(issued, [{ type: 'train', buildingId: 9, unit: 'drone' }], 'dann eine Drohne am Heliport');
+  assert.deepEqual(issued, [{ type: 'train', buildingId: 9, unit: 'drone', now: true }], 'dann eine Drohne am Heliport');
   issued.length = 0;
   g.teams[1].res.money = UNITS.drone.cost.money + DRONE_MONEY - 1;
   ai.drone(s);
@@ -83,7 +83,7 @@ test('Kamikazedrohnen: nur mit gesehenem Panzer nahe der Zone kaufen, Angriff au
   const far = { id: 22, type: 'tank', x: z.x + z.r + 1000, y: z.y, def: { armor: 'heavy', air: false } };
   s.enemies.push(far, near);
   ai.kamikaze(s);
-  assert.deepEqual(issued, [{ type: 'train', buildingId: 9, unit: 'fpv' }], 'mit Panzer nahe der Zone: eine Kamikazedrohne');
+  assert.deepEqual(issued, [{ type: 'train', buildingId: 9, unit: 'fpv', now: true }], 'mit Panzer nahe der Zone: eine Kamikazedrohne');
   issued.length = 0;
   g.time = 100;
   s.units.push({ id: 1, type: 'fpv', order: { type: 'idle' } }, { id: 2, type: 'fpv', order: { type: 'attack' } });

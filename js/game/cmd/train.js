@@ -5,7 +5,7 @@ import { UNITS } from '../../data/units.js';
 import { KIND_NAME } from '../../data/citykinds.js';
 import { payMetal } from '../city/state.js';
 import { trainerKind } from '../city/query.js';
-import { isRunning, startQueue } from '../trainqueue.js';
+import { isRunning, startQueue, startBlock } from '../trainqueue.js';
 import { hasCommander } from '../commander.js';
 import { trainCheck } from '../aircraft.js';
 import { heliTrainCheck } from '../helipad.js';
@@ -13,8 +13,15 @@ import { unitBlock } from '../research.js';
 
 const ONE_COMMANDER = 'Nur ein Kommandeur je Team';
 const fail = (reason) => ({ ok: false, reason });
+/** Ablehnungstexte für { now: true } je fehlendem Grund aus startBlock. */
+const WHY_TEXT = {
+  Geld: (game) => game.missingMoney(),
+  Stahl: () => 'Zu wenig Stahl (Stadt: Stahlwerk mit Eiseneinfuhr oder Markt)',
+  Einwohner: () => 'Zu wenig freie Einwohner (Stadt: Wohnen ausbauen)',
+  Einheitenlimit: () => 'Einheitenlimit erreicht',
+};
 
-/** { type: 'train', buildingId, unit }: Kaserne, Fabrikhalle, Heliport und Stellplatz der Stadt; Einheiten kosten Geld, Fahrzeuge Stahl, alle Einwohner. */
+/** { type: 'train', buildingId, unit, now? }: Kaserne, Fabrikhalle, Heliport und Stellplatz der Stadt; Einheiten kosten Geld, Fahrzeuge Stahl, alle Einwohner. */
 export function cmdTrain(game, team, cmd) {
   const b = game.getEntity(cmd.buildingId);
   if (!b || b.kind !== 'building' || b.team !== team) return fail('Kein eigenes Gebäude gewählt');
@@ -29,6 +36,11 @@ export function cmdTrain(game, team, cmd) {
   if (jetNo) return fail(jetNo);
   if (b.queue.length >= BALANCE.queueMax) return fail('Warteschlange ist voll');
   if (UNITS[cmd.unit].hero && hasCommander(game, team)) return fail(ONE_COMMANDER);
+  // now: true (KI): nur einreihen, was jetzt starten könnte (Geld, Stahl, Einwohner, Limit), sonst ablehnen wie früher
+  if (cmd.now) {
+    const why = startBlock(game, b, cmd.unit)[0];
+    if (why) return fail(WHY_TEXT[why](game));
+  }
   // Geld, Stahl, Einwohner und Einheitenlimit zahlt erst der Start (trainqueue.js); ist ein Platz frei, startet der Eintrag sofort
   b.queue.push({ unit: cmd.unit, payerId: b.id, wait: true });
   b.queueTimes.push(0);

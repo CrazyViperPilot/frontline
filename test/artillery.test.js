@@ -31,8 +31,8 @@ test('Gepard und Panzerhaubitze: in der Fabrikhalle ausbildbar', () => {
       const r = g.issue(0, { type: 'train', buildingId: fab.id, unit });
       assert.ok(r.ok, `${unit}: ${r.reason}`);
     }
+    run(g, UNITS.gepard.buildTime + UNITS.pzh.buildTime + 2); // Fabrikhalle Stufe 1: eine Linie, nacheinander; Start braucht noCrew
   });
-  run(g, UNITS.pzh.buildTime + 2);
   assert.ok(g.units.some((u) => u.alive && u.type === 'gepard' && u.team === 0));
   assert.ok(g.units.some((u) => u.alive && u.type === 'pzh' && u.team === 0));
 });

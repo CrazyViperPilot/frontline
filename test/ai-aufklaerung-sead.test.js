@@ -183,7 +183,7 @@ test('Kamikazedrohnen: breite Zielauswahl in Prioritätsfolge (blockierende SAM 
   // Kauf erlaubt bei vorhandenem Ziel (auch ohne Panzer, z. B. nur IFV)
   s.enemies = [ifv];
   ai.kamikaze(s);
-  assert.deepEqual(issued, [{ type: 'train', buildingId: 9, unit: 'fpv' }], 'kauft FPV auch gegen exponierten IFV');
+  assert.deepEqual(issued, [{ type: 'train', buildingId: 9, unit: 'fpv', now: true }], 'kauft FPV auch gegen exponierten IFV');
 
   // Zielpriorität: PzH (1) > nicht-blockierende SAM (2) > Tank (3) > Kommandeur (4) > IFV (5)
   issued.length = 0;

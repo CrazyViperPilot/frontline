@@ -53,12 +53,10 @@ export const produceMethods = {
 
   /**
    * Ausbildung nur, wenn der Auftrag jetzt starten könnte (Paket „Ausbildung: Warteschlange“): Seit bezahlt wird erst beim Start, nimmt
-   * cmdTrain auch unbezahlbare Aufträge an; die KI reiht wie früher nur ein, was Geld, Stahl, Einwohner und Limit gerade hergeben.
+   * cmdTrain auch unbezahlbare Aufträge an; mit now: true lehnt er sie wie früher ab (Geld, Stahl, Einwohner, Limit).
    */
   trainNow(b, type) {
-    const why = startBlock(this.game, b, type);
-    if (why.length) return { ok: false, reason: `Warten auf: ${why.join(', ')}` };
-    return this.game.issue(this.team, { type: 'train', buildingId: b.id, unit: type });
+    return this.game.issue(this.team, { type: 'train', buildingId: b.id, unit: type, now: true });
   },
 
   /**

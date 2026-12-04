@@ -48,10 +48,15 @@ test('KI bildet ab einer größeren Armee Panzerhaubitzen aus und stellt sie hin
   }
   const pzh = g.units.find((u) => u.alive && u.team === 1 && u.type === 'pzh');
   assert.ok(pzh, 'Panzerhaubitze ausgebildet');
-  run(g, ai, 50);
-  const army = g.units.filter((u) => u.alive && u.team === 1 && u.def.range > 0 && !u.def.indirect && !u.def.hero && !u.def.jet);
-  const cx = army.reduce((a, u) => a + u.x, 0) / army.length;
-  const cy = army.reduce((a, u) => a + u.y, 0) / army.length;
-  const d = Math.hypot(pzh.x - cx, pzh.y - cy);
-  assert.ok(d > ART_BEHIND * 0.4 && d < ART_BEHIND * 2.5, `Haubitze steht hinter der Armee (${Math.round(d)} px)`);
+  // Weg zum Platz hinter der Armee: bis zu 120 s (gemessen 60 s; die einspurige Fabrikhalle bildet sie später und weiter hinten aus)
+  const gap = () => {
+    const army = g.units.filter((u) => u.alive && u.team === 1 && u.def.range > 0 && !u.def.indirect && !u.def.hero && !u.def.jet);
+    const cx = army.reduce((a, u) => a + u.x, 0) / army.length;
+    const cy = army.reduce((a, u) => a + u.y, 0) / army.length;
+    return Math.hypot(pzh.x - cx, pzh.y - cy);
+  };
+  const ok = (d) => d > ART_BEHIND * 0.4 && d < ART_BEHIND * 2.5;
+  for (let t = 0; t < 120 && !ok(gap()); t += 10) run(g, ai, 10);
+  const d = gap();
+  assert.ok(ok(d), `Haubitze steht hinter der Armee (${Math.round(d)} px)`);
 });

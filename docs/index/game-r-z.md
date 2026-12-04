@@ -80,7 +80,6 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## trainqueue.js (2.0 KB)
 - isRunning(entry) – Läuft der Eintrag (bezahlt)? Wartende zählen weder Einwohner noch Einheitenlimit
 - startBlock(game, b, unit) – Was fehlt, damit `unit` im Gebäude b starten kann: Liste aus 'Geld', 'Stahl', '…
-- tryStart(game, b, i) – Wartenden Eintrag b.queue[i] starten: bezahlen und wait löschen
 - startQueue(game, b, slots) – Freie Ausbildungsplätze von vorn belegen: die ersten `slots` Einträge der Reihe…
 
 ## transport.js (20 KB)

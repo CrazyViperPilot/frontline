@@ -75,7 +75,7 @@ test('Pionier: erst ab SAPPER_ARMY Kampfeinheiten, höchstens SAPPER_MAX und mit
   assert.equal(issued.length, 0, 'ohne Geldreserve kein Pionier');
   g.teams[1].res.money = UNITS.sapper.cost.money + SAPPER_MONEY;
   ai.sappers(s);
-  assert.deepEqual(issued, [{ type: 'train', buildingId: 9, unit: 'sapper' }], 'dann ein Pionier in der Kaserne');
+  assert.deepEqual(issued, [{ type: 'train', buildingId: 9, unit: 'sapper', now: true }], 'dann ein Pionier in der Kaserne');
   issued.length = 0;
   for (let k = 0; k < SAPPER_MAX; k++) s.units.push(dummySapper(100 + k));
   ai.sappers(s);

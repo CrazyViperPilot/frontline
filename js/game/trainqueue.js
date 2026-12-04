@@ -22,7 +22,7 @@ export function startBlock(game, b, unit) {
 }
 
 /** Wartenden Eintrag b.queue[i] starten: bezahlen und wait löschen. false, wenn etwas fehlt (dann bleibt er stehen). */
-export function tryStart(game, b, i) {
+function tryStart(game, b, i) {
   const entry = b.queue[i];
   if (isRunning(entry)) return true;
   if (startBlock(game, b, entry.unit).length) return false;

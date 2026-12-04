@@ -69,7 +69,7 @@ export const AI_GAPS = {
     attackProp: 'selten',
     clearRubble: 'selten',
     cityConnect: 'nie',
-    cancelTrain: 'ui',
+    cancelTrain: 'selten', // KI: nur hängende wartende Aufträge zurücknehmen (dropStuck)
     smoke: 'nie',
     mine: 'nie',
     cancelResearch: 'ui',

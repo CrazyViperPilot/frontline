@@ -19,7 +19,7 @@ const line = (t) => `<div class="small">${esc(t)}</div>`;
  * Stufe eines Ausbildungsgebäudes und der Weg zur nächsten (Paket „Ausbildung: Warteschlange“): Kaserne und Heliport nach Einwohnern
  * (CITY.trainerPop), die Fabrikhalle per Ausbau (CITY.factoryUpgrade). Leer für andere Arten (Stellplatz hat eigene Zeilen).
  */
-export function nextLevelText(c, kind, lv) {
+function nextLevelText(c, kind, lv) {
   const max = CITY.maxLevel;
   if (kind !== 'barracks' && kind !== 'heliport' && kind !== 'factory') return '';
   if (lv >= max) return `Stufe ${lv} von ${max} (Höchststufe)`;

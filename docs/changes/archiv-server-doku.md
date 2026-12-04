@@ -1,1 +1,0 @@
-**Archiv und Server-Doku** (nur Doku): Erledigte Pläne `plan-3d.md`, `mvp-3d-bericht.md` mit Fotos und `plan-lagerhallen.md` liegen unter `docs/archiv/`; ein Test meldet „abgeschlossene“ Pläne auf oberster Ebene; neue Ordnerdatei `api/CLAUDE.md` für Server-Teil und Admin-Panel.

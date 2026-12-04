@@ -7,6 +7,7 @@ Regeln: PRD.md und `docs/prd/`, Werte `js/data/`. Stadt: `city/CLAUDE.md`. Jede 
 - `cmd/units.js`, `cmd/build.js`, `cmd/train.js` – Handler `cmdX`: Marsch/Angriff/Sammelpunkt, Bauplatz und Abriss, Ausbildung. `canPlace`, `cmdMove`, `cmdTrain`
 - `entities.js` – Entities anlegen, Beziehungen. `createUnit`, `createBuilding`, `isFoe`, `inRange`
 - `economy.js` – Ausbildung, Nachschub, Einkommen. `updateEconomy`
+- `trainqueue.js` – Warteschlange: Start bezahlen, Gründe fürs Warten. `startQueue`, `startBlock`, `isRunning`
 - `zone.js`, `hotzone.js` – Konfliktzone und Punkte (klassisch); Hot Zone und Bohrer. `updateZone`, `updateHot`
 - `conquest.js` – Modus Eroberung: Flaggen, Viertel, Tickets, Sperre. `lockedFor`, `eliminate`, `quarterAt`, `CONQUEST_MODE`
 - `modes.js` – Modus-Register mit Haken je Spielart. `MODES`, `modeOf`

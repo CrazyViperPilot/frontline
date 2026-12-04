@@ -1,10 +1,11 @@
-// Befehle der Ausbildung (aus game.js ausgelagert): Einheit in die Warteschlange stellen und den letzten Auftrag zurücknehmen
-// (Geld, Lager und Stahl zurück). Handler: cmdX(game, team, cmd). Kein DOM.
+// Befehle der Ausbildung (aus game.js ausgelagert): Einheit in die Warteschlange stellen (bezahlt wird beim Start, trainqueue.js)
+// und den letzten Auftrag zurücknehmen (war er schon bezahlt: Geld, Lager und Stahl zurück). Handler: cmdX(game, team, cmd). Kein DOM.
 import { BALANCE } from '../../data/balance.js';
 import { UNITS } from '../../data/units.js';
 import { KIND_NAME } from '../../data/citykinds.js';
 import { payMetal } from '../city/state.js';
-import { freePop, crewOf, trainerKind } from '../city/query.js';
+import { trainerKind } from '../city/query.js';
+import { isRunning, startQueue } from '../trainqueue.js';
 import { hasCommander } from '../commander.js';
 import { trainCheck } from '../aircraft.js';
 import { heliTrainCheck } from '../helipad.js';
@@ -27,15 +28,11 @@ export function cmdTrain(game, team, cmd) {
   const jetNo = trainCheck(game, b, cmd.unit) ?? (UNITS[cmd.unit].air && !UNITS[cmd.unit].jet ? heliTrainCheck(game, b) : null); // Stellplatz bzw. Heliport: ein Luftfahrzeug je Platz
   if (jetNo) return fail(jetNo);
   if (b.queue.length >= BALANCE.queueMax) return fail('Warteschlange ist voll');
-  if (game.slotsUsed(team) + (UNITS[cmd.unit].slots ?? 1) > game.slotCap) return fail('Einheitenlimit erreicht');
   if (UNITS[cmd.unit].hero && hasCommander(game, team)) return fail(ONE_COMMANDER);
-  if (freePop(game, team) < crewOf(cmd.unit)) return fail('Zu wenig freie Einwohner (Stadt: Wohnen ausbauen)');
-  const cost = UNITS[cmd.unit].cost;
-  if (!game.canAfford(team, cost)) return fail(game.missingMoney());
-  if (!payMetal(game, team, cmd.unit)) return fail('Zu wenig Stahl (Stadt: Stahlwerk mit Eiseneinfuhr oder Markt)');
-  game.pay(team, cost, 'train');
-  b.queue.push({ unit: cmd.unit, payerId: b.id });
+  // Geld, Stahl, Einwohner und Einheitenlimit zahlt erst der Start (trainqueue.js); ist ein Platz frei, startet der Eintrag sofort
+  b.queue.push({ unit: cmd.unit, payerId: b.id, wait: true });
   b.queueTimes.push(0);
+  startQueue(game, b, b.trainSlots ?? BALANCE.trainSlots);
   return { ok: true };
 }
 
@@ -45,6 +42,7 @@ export function cmdCancelTrain(game, team, cmd) {
   if (b.queue.length === 0) return fail('Nichts in der Warteschlange');
   const entry = b.queue.pop();
   b.queueTimes.pop();
+  if (!isRunning(entry)) return { ok: true }; // wartender Eintrag: noch nichts bezahlt
   const cost = UNITS[entry.unit].cost;
   game.refund(team, cost, 1, 'train');
   game.refundStock(team, entry.payerId, cost, 1, b.x, b.y);

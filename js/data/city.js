@@ -69,7 +69,14 @@ export const CITY = {
     heliport: ['littlebird', 'transporter', 'gunship', 'drone', 'fpv'], // Heliport: Hubschrauber (seit E10 auch die Aufklärungsdrohne, seit E11 die Kamikazedrohne)
     stand: ['f16', 'f22', 'u2', 'su27', 'a10', 'c130'], // Stellplatz/Hangar (seit v5.35, F-22 seit v5.82, U-2 seit v5.83, Su-27 im Paket „Su-27“): je Stellplatz zwei Kampfflugzeuge (CITY.air.standJets, F-16, F-22 und Su-27 teilen sich die Plätze); die U-2 belegt den ganzen Stellplatz (standSlots), die dort auch stehen, tanken und nachladen
   },
-  trainSlots: [0, 2, 3, 4], // gleichzeitige Ausbildungen je Stufe (Stufe 1 wie früher die Hauptstadt)
+  trainSlots: [0, 2, 3, 4], // gleichzeitige Ausbildungen von Kaserne, Heliport und Stellplatz je Stufe (Stufe 1 wie früher die Hauptstadt)
+  factoryLines: [0, 1, 2, 3], // Fertigungslinien der Fabrikhalle je Stufe: so viele Fahrzeuge baut sie gleichzeitig
+  // Ausbau der Fabrikhalle auf Stufe 2 bzw. 3 (Befehl cityUpgrade, sofort fertig): Geld und Baumaterial aus dem Lager der Hauptstadt.
+  // Sie wächst nicht von selbst; der Ausbau soll spürbar kosten
+  factoryUpgrade: { 2: { money: 1000, bm: 1000 }, 3: { money: 3000, bm: 3000 } },
+  // Einwohner der Stadt, ab denen Kaserne und Heliport die Stufe 2 bzw. 3 erreichen (danach upgradeTime s Ausbau); kein Abstieg,
+  // wenn die Einwohner später sinken
+  trainerPop: [0, 0, 300, 900],
 
   // ---- Heilen und Reparieren (seit v5.01, PRD §15) ----
   // Ausbildungsgebäude pflegen ihre Einheiten: Kaserne heilt Soldaten, Fabrikhalle repariert Bodenfahrzeuge, Heliport Hubschrauber.
@@ -376,6 +383,7 @@ export const CITY = {
     runwayLen: 10, // Länge (Zellen) der Bahn, die sie anlegt
     airportRow: ['stand', 'stand', 'atc'], // Bauten in der Reihe neben der neuen Bahn, von ihrem Anfang an (je size.stand Zellen breit)
     standBuffer: 100, // Baumaterial, das nach einem weiteren Stellplatz im Lager der Hauptstadt bleiben muss
+    factoryReserve: 1500, // Geld, das nach dem Ausbau der Fabrikhalle bleiben muss (Baumaterial: upgradeBuffer.bm)
     upgradeBuffer: { bm: 200, steel: 200 }, // Baumaterial und Stahl, die nach dem Ausbau eines Stellplatzes bleiben müssen (Geld: CITY.air.upgradeAiReserve)
     jets: { easy: 2, normal: 4, hard: 6 }, // so viele F-16 hält sie (je Stellplatz so viele wie CITY.air.standJets, die KI baut so viele Stellplätze)
     jetReserve: 400, // Geld, das nach dem Kauf einer F-16 übrig bleiben muss

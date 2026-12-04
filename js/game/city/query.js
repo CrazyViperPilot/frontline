@@ -28,15 +28,15 @@ export function draftedCount(game, team) {
   return n;
 }
 
-/** Freie Einwohner für die Ausbildung: Einwohner minus Truppen minus Warteschlangen. */
+/** Freie Einwohner für die Ausbildung: Einwohner minus Truppen minus laufende Ausbildungen (wartende Einträge zahlen erst beim Start). */
 export function freePop(game, team) {
   const c = game.city[team];
   let queued = 0;
   for (const b of game.buildings) {
     if (!b.alive || b.team !== team) continue;
-    for (const e of b.queue ?? []) queued += crewOf(e.unit);
+    for (const e of b.queue ?? []) if (!e.wait) queued += crewOf(e.unit);
   }
-  for (const b of trainersOf(c)) for (const e of b.queue) queued += crewOf(e.unit);
+  for (const b of trainersOf(c)) for (const e of b.queue) if (!e.wait) queued += crewOf(e.unit);
   return Math.floor(c.popF + 1e-6) - draftedCount(game, team) - queued;
 }
 

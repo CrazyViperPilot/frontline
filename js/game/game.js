@@ -635,7 +635,7 @@ export class Game {
       n += s(u.def);
       for (const p of u.passengers) n += s(p.def);
     }
-    for (const b of this.trainers(team)) for (const e of b.queue) n += s(UNITS[e.unit]);
+    for (const b of this.trainers(team)) for (const e of b.queue) if (!e.wait) n += s(UNITS[e.unit]); // wartende Einträge belegen nichts
     return n;
   }
 

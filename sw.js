@@ -73,6 +73,7 @@ const ASSETS = [
   './js/game/construction.js',
   './js/game/garrison.js',
   './js/game/tower.js',
+  './js/game/trainqueue.js',
   './js/game/crates.js',
   './js/game/scars.js',
   './js/game/animals.js',

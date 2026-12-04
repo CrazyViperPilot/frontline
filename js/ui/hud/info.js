@@ -9,6 +9,7 @@ import { lacksAmmo, isFoe } from '../../game/entities.js';
 import { storedCrates } from '../../game/crates.js';
 import { heightMult } from '../../game/combat.js';
 import { builderState } from '../../game/construction.js';
+import { isRunning, startBlock } from '../../game/trainqueue.js';
 import { fobLabel, orderText } from '../status.js';
 import { COLOR, STORE_CAP, CAPITAL_CAP, presetName, esc, bar, hpColor, fmtDe, gauge, storeRow } from './common.js';
 
@@ -181,19 +182,27 @@ export const infoMethods = {
   },
 
 
-  /** Warteschlange: die ersten trainSlots Aufträge laufen gleichzeitig (Stadt: je Stufe b.trainSlots), je mit eigenem Fortschritt. */
+  /**
+   * Warteschlange: die ersten trainSlots Aufträge laufen gleichzeitig (Stadt: je Stufe b.trainSlots), je mit eigenem Fortschritt.
+   * Bezahlt wird beim Start (trainqueue.js); steht der vorderste wartende Auftrag, nennt „Warten auf“ den Grund.
+   */
   queueInfo(b) {
     let h = '';
     if (b.queue.length) {
-      const slots = Math.min(b.trainSlots ?? BALANCE.trainSlots, b.queue.length);
       let rows = '';
-      for (let i = 0; i < slots; i++) {
+      let run = 0;
+      while (run < b.queue.length && isRunning(b.queue[run])) run++;
+      for (let i = 0; i < run; i++) {
         const ut = UNITS[b.queue[i].unit];
         const shown = Math.min(ut.buildTime, b.queueTimes[i]).toFixed(0);
         rows += `<div class="small">${esc(ut.name)}: ${shown} / ${ut.buildTime} s</div>${bar(b.queueTimes[i] / ut.buildTime, 'prog')}`;
       }
-      const rest = b.queue.slice(slots);
-      if (rest.length) rows += `<div class="muted small">Warteschlange: ${rest.map((e) => esc(UNITS[e.unit].name)).join(', ')}</div>`;
+      const rest = b.queue.slice(run);
+      if (rest.length) {
+        const why = run < (b.trainSlots ?? BALANCE.trainSlots) ? startBlock(this.game, b, rest[0].unit) : [];
+        if (why.length) rows += `<div class="warn small">Warten auf: ${why.join(', ')}</div>`;
+        rows += `<div class="muted small">Warteschlange (${b.queue.length} von ${BALANCE.queueMax}): ${rest.map((e) => esc(UNITS[e.unit].name)).join(', ')}</div>`;
+      }
       h += `<div class="queue">${rows}</div>`;
     }
     return h;

@@ -439,6 +439,7 @@ function supplyTrainers(game, x) {
     const slots = Math.min(e.trainSlots ?? BALANCE.trainSlots, e.queue.length);
     let load = 0;
     for (let k = 0; k < slots; k++) {
+      if (e.queue[k].wait) break; // wartende Einträge bilden nicht aus
       const u = e.queue[k].unit;
       load += ((CITY.metalCost[u] ?? 0) / UNITS[u].buildTime) * sup.rate;
     }

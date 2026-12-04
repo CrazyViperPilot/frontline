@@ -32,7 +32,7 @@ export const QUICK = {
   capitalCap: 100000, // Lager je Sorte der Hauptstadt (mit Stadt füllen es die Werke bis hierhin; ohne Stadt wird es immer wieder aufgefüllt)
   truckLoad: 400, // Ladung eines LKW (Summe aller Sorten)
   trainSlots: 2, // so viele Einheiten bildet die Hauptstadt gleichzeitig aus
-  queueMax: 5, // Länge der Ausbildungs-Warteschlange
+  queueMax: 10, // Länge der Ausbildungs-Warteschlange (bezahlt wird erst beim Start eines Eintrags)
   reinforceEvery: 6, // Sekunden je kostenloser Schütze, solange weniger als reinforce.soldierMin Soldaten leben
   // Startarmee: 2 Kampfpanzer (10 Plätze), 3 Schützenpanzer (9), 3 LKW und 1 Baufahrzeug (4), 29 Soldaten (22 Schützen, 7 Panzerabwehr) = 52 Plätze;
   // dazu der Kommandeur (0 Plätze, hinten an der Hauptstadt)

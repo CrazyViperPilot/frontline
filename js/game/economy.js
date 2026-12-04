@@ -7,6 +7,7 @@ import { planPath, setIdle } from './movement.js';
 import { parkNew } from './aircraft.js';
 import { isHeliport, landHeliNew } from './helipad.js';
 import { trainRate } from './transport.js';
+import { isRunning, startQueue } from './trainqueue.js';
 
 const STOCK_KEYS = ['bm', 'mun', 'fuel'];
 const INCOME_TAU = 2; // Glättungszeitkonstante des angezeigten Einkommens (s)
@@ -55,11 +56,14 @@ export function updateEconomy(game, dt) {
   // Seit v4.96 bilden Kaserne, Fabrikhalle und Heliport der Stadt aus (cityTrainers), Ausbildungsplätze je Stufe (b.trainSlots)
   for (const b of [...game.buildings, ...cityTrainers(game)]) {
     if (!b.alive || !b.built || b.queue.length === 0) continue;
-    const slots = Math.min(b.trainSlots ?? BALANCE.trainSlots, b.queue.length);
+    startQueue(game, b, b.trainSlots ?? BALANCE.trainSlots); // wartende Einträge bezahlen, sobald es reicht (kein Überholen)
+    let slots = 0; // laufende Einträge stehen vorn (startQueue startet nur der Reihe nach)
+    while (slots < b.queue.length && slots < (b.trainSlots ?? BALANCE.trainSlots) && isRunning(b.queue[slots])) slots++;
     // Stadtgebäude (Paket „Straßen“): Tempo nach dem Straßenweg zum Lager (Versorgungsgrad × Stau, ohne Weg 0)
     const rate = trainRate(game, b);
     for (let i = 0; i < slots; i++) b.queueTimes[i] += dt * rate;
     for (let i = 0; i < slots && i < b.queue.length; ) {
+      if (!isRunning(b.queue[i])) break;
       const type = b.queue[i].unit;
       const ut = UNITS[type];
       if (b.queueTimes[i] < ut.buildTime) {

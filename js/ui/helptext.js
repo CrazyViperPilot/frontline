@@ -92,7 +92,7 @@ export const KEYS = [
     'ein Tor ist 2 Felder breit und kostet doppelt, seine Richtung folgt den Nachbarmauern'],
   ['Hauptstadt', `Ausbildung in Kaserne, Fabrikhalle und Heliport der Stadt (Geld, Fahrzeuge auch Stahl, je Einheit Einwohner; bezahlt erst beim Start, fehlt etwas, zeigt das Gebäude „Warten auf …“; Warteschlange ${BALANCE.queueMax}; ` +
     `Kaserne und Heliport bilden ${CITY.trainSlots[1]} / ${CITY.trainSlots[2]} / ${CITY.trainSlots[3]} gleichzeitig aus, Stufe 2 ab ${CITY.trainerPop[2]} und Stufe 3 ab ${CITY.trainerPop[3]} Einwohnern; ` +
-    `die Fabrikhalle baut ${CITY.factoryLines[1]} / ${CITY.factoryLines[2]} / ${CITY.factoryLines[3]} Fahrzeuge gleichzeitig, Ausbau per Knopf (U) für ${CITY.factoryUpgrade[2].money} Geld + ${CITY.factoryUpgrade[2].bm} BM bzw. ` +
+    `die Fabrikhalle baut ${CITY.factoryLines[1]} / ${CITY.factoryLines[2]} / ${CITY.factoryLines[3]} Fahrzeuge gleichzeitig, Ausbau per Knopf (I) für ${CITY.factoryUpgrade[2].money} Geld + ${CITY.factoryUpgrade[2].bm} BM bzw. ` +
     `${CITY.factoryUpgrade[3].money} + ${CITY.factoryUpgrade[3].bm}): ${TRAIN_LIST} · Nachschub: ` +
     `klassisch stellt die Hauptstadt alle ${BALANCE.reinforce.interval} s kostenlos einen Schützen bereit, solange weniger als ${BALANCE.reinforce.soldierMin} Soldaten leben; ` +
     `in der Eroberung gibt es keinen kostenlosen Nachschub`],

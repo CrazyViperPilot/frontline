@@ -28,7 +28,7 @@ LKW und Transporthubschrauber fahren es wie bisher zu den vorderen FOBs; ist es 
   BM kommt aus dem Lager der Hauptstadt.
   Sie zahlen **direkt aus der Stadt**: Geld aus der Kasse, Stahl aus dem Stadtlager, Einwohner als Truppen; kein LKW nötig, egal wo sie stehen.
   Gleichzeitige Ausbildungen von Kaserne und Heliport je Stufe 2 / 3 / 4 (`CITY.trainSlots`); die **Fabrikhalle** hat **Fertigungslinien 1 / 2 / 3** (`CITY.factoryLines`),
-  sie wächst nicht von selbst: Knopf **Ausbauen** (U) auf Stufe 2 für **1000 Geld + 1000 BM**, auf Stufe 3 für **3000 Geld + 3000 BM**
+  sie wächst nicht von selbst: Knopf **Ausbauen** (I) auf Stufe 2 für **1000 Geld + 1000 BM**, auf Stufe 3 für **3000 Geld + 3000 BM**
   (`CITY.factoryUpgrade`, BM aus dem Lager der Hauptstadt, sofort fertig).
   **Warteschlange 10** (`BALANCE.queueMax`). **Bezahlt wird beim Start** eines Auftrags (Geld, Stahl, Einwohner, Platz im Einheitenlimit), nicht beim Einreihen;
   fehlt etwas, bleibt der Auftrag stehen, das Infofeld zeigt „Warten auf: Geld / Stahl / Einwohner / Einheitenlimit“, und er startet von selbst, sobald es reicht.

@@ -568,10 +568,10 @@ export const cardMethods = {
       else if (this.game.teams[this.team].res.money < up.money) reason = `Zu wenig Geld (${up.money} nötig)`;
       else if (up.bm && (!main || main.store.bm < up.bm)) reason = `Zu wenig Baumaterial (${up.bm} nötig)`;
       card.push(
-        entry('Ausbauen', 'U', {
+        entry('Ausbauen', 'I', { // U ist im Fabrikmenü der Störsender
           cost: up ? `${up.money} G` : '',
           tip: up
-            ? `Ausbauen (U) auf Stufe ${lv + 1}: ${up.money} Geld, ${up.bm} Baumaterial. Dann ${CITY.factoryLines[lv + 1]} Fahrzeuge gleichzeitig statt ${CITY.factoryLines[lv]}`
+            ? `Ausbauen (I) auf Stufe ${lv + 1}: ${up.money} Geld, ${up.bm} Baumaterial. Dann ${CITY.factoryLines[lv + 1]} Fahrzeuge gleichzeitig statt ${CITY.factoryLines[lv]}`
             : 'Stufe 3: höchste Stufe',
           enabled: !reason,
           reason,

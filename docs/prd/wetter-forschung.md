@@ -42,7 +42,8 @@
   Staffelung: Stufe 1 Scharfschütze, Kampfpanzer A1, Schützenpanzer, Mörsertrupp, MANPADS und SAM, Little Bird, Bergepanzer, Aufklärungsdrohne;
   Stufe 3 Panzerhaubitze, F-16 und Su-27, Transporthubschrauber, Störsender; Stufe 4 Gepard, Kampfhubschrauber, A-10;
   Stufe 5 Kampfpanzer A2, Kamikazedrohne; Stufe 6 Raketenwerfer; Stufe 7 F-22; Stufe 8 C-130, U-2.
-  Gemessen (KI gegen KI, Normal, Seeds 1–3): vorher Kampfpanzer nach etwa 10, F-16 nach etwa 20 Minuten, die F-22 in 40 Minuten nie.
+  Gemessen (KI gegen KI, Normal, Seeds 1–3, je 40 min): Kampfpanzer nach etwa 6 statt 10 Minuten, F-16 nach 11 statt 20, Gepard 17 statt 20,
+  Raketenwerfer 22 statt 28, Kampfpanzer A2 nach etwa 20, F-22 nach etwa 31 (vorher nie); Kamikazedrohne (18 statt 14) und C-130 (33 statt 30) kommen bei der KI später.
   Die Befehlskarte zeigt gesperrte Einheiten mit 🔒 und dem Grund („Kampfpanzer A1: erst „Kampfpanzer A1“ erforschen (Kampfpanzer, Stufe 1)“);
   Antippen oder die Taste öffnen den Forschungsbaum an dieser Forschung. Im Baum tragen Freischaltungen einen goldenen Stern ★.
 - **Kampfpanzer A2** (`tank2`): Ausbaustufe des Kampfpanzers mit demselben Modell und denselben Waffen, aber 1400 statt 1100 HP und 80 statt 60 s Tank

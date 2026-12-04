@@ -60,7 +60,7 @@ npm run bench3d -- --scene wald --frames 30 --by   # eine Szene, kürzer, Upload
   `npm test` und `npm run test:fast` starten über `tools/runtests.mjs` einen Prozess je Kern (Node allein nimmt einen weniger).
 - **Gemeinsame KI-Partien:** `test/ki-partie.test.js` spielt KI gegen KI (normal, ohne Schalter) auf Seed 3 einmal 20 min und auf Seed 8
   einmal 10 min; Prüfer lesen unterwegs nur und sammeln Verstöße als Text, die Tests werten am Ende aus. Neue Prüfungen für eine KI-Partie
-  ohne Schalter dort anhängen; mit Fluss und Forschung (Seeds 3, 5, 11) an den Läufen in `test/citynet.test.js`. Keine eigene lange Partie.
+  ohne Schalter dort anhängen; mit Fluss und Forschung (Seeds 2, 3, 11) an den Läufen in `test/citynet.test.js`. Keine eigene lange Partie.
 - **Dauer einer Partie:** nur so lang, wie ihre Aussagen brauchen. Je Prüfer messen, ab welcher Spielminute die Schwelle erreicht ist
   und bleibt (KI gegen KI an echten Seeds, alle 30 s die gelesenen Größen ausgeben), dann diese Minute plus Reserve (mindestens 2 min bzw.
   ein Viertel) rechnen. Für Aussagen, dass etwas ausbleibt („leicht baut keine Festung“), so lang, wie eine KI braucht, die es täte.

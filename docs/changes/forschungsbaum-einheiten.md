@@ -1,1 +1,0 @@
-**Forschungsbaum nach Einheiten** (§7 „Forschung“): 11 Stränge statt 8 Äste; jeder beginnt mit der Freischaltung seiner Einheit, dann Verbesserungen, dann die nächste (Kampfpanzer A1 → neuer Kampfpanzer A2 mit 1400 HP und 80 s Tank, F-16 → F-22, A-10 mit eigenem Strang); Einheiten kommen früher (Kampfpanzer Stufe 1, F-16 Stufe 3, F-22 Stufe 7).

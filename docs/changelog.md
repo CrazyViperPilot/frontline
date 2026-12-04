@@ -3,6 +3,7 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
+- v5.368: **Forschungsbaum nach Einheiten** (§7 „Forschung“): 11 Stränge statt 8 Äste; jeder beginnt mit der Freischaltung seiner Einheit, dann Verbesserungen, dann die nächste (Kampfpanzer A1 → neuer Kampfpanzer A2 mit 1400 HP und 80 s Tank, F-16 → F-22, A-10 mit eigenem Strang); Einheiten kommen früher (Kampfpanzer Stufe 1, F-16 Stufe 3, F-22 Stufe 7). Cache v385.
 - v5.367: **Su-27 überarbeitet** (nur Bild): gepfeilter Flügel mit schmaler Vorderkantenerweiterung statt Dreiecksflügel, flacher Mittelrumpf zwischen den Triebwerken, Leitwerke weiter außen und sichtbarer blaugrauer Tarnanstrich. Cache v384.
 - v5.366: **Schützenpanzer neu gestaltet** (nur Bild): hohe kastenförmige Wanne mit langem flachem Bug, dicke Schutzplatten über den Ketten, kleiner unbemannter Turm mit Kanone oben in der Wiege, Lenkflugkörper seitlich und Rundblickoptik am Mast. Cache v384.
 - v5.365: **Werkstatt an der Fabrikhalle** (PRD §15 „Großbauten“, nur Bild): Statt der Ausstellungsfahrzeuge hat die Fabrikhalle zur Straße eine offene Werkstatt mit fünf Reparaturplätzen nebeneinander, Kranbahn, Vordach, Werkzeugschränken und Warnstreifen an der Einfahrt. Cache v383.

@@ -3,6 +3,7 @@
 
 import { heliTrainCheck } from '../../game/helipad.js';
 import { trainRate } from '../../game/transport.js';
+import { isRunning, startBlock } from '../../game/trainqueue.js';
 import { BALANCE } from '../../data/balance.js';
 import { CITY } from '../../data/city.js';
 import { UNITS } from '../../data/units.js';
@@ -44,10 +45,35 @@ export const produceMethods = {
    */
   trainOrWant(b, type) {
     const g = this.game;
-    const r = g.issue(this.team, { type: 'train', buildingId: b.id, unit: type });
+    const r = this.trainNow(b, type);
     const need = CITY.metalCost[type] ?? 0;
     if (!r.ok && need && (g.city?.[this.team]?.metal ?? 0) < need) this.cityMem.steelWant = { amount: need, cost: UNITS[type].cost.money, time: g.time };
     return r;
+  },
+
+  /**
+   * Ausbildung nur, wenn der Auftrag jetzt starten könnte (Paket „Ausbildung: Warteschlange“): Seit bezahlt wird erst beim Start, nimmt
+   * cmdTrain auch unbezahlbare Aufträge an; die KI reiht wie früher nur ein, was Geld, Stahl, Einwohner und Limit gerade hergeben.
+   */
+  trainNow(b, type) {
+    const why = startBlock(this.game, b, type);
+    if (why.length) return { ok: false, reason: `Warten auf: ${why.join(', ')}` };
+    return this.game.issue(this.team, { type: 'train', buildingId: b.id, unit: type });
+  },
+
+  /**
+   * Hängende Aufträge zurücknehmen: Wartet der vorderste wartende Auftrag an einem freien Platz auf etwas, das fehlt (Geld, Stahl …),
+   * nimmt die KI alle wartenden Aufträge des Gebäudes zurück (kostenlos, noch nicht bezahlt), damit nichts dahinter hängen bleibt.
+   */
+  dropStuck(s) {
+    for (const b of s.producers) {
+      if (!b.queue?.length) continue;
+      let run = 0;
+      while (run < b.queue.length && isRunning(b.queue[run])) run++;
+      if (run >= b.queue.length || run >= (b.trainSlots ?? BALANCE.trainSlots)) continue;
+      if (!startBlock(this.game, b, b.queue[run].unit).length) continue;
+      while (b.queue.length && !isRunning(b.queue[b.queue.length - 1])) this.game.issue(this.team, { type: 'cancelTrain', buildingId: b.id });
+    }
   },
 
   /** Ausbildende Einrichtung für `type` (Kaserne, Fabrikhalle, Heliport, Stellplatz): kürzeste Warteschlange. */
@@ -79,6 +105,7 @@ export const produceMethods = {
     // Festung (seit v5.164): Hubschrauber vor Bauzeug und LKW, sobald Turm, Geld und Stahl da sind (sonst verbraucht die Armee den Stahl)
     if (!s.helis.length && !this.queued(s, 'transporter') && s.own.some((b) => b.type === 'tower' && b.built)
       && res.money >= UNITS.transporter.cost.money && (g.city?.[t]?.metal ?? 0) >= (CITY.metalCost.transporter ?? 0)) this.buyHeli(s);
+    this.dropStuck(s); // wartende Aufträge, die nicht starten können, zurücknehmen (bezahlt wird erst beim Start)
     const qmax = res.money > QUEUE_RICH ? QUEUE_LONG : QUEUE_SHORT;
     this.escort(s); // Sanitäter und Störsender rücken zur Armee nach (K1)
 
@@ -88,7 +115,7 @@ export const produceMethods = {
     if (engHave < engWant) {
       if (res.money >= UNITS.engineer.cost.money) {
         const b = this.pickProducer(s, 'engineer', BALANCE.queueMax - 1, false);
-        if (b) g.issue(t, { type: 'train', buildingId: b.id, unit: 'engineer' });
+        if (b) this.trainNow(b, 'engineer');
       } else if (!s.engineers.length) {
         return; // ohne Baufahrzeug droht die Eliminierung: Geld dafür sparen
       }
@@ -99,7 +126,7 @@ export const produceMethods = {
     const truckHave = s.trucks.length + this.queued(s, 'truck');
     if (truckHave < quota.total && res.money >= UNITS.truck.cost.money) {
       const b = this.pickProducer(s, 'truck', TRUCK_QUEUE_MAX, false);
-      if (b) g.issue(t, { type: 'train', buildingId: b.id, unit: 'truck' });
+      if (b) this.trainNow(b, 'truck');
     }
 
 
@@ -411,6 +438,6 @@ export const produceMethods = {
     if (!s.home || !s.home.built || g.time < CMD_FROM || hasCommander(g, this.team)) return;
     if (g.teams[this.team].res.money < UNITS.commander.cost.money + CMD_RESERVE) return;
     const b = this.pickProducer(s, 'commander', BALANCE.queueMax, false); // Kaserne
-    if (b) g.issue(this.team, { type: 'train', buildingId: b.id, unit: 'commander' });
+    if (b) this.trainNow(b, 'commander');
   },
 };

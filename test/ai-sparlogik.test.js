@@ -180,7 +180,8 @@ test('sappers() und kamikaze(): respektieren saveForJet und airportSave (Angriff
     issued.push(cmd);
     return { ok: true };
   };
-  ai.pickProducer = () => ({ id: 9, queue: [] });
+  ai.pickProducer = () => ({ id: 9, team: 1, queue: [] }); // team: trainNow prüft, ob der Auftrag starten könnte
+  g.city[1].popF = 200; // Einwohner für die Ausbildung
   const z = g.zone;
   const s = {
     home: true,

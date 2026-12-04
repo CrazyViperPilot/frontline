@@ -450,7 +450,7 @@ export const combatMethods = {
       const b = ports.filter((p) => !reserved.has(p.id) && p.queue.length < JET_QUEUE && freeSpace(g, p) > 0 && supplied(g, p)).sort((p, q) => p.queue.length - q.queue.length || p.id - q.id)[0];
       let ordered = false;
       if (type && money >= price && b && steelFor(g, t, type)) {
-        ordered = g.issue(t, { type: 'train', buildingId: b.id, unit: type }).ok;
+        ordered = this.trainNow(b, type).ok;
         if (ordered) block(this.memo, 'jetSavePause', JET_SAVE_COOLDOWN, g.time);
       }
       if (!ordered && type && b && total < (CITY.ai.jetSave[this.difficulty] ?? 0)) {
@@ -689,7 +689,7 @@ export const combatMethods = {
     const fighters = s.units.filter((u) => u.def.jet && !u.def.highAlt && !(u.def.seats > 0)).length;
     if (!this.saveForJet && !this.cityMem.airportSave && have < A.reconMax && fighters > 0 && this.unitOk('u2') && g.teams[t].res.money >= UNITS.u2.cost.money + A.jetReserve) {
       const b = ports.filter((p) => p.queue.length < JET_QUEUE && freeSpace(g, p) >= UNITS.u2.standSlots && supplied(g, p)).sort((p, q) => p.queue.length - q.queue.length || p.id - q.id)[0];
-      if (b && steelFor(g, t, 'u2')) g.issue(t, { type: 'train', buildingId: b.id, unit: 'u2' });
+      if (b && steelFor(g, t, 'u2')) this.trainNow(b, 'u2');
     }
     const ready = s.units.filter((u) => u.def.highAlt && u.parked && u.jet?.ready && u.order.type === 'idle');
     if (!ready.length || !this.once('recon', A.reconEvery)) return;
@@ -1523,7 +1523,7 @@ export const combatMethods = {
         return;
       }
       const b = this.pickProducer(s, 'littlebird', BALANCE.queueMax - 1, false);
-      if (b) g.issue(t, { type: 'train', buildingId: b.id, unit: 'littlebird' });
+      if (b) this.trainNow(b, 'littlebird');
       return;
     }
     const fuel = bird.fuel / bird.def.fuelMax;
@@ -1561,7 +1561,7 @@ export const combatMethods = {
       if (heliWanted || this.saveForJet || this.saveForGunship || this.cityMem.airportSave) return; // Sparen auf Jet, Kampfhubschrauber oder Bahn geht vor
       if (g.teams[t].res.money < UNITS.drone.cost.money + DRONE_MONEY) return;
       const b = this.pickProducer(s, 'drone', BALANCE.queueMax - 1, false);
-      if (b) g.issue(t, { type: 'train', buildingId: b.id, unit: 'drone' });
+      if (b) this.trainNow(b, 'drone');
       return;
     }
     const fuel = dr.fuel / dr.def.fuelMax;
@@ -1603,7 +1603,7 @@ export const combatMethods = {
     const drones = s.units.filter((u) => u.type === 'fpv');
     if (!this.saveForJet && !this.saveForGunship && !this.cityMem.airportSave && !this.reserveForGunship(s) && drones.length + this.queued(s, 'fpv') < FPV_MAX && s.combat.length >= FPV_ARMY && g.teams[t].res.money >= UNITS.fpv.cost.money + FPV_MONEY) {
       const b = this.pickProducer(s, 'fpv', BALANCE.queueMax - 1, false);
-      if (b) g.issue(t, { type: 'train', buildingId: b.id, unit: 'fpv' });
+      if (b) this.trainNow(b, 'fpv');
     }
     const ready = drones.filter((u) => u.order.type === 'idle').sort((a, b) => a.id - b.id);
     if (!ready.length || !this.once('fpv', FPV_EVERY)) return;
@@ -1630,7 +1630,7 @@ export const combatMethods = {
     const have = s.units.filter((u) => u.type === 'sapper').length;
     if (have + this.queued(s, 'sapper') >= SAPPER_MAX || g.teams[t].res.money < UNITS.sapper.cost.money + SAPPER_MONEY) return;
     const b = this.pickProducer(s, 'sapper', BALANCE.queueMax - 1, false);
-    if (b) g.issue(t, { type: 'train', buildingId: b.id, unit: 'sapper' });
+    if (b) this.trainNow(b, 'sapper');
   },
 
   /** Anzahl aktiver Pionier-Minen eines Pioniers. */

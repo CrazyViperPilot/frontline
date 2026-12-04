@@ -122,7 +122,7 @@ export const buildMethods = {
     if (s.fobs.length + open < this.fobCap() && open < FOBV_MAX) {
       if (g.teams[this.team].res.money >= UNITS.fobTruck.cost.money) {
         const b = this.pickProducer(s, 'fobTruck', BALANCE.queueMax - 1, false);
-        if (b) g.issue(this.team, { type: 'train', buildingId: b.id, unit: 'fobTruck' });
+        if (b) this.trainNow(b, 'fobTruck');
       } else if (!s.alarm) this.saveForFob = true;
     }
     for (const id of [...this.fobGoal.keys()]) if (!s.fobTrucks.some((u) => u.id === id)) this.fobGoal.delete(id);

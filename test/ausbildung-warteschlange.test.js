@@ -106,3 +106,19 @@ test('Alter Spielstand: Eintrag ohne wait gilt als laufend', () => {
   assert.equal(g.units.filter((u) => u.team === 0 && u.type === 'rifleman').length, n0 + 1);
   assert.equal(spent(g), s0, 'nicht noch einmal bezahlt');
 });
+
+test('KI reiht nur ein, was gerade starten kann, und nimmt hängende Aufträge zurück', async () => {
+  const { AI } = await import('../js/ai/ai.js');
+  const g = new Game({ seed: 3, startMoney: 20000 });
+  g.city[1].popF = 200;
+  const ai = new AI(g, 1, 'normal');
+  const fab = trainerFor(g, 'truck', 1);
+  g.teams[1].res.money = 0;
+  assert.equal(ai.trainNow(fab, 'truck').ok, false, 'ohne Geld kein Auftrag');
+  assert.equal(fab.queue.length, 0);
+  // ein wartender Auftrag, der nicht starten kann, wird zurückgenommen
+  assert.ok(g.issue(1, { type: 'train', buildingId: fab.id, unit: 'truck' }).ok);
+  assert.equal(fab.queue[0].wait, true);
+  ai.dropStuck({ producers: [fab] });
+  assert.equal(fab.queue.length, 0);
+});

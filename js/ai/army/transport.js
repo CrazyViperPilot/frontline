@@ -524,7 +524,7 @@ export const transportMethods = {
         const b = ports
           .filter((p) => p.queue.length < JET_QUEUE && freeSpace(g, p) >= (UNITS.c130.standSlots ?? 1) && supplied(g, p))
           .sort((p, q) => p.queue.length - q.queue.length || freeSpace(g, q) - freeSpace(g, p) || p.id - q.id)[0];
-        if (b) g.issue(t, { type: 'train', buildingId: b.id, unit: 'c130' });
+        if (b) this.trainNow(b, 'c130');
       }
     }
 

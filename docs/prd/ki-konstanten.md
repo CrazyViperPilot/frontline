@@ -934,7 +934,8 @@
 | `runwayLen` | 10 | Länge (Zellen) der Bahn, die sie anlegt |
 | `airportRow` | `stand`, `stand`, `atc` | Bauten in der Reihe neben der neuen Bahn, von ihrem Anfang an (je size.stand Zellen breit) |
 | `standBuffer` | 100 | Baumaterial, das nach einem weiteren Stellplatz im Lager der Hauptstadt bleiben muss |
-| `factoryReserve` | 1500 | Geld, das nach dem Ausbau der Fabrikhalle bleiben muss (Baumaterial: upgradeBuffer.bm) |
+| `factoryReserve` | 1500 | Geld, das nach dem Ausbau der Fabrikhalle bleiben muss |
+| `factoryBmBuffer` | 1500 | Baumaterial, das danach im Lager der Hauptstadt bleiben muss (sonst fehlt es dem Ausbau der Stadt) |
 | `upgradeBuffer` | bm 200, steel 200 | Baumaterial und Stahl, die nach dem Ausbau eines Stellplatzes bleiben müssen (Geld: CITY.air.upgradeAiReserve) |
 | `jets` | easy 2, normal 4, hard 6 | so viele F-16 hält sie (je Stellplatz so viele wie CITY.air.standJets, die KI baut so viele Stellplätze) |
 | `jetReserve` | 400 | Geld, das nach dem Kauf einer F-16 übrig bleiben muss |

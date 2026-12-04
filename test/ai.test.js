@@ -132,8 +132,15 @@ test('KI: Gruppen-Rückzug bei klarer Unterlegenheit (schwer, Seed 1, 20 min) un
   assert.ok(fell, 'kein Rückzug ausgelöst');
 });
 
-test(`KI: Zonen-FOB bekommt zwei Mörser (Seed 7, ${SOLO_MIN} min) [langsam]`, () => {
-  const { game, ai } = soloSeed7(); // gemeinsamer Lauf Seed 7, Endstand
+// Paket „Ausbildung: Warteschlange“: Mit der einspurigen Fabrikhalle kommt das zweite Baufahrzeug später, der zweite Mörser an der
+// Zonen-FOB stand gemessen bei Minute 13 (vorher 6). Der Test setzt den gemeinsamen Lauf (Endstand schon gelesen) bis MORTAR_MIN fort.
+const MORTAR_MIN = 15;
+test(`KI: Zonen-FOB bekommt zwei Mörser (Seed 7, ${MORTAR_MIN} min) [langsam]`, () => {
+  const { game, ai } = soloSeed7(); // gemeinsamer Lauf Seed 7, ab dem Endstand weiter
+  while (game.time < MORTAR_MIN * 60) {
+    ai.update(DT);
+    game.update(DT);
+  }
   const zf = ai.snapshot().zoneFob;
   assert.ok(zf, 'keine Zonen-FOB');
   const near = game.buildings.filter((b) => b.alive && b.team === 1 && b.type === 'mortar' && Math.hypot(b.x - zf.x, b.y - zf.y) < BALANCE.fob.buildRadius);

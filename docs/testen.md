@@ -73,7 +73,7 @@ npm run bench3d -- --scene wald --frames 30 --by   # eine Szene, kürzer, Upload
   | Datei | Seed, Optionen, KIs | Schritt | Dauer | gelesen |
   |---|---|---|---|---|
   | `ki-partie` | 3 und 8, ohne Schalter | 0,05 | 20 / 10 min | FOBs, Ausbildung, Zone, Kisten, Häuser, Stadt, Späher (8 min) |
-  | `citynet` | 3, 5, 11; Fluss, Forschung | 0,05 | 20 / 20 / 10 min | Straßennetz jede Minute, Werke, Spuren, Ausgänge, Güterbahnhof (10 min) |
+  | `citynet` | 2, 3, 11; Fluss, Forschung | 0,05 | 20 / 20 / 10 min | Straßennetz jede Minute (Befund zwei Minuten in Folge), Werke, Spuren, Ausgänge, Güterbahnhof (15 min) |
   | `conquest` | 3; Eroberung 4, Fluss, Forschung; schwer, normal, schwer, leicht | 0,05 | 12 min | Flaggen, gesperrte Viertel |
   | `research` | 3; Forschung; KI schwer allein | 0,05 | 85 s + 18 × 15 s | Forschung Stufe für Stufe |
   | `cityprod` | 4 und 11, Baugebiet | 0,1 | 8 / 10 min | Einfuhr, Baumaterial, Munition, Stahl |

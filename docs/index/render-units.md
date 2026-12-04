@@ -9,7 +9,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - inset
 - remap
 
-## armor.js (9.4 KB)
+## armor.js (11 KB)
 - tank
 - ifv
 - flak
@@ -31,7 +31,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - recovery
 - bridgelayer
 
-## jets.js (8.0 KB)
+## jets.js (9.2 KB)
 - f16
 - su27
 

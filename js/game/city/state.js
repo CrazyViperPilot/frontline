@@ -6,7 +6,7 @@ import { KINDS, KIND_ID, KIND_NAME, WORKS } from '../../data/citykinds.js';
 import { UNITS } from '../../data/units.js';
 import { IMPORT_GOODS } from '../../data/goods.js';
 import { nearestPassable } from '../movement.js';
-import { isFlat, cellAt, sizeOf, isPart, bigCenter, bigCells, fitBig, cellRect, eachTile, cellFree } from './cells.js';
+import { isFlat, cellAt, sizeOf, isPart, bigCenter, bigCells, fitBig, cellRect, eachTile, cellFree, isBayCell } from './cells.js';
 import { trainersOf } from './query.js';
 
 /** Waren, die Werke erzeugen (Ertrag CITY.yield): je eine Rate in den Stadtzahlen und in cap/inp/gross. */
@@ -120,16 +120,22 @@ export function cityNoise(game, x, y) {
   }
 }
 
-/** Stadtgebäude sperrt seine Zelle für Einheiten; Bodeneinheiten darin rücken an den nächsten freien Platz. */
+/**
+ * Stadtgebäude sperrt seine Zelle für Einheiten; Bodeneinheiten darin rücken an den nächsten freien Platz. Werkstattreihe der
+ * Fabrikhalle (Paket „Werkstatt“): belegt wie ein Tor, also nur für das eigene Team befahrbar (grid.gateTeam), sonst gesperrt.
+ */
 export function occupyCell(game, c, col, row) {
+  const bay = isBayCell(c, row * c.cols + col);
   eachTile(game, c, col, row, (x, y) => {
     const i = game.grid.idx(x, y);
     if (!game.grid.struct[i]) game.grid.struct[i] = c.gridId;
+    if (bay && game.grid.struct[i] === c.gridId) game.grid.gateTeam[i] = c.team;
   });
   game.grid.touch();
   const r = cellRect(c, col, row);
   for (const u of game.units) {
     if (!u.alive || u.house || u.def.air || u.x < r.x0 || u.x >= r.x1 || u.y < r.y0 || u.y >= r.y1) continue;
+    if (bay && u.team === c.team) continue; // eigene Einheiten dürfen in der Werkstatt stehen
     const p = nearestPassable(game.grid, u.x, u.y, u.team);
     if (p) {
       u.x = p.x;

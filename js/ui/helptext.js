@@ -57,6 +57,7 @@ export const KEYS = [
     'Beschuss und Granaten zerstören sie, Mauern hinterlassen Trümmer · offene Tore lassen alle durch · Militär: Jersey-Sperren und Panzersperren halten nur Fahrzeuge auf, ' +
     'Sandsäcke und Hesco geben viel Deckung, unter Tarnnetzen sind Einheiten getarnt, Munitionskisten, Treibstofftanks und Fässer explodieren unter Beschuss · Container stehen bis drei Lagen hoch und verdecken die Sicht, unter einem Portalkran und einer Rohrbrücke fährt man durch, Rohrleitungen halten nur Fahrzeuge auf, Tanks, Kugeltanks und Druckbehälter der Raffinerie explodieren mit großem Radius · Hecken verdecken die Sicht, im Krater liegt Infanterie in Deckung nach allen Seiten'],
   ['Rechtsklick auf FOB', 'LKW: leer laden, beladen entladen · Baufahrzeug: an Baustelle helfen, beschädigtes Gebäude reparieren'],
+  ['Rechtsklick auf Fabrikhalle', `Fahrzeuge fahren auf die ${CITY.care.workshop.n} Reparaturplätze der Werkstatt (Südseite) und werden dort × ${String(CITY.care.workshop.mul).replace('.', ',')} so schnell repariert; ohne freien Platz warten sie davor`],
   ['Rechtsklick auf Werk', 'LKW holen die Ware aus dem Ausgangslager des Werks (BM-Werk, Munitionswerk, Raffinerie), bis es leer ist oder der LKW voll · ' +
     'Solange ein LKW dorthin unterwegs ist, legt das Werk die Hälfte seines Ausstoßes ins Ausgangslager (bis 400)'],
   ['A + Klick', 'Angriffsbewegung · auf eine Brücke: beschießen, bis sie einstürzt · auf Zaun, Mauer, Container, Fässer …: gezielt beschießen'],

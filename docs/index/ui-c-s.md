@@ -26,7 +26,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - update(force)
   - destroy()
 
-## controller.js (27 KB)
+## controller.js (28 KB)
 - UI_MODES – für Tests
 - class Controller
   - constructor(game, team, camera)

@@ -6,6 +6,8 @@ import { BALANCE } from '../data/balance.js';
 import { canBuild } from '../game/construction.js';
 import { cargoSum, canSeat, isWarehouse } from '../game/logistics.js';
 import { canGarrison } from '../game/garrison.js';
+import { isWorkshop, workshopUnit } from '../game/workshop.js';
+import { CITY } from '../data/city.js';
 import { canCarry } from '../game/crates.js';
 import { FORMATIONS, FORMATION_NAMES } from '../game/formation.js';
 import { deckDist } from '../game/river.js';
@@ -500,6 +502,16 @@ export class Controller {
       if (eng.length && this.issue({ type: 'repairBridge', ids: eng.map((u) => u.id), bridgeId: broken.id }).ok) {
         this.moveMarker(broken.x, broken.y);
         rest = rest.filter((u) => !eng.includes(u));
+        if (!rest.length) return;
+      }
+    }
+    // Eigene Fabrikhalle (Paket „Werkstatt“): Bodenfahrzeuge fahren auf die Reparaturplätze der Werkstatt
+    const plant = cityEntityAt(this.game, wx, wy);
+    if (plant && plant.team === this.team && isWorkshop(this.game, plant)) {
+      const veh = rest.filter(workshopUnit);
+      if (veh.length && this.issue({ type: 'workshop', ids: veh.map((u) => u.id), buildingId: plant.id }).ok) {
+        this.moveMarker(plant.x, plant.y + CITY.care.workshop.y);
+        rest = rest.filter((u) => !veh.includes(u));
         if (!rest.length) return;
       }
     }

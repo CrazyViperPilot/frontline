@@ -16,6 +16,7 @@ const ASSETS = [
   './js/game/mapdata.js',
   './js/game/props.js',
   './js/game/walls.js',
+  './js/game/workshop.js',
   './js/game/propfire.js',
   './js/game/fieldwork.js',
   './icons/icon.svg',

@@ -1,5 +1,6 @@
 // Einheiten-Modelle, Familie Kampfpanzer und Flugabwehr auf Ketten: tank, ifv, flak, sam, gepard. Einstieg: ../unitpaint.js.
 import { METAL, GUN, GLASS, OLIVE, WHITE, box, prX, prZ, loft, cyl, on, fine, tracks, lowerHull, camo, camoSides, lights, antenna } from './shapes.js';
+import { mix } from '../color.js';
 
 // ---------- Modelle: Fahrzeuge ----------
 // Ketten unten, darauf die obere Wanne mit schrägem Bug, Türme mit schrägen Seiten (loft) und hellerer Dachplatte.
@@ -48,37 +49,60 @@ function tank(P) {
   return { S, turret: { x: -2, S: T }, foot: [-17.8, 17.8, -10.5, 10.5] };
 }
 
+// Schützenpanzer nach Art eines modernen Schützenpanzers: hohe kastenförmige Wanne mit langem flachem Bug, dicke Schutzplatten
+// über den Ketten (Felder mit Fugen, hinten Lüftergitter), kleiner unbemannter Turm, Kanone oben in der Wiege, Lenkflugkörper seitlich,
+// Rundblickoptik am Mast.
 function ifv(P) {
   const S = [];
-  for (const side of [-1, 1]) tracks(S, side, -15, 15, 5.6, 9.2, 4.4, P, { wheels: 6, skirt: [-13.4, 13.6], fender: 8.6 });
+  for (const side of [-1, 1]) tracks(S, side, -15, 15, 5.6, 9.2, 4.4, P, { wheels: 6 });
   S.push(lowerHull(-15, 15.8, 5.6, 4.2, P));
-  const hull = prX([[-15, 4.2], [-15.2, 8.6], [4.5, 8.6], [15.8, 5], [15.6, 4.2]], -8.6, 8.6, P.body);
+  const hull = prX([[-15.2, 4.2], [-15.2, 9.4], [2, 9.4], [15.6, 6.2], [16, 4.8], [15, 4.2]], -8.6, 8.6, P.body);
   S.push(hull);
-  S.push(fine(on(hull, box(-15.45, -15.25, -5.6, 5.6, 5, 8.1, P.dark, { only: 'iso' })))); // Heckklappe
-  S.push(fine(on(hull, box(1.4, 4.2, -6.6, -3.4, 8.6, 8.85, METAL)))); // Fahrerluke
-  S.push(fine(on(hull, box(-14, -6, -7.4, -6.2, 8.6, 9.1, P.dark)))); // Staukasten
-  S.push(fine(on(hull, box(-14, -6, 6.2, 7.4, 8.6, 9.1, P.dark))));
-  lights(S, hull, 15.4, 7, 5.3, -15.2, 7.2);
-  camoSides(S, hull, 8.6, [[-13, 5, 5.6, 7.6], [-2, 4.5, 5.8, 8.2]], P.camo);
+  // Schutzplatten über den Ketten: Felder mit Fugen, vorn schräg angeschnitten
+  const plate = mix(P.body, P.dark, 0.25);
+  const line = mix(P.dark, '#000000', 0.3);
+  for (const side of [-1, 1]) {
+    const y0 = side < 0 ? -9.9 : 8.6;
+    const y1 = side < 0 ? -8.6 : 9.9;
+    const pl = prX([[-15.3, 3.4], [-15.3, 8.9], [11.5, 7.6], [13, 3.4]], y0, y1, plate, { only: 'iso' });
+    S.push(pl);
+    const yl = side < 0 ? -9.98 : 9.9;
+    for (const x of [-9, -2.5, 4]) S.push(fine(on(pl, box(x - 0.13, x + 0.13, yl, yl + 0.08, 3.4, 8.5, line, { noLine: true, only: 'iso' }))));
+    S.push(fine(on(pl, box(-14.6, -10.2, yl, yl + 0.08, 4, 7.2, METAL, { noLine: true, only: 'iso' })))); // Lüftergitter
+    S.push(fine(on(pl, box(-6.5, -3.5, yl, yl + 0.08, 4.2, 6.6, P.camo, { noLine: true, only: 'iso' }))));
+    S.push(fine(on(pl, box(6, 9, yl, yl + 0.08, 4.6, 7.2, P.camo, { noLine: true, only: 'iso' }))));
+  }
+  const roofH = on(hull, box(-14.4, 1.4, -7.6, 7.6, 9.4, 9.55, P.light));
+  S.push(fine(roofH));
+  S.push(fine(on(hull, box(-15.45, -15.25, -5.6, 5.6, 5, 8.8, P.dark, { only: 'iso' })))); // Heckklappe
+  S.push(fine(on(roofH, box(-12.6, -9.8, -6.4, -3.8, 9.55, 9.75, P.dark)))); // Dachluken Kampfraum
+  S.push(fine(on(roofH, box(-12.6, -9.8, 3.8, 6.4, 9.55, 9.75, P.dark))));
+  S.push(fine(on(hull, box(4, 8.5, 2, 6.8, 8.0, 8.35, P.dark)))); // Motorgitter auf dem Bug
+  lights(S, hull, 15.9, 7, 5.2, -15.2, 7.6);
   const T = [];
   const tur = loft(
-    [[-6.5, -5.2], [3.5, -5.2], [7, -2.8], [7, 2.8], [3.5, 5.2], [-6.5, 5.2]],
-    [[-5.8, -4.4], [3, -4.4], [6, -2.2], [6, 2.2], [3, 4.4], [-5.8, 4.4]],
-    8.6, 10.8, P.body,
+    [[-6, -4.4], [2.6, -4.4], [4.6, -2.4], [4.6, 2.4], [2.6, 4.4], [-6, 4.4]],
+    [[-5.6, -3.9], [2.2, -3.9], [3.8, -2], [3.8, 2], [2.2, 3.9], [-5.6, 3.9]],
+    9.4, 11.4, P.body,
   );
   T.push(tur);
-  const roof = on(tur, prZ([[-5.2, -3.8], [2.6, -3.8], [5.2, -1.8], [5.2, 1.8], [2.6, 3.8], [-5.2, 3.8]], 10.8, 11, P.light));
+  const roof = on(tur, prZ([[-5.1, -3.4], [1.9, -3.4], [3.2, -1.7], [3.2, 1.7], [1.9, 3.4], [-5.1, 3.4]], 11.4, 11.6, P.light));
   T.push(roof);
-  T.push(cyl([6, 0.8, 9.8], [9.5, 0.8, 9.8], 0.95, 0.95, 8, GUN)); // Waffenblende
-  T.push(cyl([9.5, 0.8, 9.8], [21.5, 0.8, 9.8], 0.6, 0.52, 6, GUN)); // 30-mm-Kanone
-  T.push(box(-4, 2.5, 5.2, 7.2, 9.3, 11.3, OLIVE)); // Lenkflugkörper
-  T.push(fine(box(2.5, 2.65, 5.6, 6.8, 9.7, 10.9, '#3a3d33', { noLine: true })));
-  const peri = on(roof, box(-3, 0.4, -4, -1.6, 11, 12.8, METAL)); // Kommandantenoptik
+  const cradle = box(-3, 5.4, 0.2, 2.2, 11.4, 12.8, P.dark); // Waffenwiege oben auf dem Turm
+  T.push(cradle);
+  T.push(cyl([5.4, 1.2, 12.1], [9, 1.2, 12.1], 0.75, 0.75, 8, GUN));
+  T.push(cyl([9, 1.2, 12.1], [22, 1.2, 12.1], 0.52, 0.46, 6, GUN)); // 30-mm-Kanone
+  T.push(cyl([21, 1.2, 12.1], [22.4, 1.2, 12.1], 0.7, 0.7, 6, GUN)); // Mündungsbremse
+  const atgm = box(-4.4, 2, -6.2, -4.3, 9.6, 11.4, OLIVE); // Lenkflugkörper
+  T.push(atgm);
+  T.push(fine(on(atgm, box(2, 2.15, -5.9, -4.6, 9.9, 11.1, '#3a3d33', { noLine: true }))));
+  T.push(on(roof, cyl([-4.2, -1.8, 11.6], [-4.2, -1.8, 13.6], 0.35, 0.35, 6, METAL))); // Mast
+  const peri = on(roof, box(-5.2, -3, -2.9, -0.7, 13.6, 15, METAL)); // Rundblickoptik
   T.push(peri);
-  T.push(fine(on(peri, box(0.4, 0.55, -3.7, -1.9, 11.4, 12.4, GLASS, { noLine: true }))));
-  antenna(T, roof, -5, 3.6, 11, 18.5, P);
-  camo(T, roof, [[-4.4, -3, 3.5, 2.4], [0.6, 0.8, 2.6, 2]], 11, P.camo);
-  return { S, turret: { x: -1, S: T }, foot: [-15.8, 15.8, -9.7, 9.7] };
+  T.push(fine(on(peri, box(-3, -2.85, -2.6, -1, 13.9, 14.7, GLASS, { noLine: true }))));
+  antenna(T, roof, -4.8, 2.8, 11.6, 18.5, P);
+  camo(T, roof, [[-4.6, 0.2, 3, 2.4]], 11.6, P.camo);
+  return { S, turret: { x: -1, S: T }, foot: [-15.8, 15.8, -9.9, 9.9] };
 }
 
 /** Leichtes Kettenfahrzeug (Flak, SAM): Wanne 25 × 16. */

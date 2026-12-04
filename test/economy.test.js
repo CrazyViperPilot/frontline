@@ -5,6 +5,7 @@ import { AI } from '../js/ai/ai.js';
 import { runCityMoney, trainer, noCrew } from './util.js';
 import { BALANCE } from '../js/data/balance.js';
 import { UNITS } from '../js/data/units.js';
+import { startBlock } from '../js/game/trainqueue.js';
 
 const DT = 0.05;
 const TILE = BALANCE.map.tile;
@@ -148,7 +149,8 @@ test('Ausbildung: zwei Einträge werden gleichzeitig ausgebildet, je mit eigenem
   const before = unitsOf(g, 0, 'rifleman').length;
   const m0 = g.teams[0].res.money;
   for (let i = 0; i < 3; i++) assert.equal(g.issue(0, { type: 'train', buildingId: f.id, unit: 'rifleman' }).ok, true);
-  assert.equal(g.teams[0].res.money, m0 - 3 * UNITS.rifleman.cost.money);
+  assert.equal(g.teams[0].res.money, m0 - 2 * UNITS.rifleman.cost.money, 'der dritte zahlt erst beim Start');
+  assert.equal(f.queue[2].wait, true);
 
   run(g, bt / 2);
   assert.ok(Math.abs(f.queueTimes[0] - bt / 2) < 0.1, 'Platz 1 läuft');
@@ -260,13 +262,18 @@ test('Einheitenlimit: 52 Plätze, MBT belegt 5, SPz 3; Ausbildung wird abgelehnt
     g.teams[0].res.money = 5000;
     g.city[0].metal = 1000;
     noCrew(() => {
-      const r = g.issue(0, { type: 'train', buildingId: fab.id, unit: 'tank' });
-      assert.equal(r.ok, false);
-      assert.match(r.reason || r.error || JSON.stringify(r), /limit/i);
-      unitsOf(g, 0, 'tank')[0].alive = false; // 5 Plätze frei
+      // Einreihen geht, der Start wartet auf das Limit (bezahlt wird beim Start)
       assert.equal(g.issue(0, { type: 'train', buildingId: fab.id, unit: 'tank' }).ok, true);
+      assert.equal(fab.queue[0].wait, true);
+      assert.deepEqual(startBlock(g, fab, 'tank'), ['Einheitenlimit']);
+      assert.equal(g.slotsUsed(0), 52, 'wartender Eintrag belegt nichts');
+      unitsOf(g, 0, 'tank')[0].alive = false; // 5 Plätze frei
+      run(g, 0.05);
+      assert.equal(fab.queue[0].wait, undefined, 'startet, sobald Plätze frei sind');
       assert.equal(g.slotsUsed(0), 52);
-      assert.equal(g.issue(0, { type: 'train', buildingId: trainer(g, 'rifleman').id, unit: 'rifleman' }).ok, false);
+      const kas = trainer(g, 'rifleman');
+      assert.equal(g.issue(0, { type: 'train', buildingId: kas.id, unit: 'rifleman' }).ok, true);
+      assert.deepEqual(startBlock(g, kas, 'rifleman'), ['Einheitenlimit'], 'Schütze wartet auf das Limit');
     });
   } finally {
     BALANCE.slotCap = cap;

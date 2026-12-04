@@ -1,5 +1,6 @@
 // Stadt-Markt (PRD §15): Flucht, Stahl, Handel mit Losen, Angriff auf Stadtgebäude.
 import test from 'node:test';
+import { startBlock } from '../js/game/trainqueue.js';
 import assert from 'node:assert/strict';
 import { Game } from '../js/game/game.js';
 import { CITY } from '../js/data/city.js';
@@ -63,9 +64,11 @@ test('Stahl: Stahlwerk mit Einfuhr liefert, Fahrzeuge kosten Stahl, Abbruch erst
   run(g, 90);
   assert.ok(c.stats.raw.ore > 0 && c.stats.metal > 0, `Stahl/s ${c.stats.metal}, Eisen/s ${c.stats.raw.ore}`);
   c.metal = 50;
-  const r = g.issue(0, { type: 'train', buildingId: trainerFor(g, 'tank').id, unit: 'tank' });
-  assert.equal(r.ok, false);
-  assert.match(r.reason, /Stahl/);
+  const fab = trainerFor(g, 'tank');
+  assert.ok(g.issue(0, { type: 'train', buildingId: fab.id, unit: 'tank' }).ok, 'Einreihen geht, bezahlt wird beim Start');
+  assert.ok(startBlock(g, fab, 'tank').includes('Stahl'), 'ohne Stahl wartet der Auftrag');
+  assert.ok(g.issue(0, { type: 'cancelTrain', buildingId: fab.id }).ok);
+  assert.equal(c.metal, 50, 'wartender Auftrag: nichts erstattet');
   c.metal = 500;
   assert.ok(g.issue(0, { type: 'train', buildingId: trainerFor(g, 'tank').id, unit: 'tank' }).ok);
   assert.equal(c.metal, 500 - CITY.metalCost.tank);

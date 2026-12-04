@@ -5,15 +5,18 @@ import { Game } from '../js/game/game.js';
 import { CITY } from '../js/data/city.js';
 import { BALANCE } from '../js/data/balance.js';
 import { freePop } from '../js/game/city/query.js';
+import { startBlock } from '../js/game/trainqueue.js';
 import { run, paint, at, clearStart, trainerFor } from './cityhelp.js';
 
 test('Soldaten kosten Einwohner: ohne freie Einwohner keine Ausbildung, Gefallene fehlen der Stadt', () => {
   const g = new Game({ seed: 3, startMoney: 5000 });
   const m = g.mainFob(0);
   assert.equal(freePop(g, 0), 0, 'Startarmee kostet nichts, Stadt leer');
-  const r = g.issue(0, { type: 'train', buildingId: trainerFor(g, 'rifleman').id, unit: 'rifleman' });
-  assert.equal(r.ok, false);
-  assert.match(r.reason, /Einwohner/);
+  const kas = trainerFor(g, 'rifleman');
+  assert.ok(g.issue(0, { type: 'train', buildingId: kas.id, unit: 'rifleman' }).ok, 'Einreihen geht, bezahlt wird beim Start');
+  assert.equal(kas.queue[0].wait, true);
+  assert.deepEqual(startBlock(g, kas, 'rifleman'), ['Einwohner'], 'ohne freie Einwohner wartet der Auftrag');
+  assert.ok(g.issue(0, { type: 'cancelTrain', buildingId: kas.id }).ok);
   paint(g, 'road', 0, 0, 9, 0);
   paint(g, 'res', 0, 1, 9, 1);
   paint(g, 'bm', 0, 2, 4, 2);

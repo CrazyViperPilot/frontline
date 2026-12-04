@@ -37,9 +37,10 @@ LKW und Transporthubschrauber fahren es wie bisher zu den vorderen FOBs; ist es 
   **Kaserne** 4 × 4 (schöner: zwei Unterkünfte mit Ziegeldach und Fensterreihen um den Exerzierplatz mit Fahne in Teamfarbe, Fahrzeugschuppen mit Toren, Wache mit Schranke an der Zufahrt von Süden,
   Lkw und Jeep, Bäume, Zaun; ab Stufe 2 Stabsgebäude, Hindernisbahn und Schützenpanzer, Stufe 3 Wachtürme mit Kanzel in allen vier Ecken und ein Panzer auf dem Platz),
   **Fabrikhalle** 5 × 5 (schöner: Montagehalle mit gläsernem Sheddach, Wellblech und drei Rolltoren, Verwaltung mit Fensterreihen, Streifen in Teamfarbe und Vordach, Schornstein, Tanklager,
-  fertige Fahrzeuge auf dem Hof zur Straße, 4/6/9 je Stufe; ab Stufe 2 Lackiererei, zweite Halle mit Satteldach und Containerlager, Stufe 3 dritte Halle, zweiter Schornstein und gelber Portalkran).
-  **Ausstellungsstücke:** Statt der Kastenfahrzeuge stehen auf dem Hof der Fabrikhalle die echten Modelle aller ihrer Einheiten (je eins, LKW bis Bagger, mit eigenem Stellplatz),
-  auf der Kaserne die Soldaten jeder Art angetreten an der Antrittslinie sowie ein LKW (ab Stufe 2 Schützenpanzer, Stufe 3 Kampfpanzer).
+  zur Straße eine offene Werkstatt mit fünf Reparaturplätzen nebeneinander (Fahrschienen der Hebebühne, Warnstreifen an der Einfahrt, Kranbahn mit Laufkatze,
+  Vordach über Werkzeugschränken und Werkbänken, Ölfässer, Reifen); ab Stufe 2 Lackiererei, zweite Halle mit Satteldach und Containerlager,
+  Stufe 3 dritte Halle, zweiter Schornstein und gelber Portalkran).
+  **Ausstellungsstücke:** Auf der Kaserne stehen die Soldaten jeder Art angetreten an der Antrittslinie sowie ein LKW (ab Stufe 2 Schützenpanzer, Stufe 3 Kampfpanzer).
   Sie tragen eine sandfarbene Grundierung ohne Teamfarbe, damit man sie nicht für echte Einheiten hält (`SHOWROOM` in `unitpaint.js`, `show` in `bigbuild.js`); anklicken lassen sie sich nicht.
   Nur Bild: Größe, Werte und Wirkung unverändert.
   Preis je Gebäude wie bisher je Zelle, Trefferpunkte 300/500/800 × Kantenlänge, Pflege-Umkreis ab dem Gebäuderand.

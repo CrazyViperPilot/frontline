@@ -67,7 +67,7 @@ test('Ausstellungsstücke der Großbauten: alle Einheitenmodelle aus bigPlan üb
     }
   }
   units.end();
-  assert.ok(n >= 15, `erwartet ≥ 15 Ausstellungsstücke, bekam ${n}`);
+  assert.ok(n >= 10, `erwartet ≥ 10 Ausstellungsstücke (die Fabrikhalle hat statt Ausstellungsstücken eine Werkstatt), bekam ${n}`);
   assert.equal(units.count, n);
   const st = units.stats();
   assert.ok(st.calls > 0 && st.tris > 0);

@@ -213,6 +213,8 @@ export const BIG_KINDS = new Set(['barracks', 'factory', 'stand', 'atc', 'ktank'
 
 /** Bausteine des Fliegerhorsts (seit v5.42 gemalt, airbase.js). */
 const AIRBASE = new Set(['stand', 'atc', 'ktank', 'mdepot']);
+/** Reparaturplätze der Werkstatt an der Fabrikhalle (Paket „Werkstatt“): Anzahl, linke Kante, Breite je Platz (Weltpixel ab Mitte). */
+const FACTORY_BAYS = { n: 5, x0: -146, w: 58.4 };
 /** Fahrzeuge auf Höfen (seit v5.11): Länge, Breite, Höhe der Wanne (Weltpixel). */
 const VEH = { tank: { l: 32, w: 17, h: 7 }, apc: { l: 28, w: 15, h: 10 }, truck: { l: 30, w: 13, h: 15 }, jeep: { l: 19, w: 11, h: 9 } };
 
@@ -255,9 +257,17 @@ function groundOf(k, lv, half, open = 0) {
   } else if (k === 'factory') {
     // Fabrikhalle (seit v5.11, seit v5.33 als 5 × 5-Großbau, ±160): Betonhof, Fahrzeughof mit Stellplätzen zur Straße, Rasen vor der Verwaltung
     rect(-half + 3, -half + 3, half - 3, half - 3, '#a9a69c');
-    rect(-150, 96, 150, 152, '#8c8a82'); // Fahrzeughof
-    const bays = CITY.produces.factory.length;
-    for (let n = 0; n <= bays; n++) line(-148 + (296 / bays) * n, 104, -148 + (296 / bays) * n, 146, '#e3d46a', 1.6); // Stellplätze je Ausstellungsstück
+    // Werkstatt (Paket „Werkstatt“): Reparaturplätze zur Straße, je Platz zwei Fahrschienen, gelbe Trennlinien, Warnstreifen an der Einfahrt
+    rect(-150, 96, 150, 152, '#7f7d76'); // Werkstattboden
+    const B = FACTORY_BAYS;
+    for (let n = 0; n <= B.n; n++) line(B.x0 + B.w * n, 100, B.x0 + B.w * n, 150, '#e3d46a', 1.8); // Trennlinien der Plätze
+    for (let n = 0; n < B.n; n++) {
+      const x = B.x0 + B.w * (n + 0.5);
+      rect(x - 24, 146, x + 24, 151, '#d9b73a'); // Warnstreifen an der Einfahrt: gelber Grund, schwarze Schrägen
+      for (let k = -5; k <= 4; k += 2) line(x + k * 4.4, 151, x + k * 4.4 + 4, 146, '#2b2b2b', 2);
+      const [ox, oy] = [x + (n % 2 ? 6 : -5), 118 + (n % 3) * 6];
+      g.push({ t: 'poly', pts: Array.from({ length: 8 }, (_, i) => [ox + Math.cos(i * 0.785) * 6, oy + Math.sin(i * 0.785) * 4]), c: '#64625c' }); // Ölfleck
+    }
     line(-half + 8, 90, half - 8, 90, '#e3d46a', 2.4);
     rect(66, -30, 152, -8, '#86a05e'); // Rasen vor der Verwaltung
     rect(102, -34, 114, -8, '#c9c4b4'); // Weg zum Eingang
@@ -438,10 +448,31 @@ function bodiesOf(k, lv) {
     cyl(78, 10, 11, 22, '#dfe3e6'); // Tanklager
     cyl(106, 10, 11, 22, '#dfe3e6');
     b.push({ t: 'tree', x: 140, y: -14, r: 8 });
-    // Fahrzeughof (seit v5.40): von jeder Einheit der Fabrikhalle ein Ausstellungsstück, Front zur Straße
-    const yard = CITY.produces.factory;
-    const gap = 296 / yard.length;
-    yard.forEach((u, n) => show(u, -148 + gap * (n + 0.5), 124, Math.PI / 2));
+    // Werkstatt (Paket „Werkstatt“, statt der Ausstellungsstücke seit v5.40): offene Stahlhalle über den Reparaturplätzen,
+    // je Platz zwei Fahrschienen; Kranbahn mit Laufkatze und Haken, Rückwand mit Werkzeugschränken, Fässer und Reifen
+    const B = FACTORY_BAYS;
+    const STEEL = '#5d6a73';
+    const CRANE = '#d9a21b';
+    const xs = Array.from({ length: B.n + 1 }, (_, n) => B.x0 + B.w * n);
+    box(B.x0, 92, B.x0 + B.w * B.n, 97, 16, '#a3a7a6', '#8a8f92', 0, { ribs: true }); // Rückwand
+    const H = 28; // Höhe der Kranbahn
+    for (const x of xs) for (const y of [96, 148]) box(x - 2, y - 2, x + 2, y + 2, H, STEEL, STEEL); // Stützen
+    for (const y of [96, 148]) box(B.x0 - 2, y - 2.5, B.x0 + B.w * B.n + 2, y + 2.5, 4, CRANE, '#e8b52c', H); // Kranbahn
+    for (const x of xs) box(x - 1.5, 96, x + 1.5, 148, 3, STEEL, '#6d7a83', H + 1); // Querträger
+    box(B.x0 - 2, 92, B.x0 + B.w * B.n + 2, 112, 2, '#8e959a', '#8e959a', H + 4, { mat: 'metal' }); // Vordach über den Werkbänken
+    const cx = B.x0 + B.w * 1.5;
+    box(cx - 4, 112, cx + 4, 150, 4, CRANE, '#e8b52c', H + 4); // Kranbrücke über dem zweiten Platz
+    box(cx - 6, 122, cx + 6, 134, 4, '#55585b', '#6d7174', H); // Laufkatze
+    box(cx - 0.6, 127.4, cx + 0.6, 128.6, 12, '#2e3134', '#2e3134', H - 12); // Seil
+    box(cx - 2, 126, cx + 2, 130, 3, CRANE, CRANE, H - 15); // Haken
+    for (let n = 0; n < B.n; n++) {
+      const x = B.x0 + B.w * (n + 0.5);
+      for (const d of [-8, 5]) box(x + d, 104, x + d + 3, 144, 2.2, '#8d9296', '#b4b9bc'); // Fahrschienen der Hebebühne
+      box(x - 14, 97, x - 4, 102, 12, n % 2 ? '#b5483c' : '#3c6e9e', '#6d7174'); // Werkzeugschrank
+      box(x + 6, 97, x + 16, 101, 7, '#7b6a52', '#9a8a70'); // Werkbank
+    }
+    for (const [x, y] of [[-144, 104], [-144, 112], [144, 104]]) cyl(x, y, 3.5, 8, '#3c6e9e'); // Ölfässer
+    for (const z of [0, 2.6, 5.2]) cyl(144, 114, 5, 2.4, '#26282a', { base: z }); // Reifenstapel
     if (lv >= 2) {
       box(66, -150, 150, -92, 28, '#c9c6bc', '#8a8f92', 0, { gates: { e: [2], n: 1, w: 30, h: 20 }, win: [[21, 25]], wg: 14, ww: 9 }); // Lackiererei
       for (const x of [86, 108, 130]) box(x - 6, -130, x + 6, -118, 6, '#8d9296', '#6d7276', 28); // Abluft

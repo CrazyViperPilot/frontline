@@ -47,6 +47,7 @@ const TEMPLATES = {
   buildFob: { ids: 'ids', x: 'x', y: 'y' },
   deploy: { ids: 'ids', x: 'x', y: 'y' },
   repair: { ids: 'ids', targetId: 'ownThing' },
+  workshop: { ids: 'ids', buildingId: 'ownThing' },
   repairBridge: { ids: 'ids', bridgeId: 'bridge' },
   load: { ids: 'ids', fobId: 'fob', preset: 'preset', work: 'cityEnt' },
   unload: { ids: 'ids', fobId: 'fob', preset: 'preset' },

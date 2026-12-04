@@ -109,6 +109,13 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - weatherSpeed(game, u) – Faktor des Tempos dieser Einheit: Bodenfahrzeuge bei Schnee und auf Winterboden…
 - setWeather(game, kind, season) – Test- und Debug-Hilfe: schaltet sofort auf dieses Wetter (ohne Übergang und Mel…
 
+## workshop.js (4.1 KB)
+- workshopUnit(u) – Fahrzeug, das in die Werkstatt darf: Boden, keine Infanterie
+- isWorkshop(game, e) – Fertige Fabrikhalle der Stadt (Ziel-Entity, Stufe ≥ 1): hat eine Werkstatt
+- cmdWorkshop(game, team, cmd) – { type: 'workshop', ids, buildingId }: eigene Bodenfahrzeuge fahren auf freie R…
+- freeBays(game, e) – Anzahl freier Reparaturplätze der Werkstatt e (für die KI: nur hinschicken, wen…
+- atWorkshop(game, e, u) – Steht u auf einem Reparaturplatz der Werkstatt e oder ist dorthin unterwegs?
+
 ## zone.js (3.3 KB)
 - updateZone(game, dt) – Ein Schritt: Zählung der Einheiten in der Zone, Kontrolle, Zonengeld und Punkte
 

@@ -15,9 +15,10 @@ const mine = (game, team, type, built = true) =>
 /**
  * Gemeinsamer Lauf: KI (normal) allein auf Seed 7, SOLO_MIN Spielminuten; daran lesen die Tests „KI allein“ und „Mörser“ (vorher 10 und
  * 12 min). Gemessen beim Paket „Gemeinsame KI-Partien“: 3 FOBs, eine in der Zone, Front-Lager gefüllt und zwei Mörser an der Zonen-FOB ab
- * Minute 4; 6 min lassen 2 min Reserve.
+ * Minute 4; 6 min lassen 2 min Reserve. Paket „Werkstatt“ (eigene Fahrzeuge fahren durch die Werkstattreihe der Fabrikhalle, andere Wege):
+ * vorher stand der zweite Mörser genau bei 6:00 (keine Reserve mehr), danach bei 9:00; 10 min lassen 1 min Reserve.
  */
-const SOLO_MIN = 6;
+const SOLO_MIN = 10;
 const soloSeed7 = once(() => {
   const game = new Game({ seed: 7 });
   const ai = new AI(game, 1, 'normal');

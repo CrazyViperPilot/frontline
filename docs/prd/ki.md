@@ -201,7 +201,8 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
   Einheiten werden im Spiel nicht geheilt, der Rückzug rettet sie also nur vor dem Tod.
 - **HP-Rückzug (Paket „KI-Einheiten-Mikro“, `retreat()`):** Außer bei Basis-Alarm ziehen schwer beschädigte teure Fahrzeuge
   (`RETREAT_HP_VEH`: `tank`, `pzh`, `mlrs`, `gepard`, `ifv` unter `RETREAT_HP` 35 % HP) zum nächsten Bergepanzer bzw. zur Fabrikhalle
-  (Fallback FOB) ab und kehren erst ab `RETREAT_HP_BACK` (75 % HP) zurück; verwundete Infanterie (< `RETREAT_INF_HP` 35 % HP) zieht
+  (Fallback FOB) ab, an der Fabrikhalle auf einen freien Platz der Werkstatt (Befehl `workshop`, sonst in die Nähe),
+  und kehren erst ab `RETREAT_HP_BACK` (75 % HP) zurück; verwundete Infanterie (< `RETREAT_INF_HP` 35 % HP) zieht
   zu einem Sanitäter oder Krankenhaus ab, sofern vorhanden.
 - **Fokusfeuer (Normal und Schwer, Paket „KI-Einheiten-Mikro“, `focusFire()`):** Alle `FOCUS_EVERY` (4 s) greift eine kleine Teilgruppe
   (höchstens `FOCUS_MAX` 4) naher untätiger oder vorrückender Einheiten im Umkreis `FOCUS_RANGE` (450 px) sichtbare Hochwertziele

@@ -51,6 +51,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Karteneditor, gespeicherte Karten | `karten-editor` | `editor/editor.js` | `game/mapdata.js`, `ui/mapstore.js` | `mapdata` |
 | Pflaster: Plätze, Bürgersteige; Bauvorschau im Editor | `karten-editor` | `render/paving.js` | `editor/editor.js`, `game/mapdata.js` | `mapdata` |
 | Stadt (Gebiet, Einwohner, Strom, Ausbildung, Pflege) | `stadt` | `game/city/economy.js` | KI `ai/city/build.js`, `ai/city/grow.js`; UI `ui/citypanel.js` | `city-bau`, `city-ausbildung`, `buildrules` |
+| Werkstatt der Fabrikhalle (5 Reparaturplätze, Befehl `workshop`, Rechtsklick, KI-Rückzug) | `stadt` | `game/workshop.js` | `city/cells.js` `bayAt`, `city/care.js`; Bild `render/bigplan.js` | `workshop` |
 | Anschlusspflicht ans Straßennetz, Straßennetz der Stadt-KI | `stadt` | `game/city/cells.js` | `game/city/roadnet.js`; KI `ai/city/roads.js` | `buildrules`, `citynet` |
 | Großbauten mit gerader Kante | `stadt` | `game/city/cells.js` | KI `ai/city/need.js`; Bild `render/bigbuild.js` | `city-grossbau`, `bigbuild` |
 | Aussehen der Stadtgebäude, Baustellen, Ruinen | `stadt-aussehen` | `render/townhouses.js` | Bild `render/works.js`, `render/citysite.js` | `citysite` |

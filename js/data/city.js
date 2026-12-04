@@ -85,6 +85,17 @@ export const CITY = {
       heliport: { units: 'air', radius: 2, rate: 0.03 }, // Hubschrauber
       hospital: { units: 'inf', radius: 3, rate: 0.05 }, // Krankenhaus: Soldaten (Stufe 1: 20 s von 0 auf voll)
     },
+    // Werkstatt der Fabrikhalle (Paket „Werkstatt“): die südliche Zellenreihe des 5 × 5-Quadrats ist für eigene Einheiten befahrbar,
+    // darin n Reparaturplätze nebeneinander. Rechtsklick auf die eigene Fabrikhalle (Befehl workshop) schickt Fahrzeuge auf freie Plätze.
+    // Maße in px ab der Mitte der Fabrikhalle (gleich im 3D-Modell, render/bigplan.js): Plätze ab x0, je w breit, Haltepunkt bei y.
+    workshop: {
+      kind: 'factory', // Großbau mit Werkstatt
+      n: 5, // Reparaturplätze
+      x0: -150, // linke Kante des ersten Platzes (px ab Mitte)
+      w: 60, // Breite je Platz (px)
+      y: 124, // Haltepunkt der Fahrzeuge (px südlich der Mitte, in der südlichen Zellenreihe)
+      mul: 1.5, // Reparatur auf einem Platz × so schnell wie im Umkreis der Fabrikhalle
+    },
   },
 
   // ---- Einfuhr (Paket „Import“, PRD §15) ----

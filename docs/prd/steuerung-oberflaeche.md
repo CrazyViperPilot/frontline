@@ -16,7 +16,7 @@
 | Kaserne oder Fabrikhalle gewählt | **G Sammelpunkt** (Knopf der Befehlskarte, auch per Touch, wo es keinen Rechtsklick gibt): danach Stelle auf der Karte antippen bzw. anklicken, neue Bodeneinheiten fahren dorthin; Heliport und Stellplatz haben den Knopf nicht |
 | A + Linksklick | Angriffsbewegung (**Shift** = Wegpunkt anhängen); auf eine intakte Brücke = sie beschießen, bis sie einstürzt (§7, nur so greift jemand eine Brücke an) |
 | S | Stopp |
-| F (Einheiten gewählt) | **Formation** wechseln (seit v4.48, nach Age of Empires II): Locker → Linie → Keil → Kolonne; gilt für alle folgenden Marsch- und Angriffsbefehle (Rechtsklick/Tippen und A), ab zwei Bodeneinheiten. (weiter unten) |
+| F (Einheiten gewählt) | **Formation** wechseln (nach Age of Empires II): Locker → Linie → Keil → Kolonne; gilt für alle folgenden Marsch- und Angriffsbefehle (Rechtsklick/Tippen und A), ab zwei Bodeneinheiten. (weiter unten) |
 | B | Baumenü (Baufahrzeug: alles, Soldaten: nur Mauer/Tor); darin E Mauer, R Tor, T Mörser, Z Flugabwehr, C Phalanx, F Gefechtsturm, X Bohrer · FOBs baut das FOB-Fahrzeug (D) |
 | Mörser gewählt | G Ziel wählen (oder Rechtsklick auf die Karte) · C Ziel löschen |
 | Bohrer gewählt | G aktivieren |
@@ -83,7 +83,7 @@
 - **Eroberung** ([eroberung.md](eroberung.md)): Die Minimap zeigt die Flaggengebiete in der Farbe ihres Besitzers und die Viertelgrenzen, in Rot, solange das Viertel für das eigene Team gesperrt ist.
 - **Telefon quer** (Bildschirmhöhe ≤ 520 px, z. B. Pixel 8a mit 915 × 412 CSS-px): kompakte Oberfläche, damit das Spielfeld sichtbar bleibt.
   Kopfleiste 36 px (statt 44–68 px, Wertungszeile der Zone entfällt), unten nur ≈ 110 px statt 190 px: Minimap 100 px, Auswahl (scrollbar, 60 px hoch; vorher 108 px),
-  Befehlskarte mit Spalten à 50 × 48 px (Touch-Ziele; Tastenkürzel ausgeblendet), wischbar (Wischleiste, seit v5.182): Ausbildung eines Gebäudes in der oberen
+  Befehlskarte mit Spalten à 50 × 48 px (Touch-Ziele; Tastenkürzel ausgeblendet), wischbar (Wischleiste): Ausbildung eines Gebäudes in der oberen
   Zeile, die übrigen Aktionen (Baumodus, Abreißen, Abbruch, Abwählen …) darunter; beide Zeilen wischen gemeinsam, Schatten am Rand zeigt Inhalt dahinter.
   Ein Wischen zählt nicht als Tippen (Klick nur ohne Bewegung).
   Die Karte liegt links neben der rechten Knopfspalte (Stadt, Forschung, Wirtschaft, Bauer, Auswahl nur auf Touch, Luftschlag), die sich nicht überdeckt.
@@ -130,7 +130,7 @@
   Die Auswahl eines Trägers zeigt „Trägt eine Versorgungskiste“, die FOB-Auswahl ihre Kisten und das Geld daraus, die Zonenanzeige oben die Zahl eigener Kisten.
 - **Sichtbarer Schaden** (rein optisch, blockiert weder Wege noch Sicht): Teamgebäude und Häuser unter 60 % Leben rauchen, unter 30 % brennen sie;
   Fahrzeuge und Hubschrauber rauchen unter 50 % und brennen unter 15 %.
-  Zerstörte Fahrzeuge und Hubschrauber hinterlassen ein ausgebranntes **Wrack** (Iso und seit v5.34 auch 2D: das verkohlte 3D-Modell mit Schatten,
+  Zerstörte Fahrzeuge und Hubschrauber hinterlassen ein ausgebranntes **Wrack** (Iso und 2D: das verkohlte 3D-Modell mit Schatten,
   ohne Modell eine dunkle Wanne mit verdrehtem Turm) mit Brandfleck, zerstörte Gebäude **verkohlte Trümmer** mit großem Brandfleck (Mauern und Tore nur einen Schutthaufen; abgerissene Gebäude nichts;
   ein Neubau räumt die Trümmer weg); Wracks rauchen 60 s, die ersten 20 s brennen sie.
   Mörsereinschläge hinterlassen **Krater**.
@@ -170,8 +170,8 @@
   Boden mit Gelände, Gebäude, Bäume und Fahrzeuge als Körper mit Schatten, Hubschrauber schweben.
   Eigene Modelle (Aussehen wie früher gemalt): Gebäude der Spielerstädte (§15), Werke und Kraftwerk, Militärgebäude (§5 „Aussehen“),
   Flughafen, Häuser, Hallen, Fabriken und Züge der Karte (§7) und alle Einheiten (§6 „Aussehen“).
-  Bäume, Büsche, Felsen und Tiere sind seit v5.28 gemalt (§7 „Natur“); Wachturm, geparkte Autos, Parkbänke und Versorgungskisten seit v5.43 (§7 „Kleinkram der Karte“),
-  damit gibt es keine Bilddateien mehr; Äcker und Weiden mit Zaun, Gatter und Ballen seit v5.44 scharf (§7 „Felder und Weiden (Aussehen)“);
+  Bäume, Büsche, Felsen und Tiere sind gemalt (§7 „Natur“); Wachturm, geparkte Autos, Parkbänke und Versorgungskisten ebenso (§7 „Kleinkram der Karte“),
+  damit gibt es keine Bilddateien mehr; Äcker und Weiden mit Zaun, Gatter und Ballen scharf (§7 „Felder und Weiden (Aussehen)“);
   die **Hauptstadt** (erste FOB) als **Regierungsviertel** (2D und Iso): In der Mitte steht auf dem Fußabdruck das **Regierungsgebäude** (`js/render/cityhall.js`),
   ein klassizistischer Kuppelbau auf einem Platz mit Rand in Teamfarbe: Terrasse mit Freitreppen an allen vier Seiten, heller Hauptbau mit Rundbogenfenstern und Bannern in Teamfarbe,
   an jeder Seite ein Säulenportikus mit Dreiecksgiebel und Wappen in Teamfarbe, Gesims und Balustrade, vier Eckfahnen, hoher Tambour mit Säulenkranz, weiße Kuppel mit goldenen Rippen und Laterne,
@@ -191,15 +191,14 @@
   Nur Bild: Wege, Auswahl und Treffer gelten weiter nur für den Fußabdruck der Hauptstadt (3 × 3 Kacheln), Einheiten fahren durch das Viertel.
   Alle Teile als Bilder je Maßstab zwischengespeichert; unter Zoom 0,42 ohne Fenster, Säulen, Laternen und Bänke (Leistung).
   Die Zeichnung ist pro Gebäudeart durch Sprites ersetzbar (`spriteOverrides` in `js/render/isobuild.js`).
-- **Grafik (Iso):** Einheiten seit v5.27 gemalte 3D-Modelle (§6 „Aussehen“, `js/render/unitpaint.js`);
-  die früheren vorgerenderten Bilder (`assets/iso/vehicles/`, `assets/iso/units/`, `tools/gen-troops.mjs`, `js/render/isodata.js`) entfallen.
-  Der **Wachturm** und die Autos sind seit v5.43 gemalt (§7 „Kleinkram der Karte“);
-  ihre Bilder (`assets/iso/`) und Werkzeuge (`tools/render-models`, `tools/gen-cars.mjs`) entfallen, Frontline hat außer den App-Symbolen keine Bilddateien mehr.
+- **Grafik (Iso):** Einheiten gemalte 3D-Modelle (§6 „Aussehen“, `js/render/unitpaint.js`);
+  Der **Wachturm** und die Autos sind gemalt (§7 „Kleinkram der Karte“);
+  Frontline hat außer den App-Symbolen keine Bilddateien mehr.
 - **Wetter** (§7): oben neben der Uhr ein Symbol (Sonne, Regenwolke, Schneeflocke) mit Jahreszeit und Wetter (Tablet und PC; Telefon nur das Symbol);
   Antippen meldet die Wirkung („Winter, Schnee: Sicht −20 %, Fahrzeuge −20 %“).
   Regen und Schnee liegen über der Karte (unter Lebensbalken und Hinweisen), Herbst- und Winterfarben gelten in 2D, Iso und auf der Minimap.
 - **Fluss** (§7): Brücken aus Beton mit Fahrbahn, Bordsteinen, Geländer,
-  Laternen und Pfeilern aus runden Stützen (Iso als 3D-Körper auf Fahrbahnhöhe, Aussehen seit v5.31 siehe §7 „Straßen, Gleise, Brücken“);
+  Laternen und Pfeilern aus runden Stützen (Iso als 3D-Körper auf Fahrbahnhöhe, Aussehen siehe §7 „Straßen, Gleise, Brücken“);
   beschädigt mit Brandflecken und Lebensbalken, eingestürzt nur noch Stümpfe mit gezackten Kanten und Trümmern im Wasser, im Wiederaufbau ein Holzgerüst mit Fortschritt.
   Furten zeigen helleres, seichtes Wasser und rot-weiße Pfosten.
   Minimap: Brücken als helle Striche, eingestürzte rot gestrichelt.

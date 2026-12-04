@@ -27,7 +27,7 @@
   sind Laubbäume kahl mit Schnee auf den Ästen, Nadelbäume, Büsche und Felsen verschneit, siehe §7 „Natur“;
   Schnee liegt auch auf den gemalten Dächern, Autos, Parkbänken, dem Wachturm, den Äckern, Weiden und Ballen), im WebGL-Gelände sind flacher Fels und Ufer verschneit, Seen haben einen Eisrand.
   Regen: schräge Schnüre und dunkleres Licht; Schnee: treibende Flocken; Nebel: heller Dunst mit ziehenden Schwaden und dichterem Bildrand (`js/render/season.js`, `js/render/weatherfx.js`).
-  **Aussehen seit v5.47**: Regen in drei Tiefen (ferne Schnüre dünn und blass, nahe lang und hell),
+  **Aussehen**: Regen in drei Tiefen (ferne Schnüre dünn und blass, nahe lang und hell),
   die Schräge folgt wechselnden Böen, am Boden Spritzer (Ring, der aufgeht und verblasst, dazu zwei hochspringende Tröpfchen);
   Schnee als runde, weiche Flocken in drei Tiefen (nahe groß und schneller) mit zartem Schatten, damit sie auch über Schnee sichtbar sind, sie treiben stetig im Wind und taumeln;
   Nebel in flachen, ziehenden Bänken, nahe größer und schneller.

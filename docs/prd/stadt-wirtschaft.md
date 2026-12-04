@@ -108,7 +108,7 @@ Was daraus wird (Baumaterial, Stahl, Munition, Treibstoff, Kerosin), steht wie b
   0,04 Kerosin (Kerosin-Raffinerie) oder 0,05 Stahl (Stahlwerk), und zwar nur so viel, wie an Rohwaren ankommt (Tabelle oben).
   BM, Munition und Treibstoff gehen ins Lager der Hauptstadt, Stahl und Kerosin ins Stadtlager.
   Ist die Hauptstadt zerstört oder hat das Werk keinen Weg dorthin, fordert es nichts an und arbeitet nicht.
-  Die Werte stehen in `CITY.yield` (aus `js/data/goods.js`), der Bedarf in `CITY.chain` (`need`); seit v5.20 kommt nur an, was über einen Straßenweg fährt (§15 „Straßentransport“).
+  Die Werte stehen in `CITY.yield` (aus `js/data/goods.js`), der Bedarf in `CITY.chain` (`need`); es kommt nur an, was über einen Straßenweg fährt (§15 „Straßentransport“).
 
 - **Stahl:** liegt im Stadtlager (Start 400, höchstens 3000), LKW fahren es nicht.
   Das Stahlwerk macht es aus Eisen.

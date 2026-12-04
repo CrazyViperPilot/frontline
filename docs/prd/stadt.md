@@ -5,17 +5,17 @@
 
 ## 15. Stadt (SimCity-Teil)
 
-Im Startmenü **Stadt An/Aus** (Standard **An** seit v4.80; wer es einmal umgestellt hat, behält seine Wahl).
+Im Startmenü **Stadt An/Aus** (Standard **An**; wer es einmal umgestellt hat, behält seine Wahl).
 Aus: wie bisher, die Hauptstadt hat unendlich Baumaterial, Munition und Treibstoff.
 **An:** Jedes Team hat eine **Zonenstadt**.
-Seit v4.82 deckt ihr Raster **die ganze Karte** (je Zelle 64 × 64 px); gebaut wird seit v4.87 **überall** (Quelle aller Werte: `js/data/city.js`, Logik `js/game/city/`).
+Ihr Raster deckt **die ganze Karte** (je Zelle 64 × 64 px); gebaut wird **überall** (Quelle aller Werte: `js/data/city.js`, Logik `js/game/city/`).
 Das Lager der Hauptstadt (im Gebäude Hauptstadt selbst) wird **endlich** (Start 1500 BM, 600 MUN, 1000 TS, höchstens 100 000 je Sorte;
 vordere FOBs weiter 3000) und nur noch von den **Werken** der Stadt gefüllt, die ihre Rohwaren über die **Einfuhr** holen und ihre Waren über **Straßen** liefern (§15 „Import“, „Straßentransport“).
 LKW und Transporthubschrauber fahren es wie bisher zu den vorderen FOBs; ist es leer, steht der Nachschub.
 „Front-Lager“ in der Wirtschaftsanzeige zählt weiter nur die vorderen FOBs.
 
-- **Startviertel:** Jede Seite beginnt mit einem fertigen kleinen Viertel nahe der Hauptstadt: seit v5.03 12 Zellen Straße, darunter Wohnen, Raffinerie (als 2 × 2-Werk) und Wohnen (Stufe 1),
-  darüber nebeneinander die Großbauten **Kaserne** (4 × 4) und **Fabrikhalle** (5 × 5 seit v5.33, Stufe 1), die Raffinerie ist ein fertiges Werk, ohne Kosten an die Straße zum Lager angeschlossen.
+- **Startviertel:** Jede Seite beginnt mit einem fertigen kleinen Viertel nahe der Hauptstadt: 12 Zellen Straße, darunter Wohnen, Raffinerie (als 2 × 2-Werk) und Wohnen (Stufe 1),
+  darüber nebeneinander die Großbauten **Kaserne** (4 × 4) und **Fabrikhalle** (5 × 5, Stufe 1), die Raffinerie ist ein fertiges Werk, ohne Kosten an die Straße zum Lager angeschlossen.
   Eine ebenfalls kostenlose Straße führt vom Viertel zum nächsten Kartenrand, so führt die Raffinerie ab der ersten Sekunde Öl ein (§15 „Import“).
   Passt das Viertel nirgends, stehen Kaserne und Fabrikhalle einzeln so nah wie möglich an der Hauptstadt, je mit Straße zur Hauptstadt hin.
   So fließt Treibstoff von Anfang an und man kann sofort Soldaten und Fahrzeuge ausbilden.
@@ -45,7 +45,7 @@ LKW und Transporthubschrauber fahren es wie bisher zu den vorderen FOBs; ist es 
   Preis je Gebäude wie bisher je Zelle, Trefferpunkte 300/500/800 × Kantenlänge, Pflege-Umkreis ab dem Gebäuderand.
   Gerade Großbauten liegen mit ihrer Mitte zwischen vier Zellen; im Baumodus folgt das Quadrat dem Finger.
   Bild: Kaserne, Fabrikhalle und Flughafen `js/render/bigbuild.js` (2D von oben,
-  isometrisch jeder Körper einzeln in der Tiefenordnung, richtig für jede Drehung), Kraftwerk seit v5.18 `js/render/works.js`.
+  isometrisch jeder Körper einzeln in der Tiefenordnung, richtig für jede Drehung), Kraftwerk `js/render/works.js`.
 
 - **Heilen und Reparieren, Krankenhaus:** Die Gebäude, die Einheiten ausbilden, pflegen sie auch: **Kaserne** heilt Soldaten, **Fabrikhalle** repariert Bodenfahrzeuge,
   **Heliport** repariert Hubschrauber, jeweils eigene Einheiten im **Umkreis von 2 Feldern** (Stadtzellen, gemessen von der Gebäudemitte bis zur Einheit, (2 + ½) × 64 px).
@@ -59,8 +59,8 @@ LKW und Transporthubschrauber fahren es wie bisher zu den vorderen FOBs; ist es 
   Die KI baut ab 10 Arbeitsstätten ein Krankenhaus (`CITY.ai.hospitalFrom`).
   **Kerosin** tanken Hubschrauber nicht hier, sondern gelandet auf ihrem Heliport aus dem nächsten Kerosintank (`docs/prd/stadt-luft.md`, Heliport).
   Werte: `CITY.care` in `js/data/city.js`.
-- **Universität:** Mit Stadt braucht seit v5.04 **jede** Forschung eine fertige Universität (eine reicht, ihre Stufe zählt nicht für die Forschung). Uni-Arbeitsplätze: 8/16/28 je Stufe.
-- **Rechenzentrum:** beschleunigt seit v5.04 die Forschung: jede Stufe jedes Rechenzentrums +20 %, alle zählen, höchstens dreifaches Tempo (`CITY.research`).
+- **Universität:** Mit Stadt braucht **jede** Forschung eine fertige Universität (eine reicht, ihre Stufe zählt nicht für die Forschung). Uni-Arbeitsplätze: 8/16/28 je Stufe.
+- **Rechenzentrum:** beschleunigt die Forschung: jede Stufe jedes Rechenzentrums +20 %, alle zählen, höchstens dreifaches Tempo (`CITY.research`).
   Arbeitsplätze 6/12/20.
   (Der frühere Forschungsast KI ist jetzt der Ast Elektronik und KI für alle.)
 - **Strom:** Grundversorgung 40, jedes Kraftwerk liefert 60/120/200 je Stufe (mal Besetzung).
@@ -72,7 +72,7 @@ LKW und Transporthubschrauber fahren es wie bisher zu den vorderen FOBs; ist es 
   Sie wirkt als Faktor 0,7–1,1 auf Erträge und Steuern und beschleunigt den Zuzug.
   Die KI baut Kraftwerke bei knappem Strom (15 % Reserve), eine Uni ab 6 Arbeitsstätten (Zellen, auch Gewerbe), ein Rechenzentrum ab 16 und nur mit Uni;
   Zonen setzt sie nur auf Zellen, auf denen wirklich gebaut werden kann.
-- **Baugebiet (seit v5.78, Ausbau-Paket A7; Daniels Entscheidung, Schalter „Baugebiet“ im Startmenü, Standard **an**, gemerkt;
+- **Baugebiet (Daniels Entscheidung, Schalter „Baugebiet“ im Startmenü, Standard **an**, gemerkt;
   `Game({ buildRules })`, ohne Angabe **aus**):** Stadtgebäude, Fabriken und Markt lassen sich nur noch dort bauen, wo **alle** der folgenden Bedingungen gelten (Werte:
   `CITY.build` in `js/data/city.js`; Prüfung `buildWhy` / `buildAllowed` in `js/game/city/cells.js`):
   1. **Eigenes Gebiet:** Die Zelle liegt im Gebiet des Teams: um die Hauptstadt (10 Zellen),
@@ -80,7 +80,7 @@ LKW und Transporthubschrauber fahren es wie bisher zu den vorderen FOBs; ist es 
      ohne Schalter 2 Zellen um die Ankerzelle).
      Damit passt auch schräg neben ein Gebäude noch ein 2 × 2-Großbau.
      Großbauten (Werke 2 × 2, Kaserne, Fabrikhalle …) dürfen am Rand über die Grenze ragen:
-     jede Zelle des Quadrats muss höchstens ⌊n/2⌋ Zellen vom Gebiet entfernt liegen (Fabrikhalle 5 × 5 bis 2 Zellen, Werk 2 × 2 bis 1 Zelle; seit v5.91).
+     jede Zelle des Quadrats muss höchstens ⌊n/2⌋ Zellen vom Gebiet entfernt liegen (Fabrikhalle 5 × 5 bis 2 Zellen, Werk 2 × 2 bis 1 Zelle).
      Bahn und Rollfeld sind wie Straßen vom Gebiet frei.
      Im Baumodus zeichnet das Spiel die Grenze des Gebiets als dünne Linie in der Teamfarbe.
   2. **Erkundet:** Das Team hat die Zelle schon einmal aufgedeckt (Kriegsnebel, „unerkundetes Gelände: erst aufklären“).
@@ -142,7 +142,7 @@ LKW und Transporthubschrauber fahren es wie bisher zu den vorderen FOBs; ist es 
   So passt auf einen großen Block der Zone ein Fliegerhorst.
   Auf ausgewiesenen Zellen zeigt die Karte keine Bäume mehr.
   Gespeichert im Feld `felled` der Stadt (alte Spielstände bekommen es beim ersten Fällen).
-  Ausgewiesene, noch nicht gebaute Zellen zeigen seit v4.86 einen Balken:
+  Ausgewiesene, noch nicht gebaute Zellen zeigen einen Balken:
   hell = wächst (voll nach 15 s), rot = kein Straßenanschluss (dann meldet das Ausweisen auch „Gebäude wachsen nur mit einer Straße direkt daneben“).
   Oben steht ein Streifen mit Einwohnern, Truppen, freien Einwohnern, Arbeit, Steuern, Stahl, Einfuhr je Rohware und Lager der Hauptstadt mit Ertrag je Sekunde.
 - **Wachstum:** Eine ausgewiesene Zone wächst nur mit **Straße als Nachbarzelle**; bei **Wohnen und Gewerbe** und beim **Baumaterial-Werk** genügt auch **genau eine Zelle gleicher Art dazwischen**,
@@ -198,4 +198,4 @@ LKW und Transporthubschrauber fahren es wie bisher zu den vorderen FOBs; ist es 
 - **KI und Ausbildungsgebäude:** Fehlt ihr eine Kaserne oder Fabrikhalle (zerstört), weist sie die zuerst wieder aus (nach Strom); einen Heliport, sobald Hubschrauber freigeschaltet sind;
   ab 14 Arbeitsstätten je eine zweite Kaserne und Fabrikhalle (`CITY.ai.producers`, `moreFrom`).
   Sie bildet in der kürzesten Warteschlange aus (Kommandeur in der Kaserne); ohne Heliport keinen Späher.
-- **Stand:** Alle sechs Stufen aus §13 sind gebaut (Strom, Zufriedenheit, Universität und Rechenzentrum seit v4.88).
+- **Stand:** Alle sechs Stufen aus §13 sind gebaut (Strom, Zufriedenheit, Universität und Rechenzentrum).

@@ -116,7 +116,7 @@
   draußen Fachwerk, Klinker und Holz, an Feldern **Gehöfte** mit Wohnhaus, Scheune, Silo und Heuballen.
   **Hallen** mit Rolltoren, Rampen, Oberlichtern, Firmenschild und Bürokopf (Sattel- oder Tonnendach), **Fabriken** mit Shedhalle, Bürotrakt, Schornstein, Silos, Rohrbrücke,
   Hof mit Markierungen und Lkw, **Fabrikmauern** aus Betonfeldern mit Pfeilern und Stacheldraht, **Züge** (Diesellok, Kessel- und Containerwagen), **Bahnhof** mit Uhr und Vordach,
-  **Bahnsteig** mit Dach, Bänken und Schild (schräge Züge und Bahnsteige in 2D gedreht, in Iso wie bisher), Wachtürme seit v5.43 gemalt (unten „Kleinkram der Karte“).
+  **Bahnsteig** mit Dach, Bänken und Schild (schräge Züge und Bahnsteige in 2D gedreht, in Iso gedreht wie gebaut), Wachtürme gemalt (unten „Kleinkram der Karte“).
   **Parks** mit Rasenstreifen, Hecke, Wegekreuz, Rundweg, Blumenbeeten und Brunnen oder Beet in der Mitte (Gleise schneiden den Park), **Parkbänke** aus Latten auf Gusseisen.
   Farben und Stil je Gebäude fest aus seiner Lage; im Winter Schnee auf Dächern und Parks, Herbst- und Winterfarben auch für Parks, Stadtbäume (2D) und Minimap;
   in 2D stehen die parkenden Autos jetzt auf den Straßen.
@@ -399,7 +399,7 @@ Drehung in 45°-Schritten; Bild `js/render/refprops.js`). Bausteine für große 
 - **Furt:** seichtes Wasser (bis 12 unter dem Spiegel) im Furtkreis ist passierbar.
   Bodeneinheiten fahren dort mit **halbem Tempo**, die Wegsuche zahlt 3 je Zelle dazu und nimmt lieber eine Brücke.
   Rot-weiße Pfosten markieren die Furt.
-- **Brücke:** seit v5.03 genau waagrecht oder senkrecht auf einer Reihe von Stadtzellen (Mitte auf einer Zellmitte, Enden auf Zellkanten; quert sie den Fluss schräg, ist sie länger),
+- **Brücke:** genau waagrecht oder senkrecht auf einer Reihe von Stadtzellen (Mitte auf einer Zellmitte, Enden auf Zellkanten; quert sie den Fluss schräg, ist sie länger),
   ihre Fahrbahn ist eine **Stadtstraße** (Asphalt, Gehwege, Mittellinie im Takt der Straßenzellen): sie zählt wie die Zonenstraßen für alle Teams als Straße,
   und eigene Straßen schließen an den Brückenenden an.
   Neutrales Objekt (gehört niemandem) mit **2400 Leben**, Fahrbahn 80 px breit (davon eine Zelle Straße), öffnet die Wasserzellen darunter.

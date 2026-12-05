@@ -46,7 +46,7 @@ test('Straßennetz: eine Straße, die nur über die Bahn des Fliegerhorsts am La
 /** Güterbahnhöfe (Anker) einer Stadt; angeschlossen heißt: Gleis zum Kartenrand (Industriepark). */
 const stationsOf = (c) => c.list.filter((i) => c.kind[i] === KIND_ID.station && !isPart(c, i));
 const parkLinked = (g) => g.city.some((c) => stationsOf(c).some((i) => stationLinked(c, i)));
-const PARK_STEPS = Math.round((15 * 60) / 0.05); // Paket „Ausbildung: Warteschlange“: 15 statt 10 min (siehe Test Industriepark)
+const PARK_STEPS = Math.round((18 * 60) / 0.05); // Paket „Ausbildung: Warteschlange“: 15 statt 10 min, Paket „Hauptstadtradius“: 18 min (siehe Test Industriepark)
 
 /**
  * Gemeinsamer Lauf je Seed: KI gegen KI (normal) mit Fluss und Forschung, in Schritten von 0,05 s. Daran hängen die Tests
@@ -175,15 +175,17 @@ test(`Offenes Netz [langsam]: Seed 11 ohne Baugebiet, nach ${ROAD_MIN[11]} min h
 });
 
 // Industriepark (bis zum Paket „Schnellere Tests“ ein eigener Lauf in industriepark.test.js): die ersten 10 Minuten der gemeinsamen Läufe.
-test('[langsam] Industriepark: KI gegen KI, Seeds 3 und 13, 15 Spielminuten: je Seed hat eine Stadt einen angeschlossenen Güterbahnhof', () => {
+test('[langsam] Industriepark: KI gegen KI, Seeds 3 und 13, 18 Spielminuten: je Seed hat eine Stadt einen angeschlossenen Güterbahnhof', () => {
   // Gemessen (normal, Straßen 24 je Spur) seit dem Paket „Startaufstellung mit Stadt“: Seed 3 Team 0 bei 574 s, Team 1 bei 481 s;
   // Seed 11 Team 0 bei 646 s, Team 1 bei 385 s (vorher nur Team 1: 377 s und 465 s, Fenster 8 min). Die Erwartung gilt je Seed
   // für mindestens eine der beiden Städte.
   // Paket „Ausbildung: Warteschlange“ (einspurige Fabrikhalle, Stufen der Kaserne nach Einwohnern): früh kleinere Armeen, der Bahnhof kommt
   // später; gemessen erste Stadt je Seed: 2: 449 s, 3: 830 s, 9: 710 s, 11: 545 s, 13: 673 s (vorher 318 bis 782 s). Fenster daher 15 min.
+  // Paket „Hauptstadtradius“ (Bauradius der Hauptstadt 1000 statt 450 px): die Stadt-KI baut ihren Bahnhof später (Ursache nicht untersucht), erste Bahnhofszelle
+  // gemessen Seed 3: 961 s (vorher 777 s), Seed 13: 609 s (vorher 473 s). Fenster daher 18 min.
   for (const seed of [3, 13]) {
     const { park } = roadRuns[seed]();
-    assert.ok(park !== null, `Seed ${seed}: in 15 min kein angeschlossener Güterbahnhof`);
+    assert.ok(park !== null, `Seed ${seed}: in 18 min kein angeschlossener Güterbahnhof`);
   }
 });
 

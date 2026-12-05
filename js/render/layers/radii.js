@@ -1,6 +1,7 @@
 // Renderer, Radien gewählter Einheiten und Gebäude: Reichweiten, Sicht, Luftraum, Planung des Fliegerhorsts, Mörserbereich.
 // Methoden der Klasse Renderer (layers/core.js), eingehängt über Object.assign (radiiMethods).
 import { BALANCE } from '../../data/balance.js';
+import { fobRadius } from '../../game/entities.js';
 import { CITY } from '../../data/city.js';
 import { careOf } from '../../game/city/care.js';
 import { KINDS as CITY_KINDS, KIND as CITY_KIND } from '../../data/citykinds.js';
@@ -22,7 +23,7 @@ export const radiiMethods = {
     ctx.lineWidth = (2 / z) * k;
     for (const b of g.buildings) {
       if (!b.alive || !b.built || b.team !== this.team || b.type !== 'fob') continue;
-      this.groundArc(ctx, b.x, b.y, BALANCE.fob.buildRadius);
+      this.groundArc(ctx, b.x, b.y, fobRadius(b));
       ctx.stroke();
     }
     ctx.restore();
@@ -74,7 +75,7 @@ export const radiiMethods = {
       if (!b || b.kind !== 'building' || b.type !== 'fob') continue;
       const color = g.teams[b.team].color;
       ctx.globalAlpha = b.built ? 1 : 0.5;
-      this.groundArc(ctx, b.x, b.y, BALANCE.fob.buildRadius);
+      this.groundArc(ctx, b.x, b.y, fobRadius(b));
       ctx.fillStyle = hexA(color, 0.07);
       ctx.fill();
       ctx.strokeStyle = hexA(color, 0.8);

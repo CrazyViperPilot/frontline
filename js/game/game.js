@@ -5,7 +5,7 @@ import { makeRng } from '../core/rng.js';
 import { generateMap } from './map.js';
 import { terrainGrid } from './mapdata.js';
 import { reliefOf } from './relief.js';
-import { createUnit, createBuilding, defineAmmo } from './entities.js';
+import { createUnit, createBuilding, defineAmmo, fobRadius } from './entities.js';
 import { Fog } from './fog.js';
 import { updateEconomy, smoothIncome } from './economy.js';
 import { createCity, ownCells } from './city/create.js';
@@ -435,9 +435,8 @@ export class Game {
 
   /** Eigene fertige FOBs, deren Bauradius (x, y) enthält. */
   fobsInRadius(team, x, y) {
-    const R = BALANCE.fob.buildRadius;
     return this.buildings.filter(
-      (b) => b.alive && b.built && b.team === team && b.type === 'fob' && dist(b.x, b.y, x, y) <= R,
+      (b) => b.alive && b.built && b.team === team && b.type === 'fob' && dist(b.x, b.y, x, y) <= fobRadius(b),
     );
   }
 
@@ -446,13 +445,12 @@ export class Game {
    * die Kosten (bm/mun/fuel) deckt. null, wenn keine.
    */
   payerFor(team, x, y, cost) {
-    const R = BALANCE.fob.buildRadius;
     let best = null;
     let bestD = Infinity;
     for (const b of this.buildings) {
       if (!(b.alive && b.built && b.team === team && b.type === 'fob')) continue;
       const d = dist(b.x, b.y, x, y);
-      if (d > R || d >= bestD || !covers(b.store, cost)) continue;
+      if (d > fobRadius(b) || d >= bestD || !covers(b.store, cost)) continue;
       best = b;
       bestD = d;
     }
@@ -492,7 +490,7 @@ export class Game {
   /** Versorger eines Gebäudes (Förderanlage, Mörser, Flugabwehr): nächste fertige eigene FOB, wenn ihr Bauradius es enthält. */
   supplierOf(b) {
     const f = this.nearestFob(b.team, b.x, b.y);
-    return f && dist(f.x, f.y, b.x, b.y) <= BALANCE.fob.buildRadius ? f : null;
+    return f && dist(f.x, f.y, b.x, b.y) <= fobRadius(f) ? f : null;
   }
 
   /** Begründung, warum die Sorten für (x, y) nicht bezahlt werden können. */

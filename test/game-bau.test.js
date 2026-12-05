@@ -300,7 +300,7 @@ test('Reparatur: Baufahrzeug heilt, kostet Baumaterial aus dem Lager des Zahlers
 test('Reparatur ohne FOB-Lager in Reichweite findet nicht statt', () => {
   const g = mk({ seed: 7 });
   const f = fobOf(g, 0);
-  const wall = g.spawnBuilding('wall', 0, cellOf(f.x) + 20, cellOf(f.y), { built: true });
+  const wall = g.spawnBuilding('wall', 0, cellOf(f.x + BALANCE.fob.capitalRadius + 200), cellOf(f.y), { built: true }); // außerhalb des Hauptstadtradius
   wall.hp = 100;
   const eng = unitsOf(g, 0, 'engineer')[0];
   eng.x = wall.x - 60; // neben die Mauer stellen (die Startaufstellung steht weiter weg)

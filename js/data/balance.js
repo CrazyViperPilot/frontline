@@ -110,7 +110,8 @@ export const BALANCE = {
   // Bauradien eigener FOBs dürfen sich nicht überlappen (minDistOwn = 2 × buildRadius); höchstens 10 FOBs mit der Hauptstadt
   // startStock: eine neue FOB (aufgebautes FOB-Fahrzeug) hat sofort diesen Anteil von storeCap je Sorte im Lager;
   // deploySnap: ist die Stelle des Fahrzeugs blockiert (Baum, Haus), baut es bis so viele px daneben auf
-  fob: { buildRadius: 450, minDistOwn: 900, minDistEnemy: 700, max: QUICK.maxFobs, startStock: QUICK.fobStartStock, deploySnap: 128 },
+  // capitalRadius (Paket „Hauptstadtradius“): Bau- und Sichtradius der Hauptstadt (größer als bei einer vorderen FOB)
+  fob: { buildRadius: 450, capitalRadius: 1000, minDistOwn: 900, minDistEnemy: 700, max: QUICK.maxFobs, startStock: QUICK.fobStartStock, deploySnap: 128 },
   queueMax: QUICK.queueMax,
   trainSlots: QUICK.trainSlots, // Ausbildungsplätze der Hauptstadt: so viele Einträge der Warteschlange werden gleichzeitig ausgebildet
   baseAttackWarn: 20, // s zwischen zwei Meldungen „Basis wird angegriffen“

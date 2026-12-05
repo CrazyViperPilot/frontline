@@ -272,9 +272,10 @@ test('Mauer per LKW-Ladung außerhalb des FOB-Radius: Ladung zahlt, Lager der FO
   const g = mk({ seed: 7 });
   const f = fobOf(g, 0);
   silence(g, 0);
-  // Stelle außerhalb des Radius (450 px) und ohne Hindernis
+  // Stelle außerhalb des Radius der Hauptstadt (BALANCE.fob.capitalRadius) und ohne Hindernis
   let spot = null;
-  for (let rad = 520; rad < 900 && !spot; rad += 40) {
+  const R0 = BALANCE.fob.capitalRadius;
+  for (let rad = R0 + 70; rad < R0 + 450 && !spot; rad += 40) {
     for (let a = 0; a < 16 && !spot; a++) {
       const x = f.x + Math.cos((a * Math.PI) / 8) * rad;
       const y = f.y + Math.sin((a * Math.PI) / 8) * rad;
@@ -298,7 +299,7 @@ test('Mauer außerhalb des Radius ohne LKW-Ladung wird abgelehnt', () => {
   const g = mk({ seed: 7 });
   const f = fobOf(g, 0);
   silence(g, 0);
-  const p = nearestPassable(g.grid, f.x + 900, f.y, 0) || { x: f.x + 900, y: f.y };
+  const p = nearestPassable(g.grid, f.x + BALANCE.fob.capitalRadius + 400, f.y, 0) || { x: f.x + BALANCE.fob.capitalRadius + 400, y: f.y };
   const r = g.issue(0, { type: 'buildWall', building: 'wall', x1: p.x, y1: p.y, x2: p.x, y2: p.y });
   assert.equal(r.ok, false);
   assert.equal(r.reason, 'Außerhalb des Bauradius einer eigenen FOB');

@@ -169,6 +169,9 @@ export function createShell(id, team, sx, sy, tx, ty, def) {
 }
 
 /** Gegner von `team`? Leere Stadthäuser (team −1) sind niemandes Gegner. */
+/** Bauradius einer FOB in px: die Hauptstadt hat BALANCE.fob.capitalRadius, vordere FOBs BALANCE.fob.buildRadius. */
+export const fobRadius = (b) => (b?.main ? BALANCE.fob.capitalRadius : BALANCE.fob.buildRadius);
+
 export const isFoe = (team, e) => !!e && e.team >= 0 && e.team !== team; // seit v5.35 auch abgestellte Jets (Schutz des Stellplatzes: aircraft.parkedArmor)
 
 /** Ziel eines Angriffsbefehls: ein Gegner oder eine intakte Brücke (river.js; die greift niemand von selbst an). */

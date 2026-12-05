@@ -131,7 +131,14 @@ test('Tower: weite Sicht (CITY.air.atcSight) statt der Sicht der übrigen Stadtg
   assert.ok(atc, 'Tower steht');
   assert.ok(CITY.air.atcSight > CITY.sight);
   const seen = () => {
-    g.fog[0].update(g, 0);
+    // Sicht der Hauptstadt wie eine vordere FOB: sonst deckt ihr großer Radius (BALANCE.fob.capitalRadius) den Tower ganz ab
+    const cap = BALANCE.fob.capitalRadius;
+    BALANCE.fob.capitalRadius = BALANCE.fob.buildRadius;
+    try {
+      g.fog[0].update(g, 0);
+    } finally {
+      BALANCE.fob.capitalRadius = cap;
+    }
     return g.fog[0].visible.reduce((s, v) => s + v, 0);
   };
   const wide = seen();

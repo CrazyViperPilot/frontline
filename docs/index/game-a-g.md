@@ -94,14 +94,15 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - updateEconomy(game, dt) – Produktion und Einkommen eines Schritts
 - smoothIncome(game, dt) – Glättet das angezeigte Einkommen (team.income) gegen die momentane Rate
 
-## entities.js (7.5 KB)
+## entities.js (7.7 KB)
 - createUnit(id, type, team, x, y) – Einheit
 - defineAmmo(u, def) – `ammo` als Eigenschaft anlegen (auch nach dem Laden eines Spielstands, core/sna…
 - addAmmo(u, amount) – Füllt die Waffen der Reihe nach mit `amount` Munition (Lagereinheiten) auf; lie…
 - lacksAmmo(u) – Bewaffnet, aber ohne einen einzigen vollen Schuss (nichts zu feuern)
 - createBuilding(id, type, team, cx, cy, tile) – Gebäude als Baustelle (built = false, hp = 10 %) oder fertig – je nach Aufrufer
 - createShell(id, team, sx, sy, tx, ty, def) – Mörsergranate
-- isFoe(team, e) – Gegner von `team`? Leere Stadthäuser (team −1) sind niemandes Gegner
+- fobRadius(b) – Bauradius einer FOB in px: die Hauptstadt hat BALANCE.fob.capitalRadius, vorder…
+- isFoe(team, e) – seit v5.35 auch abgestellte Jets (Schutz des Stellplatzes: aircraft.parkedArmor)
 - canAttack(team, e) – Ziel eines Angriffsbefehls: ein Gegner oder eine intakte Brücke (river.js; die…
 - resolveTarget(game, id) – Lebendes Ziel hinter einer ID: wer in einem Haus sitzt, wird über das Haus getr…
 - radiusOf(e) – Radius einer Entity für Reichweiten- und Trennungsprüfungen
@@ -131,7 +132,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - fmtFlow(v)
 - resourceFlow(game, team, rates) – Graph der Flussanzeige für `team` (null ohne Stadt)
 
-## fog.js (9.6 KB)
+## fog.js (9.7 KB)
 - sightAt(relief, x, y, sight) – Sichtweite mit Weitsicht von oben: + (Höhe − base) / per, höchstens + max.
 - class Fog
   - constructor(width, height, cell)

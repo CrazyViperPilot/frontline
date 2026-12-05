@@ -77,7 +77,7 @@ Der Weg ab dem Lager der Hauptstadt (LKW, vordere FOBs, Nachfüllen) ist in beid
 
 ## 4. FOB & Bauradius
 
-- Die **Hauptstadt** ist das Hauptgebäude: Lager (von den Werken der Stadt gefüllt, §15), Bauradius (450 px),
+- Die **Hauptstadt** ist das Hauptgebäude: Lager (von den Werken der Stadt gefüllt, §15), Bau- und Sichtradius (1000 px, `BALANCE.fob.capitalRadius`; vordere FOBs 450 px),
   bildet **keine** Einheiten aus (Kaserne, Fabrikhalle, Heliport der Stadt, §15), leichtes MG.
   Nicht abreißbar; ihr Verlust beendet die Runde.
 - Gebäude nur im Bauradius einer eigenen **fertigen** FOB. Ein Klick auf eine FOB zeigt Radius und Lager.

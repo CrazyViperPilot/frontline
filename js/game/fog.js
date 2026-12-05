@@ -182,7 +182,7 @@ export class Fog {
     }
     for (const b of game.buildings) {
       if (!b.alive || b.team !== team) continue;
-      const sight = (b.built ? b.def.sight * sightMul(game, b) : CONSTRUCTION_SIGHT) * m; // Radarstellung (Forschung)
+      const sight = (b.built ? (b.main ? BALANCE.fob.capitalRadius : b.def.sight) * sightMul(game, b) : CONSTRUCTION_SIGHT) * m; // Radarstellung (Forschung)
       if (sight > 0) this.markEntity(relief, b, sight);
     }
     // eigene Stadtgebäude (Wohnen, Gewerbe, Förderung, Werke …) lichten den Nebel wie andere Gebäude. Seit v5.25 zählt die Sicht ab

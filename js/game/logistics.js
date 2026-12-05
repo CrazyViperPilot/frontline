@@ -3,7 +3,7 @@ import { BALANCE } from '../data/balance.js';
 import { CITY } from '../data/city.js';
 import { KINDS } from '../data/citykinds.js';
 import { driveTo, setIdle, nearestPassable } from './movement.js';
-import { addAmmo } from './entities.js';
+import { addAmmo, fobRadius } from './entities.js';
 import { anchorOf, sizeOf } from './city/cells.js';
 
 const L = BALANCE.logistics;
@@ -409,11 +409,10 @@ function stepDropoff(game, h, dt) {
 
 /** Quelle für Munition/Treibstoff/Baumaterial (Soldaten): eigene fertige FOB im Bauradius mit Vorrat, sonst eigener LKW mit Ladung in Reichweite. */
 function findSource(game, u, k, halls = null) {
-  const R = BALANCE.fob.buildRadius;
   for (const b of game.buildings) {
     if (!b.alive || !b.built || b.team !== u.team || b.type !== 'fob') continue;
     if (b.store[k] <= EPS) continue;
-    if (dist(b.x, b.y, u.x, u.y) <= R) return b;
+    if (dist(b.x, b.y, u.x, u.y) <= fobRadius(b)) return b;
   }
   // Lagerhallen (Paket „Lagerhalle“) im Umkreis CITY.warehouse.radius
   for (const h of halls?.[u.team] ?? []) if (h.store[k] > EPS && dist(h.x, h.y, u.x, u.y) <= CITY.warehouse.radius) return h;

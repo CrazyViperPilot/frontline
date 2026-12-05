@@ -1,6 +1,6 @@
 // Kampf: Zielsuche, Direktfeuer, Mörser und Granaten, Flugabwehr, Schaden (docs/archiv/verlauf.md §5, §11.2). Kein DOM.
 import { BALANCE } from '../data/balance.js';
-import { createShell, inRange, radiusOf, isFoe, canAttack, resolveTarget } from './entities.js';
+import { createShell, inRange, radiusOf, isFoe, canAttack, resolveTarget, fobRadius } from './entities.js';
 import { buildHash, nearby, setIdle } from './movement.js';
 import { damageHouse, houseFire, ruinCoverMul, houseCanFire } from './garrison.js';
 import { addCrater } from './scars.js';
@@ -125,9 +125,8 @@ function takeAmmo(game, s, need, money = 0) {
 function warnBase(game, target) {
   const team = game.teams[target.team];
   if (game.time - team.lastWarn <= BASE_WARN_INTERVAL) return;
-  const r = BALANCE.fob.buildRadius;
   const inBase = game.buildings.some(
-    (b) => b.alive && b.built && b.team === target.team && b.type === 'fob' && Math.hypot(b.x - target.x, b.y - target.y) <= r,
+    (b) => b.alive && b.built && b.team === target.team && b.type === 'fob' && Math.hypot(b.x - target.x, b.y - target.y) <= fobRadius(b),
   );
   if (!inBase) return;
   team.lastWarn = game.time;

@@ -90,7 +90,8 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## hud.js (0.8 KB)
 - Hud (aus core.js) – DOM-HUD (docs/archiv/verlauf.md §5 ui/hud.js, §11.4): Ressourcen, Punkte, Zone,…
 
-## input.js (17 KB)
+## input.js (18 KB)
+- pinchTiltDelta(lastDist, dist, dcx, dcy) – Zwei-Finger-Neigung: Neigungsänderung in Bogenmaß (nach oben wischen = steiler)…
 - class Input
   - constructor({ canvas, minimap, camera, controller, hud = null, app = {} })
   - destroy()
@@ -98,7 +99,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - pos(e, el) – Zeigerposition relativ zum Element (CSS-Pixel)
   - update(dt) – Kamera-Bewegung pro Frame: Pfeile und Randscrollen
   - rightAt(wx, wy, shift)
-  - pinchStep() – Zwei Finger: Zoomen (Abstand) und Verschieben (Mittelpunkt)
+  - pinchStep() – Zwei Finger: Zoomen (Abstand), Verschieben (Mittelpunkt), Drehen (Winkel), Neig…
   - onCanvasDown(e)
   - onMove(e)
   - onUp(e)
@@ -203,5 +204,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - resetWallet() – „zurücksetzen“ im Startmenü: die Kasse des Kontos auf den Startbetrag setzen
 - listSaves() – Alle Stände (lokal und Webspace), neueste zuerst
 - loadSave(id) – Einen Stand laden: der neuere von Gerät und Webspace (ein neuerer Webspace-Stan…
-- storeSave(rec) – Speichert einen Stand (rec = { meta, bytes }) lokal und auf dem Webspace
-- renameSave(id, name) – Umbenennen (Name 1 bis 60 Zeichen)

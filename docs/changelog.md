@@ -3,6 +3,7 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
+- v5.375: **Rathaus und Lager** (§15 „Stadt“, §3): Die Hauptstadt ist das Rathaus (Bau- und Sichtradius, Forschung, Nachschub) ohne Vorrat; alle Waren liegen im Lager (Großbau 2 × 2, steht zum Start im Startviertel, eines je Team, nur Geld). LKW laden dort; zerstört ist der Vorrat verloren, bis ein neues steht. Cache v391.
 - v5.374: **Größerer Radius der Hauptstadt** (§5 „Hauptstadt“): Die Hauptstadt hat 1000 px Bau- und Sichtradius statt 450 px wie eine vordere FOB. Cache v390.
 - v5.373: **Hauptstadt-Infofeld vollständig** (§15 „Lager“, nur Anzeige): Beim Anklicken der Hauptstadt zeigt das Lager neben BM, MUN und TS auch Stahl und Kerosin aus dem Stadtlager. Cache v390.
 - v5.372: **Schnellerer Deploy, KI-Partien als Hinweis** (nur CI und Betrieb): Der Deploy lädt nur noch die seit dem letzten Upload geänderten Dateien hoch, vier gleichzeitig, und wartet nur auf die Tests ohne „[langsam]“ und „[KI-Partie]“; langsame Tests, KI-Partien und KI-Kennzahlen laufen im eigenen Workflow „KI-Partien“ und melden rot nur als Hinweis; der Zeitwächter warnt in der CI nur. Cache v389.

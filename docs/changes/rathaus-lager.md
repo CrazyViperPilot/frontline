@@ -1,1 +1,0 @@
-**Rathaus und Lager** (§15 „Stadt“, §3): Die Hauptstadt ist das Rathaus (Bau- und Sichtradius, Forschung, Nachschub) ohne Vorrat; alle Waren liegen im Lager (Großbau 2 × 2, steht zum Start im Startviertel, eines je Team, nur Geld). LKW laden dort; zerstört ist der Vorrat verloren, bis ein neues steht.

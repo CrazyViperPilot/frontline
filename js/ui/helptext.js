@@ -35,7 +35,7 @@ export const KEYS = [
   ['Ziehen (Maus)', 'Rahmenauswahl (nur Einheiten)'],
   ['Rechtsklick', `Bewegen (Shift = Wegpunkt anhängen, bis ${BALANCE.move.maxQueue}) · auf Gegner = angreifen · Gebäude gewählt = Sammelpunkt · halten und ziehen = Karte schieben · Eroberung: Ziele in fremden gesperrten Vierteln werden abgelehnt`],
   ['G', 'Kaserne oder Fabrikhalle gewählt: Sammelpunkt setzen (Knopf, auch per Touch), dann Stelle antippen bzw. anklicken; neue Bodeneinheiten fahren dorthin'],
-  ['Touch', 'Ein Finger ziehen = Karte schieben · zwei Finger = Zoomen und Schieben · Knopf „Auswahl“ rechts, dann ein Finger ziehen = Rahmen um viele Einheiten'],
+  ['Touch', 'Ein Finger ziehen = Karte schieben · zwei Finger = Zoomen und Schieben, senkrecht wischen = Neigen · Knopf „Auswahl“ rechts, dann ein Finger ziehen = Rahmen um viele Einheiten'],
   ['Q', 'Pionier gewählt: Mine legen (dann Stelle anklicken; getarnt, bei gegnerischen Fahrzeugen, Infanterie löst nicht aus) · Taste F im Kasernenmenü = Pionier ausbilden'],
   ['C-130 gewählt', `Befehlskarte „Fallschirm absetzen“ (ohne Taste): Zielpunkt anklicken, das Flugzeug fliegt hin und setzt die Passagiere im Umkreis ${UNITS.c130.dropRadius} px ab; ` +
     `sie hängen ${de(UNITS.c130.chuteTime)} s am Fallschirm (schießen nicht)`],
@@ -147,7 +147,7 @@ export const KEYS = [
   ['+ / −', 'Spielgeschwindigkeit'],
   [', / .', 'Ansicht drehen: gedrückt halten = stufenlos, die Knöpfe ⟲ ⟳ oben drehen um 90°, zwei Finger drehen mit'],
   ['Umschalt + Mausrad', 'Blick neigen, von 30° (flach) bis 60° (steiler von oben)'],
-  ['Mittlere oder Alt + rechte Taste ziehen', 'links/rechts dreht die Ansicht, hoch/runter neigt sie (wie zwei Finger)'],
+  ['Mittlere oder Alt + rechte Taste ziehen', 'links/rechts dreht die Ansicht, hoch/runter neigt sie (wie zwei Finger senkrecht wischen)'],
   ['P', 'Pause · im Pausenmenü legt „Speichern unter …“ eine Kopie der Partie als neuen Stand mit eigenem Namen an; die Partie spielt darin weiter'],
   ['Y', `Baumodus der Stadt an/aus: Werkzeug rechts wählen (gruppiert: Grundlagen, Wohnen & Gewerbe, Ressourcen, Einheiten, Stadt, Fliegerhorst), ` +
     `auf der Karte ein Rechteck ziehen (mit der Maus zeigt die Vorschau unter dem Zeiger schon vorher, wo gebaut würde, rot = hier nicht) (wo nichts im Weg steht; mit Baugebiet im Startmenü (Standard an) nur im eigenen Gebiet (in der Eroberung immer nur im eigenen Viertel, ` +

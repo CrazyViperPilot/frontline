@@ -7,6 +7,13 @@ const TURN_SPEED = Math.PI / 2; // freie Kamera (Ansicht 3D): Drehen mit gehalte
 const TILT_WHEEL = 0.0009; // freie Kamera: Neigung je Einheit deltaY von Umschalt + Mausrad (eine Raste ≈ 5°)
 const ORBIT_TURN = 0.006; // mittlere Maustaste ziehen: Drehen in Bogenmaß je Pixel waagerecht (≈ 0,34°, 1000 px ≈ eine Umdrehung)
 const ORBIT_TILT = 0.004; // mittlere Maustaste ziehen: Neigen in Bogenmaß je Pixel senkrecht (nach oben steiler, wie Umschalt + Rad)
+const PINCH_TILT_ZOOM = 0.01; // Zwei Finger: bleibt der Fingerabstand je Schritt unter 1 % Änderung und ist die Mittelpunktsbewegung überwiegend senkrecht, neigt sie die Kamera statt sie zu verschieben; sonst Zoomen/Schieben
+
+/** Zwei-Finger-Neigung: Neigungsänderung in Bogenmaß (nach oben wischen = steiler), 0 wenn die Geste Zoom oder Schieben ist. */
+export function pinchTiltDelta(lastDist, dist, dcx, dcy) {
+  if (Math.abs(dist / lastDist - 1) >= PINCH_TILT_ZOOM || Math.abs(dcy) <= Math.abs(dcx)) return 0;
+  return -dcy * ORBIT_TILT;
+}
 
 export class Input {
   constructor({ canvas, minimap, camera, controller, hud = null, app = {} }) {
@@ -134,7 +141,7 @@ export class Input {
     else this.controller.rightClick(wx, wy, shift);
   }
 
-  /** Zwei Finger: Zoomen (Abstand) und Verschieben (Mittelpunkt). */
+  /** Zwei Finger: Zoomen (Abstand), Verschieben (Mittelpunkt), Drehen (Winkel), Neigen (senkrechtes Wischen bei gleichem Abstand). */
   pinchStep() {
     const [a, b] = [...this.touches.values()];
     const cx = (a.x + b.x) / 2;
@@ -145,7 +152,9 @@ export class Input {
     this.pinch = { dist, cx, cy, ang };
     if (!last) return;
     const r = this.canvas.getBoundingClientRect();
-    this.camera.pan(cx - last.cx, cy - last.cy, cx - r.left, cy - r.top); // mit Perspektive folgt der Boden unter den Fingern
+    const dTilt = pinchTiltDelta(last.dist, dist, cx - last.cx, cy - last.cy);
+    if (dTilt) this.camera.setTilt(this.camera.tilt + dTilt); // senkrechtes Wischen neigt (wie mittlere Maustaste), Schieben entfällt
+    else this.camera.pan(cx - last.cx, cy - last.cy, cx - r.left, cy - r.top); // mit Perspektive folgt der Boden unter den Fingern
     this.camera.zoomAt(dist / last.dist, cx - r.left, cy - r.top);
     let da = ang - last.ang; // zwei Finger drehen die Karte mit
     if (da > Math.PI) da -= 2 * Math.PI;

@@ -10,7 +10,7 @@
 | Linksklick / Tippen | Einheit/Gebäude wählen; **mit gewählten Einheiten: Tippen auf Boden = Gehen, auf sichtbaren Gegner = Angriff** (Standardaktion, kein Angriff-Knopf nötig); (weiter unten) |
 | Linksklick halten und ziehen (Maus) | Rahmenauswahl; Shift = hinzufügen |
 | Rechtsklick halten und ziehen (Maus) / Finger ziehen | **Karte verschieben** (ein kurzer Rechtsklick bleibt der Befehl Bewegen/Angreifen) |
-| Zwei Finger | Zoomen (Abstand) und Karte verschieben |
+| Zwei Finger | Zoomen (Abstand), Karte verschieben, drehen; bleibt der Abstand gleich und wischen beide überwiegend senkrecht, neigt es den Blick (hoch = steiler) |
 | Knopf „⬚ Auswahl“ rechts (nur Touch) | **Rahmenauswahl per Finger**: danach zieht ein Finger einen Rahmen statt die Karte zu schieben, alle eigenen Einheiten darin werden gewählt; ein Rahmen je Knopfdruck, Antippen wählt wie sonst, erneut drücken oder Esc bricht ab |
 | Rechtsklick | Bewegen (**Shift + Rechtsklick** = Wegpunkt anhängen, bis `BALANCE.move.maxQueue`; dezente Wegpunkt-Linie im 3D-Overlay; normaler Klick leert die Warteschlange); auf Gegner = Angreifen; Gebäude gewählt = Sammelpunkt; (weiter unten) |
 | Kaserne oder Fabrikhalle gewählt | **G Sammelpunkt** (Knopf der Befehlskarte, auch per Touch, wo es keinen Rechtsklick gibt): danach Stelle auf der Karte antippen bzw. anklicken, neue Bodeneinheiten fahren dorthin; Heliport und Stellplatz haben den Knopf nicht |

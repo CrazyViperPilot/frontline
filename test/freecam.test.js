@@ -213,3 +213,11 @@ test('Sonne fest: lightVec hängt nicht an der Kamera, sunShift bei Drehung 0 un
     }
   }
 });
+
+test('Zwei-Finger-Neigung: nur bei gleichem Abstand und senkrechter Bewegung', async () => {
+  const { pinchTiltDelta } = await import('../js/ui/input.js');
+  assert.ok(pinchTiltDelta(100, 100, 0, -10) > 0); // nach oben wischen = steiler
+  assert.ok(pinchTiltDelta(100, 100, 0, 10) < 0);
+  assert.equal(pinchTiltDelta(100, 110, 0, -10), 0); // Abstand ändert sich: Zoom
+  assert.equal(pinchTiltDelta(100, 100, 10, -3), 0); // überwiegend waagerecht: Schieben
+});

@@ -8,7 +8,7 @@ import { makeRng } from '../core/rng.js';
 
 const WX = BALANCE.weather;
 export const SEASONS = ['summer', 'autumn', 'winter'];
-export const SEASON_NAMES = { summer: 'Sommer', autumn: 'Herbst', winter: 'Winter' };
+const SEASON_NAMES = { summer: 'Sommer', autumn: 'Herbst', winter: 'Winter' };
 export const WEATHER_NAMES = { clear: 'Klar', rain: 'Regen', snow: 'Schnee' };
 /** Einstellungen des Startmenüs: aus, Zufall (Jahreszeit je Partie), eine feste Jahreszeit oder Weihnachten (Winter, dekoriert). */
 export const WEATHER_SETTINGS = ['off', 'random', ...SEASONS, 'christmas'];

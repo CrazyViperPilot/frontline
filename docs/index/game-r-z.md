@@ -98,7 +98,6 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 
 ## weather.js (6.6 KB)
 - SEASONS
-- SEASON_NAMES
 - WEATHER_NAMES
 - WEATHER_SETTINGS – Einstellungen des Startmenüs: aus, Zufall (Jahreszeit je Partie), eine feste Ja…
 - seasonLabel(w) – Anzeigename der Jahreszeit (im Weihnachtsmodus „Weihnachten“, sonst Sommer/Herb…

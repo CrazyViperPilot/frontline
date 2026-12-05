@@ -33,7 +33,7 @@ test('Wert kurz verstellen: withValue stellt ihn danach zurück', () => {
 ## Regeln
 - Spiel nur über `game.issue(team, cmd)` steuern; Werte aus `js/data/` nur mit `withValue` ändern.
 - Zufall nur über den Seed. `new Game()` ohne Angaben: alle Menü-Schalter aus.
-- Test über etwa 5 s: „[langsam]“ in den Namen (`npm run test:fast` lässt ihn aus).
+- Über 5 s: „[langsam]“ im Namen; wie „[KI-Partie]“ nicht im Deploy-Tor.
 - Einzeln: `node --test --test-reporter=dot test/<datei>.test.js`.
 - Unabhängig; eine Partie für mehrere Tests: `once`, nur so lang wie gemessen nötig (`docs/testen.md`).
 

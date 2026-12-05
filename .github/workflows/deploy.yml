@@ -1,5 +1,6 @@
 # Lädt das Spiel per FTP auf Daniels Webspace (https://phpexpert.de/frontline/, Variable SITE_URL), sobald die Tests auf main grün sind.
-# Von Hand: Actions → Deploy → Run workflow (lädt ohne Test-Abwarten hoch).
+# Von Hand: Actions → Deploy → Run workflow (lädt ohne Test-Abwarten hoch; „Alle Dateien hochladen“ statt nur der Änderungen).
+# Hochgeladen werden nur die seit dem letzten Upload geänderten Dateien, mehrere gleichzeitig (tools/deploy-upload.sh).
 #
 # Secrets (Settings → Secrets and variables → Actions):
 #   FTP_SERVER, FTP_USER, FTP_PASSWORD   Zugang zum Webspace
@@ -14,6 +15,7 @@
 #   FTP_DIR       Zielordner relativ zum FTP-Login, mit Schrägstrich am Ende (Standard ./ = Startordner des Logins)
 #   FTP_PROTOCOL  ftps (Standard) oder ftp
 #   FTP_SECURITY  strict (Standard) oder loose, wenn das FTPS-Zertifikat nicht zum Hostnamen passt
+#   FTP_PARALLEL  so viele Dateien gleichzeitig hochladen (Standard 4; kleiner, wenn der Webspace Verbindungen begrenzt)
 name: Deploy
 
 on:
@@ -22,6 +24,11 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      alles:
+        description: Alle Dateien hochladen (nicht nur die seit dem letzten Upload geänderten)
+        type: boolean
+        default: false
 
 concurrency: deploy
 
@@ -108,6 +115,8 @@ jobs:
         run: sleep 3
 
       # lftp statt einer Node-FTP-Action: kommt mit FTPS-Servern zurecht, die TLS-Session-Reuse auf der Datenverbindung verlangen.
+      # Nur geänderte Dateien seit dem letzten Upload (Merkdatei .deploy-commit im Zielordner), FTP_PARALLEL gleichzeitig.
+      # Kein Löschen auf dem Server: api/data/ (Spielstände) bleibt unberührt. Ablauf und Sonderfälle: Kopf von tools/deploy-upload.sh.
       - name: Hochladen per FTP
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
@@ -116,27 +125,11 @@ jobs:
           FTP_DIR: ${{ vars.FTP_DIR || './' }}
           FTP_PROTOCOL: ${{ vars.FTP_PROTOCOL || 'ftps' }}
           FTP_SECURITY: ${{ vars.FTP_SECURITY || 'strict' }}
+          FTP_PARALLEL: ${{ vars.FTP_PARALLEL || '4' }}
+          DEPLOY_FULL: ${{ inputs.alles && 'true' || 'false' }}
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq lftp > /dev/null
-          # Nur, was der Browser braucht, plus das Spielstand-Backend api/ und das Admin-Panel admin/ (nicht im Offline-Cache).
-          # Kein --delete: api/data/ (Spielstände) bleibt unberührt.
-          mkdir site
-          cp -r .htaccess index.html editor.html manifest.json sw.js css js icons textures api admin site/
-          # Doku für Entwickler (CLAUDE.md je Ordner unter js/) nicht hochladen.
-          find site -name CLAUDE.md -delete
-          ssl=$([ "$FTP_PROTOCOL" = "ftp" ] && echo false || echo true)
-          verify=$([ "$FTP_SECURITY" = "loose" ] && echo no || echo yes)
-          lftp --env-password -u "$FTP_USER" "$FTP_SERVER" <<LFTP
-          set ftp:ssl-force $ssl
-          set ftp:ssl-protect-data $ssl
-          set ssl:verify-certificate $verify
-          set ftp:passive-mode true
-          set net:timeout 20
-          set net:max-retries 2
-          mkdir -p -f $FTP_DIR
-          mirror --reverse --no-perms --verbose site/ $FTP_DIR
-          bye
-          LFTP
+          bash tools/deploy-upload.sh
       - name: Pause 3 s # Wartezeit nach jedem Schritt (Daniel, 2026-11-26)
         run: sleep 3
 

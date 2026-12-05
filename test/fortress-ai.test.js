@@ -41,7 +41,7 @@ test('KI (leicht) baut keine Festung [langsam]', () => {
   assert.equal(of(g, 0, 'tower').length, 0);
 });
 
-test('Turmbesatzung: steht kein Schütze in der Nähe, bildet die KI welche aus und setzt sie in den leeren Turm', () => {
+test('Turmbesatzung: steht kein Schütze in der Nähe, bildet die KI welche aus und setzt sie in den leeren Turm [langsam]', () => {
   const g = new Game({ seed: 5 });
   const ai = new AI(g, 0, 'hard');
   const home = g.mainFob(0);

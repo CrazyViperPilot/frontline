@@ -7,6 +7,7 @@
 //   river  Karte mit Fluss (generateMap(seed, { river: true })).
 //   start  Startzustand einer Partie mit allen Menü-Schaltern an (Stadt, Fluss, Wetter, Forschung).
 //   play   KI gegen KI (normal) mit allen Schaltern, Prüfsumme alle 30 s bis PLAY_S. Eine Abweichung zeigt den Zeitpunkt.
+//          Markiert „[KI-Partie]“: läuft in der CI im Workflow „KI-Partien“ und hält den Deploy nicht auf (docs/testen.md).
 // Die Zustandssumme (stateDigest) liest nur sichtbare Spielgrößen (Einheiten, Gebäude, Kassen, Lager, Punkte, Zone, Stadtzellen,
 // Zufallszustände), nicht die Form der Objekte: Umbenennen innerer Felder oder ein anderes Speicherformat ändert sie nicht.
 //
@@ -132,7 +133,7 @@ for (const seed of SEEDS) {
     check(seed, 'river', digest(generateMap(seed, { river: true })));
     check(seed, 'start', stateDigest(new Game({ seed, ...FULL })));
   });
-  test(`Referenzwerte Seed ${seed}: KI gegen KI ${PLAY_S} s mit allen Schaltern`, () => {
+  test(`Referenzwerte Seed ${seed}: KI gegen KI ${PLAY_S} s mit allen Schaltern [KI-Partie]`, () => {
     check(seed, 'play', play(seed, FULL, PLAY_S));
   });
 }

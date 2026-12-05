@@ -1,0 +1,57 @@
+# Langsame Tests, KI-Partien und KI-Kennzahlen: bei jedem Push und Pull Request, parallel zum Workflow „Test“.
+# Nur ein Hinweis: Der Deploy wartet NICHT auf diesen Workflow (er hört nur auf „Test“, .github/workflows/deploy.yml).
+# Rot heißt: Eine KI-Partie, eine Prüfsumme der KI-Partien, ein „[langsam]“-Test oder die KI-Kennzahlen weichen ab.
+# Die roten Tests stehen in der Zusammenfassung des Laufs; Daniel entscheidet, ob ein Paket sie behebt (docs/testen.md).
+name: KI-Partien
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Alle Tests mit „[langsam]“ oder „[KI-Partie]“ im Namen (npm run test:langsam), auf zwei Jobs verteilt.
+  slow:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    name: Langsame Tests und KI-Partien ${{ matrix.shard }}/2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pause 3 s # Wartezeit nach jedem Schritt (Daniel, 2026-11-26)
+        run: sleep 3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pause 3 s # Wartezeit nach jedem Schritt (Daniel, 2026-11-26)
+        run: sleep 3
+      - run: npm run test:langsam -- --test-shard=${{ matrix.shard }}/2
+      - name: Hinweis
+        if: failure()
+        run: |
+          echo "::warning::KI-Partien oder langsame Tests rot: nur ein Hinweis, der Deploy läuft trotzdem."
+          echo "Hält den Deploy nicht auf. Ob ein Paket das behebt, entscheidet Daniel." >> "$GITHUB_STEP_SUMMARY"
+      - name: Pause 3 s # Wartezeit nach jedem Schritt (Daniel, 2026-11-26)
+        run: sleep 3
+
+  metrics:
+    runs-on: ubuntu-latest
+    name: KI-Kennzahlen
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pause 3 s # Wartezeit nach jedem Schritt (Daniel, 2026-11-26)
+        run: sleep 3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pause 3 s # Wartezeit nach jedem Schritt (Daniel, 2026-11-26)
+        run: sleep 3
+      # KI-Kennzahlen (tools/metrics.mjs): KI gegen KI, Fehler bei Ausfall gegenüber tools/metrics-ref.json, Abweichung als Hinweis
+      - run: npm run metrics
+      - name: Pause 3 s # Wartezeit nach jedem Schritt (Daniel, 2026-11-26)
+        run: sleep 3

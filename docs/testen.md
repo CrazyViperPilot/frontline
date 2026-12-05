@@ -15,8 +15,10 @@ npm run test:quick                # Config-Prüfung, PRD-Tabellen, Symbol-Index,
 npm run docs                      # Wertetabellen in docs/prd/ (§6, Forschung) aus js/data/ neu erzeugen
 npm run index                     # Symbol-Index docs/index/ (Exporte je Ordner) neu erzeugen; nach Änderungen an Exporten unter js/
 npm run test:fast                 # alle Tests ohne die langsamen „[langsam]“ (KI-gegen-KI-Läufe): zum Iterieren
-npm test                          # alle Tests (tools/runtests.mjs: node --test, ein Prozess je Kern, Node 22), gut 5 min: vor dem Push und in der CI;
-                                  #   zeigt am Ende die langsamsten Tests, Fehler bei einem Test ohne „[langsam]“ über 8 s
+npm run test:tor                  # Deploy-Tor der CI: ohne „[langsam]“ und ohne „[KI-Partie]“ (Workflow „Test“)
+npm run test:langsam              # nur „[langsam]“ und „[KI-Partie]“ (Workflow „KI-Partien“, hält den Deploy nicht auf)
+npm test                          # alle Tests (tools/runtests.mjs: node --test, ein Prozess je Kern, Node 22), gut 5 min: vor dem Push;
+                                  #   zeigt am Ende die langsamsten Tests, Fehler bei einem Test ohne „[langsam]“ über 8 s (in der CI nur Warnung)
 node --test test/scramble.test.js # nur eine Datei
 npm run smoke                     # Browser-Rundgang (Playwright): Start in 3D, Hilfe, Pause, Baumodus, Ressourcen, Ausbildung, Bildrate; Fotos in .smoke/<gerät>/
 npm run smoke -- --device all     # dasselbe als desktop, tablet (iPad quer, Tippen) und phone (Android quer); einzeln: --device phone
@@ -47,8 +49,14 @@ npm run bench3d -- --scene wald --frames 30 --by   # eine Szene, kürzer, Upload
 - Regel 9 der `CLAUDE.md`: Schalter sind in `new Game()` ohne Angabe aus; `conquest: true, players: 2…4` schaltet die Eroberung ein
   (ohne sie gibt es genau zwei Teams). Jede Partie hat eine Stadt (die Option `city` gibt es nicht mehr).
 - Tests, die länger als etwa 5 s laufen, tragen „[langsam]“ im Namen (`test:fast` lässt sie aus). `tools/runtests.mjs` misst jeden Test
-  (Reporter `tools/slowreporter.mjs`): ohne „[langsam]“ über 5 s ein Hinweis, über 8 s schlägt `npm test` fehl.
+  (Reporter `tools/slowreporter.mjs`): ohne „[langsam]“ über 5 s ein Hinweis, über 8 s schlägt `npm test` fehl. In der CI (Umgebung
+  `CI` gesetzt) nur eine Warnung: Die Dauer schwankt dort zu stark, um einen Deploy aufzuhalten.
 - Neue lange Tests ebenso markieren.
+- **Deploy-Tor und Hinweise:** Der Deploy wartet nur auf die Tests ohne „[langsam]“ und ohne „[KI-Partie]“ (`npm run test:tor`,
+  Workflow „Test“). „[KI-Partie]“ trägt ein kurzer Test, der eine Partie KI gegen KI auf ein genaues Ergebnis prüft (Prüfsummen
+  `play` in `test/golden.test.js`). Die markierten Tests und die KI-Kennzahlen laufen bei jedem Push im Workflow „KI-Partien“; rot ist
+  dort nur ein Hinweis (rote Tests in der Zusammenfassung des Laufs). Ein Test, der ein Spielergebnis absichert, das live nie
+  kaputt sein darf, bleibt ohne beide Markierungen.
 - **Gemeinsamer Lauf je Datei:** Brauchen mehrere Tests einer Datei dieselbe Partie (gleicher Seed, gleiche Optionen, gleiche
   Schrittweite und Reihenfolge von KI und `game.update`), sie nur einmal rechnen: `const lauf = once(() => …)` aus `test/util.js` (rechnet beim ersten
   Aufruf, danach dasselbe Ergebnis; Beispiele `test/ki-partie.test.js`, `test/citynet.test.js`). Nur, wenn die Tests den Stand danach

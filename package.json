@@ -6,6 +6,8 @@
     "test": "node tools/runtests.mjs",
     "test:quick": "node --test test/config.test.js test/doctables.test.js test/index.test.js test/literals.test.js test/docs.test.js test/release.test.js test/featuremap.test.js test/assets.test.js test/prdgroesse.test.js",
     "test:fast": "node tools/runtests.mjs --test-skip-pattern=\"\\[langsam\\]\"",
+    "test:tor": "node tools/runtests.mjs --test-skip-pattern=\"\\[langsam\\]\" --test-skip-pattern=\"\\[KI-Partie\\]\"",
+    "test:langsam": "node tools/runtests.mjs --test-name-pattern=\"\\[langsam\\]\" --test-name-pattern=\"\\[KI-Partie\\]\"",
     "smoke": "node tools/smoke.mjs",
     "release": "node tools/release.mjs",
     "metrics": "node tools/metrics.mjs",

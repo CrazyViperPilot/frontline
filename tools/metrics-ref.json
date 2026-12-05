@@ -1,17 +1,17 @@
 {
  "3": [
   {
-   "steel": 1817,
-   "mun": 2970,
-   "trained": 47,
-   "kills": 87,
+   "steel": 1535,
+   "mun": 2904,
+   "trained": 48,
+   "kills": 83,
    "fobs": 5,
-   "cells": 300,
+   "cells": 380,
    "houses": 5,
    "storms": 0,
    "workRoutes": 2,
    "airDef": 0,
-   "points": 25,
+   "points": 23,
    "cover": {
     "units": [
      "at",
@@ -24,7 +24,6 @@
      "littlebird",
      "medic",
      "mortarteam",
-     "recovery",
      "rifleman",
      "sapper",
      "scout",
@@ -77,7 +76,6 @@
      "fortify",
      "fortifyHouse",
      "garrison",
-     "land",
      "layMine",
      "load",
      "move",
@@ -96,13 +94,13 @@
    }
   },
   {
-   "steel": 1059,
-   "mun": 1795,
-   "trained": 48,
-   "kills": 46,
+   "steel": 1053,
+   "mun": 1796,
+   "trained": 46,
+   "kills": 51,
    "fobs": 5,
-   "cells": 374,
-   "houses": 3,
+   "cells": 368,
+   "houses": 2,
    "storms": 5,
    "workRoutes": 2,
    "airDef": 1,
@@ -111,12 +109,12 @@
  ],
  "7": [
   {
-   "steel": 2346,
-   "mun": 4533,
-   "trained": 55,
-   "kills": 89,
+   "steel": 2330,
+   "mun": 4455,
+   "trained": 45,
+   "kills": 88,
    "fobs": 5,
-   "cells": 453,
+   "cells": 594,
    "houses": 5,
    "storms": 0,
    "workRoutes": 2,
@@ -139,6 +137,7 @@
      "sapper",
      "scout",
      "tank",
+     "transporter",
      "truck"
     ],
     "buildings": [
@@ -167,8 +166,11 @@
      "power",
      "res",
      "road",
+     "runway",
+     "stand",
      "steel",
-     "uni"
+     "uni",
+     "warehouse"
     ],
     "cmds": [
      "attack",
@@ -204,12 +206,12 @@
    }
   },
   {
-   "steel": 1323,
-   "mun": 2182,
-   "trained": 57,
-   "kills": 44,
+   "steel": 1297,
+   "mun": 2225,
+   "trained": 61,
+   "kills": 46,
    "fobs": 4,
-   "cells": 225,
+   "cells": 231,
    "houses": 1,
    "storms": 0,
    "workRoutes": 2,
@@ -219,12 +221,12 @@
  ],
  "11": [
   {
-   "steel": 1549,
-   "mun": 2357,
-   "trained": 54,
-   "kills": 69,
+   "steel": 1537,
+   "mun": 2389,
+   "trained": 50,
+   "kills": 57,
    "fobs": 5,
-   "cells": 376,
+   "cells": 374,
    "houses": 3,
    "storms": 0,
    "workRoutes": 1,
@@ -312,12 +314,12 @@
    }
   },
   {
-   "steel": 1054,
-   "mun": 2314,
-   "trained": 52,
+   "steel": 1062,
+   "mun": 2309,
+   "trained": 54,
    "kills": 72,
    "fobs": 5,
-   "cells": 424,
+   "cells": 433,
    "houses": 2,
    "storms": 8,
    "workRoutes": 2,

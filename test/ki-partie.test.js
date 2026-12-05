@@ -16,7 +16,9 @@ import { once } from './util.js';
 // Stadt kauft es am Markt) hatte auf Seed 2 bis Minute 8 kein Team das Geld für den Späher. Seeds 1–10: mit Bohrer hat bis Minute 8
 // auf 9 Seeds mindestens ein Team einen Späher (ohne Bohrer 10); alle fünf Prüfungen dieser Datei grün auf den Seeds 5, 7, 8 und 9.
 const MATCHES = { 3: 20, 8: 10 };
-const SCOUT_AT = 8; // Späher-Test: Stand nach so vielen Minuten
+// Paket „Ausbildung: Warteschlange“ (KI reiht nur bei freiem Platz ein): erster Little Bird je Seed (früheres Team) 5: 472 s, 7: 504 s,
+// 8: 532 s, 9: 452 s (vorher 328 bis 382 s); daher 10 statt 8 min, so lang wie die Partie auf Seed 8.
+const SCOUT_AT = 10; // Späher-Test: Stand nach so vielen Minuten
 const DT = 0.05;
 const EVERY = 40; // Schritte zwischen zwei Prüfungen (2 s Spielzeit)
 const START_UNITS = BALANCE.startUnits.length;

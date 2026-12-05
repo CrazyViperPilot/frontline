@@ -57,6 +57,7 @@ export const KEYS = [
     'Beschuss und Granaten zerstören sie, Mauern hinterlassen Trümmer · offene Tore lassen alle durch · Militär: Jersey-Sperren und Panzersperren halten nur Fahrzeuge auf, ' +
     'Sandsäcke und Hesco geben viel Deckung, unter Tarnnetzen sind Einheiten getarnt, Munitionskisten, Treibstofftanks und Fässer explodieren unter Beschuss · Container stehen bis drei Lagen hoch und verdecken die Sicht, unter einem Portalkran und einer Rohrbrücke fährt man durch, Rohrleitungen halten nur Fahrzeuge auf, Tanks, Kugeltanks und Druckbehälter der Raffinerie explodieren mit großem Radius · Hecken verdecken die Sicht, im Krater liegt Infanterie in Deckung nach allen Seiten'],
   ['Rechtsklick auf FOB', 'LKW: leer laden, beladen entladen · Baufahrzeug: an Baustelle helfen, beschädigtes Gebäude reparieren'],
+  ['Rechtsklick auf Fabrikhalle', `Fahrzeuge fahren auf die ${CITY.care.workshop.n} Reparaturplätze der Werkstatt (Südseite) und werden dort × ${String(CITY.care.workshop.mul).replace('.', ',')} so schnell repariert; ohne freien Platz warten sie davor`],
   ['Rechtsklick auf Werk', 'LKW holen die Ware aus dem Ausgangslager des Werks (BM-Werk, Munitionswerk, Raffinerie), bis es leer ist oder der LKW voll · ' +
     'Solange ein LKW dorthin unterwegs ist, legt das Werk die Hälfte seines Ausstoßes ins Ausgangslager (bis 400)'],
   ['A + Klick', 'Angriffsbewegung · auf eine Brücke: beschießen, bis sie einstürzt · auf Zaun, Mauer, Container, Fässer …: gezielt beschießen'],
@@ -77,7 +78,8 @@ export const KEYS = [
   ['X / O (Scharfschütze)', `Scharfschütze gewählt: X hinlegen/aufstehen (liegend sieht ihn der Gegner nur aus ${BALANCE.stealth.proneDetect} px oder mit einem Scharfschützen; ein Marschbefehl lässt ihn aufstehen) · O Beobachten (schießt nicht, verrät sich nie) oder Feuer frei · sein Tarnanzug passt sich Umgebung und Jahreszeit an`],
   ['F', 'Formation wechseln: Locker, Linie, Keil, Kolonne (Panzer vorn, Gruppe marschiert geschlossen)'],
   ['Wetter', `Falls im Startmenü an: Regen und Schnee −${less(WX.sight.rain)} % Sicht · Schneefall bremst Fahrzeuge um ${less(WX.vehicle)} %, ` +
-    `Winterboden um ${less(WX.winter)} % · das Wetter wechselt alle paar Minuten (Anzeige oben, antippen erklärt es) · bei schlechter Sicht lohnt ein Späher`],
+    `Winterboden um ${less(WX.winter)} % · das Wetter wechselt alle paar Minuten (Anzeige oben, antippen erklärt es) · bei schlechter Sicht lohnt ein Späher · ` +
+    `Weihnachten: Winter mit geschmückten Tannen, Park-Weihnachtsbaum, Schneemännern, Geschenken und Weihnachtsmusik`],
   ['J', 'Nächstes Baufahrzeug wählen und Kamera darauf (auch Knopf „Bauer“ rechts oben); wiederholt = reihum durch alle'],
   ['B', `Baumenü: Baufahrzeug alles (${keyList(BUILD_MENU)}) · Soldaten nur ${keyList(BUILD_MENU.filter((k) => canBuild({ builder: 'fort' }, k)))} · FOBs baut das FOB-Fahrzeug`],
   ['Feldstellung', `Baumenü (B): ${Object.entries(PROPS.field.kinds).map(([k, f]) => `${f.hotkey} ${PROPS.kinds[k].name} (${f.bm} BM, ${f.time} s${f.who === 'all' ? ', nur Baufahrzeug' : ''})`).join(' · ')} · ` +
@@ -97,9 +99,10 @@ export const KEYS = [
     `klassisch stellt die Hauptstadt alle ${BALANCE.reinforce.interval} s kostenlos einen Schützen bereit, solange weniger als ${BALANCE.reinforce.soldierMin} Soldaten leben; ` +
     `in der Eroberung gibt es keinen kostenlosen Nachschub`],
   ['U', `Forschungsbaum (falls im Startmenü an), auch über den Knopf „🔬 Forschung“ rechts oben oder U bei gewählter Hauptstadt · Die Forschung verbessert Einheiten und schaltet Spezialeinheiten, schwere Fahrzeuge und Flugzeuge erst frei ` +
-    `(🔒 in der Befehlskarte, Antippen öffnet den Baum an der Forschung; ohne Forschung ist alles frei) · ${RESEARCH.tiers} Stufen (Spalten) und ${Object.keys(RESEARCH.lanes).length} Äste (Zeilen: Infanterie, Kampfpanzer, ` +
-    `Schützenpanzer und Flugabwehr, Artillerie und Gepard, Luftwaffe, Logistik und Pioniere, Stellungen, Elektronik und KI) · Eine Stufe öffnet sich, ` +
-    `wenn auf der Stufe davor ${RESEARCH.perTier} Forschungen fertig sind; jede Forschung braucht ihren Vorgänger im Ast · Die Hauptstadt forscht eins zugleich, ` +
+    `(🔒 in der Befehlskarte, Antippen öffnet den Baum an der Forschung; ohne Forschung ist alles frei) · ${RESEARCH.tiers} Stufen (Spalten) und ${Object.keys(RESEARCH.lanes).length} Stränge (Zeilen: ${Object.values(RESEARCH.lanes).map((l) => l.name).join(', ')}) · ` +
+    `Jeder Strang beginnt mit der Freischaltung seiner Einheit (★), dann folgen Verbesserungen, dann die nächste Einheit, z. B. Kampfpanzer A1 → A2 ` +
+    `(${UNITS.tank2.hp} statt ${UNITS.tank.hp} HP, Tank ${UNITS.tank2.fuelMax} statt ${UNITS.tank.fuelMax} s; ersetzt den A1 in der Fabrikhalle, gleiche Taste) oder F-16 und Su-27 → F-22 · Eine Stufe öffnet sich, ` +
+    `wenn auf der Stufe davor ${RESEARCH.perTier} Forschungen fertig sind; jede Forschung braucht ihren Vorgänger im Strang · Die Hauptstadt forscht eins zugleich, ` +
     `bis zu ${RESEARCH.queueMax} weitere warten (bezahlt beim Einreihen, ✕ in der Warteschlange erstattet) · Mit Stadt: ohne Universität ruht die Forschung, ` +
     `Rechenzentren beschleunigen sie · Antippen zeigt Wirkung, Preis und Voraussetzung, „Erforschen“ bzw. „Einreihen“ startet · Esc schließt`],
   ['N / Z', 'Fahrzeuge gewählt, Nebelwerfer erforscht: N legt eine Nebelwand (eigene Einheiten darin nehmen halb so viel Schaden) · Baufahrzeug, Minen erforscht: ' +

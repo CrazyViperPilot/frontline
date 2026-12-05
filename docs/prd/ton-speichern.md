@@ -33,6 +33,8 @@ Der Ton liest nur (`game.effects`, Meldungen, Wetter) und ändert nichts am Spie
   Pause: Musik auf 30 %, nicht stumm.
   Spielende: Musik blendet in etwa 3 s aus.
   Musik-Regler 0 % oder Ton aus: keine Noten.
+  Im Weihnachtsmodus (`game.weather.christmas`) spielt stattdessen ein gemeinfreies Weihnachtsmedley in C-Dur (Jingle Bells, O Tannenbaum, We Wish You a Merry Christmas,
+  Leise rieselt der Schnee) mit warmen Dreiklang-Flächen und Glockenspiel (ruhig) sowie Schellenkranz, Pauke und Bass im Gefecht.
   Die Werte stehen als Konstanten oben in `music.js`; sie wirken nicht auf die Partie.
 - **Raumklang:** Stereo-Position und Lautstärke nach der Lage auf dem Bildschirm; außerhalb des Bilds leiser, weit weg stumm; Gegner im Nebel bleiben stumm (wie in der Grafik).
   Gleiche Geräusche werden gedrosselt und die Zahl gleichzeitiger Geräusche begrenzt (große Schlachten bleiben schlank, Explosionen haben Vorrang); ein Kompressor verhindert Übersteuern.

@@ -11,6 +11,7 @@ import { gridDelta, patchGrid } from './grid.js';
 import { Fog } from './fog.js';
 import { Relief, reliefOf, keepRelief } from './relief.js';
 import { terrainGrid } from './mapdata.js';
+import { migrateResearch } from './research.js';
 import { AI } from '../ai/ai.js';
 
 /** Feste Spielwerte: Verweise darauf werden nicht kopiert. */
@@ -89,5 +90,6 @@ export function restoreGame(data) {
   if (rd) keepRelief(game.map, game.relief); // Darstellung (reliefOf) zeigt dasselbe Gelände wie die Simulation
   game.grid = patchGrid(terrainGrid(game.map, game.relief), game.grid);
   game.restoreAccessors();
+  migrateResearch(game); // Stände vor dem Baum nach Einheiten: Forschung erstattet, neu ab Stufe 1
   return { game, ai };
 }

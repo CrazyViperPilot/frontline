@@ -42,15 +42,18 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Häuserkampf | `haeuserkampf` | `game/garrison.js` | KI `ai/army/combat.js`; Bild `render/layers/garrison.js` | `garrison`, `housefight` |
 | Festung: Gefechtsturm, Dachaufbau | `ressourcen-bau` | `game/tower.js` | KI `ai/army/build.js` | `tower`, `fortress-ai` |
 | Wetter und Jahreszeiten | `wetter-forschung` | `game/weather.js` | Bild `render/weatherfx.js` | `weather` |
+| Weihnachtsmodus (Deko, Bäume, Musik) | `wetter-forschung` | `render/christmas.js` | `game/weather.js`, `render3d/trees3d.js`, `audio/music.js` | `christmas` |
 | Lichtstimmung | `wetter-forschung` | `render/mood.js` | – | `mood` |
 | Forschungsbaum | `wetter-forschung` | `game/research.js` | `game/abilities.js`; UI `ui/researchpanel.js` | `research` |
 | Einheiten erforschen (Sperre bis zur Forschung, 🔒) | `wetter-forschung` | `game/research.js` `unitBlock` | Werte `RESEARCH.unitReq`; `cmd/train.js`; KI `ai/army/produce.js` | `research` |
+| Ausbaustufe Kampfpanzer A2 (ersetzt A1 im Baumenü) | `wetter-forschung` | `game/research.js` `unitShown`, `trainType` | Werte `UNITS.tank2`; Karte `ui/controller/cards.js`; KI `ai/army/produce.js` | `research` |
 | Zufallskarte, Gehöfte, Felder | `zone-gelaende` | `game/map.js` | `game/landscape.js`; Bild `render/terrain.js` | `map`, `golden` |
 | Wracks und Krater, Tiere (nur Optik) | `steuerung-oberflaeche` | `game/scars.js` | `game/animals.js`; Bild `render/nature.js` | `scars`, `animals` |
 | Karteneditor, gespeicherte Karten | `karten-editor` | `editor/editor.js` | `game/mapdata.js`, `ui/mapstore.js` | `mapdata` |
 | Pflaster: Plätze, Bürgersteige; Bauvorschau im Editor | `karten-editor` | `render/paving.js` | `editor/editor.js`, `game/mapdata.js` | `mapdata` |
 | Ausbildung: Warteschlange 10, Zahlen beim Start, Fabriklinien, Stufen nach Einwohnern | `stadt` | `game/trainqueue.js`, `game/city/commands.js` | KI `ai/city/factory.js` | `ausbildung-warteschlange`, `fabrikhalle-linien`, `ausbildung-stufen` |
 | Stadt (Gebiet, Einwohner, Strom, Ausbildung, Pflege) | `stadt` | `game/city/economy.js` | KI `ai/city/build.js`, `ai/city/grow.js`; UI `ui/citypanel.js` | `city-bau`, `city-ausbildung`, `buildrules` |
+| Werkstatt der Fabrikhalle (5 Reparaturplätze, Befehl `workshop`, Rechtsklick, KI-Rückzug) | `stadt` | `game/workshop.js` | `city/cells.js` `bayAt`, `city/care.js`; Bild `render/bigplan.js` | `workshop` |
 | Anschlusspflicht ans Straßennetz, Straßennetz der Stadt-KI | `stadt` | `game/city/cells.js` | `game/city/roadnet.js`; KI `ai/city/roads.js` | `buildrules`, `citynet` |
 | Großbauten mit gerader Kante | `stadt` | `game/city/cells.js` | KI `ai/city/need.js`; Bild `render/bigbuild.js` | `city-grossbau`, `bigbuild` |
 | Aussehen der Stadtgebäude, Baustellen, Ruinen | `stadt-aussehen` | `render/townhouses.js` | Bild `render/works.js`, `render/citysite.js` | `citysite` |

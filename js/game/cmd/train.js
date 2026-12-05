@@ -36,8 +36,10 @@ export function cmdTrain(game, team, cmd) {
   if (jetNo) return fail(jetNo);
   if (b.queue.length >= BALANCE.queueMax) return fail('Warteschlange ist voll');
   if (UNITS[cmd.unit].hero && hasCommander(game, team)) return fail(ONE_COMMANDER);
-  // now: true (KI): nur einreihen, was jetzt starten könnte (Geld, Stahl, Einwohner, Limit), sonst ablehnen wie früher
+  // now: true (KI): nur einreihen, was jetzt startet (freier Platz, Geld, Stahl, Einwohner, Limit), sonst ablehnen wie früher.
+  // Ein wartender KI-Auftrag würde später jedes eingehende Geld abziehen und die Sparlogik der KI (Stadt, Forschung) umgehen.
   if (cmd.now) {
+    if (b.queue.length >= (b.trainSlots ?? BALANCE.trainSlots)) return fail('Alle Ausbildungsplätze belegt');
     const why = startBlock(game, b, cmd.unit)[0];
     if (why) return fail(WHY_TEXT[why](game));
   }

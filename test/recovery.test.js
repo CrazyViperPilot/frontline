@@ -22,7 +22,7 @@ test('Bergepanzer: unbewaffnetes Fahrzeug, keine Luftfahrzeuge, in der Fabrikhal
   assert.equal(UNITS.recovery.armor, 'light');
   assert.ok(!UNITS.recovery.air);
   assert.ok(CITY.produces.factory.includes('recovery'));
-  const keys = CITY.produces.factory.map((t) => UNITS[t].hotkey);
+  const keys = CITY.produces.factory.filter((t) => !UNITS[t].replaces).map((t) => UNITS[t].hotkey); // Ausbaustufe teilt die Taste (Kampfpanzer A2)
   assert.equal(new Set(keys).size, keys.length, 'Fabrikmenü: keine doppelte Taste');
 });
 

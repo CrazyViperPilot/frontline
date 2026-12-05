@@ -43,6 +43,7 @@ import { Camera, HEIGHT_SCALE } from '../render/camera.js';
 import { treeGone } from '../game/city/clearing.js';
 import { propLooks, propSolids3d, propFlagColor } from '../render/mapprops.js';
 import { carLook3d, benchLook3d, baleLook3d } from '../render/props.js';
+import { christmasDeco, snowmanLook3d, giftLook3d, xmasTreeLook3d } from '../render/christmas.js';
 import { fieldBales } from '../render/fields.js';
 import { cityBuildings } from '../render/citylayer.js';
 import { WORKS_KINDS } from '../render/cityspec.js';
@@ -395,6 +396,7 @@ export class Renderer3D extends Renderer {
       relief: null,
       reliefVer: -1,
       season: null,
+      christmas: false,
       team: -1,
       reveal: false,
       treeLod: null,
@@ -741,32 +743,32 @@ export class Renderer3D extends Renderer {
     const inR = (x, y, pad) => x >= x0 - pad && x <= x1 + pad && y >= y0 - pad && y <= y1 + pad;
     const town = g.map.town;
     const rot = cam.rot | 0;
-    const addT = (t) => trees.add(treeLook3d(t, season, L), t.x, t.y, relief ? relief.displayAt(t.x, t.y) : 0);
+    const addT = (t, festive = false) => trees.add(treeLook3d(t, season, L), t.x, t.y, relief ? relief.displayAt(t.x, t.y) : 0, festive);
     if (town?.buildings) {
       for (const b of town.buildings) {
         if (!inR(b.x, b.y, ISO_PAD)) continue;
-        for (const t of houseYardTrees(b, rot)) addT(t);
+        for (const t of houseYardTrees(b, rot)) addT(t, true);
       }
     }
     if (town?.trees) {
-      for (const t of town.trees) if (inR(t.x, t.y, ISO_PAD) && !treeGone(g, t.x, t.y)) addT(t);
+      for (const t of town.trees) if (inR(t.x, t.y, ISO_PAD) && !treeGone(g, t.x, t.y)) addT(t, true);
     }
     if (g.map.trees) {
-      for (const t of g.map.trees) if (inR(t.x, t.y, ISO_PAD) && !treeGone(g, t.x, t.y)) addT(t);
+      for (const t of g.map.trees) if (inR(t.x, t.y, ISO_PAD) && !treeGone(g, t.x, t.y)) addT(t, false);
     }
     if (this.deco?.trees) {
-      for (const t of this.deco.trees) if (inR(t.x, t.y, ISO_PAD) && !treeGone(g, t.x, t.y)) addT(t);
+      for (const t of this.deco.trees) if (inR(t.x, t.y, ISO_PAD) && !treeGone(g, t.x, t.y)) addT(t, false);
     }
     if (town?.parks) {
       for (const p of town.parks) {
         if (!inR(p.x, p.y, p.r + ISO_PAD)) continue;
-        for (const t of parkDeco(p).trees) addT(t);
+        for (const t of parkDeco(p).trees) addT(t, true);
       }
     }
     if (cityList) {
       for (const o of cityList) {
         if (o.kind === 'bigpart' && o.part?.t === 'tree') {
-          trees.add(treeLook3d(o.part, season, L), o.part.x, o.part.y, this._townBaseH(o, relief));
+          trees.add(treeLook3d(o.part, season, L), o.part.x, o.part.y, this._townBaseH(o, relief), true);
         }
       }
     }
@@ -852,6 +854,18 @@ export class Renderer3D extends Renderer {
       else if (m.t === 6) pr.add(carLook3d(m.o, season, pL), m.o.x, m.o.y, h, null, 'car');
       else if (m.t === 7) pr.add(benchLook3d(m.o, season, pL), m.o.x, m.o.y, h, null, 'bench');
       else if (m.t === 14) pr.add(baleLook3d(m.o, season, pL), m.o.x, m.o.y, h, null, 'bale');
+    }
+    if (this._christmas) {
+      const xd = christmasDeco(g.map);
+      for (const t of xd.trees) {
+        if (inR(t.x, t.y, 90)) pr.add(xmasTreeLook3d(t, pL), t.x, t.y, relief ? relief.displayAt(t.x, t.y) : 0, null, 'xmas');
+      }
+      for (const s of xd.snowmen) {
+        if (inR(s.x, s.y, 40) && !treeGone(g, s.x, s.y)) pr.add(snowmanLook3d(s, pL), s.x, s.y, relief ? relief.displayAt(s.x, s.y) : 0, null, 'xmas');
+      }
+      for (const gf of xd.gifts) {
+        if (inR(gf.x, gf.y, 30) && !treeGone(g, gf.x, gf.y)) pr.add(giftLook3d(gf, pL), gf.x, gf.y, relief ? relief.displayAt(gf.x, gf.y) : 0, null, 'xmas');
+      }
     }
     this._sc.rebuilds.props++;
   }
@@ -941,6 +955,8 @@ export class Renderer3D extends Renderer {
     this._f = f;
     this._relief = f.relief;
     this._season = this.season;
+    const christmas = !!f.g.weather?.christmas;
+    this._christmas = christmas;
     this._dpr = f.dpr;
     this._cw = cw;
     this._ch = ch;
@@ -970,7 +986,7 @@ export class Renderer3D extends Renderer {
       cache.rect = { x0: R.x0 - STATIC_CACHE_MARGIN, y0: R.y0 - STATIC_CACHE_MARGIN, x1: R.x1 + STATIC_CACHE_MARGIN, y1: R.y1 + STATIC_CACHE_MARGIN };
     }
     const rect = cache.rect;
-    const seasonDirty = cache.season !== season;
+    const seasonDirty = cache.season !== season || cache.christmas !== christmas;
     const clrSt = clearStamp(f.g, rect);
     const fogSt = fogExploredStamp(f.g, f.team, f.reveal, rect);
     const prpSt = propStamp(f.g, f.team, f.reveal);
@@ -988,7 +1004,7 @@ export class Renderer3D extends Renderer {
     const propSt = mixH(clrSt, prpSt);
     const propsDirty = baseDirty || seasonDirty || cache.propStamp !== propSt;
 
-    this.trees3d.begin(light, season, cam.zoom, !treesDirty);
+    this.trees3d.begin(light, season, cam.zoom, !treesDirty, christmas);
     // Stadthäuser: Sonne, Schnee, Nacht und Schattenstärke wie Boden und Schattenfänger; Höhe wie das Billboard (baseHeight)
     this.towns3d.begin({ light, snow: season === 'winter' ? 1 : 0, night: this.night3d, shade: BALANCE.shadows3d.opacity[this.mood ?? 'none'] ?? BALANCE.shadows3d.opacity.none }, cam.zoom, !townDirty);
     this.nature3d.begin(light, season, !natureDirty, cam.zoom);
@@ -1014,6 +1030,7 @@ export class Renderer3D extends Renderer {
       cache.relief = relief;
       cache.reliefVer = reliefVer;
       cache.season = season;
+      cache.christmas = christmas;
       cache.team = f.team;
       cache.reveal = f.reveal;
       cache.treeLod = treeLod;
@@ -1195,13 +1212,20 @@ export class Renderer3D extends Renderer {
     const fk = flashOf(this.mood);
     const flashes = fk > 0 ? flashSources(f.g.effects, (x, y, t) => t === f.team || f.seen(x, y), c.x, c.y) : [];
     this.flashCount = flashes.length; // Prüfskript: Zahl der Mündungslichter im Bild
-    if (!(k > 0) && !flashes.length) return;
+    const xmasLights = [];
+    if (f.g.weather?.christmas) {
+      const xk = k > 0 ? Math.max(0.7, k) : 0.35;
+      for (const p of christmasDeco(f.g.map).lights) {
+        if (f.inRect(p.x, p.y, 120)) xmasLights.push({ ...p, mul: xk });
+      }
+    }
+    if (!(k > 0) && !flashes.length && !xmasLights.length) return;
     this.sync3d();
     const relief = f.relief;
     const has3d = (o) => o.kind === 'town' || hasMapTown3d(o);
     const list = k > 0 ? lightSources(f.items, c.x, c.y, has3d) : [];
     for (const p of flashes) p.mul = fk;
-    this.lights3d.update(flashes.concat(list), k, (x, y) => relief.displayAt(x, y), !f.reveal); // Mündungsfeuer zuerst (Platz im Puffer)
+    this.lights3d.update(flashes.concat(xmasLights, list), k, (x, y) => relief.displayAt(x, y), !f.reveal); // Mündungsfeuer zuerst (Platz im Puffer)
     this.lightsRoot.updateMatrixWorld();
     const gl = this.gl;
     gl.autoClear = false;

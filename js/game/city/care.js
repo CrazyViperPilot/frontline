@@ -1,8 +1,8 @@
 // Stadt (PRD §15), Pflege (seit v5.01): Kaserne, Fabrikhalle, Heliport und Krankenhaus heilen bzw. reparieren eigene Einheiten in
-// ihrem Umkreis (CITY.care). Läuft am Ende von updateCity (economy.js). Kein DOM, deterministisch.
+// ihrem Umkreis (CITY.care), Fahrzeuge auf den Plätzen der Werkstatt (CITY.care.workshop) schneller. Läuft am Ende von updateCity (economy.js). Kein DOM, deterministisch.
 import { CITY } from '../../data/city.js';
 import { KINDS } from '../../data/citykinds.js';
-import { sizeOf } from './cells.js';
+import { sizeOf, bayAt } from './cells.js';
 
 /** Pflege (seit v5.01): Werte aus CITY.care.by für ein Stadtgebäude (Ziel-Entity) oder null, wenn es nicht heilt oder repariert. */
 export function careOf(game, e) {
@@ -22,7 +22,8 @@ export function updateCare(game, c, dt) {
   const givers = [];
   for (const [i, e] of c.ents) {
     const spec = C.by[KINDS[c.kind[i] - 1]];
-    if (spec && e.alive) givers.push({ e, spec, r2: ((spec.radius + (c.part?.[i] ? sizeOf(KINDS[c.kind[i] - 1]) : 1) / 2) * c.cell) ** 2, rate: spec.rate * (C.levelMul[c.level[i]] ?? 1) });
+    const kind = KINDS[c.kind[i] - 1];
+    if (spec && e.alive) givers.push({ e, spec, bay: kind === C.workshop.kind, r2: ((spec.radius + (c.part?.[i] ? sizeOf(kind) : 1) / 2) * c.cell) ** 2, rate: spec.rate * (C.levelMul[c.level[i]] ?? 1) });
   }
   if (!givers.length) return;
   const power = c.stats.powerRatio ?? 1;
@@ -32,10 +33,12 @@ export function updateCare(game, c, dt) {
     const cls = careClass(u);
     let rate = 0;
     for (const g of givers) {
-      if (g.spec.units !== cls || g.rate <= rate) continue;
+      if (g.spec.units !== cls) continue;
+      const r = g.bay && bayAt(c, g.e, u.x, u.y) >= 0 ? g.rate * C.workshop.mul : g.rate; // Werkstatt: auf dem Reparaturplatz schneller
+      if (r <= rate) continue;
       const dx = u.x - g.e.x;
       const dy = u.y - g.e.y;
-      if (dx * dx + dy * dy <= g.r2) rate = g.rate;
+      if (dx * dx + dy * dy <= g.r2) rate = r;
     }
     if (!rate) continue;
     let heal = Math.min(u.maxHp - u.hp, u.maxHp * rate * power * dt);

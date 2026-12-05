@@ -22,6 +22,7 @@ const ODDS = {
   summer: { morning: 2, day: 5, evening: 3, night: 1 },
   autumn: { morning: 2, day: 2, evening: 5, night: 2 },
   winter: { morning: 3, day: 2, evening: 2, night: 3 },
+  christmas: { morning: 2, day: 1, evening: 4, night: 4 },
 };
 
 /** Stimmung für diese Partie: setting 'off' | 'random' | feste Stimmung; Zufall deterministisch aus dem Seed. Rückgabe null = keine. */

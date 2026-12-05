@@ -29,6 +29,7 @@ Regeln: PRD.md und `docs/prd/`, Werte `js/data/`. Stadt: `city/CLAUDE.md`. Jede 
 - `map.js`, `landscape.js`, `relief.js`, `mapdata.js` – Zufallskarte, Gelände, Höhenraster, Kartenformat. `generateMap`, `Relief`
 - `props.js`, `propfire.js`, `fieldwork.js`, `walls.js` – Props: Sperren, Deckung, Tore; Beschuss; Feldstellungen; hohe Mauern halten Direktfeuer auf. `fireBlocker`
 - `scars.js`, `animals.js` – Wracks und Krater, Tiere
+- `workshop.js` – Werkstatt der Fabrikhalle: Reparaturplätze, Befehl `workshop`. `cmdWorkshop`, `isWorkshop`, `freeBays`
 - `savegame.js` – Spielstand als JSON. `snapshotGame`, `restoreGame`
 - `ledger.js` – Kassenbuch je Team: Geld mit Grund buchen. `earn`, `spend`, `IN_KEYS`, `OUT_KEYS`
 

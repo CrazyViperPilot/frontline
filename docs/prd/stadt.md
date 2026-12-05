@@ -61,6 +61,10 @@ LKW und Transporthubschrauber fahren es wie bisher zu den vorderen FOBs; ist es 
   Strommangel bremst im Verhältnis.
   Gepflegt wird erst **6 s nach dem letzten Treffer** (nicht mitten im Gefecht); mehrere Gebäude in Reichweite zählen nicht doppelt, das schnellste gilt.
   Soldaten heilen gratis, **Fahrzeuge kosten Stahl** aus dem Stadtlager: die Hälfte ihres Stahlpreises für eine volle Reparatur (Kampfpanzer 60, Schützenpanzer 30), ohne Stahl keine Reparatur.
+  **Werkstatt der Fabrikhalle** (Paket „Werkstatt“): Die südliche Zellenreihe der Fabrikhalle ist eine offene Werkstatt mit **5 Reparaturplätzen** nebeneinander.
+  Sie ist für das eigene Team befahrbar (wie ein Tor), für den Gegner und für Bauten gesperrt. **Rechtsklick mit Fahrzeugen auf die eigene Fabrikhalle** (Befehl `workshop`)
+  schickt jedes auf einen freien Platz (nächstes Fahrzeug zuerst); ohne freien Platz warten sie vor der Werkstatt und werden dort im Umkreis repariert.
+  Auf einem Platz geht die Reparatur **× 1,5** so schnell (`CITY.care.workshop.mul`). Die KI schickt beschädigte Fahrzeuge beim Rückzug auf einen freien Platz.
   Eine Einheit, die gerade gepflegt wird, zeigt ein kleines grünes Kreuz links am Lebensbalken; ein gewähltes Pflegegebäude zeigt seinen Umkreis grün.
   Insassen (im Hubschrauber) werden nicht gepflegt.
   Die KI baut ab 10 Arbeitsstätten ein Krankenhaus (`CITY.ai.hospitalFrom`).

@@ -15,7 +15,7 @@ import { PROPS } from '../../data/props.js';
 import { canGarrison } from '../../game/garrison.js';
 import { FORMATION_NAMES } from '../../game/formation.js';
 import { hasCommander } from '../../game/commander.js';
-import { hasUnlock, unitBlock } from '../../game/research.js';
+import { hasUnlock, unitBlock, unitShown } from '../../game/research.js';
 import { RESEARCH } from '../../data/research.js';
 import { canShellRoads } from '../../game/roadwar.js';
 import { presetKinds, presetOf } from '../../game/logistics.js';
@@ -637,6 +637,7 @@ export const cardMethods = {
       for (const u of b.produces) if (!types.includes(u)) types.push(u);
     }
     for (const u of types) {
+      if (!unitShown(this.game, this.team, u)) continue; // Ausbaustufe: ein Knopf für A1 bzw. A2 (Forschung)
       const def = UNITS[u];
       const producers = blds.filter((b) => b.produces.includes(u));
       const ready = producers.find((b) => b.built && b.queue.length < BALANCE.queueMax);

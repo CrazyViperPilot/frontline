@@ -2,7 +2,7 @@
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/ai/army/`. Pfade relativ zu `js/ai/army/`.
 
-## produce.js (23 KB)
+## produce.js (24 KB)
 - produceMethods
   - queued(s, unitType) – Eingereihte Einheiten eines Typs in den Warteschlangen
   - fobCap()

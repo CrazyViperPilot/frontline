@@ -19,8 +19,8 @@ function howtoHtml() {
         `in seiner Nähe schießen deine Einheiten schneller und Verwundete heilen; fällt er, bekommt der Gegner 5 Punkte; in der Eroberung verliert dein Team 5 Tickets). ` +
         `Das Einheitenlimit beträgt klassisch ${BALANCE.slotCap} Plätze, in der Eroberung ${BALANCE.conquest.slotCap[2]} je Team: Soldat 1, Schützenpanzer 3, Kampfpanzer 5, ` +
         `Flakpanzer und SAM-Startrampe 2. Die Hauptstadt bildet keine Einheiten aus: Das machen Kaserne, Fabrikhalle und Heliport der Stadt (Geld, Fahrzeuge auch Stahl, je Einheit Einwohner; bezahlt wird erst beim Start, Warteschlange ${BALANCE.queueMax}; die Fabrikhalle baut auf Stufe 1 ein Fahrzeug nach dem anderen, mehr Linien per Ausbau). Sie heilen bzw. ` +
-        `reparieren auch Einheiten in ihrer Nähe; ein Krankenhaus heilt Soldaten im Umkreis von ${CITY.care.by.hospital.radius} Feldern. Ist oben Forschung an, ` +
-        `verbessert der Forschungsbaum (U) sie in 10 Stufen (mehr Reichweite, Panzerung, Tempo, Treibstoff-Reichweite und mehr) und schaltet Spezialeinheiten, schwere Fahrzeuge und Flugzeuge erst frei (🔒); ohne Forschung ist alles frei.</li>
+        `reparieren auch Einheiten in ihrer Nähe (Rechtsklick mit Fahrzeugen auf die Fabrikhalle: auf die Plätze ihrer Werkstatt, dort schneller); ein Krankenhaus heilt Soldaten im Umkreis von ${CITY.care.by.hospital.radius} Feldern. Ist oben Forschung an, ` +
+        `verbessert der Forschungsbaum (U) sie in 10 Stufen (mehr Reichweite, Panzerung, Tempo, Treibstoff-Reichweite und mehr) und schaltet Spezialeinheiten, schwere Fahrzeuge und Flugzeuge erst frei (🔒): jeder Strang beginnt mit seiner Einheit, später folgt die nächste (Kampfpanzer A1 → A2, F-16 → F-22); ohne Forschung ist alles frei (ohne A2).</li>
         <li>LKW (E) bringen Nachschub aus der Hauptstadt zu den vorderen FOBs und versorgen Einheiten in ihrer Nähe.</li>
         <li>FOB-Fahrzeug (B): fahr es an die Front und drück Aufbauen (D), dann steht sofort eine neue FOB mit ${Math.round(BALANCE.fob.startStock * 100)} % Lager (bis zu ${BALANCE.fob.max} FOBs, ohne überlappende Bauradien).</li>
         <li>Baufahrzeug (R): Mörser, Flak, Phalanx (Nahbereichsschutz gegen Hubschrauber und Mörsergranaten, Reichweite halber FOB-Radius, ${de(BUILDINGS.phalanx.buildTime / 60)} min Bauzeit, ` +
@@ -90,7 +90,7 @@ export function startHtml() {
         <div class="seg">${POINTS.map((p) => `<button type="button" data-pts="${p}">${p}</button>`).join('')}</div>
       </div>
       <div class="field">
-        <span class="flabel" title="Jahreszeit und wechselndes Wetter: Regen und Schnee senken die Sicht, Schnee bremst Fahrzeuge">Wetter</span>
+        <span class="flabel" title="Jahreszeit und wechselndes Wetter: Regen und Schnee senken die Sicht, Schnee bremst Fahrzeuge. Weihnachten: Winter mit Weihnachtsdeko und Weihnachtsmusik">Wetter</span>
         <div class="seg">${WEATHER_SETTINGS.map((k) => `<button type="button" data-weather="${k}">${WEATHER_LABELS[k]}</button>`).join('')}</div>
       </div>
       <div class="field">

@@ -28,7 +28,7 @@ export const CITY = {
     needRoad: true,
   },
   // Einwohner als Truppen (seit v4.82): ausgebildete Einheiten brauchen so viele freie Einwohner (Startarmee und Nachschub nicht)
-  crew: { default: 1, fobTruck: 2, ifv: 3, tank: 3, flak: 2, sam: 2, gepard: 3, pzh: 4, mlrs: 4, excavator: 2, bridgelayer: 2, recovery: 2, jammer: 2, littlebird: 2, transporter: 2, gunship: 2, f16: 2, f22: 2, u2: 2, su27: 2, a10: 2, c130: 3 },
+  crew: { default: 1, fobTruck: 2, ifv: 3, tank: 3, tank2: 3, flak: 2, sam: 2, gepard: 3, pzh: 4, mlrs: 4, excavator: 2, bridgelayer: 2, recovery: 2, jammer: 2, littlebird: 2, transporter: 2, gunship: 2, f16: 2, f22: 2, u2: 2, su27: 2, a10: 2, c130: 3 },
   // Flucht (seit v4.82): Wohnzellen in der Konfliktzone leeren sich, wenn in ihnen oder den Nachbarzellen geschossen wird
   flee: { reach: 1, calm: 60 }, // Nachbarschaft (Zellen) und Ruhezeit (s), bis die Bewohner zurückziehen dürfen
   startStock: { bm: 1500, mun: 600, fuel: 1000 }, // Startlager der Hauptstadt bei eingeschalteter Stadt (sonst unendlich)
@@ -65,7 +65,7 @@ export const CITY = {
   // Geld aus der Kasse, Metall aus dem Stadtlager, Einwohner als Truppen; kein LKW nötig, egal wo sie stehen.
   produces: {
     barracks: ['rifleman', 'medic', 'at', 'manpads', 'flamer', 'mortarteam', 'sniper', 'sapper', 'commander'], // Kaserne: Soldaten
-    factory: ['truck', 'scout', 'engineer', 'fobTruck', 'ifv', 'tank', 'flak', 'sam', 'gepard', 'pzh', 'mlrs', 'excavator', 'bridgelayer', 'recovery', 'jammer'], // Fabrikhalle: alle Fahrzeuge (auch das FOB-Fahrzeug)
+    factory: ['truck', 'scout', 'engineer', 'fobTruck', 'ifv', 'tank', 'tank2', 'flak', 'sam', 'gepard', 'pzh', 'mlrs', 'excavator', 'bridgelayer', 'recovery', 'jammer'], // Fabrikhalle: alle Fahrzeuge (auch das FOB-Fahrzeug)
     heliport: ['littlebird', 'transporter', 'gunship', 'drone', 'fpv'], // Heliport: Hubschrauber (seit E10 auch die Aufklärungsdrohne, seit E11 die Kamikazedrohne)
     stand: ['f16', 'f22', 'u2', 'su27', 'a10', 'c130'], // Stellplatz/Hangar (seit v5.35, F-22 seit v5.82, U-2 seit v5.83, Su-27 im Paket „Su-27“): je Stellplatz zwei Kampfflugzeuge (CITY.air.standJets, F-16, F-22 und Su-27 teilen sich die Plätze); die U-2 belegt den ganzen Stellplatz (standSlots), die dort auch stehen, tanken und nachladen
   },
@@ -91,6 +91,17 @@ export const CITY = {
       factory: { units: 'ground', radius: 2, rate: 0.02 }, // Bodenfahrzeuge
       heliport: { units: 'air', radius: 2, rate: 0.03 }, // Hubschrauber
       hospital: { units: 'inf', radius: 3, rate: 0.05 }, // Krankenhaus: Soldaten (Stufe 1: 20 s von 0 auf voll)
+    },
+    // Werkstatt der Fabrikhalle (Paket „Werkstatt“): die südliche Zellenreihe des 5 × 5-Quadrats ist für eigene Einheiten befahrbar,
+    // darin n Reparaturplätze nebeneinander. Rechtsklick auf die eigene Fabrikhalle (Befehl workshop) schickt Fahrzeuge auf freie Plätze.
+    // Maße in px ab der Mitte der Fabrikhalle (gleich im 3D-Modell, render/bigplan.js): Plätze ab x0, je w breit, Haltepunkt bei y.
+    workshop: {
+      kind: 'factory', // Großbau mit Werkstatt
+      n: 5, // Reparaturplätze
+      x0: -150, // linke Kante des ersten Platzes (px ab Mitte)
+      w: 60, // Breite je Platz (px)
+      y: 124, // Haltepunkt der Fahrzeuge (px südlich der Mitte, in der südlichen Zellenreihe)
+      mul: 1.5, // Reparatur auf einem Platz × so schnell wie im Umkreis der Fabrikhalle
     },
   },
 
@@ -129,7 +140,7 @@ export const CITY = {
   startKero: 300, // Kerosin im Stadtlager zu Beginn (seit v5.20; F-16 und Hubschrauber tanken es)
   // Metall je ausgebildeter Einheit (zusätzlich zum Geld); fehlt die Sorte, kostet sie kein Metall
   // seit Paket Balance-Preise (Metall alt→neu): ifv 60→120, tank 120→250, pzh 140→280, mlrs 160→300, gepard 100→180, flak 60→80, sam 80→110, littlebird 60→120, gunship 120→250, transporter 80→120, drone 30→50, fpv 30→50, f16 160→320, su27 160→330, a10 180→360, u2 150→300, c130 200→380, f22 220→450
-  metalCost: { truck: 20, scout: 30, engineer: 20, fobTruck: 80, ifv: 120, tank: 250, flak: 80, sam: 110, gepard: 180, pzh: 280, mlrs: 300, excavator: 80, bridgelayer: 70, recovery: 40, jammer: 40, littlebird: 120, drone: 50, fpv: 50, transporter: 120, gunship: 250, f16: 320, f22: 450, u2: 300, su27: 330, a10: 360, c130: 380 },
+  metalCost: { truck: 20, scout: 30, engineer: 20, fobTruck: 80, ifv: 120, tank: 250, tank2: 280, flak: 80, sam: 110, gepard: 180, pzh: 280, mlrs: 300, excavator: 80, bridgelayer: 70, recovery: 40, jammer: 40, littlebird: 120, drone: 50, fpv: 50, transporter: 120, gunship: 250, f16: 320, f22: 450, u2: 300, su27: 330, a10: 360, c130: 380 },
   // Markt: handelt in Losen; verkaufen bringt wenig, kaufen kostet viel (Geld je Los)
   // surge: Aufschlag auf den Kaufpreis einer Ware für das Team, je gekauftem Los (multiplikativ: 8 %); calm: Anteil des Aufschlags, der je s
   // abklingt (1 %, unter heatMin fällt er ganz weg). Verkaufspreise bleiben fest. Paket „Knappes Geld“.

@@ -137,6 +137,7 @@ Neue Befehle: Rezept `docs/rezepte/neuer-befehl.md`.
 | `cityUpgrade` | `buildingId` | `city/commands.js` `cmdCityUpgrade` | Stellplatz eine Stufe ausbauen (Überdachung, Stahlbeton-Shelter) gegen Geld, BM und Stahl |
 | `cityConnect` | `buildingId` | `city/commands.js` `cmdCityConnect` | Straße zum Lager: kürzester Weg aus neuen, bezahlten Straßenzellen vom Stadtgebäude zur Straße zum Lager (höchstens `CITY.playerConnect`) |
 | `layBridge` | `ids, c, r` | `river.js` `cmdLayBridge` | Brückenleger legt auf einer Flusszelle am Ufer eine Behelfsbrücke (E14); Schritt `updateBridgeLayers` (nach `updateBridges`) |
+| `workshop` | `ids, buildingId` | `workshop.js` `cmdWorkshop` | Bodenfahrzeuge fahren auf freie Reparaturplätze der eigenen Fabrikhalle (Werkstatt), überzählige warten davor |
 | `dig` | `ids, c0, r0, c1, r1, append?` | `excavator.js` `cmdDig` | Bagger räumen die Zellen des Rechtecks nacheinander (Zonenstraße, Bäume, Häuser, eigene Gebäude, Schutt und gegnerische Straßen) |
 | `shellRoad` | `ids, c0, r0, c1?, r1?` | `roadwar.js` `cmdShellRoad` | Einheiten mit Granaten oder Raketen beschießen die Straßenzellen des Rechtecks, bis sie zu Schutt werden (Paket „Straßen“, Teil 3) |
 | `fieldwork` | `ids, kind, x, y, rot?, x2?, y2?` | `fieldwork.js` `cmdFieldwork` | Bauer laufen hin und errichten eine Feldstellung (Prop aus `PROPS.field`); Baumaterial bei Fertigstellung |

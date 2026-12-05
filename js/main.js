@@ -1,6 +1,6 @@
 // Bootstrap (docs/archiv/verlauf.md §5 main.js): Startmenü, Spiel erzeugen, Schleife, URL-Parameter, Service Worker.
 // URL: ?seed=N (feste Karte) · ?river=0|1 (Fluss) · ?speed=N (Startgeschwindigkeit) · ?debug=1 (Karte aufgedeckt, M = +1000, bis 10×) · ?perf=1 (Messanzeige, F3).
-// Debug: ?mood=morning|day|evening|night (Lichtstimmung) · ?weather=summer|autumn|winter (Jahreszeit) · ?wx=clear|rain|fog|snow (Wetter sofort, ohne Wechsel).
+// Debug: ?mood=morning|day|evening|night (Lichtstimmung) · ?weather=summer|autumn|winter|christmas (Jahreszeit) · ?wx=clear|rain|fog|snow (Wetter sofort, ohne Wechsel).
 import { BALANCE } from './data/balance.js';
 import { Game } from './game/game.js';
 import { loadMap } from './ui/mapstore.js';
@@ -681,7 +681,7 @@ function buildSession(game, ai, opts, view) {
   const renderer = makeRenderer(game, camera);
   if (!renderer) return void showNoWebGL2(overlay, 'WebGL2-Zeichenfläche ließ sich nicht anlegen'); // Prüfung bestand, Anlegen scheiterte
   const moodSetting = DEBUG && MOOD_SETTINGS.includes(params.get('mood')) ? params.get('mood') : opts.mood ?? 'off';
-  renderer.mood = pickMood(moodSetting, seed, game.weather.season); // nur Optik, ?debug=1&mood=night
+  renderer.mood = pickMood(moodSetting, seed, game.weather.christmas ? 'christmas' : game.weather.season); // nur Optik, ?debug=1&mood=night
   const controller = new Controller(game, HUMAN, camera);
   const hud = new Hud(hudRoot, game, HUMAN, controller, app);
   controller.onMessage = (text) => hud.pushMessage(text);

@@ -122,3 +122,15 @@ test('KI reiht nur ein, was gerade starten kann, und nimmt hängende Aufträge z
   ai.dropStuck({ producers: [fab] });
   assert.equal(fab.queue.length, 0);
 });
+
+test('KI (now: true) reiht nur ein, wenn ein Ausbildungsplatz frei ist: kein wartender Auftrag zieht später Geld ab', () => {
+  // Paket „Ausbildung: Warteschlange“, nach dem Zusammenführen gemessen: wartende KI-Aufträge zahlten jedes eingehende Geld sofort
+  // und umgingen die Sparlogik der KI (Seed 13, Team 0: Stadt bis Minute 5 ohne Ausbau, nach 20 min 5 Werke statt 32).
+  const { g, kas } = setup();
+  const now = () => g.issue(0, { type: 'train', buildingId: kas.id, unit: 'rifleman', now: true });
+  for (let k = 0; k < kas.trainSlots; k++) assert.ok(now().ok, `Platz ${k + 1}`);
+  const r = now();
+  assert.equal(r.ok, false, 'alle Plätze belegt');
+  assert.equal(r.reason, 'Alle Ausbildungsplätze belegt');
+  assert.ok(kas.queue.every((e) => !e.wait), 'nur laufende Einträge');
+});

@@ -11,3 +11,5 @@ Ein Verweis auf `Grid` oder `Relief` von anderswo im Zustand bricht das Speicher
 `ui/saves.js` speichert in IndexedDB und auf dem Webspace (PHP `api/save.php` in diesem Repo),
 `main.js` ruft es auf (`captureSave`, `resumeGame`). Regeln und Pflege: PRD §16. `SAVE_FORMAT` steht auf 6; Stände mit einem anderen Format laden nicht (`main.js`,
 Liste im Startmenü: „andere Version, nicht ladbar“).
+Forschung: `game.techTree` trägt die Fassung des Baums (`RESEARCH.version`); lädt ein Stand aus einer älteren Fassung, erstattet `migrateResearch`
+(`game/research.js`) alles Erforschte, Laufende und Wartende voll und setzt die Forschung auf Stufe 1 zurück (Schlüssel bedeuten im neuen Baum anderes).

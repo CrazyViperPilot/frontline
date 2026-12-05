@@ -1,4 +1,4 @@
-# Symbol-Index render (Teil 1 von 3, bigbuild.js bis ground.js)
+# Symbol-Index render (Teil 1 von 3, bigbuild.js bis govquarter.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render/`. Pfade relativ zu `js/render/`.
 
@@ -72,6 +72,12 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - clamp() – Mitte in der Karte halten (schräg von oben reicht das, damit jeder Rand erreich…
   - visibleQuad() – Bildschirmecken (Welt, Boden auf Höhe 0) im Uhrzeigersinn: oben links, oben rec…
   - visibleRect() – Umschließendes Weltrechteck des sichtbaren Ausschnitts {x0, y0, x1, y1} (kann ü…
+
+## christmas.js (9.9 KB)
+- snowmanLook3d(o, out) – Schneemann für Props3D
+- giftLook3d(o, out) – Geschenkpaket für Props3D
+- xmasTreeLook3d(o, out) – Großer Park-Weihnachtsbaum für Props3D
+- christmasDeco(map) – Weihnachtsdeko einer Karte (einmal je Karte berechnet, rein visuell): große Par…
 
 ## cityhall.js (3.8 KB)
 - M – Maße in Weltpixeln ab der Mitte; Höhen in Bildschirm-Pixeln bei Zoom 1 wie die…
@@ -163,8 +169,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - quarterItems(grid, b) – Iso: die Gruppen der Hauptstadt b als Objekte für die Tiefensortierung { x, y,…
 - _quarter – Für Tests: Plan, Gruppen und Hilfen
 - QUARTER_PAL – Farben für die 3D-Ansicht (render3d/gov3d.js)
-
-## ground.js (14 KB)
-- SKIRT_BOTTOM – Unterkante des Erdschnitts am Kartenrand
-- LIGHT_ELEV – Lichthöhe (z-Anteil des Lichtvektors)
-- LIGHT_AZ – Himmelsrichtung der Sonne in der Welt (Bogenmaß, atan2 des Lichtvektors): fest,…

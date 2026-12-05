@@ -69,9 +69,11 @@ test('Gebäude: Werte und Kosten', () => {
 test('Tasten doppeln sich nicht', () => {
   const bldKeys = Object.values(BUILDINGS).map((b) => b.hotkey).filter(Boolean);
   assert.equal(new Set(bldKeys).size, bldKeys.length, `Baumenü-Tasten doppelt: ${bldKeys.join(' ')}`);
-  // Stadt-Ausbilder (Kaserne, Fabrikhalle, Heliport, Stellplatz): je Befehlskarte jede Taste einmal
+  // Stadt-Ausbilder (Kaserne, Fabrikhalle, Heliport, Stellplatz): je Befehlskarte jede Taste einmal. Eine Ausbaustufe (replaces) teilt
+  // die Taste ihrer Vorgängerin, die Befehlskarte zeigt nur einen der beiden Knöpfe (unitShown).
   for (const [k, list] of Object.entries(CITY.produces)) {
-    const keys = list.map((t) => UNITS[t]?.hotkey);
+    for (const t of list) if (UNITS[t]?.replaces) assert.equal(UNITS[t].hotkey, UNITS[UNITS[t].replaces].hotkey, `${t}: Taste wie ${UNITS[t].replaces}`);
+    const keys = list.filter((t) => !UNITS[t]?.replaces).map((t) => UNITS[t]?.hotkey);
     assert.ok(keys.every(Boolean), `CITY.produces.${k}: Einheit ohne Taste`);
     assert.equal(new Set(keys).size, keys.length, `Ausbildungstasten ${k} doppelt: ${keys.join(' ')}`);
   }
@@ -108,18 +110,20 @@ test('Startarmee, Nachschub und Einheitenlimit passen zusammen', () => {
 });
 
 test('Forschung, Schwierigkeit, KI-Mischung und Startmenü', () => {
-  // Forschungsbaum (js/data/research.js): je Ast eine Forschung je Stufe, nur bekannte Gruppen, Werte und Fähigkeiten
+  // Forschungsbaum (js/data/research.js): je Strang eine Forschung je Stufe ab `from` bis Stufe 10, nur bekannte Gruppen, Werte und Fähigkeiten;
+  // ein Knoten ohne Wirkung schaltet eine Einheit frei (unitReq)
   const GROUPS = new Set([...Object.values(RESEARCH.groups).flat(), 'veh', 'air', 'all', 'bld']); // eine Einheit kann mehreren Gruppen angehören (Gepard)
   const STATS = new Set(['range', 'sight', 'dmg', 'dmgInf', 'dmgVeh', 'dmgAir', 'rof', 'armor', 'speed', 'fuel', 'acc', 'evade', 'regen', 'rearm', 'build', 'repair', 'abilityCd']);
   for (const t of Object.keys(RESEARCH.groups)) assert.ok(UNITS[t], `research.groups: unbekannte Einheit '${t}'`);
   assert.equal(RESEARCH.money.length, RESEARCH.tiers);
   assert.equal(RESEARCH.time.length, RESEARCH.tiers);
-  assert.ok(Object.keys(RESEARCH.lanes).length >= RESEARCH.perTier, 'genug Äste, um jede Stufe zu öffnen');
+  for (let t = 1; t < RESEARCH.tiers; t++) assert.ok(Object.values(RESEARCH.items).filter((i) => i.tier === t).length >= RESEARCH.perTier, `Stufe ${t}: genug Forschungen, um Stufe ${t + 1} zu öffnen`);
   for (const [lane, L] of Object.entries(RESEARCH.lanes)) {
-    assert.equal(L.items.length, RESEARCH.tiers, `Ast ${lane}: ${L.items.length} statt ${RESEARCH.tiers} Forschungen`);
-    for (const it of L.items) {
+    assert.equal((L.from ?? 1) + L.items.length - 1, RESEARCH.tiers, `Strang ${lane}: endet nicht auf Stufe ${RESEARCH.tiers}`);
+    for (const [i, it] of L.items.entries()) {
       assert.ok(it.name && it.short, `${lane}: Name und Kurzname`);
-      assert.ok(Object.keys(it.fx).length || it.unlock, `${it.name}: ohne Wirkung`);
+      const key = `${lane}${(L.from ?? 1) + i}`;
+      assert.ok(Object.keys(it.fx).length || it.unlock || RESEARCH.items[key].units.length, `${it.name}: ohne Wirkung`);
       if (it.unlock) assert.ok(['smoke', 'mines', 'autoturret'].includes(it.unlock), `${it.name}: unlock ${it.unlock}`);
       for (const [g, st] of Object.entries(it.fx)) {
         assert.ok(GROUPS.has(g), `${it.name}: Gruppe ${g}`);

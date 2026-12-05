@@ -26,7 +26,7 @@ Bild in 3D: `../render3d/`. Hier: Kamera, Daten der Modelle, Bodenschicht, Oberf
 - `nature.js` – Bäume, Büsche, Felsen, Tiere. `treeLook3d`, `rockLook3d`, `forestKind`
 - `ground.js`, `groundtex.js`, `reliefimg.js`, `terrain.js` – WebGL-Boden, Nebel, Gras, Geländebild, Kartenbild. `LIGHT_AZ`, `buildTerrain`
 - `ways.js`, `fields.js` – Feldwege, Gleise, Straßenmuster (Fotos `textures/`); Äcker, Weiden. `drawWays`, `buildFields`, `fieldBales`
-- `bridge.js`, `season.js` – Brücken und Furtstangen; Jahreszeitenfarben. `drawBridgeIso`, `seasonal`
+- `bridge.js`, `season.js`, `christmas.js` – Brücken, Furtstangen; Jahreszeitenfarben; Weihnachtsdeko (`christmasDeco`)
 - `mood.js` – Tageslicht. `drawMood`; `weatherfx.js` – Wind der Schneeflocken in 3D. `windDrift`
 - `minimap.js` – Minimap. `Minimap`
 

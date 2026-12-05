@@ -213,6 +213,10 @@ export class Lights3D {
     };
     for (const p of list) {
       const h = ground(p.x, p.y);
+      if (p.headOnly) {
+        put(p.x, p.y, h + (p.z ?? CFG.lamp.z), p.r, p.color, p.k * (p.mul ?? k), true);
+        continue;
+      }
       put(p.x, p.y, h + 0.6, p.r, p.color, p.k * (p.mul ?? k), false); // mul: eigene Stärke der Stimmung (Mündungsfeuer)
       if (p.head) put(p.x, p.y, h + CFG.lamp.z, CFG.lamp.head, [255, 246, 214], Math.min(1, 1.2 * k), true);
     }

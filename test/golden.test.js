@@ -35,9 +35,9 @@ const FULL = { weather: 'random', research: true, river: true }; // wie BALANCE.
 // prettier-ignore
 // Läufe (play) neu gesetzt mit v5.61 (Review-Paket P8: Wegsuche mit Budget je Schritt, unerreichbare Ziele, lange Suchen); Paket K1: KI bildet Unterstützer aus; Paket K2: KI bildet Artillerie aus und lässt sie feuern; Start und Läufe: Paket „Startaufstellung mit Stadt“ (Einheiten nach dem Startviertel aufgestellt); Karten und Läufe: Paket „Zäune und Mauern“ (Props an Äckern, Wege je Bewegungsklasse), Militär-Props (Feldlager an Kisten), Industrie-Props (Lagerhöfe an Hallen), Zivil-Props (Hecken, Kriegsspuren, Kleinkram an Häusern); Läufe: Paket „Schnelle Wegsuche“ (Sichtlinien-Fast-Path, verzögerte Taschenprüfung, Mikro-Bewegung, Verfolgung ohne Stillstand, Spieler-Priorität); Läufe: Paket „Mikro-Wegpunkte“ (weicheres Vorbeigleiten um stehende eigene Einheiten); Läufe: Paket „KI-Artillerie an der Front“ (Frontanker, Reichweiten-Stellung, Zielwahl für alle indirekten Typen, ARTY_MONEY 200); Läufe: Paket „KI-Manöver und Flanken“ (Zangenmanöver, kontextabhängige Formationen, mobile Flanken-Überfälle); Läufe: Paket „KI-Truppentransport“ (mechanisierte Infanterie im IFV, Hubschrauber-Luftlandung, C-130-Fallschirmjäger); Läufe: Paket „KI-Hot-Zone“ (Hot-Zone-Ausrichtung in army() und Bohrer-Bau/-Aktivierung); Lauf Seed 3 ab 120 s: Paket „KI-Phalanx und Feldstellungen“ (Sandsack-Linien beim Eingraben, Baufahrzeug-Barrieren; nachgetragen im Paket „Main grün“)
 const GOLDEN = {
-  2: { map: 'd6ac9a39354b', river: 'fb126771b3fa', start: '22569bcc0b96', play: ['d482e84c6d62', '2f76795bb96f', '32eef9a75d7c', '64297bfe2bbe'] },
-  3: { map: '1e484afad6dd', river: '1e9ceb1e6039', start: 'edc66d25a734', play: ['08fb0a62e4b4', '8bae4e13622c', 'a49a5b4845a2', '23d31007c526'] },
-  7: { map: '64731b43c2ab', river: '7085f4df1117', start: 'eb52cc8c8cf9', play: ['09f788026071', '4fa78eda2e2a', '22bbc1894754', '17c227e6032e'] },
+   2: { map: 'd6ac9a39354b', river: 'fb126771b3fa', start: '22569bcc0b96', play: ['a59c6f4d93d0', 'f1e13c670dfb', '47c72799ce7d', '54f0a2249ff0'] },
+   3: { map: '1e484afad6dd', river: '1e9ceb1e6039', start: 'edc66d25a734', play: ['0d65b49bf454', '2c03cb68f831', 'decba69d140c', '0d8093be7875'] },
+   7: { map: '64731b43c2ab', river: '7085f4df1117', start: 'eb52cc8c8cf9', play: ['385294f21db3', '961f48503b64', '76411de8010d', '54015cfcb9f3'] },
 };
 
 /** Prüfsumme (12 Hex-Zeichen) über einen Wert: Zahlen exakt (String), Typed Arrays als Bytes, Objekte mit sortierten Schlüsseln. */

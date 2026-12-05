@@ -1,4 +1,5 @@
-// Forschungsbaum (seit v5.04): 10 Stufen, 7 Äste, je Stufe 3 fertige Forschungen öffnen die nächste, Vorgänger im Ast nötig,
+// Forschungsbaum (seit v5.04, Stränge nach Einheiten seit Paket „Forschungsbaum nach Einheiten“): 10 Stufen, 11 Stränge, je Stufe
+// 3 fertige Forschungen öffnen die nächste, Vorgänger im Strang nötig,
 // Warteschlange bis 3, Geld beim Einreihen, Abbruch erstattet. Forschungen verbessern Werte je Gruppe und schalten Einheiten frei (unitReq).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -40,18 +41,23 @@ function empty(opts = {}) {
 }
 const research = (g, key, t = 0) => g.issue(t, { type: 'research', buildingId: mainOf(g, t).id, key });
 
-test('Baum: 10 Stufen, 8 Äste (seit v5.19), 80 Forschungen; jede hat Vorgänger im Ast und eine Wirkung in Worten', () => {
+test('Baum: 10 Stufen, 11 Stränge, 105 Forschungen; jede hat Vorgänger im Strang und eine Wirkung in Worten', () => {
   assert.equal(R.tiers, 10);
-  assert.equal(Object.keys(R.lanes).length, 8);
-  assert.equal(RESEARCH_KEYS.length, 80);
+  assert.equal(Object.keys(R.lanes).length, 11);
+  assert.equal(RESEARCH_KEYS.length, 105);
   for (const k of RESEARCH_KEYS) {
     const it = R.items[k];
-    assert.equal(it.req, it.tier > 1 ? `${it.lane}${it.tier - 1}` : null);
+    const first = R.lanes[it.lane].from ?? 1;
+    assert.equal(it.req, it.tier > first ? `${it.lane}${it.tier - 1}` : null);
     assert.equal(it.money, R.money[it.tier - 1]);
     assert.ok(researchEffect(k).length > 10, `${k}: ${researchEffect(k)}`);
   }
-  assert.match(researchEffect('tank1'), /Kampfpanzer: Waffenreichweite \+6 %, Sicht \+5 %/);
-  assert.match(researchEffect('tank2'), /Reichweite mit einer Tankfüllung \+18 %/);
+  // jeder Strang mit Einheit beginnt mit ihrer Freischaltung (Daniels Wunsch 2026-12-04); Stellungen haben keine Einheit
+  for (const [lane, L] of Object.entries(R.lanes)) if (lane !== 'def') assert.ok(R.items[`${lane}${L.from ?? 1}`].units.length, `${lane}: beginnt nicht mit einer Einheit`);
+  assert.equal(R.items.jet3.req, null, 'Kampfjets beginnen auf Stufe 3');
+  assert.match(researchEffect('tank2'), /Kampfpanzer: Waffenreichweite \+6 %, Sicht \+5 %/);
+  assert.match(researchEffect('tank5'), /schaltet frei: Kampfpanzer A2 \(ersetzt Kampfpanzer A1: 1400 statt 1100 HP, Tank 80 statt 60 s Fahrt\)/);
+  assert.match(researchEffect('cas5'), /^A-10: nehmen 15 % weniger Schaden/);
 });
 
 test('Aus (Standard): keine Forschung, alle Faktoren 1, alle Einheiten frei; an: Forschung schaltet Einheiten frei (unitReq)', () => {
@@ -94,47 +100,50 @@ test('Freischaltung: jede Einheit in unitReq gibt es, ihre Forschung nennt sie; 
     assert.ok(researchEffect(key).startsWith('schaltet frei: ') && researchEffect(key).includes(UNITS[u].name), researchEffect(key));
   }
   for (const u of ['rifleman', 'medic', 'at', 'sapper', 'truck', 'engineer', 'fobTruck', 'flak', 'commander']) assert.equal(R.unitReq[u], undefined, u);
-  assert.equal(R.items[R.unitReq.f22].tier, 10);
+  // Staffelung des neuen Baums: Einheit, Strang und Stufe
+  const at = (u) => `${R.items[R.unitReq[u]].lane}${R.items[R.unitReq[u]].tier}`;
+  assert.deepEqual(['tank', 'tank2', 'f16', 'su27', 'f22', 'a10', 'gepard', 'pzh'].map(at), ['tank1', 'tank5', 'jet3', 'jet3', 'jet7', 'cas4', 'aa4', 'art3']);
+  // jede Einheit mit Freischaltung hat genau einen Knoten ohne eigene Wirkung, und jeder solche Knoten schaltet etwas frei
+  for (const [k, it] of Object.entries(R.items)) if (!Object.keys(it.fx).length && !it.unlock) assert.ok(it.units.length, `${k}: ohne Wirkung und ohne Einheit`);
 });
 
 test('Stufen: erst 3 Forschungen der Stufe davor; Vorgänger im Ast; Warteschlange bis 3, Geld beim Einreihen', () => {
   const g = empty({ research: true, startMoney: 1e6 });
   const tech = g.teams[0].tech;
-  assert.match(researchBlock(g, 0, 'tank2'), /Benötigt Richtoptik/);
-  assert.match(researchBlock(g, 0, 'tank2'), /Richtoptik/);
+  assert.match(researchBlock(g, 0, 'tank2'), /Benötigt Kampfpanzer A1/);
   const m0 = g.teams[0].res.money;
   assert.ok(research(g, 'tank1').ok);
   assert.equal(tech.cur.key, 'tank1');
   // Nachfolger darf schon warten (der Vorgänger läuft), Stufe 2 aber erst mit 3 geplanten Forschungen der Stufe 1
   assert.match(researchBlock(g, 0, 'tank2'), /Stufe 2: erst 3 Forschungen der Stufe 1/);
   assert.ok(research(g, 'inf1').ok);
-  assert.ok(research(g, 'mech1').ok);
+  assert.ok(research(g, 'ifv1').ok);
   assert.equal(researchBlock(g, 0, 'tank2'), '', 'mit drei geplanten Forschungen der Stufe 1');
   assert.ok(research(g, 'tank2').ok);
-  assert.deepEqual(tech.queue, ['inf1', 'mech1', 'tank2']);
+  assert.deepEqual(tech.queue, ['inf1', 'ifv1', 'tank2']);
   assert.equal(g.teams[0].res.money, m0 - 3 * R.money[0] - R.money[1], 'bezahlt beim Einreihen');
-  assert.match(researchBlock(g, 0, 'air1'), /Warteschlange voll/);
+  assert.match(researchBlock(g, 0, 'heli1'), /Warteschlange voll/);
   // Abbruch einer Stufe-1-Forschung: tank2 verliert seine Stufe und fällt mit heraus, beides erstattet
   const m1 = g.teams[0].res.money;
-  assert.ok(g.issue(0, { type: 'cancelResearch', key: 'mech1' }).ok);
+  assert.ok(g.issue(0, { type: 'cancelResearch', key: 'ifv1' }).ok);
   assert.deepEqual(tech.queue, ['inf1']);
   assert.equal(g.teams[0].res.money, m1 + R.money[0] + R.money[1]);
   // fertig: die nächste rückt nach, Meldungen
   run(g, R.items.tank1.time + 0.5);
   assert.deepEqual(tech.done, ['tank1']);
   assert.equal(tech.cur.key, 'inf1');
-  assert.ok(research(g, 'mech1').ok);
-  run(g, R.items.inf1.time + R.items.mech1.time + 1);
+  assert.ok(research(g, 'ifv1').ok);
+  run(g, R.items.inf1.time + R.items.ifv1.time + 1);
   assert.equal(tech.tier, 2, 'drei Forschungen der Stufe 1: Stufe 2 offen');
   const msgs = g.drainEvents().filter((e) => e.type === 'message').map((e) => e.text);
-  assert.ok(msgs.some((t) => /Richtoptik erforscht/.test(t)));
+  assert.ok(msgs.some((t) => /Kampfpanzer A1 erforscht: schaltet frei: Kampfpanzer A1/.test(t)));
   assert.ok(msgs.includes('Forschungsstufe 2 offen'));
   assert.ok(msgs.includes('Der Gegner forscht auf Stufe 2'));
   // nur die Hauptstadt; ohne Geld nicht
   const fob = g.spawnBuilding('fob', 0, 60, 60);
-  assert.equal(g.issue(0, { type: 'research', buildingId: fob.id, key: 'air1' }).ok, false);
+  assert.equal(g.issue(0, { type: 'research', buildingId: fob.id, key: 'heli1' }).ok, false);
   g.teams[0].res.money = 0;
-  assert.equal(research(g, 'air1').ok, false);
+  assert.equal(research(g, 'heli1').ok, false);
 });
 
 test('Wirkung: Kampfpanzer (Reichweite, Treibstoff, Panzerung), Infanterie (Westen, tödlicher Volltreffer bleibt), Gebäude, Sicht', () => {
@@ -142,12 +151,14 @@ test('Wirkung: Kampfpanzer (Reichweite, Treibstoff, Panzerung), Infanterie (West
   const tech = g.teams[0].tech;
   const tank = g.spawnUnit('tank', 0, 1000, 1000);
   const rifle = g.spawnUnit('rifleman', 0, 1100, 1000);
-  tech.done.push('tank1', 'tank2', 'tank4', 'tank7', 'inf2', 'def1', 'elec1');
+  tech.done.push('tank1', 'tank2', 'tank4', 'tank7', 'tank9', 'inf3', 'def1', 'elec2');
   assert.ok(Math.abs(rangeMul(g, tank) - 1.06 * 1.1) < 1e-9, 'Richtoptik und Feuerleitrechner');
   assert.ok(Math.abs(sightMul(g, tank) - 1.05 * 1.05) < 1e-9, 'Optik und Gefechtsfunk (alle Einheiten)');
-  assert.equal(modOf(g, tank, 'fuel'), 0.85);
+  assert.equal(modOf(g, tank, 'fuel'), 0.9, 'Bordwerkstatt');
   assert.equal(armorMul(g, tank, 100), 0.9);
   assert.equal(armorMul(g, rifle, 10), 0.9);
+  const a2 = g.spawnUnit('tank2', 0, 900, 1000);
+  assert.ok(Math.abs(rangeMul(g, a2) - 1.06 * 1.1) < 1e-9, 'Kampfpanzer-Forschung wirkt auch auf den A2');
   assert.equal(armorMul(g, rifle, rifle.def.hp), 1, 'Volltreffer bleibt tödlich');
   assert.equal(modOf(g, rifle, 'range'), 1, 'Panzerforschung wirkt nicht auf Infanterie');
   const fob = mainOf(g, 0);
@@ -179,7 +190,7 @@ test('Selbstheilung (Feldsanitäter), Nebel und Minen erst nach ihrer Forschung'
   rifle.lastHitTime = -100;
   run(g, 2);
   assert.equal(rifle.hp, 50, 'ohne Sanitäter keine Heilung');
-  tech.done.push('inf5', 'log5');
+  tech.done.push('inf6', 'log5');
   run(g, 2);
   assert.ok(rifle.hp > 50, 'Feldsanitäter heilen');
   assert.equal(g.issue(0, { type: 'smoke', ids: [tank.id] }).ok, true);
@@ -198,7 +209,7 @@ test('Befehlskarte: Forschung (U) öffnet das Menü; gesperrte Einheit mit 🔒 
   c.view.selection.add(trainer(g, 'tank').id);
   assert.match(btn('S').label, /^🔒 /);
   assert.equal(btn('S').enabled, false);
-  assert.match(btn('S').reason, /erst „Wuchtgeschosse/);
+  assert.match(btn('S').reason, /erst „Kampfpanzer A1“ erforschen/);
   c.handleHotkey('S');
   assert.deepEqual([opened, at], [1, R.unitReq.tank], 'Taste öffnet den Baum an der Forschung');
   g.teams[0].tech.done.push(R.unitReq.tank);
@@ -232,4 +243,60 @@ test('KI: forscht ab ihrer Zeit Stufe für Stufe, höchstens eine wartend, nach 
     const it = R.items[k];
     if (it.req) assert.ok(tech.done.includes(it.req), `${k} ohne Vorgänger`);
   }
+});
+
+test('Kampfpanzer A2: nur mit Forschung, ersetzt danach den A1 in der Fabrikhalle (ein Knopf, Taste S), mehr HP und Tank', () => {
+  assert.equal(UNITS.tank2.replaces, 'tank');
+  assert.equal(UNITS.tank2.hotkey, UNITS.tank.hotkey);
+  assert.ok(UNITS.tank2.hp > UNITS.tank.hp && UNITS.tank2.fuelMax > UNITS.tank.fuelMax);
+  const train = (game, u) => {
+    const b = trainer(game, 'tank');
+    b.queue.length = 0;
+    return game.issue(0, { type: 'train', buildingId: b.id, unit: u });
+  };
+  // ohne Forschung: kein A2, der A1 ist frei
+  const off = empty({ startMoney: 1e6 });
+  off.city[0].metal = 1e5;
+  noCrew(() => {
+    assert.match(train(off, 'tank2').reason, /nur mit Forschung/);
+    assert.ok(train(off, 'tank').ok);
+  });
+  const g = empty({ research: true, startMoney: 1e6 });
+  g.city[0].metal = 1e5;
+  const c = new Controller(g, 0, null);
+  c.view.selection.add(trainer(g, 'tank').id);
+  const card = () => c.commandCard().filter((e) => e.hotkey === 'S');
+  assert.deepEqual(card().map((e) => e.label), ['🔒 KPz A1'], 'vor der Forschung: A1 gesperrt, A2 unsichtbar');
+  g.teams[0].tech.done.push('tank1');
+  assert.deepEqual(card().map((e) => e.label), ['KPz A1']);
+  g.teams[0].tech.done.push('tank5');
+  assert.deepEqual(card().map((e) => e.label), ['KPz A2'], 'nach A2: ein Knopf, gleiche Taste');
+  noCrew(() => {
+    assert.match(train(g, 'tank').reason, /ersetzt durch Kampfpanzer A2/);
+    assert.ok(train(g, 'tank2').ok);
+  });
+  const u = g.spawnUnit('tank2', 0, 800, 800);
+  assert.equal(u.maxHp, UNITS.tank2.hp);
+  assert.equal(u.fuel, UNITS.tank2.fuelMax);
+});
+
+test('Spielstand aus dem alten Baum: Forschung beim Laden voll erstattet, neu ab Stufe 1', async () => {
+  const { snapshotGame, restoreGame } = await import('../js/game/savegame.js');
+  const g = new Game({ seed: 3, research: true });
+  const tech = g.teams[0].tech;
+  tech.done.push('mech1', 'air1', 'tank1', 'tank2');
+  tech.tier = 2;
+  tech.cur = { key: 'air6', t: 10 };
+  const data = JSON.parse(JSON.stringify(snapshotGame(g)));
+  // alte Fassung: ohne Kennung des Baums
+  const old = restoreGame(data).game;
+  delete old.techTree;
+  const money = old.teams[0].res.money;
+  const again = restoreGame(JSON.parse(JSON.stringify(snapshotGame(old)))).game;
+  assert.equal(again.techTree, RESEARCH.version);
+  assert.deepEqual(again.teams[0].tech, { tier: 1, done: [], cur: null, queue: [] });
+  assert.equal(again.teams[0].res.money, money + 3 * R.money[0] + R.money[1] + R.money[5]);
+  // neue Fassung bleibt unverändert
+  const same = restoreGame(JSON.parse(JSON.stringify(snapshotGame(g)))).game;
+  assert.deepEqual(same.teams[0].tech.done, ['mech1', 'air1', 'tank1', 'tank2']);
 });

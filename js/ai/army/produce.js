@@ -8,7 +8,7 @@ import { BALANCE } from '../../data/balance.js';
 import { CITY } from '../../data/city.js';
 import { UNITS } from '../../data/units.js';
 import { hasCommander } from '../../game/commander.js';
-import { researchBlock, unitOpen, unitSoon, RESEARCH_KEYS } from '../../game/research.js';
+import { researchBlock, unitOpen, unitSoon, trainType, RESEARCH_KEYS } from '../../game/research.js';
 import { RESEARCH } from '../../data/research.js';
 import { COUNTER_FLOOR, QUEUE_RICH, QUEUE_LONG, QUEUE_SHORT, MIX, COUNTER_MIN, COUNTER_WEIGHT, AIR_PER, AIR_MAX, AIR_SPLIT, AIR_MEMORY, SNIPER_FROM, SNIPER_ARMY, SNIPER_SHARE, SHARE_CAP, MEDIC_EVERY, MEDIC_MAX, MANPADS_SPLIT, MANPADS_MAX, FLAMER_MAX, RECON_ARMY, RECOVERY_VEH, JAM_TARGETS, JAM_PUSH_AHEAD, ESCORT_TYPES, ESCORT_EVERY, ESCORT_DIST, GATHER_DIST, FIELD_MUL, ART_SHARE, ART_FROM, ARTY_ARMY, ARTY_MONEY, MORTAR_MAX, MLRS_MAX, CMD_RESERVE, CMD_FROM, UPGRADES, UNLOCK_ORDER, UPGRADE_RESERVE, HELI_MIN_MONEY, ENG_BASE, ENG_MORE, ENG_MORE_FOBS, TRUCK_QUEUE_MAX, TRAIN_PER_THINK, SAVE_DEFICIT, SAVE_STEEL_DEFICIT, COUNTER_ARMOR_W, TANK_MIN_SHARE, UPGRADE_QUEUE, UPGRADE_LEAN_MUL, CLUSTER_R } from '../../data/ai.js';
 import { dist, unitVec, mainCluster } from './util.js';
@@ -145,6 +145,8 @@ export const produceMethods = {
     // Kampfeinheiten: welche Typen sind gerade ausbildbar? Noch nicht erforschte (RESEARCH.unitReq) zählen in der Mischung mit
     // (`mixed`), werden aber nicht bestellt: die freien Sorten wachsen nur bis zu ihrem eigenen Anteil, statt den Anteil der
     // gesperrten mit billiger Infanterie zu füllen (die Einwohner und Geld der Stadt bindet); das Geld bleibt für Stadt und Forschung.
+    // Ausbaustufen (Kampfpanzer A2): die Mischung nennt die Grundart, ausgebildet wird die freie Ausbaustufe (trainType); gezählt beide.
+    const real = (u) => trainType(g, t, u);
     const avail = new Set();
     const mixed = new Set();
     for (const b of s.producers) {
@@ -152,7 +154,7 @@ export const produceMethods = {
       for (const u of b.produces) {
         if (!mix[u]) continue;
         mixed.add(u);
-        if (this.unitOk(u)) avail.add(u);
+        if (this.unitOk(real(u))) avail.add(u);
       }
     }
     if (!avail.size) return;
@@ -160,7 +162,10 @@ export const produceMethods = {
     let sumW = 0;
     for (const u of mixed) sumW += mix[u];
     const counts = {};
-    for (const u of mixed) counts[u] = s.units.filter((x) => x.type === u).length + this.queued(s, u);
+    for (const u of mixed) {
+      const r = real(u);
+      counts[u] = s.units.filter((x) => x.type === u || x.type === r).length + this.queued(s, u) + (r !== u ? this.queued(s, r) : 0);
+    }
     let total = 0;
     for (const u of mixed) total += counts[u];
 
@@ -178,24 +183,25 @@ export const produceMethods = {
       let pick = null;
       let saveSteel = false;
       for (const e of entries) {
-        const b = this.pickProducer(s, e.u, qmax, true);
+        const ru = real(e.u);
+        const b = this.pickProducer(s, ru, qmax, true);
         if (!b) continue;
-        const needSteel = city ? (CITY.metalCost[e.u] ?? 0) : 0;
+        const needSteel = city ? (CITY.metalCost[ru] ?? 0) : 0;
         if (saveSteel && needSteel > 0) continue; // Stahl für wichtigere Einheit mit hohem Defizit zurückhalten
-        if (!this.canTrain(e.u)) {
+        if (!this.canTrain(ru)) {
           if (e.deficit > SAVE_DEFICIT) break; // sparen
           continue;
         }
         if (needSteel > 0 && city.metal < needSteel) {
-          if (!saveSteel) this.cityMem.steelWant = { amount: needSteel, cost: UNITS[e.u].cost.money, time: g.time };
+          if (!saveSteel) this.cityMem.steelWant = { amount: needSteel, cost: UNITS[ru].cost.money, time: g.time };
           if (e.deficit > SAVE_STEEL_DEFICIT) saveSteel = true;
           continue;
         }
-        pick = { b, u: e.u };
+        pick = { b, u: e.u, ru };
         break;
       }
       if (!pick) break;
-      const r = this.trainOrWant(pick.b, pick.u);
+      const r = this.trainOrWant(pick.b, pick.ru);
       if (!r.ok) {
         failed.add(pick.u);
         continue;

@@ -8,10 +8,13 @@ import { makeRng } from '../core/rng.js';
 
 const WX = BALANCE.weather;
 export const SEASONS = ['summer', 'autumn', 'winter'];
-export const SEASON_NAMES = { summer: 'Sommer', autumn: 'Herbst', winter: 'Winter' };
+const SEASON_NAMES = { summer: 'Sommer', autumn: 'Herbst', winter: 'Winter' };
 export const WEATHER_NAMES = { clear: 'Klar', rain: 'Regen', snow: 'Schnee' };
-/** Einstellungen des Startmenüs: aus, Zufall (Jahreszeit je Partie) oder eine feste Jahreszeit. */
-export const WEATHER_SETTINGS = ['off', 'random', ...SEASONS];
+/** Einstellungen des Startmenüs: aus, Zufall (Jahreszeit je Partie), eine feste Jahreszeit oder Weihnachten (Winter, dekoriert). */
+export const WEATHER_SETTINGS = ['off', 'random', ...SEASONS, 'christmas'];
+
+/** Anzeigename der Jahreszeit (im Weihnachtsmodus „Weihnachten“, sonst Sommer/Herbst/Winter). */
+export const seasonLabel = (w) => (w?.christmas ? 'Weihnachten' : SEASON_NAMES[w?.season ?? 'summer']);
 
 const START = { rain: 'Regen zieht auf', snow: 'Es schneit' };
 const STOP = { rain: 'Der Regen hört auf', snow: 'Es hört auf zu schneien' };
@@ -59,23 +62,26 @@ function pickFirst(w) {
 }
 
 /**
- * Legt game.weather an. setting: 'off' (oder false/null), 'random' (Jahreszeit aus dem Seed) oder 'summer' | 'autumn' | 'winter'.
- * Felder: on, season, kind (aktuelles Wetter), prev, mix (0 … 1: Übergang von prev zu kind), next (Spielzeit des nächsten Wechsels),
- * sight (Faktor der Sichtweite), vehicle (Faktor des Tempos der Bodenfahrzeuge).
+ * Legt game.weather an. setting: 'off' (oder false/null), 'random' (Jahreszeit aus dem Seed), 'summer' | 'autumn' | 'winter' oder
+ * 'christmas' (Winter mit Weihnachtsdeko und -musik; nie durch 'random' gewählt).
+ * Felder: on, season, christmas, kind (aktuelles Wetter), prev, mix (0 … 1: Übergang von prev zu kind), next (Spielzeit des
+ * nächsten Wechsels), sight (Faktor der Sichtweite), vehicle (Faktor des Tempos der Bodenfahrzeuge).
  */
 export function createWeather(game, setting) {
   const on = !!setting && setting !== 'off';
-  const w = { on, season: 'summer', kind: 'clear', prev: 'clear', mix: 1, next: Infinity, sight: 1, vehicle: 1, rng: null };
+  const christmas = setting === 'christmas';
+  const w = { on, season: 'summer', christmas: false, kind: 'clear', prev: 'clear', mix: 1, next: Infinity, sight: 1, vehicle: 1, rng: null };
   game.weather = w;
   if (!on) return w;
   w.rng = rngOf(game);
-  w.season = SEASONS.includes(setting) ? setting : SEASONS[Math.floor(w.rng.next() * SEASONS.length)];
+  w.christmas = christmas;
+  w.season = christmas ? 'winter' : SEASONS.includes(setting) ? setting : SEASONS[Math.floor(w.rng.next() * SEASONS.length)];
   w.kind = w.prev = pickFirst(w);
   w.next = w.rng.range(...WX.phase[w.kind]);
   settle(w);
   const ground = w.season === 'winter' ? ` (Schnee am Boden: Fahrzeuge −${pct(WX.winter)})` : '';
   const eff = weatherEffect(w.kind, w.season, false);
-  game.message(-1, `${SEASON_NAMES[w.season]}${ground} · ${WEATHER_NAMES[w.kind]}${eff ? `: ${eff}` : ''}`);
+  game.message(-1, `${seasonLabel(w)}${ground} · ${WEATHER_NAMES[w.kind]}${eff ? `: ${eff}` : ''}`);
   return w;
 }
 
@@ -109,6 +115,7 @@ export function updateWeather(game, dt) {
 export function fixWeather(game) {
   const w = game.weather;
   if (!w?.on) return;
+  w.christmas = !!w.christmas;
   if (!WEATHER_NAMES[w.kind]) w.kind = 'clear';
   if (!WEATHER_NAMES[w.prev]) w.prev = w.kind;
   settle(w);
@@ -124,11 +131,13 @@ export function weatherSpeed(game, u) {
 }
 
 /** Test- und Debug-Hilfe: schaltet sofort auf dieses Wetter (ohne Übergang und Meldung), auch bei ausgeschaltetem Wetter. */
-export function setWeather(game, kind, season = game.weather?.season ?? 'summer') {
+export function setWeather(game, kind, season = game.weather?.season ?? 'summer', christmas = undefined) {
   const w = game.weather ?? createWeather(game, 'off');
   w.on = true;
   w.rng ??= rngOf(game);
-  w.season = season;
+  const xmas = season === 'christmas';
+  w.season = xmas ? 'winter' : season;
+  w.christmas = christmas !== undefined ? !!christmas : xmas ? true : !!w.christmas;
   w.kind = w.prev = kind;
   w.mix = 1;
   if (!Number.isFinite(w.next)) w.next = game.time + w.rng.range(...WX.phase[kind]);

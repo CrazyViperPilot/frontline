@@ -163,7 +163,10 @@ export function cellFree(game, c, col, row) {
 export function releaseCell(game, c, col, row) {
   eachTile(game, c, col, row, (x, y) => {
     const i = game.grid.idx(x, y);
-    if (game.grid.struct[i] === c.gridId) game.grid.struct[i] = 0;
+    if (game.grid.struct[i] === c.gridId) {
+      game.grid.struct[i] = 0;
+      game.grid.gateTeam[i] = -1; // Werkstattreihe (isBayCell)
+    }
   });
   game.grid.touch();
 }
@@ -667,4 +670,32 @@ function railLinked(c) {
 export function stationLinked(c, a) {
   const mask = railLinked(c);
   return cellsOf(c, a).some((j) => nbrsOf(c, j).some((n) => mask[n]));
+}
+
+// ---- Werkstatt der Fabrikhalle (Paket „Werkstatt“, CITY.care.workshop) ----
+
+/** Zelle i liegt in der Werkstattreihe (südliche Zellenreihe) eines Großbaus mit Werkstatt? Dann ist sie für das eigene Team befahrbar. */
+export function isBayCell(c, i) {
+  const WS = CITY.care.workshop;
+  const p = c.part?.[i];
+  if (!p || KINDS[c.kind[i] - 1] !== WS.kind) return false;
+  const a = p - 1;
+  const [, hi] = bigSpan(sizeOf(WS.kind));
+  return Math.floor(i / c.cols) === Math.floor(a / c.cols) + hi;
+}
+
+/** Haltepunkt des Reparaturplatzes k (0 … n − 1) an der Fabrikhalle e (Ziel-Entity, Mitte des Quadrats). */
+export function baySpot(e, k) {
+  const WS = CITY.care.workshop;
+  return { x: e.x + WS.x0 + WS.w * (k + 0.5), y: e.y + WS.y };
+}
+
+/** Nummer des Reparaturplatzes der Fabrikhalle e, auf dem der Punkt (x, y) steht, sonst −1 (Fläche: Platzbreite × Werkstattreihe). */
+export function bayAt(c, e, x, y) {
+  const WS = CITY.care.workshop;
+  const dx = x - e.x - WS.x0;
+  const dy = y - e.y;
+  const half = (sizeOf(WS.kind) * c.cell) / 2;
+  if (dx < 0 || dx >= WS.n * WS.w || dy < half - c.cell || dy > half) return -1;
+  return Math.floor(dx / WS.w);
 }

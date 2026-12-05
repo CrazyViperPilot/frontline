@@ -22,7 +22,8 @@ function checkSolids(name, solids) {
 
 test('jede Einheitenart hat ein gemaltes Modell', () => {
   const types = new Set(unitModelTypes());
-  for (const type of Object.keys(UNITS)) assert.ok(types.has(type), `kein Modell für ${type}`);
+  for (const type of Object.keys(UNITS)) assert.ok(types.has(UNITS[type].model ?? type), `kein Modell für ${type}`); // Ausbaustufe: Modell der Vorgängerin
+  assert.equal(unitModel('tank2', 0), unitModel('tank', 0), 'Kampfpanzer A2 sieht aus wie der A1');
 });
 
 test('Modelle sind gültig, je Team, Gehbild und Zustand der F-16', () => {

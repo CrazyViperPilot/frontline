@@ -28,6 +28,7 @@
 | FOB-Fahrzeug | Fabrikhalle | Unbewaffnet, langsam. **Aufbauen (D):** wird an seiner Stelle sofort zur fertigen FOB mit 20 % Lager je Sorte (§4) |
 | Schützenpanzer | Hauptstadt | **6 Soldaten** Platz. Schnell, gut gegen Infanterie und leichte Fahrzeuge |
 | Kampfpanzer | Hauptstadt | Teuer, schwer gepanzert, stark gegen alles (Hauptkanone trifft keine Hubschrauber, das MG schwach) |
+| Kampfpanzer A2 | Fabrikhalle (nur mit Forschung, Stufe 5) | Ausbaustufe des Kampfpanzers: gleiches Modell und Waffen, 1400 statt 1100 HP, 80 statt 60 s Tank; ersetzt den A1 im Baumenü |
 | Little Bird | Hauptstadt | Unbewaffnet, schnell, **5 Passagiere** (Infanterie, Baufahrzeug) |
 | Aufklärungsdrohne (Paket E10) | Heliport | Unbewaffnet, **keine Passagiere**, deckt Nebel auf (Sicht siehe Tabelle „Werte“), tankt auf dem Heliport |
 | Kamikazedrohne (Paket E11) | Heliport | Einweg, **keine Passagiere**; Angriffsbefehl auf Fahrzeug/Gebäude: fliegt hin, explodiert bei Kontakt (700 schwer, 500 leicht, 300 Gebäude, Splash 30) und ist danach weg |
@@ -208,7 +209,7 @@ Ein Test meldet, wenn sie nicht mehr zur Config passen.
 | Bagger | X | 2 | 650 | 48 | 240 | 34 | 320 Geld | 14 s | 45 / 0,28 | 80 | 2 | Fabrikhalle |
 | FOB-Fahrzeug | B | 2 | 600 | 60 | 260 | – | 500 Geld | 30 s | 50 / 0,32 | 80 | 2 | Fabrikhalle |
 | Schützenpanzer | A | 3 | 450 | 85 | 300 | 240 | 450 Geld | 12 s | 40 / 0,32 | 120 | 3 | Fabrikhalle |
-| Kampfpanzer | S | 5 | 1100 | 60 | 320 | 300 | 1000 Geld | 20 s | 60 / 0,48 | 250 | 3 | Fabrikhalle |
+| Kampfpanzer A1 | S | 5 | 1100 | 60 | 320 | 300 | 1000 Geld | 20 s | 60 / 0,48 | 250 | 3 | Fabrikhalle |
 | Little Bird | D | 1 | 220 | 170 | 380 | – | 650 Geld | 15 s | 60 / 0,5 | 120 | 2 | Heliport |
 | Aufklärungsdrohne | R | 1 | 120 | 130 | 450 | – | 300 Geld | 12 s | 40 / 0,5 | 50 | 1 | Heliport |
 | Kamikazedrohne | X | 1 | 60 | 190 | 250 | 15 | 300 Geld | 12 s | 40 / 0,5 | 50 | 1 | Heliport |
@@ -225,6 +226,7 @@ Ein Test meldet, wenn sie nicht mehr zur Config passen.
 | Flakpanzer Gepard | L | 3 | 450 | 62 | 480 | 420 | 1000 Geld | 16 s | 45 / 0,28 | 180 | 3 | Fabrikhalle |
 | Panzerhaubitze | O | 4 | 500 | 50 | 280 | 1400 | 1500 Geld | 22 s | 40 / 0,28 | 280 | 4 | Fabrikhalle |
 | Raketenwerfer | T | 4 | 500 | 50 | 280 | 1600 | 1700 Geld | 26 s | 40 / 0,28 | 300 | 4 | Fabrikhalle |
+| Kampfpanzer A2 | S | 5 | 1400 | 60 | 320 | 300 | 1200 Geld | 20 s | 80 / 0,48 | 280 | 3 | Fabrikhalle |
 <!-- auto:units:end -->
 
 <!-- auto:buildings:start -->
@@ -263,8 +265,8 @@ Reichweite in px, Kadenz = Sekunden zwischen Schüssen.
 | Bagger: Schaufel | 34 | 1,2 | 9999 | 0 | – | – | – | 32 | – | – | bevorzugt gegen Geb |
 | Schützenpanzer: Granatwerfer | 240 | 2 | 60 | 10 | 30 | 40 | 10 | 25 | – | – | bevorzugt gegen Leicht, Schwer, Geb; Soldat: 1 Treffer |
 | Schützenpanzer: MG | 220 | 0,25 | 300 | 5 | 9 | 3 | 1 | 3 | 6 | 2 | Soldat: 2 Treffer |
-| Kampfpanzer: Hauptkanone | 300 | 6 | 30 | 20 | 45 | 120 | 150 | 120 | – | – | bevorzugt gegen Leicht, Schwer, Geb; Soldat: 1 Treffer |
-| Kampfpanzer: MG | 220 | 0,25 | 300 | 5 | 10 | 3 | 0 | 2 | 3 | 1 | Soldat: 2 Treffer |
+| Kampfpanzer A1: Hauptkanone | 300 | 6 | 30 | 20 | 45 | 120 | 150 | 120 | – | – | bevorzugt gegen Leicht, Schwer, Geb; Soldat: 1 Treffer |
+| Kampfpanzer A1: MG | 220 | 0,25 | 300 | 5 | 10 | 3 | 0 | 2 | 3 | 1 | Soldat: 2 Treffer |
 | Kampfhubschrauber: Bordkanone | 340 | 0,5 | 300 | 10 | 22 | 26 | 30 | 18 | 10 | 12 | – |
 | Kampfhubschrauber: Raketen | 340 | 3 | 10 | 100 | 40 | 120 | 220 | 120 | 150 | 110 | bevorzugt gegen Schwer, Geb, Luft |
 | F-16: Wärmesuchrakete | 640 | 2,5 | 2 | 150 | – | – | – | – | 700 | 700 | bevorzugt gegen Luft; Trefferchance 92 % × Entfernungs-Faktor; nur Luftziele |
@@ -278,6 +280,8 @@ Reichweite in px, Kadenz = Sekunden zwischen Schüssen.
 | Flakpanzer Gepard: Zwillingskanone 35 mm | 420 | 0,35 | 80 | 8 | 8 | 14 | 2 | 6 | 32 | 32 | bevorzugt gegen Luft; Trefferchance 80 % × Tempo-Faktor × Entfernungs-Faktor |
 | Panzerhaubitze: Haubitze 155 mm | 1400 | 7 | 30 | 25 | 90 | 110 | 80 | 140 | – | – | – |
 | Raketenwerfer: Raketenwerfer 227 mm | 1600 | 30 | 36 | 15 | 70 | 90 | 60 | 110 | – | – | – |
+| Kampfpanzer A2: Hauptkanone | 300 | 6 | 30 | 20 | 45 | 120 | 150 | 120 | – | – | bevorzugt gegen Leicht, Schwer, Geb; Soldat: 1 Treffer |
+| Kampfpanzer A2: MG | 220 | 0,25 | 300 | 5 | 10 | 3 | 0 | 2 | 3 | 1 | Soldat: 2 Treffer |
 | FOB (Gebäude) | 220 | 0,6 | – | – | 12 | 4 | 1 | 4 | 2 | 2 | kostenlos |
 | Mörser (Gebäude) | 800 | 20 | – | 4 | 60 | 50 | 25 | 80 | – | – | min. 200 px; Fläche 60 px; Granate mit Flugzeit |
 | Flugabwehr (Gebäude) | 320 | 0,4 | – | 0,25 | 10 | 12 | 2 | 4 | 35 | 35 | fängt Mörsergranaten ab (350 px, 70 %) |

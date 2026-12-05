@@ -106,7 +106,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## buildings.js (6.7 KB)
 - BUILDINGS
 
-## city.js (48 KB)
+## city.js (49 KB)
 - CITY
 
 ## citykinds.js (16 KB)
@@ -140,8 +140,8 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## props.js (24 KB)
 - PROPS – Props der Karte (Deko und Gelände: Zäune, Mauern, später Sandsäcke, Container,…
 
-## research.js (14 KB)
+## research.js (16 KB)
 - RESEARCH
 
-## units.js (37 KB)
+## units.js (38 KB)
 - UNITS

@@ -125,8 +125,8 @@ Die Startarmee rückt sofort aus; ein Fünftel bleibt als Reserve an der Hauptst
   trennt, lag über 5000 px hinter der eigenen Front; mit 48 px/s kam er nie an), Brückenleger (in KI-Partien bricht keine Brücke, zerstörte baut
   das Baufahrzeug wieder auf), C-130 mit Fallschirmjägern (3000 Geld und 380 Stahl ohne Ladung; das Geld der KI blieb unter 1700, Sparen
   darauf ließe die Armee verhungern wie beim Kampfhubschrauber).
-- **Forschung** (wenn eingeschaltet): ab 150 s (Leicht 240 s, Schwer 90 s) zuerst auf die nächste gesperrte Einheit aus `UNLOCK_ORDER` hin (Vorgänger im Ast zuerst),
-  sonst Stufe für Stufe durch den Baum, in jeder Stufe die Äste nach `UPGRADES`,
+- **Forschung** (wenn eingeschaltet): ab 150 s (Leicht 240 s, Schwer 90 s) zuerst auf die nächste gesperrte Einheit aus `UNLOCK_ORDER` hin (Vorgänger im Strang zuerst),
+  sonst Stufe für Stufe durch den Baum, in jeder Stufe die Stränge nach `UPGRADES`,
   nur aus Überschuss (400 Geld Reserve, Leicht 800) und mit höchstens einer wartenden Forschung (§7 „Forschung“).
   Gesperrte Einheiten (Paket „Einheiten erforschen“) bestellt sie nie und spart nicht auf sie (`unitOk`, `pickProducer`).
   Ihr Anteil an der Mischung (`MIX`) bleibt stehen: die freien Sorten wachsen nur bis zu ihrem eigenen Anteil, der Rest des Geldes bleibt für Stadt und Forschung.
@@ -201,7 +201,8 @@ eine laufende Route ab Werk endet nach `ROUTE_HOLD`, wenn das Werk nicht mehr li
   Einheiten werden im Spiel nicht geheilt, der Rückzug rettet sie also nur vor dem Tod.
 - **HP-Rückzug (Paket „KI-Einheiten-Mikro“, `retreat()`):** Außer bei Basis-Alarm ziehen schwer beschädigte teure Fahrzeuge
   (`RETREAT_HP_VEH`: `tank`, `pzh`, `mlrs`, `gepard`, `ifv` unter `RETREAT_HP` 35 % HP) zum nächsten Bergepanzer bzw. zur Fabrikhalle
-  (Fallback FOB) ab und kehren erst ab `RETREAT_HP_BACK` (75 % HP) zurück; verwundete Infanterie (< `RETREAT_INF_HP` 35 % HP) zieht
+  (Fallback FOB) ab, an der Fabrikhalle auf einen freien Platz der Werkstatt (Befehl `workshop`, sonst in die Nähe),
+  und kehren erst ab `RETREAT_HP_BACK` (75 % HP) zurück; verwundete Infanterie (< `RETREAT_INF_HP` 35 % HP) zieht
   zu einem Sanitäter oder Krankenhaus ab, sofern vorhanden.
 - **Fokusfeuer (Normal und Schwer, Paket „KI-Einheiten-Mikro“, `focusFire()`):** Alle `FOCUS_EVERY` (4 s) greift eine kleine Teilgruppe
   (höchstens `FOCUS_MAX` 4) naher untätiger oder vorrückender Einheiten im Umkreis `FOCUS_RANGE` (450 px) sichtbare Hochwertziele

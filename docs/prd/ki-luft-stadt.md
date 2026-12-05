@@ -224,6 +224,9 @@
 - **Ausbau der Fabrikhalle (Paket „Ausbildung: Warteschlange“, `js/ai/city/factory.js`):** Je Takt baut die Stadt-KI höchstens eine Fabrikhalle
   der niedrigsten Stufe aus (mehr Fertigungslinien), wenn danach `CITY.ai.factoryReserve` Geld (mindestens die Reserve der Stufe)
   und `CITY.ai.factoryBmBuffer` (1500) Baumaterial bleiben, damit der Stadt das Baumaterial nicht ausgeht.
+- **Ausbildung der KI mit Warteschlange:** Die KI gibt einen Auftrag nur, wenn er sofort startet (freier Platz, Geld, Stahl, Einwohner,
+  Limit; Befehl mit `now: true`), und nimmt hängende wartende Aufträge zurück. Wartende KI-Aufträge zögen sonst jedes eingehende Geld
+  ab und die Stadt bliebe ohne Ausbau.
 - **Überfälle auf Städte (Stadt-KI, `aiRaid`):** Ziel ist die Stadt des lebenden Gegners,
   dessen Hauptstadt der eigenen am nächsten liegt (bei Gleichstand das Team mit der kleineren Nummer; mit zwei Teams gibt es nur einen); in der Eroberung nur Städte mit offenem Viertel.
   Gegner bestimmt `enemiesOf` (`js/game/teams.js`), ausgeschiedene Teams zählen nicht.

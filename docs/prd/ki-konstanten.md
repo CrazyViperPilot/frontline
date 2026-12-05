@@ -170,7 +170,7 @@
 
 | Konstante | Wert | Bedeutung |
 |---|---|---|
-| `FLANK_TYPES` | `scout`, `ifv`, `tank` | schnelle mobile Einheiten, bevorzugt für Flankengruppen und Überfälle |
+| `FLANK_TYPES` | `scout`, `ifv`, `tank`, `tank2` | schnelle mobile Einheiten, bevorzugt für Flankengruppen und Überfälle |
 | `FLANK_WAVE_MIN` | 6 | Mindestgröße einer Welle, ab der eine Flankengruppe abgespalten wird |
 | `FLANK_MOBILE_MIN` | 2 | Mindestzahl schneller mobiler Einheiten in der Welle für ein Zangenmanöver |
 | `FLANK_MAIN_MIN` | 3 | Mindestzahl Einheiten, die im Hauptangriff bleiben |
@@ -365,7 +365,7 @@
 | `FPV_MAX` | 2 | höchstens so viele Kamikazedrohnen gleichzeitig (Heliport) |
 | `FPV_MONEY` | 600 | Geld, das nach dem Kauf einer Kamikazedrohne übrig bleiben muss |
 | `FPV_EVERY` | 6 | s zwischen zwei Zielbefehlen an die Kamikazedrohnen (wer bereit ist, bekommt ein Ziel) |
-| `FPV_TARGET_PRIO` | pzh 1, mlrs 1, sam 2, gepard 2, tank 3, commander 4, ifv 5 | Zielrangfolge der Kamikazedrohnen (Paket „KI-Aufklärung und SEAD“; kleinere Zahl = höhere Priorität) |
+| `FPV_TARGET_PRIO` | pzh 1, mlrs 1, sam 2, gepard 2, tank 3, tank2 3, commander 4, ifv 5 | Zielrangfolge der Kamikazedrohnen (Paket „KI-Aufklärung und SEAD“; kleinere Zahl = höhere Priorität) |
 | `FPV_RANGE_SHARE` | 0,85 | Anteil der Einweg-Flugreichweite einer Kamikazedrohne als Einsatzradius |
 
 ### Aktive Luftaufklärung und SEAD
@@ -486,8 +486,8 @@
 
 | Konstante | Wert | Bedeutung |
 |---|---|---|
-| `UPGRADES` | `tank`, `inf`, `mech`, `elec`, `def`, `air`, `log`, `art` | Forschung: Äste (Kampfpanzer, Infanterie, Schützenpanzer/Flugabwehr, Elektronik, Stellungen, Luftwaffe, Logistik, Artillerie) nach Vorliebe; die KI forscht Stufe für Stufe, in jeder Stufe in dieser Reihenfolge |
-| `UNLOCK_ORDER` | `ifv`, `tank`, `mortarteam`, `manpads`, `littlebird`, `drone`, `sniper`, `recovery`, `transporter`, `jammer`, `f16`, `fpv`, `gunship`, `pzh`, `gepard`, `su27`, `a10`, `mlrs`, `c130`, `u2`, `f22` | Forschung: Reihenfolge, in der die KI Einheiten freischaltet |
+| `UPGRADES` | `tank`, `inf`, `ifv`, `aa`, `elec`, `def`, `heli`, `jet`, `cas`, `log`, `art` | Forschung: Stränge nach Vorliebe (Schlüssel aus RESEARCH.lanes); die KI forscht Stufe für Stufe, in jeder Stufe in dieser Reihenfolge |
+| `UNLOCK_ORDER` | `ifv`, `tank`, `mortarteam`, `manpads`, `littlebird`, `drone`, `sniper`, `recovery`, `transporter`, `jammer`, `f16`, `fpv`, `gunship`, `pzh`, `gepard`, `tank2`, `a10`, `mlrs`, `c130`, `u2`, `f22` | Forschung: Reihenfolge, in der die KI Einheiten freischaltet |
 | `UPGRADE_RESERVE` | 400 | Geld, das nach einer Verbesserung übrig bleiben soll (sie kommt nur aus Überschuss) |
 | `UPGRADE_QUEUE` | 1 | wartende Forschungen hinter der laufenden (mehr nimmt die KI nicht an) |
 | `UPGRADE_LEAN_MUL` | 2 | Faktor auf UPGRADE_RESERVE, wenn der Schwierigkeitsgrad Leicht keine Forschung hat (cfg.upgrades aus) |
@@ -645,7 +645,7 @@
 | `SNIPER_RETREAT_STEP` | 240 | px: Ausweichstrecke eines bedrängten Scharfschützen Richtung eigene Basis |
 | `SNIPER_EVERY` | 5 | s zwischen zwei Stellungswechseln eines Scharfschützen |
 | `SNIPER_FLEE_EVERY` | 2 | s zwischen zwei Ausweichbefehlen eines bedrängten Scharfschützen |
-| `RETREAT_HP_VEH` | `tank`, `pzh`, `mlrs`, `gepard`, `ifv` | teure Fahrzeuge, die bei schwerem Schaden zur Reparatur abziehen |
+| `RETREAT_HP_VEH` | `tank`, `tank2`, `pzh`, `mlrs`, `gepard`, `ifv` | teure Fahrzeuge, die bei schwerem Schaden zur Reparatur abziehen |
 | `RETREAT_HP` | 0,35 | Anteil maxHp, unter dem teure Fahrzeuge zur Reparatur (Bergepanzer / Fabrikhalle / FOB) abziehen |
 | `RETREAT_INF_HP` | 0,35 | Anteil maxHp, unter dem verwundete Infanterie zu Sanitäter oder Krankenhaus abzieht |
 | `RETREAT_HP_BACK` | 0,75 | Anteil maxHp, ab dem reparierte Fahrzeuge bzw. geheilte Infanterie wieder ins Gefecht zurückkehren |
@@ -668,7 +668,7 @@
 
 | Konstante | Wert | Bedeutung |
 |---|---|---|
-| `SMOKE_VEH_TYPES` | `tank`, `ifv`, `pzh`, `gepard`, `sam` | Bodenfahrzeuge, die bei Beschuss oder Rückzug Nebelwerfer zünden |
+| `SMOKE_VEH_TYPES` | `tank`, `tank2`, `ifv`, `pzh`, `gepard`, `sam` | Bodenfahrzeuge, die bei Beschuss oder Rückzug Nebelwerfer zünden |
 | `SMOKE_HIT_WINDOW` | 4 | s: Treffer innerhalb dieser Zeit zählen als aktiver Beschuss (u.lastHitTime > g.time - SMOKE_HIT_WINDOW) |
 | `SMOKE_HP` | 0,75 | Anteil der Trefferpunkte, unter dem ein Fahrzeug oder Hubschrauber unter aktivem Beschuss Nebel wirft |
 | `SMOKE_CLOSE_R` | 420 | px: Nahkontakt-Radius für schweres gegnerisches Feuer (Nebel sofort, auch über SMOKE_HP) |
@@ -806,7 +806,7 @@
 | `ROAD_SHELL_SAFE_R` | 500 | px: Umkreis um eine gegnerische Straßenzelle ohne sichtbare Kampfeinheiten für einen Straßen-Überfall |
 | `PROP_FIRE_EVERY` | 6 | s zwischen zwei Prüfungen auf gegnerische Feldstellungen (attackProp, Normal & Schwer) |
 | `PROP_FIRE_KINDS` | `sandbag_nest`, `hesco`, `jersey` | gegnerische Feldstellungen, die Panzer und Artillerie gezielt räumen |
-| `PROP_FIRE_UNITS` | `tank`, `pzh`, `mlrs` | Einheitenarten, die gegnerische Feldstellungen gezielt beschießen |
+| `PROP_FIRE_UNITS` | `tank`, `tank2`, `pzh`, `mlrs` | Einheitenarten, die gegnerische Feldstellungen gezielt beschießen |
 | `PROP_FIRE_INF_R` | 96 | px: sichtbare gegnerische Infanterie so nah an einer Feldstellung gilt als gedeckt |
 | `PROP_FIRE_VEH_R` | 380 | px: eigene Bodenfahrzeuge so nah an einer blockierenden gegnerischen Barriere lösen Räumbeschuss aus |
 | `PROP_FIRE_RANGE` | 420 | px: Suchradius für nahe Panzer um eine gesichtete gegnerische Feldstellung |

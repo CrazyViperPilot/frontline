@@ -1,0 +1,1 @@
+**Schnellere Simulation** (nur Leistung, Spiel unverändert): Die Nachbarsuche der Trennung (`separate`, `js/game/movement.js`) läuft ohne Zwischenliste je Einheit; Messskript `tools/speed.mjs`. Prüfsummen und Referenzwerte bleiben gleich.

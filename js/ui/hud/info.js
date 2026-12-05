@@ -10,6 +10,7 @@ import { storedCrates } from '../../game/crates.js';
 import { heightMult } from '../../game/combat.js';
 import { builderState } from '../../game/construction.js';
 import { isRunning, startBlock } from '../../game/trainqueue.js';
+import { CITY_STORE_GOODS, GOOD_NAME, GOOD_COLOR } from '../../data/goods.js';
 import { fobLabel, orderText } from '../status.js';
 import { COLOR, STORE_CAP, CAPITAL_CAP, presetName, esc, bar, hpColor, fmtDe, gauge, storeRow } from './common.js';
 
@@ -160,6 +161,9 @@ export const infoMethods = {
         storeRow('BM', b.store.bm, cap, COLOR.bm) +
         storeRow('MUN', b.store.mun, cap, COLOR.mun) +
         storeRow('TS', b.store.fuel, cap, COLOR.fuel);
+      // Stahl und Kerosin liegen im Stadtlager (Register js/data/goods.js, store 'city'), gehören aber zum Bestand der Hauptstadt
+      const city = b.main ? g.city?.[b.team] : null;
+      if (city) for (const k of CITY_STORE_GOODS) h += storeRow(GOOD_NAME[k], city[k] ?? 0, STORE_CAP, GOOD_COLOR[k]);
       if (b.main && (!g.conquest || BALANCE.conquest.reinforce)) h += this.reinforceInfo(b);
       if (b.main && g.research) h += this.researchInfo(b.team);
     }

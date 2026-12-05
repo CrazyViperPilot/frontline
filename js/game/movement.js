@@ -455,10 +455,23 @@ export function separate(game) {
   }
 
   const hash = buildHash(list);
+  const cell = HASH_CELL;
   for (const a of list) {
-    for (const b of nearby(hash, a.x, a.y, HASH_CELL)) {
-      if (b.id <= a.id || !b.alive) continue;
-      resolvePair(grid, a, b);
+    // wie nearby(hash, a.x, a.y, cell), aber ohne Zwischenliste (gleiche Reihenfolge der Paare)
+    const c0 = Math.floor((a.x - cell) / cell);
+    const c1 = Math.floor((a.x + cell) / cell);
+    const r0 = Math.floor((a.y - cell) / cell);
+    const r1 = Math.floor((a.y + cell) / cell);
+    for (let c = c0; c <= c1; c++) {
+      for (let rr = r0; rr <= r1; rr++) {
+        const arr = hash.get(hashKey(c, rr));
+        if (!arr) continue;
+        for (let k = 0; k < arr.length; k++) {
+          const b = arr[k];
+          if (b.id <= a.id || !b.alive) continue;
+          resolvePair(grid, a, b);
+        }
+      }
     }
   }
 }

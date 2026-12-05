@@ -1,0 +1,1 @@
+**Ein Lagertyp** (§15 „Stadt“, „Straßentransport“): Die Lagerhalle ist stillgelegt, es gibt nur noch das Lager. Je eines darf im Radius des Rathauses (Hauptlager) und jeder vorderen FOB stehen; jedes weitere füllt sich als Außenlager über die Straße aus dem Hauptlager (bis 100 000 je Sorte), LKW laden dort. Fällt das Hauptlager, wird das nächste Lager zum Rathaus Hauptlager.

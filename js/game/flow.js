@@ -8,6 +8,7 @@ import { CITY } from '../data/city.js';
 import { BALANCE } from '../data/balance.js';
 import { GOODS, GOOD_NAME, GOOD_SHORT, STORED_GOODS, CITY_STORE_GOODS, IMPORTS } from '../data/goods.js';
 import { KIND_NAME, KINDS } from '../data/citykinds.js';
+import { isHall } from './city/cells.js';
 
 export { GOOD_NAME };
 const WORKS_SHORT = { bm: 'BM-Werk' };
@@ -58,12 +59,12 @@ export function flowLayout() {
   return LAYOUT;
 }
 
-/** Inhalt aller fertigen Lagerhallen der Stadt je Sorte (Paket „Lagerhalle“). */
+/** Inhalt aller fertigen Außenlager der Stadt je Sorte (Lager außer dem Hauptlager, Paket „Ein Lagertyp“). */
 export function hallStock(c) {
   const st = { bm: 0, mun: 0, fuel: 0 };
   if (!c) return st;
   for (const [i, e] of c.ents) {
-    if (!e?.alive || !e.store || KINDS[c.kind[i] - 1] !== 'warehouse') continue;
+    if (!e?.alive || !e.store || !isHall(c, i) || !c.level[i]) continue;
     for (const k of ['bm', 'mun', 'fuel']) st[k] += e.store[k] ?? 0;
   }
   return st;

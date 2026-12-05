@@ -5,8 +5,9 @@ Dateiliste der Stadt: `js/game/city/CLAUDE.md`. Regeln: PRD §15 (`docs/prd/stad
 
 ## Schritt 3a: `updateCity` (`js/game/city/economy.js`)
 **Rathaus und Lager:** Das Rathaus ist `game.mainFob(team)` (Radius, Forschung, Niederlage). Der Vorrat liegt im Objekt
-`mainFob.store`, gebucht am Lager (Stadtzelle `depot`, `game.depotOf(team)`, Anker `depotCell(c)` in `cells.js`): `syncDepot` hängt
-je Schritt `store` an die Lager-Entity; ohne Lager setzt er Vorrat, `c.metal` und `c.kero` auf 0. Ziel der Werke (`mainAccess`,
+`mainFob.store`, gebucht am Hauptlager (Stadtzelle `depot`, `game.depotOf(team)`, Anker `c.depotMain` über `depotCell(c)` in `cells.js`):
+`syncDepot` hängt je Schritt `store` an seine Entity; fällt es, setzt er Vorrat, `c.metal` und `c.kero` auf 0 und macht das dem Rathaus
+nächste Lager zum Hauptlager (dessen eigener Vorrat kommt dazu). Jedes andere Lager ist ein Außenlager (`isHall`, eigenes `store`). Ziel der Werke (`mainAccess`,
 `mainZone`): Straßen am Lager und am Rathaus (`townHallCells`).
 Schritt 3a (`updateCity`) läuft in fester Reihenfolge der Phasen: Gebiet, Ruinen, Treffer, Einwohner, Wachstum, Wirtschaft, Pflege.
 Einfuhr der Rohwaren: je Werk vom nächsten Einfuhrpunkt, bezahlt je angekommener Einheit, mit Durchsatz des Güterbahnhofs und Kassendeckel (`runWorks`).
@@ -29,6 +30,6 @@ Gewerbe-Versorgung `shopSupply`,
 **Straßentransport** (`transportOf(game, c)` in `js/game/transport.js`): Zustand je Stadtobjekt in einer `WeakMap` (`STATE`). Er enthält `routes` (Lieferweg je Werk zum Lager: Ziel, Weg, Länge),
 `imports` (Einfuhrweg je Werk zum nächsten Einfuhrpunkt: `from` = `'edge'` für den Kartenrand oder Anker des Güterbahnhofs, Weg, Länge; `null` = keiner),
 `stations` (Güterbahnhöfe mit Gleis zum Kartenrand),
-`depot` (Wege zu Kerosintank und Munitionslager), `store` (Weg Lagerhalle ↔ Lager, Paket „Lagerhalle“), `commute` (Pendlerweg je Arbeitsstätte, `null` = keine Wohnung), `shop` (Weg Gewerbe und Markt zum Lager), `load`, `factor`,
+`depot` (Wege zu Kerosintank und Munitionslager), `store` (Weg Außenlager ↔ Hauptlager, Pakete „Lagerhalle“, „Ein Lagertyp“), `commute` (Pendlerweg je Arbeitsstätte, `null` = keine Wohnung), `shop` (Weg Gewerbe und Markt zum Lager), `load`, `factor`,
 `cap` je Stadtzelle und `list` (Straßenzellen).
 Der Zustand liegt nicht im Objektgraphen und damit nicht im Spielstand; nach dem Laden wird er beim ersten Zugriff neu berechnet.

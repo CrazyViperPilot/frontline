@@ -89,7 +89,7 @@ export const targetMethods = {
     const fob = this.pickB(wx, wy, (e) => e.team === this.team && e.type === 'fob' && e.built) ?? (hall?.team === this.team && isWarehouse(this.game, hall) ? hall : null);
     const work = fob ? null : this.pickWork(wx, wy);
     if (!fob && !work) {
-      this.message('Start: eigene FOB, Lagerhalle oder Werk anklicken');
+      this.message('Start: eigene FOB, Lager oder Werk anklicken');
       return;
     }
     this.routeFromId = fob ? fob.id : null; // setMode('routeTo') behält den Start

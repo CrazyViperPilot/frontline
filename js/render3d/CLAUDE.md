@@ -21,7 +21,7 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `kit3d.js` – Gebäude-Baukasten (Teile wie isokit.js). `Kit3D`, `makeKitMaterial`, `setKitFrame`, `setKitGlow`
 - `town3d.js` – Gebäudefamilien (Stadthäuser 1 × 1, Werke, Großbauten, Militär), InstancedMesh je Variante. `townGeometry`, `FAMILIES`, `Town3D`
 - `works3d.js` – Werke aus dem Baukasten, Teamfarbe je Instanz. `worksGeometry`, `worksKey`
-- `bigbuild3d.js` – Kaserne, Fabrikhalle, Lagerhalle, Güterbahnhof, Universität aus dem Baukasten. `bigGeometry`, `uniGeometry`
+- `bigbuild3d.js` – Kaserne, Fabrikhalle, Güterbahnhof, Lager, Universität aus dem Baukasten. `bigGeometry`, `uniGeometry`
 - `gov3d.js` – Regierungsgebäude und Regierungsviertel (Teamdrehung, Gruppenmaske). `hallGeometry`, `quarterGeometry`
 - `mil3d.js` – Militärgebäude (FOB, Mauer, Tor, Mörser, Flak, Phalanx, Turm, Bohrer, Baustellen), Ausbauten. `milGeometry`, `fortGeometry`
 - `airbase3d.js` – Fliegerhorst (Stellplatz, Shelter, Tower, Tank, Depot), Dach/Röhre durchsichtig. `airbaseGeometry`, `airbaseGlass`

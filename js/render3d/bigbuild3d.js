@@ -1,4 +1,4 @@
-// Großbauten der Stadt in 3D aus dem Baukasten (kit3d.js), Paket „Großbauten 3D“: Kaserne, Fabrikhalle, Lagerhalle und Güterbahnhof
+// Großbauten der Stadt in 3D aus dem Baukasten (kit3d.js), Paket „Großbauten 3D“: Kaserne, Fabrikhalle, Güterbahnhof und Lager
 // aus render/bigbuild.js (je Stufe 1 bis 3) und die Universität aus render/university.js, mit denselben Maßen, Farben und Bauteilen
 // wie gemalt, dazu die Rückseiten (Fenster, Tore, Streifen), die gemalt nie zu sehen sind. Örtliche Koordinaten ab der Mitte der Anlage:
 // u = Welt-x, v = Welt-y, h = Höhe. Die Körper kommen aus bigPlan (bigbuild.js, dieselbe Liste wie das gemalte Bild); Bäume und
@@ -17,7 +17,7 @@ import { hashXY } from '../render/color.js';
 const TEAM0 = '#3a6fb3'; // Platzhalter der Teamfarbe in der Geometrie (die Instanz tönt sie um)
 
 /** Großbauten aus bigbuild.js, die hier in 3D stehen (der Fliegerhorst aus airbase.js steht in airbase3d.js). */
-export const BIG3D_KINDS = ['barracks', 'factory', 'warehouse', 'station', 'depot'];
+export const BIG3D_KINDS = ['barracks', 'factory', 'station', 'depot'];
 export const hasBig3d = (kind) => BIG3D_KINDS.includes(kind);
 /** Körper eines Plans (bigPlan), die hier Mesh werden; Bäume und Ausstellungsstücke bleiben gemalt (Fliegerhorst-Teile: airbase3d.js). */
 export const isBig3dPart = (p) => p.t === 'box' || p.t === 'cyl' || p.t === 'flag';
@@ -106,7 +106,7 @@ function boxBody(k, p) {
 const bigCache = new Map(); // Art|Stufe → BufferGeometry
 
 /**
- * Geometrie einer Großbau-Art (Kaserne, Fabrikhalle, Lagerhalle, Güterbahnhof) und Stufe 1 bis 3, je Variante einmal gebaut; null,
+ * Geometrie einer Großbau-Art (Kaserne, Fabrikhalle, Güterbahnhof, Lager) und Stufe 1 bis 3, je Variante einmal gebaut; null,
  * wenn es keine gibt. Mitte der Anlage = Ursprung; die Gleisanschlüsse des Güterbahnhofs betreffen nur den Boden (gemalt).
  */
 export function bigGeometry(kind, level) {

@@ -4,6 +4,7 @@ import { UNITS } from '../data/units.js';
 import { BUILDINGS } from '../data/buildings.js';
 import { MAPGEN } from '../data/mapgen.js';
 import { CITY } from '../data/city.js';
+import { KIND_ID } from '../data/citykinds.js';
 import * as AI_CONST from '../data/ai.js';
 import { encode, decode } from '../core/snapshot.js';
 import { Game } from './game.js';
@@ -96,6 +97,8 @@ export function restoreGame(data) {
     const m = game.mainFob(c.team);
     if (m?.store && !game.depotOf(c.team) && Object.values(m.store).some((v) => v > 0)) throw new Error('Spielstand vor „Rathaus und Lager“ wird nicht mehr unterstützt');
   }
+  // Paket „Ein Lagertyp“: die Lagerhalle (Nummer 28) ist stillgelegt, ihre Zellen hätten keine Größe mehr
+  if (game.city.some((c) => c.kind.includes(KIND_ID.warehouse))) throw new Error('Spielstand mit Lagerhalle wird nicht mehr unterstützt');
   migrateResearch(game); // Stände vor dem Baum nach Einheiten: Forschung erstattet, neu ab Stufe 1
   return { game, ai };
 }

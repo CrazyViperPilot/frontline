@@ -233,19 +233,18 @@ export const CITY = {
   // Stellplatz (2 × 2): je ein Flugzeug, bildet es aus; Schaden an einem abgestellten Flugzeug × shelter[Stufe] (1 offen, 2 Überdachung,
   // 3 Stahlbeton). Kerosintank und Munitionslager (2 × 2) werden über die Straße aus dem Stadtlager bzw. dem Lager der Hauptstadt
   // befüllt (fill je s, Stufe × Rate), Flugzeuge auf Stellplätzen im Umkreis supplyRadius Zellen tanken und laden daraus (rate je s).
-  // Lagerhalle (Paket „Lagerhalle“, PRD docs/prd/stadt-transport.md, Plan docs/archiv/plan-lagerhallen.md): füllt sich über ihren Straßenweg aus
-  // dem Lager der Hauptstadt (Last auf der Straße, Tempo × Entfernung und Stau wie die Werke), je Sorte (Baumaterial, Munition,
-  // Treibstoff) und Stufe; LKW laden dort wie an einer FOB, Einheiten im Umkreis füllen daraus nach.
+  // Außenlager (Paket „Lagerhalle“, seit Paket „Ein Lagertyp“ jedes Lager außer dem Hauptlager; PRD docs/prd/stadt-transport.md): füllt
+  // sich über seinen Straßenweg aus dem Hauptlager (Last auf der Straße, Tempo × Entfernung und Stau wie die Werke), je Sorte (Baumaterial,
+  // Munition, Treibstoff) bis BALANCE.logistics.capitalCap; LKW laden dort wie an einer FOB, Einheiten im Umkreis füllen daraus nach.
   warehouse: {
-    cap: [0, 1500, 3000, 5000], // Lager je Sorte und Stufe
     // Zulauf (Paket „Zulauf nach Straße“): so viel, wie ihr Straßenweg nach allen anderen Flüssen frei hat, mindestens aber fill je Sorte (wie
     // vor dem Paket: auch auf voller Straße, dann mit Stau), alle Sorten zusammen höchstens fillMax je s und Stufe, gleich auf die Sorten verteilt.
     // Gemessen (KI, 20 min): nur mit freier Kapazität kam weniger an als mit festem Zulauf, ihre Straßen am Lager sind meist voll
     fill: [0, 3, 6, 9],
     fillMax: [0, 30, 45, 60],
-    keep: 500, // so viel je Sorte bleibt mindestens im Lager der Hauptstadt (sie läuft nicht leer)
-    radius: 450, // px: Einheiten in diesem Umkreis füllen aus der Lagerhalle nach (wie der Bauradius einer FOB)
-    perFob: 1, // höchstens so viele Lagerhallen je eigene vordere FOB
+    keep: 500, // so viel je Sorte bleibt mindestens im Hauptlager (es läuft nicht leer)
+    radius: 450, // px: Einheiten in diesem Umkreis füllen aus dem Außenlager nach (wie der Bauradius einer FOB)
+    perFob: 1, // höchstens so viele Lager im Radius jeder eigenen vorderen FOB (am Rathaus eines: das Hauptlager)
     // Paket „Lagerhalle 2“ (Variante 1): sie füllt eigene fertige vordere FOBs bis reach px selbst auf, auch in der Konfliktzone (dort darf sie
     // nicht stehen). Je Sorte gibt sie zusammen höchstens rate je s ab (mindestens so viel, wie gerade ankommt), die nächste FOB zuerst;
     // jede FOB bekommt höchstens rate × Faktor:

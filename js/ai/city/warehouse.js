@@ -1,4 +1,4 @@
-// Stadt-KI: Lagerhalle (Paket „Lagerhalle 3“, Plan docs/archiv/plan-lagerhallen.md). Die KI baut eine Lagerhalle in Reichweite
+// Stadt-KI: Außenlager (Paket „Lagerhalle 3“, seit Paket „Ein Lagertyp“ ein Lager statt der Lagerhalle). Die KI baut ein Lager in Reichweite
 // (CITY.warehouse.feed.reach) ihrer zur Zone nächsten vorderen FOB, deren Lager bei einer Sorte knapp ist (CITY.ai.hallLow) und die noch
 // keine Halle in Reichweite hat. Platz: der nächste freie, im Baugebiet erlaubte 2 × 2-Platz zur FOB; zuerst die Straße zum Lager
 // (connectCells, bezahlt), dann der Bau (wie Kerosintank und Munitionslager in airbase.js). Bis der erste Güterbahnhof steht, nur aus
@@ -6,7 +6,7 @@
 // neu bauen, wenn es fehlt (Paket „Rathaus und Lager“). Nur über game.issue.
 import { CITY } from '../../data/city.js';
 import { KIND_ID, KINDS } from '../../data/citykinds.js';
-import { isPart, cellAt, cellFree, buildAllowed, buildWhy, bigCells, nbrsOf, roadAt } from '../../game/city/cells.js';
+import { isPart, isHall, cellAt, cellFree, buildAllowed, buildWhy, bigCells, nbrsOf, roadAt } from '../../game/city/cells.js';
 import { fobRadius } from '../../game/entities.js';
 import { connectCells, connectPath } from '../../game/city/roadnet.js';
 import { block, ready } from '../cooldown.js';
@@ -22,13 +22,13 @@ export function aiWarehouse(game, c, main, money, reserve, difficulty, mem) {
   const from = A.hallFrom[difficulty];
   if (from == null || !main || game.time < from || !ready(mem.wait, 'hall', game.time)) return false;
   const fobs = game.buildings.filter((b) => b.alive && b.built && b.team === c.team && b.type === 'fob' && !b.main);
-  const halls = c.list.filter((i) => c.kind[i] === KIND_ID.warehouse && !isPart(c, i));
+  const halls = c.list.filter((i) => isHall(c, i)); // Außenlager (Paket „Ein Lagertyp“)
   if (!fobs.length || halls.length >= fobs.length * W.perFob) return false;
   // Der erste Güterbahnhof (Industriepark, station.js) geht vor: ohne ihn nur aus Geld über seiner Schwelle (die billigere Halle hielte
   // das Geld sonst darunter; findet er keinen Platz, kommt die Halle trotzdem)
   const firstPark = A.stationFrom[difficulty] != null && !c.list.some((i) => c.kind[i] === KIND_ID.station);
   const keep = reserve + (firstPark ? A.stationMoney + CITY.cost.station : 0);
-  if (money < keep + A.hallMoney + CITY.cost.warehouse || main.store.bm < CITY.costBm.warehouse + A.hallBm) return false;
+  if (money < keep + A.hallMoney + CITY.cost.depot || main.store.bm < (CITY.costBm.depot ?? 0) + A.hallBm) return false;
   // Ziel: knappe FOB ohne Halle in Reichweite, die zur Zone nächste zuerst
   const S = c.cell;
   const centerOf = (a) => ({ x: (a % c.cols + 1) * S, y: (Math.floor(a / c.cols) + 1) * S }); // Mitte eines 2 × 2 mit Anker a
@@ -43,14 +43,15 @@ export function aiWarehouse(game, c, main, money, reserve, difficulty, mem) {
   if (!target) return false;
   // Plätze in Reichweite der FOB, die nächsten zuerst
   const [fq, fr] = cellAt(c, target.x, target.y);
-  const R = Math.floor(W.feed.reach / S);
-  const free = (j) => !c.kind[j] && buildAllowed(game, c, j, 'warehouse') && cellFree(game, c, j % c.cols, Math.floor(j / c.cols)) && !inDanger(c, j % c.cols, Math.floor(j / c.cols), game.time);
+  const reach = Math.min(W.feed.reach, fobRadius(target) - S); // das Lager muss im Radius der FOB stehen (cmdCity)
+  const R = Math.floor(reach / S);
+  const free = (j) => !c.kind[j] && buildAllowed(game, c, j, 'depot') && cellFree(game, c, j % c.cols, Math.floor(j / c.cols)) && !inDanger(c, j % c.cols, Math.floor(j / c.cols), game.time);
   const cand = [];
   for (let r = Math.max(0, fr - R); r <= Math.min(c.rows - 2, fr + R); r++) {
     for (let q = Math.max(0, fq - R); q <= Math.min(c.cols - 2, fq + R); q++) {
       const p = centerOf(r * c.cols + q);
       const d = Math.hypot(p.x - target.x, p.y - target.y);
-      if (d <= W.feed.reach) cand.push({ q, r, d });
+      if (d <= reach) cand.push({ q, r, d });
     }
   }
   cand.sort((a, b) => a.d - b.d || a.r - b.r || a.q - b.q);
@@ -65,10 +66,10 @@ export function aiWarehouse(game, c, main, money, reserve, difficulty, mem) {
     if (path === null) continue;
     // Baumaterial für die Straße (je Zelle CITY.costBm.road) und die Halle, dazu hallBm Polster (Paket „KI-Lagerhalle“: vorher prüfte sie nur
     // die Halle, und die Straße von 60 bis 70 Zellen zur fernen FOB scheiterte an jedem Platz). Reicht es nicht: später, nicht woanders
-    const bm = path.length * CITY.costBm.road + CITY.costBm.warehouse + A.hallBm;
-    if (main.store.bm < bm || money < path.length * CITY.cost.road + keep + A.hallMoney + CITY.cost.warehouse) break;
+    const bm = path.length * CITY.costBm.road + (CITY.costBm.depot ?? 0) + A.hallBm;
+    if (main.store.bm < bm || money < path.length * CITY.cost.road + keep + A.hallMoney + CITY.cost.depot) break;
     if (connectCells(game, c, cells, true, null, undefined, A.hallConnect) < 0) continue;
-    if (game.issue(c.team, { type: 'city', kind: 'warehouse', c0: q, r0: r, c1: q + 1, r1: r + 1 }).ok) return true;
+    if (game.issue(c.team, { type: 'city', kind: 'depot', c0: q, r0: r, c1: q + 1, r1: r + 1 }).ok) return true;
   }
   block(mem.wait, 'hall', A.hallRetry, game.time); // kein Platz oder kein Weg: nicht jeden Takt neu suchen
   // Kein Weg im Baugebiet: oft liegt das Land zwischen Stadt und vorderer FOB noch unerkundet (Paket „KI-Lagerhalle“). Der Späher deckt die
@@ -129,7 +130,7 @@ export function aiHallTrainer(game, c, main, money, reserve, difficulty, mem) {
  * der nächste zum Rathaus zuerst. true, wenn der Befehl ging.
  */
 export function aiDepot(game, c, main) {
-  if (!main || game.depotOf(c.team) || c.list.some((i) => c.kind[i] === KIND_ID.depot)) return false;
+  if (!main || game.depotOf(c.team) || c.list.some((i) => c.kind[i] === KIND_ID.depot)) return false; // ein Außenlager wird selbst Hauptlager (syncDepot)
   if (game.teams[c.team].res.money < CITY.cost.depot) return false;
   const S = c.cell;
   const R = fobRadius(main);

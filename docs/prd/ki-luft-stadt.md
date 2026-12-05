@@ -198,9 +198,11 @@
   Netzwachstum ohne Überschuss-Regel (Einfuhr 27 statt 17 Geld je s, Ausbildung 55 → 50).
   Straßen bleiben später der Engpass an Stellen, wo Werke beidseitig stehen (dort ist kein Platz für eine Spur).
   Tests: `test/citynet.test.js`.
-- **Lagerhalle (Paket „Lagerhalle 3“, `js/ai/city/warehouse.js`, Werte `CITY.ai.hall*`):** Ab `hallFrom` (Leicht nie, Normal 360 s,
-  Schwer 300 s) baut die KI eine Lagerhalle in Reichweite (`CITY.warehouse.feed.reach`, 1800 px) ihrer zur Zone nächsten vorderen FOB,
-  deren Lager bei einer Sorte unter `hallLow` (1000) liegt und die noch keine Halle in Reichweite hat; höchstens eine je vordere FOB.
+- **Außenlager (Paket „Lagerhalle 3“, seit Paket „Ein Lagertyp“ ein Lager statt der Lagerhalle, `js/ai/city/warehouse.js`, Werte
+  `CITY.ai.hall*`):** Ab `hallFrom` (Leicht nie, Normal 360 s, Schwer 300 s) baut die KI ein Lager im Radius ihrer zur Zone nächsten
+  vorderen FOB (nicht weiter als `CITY.warehouse.feed.reach`, 1800 px), deren Lager bei einer Sorte unter `hallLow` (1000) liegt und die
+  noch kein Außenlager in Reichweite hat; höchstens eines je vordere FOB. Fehlt das Hauptlager ganz, baut sie zuerst eines am Rathaus
+  (`aiDepot`). Gemessen (Paket „Ein Lagertyp“, 25 min, Seeds 3, 7, 11): wie vorher mit der Lagerhalle baut keine KI eines, Kennzahlen gleich.
   Platz: der nächste freie, im Baugebiet erlaubte 2 × 2-Platz zur FOB; zuerst die Straße zum Lager (bis `hallConnect` 80 neue Zellen,
   bezahlt), dann der Bau; höchstens `hallTries` Plätze je Versuch, nach einem Fehlschlag `hallRetry` s Pause.
   Bis ihr erster Güterbahnhof steht, baut sie die Halle nur aus Geld über dessen Schwelle (Reserve + `stationMoney` + Preis), sonst verzögerte
@@ -216,8 +218,8 @@
   doppelte Abgabe an FOBs (`feed.rate`) und `keep` 200 ändern FOB-Bestand (785 bis 792), Ausbildung und Abschüsse nicht über das Rauschen.
   Die Hallen sind leer (alles geht sofort an die FOBs), die Hauptstadt steht bei einer Sorte oft an `keep`: Engpass ist die Erzeugung von
   Munition und Treibstoff, nicht die Halle. Ohne Munition oder Treibstoff sind nur 0,4 % der Einheiten; darum bleiben die Werte.
-- **Kaserne an der Lagerhalle (Paket „Ausbildung an der Lagerhalle“, `aiHallTrainer` in `js/ai/city/warehouse.js`):** Ab `CITY.ai.hallTrainFrom`
-  (Leicht nie, Normal 600 s, Schwer 480 s) baut die KI neben eine angeschlossene Lagerhalle ohne Ausbildungsgebäude im Umkreis von `hallTrainNear`
+- **Kaserne am Außenlager (Paket „Ausbildung an der Lagerhalle“, `aiHallTrainer` in `js/ai/city/warehouse.js`):** Ab `CITY.ai.hallTrainFrom`
+  (Leicht nie, Normal 600 s, Schwer 480 s) baut die KI neben ein angeschlossenes Außenlager ohne Ausbildungsgebäude im Umkreis von `hallTrainNear`
   (12) Zellen eine Kaserne (`hallTrainer`), höchstens `hallTrainReach` (8) Zellen entfernt, mit Straße zum Lager; Geld und Baumaterial wie bei
   der Halle. Die Ausbildung nimmt die Kaserne mit der kürzesten Warteschlange, bei Gleichstand die nächste zur Zone.
   Gemessen (30 min, Normal, Seeds 3, 7, 11): alle 6 Teams bauen sie (nach 760 bis 1500 s), dort laufen 6 bis 11 Aufträge; Kennzahlen im Rahmen.

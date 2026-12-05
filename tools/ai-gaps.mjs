@@ -37,13 +37,13 @@ export const AI_GAPS = {
     runway: 'selten', // Fliegerhorst erst mit erforschtem Jet (Paket „Einheiten erforschen“)
     stand: 'selten', // ebenso
     atc: 'selten', // ebenso
-    warehouse: 'selten',
     station: 'selten',
     rail: 'selten',
-    depot: 'selten', // Lager (Paket „Rathaus und Lager“): jede Stadt hat eines ab Start; die KI baut nur nach seiner Zerstörung ein neues (aiDepot)
+    depot: 'selten', // Lager (Pakete „Rathaus und Lager“, „Ein Lagertyp“): Hauptlager ab Start, Außenlager an knappen vorderen FOBs ab hallFrom (aiWarehouse)
     mine: 'nie',
     airport: 'nie',
     smelter: 'nie',
+    warehouse: 'nie', // stillgelegt (Paket „Ein Lagertyp“): das Lager übernimmt ihre Rolle
     taxi: 'nie',
   },
   cmds: {

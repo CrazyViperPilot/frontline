@@ -172,19 +172,19 @@ export function cmdCity(game, team, cmd) {
   const r0 = Math.max(0, Math.min(cmd.r0, cmd.r1) | 0);
   const r1 = Math.min(city.rows - 1, Math.max(cmd.r0, cmd.r1) | 0);
   if (!(c1 >= c0 && r1 >= r0)) return { ok: false, reason: 'Außerhalb der Karte' };
-  if (cmd.kind === 'warehouse') {
-    // Lagerhalle (Paket „Lagerhalle“): höchstens CITY.warehouse.perFob je eigene fertige vordere FOB
-    const fobs = game.buildings.filter((b) => b.alive && b.built && b.team === team && b.type === 'fob' && !b.main).length;
-    const have = city.list.filter((i) => city.kind[i] === KIND_ID.warehouse && !isPart(city, i)).length;
-    if (have >= fobs * CITY.warehouse.perFob) return { ok: false, reason: fobs ? `Höchstens ${CITY.warehouse.perFob === 1 ? 'eine Lagerhalle' : `${CITY.warehouse.perFob} Lagerhallen`} je vordere FOB` : 'Lagerhalle erst mit einer vorderen FOB' };
-  }
   if (cmd.kind === 'depot') {
-    // Lager (Paket „Rathaus und Lager“): höchstens eines, nur im Bau- und Sichtradius des Rathauses
-    if (game.depotOf(team) || city.list.some((i) => city.kind[i] === KIND_ID.depot)) return { ok: false, reason: 'Es gibt schon ein Lager' };
-    const m = game.mainFob(team);
+    // Lager (Pakete „Rathaus und Lager“, „Ein Lagertyp“): je eines im Bau- und Sichtradius des Rathauses und jeder eigenen fertigen
+    // vorderen FOB (CITY.warehouse.perFob), nicht dort, wo schon eines steht
     const x = ((c0 + c1 + 1) / 2) * city.cell + city.x0;
     const y = ((r0 + r1 + 1) / 2) * city.cell + city.y0;
-    if (!m || Math.hypot(x - m.x, y - m.y) > fobRadius(m)) return { ok: false, reason: 'Lager nur im Radius des Rathauses' };
+    const near = game.buildings.filter((b) => b.alive && b.built && b.team === team && b.type === 'fob' && Math.hypot(x - b.x, y - b.y) <= fobRadius(b));
+    if (!near.length) return { ok: false, reason: 'Lager nur im Radius des Rathauses oder einer FOB' };
+    const S = city.cell;
+    const depots = city.list.filter((i) => city.kind[i] === KIND_ID.depot && !isPart(city, i))
+      .map((i) => ({ x: city.x0 + ((i % city.cols) + 1) * S, y: city.y0 + (Math.floor(i / city.cols) + 1) * S }));
+    const per = (b) => (b.main ? 1 : CITY.warehouse.perFob); // Rathaus: das Hauptlager
+    const room = near.some((b) => depots.filter((d) => Math.hypot(d.x - b.x, d.y - b.y) <= fobRadius(b)).length < per(b));
+    if (!room) return { ok: false, reason: 'Im Radius steht schon ein Lager' };
   }
   if (!erase && sizeOf(cmd.kind) > 1) {
     // Großbau: ein Gebäude mitten im Rechteck; bei gerader Kantenlänge liegt der Anker links oben der Mitte (seit v5.08; ein Tipp: dort

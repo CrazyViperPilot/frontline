@@ -515,7 +515,7 @@ export class Controller {
         if (!rest.length) return;
       }
     }
-    // Eigene Lagerhalle (Paket „Lagerhalle“): LKW laden dort wie an einer FOB
+    // Eigenes Außenlager (Pakete „Lagerhalle“, „Ein Lagertyp“): LKW laden dort wie an einer FOB
     const hall = cityEntityAt(this.game, wx, wy);
     if (hall && hall.team === this.team && isWarehouse(this.game, hall)) {
       const trucks = rest.filter(isCarrier);

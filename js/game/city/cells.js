@@ -40,21 +40,28 @@ export function anchorOf(c, i) {
 }
 
 /**
- * Anker des Lagers der Stadt (Paket „Rathaus und Lager“, Art depot, höchstens eines je Team) oder -1. Zwischenspeicher je c.ver,
- * dazu die Prüfung, dass die Zelle noch ein fertiges Lager ist (zerstört oder abgerissen: neu suchen). Ohne Lager wird jedes Mal gesucht
- * (ein Lager im Bau wird fertig, ohne dass c.ver sich ändert).
+ * Anker des Hauptlagers der Stadt (Paket „Rathaus und Lager“, Art depot) oder -1: Ziel der Werke, sein Vorrat ist der des Teams
+ * (Rathaus `store`). c.depotMain hält es fest, solange es steht (syncDepot in economy.js wählt nach einer Zerstörung das nächste Lager
+ * zum Rathaus). Ohne c.depotMain (Stadt ohne Wirtschaftsschritt, z. B. frisch gebaut im Test) das erste fertige Lager.
  */
-const DEPOT_CACHE = new WeakMap(); // Stadt → { ver, a }
 export function depotCell(c) {
   if (!c) return -1;
-  const D = KIND_ID.depot;
-  const ok = (a) => a >= 0 && c.kind[a] === D && c.level[a] > 0 && !isPart(c, a);
-  const hit = DEPOT_CACHE.get(c);
-  if (hit && hit.ver === c.ver && ok(hit.a)) return hit.a;
-  let a = -1;
-  for (const i of c.list) if (ok(i)) { a = i; break; }
-  DEPOT_CACHE.set(c, { ver: c.ver, a });
-  return a;
+  if (c.depotMain != null) return depotReady(c, c.depotMain) ? c.depotMain : -1;
+  for (const i of c.list) if (depotReady(c, i)) return i;
+  return -1;
+}
+
+/** Fertiges Lager mit Anker a (Art depot, Stufe ≥ 1, Mitte des Großbaus). */
+export function depotReady(c, a) {
+  return a >= 0 && c.kind[a] === KIND_ID.depot && c.level[a] > 0 && !isPart(c, a);
+}
+
+/**
+ * Außenlager (Paket „Ein Lagertyp“): jedes Lager außer dem Hauptlager (es ersetzt die stillgelegte Lagerhalle). Es füllt
+ * sich über seinen Straßenweg aus dem Hauptlager (economy.js fillWarehouses), LKW laden dort, Einheiten im Umkreis füllen nach.
+ */
+export function isHall(c, a) {
+  return c.kind[a] === KIND_ID.depot && !isPart(c, a) && a !== depotCell(c);
 }
 
 /** Zelle i gehört zu einem Großbau, ist aber nicht seine Mitte (wächst, zählt und trifft nicht selbst). */

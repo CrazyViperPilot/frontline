@@ -1,10 +1,12 @@
-// Lagerhalle (Paket „Lagerhalle“, Plan docs/archiv/plan-lagerhallen.md): Zellenart der Stadt, füllt sich über die Straße aus dem Lager der
-// Hauptstadt, LKW laden dort, Einheiten im Umkreis füllen nach; höchstens eine je vordere FOB.
+// Außenlager (Paket „Lagerhalle“, seit Paket „Ein Lagertyp“ jedes Lager außer dem Hauptlager): füllt sich über die Straße aus dem
+// Hauptlager, LKW laden dort, Einheiten im Umkreis füllen nach; je eines im Radius jeder vorderen FOB.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../js/game/game.js';
 import { CITY } from '../js/data/city.js';
 import { KIND_ID } from '../js/data/citykinds.js';
+import { isHall } from '../js/game/city/cells.js';
+import { fobRadius } from '../js/game/entities.js';
 import { BALANCE } from '../js/data/balance.js';
 import { connectRoad } from '../js/game/city/roadnet.js';
 import { transportOf } from '../js/game/transport.js';
@@ -13,41 +15,43 @@ import { spot, run } from './cityhelp.js';
 import { fobAt } from './gamehelp.js';
 import { withValue } from './util.js';
 
-/** Spiel mit einer vorderen FOB (Team 0) und einer fertigen, angeschlossenen Lagerhalle nahe der Hauptstadt. */
+/** Spiel mit einer vorderen FOB (Team 0) und einem fertigen, angeschlossenen Außenlager an ihr. */
 function scene() {
   const g = new Game({ seed: 3, startMoney: 5000 });
   const m = g.mainFob(0);
-  fobAt(g, 0, m.x, m.y);
+  const f = fobAt(g, 0, m.x, m.y);
   const c = g.city[0];
-  const p = spot(g, 2, 2);
-  const r = g.issue(0, { type: 'city', kind: 'warehouse', c0: p.c, r0: p.r, c1: p.c + 1, r1: p.r + 1 });
+  const p = spot(g, 2, 2, 0, f);
+  const r = g.issue(0, { type: 'city', kind: 'depot', c0: p.c, r0: p.r, c1: p.c + 1, r1: p.r + 1 });
   assert.equal(r.ok, true, r.reason);
   const a = r.anchor ?? p.r * c.cols + p.c;
   withValue(CITY.transport, 'connectMax', 400, () => assert.ok(connectRoad(g, c, a, false) >= 0, 'Weg zum Lager'));
   run(g, CITY.growTime + 1);
   const hall = c.ents.get(a);
-  assert.ok(hall && c.level[a] >= 1, 'Lagerhalle steht');
+  assert.ok(hall && c.level[a] >= 1 && isHall(c, a), 'Außenlager steht');
   return { g, c, a, hall, m };
 }
 
-test('Lagerhalle: höchstens eine je vordere FOB, ohne vordere FOB keine', () => {
+test('Lager: eines im Radius des Rathauses (das Hauptlager) und je eines im Radius jeder vorderen FOB; die Lagerhalle ist stillgelegt', () => {
   const g = new Game({ seed: 3, startMoney: 5000 });
   const c = g.city[0];
-  const p = spot(g, 2, 2);
-  const none = g.issue(0, { type: 'city', kind: 'warehouse', c0: p.c, r0: p.r, c1: p.c + 1, r1: p.r + 1 });
-  assert.equal(none.ok, false);
-  assert.match(none.reason, /vorderen FOB/);
   const m = g.mainFob(0);
-  fobAt(g, 0, m.x, m.y);
-  assert.equal(g.issue(0, { type: 'city', kind: 'warehouse', c0: p.c, r0: p.r, c1: p.c + 1, r1: p.r + 1 }).ok, true);
-  const q = spot(g, 2, 2);
-  const second = g.issue(0, { type: 'city', kind: 'warehouse', c0: q.c, r0: q.r, c1: q.c + 1, r1: q.r + 1 });
+  const p = spot(g, 2, 2);
+  const home = g.issue(0, { type: 'city', kind: 'depot', c0: p.c, r0: p.r, c1: p.c + 1, r1: p.r + 1 });
+  assert.equal(home.ok, false);
+  assert.match(home.reason, /schon ein Lager/, 'am Rathaus steht das Hauptlager');
+  assert.match(g.issue(0, { type: 'city', kind: 'warehouse', c0: p.c, r0: p.r, c1: p.c + 1, r1: p.r + 1 }).reason, /nicht mehr baubar/);
+  const f = fobAt(g, 0, m.x, m.y);
+  const q = spot(g, 2, 2, 0, f);
+  assert.equal(g.issue(0, { type: 'city', kind: 'depot', c0: q.c, r0: q.r, c1: q.c + 1, r1: q.r + 1 }).ok, true);
+  const q2 = spot(g, 2, 2, 0, f);
+  const second = g.issue(0, { type: 'city', kind: 'depot', c0: q2.c, r0: q2.r, c1: q2.c + 1, r1: q2.r + 1 });
   assert.equal(second.ok, false);
-  assert.match(second.reason, /Höchstens eine Lagerhalle je vordere FOB/);
+  assert.match(second.reason, /schon ein Lager/);
   assert.ok(c.list.length > 0);
 });
 
-test('Lagerhalle füllt sich über die Straße aus der Hauptstadt (je Sorte, bis cap), die Hauptstadt behält keep', () => {
+test('Außenlager füllt sich über die Straße aus dem Hauptlager (je Sorte, bis capitalCap), das Hauptlager behält keep', () => {
   const { g, hall, m } = scene();
   for (const b of g.buildings) if (b.type === 'fob' && !b.main) b.store.bm = b.store.mun = b.store.fuel = BALANCE.logistics.storeCap; // FOBs voll: die Halle behält
   const before = { ...m.store };
@@ -55,7 +59,7 @@ test('Lagerhalle füllt sich über die Straße aus der Hauptstadt (je Sorte, bis
   const st = hall.store;
   for (const k of ['bm', 'mun', 'fuel']) {
     assert.ok(st[k] > 0, `${k} angekommen: ${st[k]}`);
-    assert.ok(st[k] <= CITY.warehouse.cap[1] + 1e-6, `${k} bis cap`);
+    assert.ok(st[k] <= BALANCE.logistics.capitalCap + 1e-6, `${k} bis capitalCap`);
   }
   assert.ok(m.store.mun < before.mun + 1, 'die Hauptstadt gibt Munition ab');
   // so schnell, wie die Straße frei hat (Paket „Zulauf nach Straße“), aber ohne Stau: der Stau-Faktor auf ihrem Weg bleibt 1
@@ -71,7 +75,7 @@ test('Lagerhalle füllt sich über die Straße aus der Hauptstadt (je Sorte, bis
   }
 });
 
-test('LKW laden an der Lagerhalle, Einheiten im Umkreis füllen aus ihr nach', () => {
+test('LKW laden am Außenlager, Einheiten im Umkreis füllen aus ihm nach', () => {
   const { g, hall } = scene();
   // vordere FOBs voll: sonst gibt die Halle alles an sie weiter (Paket „Lagerhalle 2“)
   for (const b of g.buildings) if (b.type === 'fob' && !b.main) b.store.bm = b.store.mun = b.store.fuel = BALANCE.logistics.storeCap;
@@ -109,7 +113,7 @@ test('LKW laden an der Lagerhalle, Einheiten im Umkreis füllen aus ihr nach', (
   assert.ok(hall.store.mun < hallMun + CITY.warehouse.fillMax[1] * 3, 'Munition aus der Lagerhalle');
 });
 
-test('Lagerhalle füllt vordere FOBs bis feed.reach auf, nahe zuerst; weiter weg langsamer, außerhalb nichts (Paket „Lagerhalle 2“)', () => {
+test('Außenlager füllt vordere FOBs bis feed.reach auf, nahe zuerst; weiter weg langsamer, außerhalb nichts (Paket „Lagerhalle 2“)', () => {
   const { g, hall } = scene();
   const F = CITY.warehouse.feed;
   assert.equal(feedFactor(F.near), 1);
@@ -138,7 +142,7 @@ test('Lagerhalle füllt vordere FOBs bis feed.reach auf, nahe zuerst; weiter weg
   assert.ok(mid.store.mun <= near.store.mun + 1e-6, 'nahe FOB zuerst');
 });
 
-test('KI baut eine Lagerhalle in Reichweite ihrer knappen vorderen FOB, mit Straße zum Lager; nicht vor hallFrom, nicht auf Leicht (Paket „Lagerhalle 3“)', async () => {
+test('KI baut ein Außenlager im Radius ihrer knappen vorderen FOB, mit Straße zum Lager; nicht vor hallFrom, nicht auf Leicht (Paket „Lagerhalle 3“)', async () => {
   const { aiWarehouse } = await import('../js/ai/city/warehouse.js');
   const { cityAiMemory } = await import('../js/ai/city/common.js');
   const { cellsOf } = await import('../js/game/city/cells.js');
@@ -153,16 +157,16 @@ test('KI baut eine Lagerhalle in Reichweite ihrer knappen vorderen FOB, mit Stra
   g.time = CITY.ai.hallFrom.normal + 1;
   assert.equal(call('easy'), false, 'Leicht baut keine');
   assert.equal(call('normal'), true, 'Normal baut eine');
-  const a = c.list.find((i) => c.kind[i] === KIND_ID.warehouse);
-  assert.ok(a != null, 'Lagerhalle ausgewiesen');
+  const a = c.list.find((i) => isHall(c, i));
+  assert.ok(a != null, 'Außenlager ausgewiesen');
   const [x, y] = [(a % c.cols + 1) * c.cell, (Math.floor(a / c.cols) + 1) * c.cell];
-  assert.ok(Math.hypot(x - f.x, y - f.y) <= CITY.warehouse.feed.reach, 'in Reichweite der FOB');
+  assert.ok(Math.hypot(x - f.x, y - f.y) <= fobRadius(f), 'im Radius der FOB');
   assert.deepEqual(mainRoadPlan(g, c, a), [], 'Straße zum Lager liegt');
   assert.equal(call('normal'), false, 'höchstens eine je vordere FOB');
   assert.ok(cellsOf(c, a).length === 4);
 });
 
-test('KI-Lagerhalle: liegt der Weg zur vorderen FOB im Dunkeln, schickt sie den Späher dorthin; erkundet baut sie (Paket „KI-Lagerhalle“)', async () => {
+test('KI-Außenlager: liegt der Weg zur vorderen FOB im Dunkeln, schickt sie den Späher dorthin; erkundet baut sie (Paket „KI-Lagerhalle“)', async () => {
   const { aiWarehouse } = await import('../js/ai/city/warehouse.js');
   const { cityAiMemory } = await import('../js/ai/city/common.js');
   const g = new Game({ seed: 3, startMoney: 5000, buildRules: true });
@@ -181,10 +185,10 @@ test('KI-Lagerhalle: liegt der Weg zur vorderen FOB im Dunkeln, schickt sie den 
   fog.revealAll();
   mem.wait = {};
   assert.equal(call(), true, 'erkundet: Halle mit Straße');
-  assert.ok(c.list.some((i) => c.kind[i] === KIND_ID.warehouse));
+  assert.ok(c.list.some((i) => isHall(c, i)));
 });
 
-test('Ausbildung an der Lagerhalle: ein Ausbildungsgebäude (hier Heliport) nimmt den kürzeren Weg, zur Lagerhalle statt zum Lager (Paket „Ausbildung an der Lagerhalle“)', async () => {
+test('Ausbildung am Außenlager: ein Ausbildungsgebäude (hier Heliport) nimmt den kürzeren Weg, zum Außenlager statt zum Hauptlager (Paket „Ausbildung an der Lagerhalle“)', async () => {
   const { placeBuilt, rebuildList } = await import('../js/game/city/state.js');
   const { cellAt, canZone } = await import('../js/game/city/cells.js');
   const { supplyOf } = await import('../js/game/transport.js');
@@ -219,7 +223,7 @@ test('Ausbildung an der Lagerhalle: ein Ausbildungsgebäude (hier Heliport) nimm
   for (const [dq, dr] of [[2, 0], [-3, 0], [0, 2], [0, -3], [2, 2], [-3, -3], [3, 0], [-4, 0]]) {
     if (h != null) break;
     const i = (ar + dr) * c.cols + aq + dq;
-    if (canZone(g, c, i) && !c.kind[i]) h = add(i, 'warehouse');
+    if (canZone(g, c, i) && !c.kind[i]) h = add(i, 'depot');
   }
   assert.ok(h != null, 'Lagerhalle steht');
   withValue(CITY.transport, 'connectMax', 400, () => assert.ok(connectRoad(g, c, h, false) >= 0, 'Halle: Weg zum Lager'));
@@ -229,7 +233,7 @@ test('Ausbildung an der Lagerhalle: ein Ausbildungsgebäude (hier Heliport) nimm
   assert.ok(near.v >= far.v, 'Versorgung mindestens so gut');
 });
 
-test('KI baut eine Kaserne neben ihre angeschlossene Lagerhalle, nicht vor hallTrainFrom, nicht auf Leicht (Paket „Ausbildung an der Lagerhalle“)', async () => {
+test('KI baut eine Kaserne neben ihr angeschlossenes Außenlager, nicht vor hallTrainFrom, nicht auf Leicht (Paket „Ausbildung an der Lagerhalle“)', async () => {
   const { aiHallTrainer } = await import('../js/ai/city/warehouse.js');
   const { cityAiMemory } = await import('../js/ai/city/common.js');
   const { g, c, a, m } = scene();

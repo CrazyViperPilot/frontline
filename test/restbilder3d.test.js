@@ -55,7 +55,7 @@ test('Ausstellungsstücke der Großbauten: alle Einheitenmodelle aus bigPlan üb
   const units = new Units3D();
   units.begin([0.5, -0.5, 0.7]);
   let n = 0;
-  for (const kind of ['barracks', 'factory', 'warehouse']) {
+  for (const kind of ['barracks', 'factory', 'depot']) {
     const plan = bigPlan(kind, 3, 500, 500, 320);
     for (const p of plan.bodies) {
       if (p.t !== 'unit') continue;

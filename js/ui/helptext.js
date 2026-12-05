@@ -136,9 +136,9 @@ export const KEYS = [
     `gegnerische Gebäude per Rechtsklick langsam mit der Schaufel zerstören · ausgebildet in Fabrikhalle oder Hauptstadt (${UNITS.excavator.hotkey})`],
   ['Q / W / E / R', 'LKW gewählt: Q Gemischt (alle Sorten; nochmal drücken für Munition + Treibstoff) · W/E/R schalten Baumaterial, Munition, Treibstoff einzeln an oder ab'],
   ['Entf', `Gebäude abreißen (${pct(BALANCE.demolishRefund)} % des Baumaterials zurück)`],
-  ['Lager', 'Das Lager (Großbau 2 × 2 der Stadt, steht zum Start im Startviertel) hält Baumaterial, Munition, Treibstoff, Stahl und Kerosin; ' +
-    'die Werke füllen es über die Straße, LKW laden dort. Die Hauptstadt (Rathaus) hält keinen Vorrat. Nur eines je Team, nur im Rathausradius, kostet nur Geld; ' +
-    'zerstört ist der ganze Vorrat verloren, bis ein neues steht · Vordere FOBs haben ein eigenes Lager, das LKW füllen · Gebäude bezahlt die FOB in Reichweite · LKW versorgen Einheiten in der Nähe aus ihrer Ladung'],
+  ['Lager', 'Großbau 2 × 2 der Stadt, kostet nur Geld; je eines im Radius des Rathauses und jeder vorderen FOB. Das Hauptlager (am Rathaus, steht zum Start im ' +
+    'Startviertel) hält Baumaterial, Munition, Treibstoff, Stahl und Kerosin, die Werke füllen es über die Straße; die Hauptstadt (Rathaus) hält keinen Vorrat. ' +
+    'Zerstört ist sein Vorrat verloren, das nächste Lager wird Hauptlager · Vordere FOBs haben ein eigenes Lager, das LKW füllen · Gebäude bezahlt die FOB in Reichweite · LKW versorgen Einheiten in der Nähe aus ihrer Ladung'],
   ['Munition', 'Jeder Schuss verbraucht Munition · ohne Vorrat feuern Einheiten nicht (FOB-MG kostet nichts)'],
   ['Treibstoff', `Fahrzeuge verbrauchen Treibstoff nur beim Fahren · ohne Vorrat nur ${pct(BALANCE.fuelSlowMul)} % Tempo`],
   ['Esc', 'Abbrechen · Auswahl aufheben'],
@@ -200,10 +200,10 @@ export const KEYS = [
     `nach jedem Start und jeder Landung ist der Luftraum ${AIR.heli.sep} s gesperrt, mit Tower ${AIR.heli.sepAtc} s; ` +
     `bei knappem Treibstoff oder leeren Waffen fliegt er selbst heim · gebaut an einer Straße oder einem Rollfeld mit Bahn; ` +
     `ausgebildet über eine Straße zum Lager oder einen Kerosintank bzw. ein Munitionslager mit Straße im Umkreis`],
-  ['Lagerhalle', `Großbau der Stadt (Baumenü, Ressourcen), höchstens ${CITY.warehouse.perFob} je vordere FOB: füllt sich über die Straße aus dem Lager der ` +
-    `Hauptstadt mit Baumaterial, Munition und Treibstoff (bis ${CITY.warehouse.cap[1]} je Sorte in Stufe 1); LKW laden dort (Rechtsklick), ` +
-    `Einheiten im Umkreis von ${CITY.warehouse.radius} px füllen nach; sie füllt auch vordere FOBs bis ${CITY.warehouse.feed.reach} px selbst auf (nahe zuerst); ` +
-    `Kaserne, Fabrikhalle und Heliport in ihrer Nähe werden über sie versorgt (kürzerer Weg als zum Lager)`],
+  ['Außenlager', `Jedes Lager außer dem Hauptlager (je eines im Radius jeder vorderen FOB, ersetzt die frühere Lagerhalle): füllt sich über die ` +
+    `Straße aus dem Hauptlager mit Baumaterial, Munition und Treibstoff (bis ${BALANCE.logistics.capitalCap} je Sorte; im Hauptlager bleiben ${CITY.warehouse.keep}); ` +
+    `LKW laden dort (Rechtsklick), Einheiten im Umkreis von ${CITY.warehouse.radius} px füllen nach; es füllt auch vordere FOBs bis ${CITY.warehouse.feed.reach} px selbst auf (nahe zuerst); ` +
+    `Kaserne, Fabrikhalle und Heliport in seiner Nähe werden über es versorgt (kürzerer Weg als zum Hauptlager) · zerstört ist sein Vorrat verloren`],
   ['Straße zum Lager', `Stadtgebäude ohne Straße zum Lager (Werk, Kaserne, Kerosintank …): Knopf „Straße zum Lager“ in seiner Befehlskarte legt ` +
     `den kürzesten freien Weg (höchstens ${CITY.playerConnect} Zellen) und bezahlt ihn wie Straßen; Länge und Kosten zeigt der Tipp`],
   ['Einfuhr (Stadt)', `Rohwaren kommen von außerhalb der Karte: Rohmaterial (${de(CITY.import.price.raw)} Geld je Einheit, fürs BM-Werk), Eisen (${de(CITY.import.price.ore)}, ` +

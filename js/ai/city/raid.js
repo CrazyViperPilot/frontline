@@ -10,7 +10,7 @@ import { block, ready } from '../cooldown.js';
 import { cityAiMemory } from './common.js';
 
 const ROAD_HV_IDS = new Set(
-  [...WORKS, 'barracks', 'factory', 'heliport', 'stand', 'station', 'warehouse'].map((k) => KIND_ID[k]).filter(Boolean),
+  [...WORKS, 'barracks', 'factory', 'heliport', 'stand', 'station', 'depot'].map((k) => KIND_ID[k]).filter(Boolean),
 );
 
 /**

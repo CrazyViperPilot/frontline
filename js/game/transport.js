@@ -7,7 +7,7 @@ import { laneGrid } from './roads.js';
 import { CITY } from '../data/city.js';
 import { WORKS, WORKPLACE_KINDS, KINDS, KIND_ID } from '../data/citykinds.js'; // Arbeitsstätten mit Pendlerweg: alle Arten mit Arbeitsplätzen
 import { GOODS } from '../data/goods.js';
-import { isPart, accessCells, mainAccess, cellsOf, anchorOf, nbrsOf, atEdge, stationLinked, depotCell } from './city/cells.js';
+import { isPart, accessCells, mainAccess, cellsOf, anchorOf, nbrsOf, atEdge, stationLinked, depotCell, isHall } from './city/cells.js';
 import { gridBfs } from './city/gridbfs.js';
 export { mainAccess }; // liegt seit dem Paket „Straßen“ in cells.js (Anschlusspflicht des Baugebiets)
 
@@ -277,7 +277,7 @@ function build(game, c, tr) {
   nearestField(c, imp, tr.cap, tr.fields.imp);
   nearestField(c, [{ cells: mainAccess(game, c), owner: MAIN }], tr.cap, tr.fields.main);
   // Lagerhallen mit Straßenweg zum Lager (Paket „Ausbildung an der Lagerhalle“): Quelle für die Versorgung der Ausbildung
-  const halls = anchors.filter((a) => c.kind[a] === KIND_ID.warehouse && pathFrom(tr.fields.main, accessCells(c, a)));
+  const halls = anchors.filter((a) => isHall(c, a) && pathFrom(tr.fields.main, accessCells(c, a)));
   nearestField(c, halls.map((a) => ({ cells: accessCells(c, a), owner: a })), tr.cap, tr.fields.hall);
 
   const routes = new Map();
@@ -303,7 +303,7 @@ function build(game, c, tr) {
     }
     if (WORKPLACE_KINDS.includes(k)) commute.set(a, pathFrom(tr.fields.res, accessCells(c, a))?.path ?? null);
     if (k === 'com' || k === 'market') shop.set(a, pathFrom(tr.fields.main, accessCells(c, a))?.path ?? null);
-    if (k === 'warehouse') store.set(a, pathFrom(tr.fields.main, accessCells(c, a))?.path ?? null); // Lagerhalle: Zulauf vom Lager (Paket „Lagerhalle“)
+    if (isHall(c, a)) store.set(a, pathFrom(tr.fields.main, accessCells(c, a))?.path ?? null); // Außenlager: Zulauf vom Hauptlager (Pakete „Lagerhalle“, „Ein Lagertyp“)
     if (k === 'ktank' || k === 'mdepot') depot.set(a, pathFrom(tr.fields.main, accessCells(c, a))?.path ?? null); // Fliegerhorst (seit v5.35); nur über Straßen (Paket „Fliegerhorst-Anschluss“)
     if (TRAINERS.has(c.kind[a])) {
       // Ausbildung (Paket „Straßen“): Weg zum Lager; seit Paket „Ausbildung an der Lagerhalle“ der kürzere zum Lager oder zu einer

@@ -10,7 +10,7 @@ Einstieg `js/ai/cityai.js` (Re-Exporte). Werte `CITY.ai` in `js/data/city.js`. B
 - `park.js` – Grundriss des Industrieparks (vier Drehungen), Platzsuche und Werksplätze am Bahnhof. `parkSite`, `parkSlots`, `parkSpot`
 - `roads.js` – Straße zum Kartenrand, Anschluss, Netz verlängern, Spuren überlasteter Straßen. `aiEdge`, `extendNet`, `aiConnect`, `aiLanes`
 - `factory.js` – Ausbau der Fabrikhalle (Fertigungslinien), wenn genug übrig bleibt. `aiFactoryUpgrade`
-- `warehouse.js` – Lagerhalle nahe der vordersten knappen FOB, mit Straße zum Lager. `aiWarehouse`
+- `warehouse.js` – Außenlager an der vordersten knappen FOB, Kaserne daneben, Hauptlager neu bauen. `aiWarehouse`, `aiHallTrainer`, `aiDepot`
 - `airbase.js` – Fliegerhorst: Bahn, Stellplätze, Tower, Kerosintank, Munitionslager, Gebietsprüfung. `aiAirport`
 - `market.js` – Markt: Überschuss verkaufen, Metall und Baumaterial zukaufen, wenn knapp. `aiMarket`
 - `raid.js` – Überfälle auf die gegnerische Stadt und Schutz der eigenen. `aiRaid`, `aiDefend`

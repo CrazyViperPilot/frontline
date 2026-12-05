@@ -5,7 +5,7 @@ import { quarterAt } from '../conquest.js';
 import { inZone } from '../zonegeo.js';
 import { CITY } from '../../data/city.js';
 import { KINDS, KIND_ID } from '../../data/citykinds.js';
-import { nearMain, cellAt, sizeOf, isPart, bigSpan, bigCenter, bigFits, cellFree, canZone, accessCells, mainAccess } from './cells.js';
+import { nearMain, cellAt, sizeOf, isPart, bigSpan, bigCenter, bigFits, cellFree, canZone, accessCells, mainAccess, depotCell } from './cells.js';
 import { connectRoad, connectEdge } from './roadnet.js';
 import { zeroStats, updateClaim, rebuildList, placeBuilt, placeBuiltBig } from './state.js';
 
@@ -92,6 +92,7 @@ function createTeamCity(game, team, shared) {
     claim: new Uint8Array(n), // 1 = eigenes Gebiet
     claimVer: 0, // zählt hoch, wenn sich das Gebiet ändert (Darstellung)
     claimTimer: 0,
+    depotMain: null, // Anker des Hauptlagers (Paket „Ein Lagertyp“; depotCell in cells.js, syncDepot in economy.js)
     list: [], // Indizes aller belegten Zellen (aufsteigend), damit nicht jeder Schritt die ganze Karte durchläuft
     ver: 0, // zählt hoch bei jeder Änderung an Zellen (Darstellung)
     popF: 0, // Einwohner (Bruchteile), Soldaten eingeschlossen
@@ -116,6 +117,8 @@ export function createCity(game) {
     updateClaim(game, c);
     startQuarter(game, c);
     updateClaim(game, c);
+    const a = depotCell(c);
+    c.depotMain = a >= 0 ? a : null; // Hauptlager (Paket „Ein Lagertyp“, syncDepot in economy.js)
     const m = game.mainFob(c.team);
     const d = game.depotOf(c.team); // Startlager (Paket „Rathaus und Lager“): teilt sich den Vorrat mit dem Rathaus
     if (m && d) Object.assign(d, { store: m.store, depot: true });

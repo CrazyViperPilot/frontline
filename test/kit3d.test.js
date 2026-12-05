@@ -300,8 +300,8 @@ const teamVerts = (g) => {
 };
 const near = (name, got, want, tol) => got.forEach((v, i) => assert.ok(Math.abs(v - want[i]) <= tol, `${name}: Umriss ${got.map((n) => n.toFixed(1))} statt ${want.map((n) => n.toFixed(1))} (±${tol})`));
 
-test('Großbauten 3D: Kaserne, Fabrikhalle, Lagerhalle, Güterbahnhof in allen Stufen, sparsam, gültig und im Umriss wie die gemalten Körper', () => {
-  assert.deepEqual(BIG3D_KINDS, ['barracks', 'factory', 'warehouse', 'station', 'depot']);
+test('Großbauten 3D: Kaserne, Fabrikhalle, Güterbahnhof, Lager in allen Stufen, sparsam, gültig und im Umriss wie die gemalten Körper', () => {
+  assert.deepEqual(BIG3D_KINDS, ['barracks', 'factory', 'station', 'depot']);
   assert.equal(bigGeometry('stand', 1), null);
   for (const kind of BIG3D_KINDS) {
     for (const lv of [1, 2, 3]) {
@@ -312,7 +312,7 @@ test('Großbauten 3D: Kaserne, Fabrikhalle, Lagerhalle, Güterbahnhof in allen S
       assert.equal(bigKey(kind, lv), `${kind}|${lv}`);
       const tris = trisOf(g);
       assert.ok(tris <= 3000, `${name}: ${tris} Dreiecke`);
-      if (kind !== 'warehouse' && kind !== 'depot') assert.ok(teamVerts(g) > 0, `${name}: keine Teamfarbe`); // gemalt zeigen Lagerhalle und Lager (gleicher Plan) keine
+      if (kind !== 'depot') assert.ok(teamVerts(g) > 0, `${name}: keine Teamfarbe`); // gemalt zeigt das Lager keine
       // die gemalten Körper (bigbuild.js bigPlan): Quader mit Dach, Zylinder, Fahnen; Bäume und Ausstellungsstücke bleiben Billboards
       const pts = [];
       for (const p of bigPlan(kind, lv, 0, 0, 1, 0).bodies) {

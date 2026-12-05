@@ -5,7 +5,7 @@ import { CITY } from '../../data/city.js';
 import { WORKS, SUPPLIER_KINDS, WORKPLACE_KINDS, KINDS } from '../../data/citykinds.js';
 import { GOOD_SHORT, GOOD_COLOR, GOODS, IMPORTS, STORED_GOODS } from '../../data/goods.js';
 import { BALANCE } from '../../data/balance.js';
-import { growLinked } from '../../game/city/cells.js';
+import { growLinked, depotCell } from '../../game/city/cells.js';
 import { careOf } from '../../game/city/care.js';
 import { transportInfo, transportOf, supplyOf } from '../../game/transport.js';
 import { standRoute, runwaysOf, runwayBusy, freeSpace } from '../../game/aircraft.js';
@@ -138,20 +138,22 @@ export const cityInfoMethods = {
     } else if (k === 'ktank' || k === 'mdepot') {
       const A = k === 'ktank' ? CITY.air.tank : CITY.air.depot;
       h += line(`${k === 'ktank' ? 'Kerosin' : 'Munition'} ${Math.floor(b.stock ?? 0)} / ${A.cap[lv]} · befüllt bis ${A.fill[lv]}/s über die Straße · gibt bis ${A.rate[lv]}/s an Flugzeuge im Umkreis von ${CITY.air.supplyRadius} Feldern`);
-    } else if (k === 'depot') {
-      // Lager (Paket „Rathaus und Lager“): alle Waren der Stadt, Obergrenze capitalCap je Sorte
+    } else if (k === 'depot' && b.cityCell === depotCell(c)) {
+      // Hauptlager (Pakete „Rathaus und Lager“, „Ein Lagertyp“): alle Waren der Stadt, Obergrenze capitalCap je Sorte
       const m = g.mainFob(b.team);
       const cap = BALANCE.logistics.capitalCap;
-      h += '<div class="muted small lagerhead">Lager der Stadt (die Werke füllen es über die Straße) · LKW laden hier · zerstört: Vorrat verloren</div>';
+      h += '<div class="muted small lagerhead">Hauptlager (die Werke füllen es über die Straße) · LKW laden hier · zerstört: Vorrat verloren</div>';
       for (const gd of STORED_GOODS) h += storeRow(GOOD_SHORT[gd], GOODS[gd].store === 'city' ? c[gd] ?? 0 : m?.store?.[gd] ?? 0, cap, GOOD_COLOR[gd]);
-    } else if (k === 'warehouse') {
-      // Lagerhalle (Paket „Lagerhalle“): Lager je Sorte, Zulauf über die Straße, Nachfüllen im Umkreis
+    } else if (k === 'depot') {
+      // Außenlager (Paket „Ein Lagertyp“, früher Lagerhalle): Lager je Sorte, Zulauf über die Straße, Nachfüllen im Umkreis
       const W = CITY.warehouse;
+      const cap = BALANCE.logistics.capitalCap;
       const st = b.store ?? { bm: 0, mun: 0, fuel: 0 };
-      h += line(`Lager: BM ${Math.floor(st.bm)} · MUN ${Math.floor(st.mun)} · TS ${Math.floor(st.fuel)} (je Sorte bis ${W.cap[lv]})`);
+      h += '<div class="muted small lagerhead">Außenlager (füllt sich über die Straße aus dem Hauptlager) · zerstört: Vorrat verloren</div>';
+      for (const gd of ['bm', 'mun', 'fuel']) h += storeRow(GOOD_SHORT[gd], st[gd] ?? 0, cap, GOOD_COLOR[gd]);
       const inn = b.inRate ? b.inRate.bm + b.inRate.mun + b.inRate.fuel : 0;
-      h += line(`Zulauf gerade ${fmtRate(inn)}/s über die Straße aus dem Lager der Hauptstadt (so viel, wie die Straße frei hat, höchstens ${W.fillMax[lv]}/s; dort bleiben ${W.keep} je Sorte) · LKW laden hier, Einheiten im Umkreis von ${W.radius} px füllen nach`);
-      if (!transportOf(g, c).store?.get(b.cityCell)) h += '<div class="warn small">Kein Straßenweg zum Lager der Hauptstadt: die Lagerhalle füllt sich nicht</div>';
+      h += line(`Zulauf gerade ${fmtRate(inn)}/s (so viel, wie die Straße frei hat, höchstens ${W.fillMax[lv]}/s; im Hauptlager bleiben ${W.keep} je Sorte) · LKW laden hier, Einheiten im Umkreis von ${W.radius} px füllen nach`);
+      if (!transportOf(g, c).store?.get(b.cityCell)) h += '<div class="warn small">Kein Straßenweg zum Hauptlager: das Lager füllt sich nicht</div>';
     }
     return h;
   },
@@ -242,7 +244,7 @@ export const cityInfoMethods = {
       const S = supplyOf(g, c, i);
       if (!S.path) h += warn('Kein Straßenweg zum Lager der Hauptstadt: Ausbildung steht');
       else {
-        h += line(`Versorgung ${pct(S.rate)} · Weg ${S.hall ? 'zur Lagerhalle' : 'zum Lager'} ${S.dist} ${S.dist === 1 ? 'Feld' : 'Felder'} (Entfernung ${pct(S.v)}, Stau ${pct(S.eff)})`);
+        h += line(`Versorgung ${pct(S.rate)} · Weg ${S.hall ? 'zum Außenlager' : 'zum Hauptlager'} ${S.dist} ${S.dist === 1 ? 'Feld' : 'Felder'} (Entfernung ${pct(S.v)}, Stau ${pct(S.eff)})`);
         if (S.rate < 1) h += `<div class="muted small">Ausbildung läuft mit ${pct(S.rate)} des Tempos</div>`;
       }
     }

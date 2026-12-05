@@ -9,9 +9,9 @@ import { mainZone } from '../js/game/city/roadnet.js';
 
 export const run = (g, s) => { for (let t = 0; t < s * 20; t++) g.update(0.05); };
 // Ursprung (c, r) eines w × h großen, ganz bebaubaren Rechtecks im Gebiet des Teams, nahe der Hauptstadt
-export function spot(g, w, h, team = 0) {
+export function spot(g, w, h, team = 0, at = null) {
   const c = g.city[team];
-  const m = g.mainFob(team);
+  const m = at ?? g.mainFob(team); // at: anderer Mittelpunkt der Suche, z. B. eine vordere FOB
   const fc = Math.floor(m.x / c.cell);
   const fr = Math.floor(m.y / c.cell);
   let best = null;

@@ -4,7 +4,7 @@ import { CITY } from '../data/city.js';
 import { KINDS } from '../data/citykinds.js';
 import { driveTo, setIdle, nearestPassable } from './movement.js';
 import { addAmmo, fobRadius } from './entities.js';
-import { anchorOf, sizeOf } from './city/cells.js';
+import { anchorOf, sizeOf, isHall } from './city/cells.js';
 
 const L = BALANCE.logistics;
 const CARGO = ['bm', 'mun', 'fuel'];
@@ -73,21 +73,21 @@ function ownFob(game, team, id, needBuilt, store = false) {
   }
   if (store && isWarehouse(game, f) && f.team === team) {
     f.store ??= { bm: 0, mun: 0, fuel: 0 };
-    return f; // Lagerhalle: Ladequelle wie eine FOB (Paket „Lagerhalle“)
+    return f; // Außenlager: Ladequelle wie eine FOB (Paket „Lagerhalle“)
   }
   if (!f || f.team !== team || f.type !== 'fob') return null;
   if (needBuilt && !f.built) return null;
   return f;
 }
 
-/** Fertige Lagerhalle der Stadt (Paket „Lagerhalle“): Stadtgebäude der Art warehouse mit Stufe ≥ 1 und Lager. */
+/** Fertiges Außenlager der Stadt (Pakete „Lagerhalle“, „Ein Lagertyp“): Lager außer dem Hauptlager mit Stufe ≥ 1. */
 export function isWarehouse(game, e) {
   if (!e?.alive || e.type !== 'city' || e.cityCell == null) return false;
   const c = game.city[e.team];
-  return KINDS[c.kind[e.cityCell] - 1] === 'warehouse' && c.level[e.cityCell] > 0;
+  return isHall(c, e.cityCell) && c.level[e.cityCell] > 0;
 }
 
-/** Fertige Lagerhallen je Team (Paket „Lagerhalle“), mit Lager (store, legt sie an). */
+/** Fertige Außenlager je Team (Pakete „Lagerhalle“, „Ein Lagertyp“), mit Lager (store, legt sie an). */
 function warehousesOf(game) {
   return game.teams.map((t) => {
     const c = game.city[t.id];
@@ -133,7 +133,7 @@ export function cmdLoad(game, team, cmd) {
     work = anchorOf(game.city[team], cmd.work);
   } else {
     src = ownFob(game, team, cmd.fobId, true, true);
-    if (!src) return fail('Keine fertige eigene FOB oder Lagerhalle gewählt');
+    if (!src) return fail('Keine fertige eigene FOB und kein eigenes Lager gewählt');
   }
   for (const u of trucks) {
     applyPreset(u, cmd.preset);
@@ -286,7 +286,7 @@ function stepTruck(game, u, dt) {
   }
   // Ladestelle Werk: Ankunft an der Werksmitte (plus halbe Kantenlänge), sonst wie an der FOB
   const loadsHere = o.type === 'load' || (o.type === 'route' && o.phase === 'load');
-  const reach = loadsHere && atWork(o) ? workReach(game, u, o.work) : dest.type === 'city' ? L.transferReach + (game.city[u.team].cell * sizeOf('warehouse')) / 2 : L.transferReach;
+  const reach = loadsHere && atWork(o) ? workReach(game, u, o.work) : dest.type === 'city' ? L.transferReach + (game.city[u.team].cell * sizeOf('depot')) / 2 : L.transferReach;
   const st = driveTo(game, u, dest.x, dest.y, reach, dt);
   if (st === 'stuck') {
     if (o.type === 'route') game.message(u.team, 'Route unterbrochen', u.x, u.y);
@@ -421,7 +421,7 @@ function findSource(game, u, k, halls = null) {
     if (b.store[k] <= EPS) continue;
     if (dist(b.x, b.y, u.x, u.y) <= fobRadius(b)) return b;
   }
-  // Lagerhallen (Paket „Lagerhalle“) im Umkreis CITY.warehouse.radius
+  // Außenlager (Pakete „Lagerhalle“, „Ein Lagertyp“) im Umkreis CITY.warehouse.radius
   for (const h of halls?.[u.team] ?? []) if (h.store[k] > EPS && dist(h.x, h.y, u.x, u.y) <= CITY.warehouse.radius) return h;
   for (const t of game.units) {
     if (!t.alive || t === u || t.team !== u.team || t.type !== 'truck') continue;

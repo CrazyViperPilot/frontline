@@ -6,7 +6,7 @@ import { KIND, KINDS, KIND_ID, WORKS } from '../../data/citykinds.js';
 import { STORED_GOODS, GOODS, CITY_STORE_GOODS } from '../../data/goods.js';
 import { transportOf, pathEff, addLoad, beginLoads, settleLoads, minFactor, supplyOf } from '../transport.js';
 import { updateCare } from './care.js';
-import { isFlat, isPart, cellsOf, cellFree, releaseCell, growLinked } from './cells.js';
+import { isFlat, isPart, cellsOf, cellFree, releaseCell, growLinked, depotReady, isHall } from './cells.js';
 import { draftedCount, freePop, trainersOf } from './query.js';
 import { UNITS } from '../../data/units.js';
 import { zeroGoods, zeroStats, updateClaim, occupyCell, totals, syncEntity, dropEntity } from './state.js';
@@ -87,20 +87,41 @@ export function updateCity(game, dt) {
 }
 
 /**
- * Lager (Paket „Rathaus und Lager“): Der Vorrat liegt weiter in den alten Feldern (Rathaus `store` für Baumaterial, Munition,
- * Treibstoff; c.metal, c.kero), gilt aber nur, solange das Lager steht. Das Lager teilt sich das Objekt `store` mit dem Rathaus (LKW
- * laden dort wie an einer Lagerhalle). Fehlt das Lager (zerstört, abgerissen), ist der ganze Vorrat verloren und bleibt leer.
+ * Hauptlager (Pakete „Rathaus und Lager“, „Ein Lagertyp“): Der Vorrat des Teams liegt im Objekt `store` des Rathauses (dazu c.metal,
+ * c.kero) und ist am Hauptlager gebucht (gleiches Objekt). c.depotMain hält das Hauptlager fest, solange es steht. Fällt es (zerstört,
+ * abgerissen), ist sein Vorrat verloren; das nächste fertige Lager zum Rathaus wird Hauptlager und bringt seinen eigenen Vorrat mit.
+ * Ohne jedes Lager bleibt der Vorrat leer.
  */
 function syncDepot(game, c, id) {
   const m = game.mainFob(id);
-  const e = game.depotOf(id);
-  if (e) {
-    if (m?.store) e.store = m.store;
-    e.depot = true; // Obergrenze wie die Hauptstadt (storeCapOf in logistics.js)
-    return;
+  const cur = c.depotMain != null && depotReady(c, c.depotMain) ? c.depotMain : -1;
+  let a = cur;
+  if (a < 0) {
+    // Hauptlager weg: Vorrat verloren, das nächste Lager zum Rathaus übernimmt
+    if (c.depotMain != null || !c.list.some((i) => depotReady(c, i))) {
+      if (m?.store) for (const k of Object.keys(m.store)) m.store[k] = 0;
+      for (const g of CITY_STORE_GOODS) c[g] = 0;
+    }
+    let best = Infinity;
+    for (const i of c.list) {
+      if (!depotReady(c, i)) continue;
+      const e = c.ents.get(i);
+      const d = m && e ? Math.hypot(e.x - m.x, e.y - m.y) : 0;
+      if (d < best) { best = d; a = i; }
+    }
+    if (a >= 0 && c.depotMain != null) {
+      const e = c.ents.get(a);
+      if (m?.store && e?.store && e.store !== m.store) for (const k of Object.keys(e.store)) m.store[k] = (m.store[k] ?? 0) + e.store[k];
+    }
+    c.depotMain = a >= 0 ? a : null;
+    if (a >= 0) c.ver++; // Ziel der Werke und Außenlager neu (transport.js, roadLinked)
   }
-  if (m?.store) for (const k of Object.keys(m.store)) m.store[k] = 0;
-  for (const g of CITY_STORE_GOODS) c[g] = 0;
+  if (a < 0) return;
+  const e = c.ents.get(a);
+  if (e && m?.store) {
+    e.store = m.store;
+    e.depot = true; // Obergrenze capitalCap (storeCapOf in logistics.js)
+  }
 }
 
 /** Gebiet regelmäßig neu (FOBs gebaut oder zerstört, neue Stadtgebäude); geflohene Bewohner kehren nach ihrer Ruhezeit zurück. */
@@ -469,28 +490,30 @@ function supplyTrainers(game, x) {
 }
 
 /**
- * Lagerhallen (Paket „Lagerhalle“): je Sorte (Baumaterial, Munition, Treibstoff) aus dem Lager der Hauptstadt über ihren Straßenweg
- * befüllen, so viel wie der Weg frei hat (höchstens CITY.warehouse.fillMax je s und Stufe), bis cap; die Hauptstadt behält keep je Sorte. Last = Menge, Ankunft × pathEff.
+ * Außenlager (Pakete „Lagerhalle“, „Ein Lagertyp“: jedes Lager außer dem Hauptlager): je Sorte (Baumaterial, Munition, Treibstoff) aus
+ * dem Hauptlager über ihren Straßenweg befüllen, so viel wie der Weg frei hat (höchstens CITY.warehouse.fillMax je s und Stufe), bis
+ * BALANCE.logistics.capitalCap; das Hauptlager behält keep je Sorte. Last = Menge, Ankunft × pathEff.
  */
 function fillWarehouses(x) {
   const { c, tr, dt, anchors, nA, main, credit } = x;
   const W = CITY.warehouse;
-  const WH = KIND_ID.warehouse;
+  const cap = BALANCE.logistics.capitalCap;
   if (!(dt > 0)) return;
   for (let m = 0; m < nA; m++) {
     const i = anchors[m];
-    if (c.kind[i] !== WH || !c.level[i]) continue;
+    if (!isHall(c, i) || !c.level[i]) continue;
     const e = c.ents.get(i);
     const p = tr.store?.get(i) ?? null;
     if (!e || !p || !credit) continue;
     const lv = c.level[i];
     e.store ??= { bm: 0, mun: 0, fuel: 0 };
+    e.depot = true; // Obergrenze capitalCap (storeCapOf in logistics.js)
     e.inRate = { bm: 0, mun: 0, fuel: 0 }; // Zulauf dieses Schritts je s (feedFobs gibt mindestens so viel ab)
     // So viel, wie die Straße frei hat (Paket „Zulauf nach Straße“): kleinste Restkapazität des Wegs nach allen Flüssen davor in diesem Schritt
     // (Werke, Pendler, Fliegerhorst), mindestens fill je Sorte (dann wie vorher auch mit Stau), höchstens fillMax
     let left = Math.min(W.fillMax[lv], Math.max(spareOf(tr, p), W.fill[lv] * WH_GOODS.length));
     const want = {};
-    for (const g of WH_GOODS) want[g] = Math.max(0, Math.min((W.cap[lv] - e.store[g]) / dt, (main.store[g] - W.keep) / dt));
+    for (const g of WH_GOODS) want[g] = Math.max(0, Math.min((cap - e.store[g]) / dt, (main.store[g] - W.keep) / dt));
     // gleich auf die Sorten verteilen; was eine nicht braucht, bekommen die anderen
     const order = WH_GOODS.slice().sort((a, b) => want[a] - want[b]);
     for (let k = 0; k < order.length; k++) {
@@ -501,7 +524,7 @@ function fillWarehouses(x) {
       addLoad(tr, p, take);
       main.store[g] = Math.max(0, main.store[g] - take * dt);
       const got = take * pathEff(tr, p);
-      e.store[g] = Math.min(W.cap[lv], e.store[g] + got * dt);
+      e.store[g] = Math.min(cap, e.store[g] + got * dt);
       e.inRate[g] = got;
       (x.s.whIn ??= { bm: 0, mun: 0, fuel: 0 })[g] += got; // Zulauf je s (Ressourcenanzeige)
     }
@@ -526,19 +549,18 @@ export function feedFactor(d) {
 }
 
 /**
- * Lagerhallen füllen vordere FOBs (Paket „Lagerhalle 2“): je Halle und Sorte zusammen höchstens feed.rate je s, die nächste FOB zuerst,
+ * Außenlager füllen vordere FOBs (Paket „Lagerhalle 2“): je Lager und Sorte zusammen höchstens feed.rate je s, die nächste FOB zuerst,
  * jede höchstens rate × feedFactor(Abstand), bis BALANCE.logistics.storeCap. Auch FOBs in der Konfliktzone (die Halle steht davor).
  */
 function feedFobs(game, x) {
   const { c, dt, anchors, nA } = x;
   if (!(dt > 0)) return;
   const F = CITY.warehouse.feed;
-  const WH = KIND_ID.warehouse;
   const cap = BALANCE.logistics.storeCap;
   let fobs = null;
   for (let m = 0; m < nA; m++) {
     const i = anchors[m];
-    if (c.kind[i] !== WH) continue;
+    if (!isHall(c, i)) continue;
     const e = c.ents.get(i);
     if (!e?.alive || !e.store) continue;
     fobs ??= game.buildings.filter((b) => b.alive && b.built && b.team === c.team && b.type === 'fob' && !b.main);

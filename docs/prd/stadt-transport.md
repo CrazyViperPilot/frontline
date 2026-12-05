@@ -79,29 +79,30 @@ Wege und Lasten liegen in einer WeakMap je Stadt und werden nicht gespeichert, d
   **KI:** Sie schließt Ausbildungsgebäude ohne Weg mit `connectRoad` an (wie Werke).
   Gemessen (Seeds 3/7/11, 15 min, Normal): alle Ausbildungsgebäude der KI haben einen Weg von 1 bis 12 Zellen (Entfernung 100 %);
   der Stau an den Straßen direkt am Lager, über die auch alle Waren fahren, drückt das Tempo dort auf 36 bis 100 %.
-  **Ausbildung an der Lagerhalle (Paket „Ausbildung an der Lagerhalle“):** Hat ein Ausbildungsgebäude auch einen Straßenweg zu einer fertigen
-  Lagerhalle mit Weg zum Lager, zählt der kürzere der beiden Wege (Entfernung, Stau und Last auf ihm); das Infofeld nennt dann
-  „Weg zur Lagerhalle“. Eine Kaserne neben der Halle an der Front bildet also mit voller Versorgung aus.
-- **Lagerhalle (Paket „Lagerhalle 1“, Plan [docs/archiv/plan-lagerhallen.md](../archiv/plan-lagerhallen.md), Werte `CITY.warehouse`):** Großbau 2 × 2
-  der Stadt (150 Geld, 200 Baumaterial, Strom 3). Höchstens **eine je eigene fertige vordere FOB** (`perFob`); ohne vordere FOB keine.
-  Wie jede Stadtzelle nur im Baugebiet, also nicht in der Konfliktzone; sie braucht eine Straße zum Lager.
-  Über ihren Straßenweg füllt sie sich je Sorte (Baumaterial, Munition, Treibstoff) aus dem Lager der Hauptstadt (Paket „Zulauf nach Straße“):
+  **Ausbildung am Außenlager (Paket „Ausbildung an der Lagerhalle“):** Hat ein Ausbildungsgebäude auch einen Straßenweg zu einem fertigen
+  Außenlager mit Weg zum Hauptlager, zählt der kürzere der beiden Wege (Entfernung, Stau und Last auf ihm); das Infofeld nennt dann
+  „Weg zum Außenlager“. Eine Kaserne neben einem Lager an der Front bildet also mit voller Versorgung aus.
+- **Außenlager (Pakete „Lagerhalle 1“, „Ein Lagertyp“, Werte `CITY.warehouse`):** Seit dem Paket „Ein Lagertyp“ gibt es nur noch das
+  **Lager** (Großbau 2 × 2, 300 Geld, Strom 2); die Lagerhalle ist stillgelegt. Je eines darf im Bau- und Sichtradius des Rathauses (das
+  **Hauptlager**, §15 „Stadt“) und jeder eigenen fertigen vorderen FOB stehen (`perFob`). Jedes Lager außer dem Hauptlager ist ein
+  **Außenlager**: Wie jede Stadtzelle nur im Baugebiet, also nicht in der Konfliktzone; es braucht eine Straße zum Hauptlager.
+  Über seinen Straßenweg füllt es sich je Sorte (Baumaterial, Munition, Treibstoff) aus dem Hauptlager (Paket „Zulauf nach Straße“):
   so viel, wie der Weg nach allen anderen Flüssen frei hat (kleinste Restkapazität seiner Zellen, ohne Stau zu machen), mindestens aber
   **3 / 6 / 9 je Sorte und s** (Stufe 1/2/3, `fill`; dann wie vorher auch mit Stau), alle Sorten zusammen höchstens **30 / 45 / 60 je s**
-  (`fillMax`), gleich auf die Sorten verteilt. Lager **1500 / 3000 / 5000** je Sorte (`cap`); Ankunft × Stau-Faktor wie bei Werken.
+  (`fillMax`), gleich auf die Sorten verteilt, bis **100 000** je Sorte (`BALANCE.logistics.capitalCap`); Ankunft × Stau-Faktor wie bei Werken.
   Breitere Straßen (Spuren) bringen also mehr an die Front. Gemessen (KI, 20 min): ihre Straßen am Lager sind meist voll, sie bekommt kaum
   mehr als den Mindestzulauf.
-  Die Hauptstadt behält mindestens **500** je Sorte (`keep`). Ohne Straßenweg füllt sie sich nicht (Warnung im Infofeld).
-  **LKW** laden dort wie an einer FOB (Rechtsklick mit LKW auf die Lagerhalle, Pendeln mit der Lagerhalle als Start); abladen kann man dort nicht.
-  **Einheiten** im Umkreis von **450 px** (`radius`) füllen aus ihr nach, wenn keine FOB sie versorgt.
-  Zerstört ist ihr Inhalt verloren.
-  Ausbildungsgebäude in ihrer Nähe messen ihre Versorgung bis zu ihr, wenn der Weg kürzer ist als zum Lager (oben, „Versorgung der Ausbildung“).
-  **FOBs auffüllen (Paket „Lagerhalle 2“, `CITY.warehouse.feed`):** Sie gibt je Sorte zusammen bis **3 / 6 / 9 je s** (Stufe, `rate`), mindestens
+  Das Hauptlager behält mindestens **500** je Sorte (`keep`). Ohne Straßenweg füllt es sich nicht (Warnung im Infofeld).
+  **LKW** laden dort wie an einer FOB (Rechtsklick mit LKW auf das Lager, Pendeln mit dem Lager als Start); abladen kann man dort nicht.
+  **Einheiten** im Umkreis von **450 px** (`radius`) füllen aus ihm nach, wenn keine FOB sie versorgt.
+  Zerstört ist sein Inhalt verloren. Fällt das Hauptlager, wird das Lager, das dem Rathaus am nächsten steht, Hauptlager (mit seinem Vorrat).
+  Ausbildungsgebäude in seiner Nähe messen ihre Versorgung bis zu ihm, wenn der Weg kürzer ist als zum Hauptlager (oben, „Versorgung der Ausbildung“).
+  **FOBs auffüllen (Paket „Lagerhalle 2“, `CITY.warehouse.feed`):** Es gibt je Sorte zusammen bis **3 / 6 / 9 je s** (Stufe, `rate`), mindestens
   aber so viel, wie gerade ankommt, an eigene
   fertige vordere FOBs bis **1800 px** (`reach`) ab, auch an FOBs in der Konfliktzone, in der sie selbst nicht stehen darf. Die nächste FOB
   zuerst; jede bekommt höchstens rate × Faktor (bis 450 px `near` 1, dann linear bis 0,3 `min` bei 1800 px), bis zur Obergrenze ihres Lagers.
-  Die Ressourcenanzeige zeigt am Lagerknoten „davon … Hallen“ (Inhalt aller Lagerhallen) und „→ FOBs“ (Abgabe je s); der Inhalt der
-  Hallen zählt als Bestand, nicht als Verbrauch.
+  Die Ressourcenanzeige zeigt am Lagerknoten „davon … Außenlager“ (Inhalt aller Außenlager) und „→ FOBs“ (Abgabe je s); ihr Inhalt
+  zählt als Bestand, nicht als Verbrauch.
 - **Straße zum Lager (Paket „Straße zum Lager“, Befehl `cityConnect`, `js/game/city/commands.js`):** Hat ein eigenes fertiges Stadtgebäude
   (nicht Straße, Bahn, Rollfeld, Gleis, Stellplatz, Tower) keine Straße zum Lager, zeigt seine Befehlskarte den Knopf **Straße zum Lager**
   mit Länge und Kosten im Tipp. Er legt den kürzesten Weg aus neuen Straßenzellen bis zur Straße zum Lager der Hauptstadt (dieselbe

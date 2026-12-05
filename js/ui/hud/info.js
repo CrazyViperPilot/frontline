@@ -10,9 +10,8 @@ import { storedCrates } from '../../game/crates.js';
 import { heightMult } from '../../game/combat.js';
 import { builderState } from '../../game/construction.js';
 import { isRunning, startBlock } from '../../game/trainqueue.js';
-import { CITY_STORE_GOODS, GOOD_NAME, GOOD_COLOR } from '../../data/goods.js';
 import { fobLabel, orderText } from '../status.js';
-import { COLOR, STORE_CAP, CAPITAL_CAP, presetName, esc, bar, hpColor, fmtDe, gauge, storeRow } from './common.js';
+import { COLOR, STORE_CAP, presetName, esc, bar, hpColor, fmtDe, gauge, storeRow } from './common.js';
 
 export const infoMethods = {
 
@@ -153,17 +152,16 @@ export const infoMethods = {
     const crates = b.type === 'fob' ? storedCrates(g, b.team, b.id) : 0;
     if (crates) h += `<div class="muted small">${crates} Versorgungskiste${crates > 1 ? 'n' : ''} eingelagert: +${fmtDe(crates * BALANCE.crates.income)} Geld/s</div>`;
     if (b.type === 'fob') {
-      const cap = b.main ? CAPITAL_CAP : STORE_CAP;
-      h +=
-        (b.main
-          ? '<div class="muted small lagerhead">Lager der Hauptstadt (die Werke der Stadt füllen es) · Truppen bilden Kaserne, Fabrikhalle und Heliport aus</div>'
-          : '<div class="muted small lagerhead">Lager dieser FOB (LKW füllen es aus der Hauptstadt)</div>') +
-        storeRow('BM', b.store.bm, cap, COLOR.bm) +
-        storeRow('MUN', b.store.mun, cap, COLOR.mun) +
-        storeRow('TS', b.store.fuel, cap, COLOR.fuel);
-      // Stahl und Kerosin liegen im Stadtlager (Register js/data/goods.js, store 'city'), gehören aber zum Bestand der Hauptstadt
-      const city = b.main ? g.city?.[b.team] : null;
-      if (city) for (const k of CITY_STORE_GOODS) h += storeRow(GOOD_NAME[k], city[k] ?? 0, STORE_CAP, GOOD_COLOR[k]);
+      // Rathaus (Paket „Rathaus und Lager“): Bau- und Sichtradius, Forschung; der Vorrat steht im Infofeld des Lagers
+      if (b.main) {
+        h += `<div class="muted small lagerhead">Rathaus: Bau- und Sichtradius ${BALANCE.fob.capitalRadius} px · Vorräte im Lager (${g.depotOf(b.team) ? 'steht' : 'zerstört: neues Lager bauen'}) · Truppen bilden Kaserne, Fabrikhalle und Heliport aus</div>`;
+      } else {
+        h +=
+          '<div class="muted small lagerhead">Lager dieser FOB (LKW füllen es aus dem Lager der Stadt)</div>' +
+          storeRow('BM', b.store.bm, STORE_CAP, COLOR.bm) +
+          storeRow('MUN', b.store.mun, STORE_CAP, COLOR.mun) +
+          storeRow('TS', b.store.fuel, STORE_CAP, COLOR.fuel);
+      }
       if (b.main && (!g.conquest || BALANCE.conquest.reinforce)) h += this.reinforceInfo(b);
       if (b.main && g.research) h += this.researchInfo(b.team);
     }

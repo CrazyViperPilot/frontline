@@ -3,7 +3,8 @@
 import { UNITS } from '../../data/units.js';
 import { CITY } from '../../data/city.js';
 import { WORKS, SUPPLIER_KINDS, WORKPLACE_KINDS, KINDS } from '../../data/citykinds.js';
-import { GOOD_SHORT, IMPORTS } from '../../data/goods.js';
+import { GOOD_SHORT, GOOD_COLOR, GOODS, IMPORTS, STORED_GOODS } from '../../data/goods.js';
+import { BALANCE } from '../../data/balance.js';
 import { growLinked } from '../../game/city/cells.js';
 import { careOf } from '../../game/city/care.js';
 import { transportInfo, transportOf, supplyOf } from '../../game/transport.js';
@@ -11,7 +12,7 @@ import { standRoute, runwaysOf, runwayBusy, freeSpace } from '../../game/aircraf
 import { padBusy } from '../../game/helipad.js';
 import { alertText } from '../status.js';
 import { CITY_TIP } from '../citypanel.js';
-import { esc, bar, hpColor, fmtDe, fmtRate } from './common.js';
+import { esc, bar, hpColor, fmtDe, fmtRate, storeRow } from './common.js';
 
 const line = (t) => `<div class="small">${esc(t)}</div>`;
 
@@ -137,6 +138,12 @@ export const cityInfoMethods = {
     } else if (k === 'ktank' || k === 'mdepot') {
       const A = k === 'ktank' ? CITY.air.tank : CITY.air.depot;
       h += line(`${k === 'ktank' ? 'Kerosin' : 'Munition'} ${Math.floor(b.stock ?? 0)} / ${A.cap[lv]} · befüllt bis ${A.fill[lv]}/s über die Straße · gibt bis ${A.rate[lv]}/s an Flugzeuge im Umkreis von ${CITY.air.supplyRadius} Feldern`);
+    } else if (k === 'depot') {
+      // Lager (Paket „Rathaus und Lager“): alle Waren der Stadt, Obergrenze capitalCap je Sorte
+      const m = g.mainFob(b.team);
+      const cap = BALANCE.logistics.capitalCap;
+      h += '<div class="muted small lagerhead">Lager der Stadt (die Werke füllen es über die Straße) · LKW laden hier · zerstört: Vorrat verloren</div>';
+      for (const gd of STORED_GOODS) h += storeRow(GOOD_SHORT[gd], GOODS[gd].store === 'city' ? c[gd] ?? 0 : m?.store?.[gd] ?? 0, cap, GOOD_COLOR[gd]);
     } else if (k === 'warehouse') {
       // Lagerhalle (Paket „Lagerhalle“): Lager je Sorte, Zulauf über die Straße, Nachfüllen im Umkreis
       const W = CITY.warehouse;

@@ -5,7 +5,7 @@ import { CITY } from '../../data/city.js';
 import { prune } from '../cooldown.js';
 import { cityAiMemory } from './common.js';
 import { importWatch, aiStation } from './station.js';
-import { aiWarehouse, aiHallTrainer } from './warehouse.js';
+import { aiWarehouse, aiHallTrainer, aiDepot } from './warehouse.js';
 import { aiEdge, linkNeeded, linkSpare, extendNet, aiConnect, aiLanes } from './roads.js';
 import { aiAirport, aiHeliDepots } from './airbase.js';
 import { unitSoon } from '../../game/research.js';
@@ -28,6 +28,8 @@ export function aiCity(game, team, difficulty, mem = cityAiMemory()) {
   // Einfuhr (Paket „Import“): ohne Einfuhrpunkt (Straße am Kartenrand zerstört oder überbaut) zuerst eine Straße zum Kartenrand
   if (money() >= CITY.cost.road + reserve && aiEdge(game, city)) n++;
   const main = game.mainFob(team);
+  // Lager fehlt (Paket „Rathaus und Lager“): ohne Lager kommt keine Ware an und nichts lässt sich mit Baumaterial bauen; es geht vor
+  if (aiDepot(game, city, main)) return;
   const fobs = game.buildings.filter((b) => b.alive && b.built && b.team === team && b.type === 'fob' && !b.main);
   let anchor = main;
   let rad = CITY.territory.main + CITY.territory.building * CITY.ai.growRing;

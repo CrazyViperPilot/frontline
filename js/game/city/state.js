@@ -238,6 +238,6 @@ export function payMetal(game, team, unit, factor = 1) {
   const need = (CITY.metalCost[unit] ?? 0) * factor;
   if (!c || !need) return true;
   if (factor > 0 && c.metal < need) return false;
-  c.metal = Math.min(BALANCE.logistics.storeCap, c.metal - need);
+  c.metal = Math.min(BALANCE.logistics.capitalCap, c.metal - need); // Lager (Paket „Rathaus und Lager“)
   return true;
 }

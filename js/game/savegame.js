@@ -90,6 +90,12 @@ export function restoreGame(data) {
   if (rd) keepRelief(game.map, game.relief); // Darstellung (reliefOf) zeigt dasselbe Gelände wie die Simulation
   game.grid = patchGrid(terrainGrid(game.map, game.relief), game.grid);
   game.restoreAccessors();
+  // Paket „Rathaus und Lager“: ältere Stände hielten den Vorrat in der Hauptstadt und haben kein Lager (ein zerstörtes Lager hinterlässt
+  // dagegen einen leeren Vorrat)
+  for (const c of game.city) {
+    const m = game.mainFob(c.team);
+    if (m?.store && !game.depotOf(c.team) && Object.values(m.store).some((v) => v > 0)) throw new Error('Spielstand vor „Rathaus und Lager“ wird nicht mehr unterstützt');
+  }
   migrateResearch(game); // Stände vor dem Baum nach Einheiten: Forschung erstattet, neu ab Stufe 1
   return { game, ai };
 }

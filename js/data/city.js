@@ -131,7 +131,8 @@ export const CITY = {
   // Ein Großbau in row (seit v5.08 die 2 × 2-Raffinerie) beginnt an seiner Spalte und reicht nach rechts und unten (dort null).
   // Straßenlänge, die Zellen darunter, die Großbauten darüber; search: Zellen um die Hauptstadt, in denen das ganze Viertel Platz sucht
   // (dazu die Höhe der Großbauten); looseSearch: Zellen um die Hauptstadt für die Großbauten einzeln, wenn das Viertel nirgends passt
-  startQuarter: { road: 12, row: ['res', 'fuel', null, 'res'], big: [['barracks', 0], ['factory', 4]], search: 8, looseSearch: 36 },
+  // depot (Paket „Rathaus und Lager“): das Startlager steht über der Straße rechts neben der Fabrikhalle
+  startQuarter: { road: 12, row: ['res', 'fuel', null, 'res'], big: [['barracks', 0], ['factory', 4], ['depot', 10]], search: 8, looseSearch: 36 },
   // Grundriss des Industrieparks der Stadt-KI (Paket „Industriepark“, js/ai/city/park.js), 9 × 5 Zellen, Gleis nach unten, gedreht in vier
   // Richtungen: r = Straße, S = Güterbahnhof (Kantenlänge size.station), W = Werksplatz (2 × 2, grenzt an den Bahnhof und an eine Straße),
   // g = erste Gleiszelle (von dort zum Kartenrand), . = frei
@@ -366,7 +367,7 @@ export const CITY = {
     defendCooldown: 12, // s zwischen zwei Verteidigungsbefehlen
     // Angriffsziele: Wert je Zellenart geteilt durch (1 + Entfernung / raidDist); Werke und Güterbahnhof zuerst
     raidDist: 1000,
-    targetValue: byKind('target'), // je Zellenart im Register js/data/citykinds.js (Feld target, fehlt = 1)
+    targetValue: byKind('target'), // je Zellenart (Feld target in js/data/citykinds.js)
     // Ausbildungsgebäude: so viele will sie haben; ab moreFrom Arbeitsstätten je eins mehr (Heliport erst, wenn Hubschrauber freigeschaltet sind)
     producers: { barracks: 1, factory: 1, heliport: 2 }, // zwei Heliports (Späher, Transporter); skaliert ab heliMoreFrom bis heliMax[Schwierigkeit]
     moreFrom: 14,

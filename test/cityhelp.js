@@ -1,9 +1,11 @@
 // Gemeinsame Hilfen der Stadt-Tests (city-*.test.js); keine eigenen Tests.
 import assert from 'node:assert/strict';
+import { KIND_ID } from '../js/data/citykinds.js';
 import { CITY } from '../js/data/city.js';
-import { canZone, sizeOf, cellsOf, accessCells, roadAt, cellRect } from '../js/game/city/cells.js';
+import { canZone, sizeOf, cellsOf, accessCells, roadAt, cellRect, cellFree } from '../js/game/city/cells.js';
 import { cityTrainers } from '../js/game/city/query.js';
 import { transportOf } from '../js/game/transport.js';
+import { mainZone } from '../js/game/city/roadnet.js';
 
 export const run = (g, s) => { for (let t = 0; t < s * 20; t++) g.update(0.05); };
 // Ursprung (c, r) eines w × h großen, ganz bebaubaren Rechtecks im Gebiet des Teams, nahe der Hauptstadt
@@ -16,7 +18,7 @@ export function spot(g, w, h, team = 0) {
   for (let r = 0; r <= c.rows - h; r++) {
     for (let q = 0; q <= c.cols - w; q++) {
       let ok = true;
-      for (let y = r; ok && y < r + h; y++) for (let x = q; ok && x < q + w; x++) ok = canZone(g, c, y * c.cols + x) && !c.kind[y * c.cols + x];
+      for (let y = r; ok && y < r + h; y++) for (let x = q; ok && x < q + w; x++) ok = canZone(g, c, y * c.cols + x) && !c.kind[y * c.cols + x] && cellFree(g, c, x, y);
       if (!ok) continue;
       const d = Math.abs(q - fc) + Math.abs(r - fr);
       if (!best || d < best.d) best = { c: q, r, d };
@@ -37,6 +39,7 @@ export const at = (g, col, row) => { const b = base.get(g); return (b.r + row) *
 export function clearStart(g, team = 0) {
   const c = g.city[team];
   for (const i of [...c.list]) {
+    if (c.kind[i] === KIND_ID.depot) continue; // das Lager bleibt (Paket „Rathaus und Lager“)
     const q = i % c.cols;
     const r = (i - q) / c.cols;
     g.issue(team, { type: 'city', kind: 'erase', c0: q, r0: r, c1: q, r1: r });
@@ -81,22 +84,13 @@ export function linkRoad(g, team, a) {
   for (const j of cellsOf(c, a)) starts.push(...nbOf(c, j));
   assert.ok(connect(g, team, starts, (j) => nbOf(c, j).some((k) => roadAt(c, k))), `keine Straße zu Gebäude ${a} möglich`);
 }
-// Das Straßennetz, an dem Gebäude a hängt, an das Lager der Hauptstadt anschließen (seit v5.20 braucht ein Werk einen Weg dorthin).
+// Das Straßennetz, an dem Gebäude a hängt, an das Lager anschließen (Paket „Rathaus und Lager“: Großbau depot) (seit v5.20 braucht ein Werk einen Weg dorthin).
 // Hat a schon einen Weg zum Lager, passiert nichts.
 export function linkMain(g, team, a) {
   const c = g.city[team];
   if (transportOf(g, c).routes.get(a)?.to === 'main') return;
-  const m = g.mainFob(team);
-  const T = g.grid.tile;
-  const e = CITY.fobMargin + c.cell;
-  const x0 = m.cx * T - e;
-  const x1 = (m.cx + m.w) * T + e;
-  const y0 = m.cy * T - e;
-  const y1 = (m.cy + m.h) * T + e;
-  const reach = (j) => {
-    const r = cellRect(c, j % c.cols, Math.floor(j / c.cols));
-    return r.x0 < x1 && r.x1 > x0 && r.y0 < y1 && r.y1 > y0;
-  };
+  const zone = mainZone(g, c); // Zellen um das Lager (Paket „Rathaus und Lager“)
+  const reach = (j) => zone[j] === 1;
   // Straßen des Netzes um a (Breitensuche über Straßenzellen)
   const net = accessCells(c, a).slice();
   const seen = new Uint8Array(c.cols * c.rows);

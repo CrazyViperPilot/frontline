@@ -195,7 +195,7 @@ export function resourceFlow(game, team, rates = null) {
       n.status = 'warn';
       n.note = `wartet · Auslastung ${pct(n.util)}`;
       const here = CITY_STORE_GOODS.includes(L.to) ? c[L.to] : game.mainFob(team)?.store?.[L.to] ?? 0;
-      const capOf = CITY_STORE_GOODS.includes(L.to) ? BALANCE.logistics.storeCap : BALANCE.logistics.capitalCap;
+      const capOf = BALANCE.logistics.capitalCap; // alle Waren im Lager (Paket „Rathaus und Lager“)
       if (here >= capOf - 1) n.note = 'Lager voll · fordert nichts an';
       else issue(1 + (1 - n.util), `${n.name} nur ${pct(n.util)} ausgelastet: zu wenig ${what}.`, 'Straße zum Kartenrand oder Güterbahnhof mit Gleis bauen, Stau auflösen, Geld für die Einfuhr bereithalten.');
     } else n.note = `Auslastung ${pct(n.util)}`;
@@ -204,7 +204,6 @@ export function resourceFlow(game, team, rates = null) {
   if ((s.importScale ?? 1) < 0.999) issue(FL.importMoneyWeight, `Geld reicht nur für ${pct(s.importScale)} der Einfuhr: Werke arbeiten langsamer.`, 'Steuern erhöhen (Wohnen, Gewerbe), Überschuss am Markt verkaufen oder weniger Werke betreiben.');
   // Lager: Bestand, gemessene Erzeugung und Verbrauch
   const main = game.mainFob(team);
-  const cap = BALANCE.logistics.storeCap;
   const stock = teamStock(game, team);
   const halls = hallStock(c);
   // Ausgangslager der Werke je Ware (CITY.pickup, seit v5.70): „davon an Werken“ am Lagerknoten
@@ -222,13 +221,13 @@ export function resourceFlow(game, team, rates = null) {
     const inCity = CITY_STORE_GOODS.includes(g);
     n.name = GOOD_NAME[g] ?? g;
     n.unit = GOOD_SHORT[g] ?? g;
-    n.where = inCity ? 'Stadtlager' : 'alle Lager';
+    n.where = 'Lager';
     n.stock = stock[g];
     n.atWorks = atWorks[g] ?? 0;
     n.atHalls = halls[g] ?? 0; // davon in Lagerhallen (Paket „Lagerhalle“)
     n.toFobs = s.whOut?.[g] ?? 0; // je s von den Lagerhallen an vordere FOBs
     const here = inCity ? c[g] : main?.store?.[g] ?? 0;
-    n.full = here >= (inCity ? cap : BALANCE.logistics.capitalCap ?? cap) - 1; // Stadtlager bzw. Lager der Hauptstadt (seit v5.06 größer)
+    n.full = here >= BALANCE.logistics.capitalCap - 1; // Lager (Paket „Rathaus und Lager“: alle Waren, eine Obergrenze)
     n.rate = s.gross?.[g] ?? 0;
     const r = rates?.[g];
     n.made = r ? r.made : null;

@@ -7,7 +7,7 @@ import { Game } from '../js/game/game.js';
 import { CITY } from '../js/data/city.js';
 import { KIND_ID, KINDS, WORKS } from '../js/data/citykinds.js';
 import { aiCity, cityAiMemory } from '../js/ai/cityai.js';
-import { cellsOf, isPart, nbrsOf, roadAt, stationLinked } from '../js/game/city/cells.js';
+import { cellsOf, isPart, nbrsOf, roadAt, stationLinked, atEdge } from '../js/game/city/cells.js';
 import { mainRoadReach } from '../js/game/city/roadnet.js';
 import { transportInfo, transportOf } from '../js/game/transport.js';
 import { withValue } from './util.js';
@@ -86,12 +86,14 @@ test('Industriepark: die Armee geht vor (Geldreserve), ohne Gleis', () => {
 });
 
 test('Industriepark: ohne Platz nicht jeden Takt neu suchen', () => {
-  // parkLink 0 und railMax 0: der Park braucht dann eine Zufahrt direkt am Netz und ein Gleis genau am Kartenrand; beides zusammen
-  // gibt an Seed 3 keinen Platz, die Suche scheitert also deterministisch. (Je einzeln gesetzt, fand die KI dort noch einen Park.)
+  // parkLink 0 und railMax 0: der Park braucht dann eine Zufahrt direkt am Netz und ein Gleis genau am Kartenrand. Seit dem Paket
+  // „Rathaus und Lager“ gibt es an Seed 3 trotzdem einen Platz (am Kartenrand neben der Straße des Startviertels); die Randzellen sind
+  // daher gesperrt (kein Gleis kann dort beginnen), die Suche scheitert deterministisch.
   withValue(CITY.ai, 'parkLink', 0, () => withValue(CITY.ai, 'railMax', 0, () =>
     withValue(CITY.ai.stationFrom, 'normal', 0, () => withValue(CITY.ai, 'stationWorks', 0, () => {
     const g = new Game({ seed: 3, river: true, research: true });
     const c = g.city[0];
+    for (let j = 0; j < c.kind.length; j++) if (atEdge(c, j) && !c.kind[j]) c.blocked[j] = 1;
     const mem = cityAiMemory();
     runCity(g, mem, 1, { money: 5000, bm: 5000 });
     assert.equal(stationsOf(c).length, 0, 'ohne Gleis kein Park');

@@ -6,7 +6,7 @@ import { CITY } from '../js/data/city.js';
 import { BALANCE } from '../js/data/balance.js';
 import { freePop } from '../js/game/city/query.js';
 import { startBlock } from '../js/game/trainqueue.js';
-import { run, paint, at, clearStart, trainerFor } from './cityhelp.js';
+import { run, paint, at, clearStart, trainerFor, linkMain } from './cityhelp.js';
 
 test('Soldaten kosten Einwohner: ohne freie Einwohner keine Ausbildung, Gefallene fehlen der Stadt', () => {
   const g = new Game({ seed: 3, startMoney: 5000 });
@@ -54,6 +54,7 @@ test('Ausbildung mit Stadt (v4.96): Hauptstadt nicht, Kaserne Soldaten, Fabrikha
   run(g, 120);
   const heli = trainerFor(g, 'littlebird');
   assert.ok(heli, 'Heliport steht');
+  linkMain(g, 0, heli.cityCell); // Straßenweg zum Lager (Paket „Rathaus und Lager“: das Lager liegt nicht mehr an der Testfläche)
   assert.ok(freePop(g, 0) >= 4, `freie Einwohner ${freePop(g, 0)}`);
   const n0 = g.units.filter((u) => u.team === 0).length;
   const metal0 = g.city[0].metal;

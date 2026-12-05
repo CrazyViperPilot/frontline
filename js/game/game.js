@@ -12,6 +12,7 @@ import { createCity, ownCells } from './city/create.js';
 import { updateCity } from './city/economy.js';
 import { cityNoise } from './city/state.js';
 import { cityTrainers } from './city/query.js';
+import { depotCell } from './city/cells.js';
 import { updateMovement, nearestPassable, separate } from './movement.js';
 import { updateCombat } from './combat.js';
 import { enemiesOf } from './teams.js';
@@ -417,9 +418,17 @@ export class Game {
     return sum;
   }
 
-  /** Hauptstadt des Teams (lebend) oder null. */
+  /** Hauptstadt des Teams (lebend) oder null. Seit dem Paket „Rathaus und Lager“ das Rathaus: Bau- und Sichtradius, Forschung,
+   *  Niederlage. Sein Feld `store` ist der Vorrat des Lagers (depotOf), es gilt nur, solange das Lager steht. */
   mainFob(team) {
     return this.buildings.find((b) => b.alive && b.team === team && b.main) ?? null;
+  }
+
+  /** Lager des Teams (Paket „Rathaus und Lager“): fertiges Stadtgebäude der Art depot (Ziel-Entity) oder null. */
+  depotOf(team) {
+    const c = this.city?.[team];
+    const a = depotCell(c);
+    return a >= 0 ? c.ents.get(a) ?? null : null;
   }
 
   /**

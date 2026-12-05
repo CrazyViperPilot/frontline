@@ -9,13 +9,19 @@ Im Startmenü **Stadt An/Aus** (Standard **An**; wer es einmal umgestellt hat, b
 Aus: wie bisher, die Hauptstadt hat unendlich Baumaterial, Munition und Treibstoff.
 **An:** Jedes Team hat eine **Zonenstadt**.
 Ihr Raster deckt **die ganze Karte** (je Zelle 64 × 64 px); gebaut wird **überall** (Quelle aller Werte: `js/data/city.js`, Logik `js/game/city/`).
-Das Lager der Hauptstadt (im Gebäude Hauptstadt selbst) wird **endlich** (Start 1500 BM, 600 MUN, 1000 TS, höchstens 100 000 je Sorte;
-vordere FOBs weiter 3000) und nur noch von den **Werken** der Stadt gefüllt, die ihre Rohwaren über die **Einfuhr** holen und ihre Waren über **Straßen** liefern (§15 „Import“, „Straßentransport“).
-LKW und Transporthubschrauber fahren es wie bisher zu den vorderen FOBs; ist es leer, steht der Nachschub.
+**Rathaus und Lager** (Paket „Rathaus und Lager“): Die erste FOB heißt **Rathaus**; sie gibt Bau- und Sichtradius (1000 px), forscht,
+schickt Nachschub und entscheidet die Partie, hält aber keinen Vorrat. Alle Waren (BM, MUN, TS, Stahl, Kerosin) liegen im **Lager**,
+einem Großbau 2 × 2 der Stadt (nur Geld, 300; höchstens eines je Team, nur im Rathausradius). Zum Start steht es schon im Startviertel.
+Das Lager ist **endlich** (Start 1500 BM, 600 MUN, 1000 TS, höchstens 100 000 je Sorte; vordere FOBs weiter 3000) und wird nur von den
+**Werken** der Stadt gefüllt, die ihre Rohwaren über die **Einfuhr** holen und ihre Waren über **Straßen** liefern (§15 „Import“,
+„Straßentransport“); Straßen am Lager und am Rathaus zählen als Anschluss. LKW laden am Lager und fahren zu den vorderen FOBs; ist es
+leer, steht der Nachschub. **Lager zerstört:** Der ganze Vorrat ist verloren, Werke liefern nicht mehr (Waren verfallen), Bauen mit
+Baumaterial und Markt stehen, bis ein neues Lager steht (die KI baut es sofort nach).
 „Front-Lager“ in der Wirtschaftsanzeige zählt weiter nur die vorderen FOBs.
 
 - **Startviertel:** Jede Seite beginnt mit einem fertigen kleinen Viertel nahe der Hauptstadt: 12 Zellen Straße, darunter Wohnen, Raffinerie (als 2 × 2-Werk) und Wohnen (Stufe 1),
-  darüber nebeneinander die Großbauten **Kaserne** (4 × 4) und **Fabrikhalle** (5 × 5, Stufe 1), die Raffinerie ist ein fertiges Werk, ohne Kosten an die Straße zum Lager angeschlossen.
+  darüber nebeneinander die Großbauten **Kaserne** (4 × 4), **Fabrikhalle** (5 × 5, Stufe 1) und das **Lager** (2 × 2),
+  die Raffinerie ist ein fertiges Werk, ohne Kosten an die Straße zum Lager angeschlossen.
   Eine ebenfalls kostenlose Straße führt vom Viertel zum nächsten Kartenrand, so führt die Raffinerie ab der ersten Sekunde Öl ein (§15 „Import“).
   Passt das Viertel nirgends, stehen Kaserne und Fabrikhalle einzeln so nah wie möglich an der Hauptstadt, je mit Straße zur Hauptstadt hin.
   So fließt Treibstoff von Anfang an und man kann sofort Soldaten und Fahrzeuge ausbilden.

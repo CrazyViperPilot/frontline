@@ -85,6 +85,7 @@ test('LKW laden an der Lagerhalle, Einheiten im Umkreis füllen aus ihr nach', (
   assert.ok(truck.cargo.mun > 0, 'LKW hat Munition geladen');
   assert.ok(hall.store.mun < mun0 + CITY.warehouse.fillMax[1] * 130, 'aus der Lagerhalle');
   truck.alive = false; // der LKW hätte die Halle weiter geleert
+  g.mainFob(0).store.mun = 2000; // Lager über CITY.warehouse.keep: es gibt wieder ab (sonst bleibt die Halle leer)
   run(g, 10);
   assert.ok(hall.store.mun > 1, `Lagerhalle hat wieder Munition (${hall.store.mun})`);
   // Nachfüllen: Schütze ohne Munition auf der von der Hauptstadt abgewandten Seite der Lagerhalle, außer Reichweite jeder FOB

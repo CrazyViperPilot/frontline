@@ -245,8 +245,12 @@ test('Anschlusspflicht: Wohnen darf über ein Wohnhaus an der Straße angeschlos
 });
 
 test('Anschlusspflicht: Großbau braucht nur eine Randzelle an der Straße zum Lager; Gleise sind frei', () => {
-  const { g, c, i } = linkSetup();
-  const a = fitBig(g, c, i % c.cols, Math.floor(i / c.cols), 'bm', undefined, (j) => buildAllowed(g, c, j, 'bm'));
+  const { g, c } = linkSetup();
+  // erste Zelle an der Straße zum Lager, an der ein Werk passt (das Startviertel lässt nicht an jeder Platz)
+  const net = roadLinked(g, c);
+  const fit = (j) => fitBig(g, c, j % c.cols, Math.floor(j / c.cols), 'bm', undefined, (q) => buildAllowed(g, c, q, 'bm'));
+  const i = find(c, (j) => net[j] && fit(j) >= 0);
+  const a = i >= 0 ? fit(i) : -1;
   assert.ok(a >= 0, 'Werk am Netz passt');
   const cells = bigCells(c, a, 2);
   const mask = roadLinked(g, c);

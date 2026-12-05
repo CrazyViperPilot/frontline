@@ -4,6 +4,10 @@ Ausgelagert aus `ARCHITEKTUR.md` (§3 Schritt 3a, §5 Stadt und Straßentranspor
 Dateiliste der Stadt: `js/game/city/CLAUDE.md`. Regeln: PRD §15 (`docs/prd/stadt*.md`).
 
 ## Schritt 3a: `updateCity` (`js/game/city/economy.js`)
+**Rathaus und Lager:** Das Rathaus ist `game.mainFob(team)` (Radius, Forschung, Niederlage). Der Vorrat liegt im Objekt
+`mainFob.store`, gebucht am Lager (Stadtzelle `depot`, `game.depotOf(team)`, Anker `depotCell(c)` in `cells.js`): `syncDepot` hängt
+je Schritt `store` an die Lager-Entity; ohne Lager setzt er Vorrat, `c.metal` und `c.kero` auf 0. Ziel der Werke (`mainAccess`,
+`mainZone`): Straßen am Lager und am Rathaus (`townHallCells`).
 Schritt 3a (`updateCity`) läuft in fester Reihenfolge der Phasen: Gebiet, Ruinen, Treffer, Einwohner, Wachstum, Wirtschaft, Pflege.
 Einfuhr der Rohwaren: je Werk vom nächsten Einfuhrpunkt, bezahlt je angekommener Einheit, mit Durchsatz des Güterbahnhofs und Kassendeckel (`runWorks`).
 Ketten (Werk → Lager) und Pendler laufen über die Straßenwege aus `transport.js`: `beginLoads` (Last auf 0), Flüsse und Pendler eintragen (`addLoad`),

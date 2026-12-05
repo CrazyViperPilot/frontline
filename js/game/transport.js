@@ -7,7 +7,7 @@ import { laneGrid } from './roads.js';
 import { CITY } from '../data/city.js';
 import { WORKS, WORKPLACE_KINDS, KINDS, KIND_ID } from '../data/citykinds.js'; // Arbeitsstätten mit Pendlerweg: alle Arten mit Arbeitsplätzen
 import { GOODS } from '../data/goods.js';
-import { isPart, accessCells, mainAccess, cellsOf, anchorOf, nbrsOf, atEdge, stationLinked } from './city/cells.js';
+import { isPart, accessCells, mainAccess, cellsOf, anchorOf, nbrsOf, atEdge, stationLinked, depotCell } from './city/cells.js';
 import { gridBfs } from './city/gridbfs.js';
 export { mainAccess }; // liegt seit dem Paket „Straßen“ in cells.js (Anschlusspflicht des Baugebiets)
 
@@ -347,7 +347,7 @@ function build(game, c, tr) {
  * `dist` = Anzahl der Straßenzellen auf dem Weg (0, wenn es kein Ziel gibt).
  */
 export function transportOf(game, c) {
-  const main = game.mainFob(c.team);
+  const main = depotCell(c); // Ziel der Waren: das Lager (Paket „Rathaus und Lager“)
   let st = STATE.get(c);
   if (!st) {
     st = { tr: newTransport(c), built: false, ver: -1, main: null, mapRoads: undefined };

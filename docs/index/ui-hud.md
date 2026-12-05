@@ -23,7 +23,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - cmdHints() – Telefon quer: Schatten am linken/rechten Rand, wenn links bzw. rechts noch Knöp…
   - updateCommands() – Befehlskarte
 
-## common.js (3.6 KB)
+## common.js (3.5 KB)
 - WX_ICON – Wettersymbole (16 × 16, Strichfarbe = currentColor)
 - WX_COLOR
 - RES_KEYS – Kopfleiste: nur Geld (Paket „Kopfleiste“; die Front-Lager stehen in der Wirtsch…
@@ -34,7 +34,6 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - COLOR – Balken der Lager- und LKW-Sorten in der Farbe ihrer Ware (Register js/data/good…
 - presetName(p) – Anzeige der Ladungsart: 'Gemischt', eine Sorte oder zwei Sorten mit ' + ' (z. B…
 - STORE_CAP
-- CAPITAL_CAP
 - esc(s)
 - pct(f)
 - hpColor(f)

@@ -40,6 +40,7 @@ export const AI_GAPS = {
     warehouse: 'selten',
     station: 'selten',
     rail: 'selten',
+    depot: 'selten', // Lager (Paket „Rathaus und Lager“): jede Stadt hat eines ab Start; die KI baut nur nach seiner Zerstörung ein neues (aiDepot)
     mine: 'nie',
     airport: 'nie',
     smelter: 'nie',

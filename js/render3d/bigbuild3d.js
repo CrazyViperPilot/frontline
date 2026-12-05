@@ -17,7 +17,7 @@ import { hashXY } from '../render/color.js';
 const TEAM0 = '#3a6fb3'; // Platzhalter der Teamfarbe in der Geometrie (die Instanz tönt sie um)
 
 /** Großbauten aus bigbuild.js, die hier in 3D stehen (der Fliegerhorst aus airbase.js steht in airbase3d.js). */
-export const BIG3D_KINDS = ['barracks', 'factory', 'warehouse', 'station'];
+export const BIG3D_KINDS = ['barracks', 'factory', 'warehouse', 'station', 'depot'];
 export const hasBig3d = (kind) => BIG3D_KINDS.includes(kind);
 /** Körper eines Plans (bigPlan), die hier Mesh werden; Bäume und Ausstellungsstücke bleiben gemalt (Fliegerhorst-Teile: airbase3d.js). */
 export const isBig3dPart = (p) => p.t === 'box' || p.t === 'cyl' || p.t === 'flag';

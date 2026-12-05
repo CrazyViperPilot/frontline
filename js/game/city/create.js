@@ -116,6 +116,9 @@ export function createCity(game) {
     updateClaim(game, c);
     startQuarter(game, c);
     updateClaim(game, c);
+    const m = game.mainFob(c.team);
+    const d = game.depotOf(c.team); // Startlager (Paket „Rathaus und Lager“): teilt sich den Vorrat mit dem Rathaus
+    if (m && d) Object.assign(d, { store: m.store, depot: true });
   }
 }
 

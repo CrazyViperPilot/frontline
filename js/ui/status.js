@@ -13,7 +13,7 @@ export function alertText(u) {
 /** Name einer eigenen FOB nach Reihenfolge der Gründung: „FOB 2“ bzw. „FOB 2 (Baustelle)“. */
 export function fobLabel(game, b) {
   if (!b) return 'FOB';
-  if (b.main) return 'Hauptstadt';
+  if (b.main) return 'Rathaus'; // Paket „Rathaus und Lager“
   const own = game.buildings.filter((x) => x.alive && x.team === b.team && x.type === 'fob' && !x.main);
   const i = own.indexOf(b);
   const n = i >= 0 ? i + 1 : '';

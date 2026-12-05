@@ -261,7 +261,7 @@ export class MarketPanel {
       // ausgegraut, aber antippbar: der Grund kommt dann als Meldung (×10/×100 wie das erste Los: sie handeln so viel wie möglich)
       const noSell = (!main && !inCity) || have < M.lot;
       const price = marketBuyPrice(g, this.team, k); // aktueller Kaufpreis (steigt je Los, klingt ab)
-      const noBuy = (!main && !inCity) || money < price || have + M.lot > (inCity ? L.storeCap : L.capitalCap);
+      const noBuy = (!main && !inCity) || money < price || have + M.lot > L.capitalCap;
       this.root.querySelector(`[data-mk-price="${k}"]`).textContent = `−${price}`;
       for (const b of this.root.querySelectorAll(`[data-mk-xbuy="${k}"]`)) b.title = buyTitle(M.lot, GOOD_LONG[k], b.dataset.count, b.dataset.count * price);
       for (const b of this.root.querySelectorAll(`[data-trade="${k}"]`)) b.classList.toggle('off', b.dataset.dir === 'sell' ? noSell : noBuy);

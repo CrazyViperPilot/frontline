@@ -10,6 +10,7 @@ import { hasMarket, marketBuyPrice } from './query.js';
 import { zeroGoods, rebuildList, syncEntity, refundQueue, dropEntity } from './state.js';
 import { connectPath } from './roadnet.js';
 import { earn, spend } from '../ledger.js';
+import { fobRadius } from '../entities.js';
 
 /** Großbau mit Mitte a abreißen oder überbauen: alle Zellen leer, begehbar, Ziel weg, eigene Ausbildung zurück. */
 function clearBig(game, team, c, a) {
@@ -93,8 +94,9 @@ function tradeLot(game, team, cmd) {
   const main = game.mainFob(team);
   const inCity = CITY_STORE_GOODS.includes(cmd.good);
   if (!main && !inCity) return { ok: false, reason: 'Hauptstadt zerstört' };
+  if (!game.depotOf(team)) return { ok: false, reason: 'Kein Lager: erst ein Lager bauen' }; // Paket „Rathaus und Lager“
   const M = CITY.market;
-  const cap = inCity ? BALANCE.logistics.storeCap : BALANCE.logistics.capitalCap; // Stadtlager bzw. Lager der Hauptstadt
+  const cap = BALANCE.logistics.capitalCap; // alle Waren im Lager (Paket „Rathaus und Lager“)
   const t = game.teams[team];
   const have = inCity ? c[cmd.good] : main.store[cmd.good];
   const add = (v) => {
@@ -175,6 +177,14 @@ export function cmdCity(game, team, cmd) {
     const fobs = game.buildings.filter((b) => b.alive && b.built && b.team === team && b.type === 'fob' && !b.main).length;
     const have = city.list.filter((i) => city.kind[i] === KIND_ID.warehouse && !isPart(city, i)).length;
     if (have >= fobs * CITY.warehouse.perFob) return { ok: false, reason: fobs ? `Höchstens ${CITY.warehouse.perFob === 1 ? 'eine Lagerhalle' : `${CITY.warehouse.perFob} Lagerhallen`} je vordere FOB` : 'Lagerhalle erst mit einer vorderen FOB' };
+  }
+  if (cmd.kind === 'depot') {
+    // Lager (Paket „Rathaus und Lager“): höchstens eines, nur im Bau- und Sichtradius des Rathauses
+    if (game.depotOf(team) || city.list.some((i) => city.kind[i] === KIND_ID.depot)) return { ok: false, reason: 'Es gibt schon ein Lager' };
+    const m = game.mainFob(team);
+    const x = ((c0 + c1 + 1) / 2) * city.cell + city.x0;
+    const y = ((r0 + r1 + 1) / 2) * city.cell + city.y0;
+    if (!m || Math.hypot(x - m.x, y - m.y) > fobRadius(m)) return { ok: false, reason: 'Lager nur im Radius des Rathauses' };
   }
   if (!erase && sizeOf(cmd.kind) > 1) {
     // Großbau: ein Gebäude mitten im Rechteck; bei gerader Kantenlänge liegt der Anker links oben der Mitte (seit v5.08; ein Tipp: dort

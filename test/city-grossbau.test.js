@@ -191,7 +191,7 @@ test('2 × 2-BM-Werk: Straßenanschluss auch über ein benachbartes BM-Werk an d
   const g = new Game({ seed: 3 });
   g.teams[0].res.money = 5000;
   const c = g.city[0];
-  const b0 = spot(g, 6, 5);
+  const b0 = spot(g, 6, 6); // genutzt werden die Zeilen b0.r + 1 bis b0.r + 5
   const b = { c: b0.c + 1, r: b0.r + 1 };
   assert.ok(raw(g, 'road', b.c, b.r, b.c + 3, b.r).ok);
   const near = raw(g, 'bm', b.c, b.r + 1, b.c + 1, b.r + 2).anchor;

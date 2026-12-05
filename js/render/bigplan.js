@@ -209,7 +209,7 @@ export const AB_DIM = {
 export const showUnit = (p) => ({ id: 0, type: p.unit, team: SHOWROOM, x: p.x, y: p.y, angle: p.angle, def: UNITS[p.unit], weapons: [], parked: true });
 
 /** Großbauten, die hier gezeichnet werden (die Universität hat ihr eigenes Bild, university.js). */
-export const BIG_KINDS = new Set(['barracks', 'factory', 'stand', 'atc', 'ktank', 'mdepot', 'station', 'warehouse']); // seit v5.35 auch der Fliegerhorst (2 × 2), seit Paket „Import“ der Güterbahnhof (3 × 3)
+export const BIG_KINDS = new Set(['barracks', 'factory', 'stand', 'atc', 'ktank', 'mdepot', 'station', 'warehouse', 'depot']); // seit v5.35 auch der Fliegerhorst (2 × 2), seit Paket „Import“ der Güterbahnhof (3 × 3)
 
 /** Bausteine des Fliegerhorsts (seit v5.42 gemalt, airbase.js). */
 const AIRBASE = new Set(['stand', 'atc', 'ktank', 'mdepot']);
@@ -274,7 +274,7 @@ function groundOf(k, lv, half, open = 0) {
     rect(-148, -26, 52, -8, '#9b988f'); // Vorplatz der Montagehalle
     for (let x = -126; x <= 30; x += 52) line(x, -24, x, -10, '#e3d46a', 1.4);
     if (lv >= 2) rect(96, 26, 152, 84, '#96938a'); // Containerlager
-  } else if (k === 'warehouse') {
+  } else if (k === 'warehouse' || k === 'depot') { // Lager (Paket „Rathaus und Lager“) sieht aus wie die Lagerhalle
     // Lagerhalle (Paket „Lagerhalle“, 2 × 2, ±64): Betonhof, Ladezone mit gelben Linien vor den Toren, Palettenplatz
     rect(-half + 3, -half + 3, half - 3, half - 3, '#a7a49b');
     rect(-58, 24, 58, 58, '#8f8c84'); // Ladezone vor der Rampe
@@ -488,7 +488,7 @@ function bodiesOf(k, lv) {
       box(95, 52, 153, 59, 5, '#d9a21b', '#e8b52c', 44); // Brücke
       box(118, 50, 130, 61, 4, '#55585b', '#6d7174', 49); // Laufkatze
     }
-  } else if (k === 'warehouse') {
+  } else if (k === 'warehouse' || k === 'depot') { // Lager (Paket „Rathaus und Lager“) sieht aus wie die Lagerhalle
     // Lagerhalle (Paket „Lagerhalle“): lange Halle mit Satteldach und Toren zur Ladezone, Rampe, Paletten; Stufe 2 Container,
     // Stufe 3 zweite Halle
     const WALL = '#c8c2b2';

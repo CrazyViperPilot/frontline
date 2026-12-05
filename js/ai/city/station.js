@@ -16,7 +16,7 @@ const PRODUCTS = WORKS.map((k) => CITY.chain[k].to);
 
 /** Lager der Ware voll (wie storeFull in js/game/city/economy.js): Stadtlager bzw. Lager der Hauptstadt. Dann fordern Werke nichts an. */
 function storeFullOf(game, c, prod) {
-  if (prod === 'metal' || prod === 'kero') return c[prod] >= BALANCE.logistics.storeCap;
+  if (prod === 'metal' || prod === 'kero') return c[prod] >= BALANCE.logistics.capitalCap;
   const main = game.mainFob(c.team);
   return !main || main.store[prod] >= BALANCE.logistics.capitalCap;
 }

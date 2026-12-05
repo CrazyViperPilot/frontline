@@ -1,6 +1,6 @@
 // HUD, gemeinsame Konstanten und Helfer: Wettersymbole, Ressourcenschlüssel, Farben, Zahlen- und Zeitformate, Balken, Anzeigezeilen.
 // Exporte: WX_ICON, WX_COLOR, RES_KEYS, MSG_LIFE, MSG_MAX, DOM_EVERY, NEG_COLOR, COLOR, presetName, STORE_CAP,
-// CAPITAL_CAP, esc, pct, hpColor, fmtDe, bar, fmtRate, fmtTime, gauge, storeRow. Kein Zustand, nur Daten und Funktionen.
+// esc, pct, hpColor, fmtDe, bar, fmtRate, fmtTime, gauge, storeRow. Kein Zustand, nur Daten und Funktionen.
 import { BALANCE } from '../../data/balance.js';
 import { GOOD_COLOR } from '../../data/goods.js';
 import { presetKinds } from '../../game/logistics.js';
@@ -24,7 +24,6 @@ const PRESET_NAME = { mix: 'Gemischt', bm: 'Baumaterial', mun: 'Munition', fuel:
 /** Anzeige der Ladungsart: 'Gemischt', eine Sorte oder zwei Sorten mit ' + ' (z. B. „Munition + Treibstoff“). */
 export const presetName = (p) => PRESET_NAME[p] || presetKinds(p).map((k) => PRESET_NAME[k]).join(' + ') || p;
 export const STORE_CAP = BALANCE.logistics.storeCap;
-export const CAPITAL_CAP = BALANCE.logistics.capitalCap;
 
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const pct = (f) => `${Math.max(0, Math.min(1, f)) * 100}%`;

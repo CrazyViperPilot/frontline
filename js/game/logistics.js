@@ -63,7 +63,14 @@ function applyPreset(u, preset) {
 
 /** Eigene fertige FOB per ID oder null. */
 function ownFob(game, team, id, needBuilt, store = false) {
-  const f = game.getEntity(id);
+  let f = game.getEntity(id);
+  // Paket „Rathaus und Lager“: LKW laden und entladen am Lager, nicht am Rathaus. Ein Auftrag an das Rathaus (auch von der KI) geht
+  // an das Lager; ohne Lager gibt es keine Ladestelle in der Hauptstadt.
+  if (f?.main && f.team === team) f = game.depotOf(team);
+  if (f && f.team === team && f === game.depotOf(team)) {
+    f.store = game.mainFob(team)?.store ?? f.store ?? { bm: 0, mun: 0, fuel: 0 };
+    return f;
+  }
   if (store && isWarehouse(game, f) && f.team === team) {
     f.store ??= { bm: 0, mun: 0, fuel: 0 };
     return f; // Lagerhalle: Ladequelle wie eine FOB (Paket „Lagerhalle“)
@@ -201,7 +208,7 @@ function loadStep(u, fob, dt) {
 }
 
 /** Obergrenze je Sorte im Lager eines Gebäudes: Hauptstadt capitalCap, sonst storeCap. */
-export const storeCapOf = (b) => (b.main ? L.capitalCap : L.storeCap);
+export const storeCapOf = (b) => (b.main || b.depot ? L.capitalCap : L.storeCap); // Lager (depot, Paket „Rathaus und Lager“) wie bisher die Hauptstadt
 
 /** Ein Entladeschritt in das Lager der FOB (bis storeCapOf je Sorte). 'done', wenn nichts mehr abgeht. */
 function unloadStep(u, fob, dt) {
@@ -279,7 +286,7 @@ function stepTruck(game, u, dt) {
   }
   // Ladestelle Werk: Ankunft an der Werksmitte (plus halbe Kantenlänge), sonst wie an der FOB
   const loadsHere = o.type === 'load' || (o.type === 'route' && o.phase === 'load');
-  const reach = loadsHere && atWork(o) ? workReach(game, u, o.work) : loadsHere && dest.type === 'city' ? L.transferReach + (game.city[u.team].cell * sizeOf('warehouse')) / 2 : L.transferReach;
+  const reach = loadsHere && atWork(o) ? workReach(game, u, o.work) : dest.type === 'city' ? L.transferReach + (game.city[u.team].cell * sizeOf('warehouse')) / 2 : L.transferReach;
   const st = driveTo(game, u, dest.x, dest.y, reach, dt);
   if (st === 'stuck') {
     if (o.type === 'route') game.message(u.team, 'Route unterbrochen', u.x, u.y);

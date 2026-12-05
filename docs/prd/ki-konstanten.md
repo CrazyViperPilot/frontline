@@ -895,7 +895,7 @@
 | Konstante | Wert | Bedeutung |
 |---|---|---|
 | `raidDist` | 1000 | – |
-| `targetValue` | res 0,5, com 1, market 2, bm 2, steel 3, mun 3, fuel 3, kero 3, power 3, station 3, warehouse 2,5, barracks 2,5, factory 3, heliport 3, uni 2, dc 2,5, hospital 2, stand 3, atc 3, ktank 2,5, mdepot 2,5 | je Zellenart im Register js/data/citykinds.js (Feld target, fehlt = 1) |
+| `targetValue` | res 0,5, com 1, market 2, bm 2, steel 3, mun 3, fuel 3, kero 3, power 3, station 3, depot 1, warehouse 2,5, barracks 2,5, factory 3, heliport 3, uni 2, dc 2,5, hospital 2, stand 3, atc 3, ktank 2,5, mdepot 2,5 | je Zellenart (Feld target in js/data/citykinds.js) |
 
 ### Ausbildungsgebäude
 

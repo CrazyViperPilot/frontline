@@ -56,9 +56,11 @@ test('Stahl: Stahlwerk mit Einfuhr liefert, Fahrzeuge kosten Stahl, Abbruch erst
   const g = new Game({ seed: 3, startMoney: 9000 });
   const c = g.city[0];
   paint(g, 'road', 0, 0, 9, 0);
-  paint(g, 'res', 0, 1, 9, 1);
+  paint(g, 'res', 0, 1, 2, 1);
+  paint(g, 'res', 4, 1, 9, 1);
   assert.ok(paint(g, 'steel', 0, 2, 1, 3).ok); // 2 × 2 (seit v5.08), Straße darunter
   paint(g, 'road', 0, 4, 4, 4);
+  paint(g, 'road', 3, 1, 3, 3); // verbindet beide Straßen (Paket „Rathaus und Lager“: das Lager liegt oft direkt an Zeile 4)
   linkMain(g, 0, c.list.find((i) => c.kind[i] === KIND_ID.steel));
   assert.ok(connectEdge(g, c, [at(g, 0, 0)], false) >= 0, 'Straße zum Kartenrand');
   run(g, 90);

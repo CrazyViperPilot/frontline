@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../js/game/game.js';
 import { CITY } from '../js/data/city.js';
-import { cellsOf, anchorOf, canZone, roadAt, accessCells, cellRect, isPart } from '../js/game/city/cells.js';
-import { connectEdge } from '../js/game/city/roadnet.js';
+import { cellsOf, anchorOf, canZone, roadAt, accessCells, cellRect, isPart, cellFree } from '../js/game/city/cells.js';
+import { connectEdge, mainZone } from '../js/game/city/roadnet.js';
 import { KIND_ID } from '../js/data/citykinds.js';
 import { UNITS } from '../js/data/units.js';
 import { transportOf, transportInfo, mainAccess, pathEff, addLoad, beginLoads, settleLoads } from '../js/game/transport.js';
@@ -21,7 +21,7 @@ function spot(g, w, h) {
   for (let r = 0; r <= c.rows - h; r++) {
     for (let q = 0; q <= c.cols - w; q++) {
       let ok = true;
-      for (let y = r; ok && y < r + h; y++) for (let x = q; ok && x < q + w; x++) ok = canZone(g, c, y * c.cols + x) && !c.kind[y * c.cols + x];
+      for (let y = r; ok && y < r + h; y++) for (let x = q; ok && x < q + w; x++) ok = canZone(g, c, y * c.cols + x) && !c.kind[y * c.cols + x] && cellFree(g, c, x, y);
       // Rand von einer Zelle ohne Straße und ohne Gebäude: die Fläche hängt nicht am Startviertel (seit v5.33, kleinere Fabrikhalle)
       for (let y = r - 1; ok && y <= r + h; y++) {
         for (let x = q - 1; ok && x <= q + w; x++) {
@@ -197,13 +197,13 @@ const nbOf = (c, j) => {
   return out;
 };
 // Breitensuche über freie Zellen ab `starts` bis goal(j) gilt; baut dann die Straße dorthin.
-function connect(g, starts, goal) {
+function connect(g, starts, goal, avoid = null) {
   const c = g.city[0];
   const n = c.cols * c.rows;
   const prev = new Int32Array(n).fill(-1);
   const seen = new Uint8Array(n);
   const q = [];
-  const free = (k) => !seen[k] && !c.kind[k] && canZone(g, c, k);
+  const free = (k) => !seen[k] && !c.kind[k] && canZone(g, c, k) && !avoid?.(k);
   for (const k of starts) if (free(k)) { seen[k] = 1; q.push(k); }
   for (let h = 0; h < q.length; h++) {
     const j = q[h];
@@ -229,28 +229,23 @@ function linkRoad(g, a) {
   // nur eigene Straßen: eine Straße der Karte ist nicht zwingend am eigenen Netz
   assert.ok(connect(g, starts, (j) => nbOf(c, j).some((k) => c.kind[k] === KIND_ID.road)), `keine Straße zu ${a}`);
 }
-// Das Straßennetz an das Lager der Hauptstadt anschließen (Zellen im Anschlussbereich des Lagers, wie mainAccess).
+// Das Straßennetz an das Lager anschließen (Zellen um das Lager, wie mainAccess).
 function connectMain(g) {
   const c = g.city[0];
-  const m = g.mainFob(0);
-  const T = g.grid.tile;
-  const e = CITY.fobMargin + c.cell;
-  const x0 = m.cx * T - e;
-  const x1 = (m.cx + m.w) * T + e;
-  const y0 = m.cy * T - e;
-  const y1 = (m.cy + m.h) * T + e;
-  const reach = (j) => {
-    const r = cellRect(c, j % c.cols, Math.floor(j / c.cols));
-    return r.x0 < x1 && r.x1 > x0 && r.y0 < y1 && r.y1 > y0;
-  };
+  const zone = mainZone(g, c); // Zellen um das Lager (Paket „Rathaus und Lager“)
+  const reach = (j) => zone[j] === 1;
   const starts = [];
   for (const i of c.list) if (c.kind[i] === KIND_ID.road) starts.push(...nbOf(c, i));
-  assert.ok(connect(g, starts, reach), 'kein Anschluss ans Lager');
+  // nicht durch die Basisfläche (Zeilen 1 bis 5, mit Rand): dort stehen die Testgebäude
+  const b = baseOf(g);
+  const inBase = (k) => { const q = k % c.cols; const r = Math.floor(k / c.cols); return q >= b.c - 1 && q <= b.c + 10 && r > b.r && r <= b.r + 6; }; // mit Rand
+  assert.ok(connect(g, starts, reach, inBase), 'kein Anschluss ans Lager');
 }
-// Startviertel räumen: sein Straßenstück läge sonst als zweites Netz neben der Basisfläche.
+// Startviertel räumen: sein Straßenstück läge sonst als zweites Netz neben der Basisfläche. Das Lager bleibt (Paket „Rathaus und Lager“).
 function clearStart(g) {
   const c = g.city[0];
   for (const i of [...c.list]) {
+    if (c.kind[i] === KIND_ID.depot) continue;
     const q = i % c.cols;
     const r = (i - q) / c.cols;
     g.issue(0, { type: 'city', kind: 'erase', c0: q, r0: r, c1: q, r1: r });
@@ -276,7 +271,13 @@ const stepN = (g, n) => { for (let t = 0; t < n; t++) g.update(0.05); };
 // Grundnetz mit Straße zum Kartenrand (Einfuhrpunkt, Paket „Import“)
 function netEdge(g) {
   const c = netBase(g);
-  assert.ok(connectEdge(g, c, [at(g, 0, 0)], false) >= 0, 'Straße zum Kartenrand');
+  // nicht durch die Basisfläche (Zeilen 1 bis 5): dort stehen die Testgebäude; dafür die Zellen kurz sperren
+  const b = baseOf(g);
+  const held = [];
+  for (let r = b.r + 1; r <= b.r + 5; r++) for (let q = b.c; q <= b.c + 9; q++) if (!c.blocked[r * c.cols + q]) { c.blocked[r * c.cols + q] = 1; held.push(r * c.cols + q); }
+  const laid = connectEdge(g, c, [at(g, 0, 0)], false);
+  for (const j of held) c.blocked[j] = 0;
+  assert.ok(laid >= 0, 'Straße zum Kartenrand');
   return c;
 }
 

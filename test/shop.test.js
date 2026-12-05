@@ -2,10 +2,12 @@
 // nach Versorgung gewichtet, eigene Nachfrage (Gewerbe wächst nur bis CITY.shop.per).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { KIND_ID } from '../js/data/citykinds.js';
 import { Game } from '../js/game/game.js';
 import { CITY } from '../js/data/city.js';
 import { canZone, cellsOf } from '../js/game/city/cells.js';
 import { transportOf } from '../js/game/transport.js';
+import { mainZone } from '../js/game/city/roadnet.js';
 import { resourceFlow } from '../js/game/flow.js';
 
 const run = (g, s) => { for (let t = 0; t < s * 20; t++) g.update(0.05); };
@@ -45,6 +47,7 @@ const at = (g, col, row) => { const b = bases.get(g); return (b.r + row) * g.cit
 function clearStart(g, team = 0) {
   const c = g.city[team];
   for (const i of [...c.list]) {
+    if (c.kind[i] === KIND_ID.depot) continue; // das Lager bleibt (Paket „Rathaus und Lager“)
     const q = i % c.cols;
     const r = (i - q) / c.cols;
     g.issue(team, { type: 'city', kind: 'erase', c0: q, r0: r, c1: q, r1: r });
@@ -60,24 +63,12 @@ const nbOf = (c, j) => {
   if (r < c.rows - 1) out.push(j + c.cols);
   return out;
 };
-// Straßen von der Gebäudefläche aus bis in das Lagerrechteck (Breitensuche über freie Zellen, dann Straßen legen)
+// Straßen von der Gebäudefläche aus bis an das Lager (Breitensuche über freie Zellen, dann Straßen legen)
 function linkMain(g, team, a) {
   const c = g.city[team];
   if (transportOf(g, c).routes.get(a)?.to === 'main') return;
-  const m = g.mainFob(team);
-  const T = g.grid.tile;
-  const e = CITY.fobMargin + c.cell;
-  const x0 = m.cx * T - e;
-  const x1 = (m.cx + m.w) * T + e;
-  const y0 = m.cy * T - e;
-  const y1 = (m.cy + m.h) * T + e;
-  const reach = (j) => {
-    const q = j % c.cols;
-    const r = Math.floor(j / c.cols);
-    const X0 = q * c.cell + c.x0;
-    const Y0 = r * c.cell + c.y0;
-    return X0 < x1 && X0 + c.cell > x0 && Y0 < y1 && Y0 + c.cell > y0;
-  };
+  const zone = mainZone(g, c); // Zellen um das Lager (Paket „Rathaus und Lager“)
+  const reach = (j) => zone[j] === 1;
   const starts = [];
   for (const j of cellsOf(c, a)) starts.push(...nbOf(c, j));
   const n = c.cols * c.rows;

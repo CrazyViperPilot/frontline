@@ -62,6 +62,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Straßentransport, Stau, Pendler, Versorgung der Ausbildung | `stadt-transport` | `game/transport.js` | Bild `render/citylayer.js` | `transport`, `supply` |
 | Straße zum Lager (Knopf am Stadtgebäude) | `stadt-transport` | `game/city/commands.js` | Weg `game/city/roadnet.js` `connectPath` | `cityconnect` |
 | Lagerhalle (füllt sich über die Straße, LKW laden, Nachfüllen) | `stadt-transport` | `game/city/economy.js` `fillWarehouses` | `game/logistics.js`; Bild `render/bigbuild.js` | `warehouse` |
+| Lager (Waren der Stadt, Startlager, Verlust bei Zerstörung) | `stadt` | `game/city/economy.js` `syncDepot`, `game.depotOf` | `ai/city/warehouse.js` `aiDepot` | `city-lager` |
 | Straßen zerstören und räumen | `stadt-transport` | `game/roadwar.js` | `game/excavator.js`; KI `ai/army/logistics.js` | `roadwar` |
 | Wirtschaftsanzeige (Reiter Ressourcen, Geld) | `stadt-wirtschaft` | `game/flow.js` | UI `ui/flowpanel.js` | `flow`, `ledger` |
 | Kassenbuch (Einnahmen und Ausgaben je Grund) | `stadt-wirtschaft` | `game/ledger.js` | UI `ui/flowpanel.js` | `ledger` |

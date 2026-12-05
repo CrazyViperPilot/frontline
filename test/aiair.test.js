@@ -93,6 +93,7 @@ test('KI gibt tatsächlich Befehl für Luftabwehr, wenn Hubschrauber gesehen wer
   }
   for (let s = 0; s < 120 && !(has(g, 1, 'flak') || has(g, 1, 'gepard')); s += 5) {
     g.teams[1].res.money = 20000;
+    g.city[1].metal = Math.max(g.city[1].metal, 1000); // Stahl wie Geld: der Test prüft die Wahl, nicht die Wirtschaft
     run(g, ai, 5);
   }
   assert.ok(has(g, 1, 'flak') || has(g, 1, 'gepard'), 'Flak oder Gepard in Ausbildung oder fertig');

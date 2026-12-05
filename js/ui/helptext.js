@@ -136,8 +136,9 @@ export const KEYS = [
     `gegnerische Gebäude per Rechtsklick langsam mit der Schaufel zerstören · ausgebildet in Fabrikhalle oder Hauptstadt (${UNITS.excavator.hotkey})`],
   ['Q / W / E / R', 'LKW gewählt: Q Gemischt (alle Sorten; nochmal drücken für Munition + Treibstoff) · W/E/R schalten Baumaterial, Munition, Treibstoff einzeln an oder ab'],
   ['Entf', `Gebäude abreißen (${pct(BALANCE.demolishRefund)} % des Baumaterials zurück)`],
-  ['Lager', 'Das Lager der Hauptstadt (Baumaterial, Munition, Treibstoff) füllen die Werke der Stadt. ' +
-    'Vordere FOBs haben ein eigenes Lager, das LKW füllen · Gebäude bezahlt die FOB in Reichweite · LKW versorgen Einheiten in der Nähe aus ihrer Ladung'],
+  ['Lager', 'Das Lager (Großbau 2 × 2 der Stadt, steht zum Start im Startviertel) hält Baumaterial, Munition, Treibstoff, Stahl und Kerosin; ' +
+    'die Werke füllen es über die Straße, LKW laden dort. Die Hauptstadt (Rathaus) hält keinen Vorrat. Nur eines je Team, nur im Rathausradius, kostet nur Geld; ' +
+    'zerstört ist der ganze Vorrat verloren, bis ein neues steht · Vordere FOBs haben ein eigenes Lager, das LKW füllen · Gebäude bezahlt die FOB in Reichweite · LKW versorgen Einheiten in der Nähe aus ihrer Ladung'],
   ['Munition', 'Jeder Schuss verbraucht Munition · ohne Vorrat feuern Einheiten nicht (FOB-MG kostet nichts)'],
   ['Treibstoff', `Fahrzeuge verbrauchen Treibstoff nur beim Fahren · ohne Vorrat nur ${pct(BALANCE.fuelSlowMul)} % Tempo`],
   ['Esc', 'Abbrechen · Auswahl aufheben'],

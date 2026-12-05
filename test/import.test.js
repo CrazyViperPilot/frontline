@@ -7,7 +7,7 @@ import { CITY } from '../js/data/city.js';
 import { GOODS, IMPORTS } from '../js/data/goods.js';
 import { BALANCE } from '../js/data/balance.js';
 import { KIND_ID } from '../js/data/citykinds.js';
-import { canZone, cellFree, cellAt, isPart, roadAt } from '../js/game/city/cells.js';
+import { canZone, cellFree, cellAt, isPart, roadAt, depotCell, cellsOf } from '../js/game/city/cells.js';
 import { placeBuilt, placeBuiltBig, rebuildList } from '../js/game/city/state.js';
 import { connectRoad } from '../js/game/city/roadnet.js';
 import { transportOf, transportInfo } from '../js/game/transport.js';
@@ -19,6 +19,7 @@ const run = (g, s) => { for (let t = 0; t < Math.round(s * 20); t++) g.update(0.
 function clearStart(g) {
   const c = g.city[0];
   for (const i of [...c.list]) {
+    if (c.kind[i] === KIND_ID.depot) continue; // das Lager bleibt (Paket „Rathaus und Lager“)
     const q = i % c.cols;
     const r = (i - q) / c.cols;
     g.issue(0, { type: 'city', kind: 'erase', c0: q, r0: r, c1: q, r1: r });
@@ -48,6 +49,10 @@ function site({ seed = 3, money = 100000 } = {}) {
   assert.ok(r0 >= 0, 'freier Streifen am Kartenrand');
   const at = (q, row) => row * c.cols + q;
   for (let q = 2; q <= 7; q++) placeBuilt(g, c, at(q, r0 - 1), 'res');
+  // Lager (Paket „Rathaus und Lager“) direkt über der Teststraße (Spalten 9 und 10), das Startlager weg: die Werke liefern hierher
+  const old = depotCell(c);
+  for (const j of cellsOf(c, old)) g.issue(0, { type: 'city', kind: 'erase', c0: j % c.cols, r0: Math.floor(j / c.cols), c1: j % c.cols, r1: Math.floor(j / c.cols) });
+  placeBuiltBig(g, c, at(9, r0 - 2), 'depot');
   rebuildList(c);
   return { g, c, r: r0, at };
 }
@@ -148,9 +153,9 @@ test('volles Lager: keine Einfuhr, keine Kosten', () => {
   road(s, 0, 12);
   works(s, 'steel', 8);
   settle(s);
-  s.c.metal = BALANCE.logistics.storeCap;
+  s.c.metal = BALANCE.logistics.capitalCap; // Lager (Paket „Rathaus und Lager“): Obergrenze wie BM
   run(s.g, 3);
-  s.c.metal = BALANCE.logistics.storeCap;
+  s.c.metal = BALANCE.logistics.capitalCap; // Lager (Paket „Rathaus und Lager“): Obergrenze wie BM
   s.g.update(0.05);
   assert.equal(s.c.stats.raw.ore, 0);
   assert.equal(s.c.stats.importCost, 0);

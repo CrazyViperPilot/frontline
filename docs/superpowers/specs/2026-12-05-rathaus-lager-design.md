@@ -1,4 +1,4 @@
-# Rathaus und Lager (Entwurf)
+# Rathaus und Lager (umgesetzt)
 
 Wunsch (Daniel, 2026-12-05): Die erste FOB ist keine FOB, sondern das **Rathaus**: nur Bau- und Sichtradius (1000 px, seit v5.374
 `BALANCE.fob.capitalRadius`). Der Vorrat zieht aus dem Rathaus in ein eigenes **Lager**.
@@ -34,11 +34,16 @@ Wunsch (Daniel, 2026-12-05): Die erste FOB ist keine FOB, sondern das **Rathaus*
   Stadtlager, wie seit v5.374 an der Hauptstadt). 3D-Modell des Lagers: zunächst wie die Lagerhalle, größer.
 - **Spielstände:** Alte Stände (Vorrat im Rathaus) beim Laden ins Startlager umbuchen oder als veraltet ablehnen (`savegame.js`).
 
-## Offene Fragen
+## Entschieden (Daniel)
 
-1. Stahl und Kerosin: bleiben im Stadtlager (unzerstörbar) oder ziehen ins Lager (gehen mit ihm verloren)?
-2. Preis des Lagers in Geld und Bauzeit.
-3. Größe des Großbaus (2 × 2 wie die Lagerhalle oder 3 × 3).
+1. Stahl und Kerosin ziehen mit ins Lager (gehen mit ihm verloren).
+2. Das Lager kostet nur Geld (300).
+3. Großbau 2 × 2.
+
+## Abweichung bei der Umsetzung
+
+Straßen am Rathaus zählen weiter als Anschluss zum Lager (`townHallCells`): Sonst schloss das Rathaus als Klotz das Netz der
+Stadt-KI ein (Seed 3, Rot wuchs ab Minute 4 nicht mehr). Gemessen mit `npm run metrics`: Wachstum wieder wie vorher.
 
 ## Umfang und Risiko
 

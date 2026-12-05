@@ -2,10 +2,12 @@
 // (CITY.warehouse.feed.reach) ihrer zur Zone nächsten vorderen FOB, deren Lager bei einer Sorte knapp ist (CITY.ai.hallLow) und die noch
 // keine Halle in Reichweite hat. Platz: der nächste freie, im Baugebiet erlaubte 2 × 2-Platz zur FOB; zuerst die Straße zum Lager
 // (connectCells, bezahlt), dann der Bau (wie Kerosintank und Munitionslager in airbase.js). Bis der erste Güterbahnhof steht, nur aus
-// Geld über dessen Schwelle (der Industriepark geht vor). Werte CITY.ai.hall*. Dazu aiHallTrainer: eine Kaserne neben der Halle (Paket „Ausbildung an der Lagerhalle“). Nur über game.issue.
+// Geld über dessen Schwelle (der Industriepark geht vor). Werte CITY.ai.hall*. Dazu aiHallTrainer: eine Kaserne neben der Halle (Paket „Ausbildung an der Lagerhalle“), und aiDepot: das Lager
+// neu bauen, wenn es fehlt (Paket „Rathaus und Lager“). Nur über game.issue.
 import { CITY } from '../../data/city.js';
 import { KIND_ID, KINDS } from '../../data/citykinds.js';
-import { isPart, cellAt, cellFree, buildAllowed, buildWhy, bigCells } from '../../game/city/cells.js';
+import { isPart, cellAt, cellFree, buildAllowed, buildWhy, bigCells, nbrsOf, roadAt } from '../../game/city/cells.js';
+import { fobRadius } from '../../game/entities.js';
 import { connectCells, connectPath } from '../../game/city/roadnet.js';
 import { block, ready } from '../cooldown.js';
 import { inDanger } from './common.js';
@@ -118,5 +120,35 @@ export function aiHallTrainer(game, c, main, money, reserve, difficulty, mem) {
     if (game.issue(c.team, { type: 'city', kind, c0: Math.min(...qs), r0: Math.min(...rs), c1: Math.max(...qs), r1: Math.max(...rs) }).ok) return true;
   }
   block(mem.wait, 'hallTrain', A.hallRetry, game.time); // kein Platz oder kein Weg: nicht jeden Takt neu suchen
+  return false;
+}
+
+/**
+ * Lager neu bauen (Paket „Rathaus und Lager“): Fehlt das Lager (zerstört), baut die KI vor allem anderen ein neues, nur aus Geld. Platz:
+ * der freie, erlaubte 2 × 2-Platz im Radius des Rathauses, der an eine eigene Straße grenzt (so hängt das alte Netz wieder am Lager),
+ * der nächste zum Rathaus zuerst. true, wenn der Befehl ging.
+ */
+export function aiDepot(game, c, main) {
+  if (!main || game.depotOf(c.team) || c.list.some((i) => c.kind[i] === KIND_ID.depot)) return false;
+  if (game.teams[c.team].res.money < CITY.cost.depot) return false;
+  const S = c.cell;
+  const R = fobRadius(main);
+  const [mq, mr] = cellAt(c, main.x, main.y);
+  const n = Math.ceil(R / S);
+  const free = (j) => !c.kind[j] && buildAllowed(game, c, j, 'depot') && cellFree(game, c, j % c.cols, Math.floor(j / c.cols));
+  const cand = [];
+  for (let r = Math.max(0, mr - n); r <= Math.min(c.rows - 2, mr + n); r++) {
+    for (let q = Math.max(0, mq - n); q <= Math.min(c.cols - 2, mq + n); q++) {
+      const d = Math.hypot((q + 1) * S + c.x0 - main.x, (r + 1) * S + c.y0 - main.y);
+      if (d <= R - S) cand.push({ q, r, d });
+    }
+  }
+  cand.sort((a, b) => a.d - b.d || a.r - b.r || a.q - b.q);
+  for (const { q, r } of cand) {
+    const cells = [r * c.cols + q, r * c.cols + q + 1, (r + 1) * c.cols + q, (r + 1) * c.cols + q + 1];
+    if (!cells.every(free)) continue;
+    if (!cells.some((j) => nbrsOf(c, j).some((x) => roadAt(c, x)))) continue; // an einer Straße
+    if (game.issue(c.team, { type: 'city', kind: 'depot', c0: q, r0: r, c1: q + 1, r1: r + 1 }).ok) return true;
+  }
   return false;
 }

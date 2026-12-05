@@ -6,11 +6,11 @@
 ## 3. Ressourcen & Logistik
 
 **Zwei Varianten:** Mit **Stadt Aus** gilt diese Tabelle: Die Hauptstadt hat unendlich Baumaterial, Munition und Treibstoff, Geld kommt nur von der Front.
-Mit **Stadt An** (Standard, Einzelheiten §15) füllen die Werke der Stadt das dann endliche Lager der Hauptstadt, dazu kommen Stahl, Kerosin,
+Mit **Stadt An** (Standard, Einzelheiten §15) füllen die Werke der Stadt das dann endliche **Lager** (Großbau der Stadt neben dem Rathaus, §15), dazu kommen Stahl, Kerosin,
 die eingeführten Rohwaren (Rohmaterial, Eisen, Öl, Sprengstoff; §15 „Import“), Einwohner, Strom, Steuern und der Markt.
 Rohwaren kommen von außerhalb der Karte an die Werke, Waren fahren über Straßen (§15 „Straßentransport“), LKW holen Baumaterial,
 Munition und Treibstoff auch direkt an den Werken ab (§15 „Werkslager“).
-Der Weg ab dem Lager der Hauptstadt (LKW, vordere FOBs, Nachfüllen) ist in beiden Varianten gleich.
+Der Weg ab dem Lager (LKW, vordere FOBs, Nachfüllen) ist in beiden Varianten gleich.
 
 | Ressource | Quelle | Lagerort | Verwendung |
 |---|---|---|---|

@@ -4,7 +4,7 @@
 import { CITY } from '../../data/city.js';
 import { KIND_ID } from '../../data/citykinds.js';
 import { mainAccess } from '../transport.js';
-import { atEdge, stationLinked, anchorOf, isPart, cellsOf, cellRect, cellFree, roadAt, accessCells, roadsAround, canZone, buildAllowed, nbrsOf } from './cells.js';
+import { atEdge, stationLinked, anchorOf, isPart, cellsOf, cellRect, cellFree, roadAt, accessCells, roadsAround, canZone, buildAllowed, nbrsOf, depotCell, townHallCells } from './cells.js';
 import { rebuildList, placeBuilt } from './state.js';
 import { gridBfs, bfsPath } from './gridbfs.js';
 
@@ -29,22 +29,14 @@ export function mainRoadReach(game, c) {
   return roadReach(c, mainAccess(game, c));
 }
 
-/** Zellen, deren Rechteck die Zone des Lagers schneidet (wie mainAccess, aber für alle Zellen, nicht nur Straßen; seit v5.20, AP4). */
+/** Zellen um das Lager und das Rathaus (Paket „Rathaus und Lager“: die Nachbarzellen des Großbaus depot und townHallCells; wie
+ *  mainAccess, aber für alle Zellen, nicht nur Straßen; seit v5.20, AP4). Ohne Lager leer. */
 export function mainZone(game, c) {
-  const n = c.cols * c.rows;
-  const zone = new Uint8Array(n);
-  const m = game.mainFob(c.team);
-  if (!m) return zone;
-  const T = game.grid.tile;
-  const e = CITY.fobMargin + c.cell;
-  const x0 = m.cx * T - e;
-  const x1 = (m.cx + m.w) * T + e;
-  const y0 = m.cy * T - e;
-  const y1 = (m.cy + m.h) * T + e;
-  for (let i = 0; i < n; i++) {
-    const r = cellRect(c, i % c.cols, Math.floor(i / c.cols));
-    if (r.x0 < x1 && r.x1 > x0 && r.y0 < y1 && r.y1 > y0) zone[i] = 1;
-  }
+  const zone = new Uint8Array(c.cols * c.rows);
+  const a = depotCell(c);
+  if (a < 0) return zone;
+  for (const j of cellsOf(c, a)) for (const n of nbrsOf(c, j)) zone[n] = 1;
+  for (const j of townHallCells(game, c, false)) zone[j] = 1;
   return zone;
 }
 

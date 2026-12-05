@@ -39,6 +39,24 @@ export function anchorOf(c, i) {
   return p ? p - 1 : i;
 }
 
+/**
+ * Anker des Lagers der Stadt (Paket „Rathaus und Lager“, Art depot, höchstens eines je Team) oder -1. Zwischenspeicher je c.ver,
+ * dazu die Prüfung, dass die Zelle noch ein fertiges Lager ist (zerstört oder abgerissen: neu suchen). Ohne Lager wird jedes Mal gesucht
+ * (ein Lager im Bau wird fertig, ohne dass c.ver sich ändert).
+ */
+const DEPOT_CACHE = new WeakMap(); // Stadt → { ver, a }
+export function depotCell(c) {
+  if (!c) return -1;
+  const D = KIND_ID.depot;
+  const ok = (a) => a >= 0 && c.kind[a] === D && c.level[a] > 0 && !isPart(c, a);
+  const hit = DEPOT_CACHE.get(c);
+  if (hit && hit.ver === c.ver && ok(hit.a)) return hit.a;
+  let a = -1;
+  for (const i of c.list) if (ok(i)) { a = i; break; }
+  DEPOT_CACHE.set(c, { ver: c.ver, a });
+  return a;
+}
+
 /** Zelle i gehört zu einem Großbau, ist aber nicht seine Mitte (wächst, zählt und trifft nicht selbst). */
 export function isPart(c, i) {
   const p = c.part?.[i];
@@ -306,10 +324,11 @@ export const BUILD_BLOCK = {
 };
 
 /**
- * Straßenzellen um das Lager der Hauptstadt (seit v5.20, AP4; liegt seit dem Paket „Straßen“ hier, transport.js reicht sie weiter):
- * Straßen, deren Rechteck die Zone um die Hauptstadt (Gebäude + CITY.fobMargin + eine Zelle) schneidet.
+ * Zellen, deren Rechteck die Zone um das Rathaus schneidet (Gebäude + CITY.fobMargin + eine Zelle), als Liste von Indizes; mit
+ * `roadsOnly` nur Straßen. Rathaus und Lager bilden einen Knoten (Paket „Rathaus und Lager“): Straßen am Rathaus zählen als Anschluss
+ * zum Lager, sonst schlösse das Rathaus als Klotz das Netz ein.
  */
-export function mainAccess(game, c) {
+export function townHallCells(game, c, roadsOnly) {
   const m = game.mainFob(c.team);
   if (!m) return [];
   const T = game.grid.tile;
@@ -327,12 +346,23 @@ export function mainAccess(game, c) {
   for (let row = r0; row <= r1; row++) {
     for (let col = q0; col <= q1; col++) {
       const i = row * c.cols + col;
-      if (!roadAt(c, i)) continue;
+      if (roadsOnly && !roadAt(c, i)) continue;
       const r = cellRect(c, col, row);
       if (r.x0 < x1 && r.x1 > x0 && r.y0 < y1 && r.y1 > y0) out.push(i);
     }
   }
   return out;
+}
+
+/**
+ * Straßenzellen am Lager (seit v5.20, AP4; liegt seit dem Paket „Straßen“ hier, transport.js reicht sie weiter): seit dem Paket
+ * „Rathaus und Lager“ die Straßen, die an das Lager (Art depot) grenzen, dazu die Straßen am Rathaus (townHallCells). Ohne Lager leer:
+ * dann liefert kein Werk.
+ */
+export function mainAccess(game, c) {
+  const a = depotCell(c);
+  if (a < 0) return [];
+  return [...new Set([...accessCells(c, a), ...townHallCells(game, c, true)])];
 }
 
 // Anschlusspflicht (Paket „Straßen“, Teil 1): je Stadt eine Maske „Zelle grenzt an eine Straße, die mit dem Lager der Hauptstadt
@@ -342,7 +372,7 @@ const LINK_CACHE = new WeakMap(); // Stadt → { ver, main, mask }
 
 export function roadLinked(game, c) {
   const m = game.mainFob(c.team);
-  const key = m ? `${m.id}:${m.cx}:${m.cy}` : '';
+  const key = `${depotCell(c)}:${m ? `${m.id}:${m.cx}:${m.cy}` : ''}`; // Lager und Rathaus (Paket „Rathaus und Lager“)
   const hit = LINK_CACHE.get(c);
   if (hit && hit.ver === c.ver && hit.main === key) return hit.mask;
   const n = c.cols * c.rows;
@@ -358,7 +388,7 @@ export function roadLinked(game, c) {
  * Gilt die Anschlusspflicht für die Zellenart `kind`? Nicht für flache Zellen (Straße, Gleis, Bahn, Rollfeld). Der Stellplatz hängt an
  * der Bahn (airLinkWhy), der Tower steht frei (Paket „Fliegerhorst-Anschluss“): beide ohne Straße.
  */
-const NO_ROAD_LINK = new Set(['stand', 'atc']);
+const NO_ROAD_LINK = new Set(['stand', 'atc', 'depot']); // Lager (Paket „Rathaus und Lager“): ohne Lager ist keine Straße „zum Lager“ verbunden
 function needsLink(game, kind) {
   return !!game.buildRules && CITY.build.needRoad && !NO_ROAD_LINK.has(kind) && !(kind && isFlat(KIND_ID[kind]));
 }

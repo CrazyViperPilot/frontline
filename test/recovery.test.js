@@ -66,7 +66,8 @@ test('Ohne Baumaterial keine Reparatur', () => {
   const g = mk();
   const fob = fobOf(g);
   fob.store.bm = 0;
-  const rec = g.spawnUnit('recovery', 0, fob.x + 60, fob.y + 200);
+  // oberhalb der Hauptstadt: unterhalb liegt seit dem Paket „Rathaus und Lager“ ein Stadtgebäude, das Fahrzeuge repariert
+  const rec = g.spawnUnit('recovery', 0, fob.x + 60, fob.y - 200);
   const tank = g.spawnUnit('tank', 0, rec.x + 40, rec.y);
   tank.hp = tank.maxHp - 100;
   run(g, 2);

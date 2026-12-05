@@ -21,7 +21,7 @@ function howtoHtml() {
         `Flakpanzer und SAM-Startrampe 2. Die Hauptstadt bildet keine Einheiten aus: Das machen Kaserne, Fabrikhalle und Heliport der Stadt (Geld, Fahrzeuge auch Stahl, je Einheit Einwohner; bezahlt wird erst beim Start, Warteschlange ${BALANCE.queueMax}; die Fabrikhalle baut auf Stufe 1 ein Fahrzeug nach dem anderen, mehr Linien per Ausbau). Sie heilen bzw. ` +
         `reparieren auch Einheiten in ihrer Nähe (Rechtsklick mit Fahrzeugen auf die Fabrikhalle: auf die Plätze ihrer Werkstatt, dort schneller); ein Krankenhaus heilt Soldaten im Umkreis von ${CITY.care.by.hospital.radius} Feldern. Ist oben Forschung an, ` +
         `verbessert der Forschungsbaum (U) sie in 10 Stufen (mehr Reichweite, Panzerung, Tempo, Treibstoff-Reichweite und mehr) und schaltet Spezialeinheiten, schwere Fahrzeuge und Flugzeuge erst frei (🔒): jeder Strang beginnt mit seiner Einheit, später folgt die nächste (Kampfpanzer A1 → A2, F-16 → F-22); ohne Forschung ist alles frei (ohne A2).</li>
-        <li>LKW (E) bringen Nachschub aus der Hauptstadt zu den vorderen FOBs und versorgen Einheiten in ihrer Nähe.</li>
+        <li>LKW (E) bringen Nachschub aus dem Lager zu den vorderen FOBs und versorgen Einheiten in ihrer Nähe.</li>
         <li>FOB-Fahrzeug (B): fahr es an die Front und drück Aufbauen (D), dann steht sofort eine neue FOB mit ${Math.round(BALANCE.fob.startStock * 100)} % Lager (bis zu ${BALANCE.fob.max} FOBs, ohne überlappende Bauradien).</li>
         <li>Baufahrzeug (R): Mörser, Flak, Phalanx (Nahbereichsschutz gegen Hubschrauber und Mörsergranaten, Reichweite halber FOB-Radius, ${de(BUILDINGS.phalanx.buildTime / 60)} min Bauzeit, ` +
         `frisst Munition und Geld) und Bohrer. ` +
@@ -31,7 +31,7 @@ function howtoHtml() {
         <li>Einfuhr: Rohmaterial, Eisen, Öl und Sprengstoff kommen von außerhalb der Karte und kosten Geld je angekommener Einheit; sie werden nicht gelagert. ` +
         `Einfuhrpunkte sind eine eigene Straße am Kartenrand oder ein Güterbahnhof, der über eine Gleiskette bis an den Rand angeschlossen ist. ` +
         `Jedes Werk holt sich seine Rohwaren beim nächsten Einfuhrpunkt über Straßen; ohne Einfuhrpunkt erzeugt es nichts. Der Markt hilft nur bei fertigen Waren.</li>
-        <li>Werke, Wohnen und Gewerbe liegen an Straßen. Rohwaren fahren zu den Werken, Produkte zum Lager der Hauptstadt; ohne Straße keine Lieferung. ` +
+        <li>Werke, Wohnen und Gewerbe liegen an Straßen. Rohwaren fahren zu den Werken, Produkte ins Lager (2 × 2, steht zum Start neben dem Rathaus; zerstört ist sein Vorrat verloren); ohne Straße keine Lieferung. ` +
         `Straßen können voll werden (Stau: gelb, rot), dann kommen Waren und Pendler langsamer. Fahrzeuge, Reparaturen und Munition brauchen Stahl; ` +
         `Gewerbe braucht Baumaterial vom Lager. F-16 tanken Kerosin am Kerosintank des Fliegerhorsts, Hubschrauber gelandet auf ihrem Heliport (ein Hubschrauber je Heliport, ` +
         `Kerosintank und Munitionslager in der Nähe). Jets mit Luft-Luft-Waffe stehen in Alarmbereitschaft (Taste Q): Sie starten von selbst gegen feindliche Flugzeuge am Fliegerhorst. F-16, F-22, Su-27, SAM-Startrampe und MANPADS schießen Wärmesuchraketen, die ihr Ziel verfolgen; jedes Flugzeug wirft bis zu 5 Flares, die eine solche Rakete ablenken können.</li>

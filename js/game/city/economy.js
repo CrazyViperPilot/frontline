@@ -3,7 +3,7 @@
 import { BALANCE } from '../../data/balance.js';
 import { CITY } from '../../data/city.js';
 import { KIND, KINDS, KIND_ID, WORKS } from '../../data/citykinds.js';
-import { STORED_GOODS, GOODS } from '../../data/goods.js';
+import { STORED_GOODS, GOODS, CITY_STORE_GOODS } from '../../data/goods.js';
 import { transportOf, pathEff, addLoad, beginLoads, settleLoads, minFactor, supplyOf } from '../transport.js';
 import { updateCare } from './care.js';
 import { isFlat, isPart, cellsOf, cellFree, releaseCell, growLinked } from './cells.js';
@@ -71,6 +71,7 @@ export function updateCity(game, dt) {
     const c = game.city[id];
     if (team.out) return; // ausgeschieden (Eroberung): die Stadt steht still
     calmMarket(c, dt);
+    syncDepot(game, c, id);
     refreshClaim(game, c, dt);
     clearRuins(game, c, id);
     logHits(game, c, dt);
@@ -83,6 +84,23 @@ export function updateCity(game, dt) {
     team.rate.money += s.money - s.importCost; // Einfuhr (Paket „Import“) ist in produce schon bezahlt, zählt aber in der Rate mit
     updateCare(game, c, dt);
   });
+}
+
+/**
+ * Lager (Paket „Rathaus und Lager“): Der Vorrat liegt weiter in den alten Feldern (Rathaus `store` für Baumaterial, Munition,
+ * Treibstoff; c.metal, c.kero), gilt aber nur, solange das Lager steht. Das Lager teilt sich das Objekt `store` mit dem Rathaus (LKW
+ * laden dort wie an einer Lagerhalle). Fehlt das Lager (zerstört, abgerissen), ist der ganze Vorrat verloren und bleibt leer.
+ */
+function syncDepot(game, c, id) {
+  const m = game.mainFob(id);
+  const e = game.depotOf(id);
+  if (e) {
+    if (m?.store) e.store = m.store;
+    e.depot = true; // Obergrenze wie die Hauptstadt (storeCapOf in logistics.js)
+    return;
+  }
+  if (m?.store) for (const k of Object.keys(m.store)) m.store[k] = 0;
+  for (const g of CITY_STORE_GOODS) c[g] = 0;
 }
 
 /** Gebiet regelmäßig neu (FOBs gebaut oder zerstört, neue Stadtgebäude); geflohene Bewohner kehren nach ihrer Ruhezeit zurück. */
@@ -215,7 +233,7 @@ function produce(game, c, id, P, dt) {
   }
   beginLoads(tr);
   x.main = game.mainFob(id);
-  x.credit = !!x.main?.built; // Lager der Hauptstadt steht (sonst gehen Waren zum Lager verloren)
+  x.credit = !!x.main?.built && !!game.depotOf(id); // Lager steht (Paket „Rathaus und Lager“; sonst gehen Waren zum Lager verloren)
   const shopW = supplyShops(x);
   // Zufriedenheit (Stufe 3): Läden (Versorgung zählt, geteilt durch arbeitsfähige Einwohner), Sicherheit, Strom
   const H = CITY.happy;
@@ -314,7 +332,7 @@ function workEffect(x, base) {
 /** Ist das Lager für das Produkt `prod` voll (Hauptstadt bzw. Stadtlager, Stand am Anfang des Schritts)? Ohne fertiges Lager: ja. */
 function storeFull(x, prod) {
   const { c, main, credit } = x;
-  if (GOODS[prod].store === 'city') return c[prod] >= BALANCE.logistics.storeCap;
+  if (GOODS[prod].store === 'city') return !credit || c[prod] >= BALANCE.logistics.capitalCap; // seit Paket „Rathaus und Lager“ im Lager, gleiche Obergrenze
   return !credit || main.store[prod] >= BALANCE.logistics.capitalCap;
 }
 
@@ -411,14 +429,15 @@ function runWorks(x) {
   spend(team, 'import', Math.min(team.res.money, paid * dt)); // nie unter 0 (wie vorher Math.max)
 }
 
-/** Lager gutschreiben: Baumaterial, Munition, Treibstoff ins Lager der Hauptstadt, Stahl und Kerosin ins Stadtlager. */
+/** Lager gutschreiben (nur mit Lager): Baumaterial, Munition, Treibstoff (Feld store), Stahl und Kerosin (Felder der Stadt). */
 function storeGoods(x) {
   const { c, s, dt, main, credit } = x;
   const made = (c.made ??= zeroGoods(STORED_GOODS)); // Summe, die wirklich ins Lager kam (Flussanzeige misst damit den Verbrauch)
   for (const g of STORED_GOODS) {
     if (GOODS[g].store === 'city') {
+      if (!credit) continue; // ohne Lager (Paket „Rathaus und Lager“) verfällt auch Stahl und Kerosin
       const v0 = c[g];
-      c[g] = Math.max(0, Math.min(BALANCE.logistics.storeCap, v0 + s[g] * dt));
+      c[g] = Math.max(0, Math.min(BALANCE.logistics.capitalCap, v0 + s[g] * dt));
       made[g] += Math.max(0, c[g] - v0);
     } else if (credit) {
       const v0 = main.store[g];

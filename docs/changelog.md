@@ -3,6 +3,8 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
+- v5.382: **Reichweite Flugabwehr** (§6 „Einheiten“): SAM-Startrampe reicht 560 statt 420 (wie die SAM auf dem Turm, Sicht bleibt 440); gewählt zeigen Flakpanzer, Gepard und SAM-Startrampe ihre Reichweite als hellblauen Kreis. Cache v395.
+- v5.381: **Erscheinen an umkämpften Flaggen** (§7 „Eroberung“): Neue Bodeneinheiten erscheinen an der gewählten Flagge, solange sie dem Team gehört, auch wenn Gegner im Gebiet stehen; erst eine neutrale oder fremde Flagge schickt sie ans Gebäude. Cache v395.
 - v5.380: **Größe Haus zu Panzer** (nur Bild): Einheitenmodelle in 3D nur noch 1,1-fach statt 1,35-fach ihrer Grundfläche, Häuser der Kartenstadt 20 % höher; ein Haus ist jetzt gut zwei Panzerlängen lang statt kaum größer als ein Panzer. Cache v394.
 - v5.379: **Reichweite Fahrzeuge** (§3 „Vorrat der Einheiten“, Daniels Wunsch): Alle Bodenfahrzeuge verbrauchen halb so viel Treibstoff und kommen mit einem Tank doppelt so weit; ein Kampfpanzer erreicht die Kartenmitte mit rund 60 % statt 25 % Tank. Flugzeuge und Hubschrauber bleiben wie bisher. Cache v393.
 - v5.378: **Bomber B-2** (§6 „Einheiten“, Daniels Wunsch): Tarnkappenbomber vom Stellplatz des Fliegerhorsts (Forschung Erdkampf Stufe 9), wirft 16 Bomben, die aus der Flughöhe fallen und beim Aufschlag Flächenschaden machen; fliegt Bombenanflüge über das Ziel, mit „Bombenteppich“ (G) auf einen Punkt; die KI baut ihn nicht. Cache v393.

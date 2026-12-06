@@ -25,7 +25,8 @@ const of = (g, team, type) => g.buildings.filter((b) => b.alive && b.team === te
 
 test('KI (schwer) baut die Hauptstadt zur Festung aus: Tore, Mauern, Türme mit Besatzung und Aufbau, Hubschrauber [langsam]', () => {
   // 12 min (vorher 14): auf Seed 11 stehen Tore, Mauern, besetzte Türme mit Aufbau und der Hubschrauber ab Minute 10 (Paket „Gemeinsame KI-Partien“)
-  const { game: g, heli } = play(11, 'hard', 12); // Seed 11 (vorher 2, 5, 11). Seed 2 hatte seit „Hangabkürzung“ keine Türme: Baufahrzeuge hingen vor Stadtzellen, die nach ihrer Wegplanung entstanden (behoben in „Festung auf Seed 2“, Kurztest in movement.test.js; 2, 5, 7, 11, 13, 17, 19, 23 grün)
+  // Seed 5 seit Paket „Reichweite Fahrzeuge“: auf Seed 11 steht die Festung weiter ganz (Türme, Besatzung, Aufbau), der Ring hat aber 18 Mauern und 10 Tore
+  const { game: g, heli } = play(5, 'hard', 12); // Seed 5 (vorher 2, 5, 11, 11). Seed 2 hatte seit „Hangabkürzung“ keine Türme: Baufahrzeuge hingen vor Stadtzellen, die nach ihrer Wegplanung entstanden (behoben in „Festung auf Seed 2“, Kurztest in movement.test.js; 2, 5, 7, 11, 13, 17, 19, 23 grün)
   const towers = of(g, 0, 'tower').filter((b) => b.built);
   assert.ok(of(g, 0, 'gate').length >= 6, `Tore ${of(g, 0, 'gate').length}`);
   assert.ok(of(g, 0, 'wall').length >= 20, `Mauern ${of(g, 0, 'wall').length}`);

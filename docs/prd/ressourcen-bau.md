@@ -68,7 +68,9 @@ Der Weg ab dem Lager (LKW, vordere FOBs, Nachfüllen) ist in beiden Varianten gl
   Waffenwahl automatisch: die für die Panzerklasse des Ziels vorgesehene Waffe (Kanone/Granaten/Raketen gegen Fahrzeuge und
   Gebäude, Raketen auch gegen Hubschrauber), sonst die mit dem besten Schaden je Munition (MG, Gewehr, Bordkanone).
 - **Vorrat der Einheiten:** Jede Einheit trägt Munition, Fahrzeuge zusätzlich Treibstoff. Ohne Munition wird nicht geschossen,
-  ohne Treibstoff fahren Fahrzeuge mit 25 % Tempo. Mörser und Flugabwehr verbrauchen Munition aus dem Lager ihrer FOB (fehlt sie, schießen sie nicht);
+  ohne Treibstoff fahren Fahrzeuge mit 25 % Tempo.
+  Paket „Reichweite Fahrzeuge“: Bodenfahrzeuge verbrauchen halb so viel wie vorher, ein Kampfpanzer kommt mit rund 60 % Tank
+  von seiner Ecke in der Kartenmitte an; Flugzeuge und Hubschrauber unverändert. Mörser und Flugabwehr verbrauchen Munition aus dem Lager ihrer FOB (fehlt sie, schießen sie nicht);
   das MG der FOB schießt kostenlos.
 - **Nachfüllen:** automatisch im Bauradius einer eigenen FOB (aus deren Lager) oder in der Nähe (180 px) eines eigenen LKW mit Ladung.
   Das gilt für Soldaten (Munition), Fahrzeuge und Hubschrauber (Treibstoff, Munition).

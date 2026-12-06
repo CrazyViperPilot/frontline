@@ -211,16 +211,16 @@ Ein Test meldet, wenn sie nicht mehr zur Config passen.
 | Panzerabwehrsoldat | W | 1 | 90 | 40 | 260 | 240 | 120 Geld | 8 s | – | – | 1 | Kaserne |
 | Scharfschütze | T | 1 | 70 | 38 | 440 | 480 | 220 Geld | 10 s | – | – | 1 | Kaserne |
 | Kommandeur | C | 0 | 300 | 42 | 340 | 180 | 400 Geld | 20 s | – | – | 1 | Kaserne |
-| LKW | E | 1 | 250 | 110 | 220 | – | 80 Geld | 6 s | 30 / 0,16 | 20 | 1 | Fabrikhalle |
-| Aufklärungsfahrzeug | K | 1 | 200 | 160 | 520 | 220 | 100 Geld | 7 s | 30 / 0,16 | 30 | 1 | Fabrikhalle |
-| Baufahrzeug | R | 1 | 400 | 70 | 260 | – | 150 Geld | 9 s | 40 / 0,24 | 20 | 1 | Fabrikhalle |
-| Bergepanzer | W | 1 | 350 | 60 | 260 | – | 130 Geld | 8 s | 40 / 0,24 | 40 | 2 | Fabrikhalle |
-| Störsender | U | 1 | 300 | 60 | 260 | – | 150 Geld | 8 s | 40 / 0,24 | 40 | 2 | Fabrikhalle |
-| Brückenleger | C | 2 | 600 | 46 | 240 | – | 300 Geld | 14 s | 45 / 0,28 | 70 | 2 | Fabrikhalle |
-| Bagger | X | 2 | 650 | 48 | 240 | 34 | 320 Geld | 14 s | 45 / 0,28 | 80 | 2 | Fabrikhalle |
-| FOB-Fahrzeug | B | 2 | 600 | 60 | 260 | – | 500 Geld | 30 s | 50 / 0,32 | 80 | 2 | Fabrikhalle |
-| Schützenpanzer | A | 3 | 450 | 85 | 300 | 240 | 450 Geld | 12 s | 40 / 0,32 | 120 | 3 | Fabrikhalle |
-| Kampfpanzer A1 | S | 5 | 1100 | 60 | 320 | 300 | 1000 Geld | 20 s | 60 / 0,48 | 250 | 3 | Fabrikhalle |
+| LKW | E | 1 | 250 | 110 | 220 | – | 80 Geld | 6 s | 30 / 0,08 | 20 | 1 | Fabrikhalle |
+| Aufklärungsfahrzeug | K | 1 | 200 | 160 | 520 | 220 | 100 Geld | 7 s | 30 / 0,08 | 30 | 1 | Fabrikhalle |
+| Baufahrzeug | R | 1 | 400 | 70 | 260 | – | 150 Geld | 9 s | 40 / 0,12 | 20 | 1 | Fabrikhalle |
+| Bergepanzer | W | 1 | 350 | 60 | 260 | – | 130 Geld | 8 s | 40 / 0,12 | 40 | 2 | Fabrikhalle |
+| Störsender | U | 1 | 300 | 60 | 260 | – | 150 Geld | 8 s | 40 / 0,12 | 40 | 2 | Fabrikhalle |
+| Brückenleger | C | 2 | 600 | 46 | 240 | – | 300 Geld | 14 s | 45 / 0,14 | 70 | 2 | Fabrikhalle |
+| Bagger | X | 2 | 650 | 48 | 240 | 34 | 320 Geld | 14 s | 45 / 0,14 | 80 | 2 | Fabrikhalle |
+| FOB-Fahrzeug | B | 2 | 600 | 60 | 260 | – | 500 Geld | 30 s | 50 / 0,16 | 80 | 2 | Fabrikhalle |
+| Schützenpanzer | A | 3 | 450 | 85 | 300 | 240 | 450 Geld | 12 s | 40 / 0,16 | 120 | 3 | Fabrikhalle |
+| Kampfpanzer A1 | S | 5 | 1100 | 60 | 320 | 300 | 1000 Geld | 20 s | 60 / 0,24 | 250 | 3 | Fabrikhalle |
 | Little Bird | D | 1 | 220 | 170 | 380 | – | 650 Geld | 15 s | 60 / 0,5 | 120 | 2 | Heliport |
 | Aufklärungsdrohne | R | 1 | 120 | 130 | 450 | – | 300 Geld | 12 s | 40 / 0,5 | 50 | 1 | Heliport |
 | Kamikazedrohne | X | 1 | 60 | 190 | 250 | 15 | 300 Geld | 12 s | 40 / 0,5 | 50 | 1 | Heliport |
@@ -233,12 +233,12 @@ Ein Test meldet, wenn sie nicht mehr zur Config passen.
 | C-130 | C | 3 | 900 | 200 | 400 | – | 3000 Geld | 60 s | 90 / 1 | 380 | 3 | Stellplatz |
 | Su-27 | S | 3 | 480 | 450 | 560 | 640 | 2800 Geld | 45 s | 75 / 1 | 330 | 2 | Stellplatz |
 | U-2 | O | 3 | 400 | 300 | 300 | – | 2600 Geld | 50 s | 180 / 1 | 300 | 2 | Stellplatz |
-| Flakpanzer | Z | 2 | 300 | 70 | 380 | 330 | 300 Geld | 10 s | 40 / 0,32 | 80 | 2 | Fabrikhalle |
-| SAM-Startrampe | N | 2 | 350 | 65 | 440 | 420 | 400 Geld | 12 s | 40 / 0,32 | 110 | 2 | Fabrikhalle |
-| Flakpanzer Gepard | L | 3 | 450 | 62 | 480 | 420 | 1000 Geld | 16 s | 45 / 0,28 | 180 | 3 | Fabrikhalle |
-| Panzerhaubitze | O | 4 | 500 | 50 | 280 | 1400 | 1500 Geld | 22 s | 40 / 0,28 | 280 | 4 | Fabrikhalle |
-| Raketenwerfer | T | 4 | 500 | 50 | 280 | 1600 | 1700 Geld | 26 s | 40 / 0,28 | 300 | 4 | Fabrikhalle |
-| Kampfpanzer A2 | S | 5 | 1400 | 60 | 320 | 300 | 1200 Geld | 20 s | 80 / 0,48 | 280 | 3 | Fabrikhalle |
+| Flakpanzer | Z | 2 | 300 | 70 | 380 | 330 | 300 Geld | 10 s | 40 / 0,16 | 80 | 2 | Fabrikhalle |
+| SAM-Startrampe | N | 2 | 350 | 65 | 440 | 420 | 400 Geld | 12 s | 40 / 0,16 | 110 | 2 | Fabrikhalle |
+| Flakpanzer Gepard | L | 3 | 450 | 62 | 480 | 420 | 1000 Geld | 16 s | 45 / 0,14 | 180 | 3 | Fabrikhalle |
+| Panzerhaubitze | O | 4 | 500 | 50 | 280 | 1400 | 1500 Geld | 22 s | 40 / 0,14 | 280 | 4 | Fabrikhalle |
+| Raketenwerfer | T | 4 | 500 | 50 | 280 | 1600 | 1700 Geld | 26 s | 40 / 0,14 | 300 | 4 | Fabrikhalle |
+| Kampfpanzer A2 | S | 5 | 1400 | 60 | 320 | 300 | 1200 Geld | 20 s | 80 / 0,24 | 280 | 3 | Fabrikhalle |
 <!-- auto:units:end -->
 
 <!-- auto:buildings:start -->

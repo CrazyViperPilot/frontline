@@ -48,9 +48,6 @@ const HOUSE_TINT = {
   villa: ['#efe7d6', '#e8d3b0', '#d9e0e3', '#e6c9b8'],
   holz: ['#8a5a3a', '#5f7a5a', '#6f8aa3', '#a8743f'],
 };
-/** Sichtgröße der Häuser der Kartenstadt gegenüber ihrem Grundstück (Breite, Tiefe, Höhe): Panzer 54 px lang, Haus vorher 80–100 px × 31–54 px hoch
- * ≈ 1,5-fach zu groß gegenüber Auto, Panzer und Soldat. Nur Aussehen; Hindernisflächen und Karten-Seeds bleiben unverändert. */
-export const HOUSE_SIZE = 0.7;
 const HOUSE_TOP = { alt: 52, klinker: 53, fach: 46, neu: 46, farm: 48, kamienica: 54, villa: 41, reihe: 33, holz: 31 };
 const BARN = ['#8a4b33', '#7a5a3c', '#6f3f2f'];
 const HALL_WALL = ['#c9ccc8', '#d4c8a8', '#a3b2be'];
@@ -242,8 +239,8 @@ export function houseTall(h) {
   const b = h.src ?? h;
   if (b.kind === 'house') {
     const st = infoOf(b).style;
-    if (PLATTE_FLOORS[st]) return platteTop(PLATTE_FLOORS[st]) * HOUSE_SIZE;
-    if (HOUSE_TOP[st]) return HOUSE_TOP[st] * HOUSE_SIZE;
+    if (PLATTE_FLOORS[st]) return platteTop(PLATTE_FLOORS[st]);
+    if (HOUSE_TOP[st]) return HOUSE_TOP[st];
   }
   return TOWN_H[h.type ?? b.kind] || 40;
 }

@@ -269,6 +269,9 @@
     Saum; nur auf „Hoch“ wachsen nah herangezoomt (ab `grass3d.minZoom`) Grasbüschel, die sich im Wind wiegen (nicht im Winter, nicht auf
     Wegen und Feldern). Bäume sind auf allen Stufen je Baum fest gestreut in Größe, Wuchs, Schräglage und Laubton. Nur Bild.
     Alle Bäume bleiben stehen (Wald ist Deckung, darf nicht verschwinden).
+    Gebäude (`BALANCE.build3d`, Schalter `wear` je Stufe, `render3d/kit3d.js`): Auf „Hoch“ und „Mittel“ tragen alle Gebäude
+    Gebrauchsspuren, im Shader ohne Textur: Wände mit dunklem Schmutzsaum unten, Regenstreifen und feinen Flecken, Dächer verwittert
+    mit Moosflecken, Wände und Dächer je Gebäude leicht anders getönt, Fensterglas mit Himmelsspiegelung. „Niedrig“ wie vorher. Nur Bild.
   - **Bildrate** (`?fps=30|60|off`, gemerkt unter `frontline-bildrate`, Werte `BALANCE.frameCap`, `js/core/loop.js` `maxFps`): höchstens
     30 oder 60 Bilder je Sekunde, „Frei“ so oft wie der Bildschirm. Standard 60 auf allen Geräten: Für ein Echtzeit-Strategiespiel reicht
     das, auf 120- bis 144-Hz-Bildschirmen schont es Grafikkarte, Lüfter und Akku. Die Schleife lässt zu frühe Frames aus und hält den Takt

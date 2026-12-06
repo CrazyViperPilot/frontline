@@ -26,6 +26,7 @@ import { HEIGHT_SCALE } from './camera3d.js';
 import { indexGeometry } from './index3d.js';
 
 const MAP_W = BALANCE.map.width;
+const GLASS_RGB = rgbOf(GLASS).map((x) => (x / 255).toFixed(4)).join(', ');
 
 /** Materialfotos der Gebäude in der Reihenfolge der Texturebenen (aInfo.x − 1). */
 export const KIT_MATS = ['plaster', 'brick', 'concrete', 'tile', 'metal', 'wood', 'gravel', 'paint'];
@@ -1086,6 +1087,7 @@ varying vec2 vUv;
 varying vec3 vInfo;
 varying vec3 vTeam;
 varying vec2 vWorld;
+varying vec4 vOrig; // Ankerpunkt des Gebäudes (xz) für den Zufall je Gebäude, Höhe über dem Anker (Welt-px), w frei
 void main() {
   #include <beginnormal_vertex>
   #include <defaultnormal_vertex>
@@ -1099,6 +1101,12 @@ void main() {
   #endif
   wp = modelMatrix * wp;
   vWorld = wp.xz;
+  vec4 o = vec4(0.0, 0.0, 0.0, 1.0);
+  #ifdef USE_INSTANCING
+  o = instanceMatrix * o;
+  #endif
+  o = modelMatrix * o;
+  vOrig = vec4(o.xz, (wp.y - o.y) / uS, 0.0);
   vec3 r = mat3(modelMatrix) * normal; // three-Raum → zurück in Spielachsen (wie units3d.js)
   #ifdef USE_INSTANCING
   mat3 mI = mat3(instanceMatrix); // Instanz um z gedreht und in x, y gestreckt (Kartenstadt 3D): Normale mit der Gegenstreckung
@@ -1147,7 +1155,51 @@ varying vec2 vUv;
 varying vec3 vInfo;
 varying vec3 vTeam;
 varying vec2 vWorld;
+varying vec4 vOrig;
+uniform float uWear; // Gebrauchsspuren 0 … 1 (setKitWear, BALANCE.build3d, Detail „wear“)
+uniform vec4 uWearA; // Schmutzsaum unten (Stärke), Saumhöhe (Welt-px), Regenstreifen, Farbton je Gebäude
+uniform vec4 uWearB; // Dachflecken, Moos, Glasspiegelung, Kantenschmutz
 ${SHADE_GLSL}
+float wHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float wNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(wHash(i), wHash(i + vec2(1.0, 0.0)), f.x), mix(wHash(i + vec2(0.0, 1.0)), wHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+// Gebrauchsspuren (Paket „Grafik: Gebäude“): Wände mit Schmutzsaum unten, Regenstreifen und etwas Farbstreuung je Gebäude,
+// Dächer verwittert (Flecken, Moos, je Gebäude leicht anders getönt), Fensterglas mit Himmelsspiegelung. Rein im Shader, ohne Textur.
+vec3 wear(vec3 c, vec3 n, bool win) {
+  float hb = wHash(floor(vOrig.xy * 0.37) + 0.5); // Zufall je Gebäude
+  float up = n.z;
+  if (win) {
+    // Glas: oben heller (Himmel), schräg laufender Glanzstreifen
+    float g = uWearB.z * (0.5 + 0.5 * smoothstep(-1.0, 1.0, sin((vUv.x + vUv.y) * 0.9 + hb * 6.0)));
+    return mix(c, vec3(0.72, 0.8, 0.86), g);
+  }
+  if (vInfo.z > 1.5) return c; // Bodenflächen (Rasen, Wege) unverändert
+  if (up < 0.35) {
+    // Wand: leichter Farbversatz je Gebäude, Saum unten (Spritzwasser, Erde), senkrechte Regenstreifen
+    c *= 1.0 + (hb - 0.5) * uWearA.w;
+    float base = 1.0 - smoothstep(0.0, uWearA.y, vOrig.z + 2.0 * (wNoise(vUv * vec2(0.3, 0.0)) - 0.5) * uWearA.y);
+    float col = wNoise(vec2(vUv.x * 0.16, 0.5)); // Streifen je Spalte
+    float run = wNoise(vec2(vUv.x * 0.16 + 17.0, vUv.y * 0.04)); // wie weit sie herabreichen
+    float streak = smoothstep(0.45, 0.8, col) * smoothstep(0.3, 0.7, run);
+    float speck = wNoise(vUv * 0.6) * 0.5 + wNoise(vUv * 2.1) * 0.5; // feiner Fleck, nimmt Flächen die Gleichmäßigkeit
+    c = mix(c, c * vec3(0.5, 0.46, 0.4), clamp(uWearA.x * base + uWearA.z * streak + uWearB.w * (speck - 0.5), 0.0, 0.8));
+    return c;
+  }
+  if (vInfo.z > 0.5) {
+    // Dach: Ton je Gebäude, großflächige Verwitterung, Moos in Flecken (eher am unteren Rand der Dachfläche)
+    vec2 q = vWorld * 0.09 + hb * 13.0;
+    float big = wNoise(q) * 0.6 + wNoise(q * 3.1) * 0.4;
+    float fine = wNoise(vWorld * 0.9);
+    c *= 1.0 + (hb - 0.5) * uWearA.w * 1.6;
+    c = mix(c, c * (0.78 + 0.3 * big) * (0.94 + 0.12 * fine), uWearB.x);
+    float moss = smoothstep(0.62, 0.82, wNoise(q * 1.7 + 5.0)) * uWearB.y;
+    c = mix(c, vec3(0.30, 0.33, 0.20) * (0.8 + 0.4 * fine), moss);
+  }
+  return c;
+}
 void main() {
   // beleuchtete Fenster: am Tag warm wie gemalt, nachts heller und mehr davon (Wert ≤ 1 + (NIGHT_MORE − 1) · uNight)
   float on = 1.0 - step(1.0 + ${(NIGHT_MORE - 1).toFixed(2)} * uNight, vInfo.y);
@@ -1172,6 +1224,10 @@ void main() {
     float t = texture(uTex, vec3(vUv / uTile[m], float(m))).r;
     vec3 o = mix(2.0 * c * t, 1.0 - 2.0 * (1.0 - c) * (1.0 - t), step(0.5, c)); // „overlay“ wie materials.js
     c = mix(c, o, uAlpha[m]);
+  }
+  if (uWear > 0.001) {
+    bool win = (vInfo.y < 90.0 && on < 0.5) || distance(vCol, vec3(${GLASS_RGB})) < 0.05; // Fensterglas (auch ohne Licht)
+    c = mix(c, wear(c, n, win), uWear);
   }
   float d = max(0.0, dot(n, uLight));
   vec3 k = vInfo.z > 1.5 ? vec3(1.0) : shadeK(n, uLight) * shadeRim(n); // Bodenflächen ungeschattet wie gemalt; Licht: shade3d.js
@@ -1250,6 +1306,13 @@ const kitWet = { value: 0 };
 /** Nässe aller Gebäude (0 … 1), vor dem Zeichnen setzen (renderer3d.js, aus dem Wetter). */
 export const setKitWet = (v) => (kitWet.value = v);
 
+const W = BALANCE.build3d;
+const kitWear = { value: 0 };
+const kitWearA = { value: new THREE.Vector4(W.grime, W.grimeH, W.streak, W.tint) };
+const kitWearB = { value: new THREE.Vector4(W.roof, W.moss, W.glass, W.speck) };
+/** Gebrauchsspuren aller Gebäude (0 … 1, Detail „wear“, renderer3d.js); Stärken aus BALANCE.build3d. */
+export const setKitWear = (v) => (kitWear.value = v);
+
 const kitGlow = { value: 0 };
 const kitGlowCol = { value: new THREE.Vector3(1, 1, 1) };
 const kitFog = { value: null };
@@ -1305,6 +1368,9 @@ export function makeKitMaterial({ opacity = 1 } = {}) {
         uNightGlow: { value: v3([255, 236, 170]) },
         uOpacity: { value: opacity },
         uWet: { value: 0 },
+        uWear: { value: 0 },
+        uWearA: { value: new THREE.Vector4() },
+        uWearB: { value: new THREE.Vector4() },
         uGlow: { value: 0 },
         uGlowCol: { value: new THREE.Vector3(1, 1, 1) },
         uFog: { value: null },
@@ -1320,6 +1386,9 @@ export function makeKitMaterial({ opacity = 1 } = {}) {
   });
   mat.uniforms.uWet = kitWet; // eine Uniform für alle (merge klont)
   mat.uniforms.uGlow = kitGlow;
+  mat.uniforms.uWear = kitWear;
+  mat.uniforms.uWearA = kitWearA;
+  mat.uniforms.uWearB = kitWearB;
   mat.uniforms.uGlowCol = kitGlowCol;
   mat.uniforms.uFog = kitFog;
   mat.uniforms.uFogOn = kitFogOn;

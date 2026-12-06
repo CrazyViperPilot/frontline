@@ -497,9 +497,10 @@ export const BALANCE = {
       // (Nachrauch, Staub, Erdklumpen, BALANCE.fx3d), 0 = keine
       // land: Boden mit Rauschflecken und weichen, erdigen Rändern an Straßen und Plätzen (ground3d.js, ways3d.js, BALANCE.land3d);
       // grass: Anteil der Grasbüschel im Wind (render3d/grass3d.js, BALANCE.grass3d), 0 = keine
-      low: { treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false, post: false, ao: false, softFx: false, after: 0, land: false, grass: 0 },
-      mid: { treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true, post: true, ao: true, softFx: true, after: 0.5, land: true, grass: 0 },
-      high: { treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true, post: true, ao: true, softFx: true, after: 1, land: true, grass: 1 },
+      // wear: Gebrauchsspuren an Gebäuden (Schmutz, Regenstreifen, verwitterte Dächer, Glas; render3d/kit3d.js, BALANCE.build3d)
+      low: { treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false, post: false, ao: false, softFx: false, after: 0, land: false, grass: 0, wear: false },
+      mid: { treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true, post: true, ao: true, softFx: true, after: 0.5, land: true, grass: 0, wear: true },
+      high: { treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true, post: true, ao: true, softFx: true, after: 1, land: true, grass: 1, wear: true },
     },
     phone: 'mid',
     desktop: 'high',
@@ -508,6 +509,11 @@ export const BALANCE = {
   // Landschaft der Ansicht 3D (rein optisch, Paket „Grafik: Landschaft“). spots: Stärke der Rauschflecken im Boden (Helligkeit und Ton,
   // 0 = aus); fringe: Deckkraft des erdigen Saums an Straßen, Wegen und Plätzen; trees: Streuung der Bäume (size: Größe ±, stretch: Höhe
   // zu Breite ±, lean: Schräglage in Grad, tint: Helligkeit des Laubs ±, hue: Ton gelblich/bläulich ±)
+  // Gebäude der Ansicht 3D (rein optisch, render3d/kit3d.js wear): Gebrauchsspuren im Shader aller Gebäude. grime = Schmutzsaum unten
+  // an Wänden (Stärke), grimeH = seine Höhe (Welt-px), streak = Regenstreifen, tint = Farbstreuung je Gebäude (± halber Wert,
+  // Dächer 1,6-fach), roof = Verwitterungsflecken der Dächer, moss = Moos auf Dächern, glass = Himmelsspiegelung im Fensterglas,
+  // speck = feine Flecken auf Wänden
+  build3d: { grime: 0.6, grimeH: 9, streak: 0.5, tint: 0.14, roof: 0.6, moss: 0.35, glass: 0.3, speck: 0.2 },
   land3d: { spots: 1, fringe: 0.55, trees: { size: 0.14, stretch: 0.12, lean: 3, tint: 0.1, hue: 0.06 } },
   // Gras der Ansicht 3D (rein optisch, render3d/grass3d.js): Büschel aus Halmen auf Wiesen in der Nähe der Kamera, wiegen sich im Wind.
   // cell: Rasterweite (Welt-px, je Zelle ein Büschel); minZoom: darunter kein Gras (ab minZoom + fade voll); max: Büschel je Bild höchstens;

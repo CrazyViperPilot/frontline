@@ -1,0 +1,1 @@
+**Grafik: Gebäude** (nur Bild, Detail „Mittel“/„Hoch“): Gebäude tragen Gebrauchsspuren: Schmutzsaum und Regenstreifen an Wänden, verwitterte Dächer mit Moos, je Gebäude leicht andere Farbe, Fenster spiegeln den Himmel (`BALANCE.build3d`, Schalter `wear` in `BALANCE.detail3d`). Fotos: `node tools/buildshots.mjs <Ordner>`.

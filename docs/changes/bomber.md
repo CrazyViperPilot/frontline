@@ -1,1 +1,0 @@
-**Bomber B-2** (§6 „Einheiten“, Daniels Wunsch): Tarnkappenbomber vom Stellplatz des Fliegerhorsts (Forschung Erdkampf Stufe 9), wirft 16 Bomben, die aus der Flughöhe fallen und beim Aufschlag Flächenschaden machen; fliegt Bombenanflüge über das Ziel, mit „Bombenteppich“ (G) auf einen Punkt; die KI baut ihn nicht.

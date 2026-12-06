@@ -1,1 +1,0 @@
-**Reichweite Fahrzeuge** (§3 „Vorrat der Einheiten“, Daniels Wunsch): Alle Bodenfahrzeuge verbrauchen halb so viel Treibstoff und kommen mit einem Tank doppelt so weit; ein Kampfpanzer erreicht die Kartenmitte mit rund 60 % statt 25 % Tank. Flugzeuge und Hubschrauber bleiben wie bisher.

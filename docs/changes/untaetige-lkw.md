@@ -1,1 +1,0 @@
-**Untätige LKW** (§8 „Steuerung“, Idee aus dem Vergleich mit Age of Empires IV): Taste V und Knopf „🚚 LKW“ rechts oben wählen reihum die eigenen LKW ohne Auftrag und fahren die Kamera hin; der Knopf zeigt ihre Zahl und ist ohne untätige LKW blass.

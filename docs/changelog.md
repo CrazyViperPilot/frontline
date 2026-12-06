@@ -3,6 +3,7 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
+- v5.383: **Grafik: Atmosphäre** (Steuerung „Detail (3D)“, nur Bild): Das 3D-Bild wird nachbearbeitet: Luftdunst nach hinten in der Farbe der Lichtstimmung, kräftigere Farben mit sanfter Helligkeitskurve und Kontaktschatten an Ecken und Fußpunkten statt der comichaften Umrisslinien. Cache v396.
 - v5.382: **Reichweite Flugabwehr** (§6 „Einheiten“): SAM-Startrampe reicht 560 statt 420 (wie die SAM auf dem Turm, Sicht bleibt 440); gewählt zeigen Flakpanzer, Gepard und SAM-Startrampe ihre Reichweite als hellblauen Kreis. Cache v395.
 - v5.381: **Erscheinen an umkämpften Flaggen** (§7 „Eroberung“): Neue Bodeneinheiten erscheinen an der gewählten Flagge, solange sie dem Team gehört, auch wenn Gegner im Gebiet stehen; erst eine neutrale oder fremde Flagge schickt sie ans Gebäude. Cache v395.
 - v5.380: **Größe Haus zu Panzer** (nur Bild): Einheitenmodelle in 3D nur noch 1,1-fach statt 1,35-fach ihrer Grundfläche, Häuser der Kartenstadt 20 % höher; ein Haus ist jetzt gut zwei Panzerlängen lang statt kaum größer als ein Panzer. Cache v394.

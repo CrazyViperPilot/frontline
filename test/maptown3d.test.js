@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateMap } from '../js/game/map.js';
 import { FIXED_MAPS } from '../js/data/maps/index.js';
-import { setMapTown, mapPylons, q8, platteTop, PLATTE_FLOORS, HOUSE_TOP, houseTall, mapInfo } from '../js/render/maptown.js';
+import { setMapTown, mapPylons, q8, platteTop, PLATTE_FLOORS, HOUSE_TOP, HOUSE_TALL, houseTall, mapInfo } from '../js/render/maptown.js';
 import { HOUSE_STYLES } from '../js/game/mapdata.js';
 import { TOWN_H } from '../js/render/iso.js';
 import { PYLON_TALL, PLANT_TALL } from '../js/render/landmarks.js';
@@ -197,7 +197,7 @@ test('Kartenstadt: Plattenbau mit 5 und 10 Geschossen, Dachhöhe je Haus (Fahne,
     tall[st] = houseTall({ src: b, type: 'house' });
   }
   assert.ok(tall.platte5 && tall.platte10, 'Seed 7 hat beide Plattenbauten');
-  assert.equal(tall.alt, HOUSE_TOP.alt, 'andere Häuser: Höhe je Stil');
+  assert.equal(tall.alt, HOUSE_TOP.alt * HOUSE_TALL, 'andere Häuser: Höhe je Stil, um HOUSE_TALL höher');
   assert.ok(tall.platte5 > TOWN_H.house && tall.platte10 > tall.platte5 * 1.6, `Höhen ${tall.platte5} / ${tall.platte10}`);
   assert.equal(houseTall({ type: 'hall', src: { kind: 'hall' } }), TOWN_H.hall, 'Hallen und Fabriken wie bisher');
 });

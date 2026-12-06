@@ -132,6 +132,7 @@ export const KEYS = [
     `in ${CITY.roadWar.clearTime} s ist die Straße wieder da (eigene Straßen und Stadtstraßen der Karte)`],
   ['C (Brückenleger)', `Brückenleger gewählt: Brücke legen, dann eine Flusszelle am Ufer anklicken · nach ${UNITS.bridgelayer.layTime} s befahrbar, ` +
     `eine Brücke je Fahrzeug (neue ersetzt die alte) · ausgebildet in Fabrikhalle (${UNITS.bridgelayer.hotkey})`],
+  ['G (Bomber)', `B-2 gewählt: Bombenteppich, dann Punkt anklicken · der Bomber startet, fliegt Anflüge über den Punkt und wirft dort alle ${UNITS.b2.weapons[0].rounds} Bomben ab (sie fallen ${UNITS.b2.weapons[0].fall} s aus der Flughöhe, Flächenschaden ${UNITS.b2.weapons[0].splash} px), dann landet er wieder; C löscht das Ziel`],
   ['G (Bagger)', `Bagger gewählt: Baggern, dann eine Zelle anklicken (Shift: mehrere) · räumt Zonenstraßen der Karte (nicht Brücken) für beide Seiten, Bäume, ` +
     `leere Häuser und eigene Stadtgebäude (je ${BALANCE.excavator.digTime} s) · räumt Schutt zerstörter Straßen (die Straße ist wieder da) und reißt gegnerische Straßen ab · ` +
     `gegnerische Gebäude per Rechtsklick langsam mit der Schaufel zerstören · ausgebildet in Fabrikhalle oder Hauptstadt (${UNITS.excavator.hotkey})`],
@@ -169,7 +170,7 @@ export const KEYS = [
     `jede Stufe jedes Rechenzentrums forscht ${pct(CITY.research.dcSpeed)} % schneller (höchstens ${CITY.research.maxSpeed}-fach) · Zufriedenheit (Gewerbe, Sicherheit, ` +
     `Strom) steigert Erträge · Truppen bilden mit Stadt nur Kaserne (${sz('barracks')}, Soldaten), Fabrikhalle (${sz('factory')}, alle Fahrzeuge), ` +
     `Heliport (Hubschrauber) und Stellplätze des Fliegerhorsts (F-16 mit ${UNITS.f16.hotkey}, F-22 mit ${UNITS.f22.hotkey}, Su-27 mit ${UNITS.su27.hotkey}, ` +
-    `A-10 mit ${UNITS.a10.hotkey}, C-130 mit ${UNITS.c130.hotkey}; ${CITY.air.standJets} Flugzeuge je Stellplatz, F-16, F-22, Su-27, A-10 und C-130 teilen sich die Plätze) aus, ` +
+    `A-10 mit ${UNITS.a10.hotkey}, B-2 mit ${UNITS.b2.hotkey} (belegt einen ganzen Stellplatz), C-130 mit ${UNITS.c130.hotkey}; ${CITY.air.standJets} Flugzeuge je Stellplatz, F-16, F-22, Su-27, A-10 und C-130 teilen sich die Plätze) aus, ` +
     `bezahlt direkt aus der Stadt; sie bilden nur mit einem Straßenweg zum Lager der Hauptstadt aus (Stellplatz und Heliport auch über einen Kerosintank oder ein Munitionslager ` +
     `mit Straße im Umkreis), bis ${CITY.supply.free} Felder Weg voll schnell, weiter weg langsamer (nie unter ${pct(CITY.supply.min)} %), Stau bremst zusätzlich, ohne Weg steht die Ausbildung (rotes X); ` +
     `das Startviertel hat Kaserne und Fabrikhalle · ✈ Fliegerhorst (Kerosintank, Munitionslager oder Tower gewählt: ihr Umkreis als Kreis, der Tower rahmt die Bahnen grün, ` +

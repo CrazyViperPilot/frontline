@@ -21,6 +21,7 @@ export const AI_GAPS = {
     excavator: 'selten',
     gunship: 'selten',
     a10: 'selten',
+    b2: 'nie', // Paket „Bomber“: nur der Spieler (Bombenteppich, Angriff); die KI bildet keine B-2 aus
     su27: 'selten',
     c130: 'selten',
     flak: 'selten',

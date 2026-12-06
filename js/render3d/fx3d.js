@@ -543,23 +543,25 @@ export function missile3d(fx, m, ground, lift, tailLift = lift) {
   fx.blob('#fff0c0', 0, 0, 4 * pw, 1);
 }
 
-/** Mörsergranate in der Luft (drawShellIso): Bogen über dem Boden, Rauchspur, Glut hinter dem Kopf, dunkler Körper mit Glanz. */
+/** Mörsergranate in der Luft (drawShellIso): Bogen über dem Boden, Rauchspur, Glut hinter dem Kopf, dunkler Körper mit Glanz. Bomben fallen aus der Flughöhe. */
 export function shell3d(fx, s, ground) {
   const f = s.duration ? clamp(s.t / s.duration, 0, 1) : 0;
+  // Bombe (Paket „Bomber“): fällt aus der Flughöhe der Jets, zuerst fast waagrecht mit dem Flugzeug, dann immer steiler (Wurfparabel)
+  const lift = s.bomb ? (fi) => BALANCE.jets.lift * (1 - fi * fi) : ARC;
   const pts = [];
   for (let i = 6; i >= 0; i--) {
     const fi = f - i * 0.028;
     if (fi < 0) continue;
     const x = s.sx + (s.tx - s.sx) * fi;
     const y = s.sy + (s.ty - s.sy) * fi;
-    pts.push([x, y, ground(x, y) + ARC(fi)]);
+    pts.push([x, y, ground(x, y) + lift(fi)]);
   }
-  if (pts.length < 2) pts.unshift([s.sx, s.sy, ground(s.sx, s.sy) + ARC(0)]);
+  if (pts.length < 2) pts.unshift([s.sx, s.sy, ground(s.sx, s.sy) + lift(0)]);
   const H = pts[pts.length - 1];
   const Q = pts[pts.length - 2];
-  const u = wpx(fx, Math.max(1, 1.15 * fx.zoom));
+  const u = wpx(fx, Math.max(1, 1.15 * fx.zoom)) * (s.bomb ? 1.9 : 1); // Bombe größer als eine Granate
   fx.group(H[0], H[1], H[2], BIAS.shell);
-  ribbon3d(fx, pts, 6 * u, 1.4 * u, 0.6);
+  if (!s.bomb) ribbon3d(fx, pts, 6 * u, 1.4 * u, 0.6); // Bombe ohne Rauchspur und Glut (kein Treibsatz)
   const ph = fx.view(H[0], H[1], H[2]);
   const pq = fx.view(Q[0], Q[1], Q[2]);
   const l = Math.hypot(ph[0] - pq[0], ph[1] - pq[1]) || 1;
@@ -568,7 +570,7 @@ export function shell3d(fx, s, ground) {
   const nx = -cy; // senkrecht dazu (nach oben gedreht)
   const ny = cx;
   fx.anchor(H[0], H[1], H[2]);
-  fx.blob('#ffc35c', -cx * 2.2 * u, -cy * 2.2 * u, 3.4 * u, 0.9);
+  if (!s.bomb) fx.blob('#ffc35c', -cx * 2.2 * u, -cy * 2.2 * u, 3.4 * u, 0.9);
   const body = (ox, oy, half, w, col, a) => fx.line(col, ox - cx * half, oy - cy * half, ox + cx * half, oy + cy * half, w, w, a, LINE, w);
   body(0, 0, 1.65 * u, 1.35 * u + wpx(fx, 0.4), [0, 0, 0], 0.65); // Umriss
   body(0, 0, 1.65 * u, 1.35 * u, '#2e302b', 1);

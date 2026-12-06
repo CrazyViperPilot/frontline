@@ -64,7 +64,7 @@ export const MODES = {
   },
   mortarTarget: {
     target: true,
-    hint: () => 'Mörser / Artillerie: Ziel auf der Karte anklicken (Kreis zeigt Reichweite) · Esc bricht ab',
+    hint: () => 'Mörser / Artillerie / Bomber: Ziel auf der Karte anklicken (Kreis zeigt Reichweite der Artillerie) · Esc bricht ab',
     click: (c, wx, wy) => c.confirmMortarTarget(wx, wy),
   },
   boxSelect: {

@@ -620,6 +620,34 @@ export const UNITS = {
   // Transportflugzeug C-130 (Paket E13, Teil a, PRD §6 „C-130“): unbewaffnet, langsam, viel HP; 10 Passagiere, nur Infanterie
   // (seats, wie der Transporthubschrauber). Nur mit Stadt, am Stellplatz des Fliegerhorsts (CITY.produces.stand), Plätze wie die
   // anderen Jets geteilt. Die KI baut sie nicht. Modell vorläufig u2. Absetzen (Befehl paradrop) seit Teil b.
+  // B-2 (Paket „Bomber“, Daniels Wunsch 2026-12-06): Tarnkappenbomber vom Fliegerhorst. Wirft Bomben, die aus der Flughöhe fallen
+  // (Granaten der Artillerie, combat.js; bomb: Abwurf voraus um Tempo × fall, Treffer mit Flächenschaden beim Aufschlag). Fliegt
+  // Bombenanflüge (aircraft.js bombRun): über das Ziel, geradeaus weg (BALANCE.jets.bombExtend s), wenden, neuer Anflug; leer heim.
+  // Ziel: Angriff auf Gegner wie die A-10 oder Bombenteppich auf einen Punkt (Befehl mortarTarget, Taste G). Nur Bodenziele.
+  b2: {
+    name: 'B-2',
+    short: 'B-2', // Kurzname in der Befehlskarte
+    slots: 5,
+    armor: 'air',
+    air: true,
+    jet: true,
+    bomber: true, // Bombenanflug statt Verfolgen (aircraft.js), Bombenteppich auf einen Punkt (cmd/units.js cmdMortarTarget)
+    hp: 900,
+    speed: 230, // langsamer als die A-10 (252)
+    radius: 26,
+    sight: 520,
+    standSlots: 2, // belegt beide Plätze eines Stellplatzes (wie die U-2)
+    weapons: [
+      // Bomben: shell (Granate mit Einschlag), bomb (fällt aus der Flughöhe, fall s); range = Abstand des Aufschlagpunkts zum Ziel, in dem sie fällt
+      { id: 'bomb', name: 'Bomben 900 kg', bomb: true, shell: true, range: 110, cooldown: 0.25, rounds: 16, munCost: 30, splash: 95, spread: 30, fall: 1.4, targets: ['inf', 'light', 'heavy', 'struct'], damage: { inf: 150, light: 190, heavy: 170, struct: 320, wall: 320 } },
+    ],
+    cost: { money: 4500 },
+    buildTime: 75,
+    fuelPerSec: 1,
+    fuelMax: 160, // lange Einsätze: mehrere Anflüge und der Weg über die Karte
+    flares: 5, // Täuschkörper (Paket „Wärmesuchraketen“), am Stellplatz aufgefüllt
+    hotkey: 'B', // im Stellplatz-Menü frei (K F-16, I F-22, S Su-27, O U-2, D A-10, C C-130, W Staffel, U Ausbauen)
+  },
   c130: {
     name: 'C-130',
     short: 'C-130', // Kurzname in der Befehlskarte

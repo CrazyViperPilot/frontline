@@ -354,6 +354,12 @@ export const BALANCE = {
     margin: 8, // s Treibstoff Reserve über dem Heimweg (seit v5.15 8 statt 4: Platzrunde und Rollen)
     repair: 0.04,
     lift: 92,
+    // Bombenanflug der Bomber (Paket „Bomber“, aircraft.js bombRun): nach dem Überflug so viele s geradeaus weg, dann Wende und neuer Anflug;
+    // ein Anflug gilt als vorbei, wenn das Ziel näher als bombPass px ist oder mehr als bombBehind (rad) seitlich/hinten liegt und näher als bombNear px
+    bombExtend: 2.2,
+    bombPass: 60,
+    bombBehind: 1.1,
+    bombNear: 320,
     // Start und Landung (seit v5.15, aircraft.js): Rollen am Boden, Startlauf, Steigflug, Platzrunde, Gleitpfad, Ausrollen
     taxi: 60, // Rolltempo am Boden (px/s)
     taxiTurn: 3, // Drehrate am Boden (rad/s)

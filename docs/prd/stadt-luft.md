@@ -65,7 +65,7 @@
     **Landen (L)**: danach einen eigenen Stellplatz anklicken (der Jet nimmt seinen eigenen oder einen freien an derselben Bahn).
     Stellplatz oder Tower gewählt: **Staffel (W)** wählt die Jets aller Stellplätze an derselben Bahn.
   - **Alarmrotte (Paket „Alarmrotte“, Werte `CITY.air.scramble`, Code `js/game/scramble.js`):** Jets mit Luft-Luft-Waffe (F-16, F-22, Su-27) stehen in **Alarmbereitschaft**;
-    neu ausgebildete Jets sind es von selbst, A-10, C-130 und U-2 können es nicht.
+    neu ausgebildete Jets sind es von selbst, A-10, B-2, C-130 und U-2 können es nicht.
     **Bereitschaft (Q)** schaltet sie für die gewählten Jets an oder aus; Infofeld des Jets und des Stellplatzes zeigen „in Bereitschaft“, „Alarmstart“ oder „Alarmflug“.
     Auslöser: ein für das Team sichtbares feindliches Luftfahrzeug in der Luft (Jet, Hubschrauber, Drohne) bis **2000 px** um einen fertigen Tower (`radius`)
     oder bis **900 px** um einen fertigen Stellplatz (`radiusNoAtc`, Fliegerhorst ohne Tower).
@@ -81,7 +81,7 @@
     die Regel schützt also Fliegerhorst und Stadt gegen gezielte Überfälle, nicht die Front.
   - **Luftschlag (Paket „Luftschlag“, Werte `CITY.air.strike`, Code `js/game/airstrike.js`):** Knopf **✈ Luftschlag** in der rechten Knopfspalte
     oder Taste **F4**, dann ein Ziel oder einen Punkt auf der Karte anklicken (Befehl `airstrike`), ohne die Jets vorher zu wählen.
-    Es starten bis zu **4** (`maxJets`) eigene Jets mit Bodenwaffen (F-16, Su-27, A-10; nicht F-22, U-2, C-130), die nächsten zum Ziel zuerst;
+    Es starten bis zu **4** (`maxJets`) eigene Jets mit Bodenwaffen (F-16, Su-27, A-10, B-2; nicht F-22, U-2, C-130), die nächsten zum Ziel zuerst;
     nur solche, die am Stellplatz stehen, betankt, bewaffnet und untätig sind und nicht im Alarm fliegen.
     Ein sichtbares feindliches Ziel greifen sie an; sonst fliegen sie im Angriffsmarsch zum Punkt und greifen an, was sie dort sehen.
     Ist das Ziel vernichtet, landen sie auf ihrem Stellplatz (vor dem Start: sie bleiben stehen); am Punkt suchen sie **3 s** (`linger`) und landen,

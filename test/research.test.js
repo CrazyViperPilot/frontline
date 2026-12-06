@@ -57,7 +57,7 @@ test('Baum: 10 Stufen, 11 Stränge, 105 Forschungen; jede hat Vorgänger im Stra
   assert.equal(R.items.jet3.req, null, 'Kampfjets beginnen auf Stufe 3');
   assert.match(researchEffect('tank2'), /Kampfpanzer: Waffenreichweite \+6 %, Sicht \+5 %/);
   assert.match(researchEffect('tank5'), /schaltet frei: Kampfpanzer A2 \(ersetzt Kampfpanzer A1: 1400 statt 1100 HP, Tank 80 statt 60 s Fahrt\)/);
-  assert.match(researchEffect('cas5'), /^A-10: nehmen 15 % weniger Schaden/);
+  assert.match(researchEffect('cas5'), /^A-10 und B-2: nehmen 15 % weniger Schaden/);
 });
 
 test('Aus (Standard): keine Forschung, alle Faktoren 1, alle Einheiten frei; an: Forschung schaltet Einheiten frei (unitReq)', () => {

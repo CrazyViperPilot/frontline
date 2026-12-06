@@ -46,7 +46,7 @@
   FOB-Fahrzeug, Bagger, Brückenleger, Flakpanzer, Kommandeur. **Ohne Forschung** (Startmenü aus, `new Game()` ohne Angabe) ist alles frei, nur den Kampfpanzer A2 gibt es dann nicht.
   Staffelung: Stufe 1 Scharfschütze, Kampfpanzer A1, Schützenpanzer, Mörsertrupp, MANPADS und SAM, Little Bird, Bergepanzer, Aufklärungsdrohne;
   Stufe 3 Panzerhaubitze, F-16 und Su-27, Transporthubschrauber, Störsender; Stufe 4 Gepard, Kampfhubschrauber, A-10;
-  Stufe 5 Kampfpanzer A2, Kamikazedrohne; Stufe 6 Raketenwerfer; Stufe 7 F-22; Stufe 8 C-130, U-2.
+  Stufe 5 Kampfpanzer A2, Kamikazedrohne; Stufe 6 Raketenwerfer; Stufe 7 F-22; Stufe 8 C-130, U-2; Stufe 9 B-2 (mit der Schnellwartung).
   Gemessen (KI gegen KI, Normal, Seeds 1–3, je 40 min): Kampfpanzer nach etwa 6 statt 10 Minuten, F-16 nach 11 statt 20, Gepard 17 statt 20,
   Raketenwerfer 22 statt 28, Kampfpanzer A2 nach etwa 20, F-22 nach etwa 31 (vorher nie); Kamikazedrohne (18 statt 14) und C-130 (33 statt 30) kommen bei der KI später.
   Die Befehlskarte zeigt gesperrte Einheiten mit 🔒 und dem Grund („Kampfpanzer A1: erst „Kampfpanzer A1“ erforschen (Kampfpanzer, Stufe 1)“);
@@ -61,7 +61,7 @@
 - **Aufbau:** 10 Stufen (Spalten) und 11 Stränge (Zeilen), je einer für eine Einheitenfamilie:
   🪖 Infanterie, 🛡 Kampfpanzer (A1 → A2), ⚙ Schützenpanzer, 🎯 Artillerie (Mörser → Panzerhaubitze → Raketenwerfer),
   📡 Flugabwehr (MANPADS und SAM → Gepard), 🚁 Hubschrauber (Little Bird → Kampfhubschrauber), ✈ Kampfjets (F-16 → F-22, ab Stufe 3),
-  🛩 Erdkampf (A-10, ab Stufe 4), 🔧 Logistik und Transport (Bergepanzer → Transporthubschrauber → C-130, dazu Nebel und Minen),
+  🛩 Erdkampf (A-10, ab Stufe 4; B-2 auf Stufe 9), 🔧 Logistik und Transport (Bergepanzer → Transporthubschrauber → C-130, dazu Nebel und Minen),
   🖥 Elektronik und Aufklärung (Drohne → Störsender → Kamikazedrohne → U-2), 🏰 Stellungen (Militärgebäude, keine Einheit).
   Jeder Strang beginnt mit der Freischaltung seiner Einheit (★), dann folgen Verbesserungen dieser Familie, dann die nächste Einheit.
   Je Strang und Stufe genau eine Forschung, 105 insgesamt (Schlüssel `<Strang><Stufe>`, z. B. `tank5`); die A-10 hat eine eigene Gruppe `cas`,
@@ -151,7 +151,7 @@ Alle 105 Forschungen (aus `js/data/research.js` erzeugt, `npm run docs`):
 | 5 | 📡 Flugabwehr | Programmierbare Zerlegemunition | `aa5` | 700 Geld, 62 s | Flakpanzer Gepard: Trefferchance gelenkter Waffen +12 %, Schaden +10 % |
 | 5 | 🚁 Hubschrauber | Panzerabwehrraketen (Hellfire) | `heli5` | 700 Geld, 62 s | Hubschrauber und Drohnen: Schaden gegen Fahrzeuge und Gebäude +15 %, Waffenreichweite +8 % |
 | 5 | ✈ Kampfjets | Nachbrenner | `jet5` | 700 Geld, 62 s | Kampfflugzeuge: Tempo +8 % |
-| 5 | 🛩 Erdkampf | Titanwanne | `cas5` | 700 Geld, 62 s | A-10: nehmen 15 % weniger Schaden |
+| 5 | 🛩 Erdkampf | Titanwanne | `cas5` | 700 Geld, 62 s | A-10 und B-2: nehmen 15 % weniger Schaden |
 | 5 | 🔧 Logistik und Transport | Nebelwerfer | `log5` | 700 Geld, 62 s | Fahrzeuge und Hubschrauber legen mit V eine Nebelwand: eigene Einheiten darin nehmen halb so viel Schaden |
 | 5 | 🖥 Elektronik und Aufklärung | Kamikazedrohne | `elec5` | 700 Geld, 62 s | schaltet frei: Kamikazedrohne |
 | 5 | 🏰 Stellungen | Autonome Türme | `def5` | 700 Geld, 62 s | Dachaufbauten von Gefechtstürmen und Häusern feuern auch ohne Besatzung |
@@ -162,7 +162,7 @@ Alle 105 Forschungen (aus `js/data/research.js` erzeugt, `npm run docs`):
 | 6 | 📡 Flugabwehr | Feuerleitradar | `aa6` | 850 Geld, 70 s | Flugabwehr: Waffenreichweite +10 % |
 | 6 | 🚁 Hubschrauber | Panzerglaskanzel | `heli6` | 850 Geld, 70 s | Hubschrauber und Drohnen: nehmen 10 % weniger Schaden |
 | 6 | ✈ Kampfjets | Mittelstrecken-Lenkwaffen | `jet6` | 850 Geld, 70 s | Kampfflugzeuge: Waffenreichweite +12 %, Trefferchance gelenkter Waffen +6 % |
-| 6 | 🛩 Erdkampf | Uranmunition | `cas6` | 850 Geld, 70 s | A-10: Schaden gegen Fahrzeuge und Gebäude +15 % |
+| 6 | 🛩 Erdkampf | Uranmunition | `cas6` | 850 Geld, 70 s | A-10 und B-2: Schaden gegen Fahrzeuge und Gebäude +15 % |
 | 6 | 🔧 Logistik und Transport | Reparaturset | `log6` | 850 Geld, 70 s | alle Einheiten: Reparatur 1,5× so schnell |
 | 6 | 🖥 Elektronik und Aufklärung | KI-Zielerfassung | `elec6` | 850 Geld, 70 s | alle Einheiten: Schaden +8 % |
 | 6 | 🏰 Stellungen | Schnellladung | `def6` | 850 Geld, 70 s | Militärgebäude: feuern 14 % schneller |
@@ -173,7 +173,7 @@ Alle 105 Forschungen (aus `js/data/research.js` erzeugt, `npm run docs`):
 | 7 | 📡 Flugabwehr | Leichtbaupanzerung | `aa7` | 1000 Geld, 78 s | Flugabwehr: nehmen 10 % weniger Schaden |
 | 7 | 🚁 Hubschrauber | Täuschkörper (Flares) | `heli7` | 1000 Geld, 78 s | Hubschrauber und Drohnen: gegnerische Flak, SAM und Lenkraketen treffen 15 % seltener |
 | 7 | ✈ Kampfjets | F-22 | `jet7` | 1000 Geld, 78 s | schaltet frei: F-22 |
-| 7 | 🛩 Erdkampf | Zusatztanks | `cas7` | 1000 Geld, 78 s | A-10: Reichweite mit einer Tankfüllung +18 % |
+| 7 | 🛩 Erdkampf | Zusatztanks | `cas7` | 1000 Geld, 78 s | A-10 und B-2: Reichweite mit einer Tankfüllung +18 % |
 | 7 | 🔧 Logistik und Transport | Minenleger | `log7` | 1000 Geld, 78 s | Baufahrzeuge legen mit M Minen, die Bodeneinheiten des Gegners treffen |
 | 7 | 🖥 Elektronik und Aufklärung | Elektronische Gegenmaßnahmen | `elec7` | 1000 Geld, 78 s | alle Einheiten: nehmen 5 % weniger Schaden |
 | 7 | 🏰 Stellungen | Radarstellung | `def7` | 1000 Geld, 78 s | Militärgebäude: Sicht +15 % |
@@ -184,7 +184,7 @@ Alle 105 Forschungen (aus `js/data/research.js` erzeugt, `npm run docs`):
 | 8 | 📡 Flugabwehr | Feuerleitrechner mit Laser | `aa8` | 1200 Geld, 86 s | Flakpanzer Gepard: feuern 14 % schneller, Waffenreichweite +6 % |
 | 8 | 🚁 Hubschrauber | Zusatztanks | `heli8` | 1200 Geld, 86 s | Hubschrauber und Drohnen: Reichweite mit einer Tankfüllung +11 % |
 | 8 | ✈ Kampfjets | Täuschkörper (Flares) | `jet8` | 1200 Geld, 86 s | Kampfflugzeuge: gegnerische Flak, SAM und Lenkraketen treffen 15 % seltener |
-| 8 | 🛩 Erdkampf | Täuschkörper (Flares) | `cas8` | 1200 Geld, 86 s | A-10: gegnerische Flak, SAM und Lenkraketen treffen 15 % seltener |
+| 8 | 🛩 Erdkampf | Täuschkörper (Flares) | `cas8` | 1200 Geld, 86 s | A-10 und B-2: gegnerische Flak, SAM und Lenkraketen treffen 15 % seltener |
 | 8 | 🔧 Logistik und Transport | C-130 | `log8` | 1200 Geld, 86 s | schaltet frei: C-130 |
 | 8 | 🖥 Elektronik und Aufklärung | U-2 | `elec8` | 1200 Geld, 86 s | schaltet frei: U-2 |
 | 8 | 🏰 Stellungen | Abfangsystem (C-RAM) | `def8` | 1200 Geld, 86 s | Militärgebäude: Trefferchance gelenkter Waffen +12 % |
@@ -195,7 +195,7 @@ Alle 105 Forschungen (aus `js/data/research.js` erzeugt, `npm run docs`):
 | 9 | 📡 Flugabwehr | Allradantrieb | `aa9` | 1400 Geld, 94 s | Flugabwehr: Tempo +10 % |
 | 9 | 🚁 Hubschrauber | Schnellwartung | `heli9` | 1400 Geld, 94 s | Hubschrauber und Drohnen: heilen sich selbst um 0,8 % HP/s (nach 6 s ohne Treffer) |
 | 9 | ✈ Kampfjets | Schnellwartung | `jet9` | 1400 Geld, 94 s | Kampfflugzeuge: auf dem Stellplatz 30 % schneller bereit |
-| 9 | 🛩 Erdkampf | Schnellwartung | `cas9` | 1400 Geld, 94 s | A-10: auf dem Stellplatz 30 % schneller bereit |
+| 9 | 🛩 Erdkampf | Schnellwartung | `cas9` | 1400 Geld, 94 s | schaltet frei: B-2 · A-10 und B-2: auf dem Stellplatz 30 % schneller bereit |
 | 9 | 🔧 Logistik und Transport | Feldwerkstatt | `log9` | 1400 Geld, 94 s | Bodenfahrzeuge: heilen sich selbst um 0,5 % HP/s (nach 6 s ohne Treffer) · alle Einheiten: Reparatur 1,3× so schnell |
 | 9 | 🖥 Elektronik und Aufklärung | Satellitenaufklärung | `elec9` | 1400 Geld, 94 s | alle Einheiten: Sicht +10 %, Waffenreichweite +4 % |
 | 9 | 🏰 Stellungen | Bunkerbau | `def9` | 1400 Geld, 94 s | Militärgebäude: nehmen 10 % weniger Schaden, Waffenreichweite +5 % |
@@ -206,7 +206,7 @@ Alle 105 Forschungen (aus `js/data/research.js` erzeugt, `npm run docs`):
 | 10 | 📡 Flugabwehr | Vernetzte Flugabwehr | `aa10` | 1600 Geld, 102 s | Flugabwehr: Schaden +15 %, Trefferchance gelenkter Waffen +10 % |
 | 10 | 🚁 Hubschrauber | Kampfwertsteigerung | `heli10` | 1600 Geld, 102 s | Hubschrauber und Drohnen: Schaden +10 %, nehmen 8 % weniger Schaden |
 | 10 | ✈ Kampfjets | Luftüberlegenheit | `jet10` | 1600 Geld, 102 s | Kampfflugzeuge: Schaden +10 %, nehmen 8 % weniger Schaden |
-| 10 | 🛩 Erdkampf | Kampfwertsteigerung A-10C | `cas10` | 1600 Geld, 102 s | A-10: Schaden +10 %, Waffenreichweite +6 % |
+| 10 | 🛩 Erdkampf | Kampfwertsteigerung A-10C | `cas10` | 1600 Geld, 102 s | A-10 und B-2: Schaden +10 %, Waffenreichweite +6 % |
 | 10 | 🔧 Logistik und Transport | Pionierbataillon | `log10` | 1600 Geld, 102 s | alle Einheiten: Bautempo +25 %, Nebel und Minen laden 40 % schneller |
 | 10 | 🖥 Elektronik und Aufklärung | Vernetzte Operationsführung | `elec10` | 1600 Geld, 102 s | alle Einheiten: Schaden +8 %, feuern 5 % schneller |
 | 10 | 🏰 Stellungen | Festungsartillerie | `def10` | 1600 Geld, 102 s | Militärgebäude: Schaden +12 %, feuern 11 % schneller |

@@ -43,8 +43,9 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - paintSolids
 - boundsOf
 
-## planes.js (7.1 KB)
+## planes.js (9.5 KB)
 - a10
+- b2
 - c130
 
 ## rotor.js (9.0 KB)

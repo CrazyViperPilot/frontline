@@ -299,12 +299,15 @@ export const cardMethods = {
         }),
       );
     }
-    const guns = units.filter((u) => u.def.indirect);
+    const guns = units.filter((u) => u.def.indirect || u.def.bomber); // Bomber (Paket „Bomber“): Bombenteppich auf einen Punkt
     if (guns.length) {
       const w = guns[0].weapons.find((x) => x.spec.shell)?.spec;
+      const bomber = guns.every((u) => u.def.bomber);
       card.push(
-        entry('Feuer auf Punkt', 'G', {
-          tip: `Artillerie (G): Punkt anklicken; die Panzerhaubitze schießt dorthin (${w?.minRange ?? 0}–${w?.range ?? 0} px), bis du das Ziel löschst, sie bewegst oder stoppst. Ohne Ziel feuert sie selbst auf Gegner, die dein Team sieht.`,
+        entry(bomber ? 'Bomben\u00adteppich' : 'Feuer auf Punkt', 'G', {
+          tip: bomber
+            ? `Bombenteppich (G): Punkt anklicken; der Bomber startet, fliegt Anflüge über den Punkt und wirft dort alle ${w?.rounds ?? 0} Bomben ab (fallen ${w?.fall ?? 0} s, Flächenschaden), dann fliegt er heim. Ohne Ziel greift er Gegner an, die er sieht.`
+            : `Artillerie (G): Punkt anklicken; die Panzerhaubitze schießt dorthin (${w?.minRange ?? 0}–${w?.range ?? 0} px), bis du das Ziel löschst, sie bewegst oder stoppst. Ohne Ziel feuert sie selbst auf Gegner, die dein Team sieht.`,
           action: () => this.setMode('mortarTarget'),
         }),
         entry('Ziel löschen', 'C', {

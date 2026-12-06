@@ -14,6 +14,7 @@
   greifen innerhalb der Einsatzreichweite (`FPV_RANGE_SHARE` 0,85 × Einweg-Reichweite) in Prioritätsfolge (`FPV_TARGET_PRIO`)
   exponierte gegnerische `pzh`/`mlrs`, `sam`/`gepard`, `tank`, `commander` und `ifv` an —
   blockierende `sam`/`gepard` aus der SEAD-Schleife erhalten dabei höchsten Vorrang; alle 6 s bekommt jede bereite Drohne ein noch unbeschossenes Ziel.
+  Die B-2 (Bomber, Paket „Bomber“) baut die KI nicht (`tools/ai-gaps.mjs`).
   Die A-10 (Fliegerhorst) ersetzt einen Teil der F-16, sobald die KI mindestens `CITY.ai.a10Heavy` 2 gegnerische schwere Fahrzeuge gesehen hat (gemerkt wie die Luftziele);
   Anteil `a10Share` 0,25, nur mit `a10Reserve` 400 Geld über dem Preis (Paket „KI-Luftschläge und Kerosin“, vorher 4 / 1000).
   Den Kampfhubschrauber (Gunship) baut die KI nicht.

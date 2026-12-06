@@ -26,6 +26,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Bagger | `einheiten` | `game/excavator.js` | Bild `render/fx.js` | `fx` |
 | Sanitäter (heilt Infanterie im Umkreis) | `einheiten` | `game/medic.js` | – | `medic` |
 | Bergepanzer (repariert Fahrzeuge im Umkreis) | `einheiten` | `game/recovery.js` | – | `recovery` |
+| Bomber B-2 (Bomben fallen aus der Flughöhe, Bombenanflug, Bombenteppich G) | `einheiten` | `game/combat.js` `bombPoint` | `game/aircraft.js` `bombRun`, `cmd/units.js`; Bild `render3d/fx3d.js` | `bomber` |
 | Kamikazedrohne | `einheiten` | `game/fpv.js` | – | `fpv` |
 | Minen des Pioniers | `einheiten` | `game/mines.js` | KI `ai/army/combat.js` | `sapper` |
 | Fallschirmabsprung aus der C-130 | `einheiten` | `game/paradrop.js` | – | `paradrop` |

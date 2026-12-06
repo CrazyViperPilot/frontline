@@ -520,6 +520,26 @@ function fly(u, tx, ty, dt, tf = 1) {
   u.y = Math.min(BALANCE.map.height, Math.max(0, u.y + Math.sin(u.angle) * v));
 }
 
+/**
+ * Bombenanflug (Paket „Bomber“, def.bomber): auf (tx, ty) zufliegen und darüber hinweg; danach jets.bombExtend s geradeaus weg,
+ * damit die Wende weit genug draußen liegt, und neu anfliegen. Ohne das kreiste ein Verfolger enger um das Ziel, als die Bomben fallen.
+ */
+function bombRun(u, tx, ty, dt, tf) {
+  if (u.jet.extend > 0) {
+    u.jet.extend -= dt;
+    fly(u, u.x + Math.cos(u.angle) * J.lead, u.y + Math.sin(u.angle) * J.lead, dt, tf);
+    return;
+  }
+  const d = dist(u.x, u.y, tx, ty);
+  let off = Math.atan2(ty - u.y, tx - u.x) - u.angle;
+  off = Math.abs(Math.atan2(Math.sin(off), Math.cos(off)));
+  if (d < J.bombPass || (off > J.bombBehind && d < J.bombNear)) u.jet.extend = J.bombExtend; // über dem Ziel oder daran vorbei
+  fly(u, tx, ty, dt, tf);
+}
+
+/** Zum Ziel: Bomber im Bombenanflug, alle anderen verfolgen es. */
+const chase = (u, tx, ty, dt, tf) => (u.def.bomber ? bombRun(u, tx, ty, dt, tf) : fly(u, tx, ty, dt, tf));
+
 /** Kreisen um (ox, oy) im Abstand orbit: Ziel ein Stück voraus auf dem Kreis. */
 function circle(u, ox, oy, dt, tf) {
   const a = Math.atan2(u.y - oy, u.x - ox) + J.circleLead;
@@ -650,11 +670,12 @@ function stepAirborne(game, u, dt) {
   if (u.jet.rtb === 'asked' && !asked) u.jet.rtb = false;
   if (rw && (u.jet.rtb || bingo || dry(u) || asked)) {
     const why = u.jet.rtb || (bingo ? 'fuel' : dry(u) ? 'ammo' : 'asked');
-    if (!u.jet.rtb && why !== 'asked') game.message(u.team, `${u.def.name} kehrt zum Fliegerhorst zurück (${why === 'fuel' ? 'Treibstoff' : 'keine Raketen'})`, u.x, u.y);
+    if (!u.jet.rtb && why !== 'asked') game.message(u.team, `${u.def.name} kehrt zum Fliegerhorst zurück (${why === 'fuel' ? 'Treibstoff' : u.def.bomber ? 'keine Bomben' : 'keine Raketen'})`, u.x, u.y);
     if (u.jet.rtbHome !== home.id) u.jet.side = u.jet.land = undefined; // neue Platzrunde
     u.jet.rtbHome = home.id;
     u.jet.home = home.id; // der Stellplatz ist für ihn reserviert
     u.jet.rtb = why;
+    u.fireTarget = null; // Bombenteppich endet mit dem Heimflug
     if (u.jet.lift) {
       fly(u, u.x + Math.cos(u.angle) * J.lead, u.y + Math.sin(u.angle) * J.lead, dt, tf); // erst steigen
       u.jet.alt = Math.min(1, u.jet.alt + dt / J.climb);
@@ -673,20 +694,24 @@ function stepAirborne(game, u, dt) {
     game.message(u.team, `${u.def.name}: kein freier Stellplatz mit Weg zu einer Start-/Landebahn`, u.x, u.y);
   } else if (rw) u.jet.lost = false;
   u.jet.rtb = false;
+  if (u.fireTarget && o.type !== 'attack') {
+    bombRun(u, u.fireTarget.x, u.fireTarget.y, dt, tf); // Bombenteppich auf den Punkt (Befehl mortarTarget, combat.js wirft)
+    return;
+  }
   if (o.type === 'attack') {
     const t = resolveTarget(game, o.targetId);
     if (!canAttack(u.team, t)) {
       setIdle(u);
       return;
     }
-    fly(u, t.x, t.y, dt, tf);
+    chase(u, t.x, t.y, dt, tf);
     return;
   }
   if (o.type === 'move' || o.type === 'attackMove') {
     if (o.type === 'attackMove' && u.targetId !== null) {
       const t = resolveTarget(game, u.targetId);
       if (isFoe(u.team, t)) {
-        fly(u, t.x, t.y, dt, tf);
+        chase(u, t.x, t.y, dt, tf);
         return;
       }
     }
@@ -706,7 +731,7 @@ function stepAirborne(game, u, dt) {
   if (u.targetId !== null) {
     const t = resolveTarget(game, u.targetId);
     if (isFoe(u.team, t) && dist(t.x, t.y, u.anchorX, u.anchorY) <= u.def.sight + J.orbit) {
-      fly(u, t.x, t.y, dt, tf);
+      chase(u, t.x, t.y, dt, tf);
       return;
     }
     u.targetId = null;

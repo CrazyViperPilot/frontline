@@ -1,4 +1,4 @@
-// Einheiten-Modelle, Familie große Flugzeuge: a10, c130. Einstieg: ../unitpaint.js.
+// Einheiten-Modelle, Familie große Flugzeuge: a10, b2, c130. Einstieg: ../unitpaint.js.
 import { WHEEL, METAL, GUN, GLASS, box, prX, prZ, cyl, ball, on, fine } from './shapes.js';
 import { hull } from './airparts.js';
 import { oval, arch, U2_GLOW } from './u2.js';
@@ -51,6 +51,49 @@ function a10(P, o) {
     }
   }
   return { S, nozzle: { x: -13.2, z: 5, ys: [-3.9, 3.9], sy: 0.6, sz: 0.6, len: 0.6, flame: U2_GLOW }, foot: [-17, 16, -19.6, 19.6] };
+}
+
+/**
+ * B-2 „Spirit“ (Paket „Bomber“): Tarnkappenbomber als Nurflügler ohne Leitwerk. Grundriss: spitze Nase, gerade Vorderkante mit 33° Pfeilung
+ * bis zu den Flügelspitzen, Hinterkante als doppeltes W (Sägezahn). Aus konvexen Platten je Seite zusammengesetzt (Flächen der Körper
+ * sind konvex). Flacher Buckel in der Mitte mit Cockpitscheiben vorn, je Seite zwei Triebwerkseinläufe oben auf dem Flügel und flache
+ * Auslässe davor an der Hinterkante, Flügelspitzen in Teamfarbe. Am Boden (o.gear): Bugrad und zwei Hauptfahrwerke. Dunkles Grau.
+ * Maße: Länge ≈ 30, Spannweite ≈ 84.
+ */
+function b2(P, o) {
+  const S = [];
+  const body = mix(P.air, '#3b3f45', 0.72); // dunkles Tarngrau
+  const dark = mix(body, '#000000', 0.35);
+  // Halbe Platten (y ≥ 0), Vorderkante von der Nase (17, 0) zur Spitze (−10, 42); Hinterkante im Sägezahn
+  const lead = (y) => 17 - 27 * (y / 42); // x der Vorderkante bei y
+  const half = [
+    [[17, 0], [lead(8), 8], [-7, 8], [-13, 0]],
+    [[lead(8), 8], [lead(16), 16], [-13, 16], [-7, 8]],
+    [[lead(16), 16], [lead(27), 27], [-5, 27], [-13, 16]],
+    [[lead(27), 27], [-10, 42], [-12.4, 42], [-5, 27]],
+  ];
+  for (const side of [-1, 1]) {
+    for (const plate of half) {
+      const pts = plate.map(([x, y]) => [x, side * y]);
+      S.push(prZ(side > 0 ? pts : pts.reverse(), 3.2, 4.1, body));
+    }
+    S.push(fine(prZ(side > 0 ? [[-8.6, 39], [-10, 42], [-12.4, 42], [-10.6, 39]] : [[-10.6, -39], [-12.4, -42], [-10, -42], [-8.6, -39]], 4.1, 4.2, P.mark, { noLine: true }))); // Spitze in Teamfarbe
+    // Triebwerk: Einlauf oben auf dem Flügel (dunkle Lippe), flacher Rücken nach hinten, Auslass als dunkler Schlitz
+    const y = side * 6.2;
+    S.push(prZ([[6, y - 2.2], [6, y + 2.2], [-8, y + 2], [-8, y - 2]], 4.1, 5, body));
+    S.push(fine(box(5.6, 6.1, y - 1.9, y + 1.9, 4.2, 4.9, dark, { noLine: true })));
+    S.push(fine(box(-9, -7.8, y - 1.8, y + 1.8, 3.9, 4.4, dark, { noLine: true })));
+  }
+  // Buckel in der Mitte, Cockpitscheiben vorn
+  S.push(prZ([[14, 0], [9, 3.6], [-9, 3.6], [-11, 0], [-9, -3.6], [9, -3.6]], 4.1, 5.8, body));
+  S.push(fine(box(9.6, 11.4, -2.2, 2.2, 5.5, 5.9, GLASS, { noLine: true })));
+  if (o.gear) {
+    for (const [x, y] of [[10, 0], [-3, -8], [-3, 8]]) {
+      S.push(cyl([x, y, 3.2], [x, y, 0.9], 0.3, 0.3, 4, METAL));
+      S.push(cyl([x, y - 0.4, 0.8], [x, y + 0.4, 0.8], 0.85, 0.85, 8, WHEEL));
+    }
+  }
+  return { S, foot: [-13, 17, -42, 42] };
 }
 
 /**
@@ -113,4 +156,4 @@ function c130(P, o) {
   return { S, foot: [-34, 32, -45, 45] };
 }
 
-export { a10, c130 };
+export { a10, b2, c130 };

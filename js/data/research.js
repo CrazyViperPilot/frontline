@@ -34,7 +34,7 @@ export const RESEARCH = {
   groups: {
     rifleman: 'inf', medic: 'inf', at: 'inf', manpads: ['inf', 'aa'], flamer: 'inf', mortarteam: ['inf', 'art'], sniper: 'inf', sapper: 'inf', commander: 'inf',
     tank: 'tank', tank2: 'tank', ifv: 'ifv', flak: 'aa', sam: 'aa', gepard: ['spaa', 'aa'], pzh: 'art', mlrs: 'art', truck: 'log', engineer: 'log', recovery: 'log', jammer: 'aa',
-    littlebird: 'heli', drone: 'heli', fpv: 'heli', transporter: 'heli', gunship: 'heli', f16: 'jet', f22: 'jet', u2: 'jet', su27: 'jet', a10: 'cas', c130: 'jet',
+    littlebird: 'heli', drone: 'heli', fpv: 'heli', transporter: 'heli', gunship: 'heli', f16: 'jet', f22: 'jet', u2: 'jet', su27: 'jet', a10: 'cas', b2: 'cas', c130: 'jet',
   },
   // Stränge in Reihenfolge der Zeilen im Menü; je Strang eine Forschung je Stufe ab Stufe `from` (fehlt = 1)
   lanes: {
@@ -234,6 +234,7 @@ export const RESEARCH = {
     su27: 'jet3', // Su-27 mit der F-16 (Daniels Entscheidung 2026-12-04)
     f22: 'jet7', // F-22
     a10: 'cas4', // A-10
+    b2: 'cas9', // B-2 (Paket „Bomber“): mit der Schnellwartung auf Stufe 9
     recovery: 'log1', // Bergepanzer
     transporter: 'log3', // Transporthubschrauber
     c130: 'log8', // C-130

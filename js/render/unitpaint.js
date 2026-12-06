@@ -16,7 +16,7 @@
 //   units/rotor.js     littlebird, drone, fpv, gunship, transporter (Hubschrauber und Drohnen)
 //   units/airparts.js  Flugzeug-Bausteine: hull, ring, slab, inset, remap
 //   units/jets.js      f16, su27;  units/f22.js  f22;  units/u2.js  u2 (dazu oval, arch, U2_GLOW)
-//   units/planes.js    a10, c130 (große Flugzeuge)
+//   units/planes.js    a10, b2, c130 (große Flugzeuge)
 //   units/soldier.js   soldier: alle Infanterie-Arten (INFANTRY bildet Einheitentyp → o.kind ab)
 // Neue Einheit: Modellfunktion in die passende Familie (bei neuer Art eine neue Datei unter units/, höchstens 20 KB, in sw.js
 // und units/CLAUDE.md eintragen), exportieren, hier importieren und in MODELS bzw. INFANTRY eintragen. Rezept: docs/rezept-einheiten.md.
@@ -30,7 +30,7 @@ import { littlebird, drone, fpv, gunship, transporter } from './units/rotor.js';
 import { f16, su27 } from './units/jets.js';
 import { F22_MISSILES, f22 } from './units/f22.js';
 import { u2 } from './units/u2.js';
-import { a10, c130 } from './units/planes.js';
+import { a10, b2, c130 } from './units/planes.js';
 import { soldier } from './units/soldier.js';
 import { tankMesh } from './units/meshunit.js';
 import { sprite, blit, spriteDpr, peek } from './spritecache.js';
@@ -44,7 +44,7 @@ const ISO_SCALE = 1.35; // Iso: Modelle etwas größer als ihre Grundfläche (wi
  // Richtungen der Fahrzeuge, Hubschrauber und Jets in Iso
  // Richtungen der Soldaten in Iso
 
-const MODELS = { tank, ifv, flak, sam, gepard, pzh, mlrs, truck, scout, fobTruck, engineer, excavator, bridgelayer, littlebird, drone, fpv, gunship, transporter, recovery, jammer, f16, f22, su27, u2, a10, c130 };
+const MODELS = { tank, ifv, flak, sam, gepard, pzh, mlrs, truck, scout, fobTruck, engineer, excavator, bridgelayer, littlebird, drone, fpv, gunship, transporter, recovery, jammer, f16, f22, su27, u2, a10, b2, c130 };
 // Modelle aus Dateien (Paket „Modelle aus Dateien“, units/meshunit.js) als Variante „typ@stil“ neben dem gebauten Modell. Im Spiel nur mit
 // URL-Parameter ?modelle=glb (setUnitStyle, main.js); Vorschau: node tools/unitpreview.mjs tank@glb
 const VARIANTS = { 'tank@glb': tankMesh };
@@ -165,7 +165,7 @@ function lookOf(u, now) {
     for (const w of u.weapons ?? []) n += w.rounds | 0;
     return { missiles: Math.min(F22_MISSILES, n), gear: true };
   }
-  if (u.type === 'u2' || u.type === 'a10' || u.type === 'c130') return { gear: jetGrounded(u) }; // keine Waffen: nur Boden (Fahrwerk, Stützräder, hängende Flügel) oder Flug
+  if (u.type === 'u2' || u.type === 'a10' || u.type === 'b2' || u.type === 'c130') return { gear: jetGrounded(u) }; // keine Waffen: nur Boden (Fahrwerk, Stützräder, hängende Flügel) oder Flug
   return {};
 }
 

@@ -239,13 +239,34 @@ export function unitHitChance(s, t, w) {
  * (Forschung acc verkleinert die Streuung), fliegt shellSpeed px/s und trifft mit Splash (impact).
  */
 function fireUnitShell(game, u, w, tx, ty) {
+  if (w.spec.bomb) ({ x: tx, y: ty } = bombPoint(u, w.spec)); // Bombe: fällt voraus, nicht genau aufs Ziel (Paket „Bomber“)
   const r = (w.spec.spread ?? 0) / modOf(game, u, 'acc') * Math.sqrt(game.rng.next());
   const a = game.rng.next() * Math.PI * 2;
   const p = createShell(game.newId(), u.team, u.x, u.y, tx + Math.cos(a) * r, ty + Math.sin(a) * r, w.spec);
   p.mul = modOf(game, u, 'dmg');
   game.projectiles.push(p);
+  if (w.spec.bomb) {
+    p.duration = w.spec.fall; // fällt in fall s aus der Flughöhe (Bild: render3d/fx3d.js shell3d)
+    p.bomb = true;
+    return;
+  }
   game.addEffect('muzzle', u.x, u.y, u.team, tx, ty, 'mortar');
 }
+
+/**
+ * Aufschlagpunkt einer jetzt geworfenen Bombe (Paket „Bomber“): sie behält das Tempo des Flugzeugs und fliegt in der Fallzeit
+ * spec.fall um Tempo × fall voraus.
+ */
+function bombPoint(u, spec) {
+  const run = (u.jet?.v ?? u.def.speed) * spec.fall;
+  return { x: u.x + Math.cos(u.angle) * run, y: u.y + Math.sin(u.angle) * run };
+}
+
+/** Fiele eine jetzt geworfene Bombe höchstens spec.range vom Punkt (x, y) entfernt? */
+const bombOver = (u, spec, x, y) => {
+  const p = bombPoint(u, spec);
+  return Math.hypot(p.x - x, p.y - y) <= spec.range;
+};
 
 /**
  * Störsender (Paket E9): Lenkwaffen (Spec guided) treffen ein Ziel seltener, wenn es im Umkreis jamRange um einen lebenden
@@ -350,7 +371,7 @@ function throughWalls(game, s, t, dmg, shell = false) {
 const weaponReaches = (game, u, w, t) =>
   throughWalls(game, u, t, w.spec.damage, !!w.spec.shell) && // hohe Mauern halten Direktfeuer auf (Paket „Mauern“)
   (!isHighAlt(t) || !!w.spec.antiHighAlt) && // hochfliegende U-2 nur von Waffen mit antiHighAlt (seit v5.83)
-  inRange(u, t, w.spec.range * rangeMul(game, u) + reachBonus(game, u)) &&
+  (w.spec.bomb ? !t.def?.air && bombOver(u, w.spec, t.x, t.y) : inRange(u, t, w.spec.range * rangeMul(game, u) + reachBonus(game, u))) && // Bombe: Aufschlag nahe am Ziel
   !(w.spec.minRange && Math.hypot(t.x - u.x, t.y - u.y) < w.spec.minRange) &&
   houseCanFire(game, u, t); // Besatzer schießen nur durch eine Fensterseite (seit v5.67)
 
@@ -360,7 +381,8 @@ function unitFireAtGround(game, u) {
   const d = Math.hypot(t.x - u.x, t.y - u.y);
   let dry = false;
   for (const w of u.weapons) {
-    if (!w.spec.shell || w.cd > 0 || d > w.spec.range * rangeMul(game, u) || d < (w.spec.minRange ?? 0)) continue;
+    if (!w.spec.shell || w.cd > 0) continue;
+    if (w.spec.bomb ? !bombOver(u, w.spec, t.x, t.y) : d > w.spec.range * rangeMul(game, u) || d < (w.spec.minRange ?? 0)) continue; // Bombenteppich: über dem Punkt
     if (w.rounds < 1) {
       dry = true;
       continue;

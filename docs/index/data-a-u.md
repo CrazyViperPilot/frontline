@@ -99,7 +99,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - EXCAV_RESERVE – Geld, das nach dem Kauf eines Baggers übrig bleiben soll
 - EXCAV_SAFE_R – px: kein Baggern, solange sichtbare bewaffnete Gegner so nah an der zu räumende…
 
-## balance.js (47 KB)
+## balance.js (48 KB)
 - QUICK – == SCHNELLEINSTELLUNGEN == Hier ändern; BALANCE unten liest diese Werte
 - BALANCE
 
@@ -143,5 +143,5 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## research.js (16 KB)
 - RESEARCH
 
-## units.js (38 KB)
+## units.js (40 KB)
 - UNITS

@@ -210,9 +210,9 @@ export const targetMethods = {
 
   /** Mörser-Ziel: Klick auf die Karte, alle gewählten Mörser in Reichweite feuern dorthin. */
   confirmMortarTarget(wx, wy) {
-    const ids = this.selected().filter((e) => (e.kind === 'building' && e.def.weapon && e.def.weapon.shell) || (e.kind === 'unit' && e.def.indirect)).map((e) => e.id);
+    const ids = this.selected().filter((e) => (e.kind === 'building' && e.def.weapon && e.def.weapon.shell) || (e.kind === 'unit' && (e.def.indirect || e.def.bomber))).map((e) => e.id);
     if (!ids.length) {
-      this.message('Kein Mörser und keine Artillerie gewählt');
+      this.message('Kein Mörser, keine Artillerie und kein Bomber gewählt');
       this.setMode('normal');
       return;
     }

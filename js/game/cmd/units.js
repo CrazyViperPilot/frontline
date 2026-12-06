@@ -183,22 +183,32 @@ export function cmdDeploy(game, team, cmd) {
 
 /**
  * { type: 'mortarTarget', ids, x, y }: gewählte eigene Mörser feuern auf den Punkt (ohne x/y: Ziel löschen).
- * Nur Mörser in Reichweite (zwischen minRange und range) nehmen das Ziel an.
+ * Nur Mörser in Reichweite (zwischen minRange und range) nehmen das Ziel an; Bomber fliegen hin und werfen einen Bombenteppich.
  */
 export function cmdMortarTarget(game, team, cmd) {
   const mortars = [];
   const guns = []; // Artillerie-Einheiten (Panzerhaubitze, seit v5.19)
+  const bombers = []; // Bomber (Paket „Bomber“): Bombenteppich auf den Punkt, ohne Reichweitengrenze
   for (const id of new Set(Array.isArray(cmd.ids) ? cmd.ids : [])) {
     const b = game.getEntity(id);
     if (b && b.kind === 'building' && b.team === team && b.def.weapon && b.def.weapon.shell) mortars.push(b);
     else if (b && b.kind === 'unit' && b.alive && b.team === team && b.def.indirect) guns.push(b);
+    else if (b && b.kind === 'unit' && b.alive && b.team === team && b.def.bomber) bombers.push(b);
   }
-  if (!mortars.length && !guns.length) return fail('Kein Mörser und keine Artillerie gewählt');
+  if (!mortars.length && !guns.length && !bombers.length) return fail('Kein Mörser, keine Artillerie und kein Bomber gewählt');
   if (!Number.isFinite(cmd.x) || !Number.isFinite(cmd.y)) {
-    for (const b of [...mortars, ...guns]) b.fireTarget = null;
-    return { ok: true, count: mortars.length + guns.length };
+    for (const b of [...mortars, ...guns, ...bombers]) b.fireTarget = null;
+    return { ok: true, count: mortars.length + guns.length + bombers.length };
   }
   let n = 0;
+  if (bombers.length) {
+    // Angriffsmarsch zum Punkt: abgestellte Bomber starten (aircraft.js wantsOut), in der Luft fliegen sie Anflüge auf fireTarget
+    const r = cmdMove(game, team, { type: 'attackMove', ids: bombers.map((u) => u.id), x: cmd.x, y: cmd.y });
+    if (r.ok) {
+      for (const u of bombers) u.fireTarget = { x: cmd.x, y: cmd.y };
+      n += bombers.length;
+    }
+  }
   let reason = 'Ziel außer Reichweite';
   for (const u of guns) {
     const w = u.weapons.find((x) => x.spec.shell)?.spec;

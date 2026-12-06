@@ -99,6 +99,17 @@
   Die KI baut F-22 als Anteil `CITY.ai.f22Share` ihrer Kampfflugzeuge (PRD §10, [ki-luft-stadt.md](ki-luft-stadt.md) „Luft“).
 - **A-10 (Erdkampfflugzeug, Paket E12):** Langsamer als F-16, F-22 und Su-27, Kreisen und Heimflug über die vorhandene Jet-Logik.
   Die KI baut sie, sobald sie genug gegnerische schwere Fahrzeuge gesehen hat (`CITY.ai.a10Heavy`, PRD §10, [ki-luft-stadt.md](ki-luft-stadt.md) „Luft“).
+- **B-2 (Tarnkappenbomber, Paket „Bomber“, Daniels Wunsch 2026-12-06):** Nurflügler vom Stellplatz, belegt beide Plätze (wie die U-2), Freischaltung
+  „Schnellwartung“ (Erdkampf, Stufe 9). Wirft **16 Bomben** (`UNITS.b2.weapons`, nur Bodenziele): Eine Bombe ist eine Granate (`shell`) mit `bomb`,
+  sie behält das Tempo des Flugzeugs und schlägt nach `fall` s um Tempo × `fall` voraus ein (`bombPoint` in `js/game/combat.js`); geworfen wird,
+  wenn dieser Aufschlagpunkt höchstens `range` vom Ziel liegt, alle `cooldown` s eine. Schaden beim Aufschlag wie eine Granate mit `splash`
+  (linear abfallend, nie eigene Einheiten). Flak und Phalanx können Bomben wie Granaten abfangen.
+  **Bombenanflug** (`bombRun` in `js/game/aircraft.js`): Statt das Ziel zu verfolgen, fliegt der Bomber darüber hinweg, danach `BALANCE.jets.bombExtend` s
+  geradeaus weg, wendet und fliegt neu an; so kommt er nach jeder Wende gerade über das Ziel. Ein Anflug ist vorbei, wenn das Ziel näher als `bombPass`
+  ist oder seitlich/hinten (Winkel über `bombBehind`) und näher als `bombNear` liegt.
+  **Ziele:** Angriff auf einen Gegner, Angriffsmarsch und Luftschlag wie die A-10 (er gilt als Jet mit Bodenwaffen); dazu **Bombenteppich (G)**:
+  Punkt anklicken (Befehl `mortarTarget`), der Bomber startet, fliegt Anflüge über den Punkt und wirft dort alle Bomben, dann fliegt er heim
+  (Meldung „keine Bomben“), das Ziel erlischt. Die KI baut keine B-2 (`tools/ai-gaps.mjs`).
 - **C-130 (Transportflugzeug, Paket E13):** Absetzen mit dem Fallschirm (Befehl `paradrop`, `js/game/paradrop.js`, Werte `dropReach`, `dropRadius`, `chuteTime` in `UNITS.c130`)
 - **Su-27 (Kampfflugzeug, Paket „Su-27“):** Luft-Luft-Lenkraketen an den Flügelspitzen, nur gegen Hubschrauber und Flugzeuge, und Luft-Boden-Raketen unter den Flügeln (Panzer, Fahrzeuge,
   Gebäude), parallel feuernd.
@@ -218,6 +229,7 @@ Ein Test meldet, wenn sie nicht mehr zur Config passen.
 | F-16 | K | 3 | 450 | 420 | 560 | 640 | 2600 Geld | 40 s | 55 / 1 | 320 | 2 | Stellplatz |
 | F-22 | I | 3 | 500 | 460 | 600 | 700 | 3500 Geld | 55 s | 55 / 1 | 450 | 2 | Stellplatz |
 | A-10 | D | 3 | 700 | 252 | 560 | 340 | 2800 Geld | 45 s | 90 / 1 | 360 | 2 | Stellplatz |
+| B-2 | B | 5 | 900 | 230 | 520 | 110 | 4500 Geld | 75 s | 160 / 1 | 600 | 2 | Stellplatz |
 | C-130 | C | 3 | 900 | 200 | 400 | – | 3000 Geld | 60 s | 90 / 1 | 380 | 3 | Stellplatz |
 | Su-27 | S | 3 | 480 | 450 | 560 | 640 | 2800 Geld | 45 s | 75 / 1 | 330 | 2 | Stellplatz |
 | U-2 | O | 3 | 400 | 300 | 300 | – | 2600 Geld | 50 s | 180 / 1 | 300 | 2 | Stellplatz |
@@ -273,6 +285,7 @@ Reichweite in px, Kadenz = Sekunden zwischen Schüssen.
 | F-16: Luft-Boden-Rakete | 600 | 2,5 | 2 | 150 | 160 | 650 | 1150 | 700 | – | – | bevorzugt gegen Schwer, Leicht; Trefferchance 92 % × Entfernungs-Faktor |
 | F-22: Wärmesuchrakete | 700 | 2,2 | 6 | 150 | – | – | – | – | 700 | 700 | bevorzugt gegen Luft; Trefferchance 94 % × Entfernungs-Faktor; nur Luftziele |
 | A-10: Bordkanone | 340 | 0,12 | 400 | 2 | 25 | 60 | 35 | 40 | – | – | bevorzugt gegen Inf, Leicht, Schwer, Geb; Trefferchance 70 % × Entfernungs-Faktor |
+| B-2: Bomben 900 kg | 110 | 0,25 | 16 | 30 | 150 | 190 | 170 | 320 | – | – | bevorzugt gegen Inf, Leicht, Schwer, Geb |
 | Su-27: Wärmesuchrakete | 640 | 2,5 | 2 | 150 | – | – | – | – | 700 | 700 | bevorzugt gegen Luft; Trefferchance 92 % × Entfernungs-Faktor; nur Luftziele |
 | Su-27: Luft-Boden-Rakete | 600 | 2,5 | 2 | 150 | 160 | 650 | 1150 | 700 | – | – | bevorzugt gegen Schwer, Leicht; Trefferchance 92 % × Entfernungs-Faktor |
 | Flakpanzer: Flak | 330 | 0,8 | 30 | 20 | – | – | – | – | 40 | 40 | Trefferchance 85 % × Tempo-Faktor × Entfernungs-Faktor; nur Luftziele |

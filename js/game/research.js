@@ -21,7 +21,7 @@ const ADD = new Set(['regen']); // Werte, die sich addieren (sonst multipliziere
 
 const GROUP_NAME = {
   inf: 'Infanterie', tank: 'Kampfpanzer', ifv: 'Schützenpanzer', aa: 'Flugabwehr', log: 'LKW, Baufahrzeug und Bergepanzer', heli: 'Hubschrauber und Drohnen',
-  jet: 'Kampfflugzeuge', cas: 'A-10', spaa: 'Flakpanzer Gepard', art: 'Artillerie', veh: 'Bodenfahrzeuge', air: 'Hubschrauber und Flugzeuge', all: 'alle Einheiten', bld: 'Militärgebäude',
+  jet: 'Kampfflugzeuge', cas: 'A-10 und B-2', spaa: 'Flakpanzer Gepard', art: 'Artillerie', veh: 'Bodenfahrzeuge', air: 'Hubschrauber und Flugzeuge', all: 'alle Einheiten', bld: 'Militärgebäude',
 };
 const STAT_TEXT = {
   range: (m) => `Waffenreichweite +${pct(m)}`,

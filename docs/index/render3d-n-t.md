@@ -1,4 +1,4 @@
-# Symbol-Index render3d (Teil 3 von 4, nature3d.js bis trees3d.js)
+# Symbol-Index render3d (Teil 3 von 4, nature3d.js bis town3d.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render3d/`. Pfade relativ zu `js/render3d/`.
 
@@ -31,6 +31,13 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - draw(gl, groundScene, objScene, cam3, skip) – Linien über das fertige Bild der Objekte legen (gl.autoClear ist aus)
   - dispose()
 
+## post3d.js (5.3 KB)
+- class Post3D – Zwischenbild mit Tiefe und letzter Durchlauf auf die Leinwand
+  - constructor()
+  - begin(gl) – Vor dem Bild: Zwischenbild in Leinwandgröße als Ziel setzen
+  - end(gl, cam3, camera, mood, ao, depth) – Nach dem Bild: Zwischenbild bearbeitet auf die Leinwand
+  - dispose()
+
 ## props3d.js (14 KB)
 - VS
 - FS
@@ -49,7 +56,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - stats() – Props im Bild je Art und sichtbare Sätze (= Draw-Calls ohne Schattenkarte), Dre…
   - dispose()
 
-## renderer3d.js (64 KB)
+## renderer3d.js (65 KB)
 - STATIC_CACHE_MARGIN – Puffer-Rand um den sichtbaren Ausschnitt (Welt-px) für statische Instanzen
 - class Renderer3D
   - constructor(canvas, game, camera, team, gl, opts) – gl: fertiger THREE.WebGLRenderer (make3D)
@@ -147,18 +154,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - townKey(ck, level, variant) – Schlüssel einer Variante: Art, Stufe, Farbvariante (Teamfarbe bei TEAM_SHOWN üb…
 - townGeometry(ck, level, variant, _color, coarse) – Geometrie des Stadthauses (Zellenart ck, Stufe, Farbvariante) wie townhouses.js…
 - FAMILIES – Gebäudefamilien: name (für stats), has(b): gehört das Objekt (cityBuildings) da…
-- class Town3D – Gebäude im Spiel (Renderer3D, Durchlauf „Objekte“): je Variante ein InstancedMe…
-  - constructor(families)
-  - begin(frame, zoom, keepStatic) – Bildanfang: Licht, Schnee, Nacht und Schattenstärke für alle Gebäude (setKitFra…
-  - glassMat(alpha) – Material der halb durchsichtigen Sätze mit Deckkraft alpha (je Wert eines, beim…
-  - setOf(id, fam, geo, need, glass, dyn, b, coarse) – Satz einer Variante, beim ersten Gebrauch angelegt; ist er voll, wird er verdop…
-  - familyOf(b) – Passende Familie zu b (ohne Closure-Allokation von Array.prototype.find)
-  - add(b, h) – Gebäude b (cityBuildings) am Boden der Höhe h (Zahl oder Funktion des Gegenstüc…
-  - place(id, fam, geo, b, at, h, glass, dyn, coarse) – Eine Instanz in den Satz id (Geometrie geo, glass = Material eines halb durchsi…
-  - end() – Bildende: Zahl je Satz setzen, leere Sätze verstecken
-  - stats(name) – Gebäude, sichtbare Varianten (= Draw-Calls ohne Schattenkarte) und Dreiecke im…
-  - dispose()
-
-## trees3d.js (25 KB)
-- TREE_SHAPES – Formen je Art in 3D (die Drehung je Baum sorgt für weitere Vielfalt)
-- TREE_SPECIES

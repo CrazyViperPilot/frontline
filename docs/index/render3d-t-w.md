@@ -1,8 +1,23 @@
-# Symbol-Index render3d (Teil 4 von 4, trees3d.js bis wrecks3d.js)
+# Symbol-Index render3d (Teil 4 von 4, town3d.js bis wrecks3d.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render3d/`. Pfade relativ zu `js/render3d/`.
 
-## trees3d.js (Fortsetzung)
+## town3d.js (Fortsetzung)
+- class Town3D – Gebäude im Spiel (Renderer3D, Durchlauf „Objekte“): je Variante ein InstancedMe…
+  - constructor(families)
+  - begin(frame, zoom, keepStatic) – Bildanfang: Licht, Schnee, Nacht und Schattenstärke für alle Gebäude (setKitFra…
+  - glassMat(alpha) – Material der halb durchsichtigen Sätze mit Deckkraft alpha (je Wert eines, beim…
+  - setOf(id, fam, geo, need, glass, dyn, b, coarse) – Satz einer Variante, beim ersten Gebrauch angelegt; ist er voll, wird er verdop…
+  - familyOf(b) – Passende Familie zu b (ohne Closure-Allokation von Array.prototype.find)
+  - add(b, h) – Gebäude b (cityBuildings) am Boden der Höhe h (Zahl oder Funktion des Gegenstüc…
+  - place(id, fam, geo, b, at, h, glass, dyn, coarse) – Eine Instanz in den Satz id (Geometrie geo, glass = Material eines halb durchsi…
+  - end() – Bildende: Zahl je Satz setzen, leere Sätze verstecken
+  - stats(name) – Gebäude, sichtbare Varianten (= Draw-Calls ohne Schattenkarte) und Dreiecke im…
+  - dispose()
+
+## trees3d.js (25 KB)
+- TREE_SHAPES – Formen je Art in 3D (die Drehung je Baum sorgt für weitere Vielfalt)
+- TREE_SPECIES
 - class Geo – Sammelt Dreiecke: Lage, Normale, Farbe, aTone
   - constructor()
   - vert(p, n, col, tone)

@@ -255,6 +255,9 @@
     Stadthäuser, Werke) ab Zoom 0,5 abwärts grob, „Mittel“ ab 0,8 bzw. 0,7, „Niedrig“ immer grob (Büsche grob: ohne 3D-Beeren, Farn mit
     5 statt 9 Wedeln, kahle Sträucher im Winter mit 4 statt 7 Ruten; `BALANCE.detail3d.levels.*.bushLod`); dazu 65 % bzw. 35 % der Regentropfen,
     Schneeflocken und Spritzer und 75 % bzw. 50 % der Schwaden je Rauch- und Dampfsäule.
+    „Hoch“ und „Mittel“ bearbeiten das fertige Bild nach (`js/render3d/post3d.js`, `BALANCE.post3d`): Luftdunst nach hinten in der Farbe
+    der Lichtstimmung und eine Farbabstimmung (Helligkeitskurve, Sättigung, warme Lichter); „Hoch“ dazu Kontaktschatten an Ecken und
+    Fußpunkten. `?post=0` schaltet die Nachbearbeitung für Vergleichsfotos ab.
     „Hoch“ und „Mittel“ ziehen dunkle Umrisslinien um
     Einheiten, Gebäude, Bäume und Props (`render3d/outline3d.js`, `BALANCE.detail3d.levels.*.outline`), „Niedrig“ nicht. Wirkt sofort.
     Alle Bäume bleiben stehen (Wald ist Deckung, darf nicht verschwinden).

@@ -1,4 +1,4 @@
-# js/render3d/ – Darstellung mit three.js (Plan `docs/archiv/`; einzige Darstellung, braucht WebGL2)
+# js/render3d/ – Darstellung mit three.js (einzige Darstellung, WebGL2)
 
 Liest den Spielzustand, ändert ihn nie. Darf `js/render/` lesen (Kamera, Farben, Sprite-Cache), nie umgekehrt.
 three nur aus `../vendor/three/three.module.min.js` (Regel 5).
@@ -7,7 +7,7 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `ground3d.js` – 3D-Boden: 512-px-Kacheln (`tileIndex`), Erdschnitt, Wasser. `Ground3D`
 - `fog3d.js` – 3D-Nebel: Kriegsnebel (`FS_FOG`) auf den Boden-Kacheln, Textur aus `fogData`. `Fog3D`
 - `fx3d.js` – Effekte als Teilchen (Feuer, Spur, Rauch), ein Draw-Call. `Fx3D`, `effect3d`, `smoke3d`
-- `units3d.js` – Einheiten als InstancedMesh (Wanne, Turm, Teamfarbe je Instanz, Lackfoto). `Units3D`
+- `units3d.js` – Einheiten als InstancedMesh (Teamfarbe je Instanz, Lackfoto). `Units3D`
 - `wrecks3d.js` – Fahrzeugwracks (verkohlt, Turm verdreht/abgesprengt, sinkend, Instancing). `Wrecks3D`
 - `trees3d.js` – Bäume als InstancedMesh je Form, grob fern. `Trees3D`, `treeGeometry`
 - `nature3d.js` – Büsche, Felsen, Tiere je Form instanziert (`bush3d`, `rock3d`, `animal3d`). `Nature3D`
@@ -33,7 +33,8 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `lights3d.js` – Tag/Nacht: Durchlauf „Lichter“ (Fenster, Laternen, Schein, Nebeldämpfung). `Lights3D`, `lightSources`, `flashSources`, `GLOW`
 - `shade3d.js` – Licht der Objekte (GLSL-Baustein). `SHADE`, `SHADE_GLSL`
 - `outline3d.js` – Umrisslinien nach „Objekte“. `Outline3D`
-- `screen3d.js` – Bodenmarken (Quad bzw. projiziert), Wetterschleier, Lichtstimmung in WebGL. `Screen3D`, `composeVeil`
+- `post3d.js` – Nachbearbeitung: Kontaktschatten, Dunst, Farbabstimmung. `Post3D`
+- `screen3d.js` – Bodenmarken, Wetterschleier, Lichtstimmung. `Screen3D`, `composeVeil`
 - `maptown3d.js` – Kartenstadt (Instanzfarbe, LOD), Leitungen. `mapTownGeometry`, `mapTownColor`, `Wires3D`
 
 ## Besonderheiten

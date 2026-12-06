@@ -19,6 +19,7 @@ import { Weather3D, weatherShares } from './weather3d.js';
 import { setKitWet, setKitGlow } from './kit3d.js';
 import { Lights3D, GLOW, glowOf, nightOf, elevOf, lightSources, flashSources, flashOf } from './lights3d.js';
 import { Screen3D } from './screen3d.js';
+import { Post3D } from './post3d.js';
 import { Fx3D, effect3d, shell3d, missile3d, MISSILE_TRAIL, smoke3d, steam3d, citySmoke3d } from './fx3d.js';
 import { drawMine } from '../render/fx.js';
 import { bridgeUnder } from '../game/river.js';
@@ -236,6 +237,8 @@ export class Renderer3D extends Renderer {
     this.weatherScene.add(this.weatherRoot);
     this.weather3d = new Weather3D();
     this.weatherRoot.add(this.weather3d.group);
+    this.post3d = new Post3D(); // Nachbearbeitung: Dunst, Kontaktschatten, Farbabstimmung
+    this.noPost = opts.post === false; // ?post=0 (Vergleichsfotos)
     this.setDetail(opts.detail ?? 'high'); // Detail (3D), Stufe setzt main.js (Pausenmenü)
     // Lichter: eigene Szene nach „Wetter“, additiv über der Lichtstimmung (lights3d.js); false: Fenster nur unter der Stimmung wie bisher
     this.lightsScene = new THREE.Scene();
@@ -454,6 +457,8 @@ export class Renderer3D extends Renderer {
     this.weather3d.particles = L.particles;
     this.fx3d.smoke = L.smoke;
     this.outlineOn = L.outline;
+    this.postOn = !!L.post && !this.noPost;
+    this.aoOn = !!L.ao;
   }
 
   /** Pixeldichte so, dass das Bild höchstens PIXEL_BUDGET_3D Gerätepixel hat (mindestens 1×), in Schritten von 0,05. */
@@ -497,10 +502,20 @@ export class Renderer3D extends Renderer {
     this.bridge3dGround = !this.cubes ? (this.sun.on ? 'foam' : 'foam+shadow') : null; // Brücken und Furtstangen: Mesh im Durchlauf „Objekte“
     this.wet = !this.cubes ? weatherShares(this.game.weather).wet : 0;
     setKitWet(this.wet);
+    this.outlineDrawn = false; // Tiefenbild der Umrisslinien in diesem Bild (Dunst, Kontaktschatten in post3d.js)
     this.frame3d = false; // Kamera für dieses Bild noch nicht gesetzt
     this.wires3dShown = false;
     this.ways3dShown = false; // setzt terrain3d, wenn die Bodenschicht in diesem Bild aus three kommt
-    super.render(view); // gleicht auch Relief und Größe ab
+    const post = this.postOn && !this.cubes;
+    if (post) this.post3d.begin(this.gl); // alle Durchläufe ins Zwischenbild, dann bearbeitet auf die Leinwand (post3d.js)
+    try {
+      super.render(view); // gleicht auch Relief und Größe ab
+    } finally {
+      if (post) {
+        if (this.frame3d) this.post3d.end(this.gl, this.cam3, this.camera, this.mood, this.aoOn, this.outlineDrawn ? this.outline3d.rt.depthTexture : null);
+        else this.gl.setRenderTarget(null);
+      }
+    }
     if (this.cubes) this.markProbes();
   }
 
@@ -1139,7 +1154,10 @@ export class Renderer3D extends Renderer {
       gl.clearDepth();
       gl.render(this.objScene, this.cam3);
       // 4. Umrisslinien über die Objekte (vor Nebel und Wetter, die sie mit abdecken)
-      if (this.outlineOn && !this.cubes) this.outline3d.draw(gl, this.groundScene, this.objScene, this.cam3, this.billboards.mesh);
+      if (this.outlineOn && !this.cubes) {
+        this.outline3d.draw(gl, this.groundScene, this.objScene, this.cam3, this.billboards.mesh);
+        this.outlineDrawn = true;
+      }
     } finally {
       this.cam3.layers.set(0);
       gl.autoClear = true;
@@ -1335,6 +1353,7 @@ export class Renderer3D extends Renderer {
     this.weather3d.dispose();
     this.lights3d.dispose();
     this.screen3d.dispose();
+    this.post3d.dispose();
     this.sun.dispose();
     this.gl.domElement?.remove?.();
     if (this.canvas?.style) this.canvas.style.background = '';

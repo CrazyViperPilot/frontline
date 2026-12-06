@@ -491,13 +491,30 @@ export const BALANCE = {
   detail3d: {
     levels: {
       // outline: Umrisslinien an Objekten (render3d/outline3d.js, zeichnet Gelände und Objekte ein zweites Mal als Tiefe)
-      low: { treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false },
-      mid: { treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true },
-      high: { treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true },
+      // post: Nachbearbeitung (Dunst, Farbabstimmung, render3d/post3d.js), ao: dazu Kontaktschatten (16 Tiefenproben je Pixel)
+      low: { treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false, post: false, ao: false },
+      mid: { treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true, post: true, ao: false },
+      high: { treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true, post: true, ao: true },
     },
     phone: 'mid',
     desktop: 'high',
     weak: 'low',
+  },
+  // Nachbearbeitung der Ansicht 3D (rein optisch, render3d/post3d.js; an ab Detailstufe Mittel, Kontaktschatten nur Hoch).
+  // ao: Kontaktschatten aus der Tiefe (k Stärke 0 … 1, radius Abstand der Proben in CSS-Pixeln, range Welt-px: weiter vorne liegende
+  // Nachbarn zählen nicht, damit Ränder vor dem Hintergrund keinen Hof bekommen). haze: Luftdunst ab start bis end Bildhöhen hinter
+  // der Bildmitte. grade.contrast: Anteil der S-Kurve. mood: je Lichtstimmung Dunstfarbe (haze), Dunststärke (hazeK), Sättigung
+  // (sat, 1 = unverändert) und warm (> 0: Lichter wärmer, Schatten kühler).
+  post3d: {
+    ao: { k: 0.55, radius: 7, range: 60 },
+    haze: { start: 0.1, end: 1.6 },
+    grade: { contrast: 0.22 },
+    mood: {
+      morning: { haze: [214, 200, 196], hazeK: 0.4, sat: 1.05, warm: 0.03 },
+      day: { haze: [196, 210, 222], hazeK: 0.35, sat: 1.06, warm: 0.02 },
+      evening: { haze: [226, 176, 138], hazeK: 0.4, sat: 1.08, warm: 0.05 },
+      night: { haze: [40, 50, 72], hazeK: 0.4, sat: 0.9, warm: -0.03 },
+    },
   },
   // Bildrate (Pausenmenü „Bildrate“, nur Darstellung): höchstens so viele Bilder je Sekunde (0 = frei, so schnell wie der Bildschirm).
   // 60 reichen für ein Echtzeit-Strategiespiel und schonen Grafikkarte, Lüfter und Akku auf 120- bis 144-Hz-Bildschirmen.

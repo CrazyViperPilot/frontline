@@ -20,7 +20,7 @@ import { setKitWet, setKitGlow } from './kit3d.js';
 import { Lights3D, GLOW, glowOf, nightOf, elevOf, lightSources, flashSources, flashOf } from './lights3d.js';
 import { Screen3D } from './screen3d.js';
 import { Post3D } from './post3d.js';
-import { Fx3D, effect3d, shell3d, missile3d, MISSILE_TRAIL, smoke3d, steam3d, citySmoke3d } from './fx3d.js';
+import { Fx3D, aftermath3d, effect3d, shell3d, missile3d, MISSILE_TRAIL, smoke3d, steam3d, citySmoke3d } from './fx3d.js';
 import { drawMine } from '../render/fx.js';
 import { bridgeUnder } from '../game/river.js';
 import { Sun3D, CATCH } from './sun3d.js';
@@ -456,6 +456,8 @@ export class Renderer3D extends Renderer {
     this.towns3d.lodZoom = L.buildLod;
     this.weather3d.particles = L.particles;
     this.fx3d.smoke = L.smoke;
+    this.fx3d.soft = !!L.softFx;
+    this.fx3d.after = L.after ?? 0;
     this.outlineOn = L.outline;
     this.postOn = !!L.post && !this.noPost;
     this.aoOn = !!L.ao;
@@ -1281,7 +1283,8 @@ export class Renderer3D extends Renderer {
     const smokes = this.isoSmokes(f);
     const fx = this.fx3d;
     this.fxRoot.updateMatrixWorld();
-    fx.begin(this.cam3, this.fxRoot, this.camera.zoom, f.dpr, this.lightVec());
+    fx.begin(this.cam3, this.fxRoot, this.camera.zoom, f.dpr, this.lightVec(), g.time);
+    aftermath3d(fx);
     for (const p of shells) shell3d(fx, p, ground);
     for (const m of this.visibleMissiles(f)) missile3d(fx, m, ground, this.missileLift(m), this.missileLift(m, MISSILE_TRAIL));
     for (const e of ups) effect3d(fx, e, ground);

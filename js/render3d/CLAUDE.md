@@ -6,7 +6,7 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `renderer3d.js` – `Renderer3D` (Unterklasse von `Renderer`, gleiche Schnittstelle), `make3D` (null ohne WebGL2)
 - `ground3d.js` – 3D-Boden: 512-px-Kacheln (`tileIndex`), Erdschnitt, Wasser. `Ground3D`
 - `fog3d.js` – 3D-Nebel: Kriegsnebel (`FS_FOG`) auf den Boden-Kacheln, Textur aus `fogData`. `Fog3D`
-- `fx3d.js` – Effekte als Teilchen (Feuer, Spur, Rauch), ein Draw-Call. `Fx3D`, `effect3d`, `smoke3d`
+- `fx3d.js` – Effekte als Teilchen, ein Draw-Call. `Fx3D`, `effect3d`, `smoke3d`, `aftermath3d`
 - `units3d.js` – Einheiten als InstancedMesh (Teamfarbe je Instanz, Lackfoto). `Units3D`
 - `wrecks3d.js` – Fahrzeugwracks (verkohlt, Turm verdreht/abgesprengt, sinkend, Instancing). `Wrecks3D`
 - `trees3d.js` – Bäume als InstancedMesh je Form, grob fern. `Trees3D`, `treeGeometry`
@@ -15,7 +15,7 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `sun3d.js` – Sonne, Schattenkarte über dem Ausschnitt, gekachelter Schattenfänger, Stufen. `Sun3D`, `CATCH`, `CAST`
 - `billboards.js` – gemalte Bilder (`blit`) als Vierecke aus einem Atlas (≤ 4 Seiten). `Billboards`
 - `camera3d.js` – three-Kamera aus `Camera` (parallel oder perspektivisch): `makeWorldRoot`, `makePerspCamera`, `syncIsoCamera`, `projectWorld`
-- `testscene.js` – Prüfwürfel (`?cubes=1`). `probePoints`, `buildTestCubes`
+- `testscene.js` – Prüfwürfel (`?cubes=1`)
 - `solids3d.js` – Körperliste → Geometrie: `solidsToGeometry`, `teamSolidsToGeometry`, `modelGeometry`, `modelTeamGeometry`
 - `index3d.js` – gleiche Ecken bitgenau zusammenlegen, Index setzen. `indexGeometry`, `joinIndex`
 - `kit3d.js` – Gebäude-Baukasten (Teile wie isokit.js). `Kit3D`, `makeKitMaterial`, `setKitFrame`, `setKitGlow`

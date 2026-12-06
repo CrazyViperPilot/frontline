@@ -115,4 +115,5 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | 3D, Kartenstadt (Häuser in elf Typen, im Editor wählbar, Hallen, Mauern, Turm, Masten, Leitung) | `zone-gelaende` | `render3d/maptown3d.js` | `town3d.js`, `render/maptown.js` | `maptown3d` |
 | Einheiten und Wracks in 3D (Instancing über Teams, Lackfoto, verkohlte Fahrzeugwracks mit Turm) | – | `render3d/units3d.js`, `wrecks3d.js` | `renderer3d.js` `unit3d`, `wreck3d`; `solids3d.js` | `wrecks3d` |
 | Objektlicht: Himmelslicht, Sonne warm/kühl, Umrisslinien (Detailstufe) | `steuerung-oberflaeche` | `render3d/shade3d.js`, `outline3d.js` | `renderer3d.js` Durchlauf „Objekte“ | `outline3d` |
+| Kampfeffekte 3D: weicher Rauch, Nachrauch, Staubring, Erdklumpen (Detailstufe) | `steuerung-oberflaeche` | `render3d/fx3d.js` `aftermath3d`, `SMOKE` | `renderer3d.js` `fx3dPass` | `fx3d` |
 | Modelle aus Dateien (freie .glb, `?modelle=glb`, Probe: Kampfpanzer) | – | `render/units/meshunit.js`, `tools/glb2mesh.mjs` | `unitpaint.js` `setUnitStyle` | `meshunit` |

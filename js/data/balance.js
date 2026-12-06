@@ -493,13 +493,24 @@ export const BALANCE = {
       // outline: Umrisslinien an Objekten (render3d/outline3d.js, zeichnet Gelände und Objekte ein zweites Mal als Tiefe)
       // post: Nachbearbeitung (Dunst, Farbabstimmung, render3d/post3d.js), ao: dazu Kontaktschatten (16 Tiefenproben je Pixel);
       // outline: Tiefenbild dafür (Linien nur ohne post oder mit post3d.lines)
-      low: { treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false, post: false, ao: false },
-      mid: { treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true, post: true, ao: true },
-      high: { treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true, post: true, ao: true },
+      // softFx: weicher, wolkiger Rauch mit Rauschrand (render3d/fx3d.js, Form SMOKE); after: Anteil der Nachwirkungen von Einschlägen
+      // (Nachrauch, Staub, Erdklumpen, BALANCE.fx3d), 0 = keine
+      low: { treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false, post: false, ao: false, softFx: false, after: 0 },
+      mid: { treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true, post: true, ao: true, softFx: true, after: 0.5 },
+      high: { treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true, post: true, ao: true, softFx: true, after: 1 },
     },
     phone: 'mid',
     desktop: 'high',
     weak: 'low',
+  },
+  // Kampfeffekte der Ansicht 3D (rein optisch, render3d/fx3d.js): Nachwirkungen eines Einschlags, nachdem der Feuerball (effects.life.explosion)
+  // vorbei ist; Zeiten in Spielsekunden (Pause hält sie an), Maße in Welt-px × Größe des Einschlags (SIZE in render/fx.js).
+  fx3d: {
+    smoke: { life: 6, puffs: 9, rise: 18, spread: 2.2, wind: 6, k: 0.6 }, // Nachrauch: Dauer (s), Schwaden, Steigen (px/s), Wachstum des Halbmessers, Drift (px/s), Deckkraft am Anfang
+    dust: { life: 2.4, puffs: 8, reach: 40, k: 0.5 }, // Staubring am Boden: Dauer (s), Schwaden, wie weit er sich ausbreitet (px), Deckkraft
+    clods: { life: 1.3, n: 9, speed: 70, up: 110, fall: 190 }, // Erdklumpen: Flugzeit (s), Anzahl, seitlich und aufwärts (px/s), Fall (px/s²)
+    max: 48, // so viele Einschläge merkt sich die Ansicht höchstens (älteste fallen weg)
+    columnSpread: 2.6, // Rauchsäulen mit weichem Rauch: Halbmesser wächst bis zum (1 + so viel)-fachen (sonst 1,8)
   },
   // Nachbearbeitung der Ansicht 3D (rein optisch, render3d/post3d.js; an ab Detailstufe Mittel; ersetzt dort die Umrisslinien).
   // ao: Kontaktschatten aus der Tiefe (k Stärke 0 … 1, radius Abstand der Proben in CSS-Pixeln, range Welt-px: weiter vorne liegende

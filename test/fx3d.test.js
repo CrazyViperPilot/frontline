@@ -4,7 +4,7 @@
 // das Kopier-Rechteck umfasst alle Teilchen. Läuft in Node ohne DOM. Fotos und Verdeckung im Browser: node tools/smoke-fx3d.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Fx3D, effect3d, shell3d, smoke3d, SOFT, DISC } from '../js/render3d/fx3d.js';
+import { Fx3D, effect3d, shell3d, smoke3d, aftermath3d, SOFT, SMOKE } from '../js/render3d/fx3d.js';
 import { makeWorldRoot, makeIsoCamera, syncIsoCamera } from '../js/render3d/camera3d.js';
 
 const CAM = { x: 1000, y: 1000, zoom: 1, rot: 0, viewW: 1280, viewH: 800 };
@@ -22,7 +22,7 @@ function setup(rot = 0, zoom = 1) {
 
 const ground = (x, y) => 20 + 0.01 * (x - 1000) + 0.02 * (y - 1000);
 
-/** Alle Teilchen des letzten Bildes: endlich, Deckkraft (0, 1], Form 0–6, Halbbreiten ≥ 0. */
+/** Alle Teilchen des letzten Bildes: endlich, Deckkraft (0, 1], Form 0–7, Halbbreiten ≥ 0. */
 function valid(fx, name) {
   assert.ok(fx.count > 0, `${name}: keine Teilchen`);
   for (const a of fx.attrs) for (let i = 0; i < fx.count * a.itemSize; i++) assert.ok(Number.isFinite(a.array[i]), `${name}: Wert nicht endlich`);
@@ -31,7 +31,7 @@ function valid(fx, name) {
     const alpha = C.array[i * 4 + 3];
     assert.ok(alpha > 0 && alpha <= 1, `${name}: Deckkraft ${alpha}`);
     const kind = K.array[i * 2];
-    assert.ok(kind >= SOFT && kind <= DISC && Number.isInteger(kind), `${name}: Form ${kind}`);
+    assert.ok(kind >= SOFT && kind <= SMOKE && Number.isInteger(kind), `${name}: Form ${kind}`);
     assert.ok(W.array[i * 4] >= 0 && W.array[i * 4 + 1] >= 0 && W.array[i * 4 + 2] >= 0, `${name}: Breite`);
   }
 }
@@ -152,4 +152,41 @@ test('Kopier-Rechteck umfasst alle Effekte im Bild', () => {
   const { fx: empty } = setup();
   empty.end();
   assert.equal(empty.rect(1280, 800, 1), null);
+});
+
+test('Nachwirkungen eines Einschlags (Staub, Erdklumpen, Nachrauch): erscheinen, verblassen, enden; Stufe ohne Nachwirkungen zeichnet keine', () => {
+  const { cam } = setup();
+  const cam3 = makeIsoCamera();
+  syncIsoCamera(cam3, cam);
+  const root = makeWorldRoot();
+  root.updateMatrixWorld();
+  const e = { type: 'explosion', x: 1000, y: 1000, t: 0.1, life: 0.5, snd: 'cannon', team: 1 };
+  const frame = (fx, time, withEffect) => {
+    fx.begin(cam3, root, 1, 2, [0.5, -0.6, 0.62], time);
+    aftermath3d(fx);
+    if (withEffect) effect3d(fx, e, ground);
+    fx.end();
+    return fx.count;
+  };
+  const fx = new Fx3D();
+  frame(fx, 10, true);
+  const n1 = frame(fx, 11, false);
+  assert.ok(n1 > 0, 'nach 1 s noch Nachwirkungen');
+  valid(fx, 'Nachwirkungen');
+  assert.ok(frame(fx, 12.5, false) < n1, 'Erdklumpen und Staub enden vor dem Rauch');
+  assert.equal(frame(fx, 30, false), 0, 'nach 20 s nichts mehr');
+  assert.equal(fx.mem.size, 0);
+  const off = new Fx3D();
+  off.after = 0;
+  frame(off, 10, true);
+  assert.equal(frame(off, 11, false), 0, 'after = 0: keine Nachwirkungen');
+  assert.equal(off.mem.size, 0);
+  // gleiche Partie, gleicher Zeitpunkt: gleiches Bild (kein Zufall)
+  const a = new Fx3D();
+  const b = new Fx3D();
+  frame(a, 10, true);
+  frame(b, 10, true);
+  frame(a, 11.3, false);
+  frame(b, 11.3, false);
+  assert.deepEqual(Array.from(a.attrs[0].array.subarray(0, a.count * 4)), Array.from(b.attrs[0].array.subarray(0, b.count * 4)));
 });

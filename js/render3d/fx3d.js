@@ -16,7 +16,7 @@
 // Shadern (Baukasten, Natur, Props, Einheiten, Boden) und gehört zum Paket „Tag und Nacht 3D“.
 import * as THREE from '../vendor/three/three.module.min.js';
 import { clamp } from '../render/color.js';
-import { ease, SIZE, partsOf, fireCol, smokeIn, MISSILE, FLAK, GUN_H, HIT_H, AIRBURST_H, ARC } from '../render/fx.js';
+import { ease, SIZE, partsOf, scarRng, fireCol, smokeIn, MISSILE, FLAK, GUN_H, HIT_H, AIRBURST_H, ARC } from '../render/fx.js';
 import { BALANCE } from '../data/balance.js';
 
 const TAU = Math.PI * 2;
@@ -28,6 +28,8 @@ const FLAME = 3; // Flammenzunge vom Fuß A zur Spitze B
 const CHUNK = 4; // Brocken: Rechteck 2r × 1,2r
 const LINE = 5; // Strich mit runden Enden, Breite von A nach B verlaufend
 export const DISC = 6; // Scheibe mit hartem Rand (Glut, Funken des Feuers)
+export const SMOKE = 7; // weiche Rauchwolke mit Rauschrand und Licht von der Sonne (Detail „Mittel“/„Hoch“, softFx); Drehung = Muster
+const FX = BALANCE.fx3d;
 
 const START = 4096; // Teilchen zu Beginn (50 Explosionen ≈ 1 500); wächst bei Bedarf (verdoppelt, neue Geometrie)
 // Tiefenversatz zum Betrachter (Welt-px) je Effekt: Feuerball vor der getroffenen Einheit, Rauch vor dem eigenen Dach
@@ -52,7 +54,9 @@ varying float vT;
 varying float vLen;
 varying float vKind;
 varying float vA0;
+varying float vSeed;
 void main() {
+  vSeed = aW.w;
   vec4 a = modelViewMatrix * vec4(aA.xyz, 1.0);
   a.xy += aOff.xy;
   vec4 b = modelViewMatrix * vec4(aB, 1.0);
@@ -91,6 +95,14 @@ varying float vT;
 varying float vLen;
 varying float vKind;
 varying float vA0;
+varying float vSeed;
+float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x), mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 void main() {
   float a = 0.0;
   vec3 c = vCol.rgb;
@@ -125,6 +137,16 @@ void main() {
     float dx = vAlong < 0.0 ? -vAlong : max(0.0, vAlong - vLen);
     float d = length(vec2(dx, vT));
     a = (1.0 - smoothstep(hv - 0.5 * uPx, hv + 0.5 * uPx, d)) * (hw / hv) * mix(vA0, 1.0, u);
+  } else if (k == 7) {
+    // weiche Rauchwolke: Rand und Dichte aus zwei Lagen Rauschen, zur Sonne hin hell, unten dunkler
+    float r = length(vUv);
+    if (r >= 1.0) discard;
+    vec2 q = vUv * 2.3 + vec2(vSeed * 3.7, vSeed * 1.9);
+    float n = vnoise(q) * 0.62 + vnoise(q * 2.2 + 5.0) * 0.38;
+    float e = r + (n - 0.5) * 0.6;
+    a = (1.0 - smoothstep(0.25, 0.98, e)) * (0.7 + 0.6 * n);
+    float lit = clamp(0.5 + dot(vUv, vL) * 0.55 + (n - 0.5) * 0.45, 0.0, 1.0);
+    c = mix(c * 0.6, c + (1.0 - c) * 0.32, lit);
   } else {
     float r = length(vUv);
     a = 1.0 - smoothstep(1.0 - uPx / max(vW.x, 1e-4), 1.0, r);
@@ -154,6 +176,10 @@ const STRIDE = LAYOUT.reduce((s, [, n]) => s + n, 0);
 export class Fx3D {
   constructor() {
     this.smoke = 1; // Detail (3D): Anteil der Schwaden je Rauch- und Dampfsäule, BALANCE.detail3d.levels[…].smoke
+    this.soft = true; // Detail (3D): weicher Rauch (Form SMOKE) statt gemalter Schwaden, levels[…].softFx
+    this.after = 1; // Detail (3D): Anteil der Nachwirkungen von Einschlägen, levels[…].after (0 = keine)
+    this.time = 0; // Spielzeit dieses Bildes (s)
+    this.mem = new Map(); // gesehene Einschläge (Effekt → { x, y, h, S, t0, seed }) für Nachrauch, Staub und Erdklumpen
     this.cap = 0;
     this.stage = null; // Teilchen dieses Bildes in Malreihenfolge (STRIDE Zahlen je Teilchen)
     this.n = 0;
@@ -210,7 +236,9 @@ export class Fx3D {
    * Neues Bild. cam3, root: three-Kamera (syncIsoCamera) und Wurzelgruppe des Meshs; zoom und dpr der Kamera bzw. Leinwand;
    * light: Sonne in Weltrichtung [x, y, Höhe] (Renderer.lightVec), in die Bildebene gedreht für die beleuchteten Schwaden.
    */
-  begin(cam3, root, zoom, dpr, light) {
+  begin(cam3, root, zoom, dpr, light, time = 0) {
+    if (time < this.time) this.mem.clear(); // neue Partie oder geladener Spielstand
+    this.time = time;
     this.M.multiplyMatrices(cam3.matrixWorldInverse, root.matrixWorld);
     this.zoom = zoom || 1;
     this.n = 0;
@@ -359,9 +387,11 @@ function explosion3d(fx, e, k, h) {
   const q = ease(k);
   fx.group(e.x, e.y, h, BIAS.explosion * S);
   const cy = S * (5 + 15 * q); // Mitte des Feuerballs über dem Boden
+  if (fx.after > 0 && !fx.mem.has(e)) fx.mem.set(e, { x: e.x, y: e.y, h, S, t0: fx.time - e.t, seed: hashSeed(e.x, e.y) });
   for (const s of P.smoke) {
     const d = S * (4 + 13 * q) * s.d;
-    fx.blob('#3b3733', Math.cos(s.a) * d + k * S * 7, cy + S * (5 + 16 * k) * (0.4 + s.up * 0.6) - Math.sin(s.a) * d * 0.45, S * (7 + 14 * q) * s.s, smokeIn(k), PUFF);
+    const soft = fx.soft;
+    fx.blob('#3b3733', Math.cos(s.a) * d + k * S * 7, cy + S * (5 + 16 * k) * (0.4 + s.up * 0.6) - Math.sin(s.a) * d * 0.45, S * (7 + 14 * q) * s.s * (soft ? 1.3 : 1), smokeIn(k), soft ? SMOKE : PUFF, s.a);
   }
   if (k < 0.25) fx.blob('#fff6d8', 0, cy, S * (16 + 20 * k), 1 - k / 0.25);
   P.fire.forEach((fl, i) => {
@@ -577,6 +607,74 @@ export function shell3d(fx, s, ground) {
   body(cx * 0.4 * u + nx * 0.5 * u, cy * 0.4 * u + ny * 0.5 * u, 1.2 * u, 0.4 * u, [255, 255, 255], 0.35); // Glanz oben
 }
 
+const hashSeed = (x, y) => (Math.imul(Math.round(x) | 0, 73856093) ^ Math.imul(Math.round(y) | 0, 19349663)) >>> 0;
+
+/**
+ * Nachwirkungen der gemerkten Einschläge (nur Bild, Spielzeit fx.time): Erdklumpen fliegen im Bogen und bleiben kurz liegen, ein
+ * Staubring breitet sich am Boden aus, Rauch steigt auf, wird größer, heller und durchsichtiger. Anzahl × fx.after (Detailstufe).
+ */
+export function aftermath3d(fx) {
+  const M = fx.mem;
+  const total = Math.max(FX.smoke.life, FX.dust.life, FX.clods.life);
+  for (const [e, m] of M) if (fx.time - m.t0 > total || fx.after <= 0) M.delete(e);
+  while (M.size > FX.max) M.delete(M.keys().next().value);
+  const kind = fx.soft ? SMOKE : LIT;
+  for (const m of M.values()) {
+    const age = fx.time - m.t0;
+    const S = m.S;
+    fx.group(m.x, m.y, m.h, BIAS.column * S);
+    // Nachrauch: Schwaden nacheinander, steigen und treiben ab
+    let rnd = scarRng(m.seed); // je Teil eigene Folge: sonst sprängen die Formen, wenn ein Teil endet
+    const ns = Math.max(1, Math.round(FX.smoke.puffs * fx.after));
+    for (let i = 0; i < ns; i++) {
+      const a = rnd() * TAU;
+      const d = 0.4 + rnd() * 0.6;
+      const sz = 0.75 + rnd() * 0.5;
+      const lag = i * 0.12;
+      const t = age - lag;
+      const u = t / (FX.smoke.life - lag);
+      if (t <= 0 || u >= 1) continue;
+      const g = ease(u);
+      const ox = Math.cos(a) * d * S * (6 + 16 * g) + FX.smoke.wind * t * S;
+      const oy = S * 20 + FX.smoke.rise * t * (0.7 + 0.3 * sz) * S - Math.sin(a) * d * S * 5;
+      const r = S * 10 * sz * (1 + FX.smoke.spread * g);
+      const al = FX.smoke.k * Math.pow(1 - u, 1.3) * Math.min(1, t * 4);
+      fx.blob(u < 0.15 ? '#3c3834' : u < 0.5 ? '#615c56' : '#8a857e', ox, oy, r, al * (1 - 0.5 * Math.min(1, t)), kind, a); // die ersten Schwaden dicht, dann lockerer
+    }
+    // Erdklumpen im Bogen, liegen dann kurz und blassen aus
+    const C = FX.clods;
+    rnd = scarRng(m.seed + 1);
+    if (age < C.life) {
+      const nc = Math.max(1, Math.round(C.n * fx.after));
+      for (let i = 0; i < nc; i++) {
+        const a = rnd() * TAU;
+        const v = (0.5 + rnd() * 0.7) * S;
+        const up = (0.6 + rnd() * 0.6) * C.up * S;
+        const tl = up / (C.fall * S) * 2; // Landezeit
+        const t = Math.min(age, tl);
+        const ox = Math.cos(a) * v * C.speed * t;
+        const oy = Math.max(0, up * t - 0.5 * C.fall * S * t * t) - Math.sin(a) * v * C.speed * t * 0.45;
+        const al = Math.min(1, (C.life - age) * 3);
+        fx.blob(i % 3 ? '#4a3b2b' : '#5f4d38', ox, oy, (0.7 + rnd() * 0.8) * Math.min(S, 1.6), al, CHUNK, a + age * 8 * (age < tl ? 1 : 0));
+      }
+    }
+    // Staubring am Boden: eigene flache Gruppe (kaum zum Betrachter gerückt), damit er Einheiten daneben nicht überdeckt
+    const ud = age / FX.dust.life;
+    if (ud < 1) {
+      fx.group(m.x, m.y, m.h, BIAS.low);
+      rnd = scarRng(m.seed + 2);
+      const nd = Math.max(1, Math.round(FX.dust.puffs * fx.after));
+      const g = ease(ud);
+      for (let i = 0; i < nd; i++) {
+        const a = (i / nd) * TAU + rnd();
+        const dist = S * FX.dust.reach * g * (0.7 + 0.3 * rnd());
+        const al = FX.dust.k * Math.pow(1 - ud, 1.2) * Math.min(1, age * 10);
+        fx.blob(i % 2 ? '#8d7c64' : '#a3937a', Math.cos(a) * dist, -Math.sin(a) * dist * 0.5 + S * (3 + 6 * g), S * (6 + 10 * g), al, kind, a);
+      }
+    }
+  }
+}
+
 /** Rauchsäule (drawSmoke): Schwaden steigen vom Fußpunkt, treiben nach rechts, werden größer und heller. s, k, t, seed wie dort. */
 function column3d(fx, s, k, t, seed) {
   const n = Math.max(2, Math.round((4 + 5 * k) * fx.smoke));
@@ -584,10 +682,11 @@ function column3d(fx, s, k, t, seed) {
   const list = [];
   for (let i = 0; i < n; i++) list.push((t * 0.22 + i / n + off) % 1);
   list.sort((a, b) => b - a); // alte (hohe) Schwaden zuerst, die jungen dunklen am Fuß davor
+  const soft = fx.soft;
   for (const ph of list) {
-    const r = s * (0.6 + 1.8 * ph);
-    const a = (0.45 + 0.5 * k) * Math.pow(1 - ph, 1.05) * Math.min(1, ph * 7);
-    fx.blob(ph < 0.2 ? '#2e2c29' : ph < 0.5 ? '#54504c' : '#8a8782', s * (2.2 * ph + 0.4 * Math.sin(ph * 6 + off * 40)), s * 6.2 * ph, r * 1.25, a, LIT);
+    const r = s * (0.6 + (soft ? FX.columnSpread : 1.8) * ph) * (soft ? 1.1 : 1);
+    const a = (0.45 + 0.5 * k) * Math.pow(1 - ph, 1.05) * Math.min(1, ph * (soft ? 4 : 7)); // weich: erst über dem Fuß dicht (Feuer bleibt sichtbar)
+    fx.blob(ph < 0.2 ? '#2e2c29' : ph < 0.5 ? '#54504c' : '#8a8782', s * (2.2 * ph + 0.4 * Math.sin(ph * 6 + off * 40)), s * 6.2 * ph, r * 1.25, a, soft ? SMOKE : LIT, off * 50 + Math.floor(t * 0.22 + ph) * 2.3);
   }
 }
 
@@ -599,7 +698,7 @@ function dust3d(fx, s, k, t, seed) {
     const ph = (t * 0.55 + i / 7 + off / TAU) % 1;
     const g = off + i * 0.9;
     const a = 0.85 * k * (1 - ph) * Math.min(1, ph * 5);
-    fx.blob(i % 3 === 0 ? '#7e715f' : i % 3 === 1 ? '#a39580' : '#c2b6a2', Math.cos(g) * s * (0.2 + 0.7 * ph), -Math.sin(g) * s * 0.3 + s * 0.8 * ph, s * (0.5 + 0.6 * ph), a, LIT);
+    fx.blob(i % 3 === 0 ? '#7e715f' : i % 3 === 1 ? '#a39580' : '#c2b6a2', Math.cos(g) * s * (0.2 + 0.7 * ph), -Math.sin(g) * s * 0.3 + s * 0.8 * ph, s * (0.5 + 0.6 * ph), a, fx.soft ? SMOKE : LIT, g);
   }
 }
 

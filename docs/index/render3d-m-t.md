@@ -1,6 +1,9 @@
-# Symbol-Index render3d (Teil 3 von 4, nature3d.js bis town3d.js)
+# Symbol-Index render3d (Teil 3 von 4, mil3d.js bis town3d.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render3d/`. Pfade relativ zu `js/render3d/`.
+
+## mil3d.js (Fortsetzung)
+- houseFlagPole(h) – Weltlage und Masthöhe der Fahne eines besetzten Hauses (linke vordere Ecke wie…
 
 ## nature3d.js (20 KB)
 - BUSH_SHAPES – Formen je Buschart in 3D

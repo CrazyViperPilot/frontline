@@ -1074,6 +1074,45 @@ export class Kit3D {
 
 // ---------- Material ----------
 
+// Verwitterung (Paket „Grafik: Gebäude“, BALANCE.build3d): im Shader gemalt, keine eigenen Texturen. Wände: Schmutz am Sockel,
+// Schmutzstreifen unter Kanten und Fenstern (senkrechtes Rauschen entlang der Wand), fleckiger Putz; Dächer: Farbton je Gebäude
+// gestreut, verwitterte Flecken (Moos, Ruß) und hellere, ausgeblichene Stellen. Fenster, Teamfarbe, Bodenflächen bleiben unberührt.
+const W = BALANCE.build3d;
+const f = (x) => Number(x).toFixed(4);
+const WEAR_GLSL = `
+float wHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float wNoise(vec2 p) {
+  vec2 i = floor(p), q = fract(p);
+  q = q * q * (3.0 - 2.0 * q);
+  return mix(mix(wHash(i), wHash(i + vec2(1.0, 0.0)), q.x), mix(wHash(i + vec2(0.0, 1.0)), wHash(i + 1.0), q.x), q.y);
+}
+float wFbm(vec2 p) { return 0.55 * wNoise(p) + 0.3 * wNoise(p * 2.13 + 7.1) + 0.15 * wNoise(p * 4.37 + 3.3); }
+vec3 wear(vec3 c, vec3 n) {
+  float s = wHash(floor(vSeed / 4.0));
+  float s2 = wHash(floor(vSeed / 4.0) + 17.0);
+  if (n.z > 0.3) {
+    // Dach: Ton je Gebäude (heller/dunkler, wärmer/kühler), Flecken nach Weltlage
+    c *= 1.0 + uWear * ${f(W.roof.tint)} * (2.0 * s - 1.0);
+    c.rb *= 1.0 + uWear * ${f(W.roof.hue)} * (2.0 * s2 - 1.0) * vec2(1.0, -1.0);
+    float m = smoothstep(0.5, 0.85, wFbm(vWorld / ${f(W.roof.scale)} + s * 31.0));
+    c = mix(c, c * vec3(${W.roof.moss.map(f).join(', ')}), uWear * ${f(W.roof.patch)} * m);
+    float b = smoothstep(0.55, 0.9, wFbm(vWorld / ${f(W.roof.scale * 0.6)} + s2 * 13.0));
+    c = mix(c, mix(c, vec3(dot(c, vec3(0.333))), 0.6) * 1.12, uWear * ${f(W.roof.bleach)} * b);
+    return c;
+  }
+  if (abs(n.z) > 0.3) return c;
+  // Wand: Fassaden etwas ungleich gefärbt, Sockel verschmutzt, Streifen von oben (Regen) nach unten auslaufend
+  float u = vUv.x;
+  float h = max(vHgt, 0.0);
+  c *= 1.0 + uWear * ${f(W.wall.tint)} * (2.0 * s - 1.0);
+  c *= 1.0 - uWear * ${f(W.wall.blotch)} * smoothstep(0.35, 0.8, wFbm(vec2(u, h) / ${f(W.wall.blotchScale)} + s * 23.0));
+  c *= 1.0 - uWear * ${f(W.wall.base)} * (1.0 - smoothstep(0.0, ${f(W.wall.baseH)}, h)) * (0.7 + 0.3 * wNoise(vec2(u * 0.5, 0.0) + s * 9.0));
+  float st = smoothstep(0.55, 0.9, wNoise(vec2(u / ${f(W.wall.streakW)} + s * 41.0, h / ${f(W.wall.streakL)})));
+  st *= 0.6 + 0.4 * wNoise(vec2(u * 2.3, h * 0.25));
+  c *= 1.0 - uWear * ${f(W.wall.streak)} * st;
+  return c;
+}`;
+
 const VS = `
 #include <common>
 #include <shadowmap_pars_vertex>
@@ -1086,6 +1125,8 @@ varying vec2 vUv;
 varying vec3 vInfo;
 varying vec3 vTeam;
 varying vec2 vWorld;
+varying float vHgt; // Höhe über dem Boden (Welt-px, Spielachse z)
+varying vec2 vSeed; // Lage des Gebäudes (Instanz bzw. Mesh), Zufall je Gebäude für die Verwitterung
 void main() {
   #include <beginnormal_vertex>
   #include <defaultnormal_vertex>
@@ -1099,6 +1140,12 @@ void main() {
   #endif
   wp = modelMatrix * wp;
   vWorld = wp.xz;
+  vHgt = wp.y / uS;
+  vec4 o = vec4(0.0, 0.0, 0.0, 1.0);
+  #ifdef USE_INSTANCING
+  o = instanceMatrix * o;
+  #endif
+  vSeed = (modelMatrix * o).xz;
   vec3 r = mat3(modelMatrix) * normal; // three-Raum → zurück in Spielachsen (wie units3d.js)
   #ifdef USE_INSTANCING
   mat3 mI = mat3(instanceMatrix); // Instanz um z gedreht und in x, y gestreckt (Kartenstadt 3D): Normale mit der Gegenstreckung
@@ -1147,7 +1194,11 @@ varying vec2 vUv;
 varying vec3 vInfo;
 varying vec3 vTeam;
 varying vec2 vWorld;
+varying float vHgt;
+varying vec2 vSeed;
+uniform float uWear; // Verwitterung 0 … 1 (Detail „wear“, BALANCE.build3d), eine gemeinsame Uniform (setKitWear)
 ${SHADE_GLSL}
+${WEAR_GLSL}
 void main() {
   // beleuchtete Fenster: am Tag warm wie gemalt, nachts heller und mehr davon (Wert ≤ 1 + (NIGHT_MORE − 1) · uNight)
   float on = 1.0 - step(1.0 + ${(NIGHT_MORE - 1).toFixed(2)} * uNight, vInfo.y);
@@ -1173,6 +1224,8 @@ void main() {
     vec3 o = mix(2.0 * c * t, 1.0 - 2.0 * (1.0 - c) * (1.0 - t), step(0.5, c)); // „overlay“ wie materials.js
     c = mix(c, o, uAlpha[m]);
   }
+  // Verwitterung (WEAR_GLSL) nur auf Wänden und Dächern, nicht auf Fenstern, Teamfarbe, Bodenflächen
+  if (uWear > 0.001 && vInfo.y > 95.5 && abs(vInfo.y - ${TEAM_WIN.toFixed(1)}) > 0.5 && vInfo.z < 1.5) c = wear(c, n);
   float d = max(0.0, dot(n, uLight));
   vec3 k = vInfo.z > 1.5 ? vec3(1.0) : shadeK(n, uLight) * shadeRim(n); // Bodenflächen ungeschattet wie gemalt; Licht: shade3d.js
   #ifdef USE_SHADOWMAP
@@ -1250,6 +1303,10 @@ const kitWet = { value: 0 };
 /** Nässe aller Gebäude (0 … 1), vor dem Zeichnen setzen (renderer3d.js, aus dem Wetter). */
 export const setKitWet = (v) => (kitWet.value = v);
 
+const kitWear = { value: 0 };
+/** Verwitterung aller Gebäude (0 … 1, Detail „wear“), renderer3d.js setDetail. */
+export const setKitWear = (v) => (kitWear.value = v);
+
 const kitGlow = { value: 0 };
 const kitGlowCol = { value: new THREE.Vector3(1, 1, 1) };
 const kitFog = { value: null };
@@ -1309,6 +1366,7 @@ export function makeKitMaterial({ opacity = 1 } = {}) {
         uGlowCol: { value: new THREE.Vector3(1, 1, 1) },
         uFog: { value: null },
         uFogOn: { value: 0 },
+        uWear: { value: 0 },
       },
     ]),
     vertexShader: VS,
@@ -1323,6 +1381,7 @@ export function makeKitMaterial({ opacity = 1 } = {}) {
   mat.uniforms.uGlowCol = kitGlowCol;
   mat.uniforms.uFog = kitFog;
   mat.uniforms.uFogOn = kitFogOn;
+  mat.uniforms.uWear = kitWear;
   mat.uniforms.uTex.value = textures();
   mat.uniforms.uTexOn.value = texReady ? 1 : 0;
   materials.add(mat);

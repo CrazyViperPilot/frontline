@@ -16,7 +16,7 @@ import { Units3D } from './units3d.js';
 import { Wrecks3D } from './wrecks3d.js';
 import { Fog3D } from './fog3d.js';
 import { Weather3D, weatherShares } from './weather3d.js';
-import { setKitWet, setKitGlow } from './kit3d.js';
+import { setKitWet, setKitGlow, setKitWear } from './kit3d.js';
 import { Lights3D, GLOW, glowOf, nightOf, elevOf, lightSources, flashSources, flashOf } from './lights3d.js';
 import { Screen3D } from './screen3d.js';
 import { Post3D } from './post3d.js';
@@ -469,6 +469,7 @@ export class Renderer3D extends Renderer {
     this.ground3d.uniforms.uSpots.value = L.land ? land.spots : 0;
     this.ways3d.fringe.value = L.land ? land.fringe : 0;
     this.grass3d.share = L.grass ?? 0;
+    setKitWear(L.wear ?? 0); // Verwitterung der Gebäude (Paket „Grafik: Gebäude“)
   }
 
   /** Pixeldichte so, dass das Bild höchstens PIXEL_BUDGET_3D Gerätepixel hat (mindestens 1×), in Schritten von 0,05. */

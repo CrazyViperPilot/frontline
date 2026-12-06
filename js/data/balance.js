@@ -497,13 +497,22 @@ export const BALANCE = {
       // (Nachrauch, Staub, Erdklumpen, BALANCE.fx3d), 0 = keine
       // land: Boden mit Rauschflecken und weichen, erdigen Rändern an Straßen und Plätzen (ground3d.js, ways3d.js, BALANCE.land3d);
       // grass: Anteil der Grasbüschel im Wind (render3d/grass3d.js, BALANCE.grass3d), 0 = keine
-      low: { treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false, post: false, ao: false, softFx: false, after: 0, land: false, grass: 0 },
-      mid: { treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true, post: true, ao: true, softFx: true, after: 0.5, land: true, grass: 0 },
-      high: { treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true, post: true, ao: true, softFx: true, after: 1, land: true, grass: 1 },
+      // wear: Stärke der Verwitterung an Gebäuden (Schmutz, Streifen, Dachflecken; render3d/kit3d.js, BALANCE.build3d), 0 = aus
+      low: { treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false, post: false, ao: false, softFx: false, after: 0, land: false, grass: 0, wear: 0 },
+      mid: { treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true, post: true, ao: true, softFx: true, after: 0.5, land: true, grass: 0, wear: 1 },
+      high: { treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true, post: true, ao: true, softFx: true, after: 1, land: true, grass: 1, wear: 1 },
     },
     phone: 'mid',
     desktop: 'high',
     weak: 'low',
+  },
+  // Gebäude der Ansicht 3D (rein optisch, Paket „Grafik: Gebäude“, render3d/kit3d.js WEAR_GLSL): Verwitterung im Shader. wall: tint =
+  // Helligkeit je Gebäude ±, blotch = fleckiger Putz (Abdunklung, Fleckgröße blotchScale Welt-px), base = Schmutz am Sockel bis Höhe baseH
+  // (Welt-px), streak = Schmutzstreifen (Breite streakW, Länge streakL Welt-px). roof: tint = Helligkeit je Dach ±, hue = rötlicher/bläulicher ±,
+  // patch = Deckkraft der verwitterten Flecken (Farbfaktor moss, Fleckgröße scale Welt-px), bleach = ausgeblichene hellere Stellen
+  build3d: {
+    wall: { tint: 0.08, blotch: 0.14, blotchScale: 9, base: 0.32, baseH: 5, streak: 0.24, streakW: 1.6, streakL: 9 },
+    roof: { tint: 0.12, hue: 0.07, patch: 0.55, moss: [0.72, 0.8, 0.62], scale: 10, bleach: 0.25 },
   },
   // Landschaft der Ansicht 3D (rein optisch, Paket „Grafik: Landschaft“). spots: Stärke der Rauschflecken im Boden (Helligkeit und Ton,
   // 0 = aus); fringe: Deckkraft des erdigen Saums an Straßen, Wegen und Plätzen; trees: Streuung der Bäume (size: Größe ±, stretch: Höhe

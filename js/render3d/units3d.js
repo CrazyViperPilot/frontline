@@ -6,7 +6,7 @@
 // unitpaint.js (drawUnitIso mit body = false). Licht wie painter.js: 0,56 + 0,44 · max(0, n · L), am Boden etwas dunkler. Fahrzeuge
 // Luftfahrzeuge und seit Paket „Rest nach 3D“ auch Soldaten werfen Schatten (Ebene CAST); gemalt wird kein Fußschatten mehr.
 import * as THREE from '../vendor/three/three.module.min.js';
-import { unitModel, unitLook, paintOf, SHOWROOM, FLAME, unitBurn } from '../render/unitpaint.js';
+import { unitModel, unitLook, paintOf, SHOWROOM, FLAME, unitBurn, ISO_SCALE } from '../render/unitpaint.js';
 import { rgbOf } from '../render/color.js';
 import { MATS } from '../render/materials.js';
 import { modelTeamGeometry, UNIT_MATS, UNIT_ROLES, trisOf } from './solids3d.js';
@@ -14,7 +14,7 @@ import { HEIGHT_SCALE } from './camera3d.js';
 import { CAST } from './sun3d.js';
 import { SHADE_GLSL } from './shade3d.js';
 
-export const ISO_SCALE = 1.35; // wie unitpaint.js: Modelle in Iso etwas größer als ihre Grundfläche
+export { ISO_SCALE }; // Übergröße der Modelle gegenüber ihrer Grundfläche (unitpaint.js)
 const INIT_CAP = 64; // Startkapazität je InstancedMesh; wächst bei Bedarf (Verdopplung)
 const TEX_SIZE = 256; // Kantenlänge der Lackfotos (armor, paint)
 

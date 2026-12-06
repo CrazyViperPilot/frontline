@@ -1,0 +1,1 @@
+**Größe Haus zu Panzer** (nur Bild): Einheitenmodelle in 3D nur noch 1,1-fach statt 1,35-fach ihrer Grundfläche, Häuser der Kartenstadt 20 % höher; ein Haus ist jetzt gut zwei Panzerlängen lang statt kaum größer als ein Panzer.

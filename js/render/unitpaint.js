@@ -40,7 +40,9 @@ import { mix } from './color.js';
 import { UNITS } from '../data/units.js';
 import { camoOf } from './units/camo.js';
 
-const ISO_SCALE = 1.35; // Iso: Modelle etwas größer als ihre Grundfläche (wie bisher), damit man sie gut erkennt
+/** Übergröße der Einheitenmodelle gegenüber ihrer Grundfläche (gut erkennbar). Bis v5.379 1,35: Panzer fast so groß wie ein Haus der
+ * Kartenstadt; 1,1 lässt sie erkennbar und rückt das Verhältnis zu Häusern zurecht (Haus gut zwei Panzerlängen). */
+export const ISO_SCALE = 1.1;
  // Richtungen der Fahrzeuge, Hubschrauber und Jets in Iso
  // Richtungen der Soldaten in Iso
 

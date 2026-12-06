@@ -27,7 +27,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - dispose()
 
 ## units3d.js (21 KB)
-- ISO_SCALE – wie unitpaint.js: Modelle in Iso etwas größer als ihre Grundfläche
+- ISO_SCALE – Übergröße der Modelle gegenüber ihrer Grundfläche (unitpaint.js)
 - teamSlotOf(team) – Teamindex für aTeam (0..3 Team, 4 neutral, 5 Ausstellungsstück)
 - rotorGeometry(n) – Hauptrotor (Einheitsradius 1 in der xy-Ebene): durchscheinende Unschärfe-Scheib…
 - tailRotorGeometry() – Heckrotor (Einheitsradius 1 in der xz-Ebene, parallel zum Heckausleger): Unschä…

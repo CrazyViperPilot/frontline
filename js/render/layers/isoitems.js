@@ -12,7 +12,7 @@ import { propLooks, drawPropShadowIso } from '../mapprops.js';
 import { natureShadowIso } from '../nature.js';
 import { scarAlpha } from '../../game/scars.js';
 import { fordPosts } from '../bridge.js';
-import { drawUnitShadowIso } from '../unitpaint.js';
+import { drawUnitShadowIso, ISO_SCALE } from '../unitpaint.js';
 import { cityBuildings } from '../citylayer.js';
 import { WORKS_KINDS } from '../cityspec.js';
 import { showUnit } from '../bigplan.js';
@@ -234,7 +234,7 @@ export const isoItemMethods = {
   drawUnitIsoAt(f, u, h = null) {
     const { ctx, g, cam, dpr, z, now, relief } = f;
     const lift = unitLift(u);
-    const sc = 1.35;
+    const sc = ISO_SCALE;
     if (f.lodUnit(u)) {
       // Detailstufe: Symbol in Teamfarbe. Bodeneinheiten liegen auf dem Boden, Luftfahrzeuge schweben (Richtung auf dem Bild)
       if (relief && h !== null && cam.pinned === null) cam.pin(h);

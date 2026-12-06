@@ -13,7 +13,7 @@ import { Kit3D } from './kit3d.js';
 import { gate3d, lorry3d } from './works3d.js';
 import { shade, tint, GLASS } from '../render/isokit.js';
 import {
-  mapInfo, towerSide, q8, TW, TW_SIDE, TW_HUT, TW_RADAR, TW_ANT, TW_LAMP, TW_LEG, TW_DECK, TW_GRATE, TW_WALL, TW_RIM, TW_ROOF, TW_GLASS,
+  mapInfo, HOUSE_TALL, towerSide, q8, TW, TW_SIDE, TW_HUT, TW_RADAR, TW_ANT, TW_LAMP, TW_LEG, TW_DECK, TW_GRATE, TW_WALL, TW_RIM, TW_ROOF, TW_GLASS,
   TW_RAIL, PLASTER, TILES, BRICK, SHUTTER, TIMBER, FACH_WALL, NEU_WALL, NEU_ACC, PLATTE_WALL, PLATTE_ACC, PLATTE_FLOORS, PLATTE_FH, PLATTE_BASE, HOUSE_TINT, BARN, HALL_WALL, HALL_BAND, METAL_ROOF, FACT_WALL,
   FACT_ROOF, SKY, CONC, YARD, CONTAINER, ALT_WALL, ALT_ROOF, ALT_STONE, ALT_QUOIN, ALT_H, ALT_RH, altPlan, spots,
 } from '../render/maptown.js';
@@ -1429,6 +1429,9 @@ export function mapTownScale(b) {
   const p = planOf(b);
   return p.sx ? [p.sx, p.sy] : null;
 }
+
+/** Höhenfaktor der Instanz: Häuser HOUSE_TALL, sonst undefined (Höhe wie gebaut). */
+export const mapTownScaleZ = (b) => (b.kind === 'house' ? HOUSE_TALL : undefined);
 
 /** Geometrie (Ankerpunkt = Mitte am Boden) des Gebäudes b der Karte, je Schlüssel einmal gebaut; coarse = grobe Fernform; null, wenn es keine gibt. */
 export function mapTownGeometry(b, coarse = false) {

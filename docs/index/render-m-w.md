@@ -3,6 +3,7 @@
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render/`. Pfade relativ zu `js/render/`.
 
 ## mood.js (Fortsetzung)
+- pickMood(setting, seed, season) – Stimmung für diese Partie: setting 'off' | 'random' | feste Stimmung; Zufall de…
 - drawMood(ctx, mood, cssW, cssH) – Stimmung über die Welt zeichnen (ctx in CSS-Pixeln, Transform = dpr)
 
 ## nature.js (23 KB)
@@ -110,6 +111,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - townLift(ck, level) – Höhe (Weltpixel) über dem höchsten Teil, für das Schild darüber
 
 ## unitpaint.js (12 KB)
+- ISO_SCALE – Übergröße der Einheitenmodelle gegenüber ihrer Grundfläche (gut erkennbar)
 - setUnitStyle(style) – Stil der Modelle für die ganze Sitzung (vor dem ersten Bild setzen): '' gebaut,…
 - FLAME – Nachbrenner: äußere Flamme und heller Kern (halbe Breite, Anteil der Länge, Far…
 - unitBurn(m, u) – Zeigt eine Einheit ihren Nachbrenner bzw. Abgasschein (wie drawUnitIso)?

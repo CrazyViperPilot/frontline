@@ -21,6 +21,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Kampf, Waffen, Schaden, Treffer | `einheiten` | `game/combat.js` | Bild `render/fx.js` | `hits`, `fx` |
 | Flugabwehr (Flak, SAM, Phalanx) | `einheiten` | `game/combat.js` | KI `ai/army/produce.js`; Bild `render3d/mil3d.js` | `airdefense`, `aiair` |
 | Gepard und Panzerhaubitze | `einheiten` | `game/combat.js` | Bild `render/layers/radii.js` | `artillery`, `aiart` |
+| Reichweitenkreis Flugabwehr (Flak, Gepard, SAM; `rangeRing`) | `einheiten` | `data/units.js` | Bild `render/layers/radii.js` | `game-regeln` |
 | Scharfschütze, Tarnung, Liegen und Beobachten, Tarnanzug nach Umgebung | `einheiten` | `game/game.js` `sees` | `game/commands.js` `cmdSniper`; Bild `render/units/camo.js` | `sniper` |
 | Kommandeur | `einheiten` | `game/commander.js` | – | `commander` |
 | Bagger | `einheiten` | `game/excavator.js` | Bild `render/fx.js` | `fx` |

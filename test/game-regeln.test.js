@@ -198,3 +198,9 @@ test('Befehle: Mauerzug über wallMax abgelehnt, Stopp ohne Einheit scheitert, G
     }
   });
 });
+
+test('Reichweite Flugabwehr: SAM-Startrampe reicht 560 wie die SAM auf dem Turm, Reichweitenkreis nur bei Flak, Gepard und SAM', () => {
+  assert.equal(UNITS.sam.weapons[0].range, 560);
+  assert.equal(UNITS.sam.weapons[0].range, BUILDINGS.tower.roofs.sam.weapon.range, 'wie die SAM auf dem Turm');
+  assert.deepEqual(Object.keys(UNITS).filter((k) => UNITS[k].rangeRing).sort(), ['flak', 'gepard', 'sam']);
+});

@@ -10,7 +10,7 @@
 - `relief.js` – Boden und Relief: `syncRelief`, `groundAt`, `groundLine`, `fogData`, `lightVec`, `buildDeco`
 - `world.js` – gemeinsames Welt-Zeug: Kisten `crateMarks`, Trümmer `drawRubble`, `smokeSources`
 - `zones.js` – Zonen und Eroberung. `drawZone`, `drawConquest`, `drawHot`
-- `radii.js` – Radien gewählter Einheiten und Gebäude. `drawRadii`, `drawAirRadius`, `drawMortarRange`
+- `radii.js` – Radien gewählter Einheiten und Gebäude. `drawRadii`, `drawAirRadius`, `drawMortarRange`, `drawAirDefenseRange`
 - `garrison.js` – Feuerbereich und Besatzungsschild der Häuser. `drawWindows`, `fortShown`
 - `overlays.js` – Marker und Überlagerungen. `drawSelectRing`, `drawRoutes`, `drawPlacement`, `drawHp`, `drawDragBox`
 - `fog.js`, `consts.js` – Nebel als Canvas-Ebene (`makeFogLayer`, `updateFogLayer`, `blur121`); gemeinsame Konstanten (`TILE`, `W`, `H`, `MAX_DPR_*`)

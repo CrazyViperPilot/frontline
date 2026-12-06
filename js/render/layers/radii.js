@@ -52,6 +52,10 @@ export const radiiMethods = {
         this.drawMortarRange(ctx, b, z); // Artillerie: gleiche Kreise wie der Mörser
         continue;
       }
+      if (b && b.kind === 'unit' && b.def.rangeRing && b.team === this.team) {
+        this.drawAirDefenseRange(ctx, b, z); // Flugabwehr-Fahrzeug: Reichweite als hellblauer Kreis
+        continue;
+      }
       if (b && b.kind === 'unit' && b.def.hero && !b.house) {
         // Kommandeur: Umkreis seiner Aura
         this.groundArc(ctx, b.x, b.y, BALANCE.commander.aura);
@@ -194,6 +198,25 @@ export const radiiMethods = {
       ctx.lineTo(t.x, t.y + 14 / z);
       ctx.stroke();
     }
+    ctx.restore();
+  },
+
+  /** Flugabwehr-Fahrzeug (Flak, Gepard, SAM): größte Waffenreichweite als hellblauer Kreis, leicht gefüllt. */
+  drawAirDefenseRange(ctx, b, z) {
+    const range = Math.max(0, ...(b.weapons ?? b.def.weapons ?? []).map((x) => (x.spec ?? x).range ?? 0)) * rangeMul(this.game, b);
+    if (!range) return;
+    const drape = this.draping();
+    const k = drape ? z : 1;
+    ctx.save();
+    if (drape) ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.setLineDash([(10 / z) * k, (8 / z) * k]);
+    ctx.lineWidth = (2 / z) * k;
+    this.groundArc(ctx, b.x, b.y, range);
+    ctx.fillStyle = 'rgba(110,190,255,0.05)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(110,190,255,0.75)';
+    ctx.stroke();
+    ctx.setLineDash([]);
     ctx.restore();
   },
 

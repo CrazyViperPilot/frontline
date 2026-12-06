@@ -735,6 +735,7 @@ export const UNITS = {
     speed: 70,
     radius: 11,
     crush: true, // Kettenfahrzeug: überfährt kleine Props (Zäune, Draht, Kisten …), sie sind danach weg (js/data/props.js)
+    rangeRing: true, // gewählt oder überfahren zeigt er seine Reichweite als hellblauen Kreis (Paket „Reichweite Flugabwehr“, radii.js)
     sight: 380,
     weapons: [
       { id: 'flak', name: 'Flak', range: 330, cooldown: 0.8, rounds: 30, munCost: 20, hitChance: 0.85, speedRef: 120, damage: { air: 40 } },
@@ -755,9 +756,11 @@ export const UNITS = {
     hp: 350,
     speed: 65,
     radius: 11,
-    sight: 440,
+    rangeRing: true, // gewählt oder überfahren zeigt sie ihre Reichweite als hellblauen Kreis (Paket „Reichweite Flugabwehr“, radii.js)
+    sight: 440, // bewusst kleiner als die Reichweite 560: für volle Reichweite braucht sie Aufklärung (Späher, Gepard)
     weapons: [
-      { id: 'sam', name: 'Wärmesuchrakete', heat: true, range: 420, cooldown: 10, rounds: 4, munCost: 250, hitChance: 0.9, guided: true, damage: { air: 350 } },
+      // Paket „Reichweite Flugabwehr“ (Daniels Wunsch 2026-12-06): wie die SAM auf dem Turm, klar über dem Gepard (vorher 420)
+      { id: 'sam', name: 'Wärmesuchrakete', heat: true, range: 560, cooldown: 10, rounds: 4, munCost: 250, hitChance: 0.9, guided: true, damage: { air: 350 } },
     ],
     cost: { money: 400 }, // seit Paket Balance-Preise (vorher 300)
     buildTime: 12,
@@ -776,6 +779,7 @@ export const UNITS = {
     speed: 62,
     radius: 13,
     crush: true, // Kettenfahrzeug: überfährt kleine Props (Zäune, Draht, Kisten …), sie sind danach weg (js/data/props.js)
+    rangeRing: true, // gewählt oder überfahren zeigt er seine Reichweite als hellblauen Kreis (Paket „Reichweite Flugabwehr“, radii.js)
     sight: 480,
     weapons: [
       { id: 'twin35', name: 'Zwillingskanone 35 mm', range: 420, cooldown: 0.35, rounds: 80, munCost: 8, hitChance: 0.8, speedRef: 400, targets: ['air'], damage: { inf: 8, light: 14, heavy: 2, struct: 6, air: 32, jet: 32 } },

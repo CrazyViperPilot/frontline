@@ -58,8 +58,10 @@
   Kampfflugzeuge trifft sie mit demselben Schaden wie Hubschrauber (ohne eigenen Wert gegen Jets gilt der Wert gegen Luftziele), wegen der geringen Trefferchance aber selten; dafür ist der
   Gepard da.
   Verfehlte Schüsse kosten trotzdem Munition.
+  Gewählt zeigen Flakpanzer, Gepard und SAM-Startrampe ihre Reichweite als hellblauen Kreis (wie die Artillerie in Orange, `rangeRing` in `units.js`).
 - **SAM-Startrampe:** Trefferchance ohne Tempo-Abzug (die Rakete folgt der Wärme), nur Entfernung (bis −30 %). Die Rakete fliegt sichtbar und
   kann von Flares abgelenkt werden (Abschnitt „Wärmesuchraketen und Flares“).
+  Sie reicht 560 wie die SAM auf dem Turm, sieht selbst aber nur 440 und braucht für die volle Reichweite Aufklärung (Späher, Gepard).
 - **Flakpanzer Gepard:** **Zwillingskanone 35 mm** (Werte in der Waffen-Tabelle): Trefferchance mit Tempo-Faktor speedRef 400 (die Flak hat 120), damit trifft auch die schnelle
   F-16 gut (Formel wie bei der Flak: Trefferchance × speedRef / (speedRef + Tempo des Ziels)).
   Bevorzugt Luftziele, gegen leichte Bodenziele brauchbar, gegen Panzer kaum.
@@ -234,7 +236,7 @@ Ein Test meldet, wenn sie nicht mehr zur Config passen.
 | Su-27 | S | 3 | 480 | 450 | 560 | 640 | 2800 Geld | 45 s | 75 / 1 | 330 | 2 | Stellplatz |
 | U-2 | O | 3 | 400 | 300 | 300 | – | 2600 Geld | 50 s | 180 / 1 | 300 | 2 | Stellplatz |
 | Flakpanzer | Z | 2 | 300 | 70 | 380 | 330 | 300 Geld | 10 s | 40 / 0,16 | 80 | 2 | Fabrikhalle |
-| SAM-Startrampe | N | 2 | 350 | 65 | 440 | 420 | 400 Geld | 12 s | 40 / 0,16 | 110 | 2 | Fabrikhalle |
+| SAM-Startrampe | N | 2 | 350 | 65 | 440 | 560 | 400 Geld | 12 s | 40 / 0,16 | 110 | 2 | Fabrikhalle |
 | Flakpanzer Gepard | L | 3 | 450 | 62 | 480 | 420 | 1000 Geld | 16 s | 45 / 0,14 | 180 | 3 | Fabrikhalle |
 | Panzerhaubitze | O | 4 | 500 | 50 | 280 | 1400 | 1500 Geld | 22 s | 40 / 0,14 | 280 | 4 | Fabrikhalle |
 | Raketenwerfer | T | 4 | 500 | 50 | 280 | 1600 | 1700 Geld | 26 s | 40 / 0,14 | 300 | 4 | Fabrikhalle |
@@ -289,7 +291,7 @@ Reichweite in px, Kadenz = Sekunden zwischen Schüssen.
 | Su-27: Wärmesuchrakete | 640 | 2,5 | 2 | 150 | – | – | – | – | 700 | 700 | bevorzugt gegen Luft; Trefferchance 92 % × Entfernungs-Faktor; nur Luftziele |
 | Su-27: Luft-Boden-Rakete | 600 | 2,5 | 2 | 150 | 160 | 650 | 1150 | 700 | – | – | bevorzugt gegen Schwer, Leicht; Trefferchance 92 % × Entfernungs-Faktor |
 | Flakpanzer: Flak | 330 | 0,8 | 30 | 20 | – | – | – | – | 40 | 40 | Trefferchance 85 % × Tempo-Faktor × Entfernungs-Faktor; nur Luftziele |
-| SAM-Startrampe: Wärmesuchrakete | 420 | 10 | 4 | 250 | – | – | – | – | 350 | 350 | Trefferchance 90 % × Entfernungs-Faktor; nur Luftziele |
+| SAM-Startrampe: Wärmesuchrakete | 560 | 10 | 4 | 250 | – | – | – | – | 350 | 350 | Trefferchance 90 % × Entfernungs-Faktor; nur Luftziele |
 | Flakpanzer Gepard: Zwillingskanone 35 mm | 420 | 0,35 | 80 | 8 | 8 | 14 | 2 | 6 | 32 | 32 | bevorzugt gegen Luft; Trefferchance 80 % × Tempo-Faktor × Entfernungs-Faktor |
 | Panzerhaubitze: Haubitze 155 mm | 1400 | 7 | 30 | 25 | 90 | 110 | 80 | 140 | – | – | – |
 | Raketenwerfer: Raketenwerfer 227 mm | 1600 | 30 | 36 | 15 | 70 | 90 | 60 | 110 | – | – | – |

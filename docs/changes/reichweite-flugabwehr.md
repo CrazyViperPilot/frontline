@@ -1,0 +1,1 @@
+**Reichweite Flugabwehr** (§6 „Einheiten“): SAM-Startrampe reicht 560 statt 420 (wie die SAM auf dem Turm, Sicht bleibt 440); gewählt zeigen Flakpanzer, Gepard und SAM-Startrampe ihre Reichweite als hellblauen Kreis.

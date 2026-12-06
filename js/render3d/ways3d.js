@@ -233,7 +233,9 @@ uniform vec3 uMap; // Weltlage des Texels 0 (x, y) und Texel je Weltpixel
 uniform float uSize; // Kantenlänge der Leinwand (Texel)
 varying vec2 vUv;
 varying vec2 vG;
+varying vec2 vPos;
 void main() {
+  vPos = position.xy;
   vUv = (position.xy - uMap.xy) * uMap.z / uSize;
   vG = aH.yz;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
@@ -245,13 +247,32 @@ precision highp float;
 uniform sampler2D uTex;
 uniform vec3 uLight;
 uniform vec4 uTint; // Prüfskript: überall, wo die Schicht deckt, diese Farbe (rgb, Anteil a); sonst 0
+uniform sampler2D uNoise;
+uniform float uFringe; // Paket „Grafik: Landschaft“: Deckkraft des erdigen Saums (Detail „land“), 0 = aus
 varying vec2 vUv;
 varying vec2 vG;
+varying vec2 vPos;
 void main() {
   vec4 c = texture2D(uTex, vUv, -0.5); // etwas schärfer als die Mipmap (feine Reihen und Fugen)
   vec3 n = normalize(vec3(-vG * 1.9, 1.0));
   float lit = mix(1.0, clamp(1.0 + 1.05 * (dot(n, uLight) - uLight.z), 0.6, 1.35), 0.6); // 60 % der Hangbeleuchtung des Bodens: eingebunden, aber Farben der Flächen bleiben
-  gl_FragColor = vec4(mix(c.rgb * lit, uTint.rgb * c.a, uTint.a), c.a);
+  vec3 rgb = c.rgb;
+  float a = c.a;
+  if (uFringe > 0.001) {
+    // Saum: Deckung aus einer groben Mipmap (≈ 4 bis 8 Welt-px weich) um die Flächen, ausgefranst mit Rauschen; Erde und Staub
+    // unter der Fläche (vormultipliziert), damit Gras, Erde und Asphalt nicht hart aneinanderstoßen. Die Kante selbst franst leicht aus.
+    float halo = texture2D(uTex, vUv, 3.5).a;
+    float nf = texture2D(uNoise, vPos / 170.0).a;
+    float ng = texture2D(uNoise, vPos / 46.0 + 0.31).a;
+    float fr = smoothstep(0.08, 0.45, halo * (0.45 + nf + (ng - 0.5) * 0.6)) * uFringe * (1.0 - uTint.a);
+    vec3 dirt = mix(vec3(0.36, 0.31, 0.23), vec3(0.46, 0.41, 0.31), ng);
+    float edge = a * (1.0 - a) * 4.0; // nur am Rand der Fläche
+    float bite = edge * smoothstep(0.55, 0.8, ng) * uFringe; // ausgefranste Kante: hier bleibt etwas Erde statt Belag sichtbar
+    rgb = rgb * (1.0 - bite) + dirt * a * bite;
+    rgb += dirt * fr * (1.0 - a);
+    a += fr * (1.0 - a);
+  }
+  gl_FragColor = vec4(mix(rgb * lit, uTint.rgb * a, uTint.a), a);
 }`;
 
 // Schienen: Eckfarben, schwache Seitenbeleuchtung (Lichtvektor wie der Boden), kein Schatten
@@ -286,6 +307,23 @@ function makeCanvas(n) {
   return c;
 }
 
+export const BLOCK = 16; // Welt-px je Feld der Grasmaske (grass3d.js: kein Gras auf Straßen, Wegen, Feldern, Plätzen)
+const BN = TILE / BLOCK;
+let blockCv = null;
+
+/** Grobe Deckung einer gemalten Kachel (BN × BN Felder, Alpha 0 … 255) für das Gras; null ohne Browser. */
+function blockMask(cv, n) {
+  if (typeof document === 'undefined' || !cv) return null;
+  blockCv ??= makeCanvas(BN);
+  const ctx = blockCv.getContext('2d', { willReadFrequently: true });
+  ctx.clearRect(0, 0, BN, BN);
+  ctx.drawImage(cv, PAD, PAD, n - 2 * PAD, n - 2 * PAD, 0, 0, BN, BN);
+  const px = ctx.getImageData(0, 0, BN, BN).data;
+  const out = new Uint8Array(BN * BN);
+  for (let i = 0; i < out.length; i++) out[i] = px[i * 4 + 3];
+  return out;
+}
+
 export class Ways3D {
   /** gl: THREE.WebGLRenderer; ground: Ground3D (Bodennetz, dessen Lage und Höhen die Kacheln teilen). */
   constructor(gl, ground) {
@@ -305,6 +343,10 @@ export class Ways3D {
     this.d = 0; // aktuelle Stufe
     this.scratch = null;
     this.frame = 0;
+    this.wantBlock = false; // Grasmaske je gemalter Kachel (grass3d.js schaltet sie ein)
+    this.blockVer = 0; // zählt gemalte Kacheln (Gras baut dann neu)
+    this.keys = new Set(); // Kacheln mit Inhalt (Straßen, Wege, Felder, Pflaster)
+    this.fringe = { value: 0 }; // erdiger Saum (Detail „land“, BALANCE.land3d.fringe), gilt für alle Kacheln
     this.tint = { value: new THREE.Vector4(0, 0, 0, 0) }; // Prüfskript (smoke-3d.mjs --only wege): Schicht einfärben
     this.budgetMs = 12; // höchstens so viel Malzeit je Bild (mindestens eine Kachel)
     this.heights = new Map(); // tileKey → [min, max] der Bodenhöhe
@@ -393,7 +435,7 @@ export class Ways3D {
       tris = index.length / 3;
     }
     const mat = new THREE.ShaderMaterial({
-      uniforms: { uTex: { value: null }, uMap: { value: new THREE.Vector3() }, uSize: { value: 1 }, uLight: this.ground.uniforms.uLight, uTint: this.tint },
+      uniforms: { uTex: { value: null }, uMap: { value: new THREE.Vector3() }, uSize: { value: 1 }, uLight: this.ground.uniforms.uLight, uTint: this.tint, uNoise: this.ground.uniforms.uNoise, uFringe: this.fringe },
       vertexShader: VS_TILE,
       fragmentShader: FS_TILE,
       side: THREE.DoubleSide,
@@ -420,6 +462,19 @@ export class Ways3D {
   }
 
   /** Kachel malen und als Textur hochladen; ren: Renderer (Spiel, Jahreszeit), f: Werte des Bildes (known, team). */
+  /** Liegt (x, y) auf Straße, Weg, Feld oder Pflaster (Grasmaske)? Kacheln mit Inhalt, die noch nicht gemalt sind, gelten als belegt. */
+  blocked(x, y) {
+    const tx = Math.floor(x / TILE);
+    const ty = Math.floor(y / TILE);
+    const key = tileKey(tx, ty);
+    if (!this.keys.has(key)) return false;
+    const b = this.tiles.get(key)?.block;
+    if (!b) return true;
+    const i = Math.min(BN - 1, Math.floor((x - tx * TILE) / BLOCK));
+    const j = Math.min(BN - 1, Math.floor((y - ty * TILE) / BLOCK));
+    return b[j * BN + i] > 24;
+  }
+
   paint(t, ren, f, d, stamp) {
     const n = tileSize(d);
     if (!this.scratch || this.scratch.width !== n) this.scratch = makeCanvas(n);
@@ -463,6 +518,8 @@ export class Ways3D {
     } else tex.image = cv;
     tex.needsUpdate = true;
     this.gl.initTexture(tex); // sofort hochladen: die Leinwand dient gleich der nächsten Kachel
+    if (this.wantBlock) t.block = blockMask(cv, n);
+    this.blockVer++;
     t.d = d;
     t.stamp = stamp;
     t.bytes = tileBytes(d);
@@ -554,7 +611,7 @@ export class Ways3D {
     _frustum.setFromProjectionMatrix(_pm);
     const rootM = ren.groundRoot.matrixWorld;
     const season = ren.season ?? 'summer';
-    const keys = new Set([...this.mapTiles, ...this.cityTiles.keys(), ...this.mapCells]);
+    const keys = (this.keys = new Set([...this.mapTiles, ...this.cityTiles.keys(), ...this.mapCells]));
     const seen = [];
     for (const t of this.tiles.values()) t.mesh.visible = false;
     for (const key of keys) {

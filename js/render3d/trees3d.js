@@ -16,6 +16,7 @@ import { TREE_COLORS, leafCanvas } from '../render/nature.js';
 import { HEIGHT_SCALE } from './camera3d.js';
 import { indexGeometry } from './index3d.js';
 import { CAST } from './sun3d.js';
+import { BALANCE } from '../data/balance.js';
 
 const R = 16; // Bezugsradius (wie nature.js)
 export const TREE_SHAPES = 2; // Formen je Art in 3D (die Drehung je Baum sorgt für weitere Vielfalt)
@@ -34,6 +35,15 @@ function rng(seed) {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+/** Hash h mit Salz s neu gemischt → 0 … 1 (Streuung je Baum, unabhängig von den Bits für Form, Größe, Drehung und Palette). */
+function mixU(h, s) {
+  let x = Math.imul((h ^ Math.imul(s, 0x9e3779b9)) >>> 0, 0x85ebca6b);
+  x ^= x >>> 13;
+  x = Math.imul(x, 0xc2b2ae35);
+  x ^= x >>> 16;
+  return (x >>> 0) / 4294967296;
 }
 
 const hex = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
@@ -354,6 +364,8 @@ export const TREE_VS = `
 uniform float uS;
 attribute float aTone;
 attribute float aPal;
+attribute vec2 aVar; // je Baum: Helligkeit ±, Ton (gelblich +, bläulich −); fehlt bei Büschen (0)
+varying vec2 vVar;
 varying vec3 vN;
 varying vec3 vCol;
 varying vec3 vObj;
@@ -367,6 +379,7 @@ void main() {
   vObj = position;
   vTone = aTone;
   vPal = aPal;
+  vVar = aVar;
   gl_Position = projectionMatrix * viewMatrix * m * vec4(position, 1.0);
 }`;
 
@@ -382,6 +395,7 @@ varying vec3 vCol;
 varying vec3 vObj;
 varying float vTone;
 varying float vPal;
+varying vec2 vVar;
 ${SHADE_GLSL}
 void main() {
   vec3 n = normalize(vN);
@@ -397,6 +411,7 @@ void main() {
     c = texture2D(uPal, vec2((0.5 + t * 3.0) / 4.0, (vPal + 0.5) / uRows)).rgb;
     vec3 o = mix(2.0 * c * pat, 1.0 - 2.0 * (1.0 - c) * (1.0 - pat), step(0.5, c)); // overlay
     c = mix(c, o, 0.75);
+    c *= (1.0 + vVar.x) * vec3(1.0 + vVar.y * 0.7, 1.0 + vVar.y * 0.15, 1.0 - vVar.y * 1.6); // Laub je Baum etwas anders
   }
   // Schnee: Äste und Stämme auf der Oberseite, Laub nach dem Schneegewicht der Ecke (vCol.r), unregelmäßig nach dem Muster
   float snow = vTone < -1.5 ? 0.0 : uSnow * (vTone < -0.5 ? smoothstep(0.5, 0.85, n.z) : smoothstep(0.3, 0.7, vCol.r * (0.55 + 0.9 * pat)));
@@ -496,6 +511,8 @@ export class Trees3D {
     const geo = treeGeometry(sp, shape, bare, lod).clone(); // eigene Kopie: aPal hängt am InstancedMesh dieser Form
     const pal = new THREE.InstancedBufferAttribute(new Float32Array(CAP), 1).setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aPal', pal);
+    const vari = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 2), 2).setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('aVar', vari);
     const mesh = new THREE.InstancedMesh(geo, this.material, CAP);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.frustumCulled = false;
@@ -514,7 +531,7 @@ export class Trees3D {
       this.group.add(caster);
     } else mesh.layers.enable(CAST);
     caster.castShadow = true;
-    s = { mesh, caster, pal, n: 0 };
+    s = { mesh, caster, pal, vari, n: 0 };
     this.sets.set(key, s);
     this._setByIdx[idx] = s;
     return s;
@@ -531,7 +548,16 @@ export class Trees3D {
     const s = this.setOf(L.sp, L.shape % TREE_SHAPES, bare, this.lod);
     if (s.n >= CAP) return false;
     const a = (((L.h >>> 17) % 360) * Math.PI) / 180;
-    const k = L.size;
+    // Paket „Grafik: Landschaft“: je Baum fest gestreut (aus seinem Hash): Größe, Höhe zu Breite, leichte Schräglage, Laubton
+    const V = BALANCE.land3d.trees;
+    const u1 = mixU(L.h, 1);
+    const u2 = mixU(L.h, 2);
+    const u3 = mixU(L.h, 3);
+    const u4 = mixU(L.h, 4);
+    const k = L.size * (1 + (u1 - 0.5) * 2 * V.size);
+    const kz = k * (1 + (u2 - 0.5) * 2 * V.stretch);
+    const lean = Math.tan(((u3 - 0.5) * 2 * V.lean * Math.PI) / 180);
+    const la = u4 * Math.PI * 2;
     const m = s.mesh.instanceMatrix.array;
     const o = s.n * 16;
     const c = Math.cos(a) * k;
@@ -544,15 +570,17 @@ export class Trees3D {
     m[o + 5] = c;
     m[o + 6] = 0;
     m[o + 7] = 0;
-    m[o + 8] = 0;
-    m[o + 9] = 0;
-    m[o + 10] = k;
+    m[o + 8] = Math.cos(la) * lean * kz;
+    m[o + 9] = Math.sin(la) * lean * kz;
+    m[o + 10] = kz;
     m[o + 11] = 0;
     m[o + 12] = x;
     m[o + 13] = y;
     m[o + 14] = h;
     m[o + 15] = 1;
     s.pal.array[s.n] = this.rows.get(L.P) ?? 0;
+    s.vari.array[s.n * 2] = (mixU(L.h, 5) - 0.5) * 2 * V.tint;
+    s.vari.array[s.n * 2 + 1] = (mixU(L.h, 6) - 0.5) * 2 * V.hue;
     s.n++;
     this.count++;
     return true;
@@ -572,6 +600,9 @@ export class Trees3D {
       s.pal.clearUpdateRanges();
       s.pal.addUpdateRange(0, s.n);
       s.pal.needsUpdate = true;
+      s.vari.clearUpdateRanges();
+      s.vari.addUpdateRange(0, s.n * 2);
+      s.vari.needsUpdate = true;
     }
   }
 

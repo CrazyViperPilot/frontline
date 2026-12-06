@@ -185,7 +185,25 @@ void main() {
 
 // Boden-Shader für die Ansicht 3D: FS_GROUND + nasser Boden (weather3d.js), ohne discard (Early-Z/HSR auf Kachel-GPUs).
 // Dreiecke ganz unter tiefem Wasser (< uWater − 0,6) werden stattdessen aus der Trocken-Indexliste weggelassen.
-export const FS_GROUND3D = wetGround(FS_GROUND);
+// Paket „Grafik: Landschaft“: Rauschflecken (uSpots, Detail „land“) vor dem Licht. Drei Lagen Rauschen (≈ 1 500, 600 und 220 Welt-px)
+// geben Helligkeit und Ton: feuchte, dunklere Mulden, sonnige, gelbliche Stellen, dazu im Kleinen ungleichmäßiger Wuchs. Auf Wiese stark,
+// auf Erde, Plätzen und Schnee schwach; Fels und Erdschnitt unberührt (vor dem Fels-Zweig, nur im Boden-Zweig).
+const SPOTS_GLSL = `
+  if (uSpots > 0.001) {
+    float s1 = nz(vPos + 3170.0, 6.0);
+    float s2 = nz(mat2(0.6, -0.8, 0.8, 0.6) * vPos + 811.0, 2.4);
+    float s3 = nz(vPos + 5303.0, 0.85);
+    float k = uSpots * (0.35 + 0.65 * veg) * (1.0 - 0.7 * uSnow);
+    float damp = smoothstep(0.42, 0.25, s1 + (s2 - 0.5) * 0.6); // feuchte Mulde: dunkler, satter
+    float sunny = smoothstep(0.56, 0.74, s1 + (s3 - 0.5) * 0.4); // trocken und sonnig: heller, gelblicher
+    base *= 1.0 + k * ((s2 - 0.5) * 0.22 + (s3 - 0.5) * 0.16);
+    base *= mix(vec3(1.0), vec3(0.80, 0.90, 0.78), damp * k);
+    base *= mix(vec3(1.0), vec3(1.10, 1.05, 0.86), sunny * k * veg);
+  }
+`;
+export const FS_GROUND3D = wetGround(FS_GROUND)
+  .replace('uniform float uSkirt;', 'uniform float uSkirt;\nuniform float uSpots;')
+  .replace('  vec3 n = normalize(vec3(-vG * 1.9, 1.0));', SPOTS_GLSL + '  vec3 n = normalize(vec3(-vG * 1.9, 1.0));');
 
 /** Himmel und Sonnenglanz je Lichtstimmung (render/mood.js; ohne Stimmung wie „day“); Nacht: dunkel wie der Boden, kein Glanz. */
 const SKY = {
@@ -221,6 +239,7 @@ export class Ground3D {
       uTime: { value: 0 },
       uWater: { value: RELIEF.water },
       uSnow: { value: 0 },
+      uSpots: { value: 0 }, // Rauschflecken (Detail „land“, BALANCE.land3d.spots)
       uWet: { value: 0 }, // Nässe 0 … 1 (weather3d.js wetGround); Blick, Himmel und Sonne teilt das Wasser (uEye, uSky, uSun)
       uEye: { value: new THREE.Vector3(0, 0, 1) },
       uSky: { value: new THREE.Vector3() },

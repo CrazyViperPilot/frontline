@@ -264,6 +264,10 @@
     Einschlag fliegen Erdklumpen im Bogen und bleiben kurz liegen, ein Staubring breitet sich am Boden aus und Nachrauch steigt einige
     Sekunden lang auf, wird größer, heller und lockerer (nur Bild, Spielzeit: Pause hält ihn an); „Mittel“ mit halb so vielen Teilchen,
     „Niedrig“ ohne Nachwirkungen und mit den gemalten Schwaden.
+    Landschaft (`BALANCE.land3d`, `BALANCE.grass3d`, Schalter `land` und `grass` je Stufe): Auf „Hoch“ und „Mittel“ hat der Boden
+    Rauschflecken (feuchte, dunklere Mulden, sonnige, gelbliche Stellen) und Straßen, Wege und Plätze einen ausgefransten, erdigen
+    Saum; nur auf „Hoch“ wachsen nah herangezoomt (ab `grass3d.minZoom`) Grasbüschel, die sich im Wind wiegen (nicht im Winter, nicht auf
+    Wegen und Feldern). Bäume sind auf allen Stufen je Baum fest gestreut in Größe, Wuchs, Schräglage und Laubton. Nur Bild.
     Alle Bäume bleiben stehen (Wald ist Deckung, darf nicht verschwinden).
   - **Bildrate** (`?fps=30|60|off`, gemerkt unter `frontline-bildrate`, Werte `BALANCE.frameCap`, `js/core/loop.js` `maxFps`): höchstens
     30 oder 60 Bilder je Sekunde, „Frei“ so oft wie der Bildschirm. Standard 60 auf allen Geräten: Für ein Echtzeit-Strategiespiel reicht

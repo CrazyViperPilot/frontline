@@ -35,6 +35,7 @@ import { townLift } from '../render/townhouses.js';
 import { Wires3D, hasMapTown3d } from './maptown3d.js';
 import { mapPylons, houseYardTrees } from '../render/maptown.js';
 import { Nature3D } from './nature3d.js';
+import { Grass3D } from './grass3d.js';
 import { Props3D } from './props3d.js';
 import { Bridge3D } from './bridge3d.js';
 import { Ways3D } from './ways3d.js';
@@ -206,6 +207,8 @@ export class Renderer3D extends Renderer {
     this.wires3dShown = false; // drawPowerWires: gemalte Leitungen weglassen, wenn dieses Bild sie in 3D zeigt
     this.nature3d = new Nature3D(); // Büsche, Felsen, Tiere als InstancedMesh je Form (nature3d.js), gezeigt über bush3d, rock3d, animal3d
     this.objRoot.add(this.nature3d.group);
+    this.grass3d = new Grass3D(); // Grasbüschel im Wind auf Wiesen nahe der Kamera (grass3d.js, Detail „Hoch“)
+    this.objRoot.add(this.grass3d.group);
     this.bush3d = this.rock3d = this.animal3d = null; // nur während des Durchlaufs „Objekte“ gesetzt
     this.natureShadow3d = false; // isoShadows: gemalte Schatten der Büsche und Felsen weglassen (3D wirft sie selbst)
     this.animalShadow2d = false; // isoShadows: Fußschatten der 3D-Tiere gemalt (ohne Schattenkarte)
@@ -461,6 +464,11 @@ export class Renderer3D extends Renderer {
     this.outlineOn = L.outline;
     this.postOn = !!L.post && !this.noPost;
     this.aoOn = !!L.ao;
+    // Landschaft (Paket „Grafik: Landschaft“): Rauschflecken im Boden, erdiger Saum an Wegen, Gras
+    const land = BALANCE.land3d;
+    this.ground3d.uniforms.uSpots.value = L.land ? land.spots : 0;
+    this.ways3d.fringe.value = L.land ? land.fringe : 0;
+    this.grass3d.share = L.grass ?? 0;
   }
 
   /** Pixeldichte so, dass das Bild höchstens PIXEL_BUDGET_3D Gerätepixel hat (mindestens 1×), in Schritten von 0,05. */
@@ -1025,6 +1033,8 @@ export class Renderer3D extends Renderer {
     // Stadthäuser: Sonne, Schnee, Nacht und Schattenstärke wie Boden und Schattenfänger; Höhe wie das Billboard (baseHeight)
     this.towns3d.begin({ light, snow: season === 'winter' ? 1 : 0, night: this.night3d, shade: BALANCE.shadows3d.opacity[this.mood ?? 'none'] ?? BALANCE.shadows3d.opacity.none }, cam.zoom, !townDirty);
     this.nature3d.begin(light, season, !natureDirty, cam.zoom);
+    if (!this.cubes) this.grass3d.update(this, relief, f.now / 1000, light, season);
+    else this.grass3d.group.visible = false;
     this.props3d.begin(light, !propsDirty);
     // Brücken und Furtstangen (bridge3d.js): Brücke auf Fahrbahnhöhe über dem Wasser, Furtstange im Wasser
     this.bridges3d.begin(light);
@@ -1348,6 +1358,7 @@ export class Renderer3D extends Renderer {
     this.trees3d.dispose();
     this.towns3d.dispose();
     this.nature3d.dispose();
+    this.grass3d.dispose();
     this.props3d.dispose();
     this.bridges3d.dispose();
     this.ways3d.dispose();

@@ -11,13 +11,14 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `wrecks3d.js` – Fahrzeugwracks (verkohlt, Turm verdreht/abgesprengt, sinkend, Instancing). `Wrecks3D`
 - `trees3d.js` – Bäume als InstancedMesh je Form, grob fern. `Trees3D`, `treeGeometry`
 - `nature3d.js` – Büsche, Felsen, Tiere je Form instanziert (`bush3d`, `rock3d`, `animal3d`). `Nature3D`
+- `grass3d.js` – Gras im Wind nahe der Kamera (Detail „Hoch“). `Grass3D`
 - `props3d.js` – Props der Karte, Autos, Bänke, Ballen, Kisten je Form instanziert (`prop3d`, `crate3d`). `Props3D`, `formsOf`
 - `sun3d.js` – Sonne, Schattenkarte über dem Ausschnitt, gekachelter Schattenfänger, Stufen. `Sun3D`, `CATCH`, `CAST`
-- `billboards.js` – gemalte Bilder (`blit`) als Vierecke aus einem Atlas (≤ 4 Seiten). `Billboards`
+- `billboards.js` – gemalte Bilder (`blit`) als Vierecke aus einem Atlas. `Billboards`
 - `camera3d.js` – three-Kamera aus `Camera` (parallel oder perspektivisch): `makeWorldRoot`, `makePerspCamera`, `syncIsoCamera`, `projectWorld`
-- `testscene.js` – Prüfwürfel (`?cubes=1`)
+- `testscene.js` – Würfel (`?cubes=1`)
 - `solids3d.js` – Körperliste → Geometrie: `solidsToGeometry`, `teamSolidsToGeometry`, `modelGeometry`, `modelTeamGeometry`
-- `index3d.js` – gleiche Ecken bitgenau zusammenlegen, Index setzen. `indexGeometry`, `joinIndex`
+- `index3d.js` – gleiche Ecken zusammenlegen. `indexGeometry`, `joinIndex`
 - `kit3d.js` – Gebäude-Baukasten (Teile wie isokit.js). `Kit3D`, `makeKitMaterial`, `setKitFrame`, `setKitGlow`
 - `town3d.js` – Gebäudefamilien (Stadthäuser 1 × 1, Werke, Großbauten, Militär), InstancedMesh je Variante. `townGeometry`, `FAMILIES`, `Town3D`
 - `works3d.js` – Werke aus dem Baukasten, Teamfarbe je Instanz. `worksGeometry`, `worksKey`
@@ -32,7 +33,7 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `weather3d.js` – Wetter in 3D: Regen, Schnee, nasser Boden. `Weather3D`, `weatherShares`, `wetGround`
 - `lights3d.js` – Tag/Nacht: Durchlauf „Lichter“ (Fenster, Laternen, Schein, Nebeldämpfung). `Lights3D`, `lightSources`, `flashSources`, `GLOW`
 - `shade3d.js` – Licht der Objekte (GLSL-Baustein). `SHADE`, `SHADE_GLSL`
-- `outline3d.js` – Umrisslinien nach „Objekte“. `Outline3D`
+- `outline3d.js` – Tiefenbild, Umrisslinien. `Outline3D`
 - `post3d.js` – Nachbearbeitung: Kontaktschatten, Dunst, Farbabstimmung. `Post3D`
 - `screen3d.js` – Bodenmarken, Wetterschleier, Lichtstimmung. `Screen3D`, `composeVeil`
 - `maptown3d.js` – Kartenstadt (Instanzfarbe, LOD), Leitungen. `mapTownGeometry`, `mapTownColor`, `Wires3D`

@@ -93,8 +93,8 @@ export function renderObjectsFrame(r, now = 1000) {
 
 /** Puffer der statischen Schichten (Bäume, Natur, Gebäude, Props ohne dynamische Sätze). */
 function staticAttrs(r, fn) {
-  for (const s of r.trees3d.sets.values()) { fn(s.mesh.instanceMatrix); fn(s.pal); }
-  for (const s of r.nature3d.sets.values()) if (!s.dyn) { fn(s.mesh.instanceMatrix); fn(s.pal); }
+  for (const s of r.trees3d.sets.values()) { fn(s.mesh.instanceMatrix); fn(s.pal); if (s.vari) fn(s.vari); }
+  for (const s of r.nature3d.sets.values()) if (!s.dyn) { fn(s.mesh.instanceMatrix); fn(s.pal); if (s.vari) fn(s.vari); }
   for (const s of r.towns3d.sets.values()) if (!s.dyn) { fn(s.mesh.instanceMatrix); fn(s.mesh.instanceColor); }
   for (const s of r.props3d.sets.values()) if (!s.dyn) { fn(s.mesh.instanceMatrix); fn(s.mesh.instanceColor); }
 }

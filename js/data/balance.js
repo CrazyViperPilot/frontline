@@ -495,14 +495,25 @@ export const BALANCE = {
       // outline: Tiefenbild dafür (Linien nur ohne post oder mit post3d.lines)
       // softFx: weicher, wolkiger Rauch mit Rauschrand (render3d/fx3d.js, Form SMOKE); after: Anteil der Nachwirkungen von Einschlägen
       // (Nachrauch, Staub, Erdklumpen, BALANCE.fx3d), 0 = keine
-      low: { treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false, post: false, ao: false, softFx: false, after: 0 },
-      mid: { treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true, post: true, ao: true, softFx: true, after: 0.5 },
-      high: { treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true, post: true, ao: true, softFx: true, after: 1 },
+      // land: Boden mit Rauschflecken und weichen, erdigen Rändern an Straßen und Plätzen (ground3d.js, ways3d.js, BALANCE.land3d);
+      // grass: Anteil der Grasbüschel im Wind (render3d/grass3d.js, BALANCE.grass3d), 0 = keine
+      low: { treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false, post: false, ao: false, softFx: false, after: 0, land: false, grass: 0 },
+      mid: { treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true, post: true, ao: true, softFx: true, after: 0.5, land: true, grass: 0 },
+      high: { treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true, post: true, ao: true, softFx: true, after: 1, land: true, grass: 1 },
     },
     phone: 'mid',
     desktop: 'high',
     weak: 'low',
   },
+  // Landschaft der Ansicht 3D (rein optisch, Paket „Grafik: Landschaft“). spots: Stärke der Rauschflecken im Boden (Helligkeit und Ton,
+  // 0 = aus); fringe: Deckkraft des erdigen Saums an Straßen, Wegen und Plätzen; trees: Streuung der Bäume (size: Größe ±, stretch: Höhe
+  // zu Breite ±, lean: Schräglage in Grad, tint: Helligkeit des Laubs ±, hue: Ton gelblich/bläulich ±)
+  land3d: { spots: 1, fringe: 0.55, trees: { size: 0.14, stretch: 0.12, lean: 3, tint: 0.1, hue: 0.06 } },
+  // Gras der Ansicht 3D (rein optisch, render3d/grass3d.js): Büschel aus Halmen auf Wiesen in der Nähe der Kamera, wiegen sich im Wind.
+  // cell: Rasterweite (Welt-px, je Zelle ein Büschel); minZoom: darunter kein Gras (ab minZoom + fade voll); max: Büschel je Bild höchstens;
+  // blades: Halme je Büschel; height: Halmhöhe (Welt-px) mit Streuung spread; wind: Auslenkung der Spitze (Welt-px), gust: Böen dazu,
+  // speed: Takt des Wiegens
+  grass3d: { cell: 6, minZoom: 1.1, fade: 0.5, max: 30000, blades: 6, height: 2.4, spread: 0.45, wind: 0.8, gust: 0.7, speed: 1.6 },
   // Kampfeffekte der Ansicht 3D (rein optisch, render3d/fx3d.js): Nachwirkungen eines Einschlags, nachdem der Feuerball (effects.life.explosion)
   // vorbei ist; Zeiten in Spielsekunden (Pause hält sie an), Maße in Welt-px × Größe des Einschlags (SIZE in render/fx.js).
   fx3d: {

@@ -93,13 +93,23 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - quarterKey(turn, mask)
 - quarterGeometry(t, mask) – Geometrie der Teile des Viertels für Teamdrehung t und Bitmaske mask der freien…
 
-## ground3d.js (24 KB)
+## grass3d.js (10 KB)
+- tuftGeometry(n) – Ein Büschel: n Halme um den Fuß, je Halm 3 Dreiecke (unten breit, Spitze), Attr…
+- class Grass3D
+  - constructor()
+  - buildMask(src) – Wiesenmaske aus dem Bodenbild (eine Leinwand, Weltmaßstab), einmal je Bodenbild
+  - update(ren, relief, time, light, season) – Je Bild: ren = Renderer3D (camera, ways3d, terrainGL), relief, zeit (s), light…
+  - build(ren, relief, x0, y0, x1, y1)
+  - stats()
+  - dispose()
+
+## ground3d.js (25 KB)
 - TILE – Weltpixel je Kachel (Vielfaches von RELIEF.step, wie ways3d.js)
 - TILE_N – Kacheln je Seite
 - WATER_CUT – Tiefe (px), ab der FS_WATER deckend übermalt (smoothstep 0 … 0,6)
 - tileKey(tx, ty) – Nummer einer Kachel
 - tileIndex(tx, ty, fine, cut) – Netz einer Kachel: die Dreiecke des Bodennetzes im Quadrat (tx, ty) als Indexli…
-- FS_GROUND3D – Boden-Shader für die Ansicht 3D: FS_GROUND + nasser Boden (weather3d.js), ohne…
+- FS_GROUND3D
 - class Ground3D
   - constructor(gl) – gl: THREE.WebGLRenderer (für die anisotrope Filterung)
   - tileAt(tx, ty) – Kachel (tx, ty) aus dem Gitter (für ways3d.js)

@@ -249,6 +249,7 @@ const ASSETS = [
   './js/render3d/rubble3d.js',
   './js/render3d/maptown3d.js',
   './js/render3d/nature3d.js',
+  './js/render3d/grass3d.js',
   './js/render3d/props3d.js',
   './js/render3d/bridge3d.js',
   './js/render3d/ways3d.js',

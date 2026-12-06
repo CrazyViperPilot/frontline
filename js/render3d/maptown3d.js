@@ -1379,7 +1379,7 @@ function computePlan(b) {
                 : '#ffffff';
     const key = st === 'alt' || st === 'neu' || PLATTE_FLOORS[st] ? `house|${st}|${vc}` : `house|${st}`;
     const o = plan(HA, HB, 0, { ...info, c: vc, long: 'u', style: st, seed: st === 'alt' ? vc << 3 : seedOf(key) });
-    return { key, yaw, sx: qa / HA, sy: qb / HB, color, build: (kit) => HOUSE_STYLES[st](kit, o) };
+    return { key, yaw, sx: (qa / HA) * HOUSE_SIZE, sy: (qb / HB) * HOUSE_SIZE, color, build: (kit) => HOUSE_STYLES[st](kit, o) };
   }
   if (kind === 'hall' || kind === 'factory') {
     const key = `${kind}|${info.c % 3}|${info.c2 % 4}|${kind === 'hall' && info.vault ? 1 : 0}|${A}|${B}`;
@@ -1429,6 +1429,9 @@ export function mapTownScale(b) {
   const p = planOf(b);
   return p.sx ? [p.sx, p.sy] : null;
 }
+
+/** Höhenfaktor der Instanz (nur Häuser: HOUSE_SIZE wie Breite und Tiefe), sonst undefined. */
+export const mapTownScaleZ = (b) => (b.kind === 'house' ? HOUSE_SIZE : undefined);
 
 /** Geometrie (Ankerpunkt = Mitte am Boden) des Gebäudes b der Karte, je Schlüssel einmal gebaut; coarse = grobe Fernform; null, wenn es keine gibt. */
 export function mapTownGeometry(b, coarse = false) {

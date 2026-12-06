@@ -25,7 +25,7 @@ import { milGeometryOf, milKey, fortGeometry, houseFlagGeometry } from './mil3d.
 import { airbaseKey, airbaseGeometry, airbaseGlass, airbaseAlpha } from './airbase3d.js';
 import { siteKey, siteGeometry } from './site3d.js';
 import { rubbleKey, rubbleGeometry, ruinSrc } from './rubble3d.js';
-import { hasMapTown3d, mapTownKey, mapTownGeometry, mapTownYaw, mapTownScale, mapTownColor } from './maptown3d.js';
+import { hasMapTown3d, mapTownKey, mapTownGeometry, mapTownYaw, mapTownScale, mapTownScaleZ, mapTownColor } from './maptown3d.js';
 import { pylonYaw } from '../render/maptown.js';
 
 // ---------- Gemeinsames ----------
@@ -917,6 +917,7 @@ export const FAMILIES = [
     lod: true,
     yaw: (b) => mapTownYaw(b, b.kind === 'pylon' ? pylonYaw(b) : 0), // Mast quer zur Leitung, Zug und Bahnsteig mit ihrem Winkel, Längsachse in y
     scale: mapTownScale, // Häuser: eine Geometrie je Stil, gestreckt auf das Maß des Hauses
+    scaleZ: mapTownScaleZ, // Häuser: Höhe wie Breite und Tiefe (HOUSE_SIZE)
   },
 ];
 

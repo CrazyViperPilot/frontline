@@ -2,7 +2,10 @@
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render3d/`. Pfade relativ zu `js/render3d/`.
 
-## nature3d.js (Fortsetzung)
+## nature3d.js (20 KB)
+- BUSH_SHAPES – Formen je Buschart in 3D
+- BUSH_KINDS3D
+- PALETTES
 - bushGeometry(kind, shape, bare, lod) – Geometrie einer Buschform (Art, Form, kahl im Winter: nur Strauch und Beeren, l…
 - class Nature3D
   - constructor()

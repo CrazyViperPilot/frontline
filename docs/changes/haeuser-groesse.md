@@ -1,0 +1,1 @@
+**Häuser der Kartenstadt kleiner** (§ Zone-Objekte, nur Bild): Häuser sind in 3D auf 70 % von Breite, Tiefe und Höhe verkleinert (`HOUSE_SIZE`), damit sie zu Panzer, Auto und Soldat passen; Hindernisflächen und Karten bleiben gleich.

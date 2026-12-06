@@ -1165,16 +1165,21 @@ void main() {
   }
   vec3 n = normalize(vN);
   vec3 c = abs(vInfo.y - ${TEAM_WIN.toFixed(1)}) < 0.5 ? vTeam : abs(vInfo.y - ${TINT_WIN.toFixed(1)}) < 0.5 ? vCol * vTeam : vCol;
+  // Matte Baustoffe statt Spielzeugfarben; Teamfenster und bewusst eingefärbte Flächen bleiben unverändert.
+  if (abs(vInfo.y - ${TEAM_WIN.toFixed(1)}) >= 0.5 && abs(vInfo.y - ${TINT_WIN.toFixed(1)}) >= 0.5) {
+    float lum = dot(c, vec3(0.299, 0.587, 0.114));
+    c = mix(c, vec3(lum), 0.20);
+  }
   // Schnee auf allem, was nach oben zeigt (Dächer, Rasen), gemischt wie season.js snowy (info.z: 0 nie, 1 Dach, 2 Boden, 3 Boden ohne Schnee, 4 Glut)
   c = mix(c, uSnowCol, uSnow * (vInfo.z > 2.5 ? 0.0 : min(vInfo.z, 1.0)) * smoothstep(0.2, 0.45, n.z) * ${SNOW_MIX.toFixed(2)});
   int m = int(vInfo.x + 0.5) - 1;
   if (m >= 0 && uTexOn > 0.5) {
     float t = texture(uTex, vec3(vUv / uTile[m], float(m))).r;
     vec3 o = mix(2.0 * c * t, 1.0 - 2.0 * (1.0 - c) * (1.0 - t), step(0.5, c)); // „overlay“ wie materials.js
-    c = mix(c, o, uAlpha[m]);
+    c = mix(c, o, min(1.0, uAlpha[m] * 1.18)); // vorhandene Materialfotos etwas stärker wirken lassen
   }
   float d = max(0.0, dot(n, uLight));
-  vec3 k = vInfo.z > 1.5 ? vec3(1.0) : shadeK(n, uLight) * shadeRim(n); // Bodenflächen ungeschattet wie gemalt; Licht: shade3d.js
+  vec3 k = vInfo.z > 1.5 ? vec3(1.0) : shadeK(n, uLight) * mix(1.0, shadeRim(n), 0.35); // Bodenflächen ungeschattet wie gemalt; Licht: shade3d.js
   #ifdef USE_SHADOWMAP
   if (vInfo.z < 3.5) k *= 1.0 - uShade * (1.0 - getShadowMask()) * smoothstep(0.0, 0.2, d); // wie der Schattenfänger // nur der Sonne zugewandte Flächen
   #endif

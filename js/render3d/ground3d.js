@@ -136,9 +136,9 @@ void main() {
   float n2 = nz(vPos + 91.0, 1.1); // wie FS_GROUND (Eisrand)
   float deep = smoothstep(0.0, 48.0, dpt);
   // Grund: Farben wie FS_GROUND, über tiefem Grund deutlich dunkler, im Flachen grünlich hell (man sieht den Grund)
-  vec3 w = mix(vec3(0.30, 0.50, 0.50), vec3(0.10, 0.22, 0.31), smoothstep(0.0, 50.0, dpt));
+  vec3 w = mix(vec3(0.32, 0.39, 0.34), vec3(0.12, 0.19, 0.22), smoothstep(0.0, 50.0, dpt));
   w *= 1.0 - 0.38 * deep * deep;
-  w = mix(w, vec3(0.36, 0.52, 0.44), (1.0 - smoothstep(0.0, 7.0, dpt)) * 0.25);
+  w = mix(w, vec3(0.37, 0.43, 0.35), (1.0 - smoothstep(0.0, 7.0, dpt)) * 0.25);
   // Wellen: zwei ziehende Lagen Rauschen wie FS_GROUND, ihre Neigung gibt die Normale für Spiegelung und Glanz
   vec2 q = vPos + 9.0 * vec2(sin(vPos.y / 37.0 + uTime * 0.7), sin(vPos.x / 41.0 + uTime * 0.6));
   vec2 qa = q + vec2(uTime * 24.0, uTime * 11.0);
@@ -153,8 +153,8 @@ void main() {
   vec2 dr = abs(det) > 1e-6 ? 3.0 * vec2(ay.y * dFdx(rip) - ax.y * dFdy(rip), ax.x * dFdy(rip) - ay.x * dFdx(rip)) / det : vec2(0.0);
   float calm = smoothstep(0.0, 3.0, dpt); // am Ufer flacher
   vec3 n = normalize(vec3(-dr * 1.4 * calm, 1.0));
-  w += vec3(0.06, 0.08, 0.08) * smoothstep(1.1, 1.55, rip);
-  w += vec3(0.05, 0.06, 0.06) * (1.0 - smoothstep(0.0, 14.0, dpt)); // heller Saum im flachen Wasser
+  w += vec3(0.035, 0.045, 0.045) * smoothstep(1.1, 1.55, rip);
+  w += vec3(0.025, 0.035, 0.035) * (1.0 - smoothstep(0.0, 14.0, dpt)); // heller Saum im flachen Wasser
   // Spiegelung des Himmels: Fresnel (flacher Blick spiegelt mehr), mit den Wellen unruhig
   float ct = clamp(dot(n, uEye), 0.0, 1.0);
   float fr = 0.08 + 0.6 * pow(1.0 - ct, 3.0);
@@ -169,9 +169,9 @@ void main() {
     float wave = 0.5 + 0.5 * sin(dpt * 1.6 - uTime * 1.8 + nz(vPos + 300.0, 6.0) * 12.0);
     float flake = nz(vPos * 1.3 + vec2(uTime * 6.0, -uTime * 4.0), 0.9);
     float foam = near * smoothstep(0.55, 0.85, wave * 0.55 + flake * 0.6);
-    col = mix(col, vec3(0.88, 0.92, 0.91), foam * 0.75);
+    col = mix(col, vec3(0.78, 0.81, 0.79), foam * 0.45);
   }
-  col = mix(col, vec3(0.78, 0.84, 0.82), (1.0 - smoothstep(0.0, 2.2, dpt)) * 0.55); // heller Rand wie FS_GROUND
+  col = mix(col, vec3(0.69, 0.73, 0.70), (1.0 - smoothstep(0.0, 2.2, dpt)) * 0.30); // heller Rand wie FS_GROUND
   // Winter wie FS_GROUND: kälteres Wasser, am Ufer ein Eisrand (matt, mit feinen Rissen, ohne Schaum und Glanz)
   col = mix(col, col * vec3(0.82, 0.95, 1.08), uSnow);
   float ice = uSnow * (1.0 - smoothstep(3.0, 12.0 + 6.0 * n2, dpt)); // etwas breiter als gemalt (dort hellt der Saum mit auf)
@@ -185,7 +185,21 @@ void main() {
 
 // Boden-Shader für die Ansicht 3D: FS_GROUND + nasser Boden (weather3d.js), ohne discard (Early-Z/HSR auf Kachel-GPUs).
 // Dreiecke ganz unter tiefem Wasser (< uWater − 0,6) werden stattdessen aus der Trocken-Indexliste weggelassen.
-export const FS_GROUND3D = wetGround(FS_GROUND);
+export const FS_GROUND3D = wetGround(FS_GROUND.replace(
+  'smoothstep(0.44, 0.28, m1)',
+  '(1.0 - smoothstep(0.28, 0.44, m1))', // GLSL: aufsteigende Grenzen, sonst undefiniertes Ergebnis
+)).replace(
+  '  gl_FragColor = vec4(col, 1.0);\n}',
+  `  // Natürliche Erdtöne: Wiese weniger bunt, trockene und feuchte Partien bleiben unterscheidbar.
+  // Vorhandene Rauschwerte wiederverwenden; Schnee, Fels und Wasser behalten ihre eigenen Farben.
+  float grassGrade = veg * (1.0 - rk) * (1.0 - shore) * step(uWater, vH);
+  float groundLum = dot(col, vec3(0.299, 0.587, 0.114));
+  vec3 meadow = mix(col, vec3(groundLum), 0.30) * vec3(1.035, 0.98, 0.91);
+  meadow *= 0.95 + 0.10 * m2;
+  col = mix(col, meadow, grassGrade);
+  gl_FragColor = vec4(col, 1.0);
+}`,
+);
 
 /** Himmel und Sonnenglanz je Lichtstimmung (render/mood.js; ohne Stimmung wie „day“); Nacht: dunkel wie der Boden, kein Glanz. */
 const SKY = {

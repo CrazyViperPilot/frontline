@@ -91,7 +91,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - quarterKey(turn, mask)
 - quarterGeometry(t, mask) – Geometrie der Teile des Viertels für Teamdrehung t und Bitmaske mask der freien…
 
-## ground3d.js (24 KB)
+## ground3d.js (25 KB)
 - TILE – Weltpixel je Kachel (Vielfaches von RELIEF.step, wie ways3d.js)
 - TILE_N – Kacheln je Seite
 - WATER_CUT – Tiefe (px), ab der FS_WATER deckend übermalt (smoothstep 0 … 0,6)
@@ -119,7 +119,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - indexOf(geo) – Index einer Geometrie als Liste (indiziert: der Index; sonst 0 … n − 1)
 - joinIndex(geos) – Index aus mehreren Teilen hintereinander, jeder um die Ecken der vorigen verset…
 
-## kit3d.js (64 KB)
+## kit3d.js (65 KB)
 - KIT_MATS – Materialfotos der Gebäude in der Reihenfolge der Texturebenen (aInfo.x − 1)
 - NIGHT_MORE – nachts brennt Licht in so viel mehr Fenstern (Faktor auf den Anteil)
 - GLOW_NIGHT – Leuchtwert (aInfo.y) für Licht nur bei Nacht: Schaufenster, Laternen, Glaskanze…

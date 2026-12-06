@@ -1,4 +1,4 @@
-// Umrisslinien (Paket „Objektlicht“): dunkle Linien an Tiefensprüngen, wie in stilisierten Strategiespielen. Einheiten, Gebäude, Bäume
+// Umrisslinien (Paket „Objektlicht“): dezente Kontaktsäume an Tiefensprüngen statt schwarzer Comic-Konturen. Einheiten, Gebäude, Bäume
 // und Props heben sich so auch klein und im Schatten vom Boden ab; Turm und Wanne, Dach und Wand trennen sich.
 // Ablauf je Bild (renderer3d.js, nach dem Durchlauf „Objekte“, vor Nebel und Wetter):
 // 1. Gelände (groundScene) und Objekte (objScene, Ebene 0) nur als Tiefe in eine eigene Textur zeichnen (ein billiges Ersatzmaterial;
@@ -12,10 +12,10 @@ import * as THREE from '../vendor/three/three.module.min.js';
 
 /** Aussehen der Linien (nur Bild). */
 export const OUTLINE = {
-  color: [0.06, 0.07, 0.06], // fast schwarz, leicht grünlich wie die Schatten im Gras
-  alpha: 0.7, // Deckkraft einer vollen Linie
-  lo: 1.2, // Tiefensprung (Welt-Pixel), ab dem eine Linie beginnt
-  hi: 5, // … und ab dem sie voll ist
+  color: [0.19, 0.20, 0.18], // weicher, neutraler Schattenton
+  alpha: 0.28, // Deckkraft einer vollen Linie
+  lo: 2.0, // Tiefensprung (Welt-Pixel), ab dem eine Linie beginnt
+  hi: 9, // … und ab dem sie voll ist
   widthPerDpr: 0.75, // Linienbreite in Gerätepixeln je Pixeldichte (mindestens 1)
 };
 

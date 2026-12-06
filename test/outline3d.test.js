@@ -46,6 +46,7 @@ test('Umriss: an bei Detail Hoch und Mittel, aus bei Niedrig; Linie beginnt vor 
   assert.equal(L.mid.outline, true);
   assert.equal(L.low.outline, false);
   assert.ok(OUTLINE.lo > 0 && OUTLINE.lo < OUTLINE.hi);
+  assert.ok(OUTLINE.alpha > 0 && OUTLINE.alpha <= 0.35, 'dezente Kontaktsäume statt Comic-Konturen');
   const o = new Outline3D();
   assert.ok(o.mat.transparent && !o.mat.depthTest && !o.mat.depthWrite, 'Linien liegen über dem Bild, ohne Tiefe zu ändern');
   o.dispose();

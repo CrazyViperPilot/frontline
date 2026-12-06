@@ -397,6 +397,9 @@ void main() {
     c = texture2D(uPal, vec2((0.5 + t * 3.0) / 4.0, (vPal + 0.5) / uRows)).rgb;
     vec3 o = mix(2.0 * c * pat, 1.0 - 2.0 * (1.0 - c) * (1.0 - pat), step(0.5, c)); // overlay
     c = mix(c, o, 0.75);
+    // Laub weniger leuchtend, mit erhaltenen Helligkeitsunterschieden der Krone.
+    float lum = dot(c, vec3(0.299, 0.587, 0.114));
+    c = mix(c, vec3(lum), 0.26) * vec3(1.015, 0.97, 0.94);
   }
   // Schnee: Äste und Stämme auf der Oberseite, Laub nach dem Schneegewicht der Ecke (vCol.r), unregelmäßig nach dem Muster
   float snow = vTone < -1.5 ? 0.0 : uSnow * (vTone < -0.5 ? smoothstep(0.5, 0.85, n.z) : smoothstep(0.3, 0.7, vCol.r * (0.55 + 0.9 * pat)));

@@ -1,1 +1,1 @@
-**Grafik: Atmosphäre** (Steuerung „Detail (3D)“, nur Bild): Das 3D-Bild wird nachbearbeitet: Luftdunst nach hinten in der Farbe der Lichtstimmung, kräftigere Farben mit sanfter Helligkeitskurve, auf „Hoch“ Kontaktschatten an Ecken und Fußpunkten.
+**Grafik: Atmosphäre** (Steuerung „Detail (3D)“, nur Bild): Das 3D-Bild wird nachbearbeitet: Luftdunst nach hinten in der Farbe der Lichtstimmung, kräftigere Farben mit sanfter Helligkeitskurve und Kontaktschatten an Ecken und Fußpunkten statt der comichaften Umrisslinien.

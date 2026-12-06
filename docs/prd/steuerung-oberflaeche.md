@@ -256,10 +256,9 @@
     5 statt 9 Wedeln, kahle Sträucher im Winter mit 4 statt 7 Ruten; `BALANCE.detail3d.levels.*.bushLod`); dazu 65 % bzw. 35 % der Regentropfen,
     Schneeflocken und Spritzer und 75 % bzw. 50 % der Schwaden je Rauch- und Dampfsäule.
     „Hoch“ und „Mittel“ bearbeiten das fertige Bild nach (`js/render3d/post3d.js`, `BALANCE.post3d`): Luftdunst nach hinten in der Farbe
-    der Lichtstimmung und eine Farbabstimmung (Helligkeitskurve, Sättigung, warme Lichter); „Hoch“ dazu Kontaktschatten an Ecken und
-    Fußpunkten. `?post=0` schaltet die Nachbearbeitung für Vergleichsfotos ab.
-    „Hoch“ und „Mittel“ ziehen dunkle Umrisslinien um
-    Einheiten, Gebäude, Bäume und Props (`render3d/outline3d.js`, `BALANCE.detail3d.levels.*.outline`), „Niedrig“ nicht. Wirkt sofort.
+    der Lichtstimmung und eine Farbabstimmung (Helligkeitskurve, Sättigung, warme Lichter) und Kontaktschatten an Ecken und
+    Fußpunkten statt der früheren dunklen Umrisslinien (`render3d/outline3d.js` liefert nur noch das Tiefenbild; Linien wieder mit
+    `BALANCE.post3d.lines` oder bei `?post=0`). „Niedrig“ hat weder Nachbearbeitung noch Linien. Wirkt sofort.
     Alle Bäume bleiben stehen (Wald ist Deckung, darf nicht verschwinden).
   - **Bildrate** (`?fps=30|60|off`, gemerkt unter `frontline-bildrate`, Werte `BALANCE.frameCap`, `js/core/loop.js` `maxFps`): höchstens
     30 oder 60 Bilder je Sekunde, „Frei“ so oft wie der Bildschirm. Standard 60 auf allen Geräten: Für ein Echtzeit-Strategiespiel reicht

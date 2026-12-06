@@ -115,7 +115,7 @@ export class Outline3D {
   }
 
   /** Linien über das fertige Bild der Objekte legen (gl.autoClear ist aus). skip: Mesh, das nicht in die Tiefe soll (Billboards). */
-  draw(gl, groundScene, objScene, cam3, skip) {
+  draw(gl, groundScene, objScene, cam3, skip, lines = true) {
     const rt = this.target(gl);
     const prevTarget = gl.getRenderTarget();
     const prevGround = groundScene.overrideMaterial;
@@ -136,6 +136,7 @@ export class Outline3D {
       objScene.overrideMaterial = prevObj;
       gl.setRenderTarget(prevTarget);
     }
+    if (!lines) return; // nur das Tiefenbild (Dunst, Kontaktschatten in post3d.js), ohne Linien
     const u = this.mat.uniforms;
     const px = Math.max(1, Math.round(gl.getPixelRatio() * OUTLINE.widthPerDpr));
     u.uDepth.value = rt.depthTexture;

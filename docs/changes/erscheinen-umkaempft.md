@@ -1,0 +1,1 @@
+**Erscheinen an umkämpften Flaggen** (§7 „Eroberung“): Neue Bodeneinheiten erscheinen an der gewählten Flagge, solange sie dem Team gehört, auch wenn Gegner im Gebiet stehen; erst eine neutrale oder fremde Flagge schickt sie ans Gebäude.

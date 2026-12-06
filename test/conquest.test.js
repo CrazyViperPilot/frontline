@@ -127,7 +127,7 @@ test('Eroberung: lockGrace ohne Flagge öffnet das eigene Viertel; fällt dann d
   assert.equal(g.winner, null, 'zwei Teams spielen weiter');
 });
 
-test('Eroberung: spawnAt lässt Bodeneinheiten an einer eigenen, unbestrittenen Flagge erscheinen, sonst am Gebäude', () => {
+test('Eroberung: spawnAt lässt Bodeneinheiten an einer eigenen Flagge erscheinen, sonst am Gebäude', () => {
   const g = new Game({ seed: 3, conquest: true, players: 2 });
   g.teams[0].res.money = 1e6;
   g.city[0].popF += 50; // freie Einwohner für die Ausbildung
@@ -453,7 +453,7 @@ test('Eroberung mit 4 Teams: aiRaid wählt nur ein feindliches, lebendes Team (n
   assert.ok(!g.teams[q].out && q !== 0, 'Ziel feindlich und lebend');
 });
 
-test('Eroberung: umkämpfte eigene Flagge: die neue Einheit erscheint am Gebäude, nicht im Gebiet', () => {
+test('Eroberung: umkämpfte eigene Flagge: die neue Einheit erscheint trotzdem im Gebiet; neutral geworden am Gebäude', () => {
   const g = new Game({ seed: 3, conquest: true, players: 2 });
   g.teams[0].res.money = 1e6;
   g.city[0].popF += 50; // freie Einwohner für die Ausbildung
@@ -464,23 +464,38 @@ test('Eroberung: umkämpfte eigene Flagge: die neue Einheit erscheint am Gebäud
   const b = cityTrainers(g, 0).find((e) => e.produces.includes('rifleman'));
   assert.equal(g.issue(0, { type: 'spawnAt', buildingId: b.id, flag: f.id }).ok, true);
   // Gleich viele Schützen beider Seiten im Gebiet: umkämpft, aber der Balken steht still; hp hoch, damit sich das Gleichgewicht nicht ändert
+  const crowd = [];
   for (let i = 0; i < 3; i++) {
-    put(g, 0, 'rifleman', f.x + i * 20, f.y).hp = 1e6;
-    put(g, 1, 'rifleman', f.x + i * 20, f.y + 30).hp = 1e6;
+    crowd.push(put(g, 0, 'rifleman', f.x + i * 20, f.y), put(g, 1, 'rifleman', f.x + i * 20, f.y + 30));
   }
+  for (const u of crowd) u.hp = 1e6;
   g.update(0.05);
   assert.ok(f.contested, 'Gegner im Gebiet macht die Flagge umkämpft');
-  assert.equal(g.issue(0, { type: 'train', buildingId: b.id, unit: 'rifleman' }).ok, true);
-  const ids = new Set(g.units.map((u) => u.id));
-  let fresh = null;
-  for (let i = 0; i < 20 * 120 && !fresh; i++) {
-    g.update(0.05);
-    fresh = g.units.find((u) => !ids.has(u.id) && u.team === 0 && u.type === 'rifleman') ?? null;
-  }
-  assert.ok(fresh, 'die Einheit ist ausgebildet');
-  assert.notEqual(flagAt(g, fresh.x, fresh.y), f, 'sie steht nicht im umkämpften Gebiet');
-  assert.ok(Math.hypot(fresh.x - b.x, fresh.y - b.y) < Math.hypot(fresh.x - f.x, fresh.y - f.y), 'sie steht am Gebäude');
+  const trainOne = () => {
+    assert.equal(g.issue(0, { type: 'train', buildingId: b.id, unit: 'rifleman' }).ok, true);
+    const ids = new Set(g.units.map((u) => u.id));
+    let fresh = null;
+    for (let i = 0; i < 20 * 120 && !fresh; i++) {
+      g.update(0.05);
+      fresh = g.units.find((u) => !ids.has(u.id) && u.team === 0 && u.type === 'rifleman') ?? null;
+    }
+    assert.ok(fresh, 'die Einheit ist ausgebildet');
+    return fresh;
+  };
+  const fresh = trainOne();
+  assert.equal(flagAt(g, fresh.x, fresh.y), f, 'sie steht im umkämpften Gebiet');
   assert.equal(f.owner, 0, 'die Flagge bleibt in der Hand von Team 0');
+  // Flagge wird neutral (Balken 0): kein Gegner und keine eigene Einheit im Gebiet, damit sie so bleibt; die Wahl bleibt bestehen
+  for (const u of g.units) if (flagAt(g, u.x, u.y) === f) u.hp = 0;
+  g.update(0.05);
+  f.owner = -1;
+  f.capTeam = -1;
+  f.p = 0;
+  assert.equal(b.spawnFlag, f.id, 'die Wahl der Flagge bleibt bestehen');
+  const late = trainOne();
+  assert.equal(f.owner, -1, 'die Flagge ist neutral geblieben');
+  assert.ok(Math.hypot(late.x - b.x, late.y - b.y) < Math.hypot(late.x - f.x, late.y - f.y), 'sie steht am Gebäude');
+  assert.equal(b.spawnFlag, f.id, 'die Wahl bleibt nach dem Ausbilden bestehen');
 });
 
 test('Eroberung: eliminate() räumt ein Team ab: Einheiten und Gebäude weg, Flaggen neutral (p = 0), Viertel offen, Tickets 0; die anderen spielen weiter', () => {

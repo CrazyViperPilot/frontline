@@ -75,8 +75,9 @@ Modus des Startmenüs (Standard **An**; `new Game()` ohne Angabe: aus, dann gilt
 
 - Ausbildungsgebäude für Bodeneinheiten (Kaserne, Fabrikhalle) haben im Infofeld die Auswahlliste
   **„Neue Einheiten erscheinen“**: **am Gebäude** (Standard) oder an einer **Flagge, die einem gerade gehört** (Befehl `spawnAt`).
-- Neue Einheiten erscheinen dann zufällig zwischen 40 % und 100 % von `spawnRing` (90 px) um den Mast (`spawnMin` 0,4). Steht beim Abschluss der Ausbildung ein **Gegner im Gebiet**
-  („umkämpft“) oder ist die Flagge verloren, erscheint die Einheit am Gebäude und läuft zum Sammelpunkt; die Wahl bleibt bestehen.
+- Neue Einheiten erscheinen dann zufällig zwischen 40 % und 100 % von `spawnRing` (90 px) um den Mast (`spawnMin` 0,4).
+  Auch an einer **umkämpften** eigenen Flagge erscheinen sie dort; erst wenn die Flagge
+  nicht mehr dem Team gehört (neutral oder fremd), erscheint die Einheit am Gebäude und läuft zum Sammelpunkt; die Wahl bleibt bestehen.
 - Flugzeuge und Hubschrauber erscheinen immer an Stellplatz bzw. Heliport.
 
 ### KI

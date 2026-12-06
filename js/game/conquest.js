@@ -265,11 +265,11 @@ function updateConquest(game, dt) {
   }
 }
 
-/** Platz an der gewählten Flagge des Gebäudes (b.spawnFlag), wenn sie dem Team gehört und kein Gegner im Gebiet steht; sonst null. */
+/** Platz an der gewählten Flagge des Gebäudes (b.spawnFlag), solange sie dem Team gehört (auch umkämpft); sonst null. */
 function flagSpot(game, b) {
   if (b.spawnFlag === null || b.spawnFlag === undefined) return null;
   const f = game.conquest.flags[b.spawnFlag];
-  if (!f || f.owner !== b.team || f.contested) return null;
+  if (!f || f.owner !== b.team) return null;
   const a = game.rng.next() * Math.PI * 2;
   const r = Q.spawnRing * (Q.spawnMin + (1 - Q.spawnMin) * game.rng.next());
   const p = nearestPassable(game.grid, f.x + Math.cos(a) * r, f.y + Math.sin(a) * r, b.team);

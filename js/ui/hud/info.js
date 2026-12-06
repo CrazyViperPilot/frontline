@@ -41,8 +41,8 @@ export const infoMethods = {
 
   /**
    * Eroberung: Auswahlliste „Neue Einheiten erscheinen“ für gewählte eigene Ausbildungsgebäude mit Bodeneinheiten (Kaserne,
-   * Fabrikhalle): am Gebäude oder an einer Flagge, die dem Team gerade gehört. Steht ein Gegner im Gebiet der Flagge oder geht sie
-   * verloren, erscheinen die Einheiten am Gebäude (Befehl spawnAt).
+   * Fabrikhalle): am Gebäude oder an einer Flagge, die dem Team gerade gehört. Geht sie verloren (neutral oder fremd),
+   * erscheinen die Einheiten am Gebäude (Befehl spawnAt).
    */
   updateSpawnPick(sel) {
     const g = this.game;

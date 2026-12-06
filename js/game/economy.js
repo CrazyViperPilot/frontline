@@ -77,7 +77,7 @@ export function updateEconomy(game, dt) {
       }
       b.queue.splice(i, 1);
       b.queueTimes.splice(i, 1);
-      // Eroberung: Bodeneinheiten erscheinen auf Wunsch an einer eigenen, unbestrittenen Flagge (Befehl spawnAt), sonst am Gebäude
+      // Eroberung: Bodeneinheiten erscheinen auf Wunsch an einer eigenen Flagge, auch umkämpft (Befehl spawnAt), sonst am Gebäude
       const at = ut.air ? null : game.mode.spawnSpot(game, b);
       const u = game.spawnUnit(type, b.team, (at ?? spot).x, (at ?? spot).y);
       game.teams[b.team].stats.trained++; // Statistik: ausgebildet (Startarmee und Nachschub zählen nicht)

@@ -82,9 +82,9 @@ test('Tasten doppeln sich nicht', () => {
   assert.equal(new Set(roofKeys).size, roofKeys.length, `Dachaufbau-Tasten doppelt: ${roofKeys.join(' ')}`);
 });
 
-// Feste Tasten (js/ui/input.js, vor der Befehlskarte abgefangen): J Bauer, H Hauptstadt, Y Stadt-Baumodus,
+// Feste Tasten (js/ui/input.js, vor der Befehlskarte abgefangen): J Bauer, V untätige LKW, H Hauptstadt, Y Stadt-Baumodus,
 // P Pause, M Geld (Debug). Eine Befehlskarten-Taste mit einem dieser Buchstaben ist nie erreichbar.
-const FIXED_KEYS = ['J', 'H', 'Y', 'P', 'M'];
+const FIXED_KEYS = ['J', 'V', 'H', 'Y', 'P', 'M'];
 test('Befehlskarten-Tasten liegen nicht auf festen Tasten', () => {
   const used = [
     ...Object.entries(UNITS).map(([k, u]) => [`UNITS.${k}`, u.hotkey]),

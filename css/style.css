@@ -666,10 +666,14 @@ body.city-mode:not(.city-folded) .city-fab { display: none; }
 }
 
 /* Große Knöpfe rechts oben für Touch (ohne Tastatur), untereinander: Stadt (nur mit Stadt), Forschung (seit v4.98, nur mit
-   Forschung), Ressourcen (seit v5.07, nur mit Stadt), Bauer (seit v4.95). Fehlt einer, rücken die anderen nach oben. */
+   Forschung), Ressourcen (seit v5.07, nur mit Stadt), Bauer (seit v4.95), LKW (untätige LKW). Fehlt einer, rücken die anderen nach oben. */
 .fabs { position: fixed; right: calc(10px + env(safe-area-inset-right, 0px)); top: calc(var(--top-h) + 8px); z-index: 20; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
 .city-fab { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 2px solid var(--accent); background: #1d231df0; color: var(--text); font-size: 15px; font-weight: 700; cursor: pointer; pointer-events: auto; }
 .city-fab:active { background: #2e372e; }
+/* Knopf „LKW“ (Paket „Untätige LKW“): Zahl der LKW ohne Auftrag, ohne solche blass */
+.truck-fab b { display: inline-block; min-width: 1.4em; margin-left: 4px; padding: 0 5px; border-radius: 8px; background: #d6b84a; color: #1d231d; font-variant-numeric: tabular-nums; }
+.truck-fab.none { opacity: 0.55; }
+.truck-fab.none b { background: #5a615a; color: var(--text); }
 .research-fab.on { background: #2e372e; box-shadow: 0 0 0 2px #6fa8dc88; }
 /* Rahmenauswahl (Knopf „Auswahl“): nur auf Touch-Geräten, mit der Maus zieht der Linksklick den Rahmen */
 .select-fab { display: none; }

@@ -32,12 +32,14 @@
 | Strg+0–9 / 0–9 | Gruppe speichern / wählen (2× = Kamera hin) |
 | Rechte Maustaste/Finger ziehen, Pfeiltasten, Bildschirmrand (10 px am Fensterrand, auch über Statusleiste und Bedienfeldern) | Kamera bewegen |
 | Mausrad | Zoom |
-| Ansicht | Spiel und Editor zeigen die Karte nur in 3D (three.js, WebGL2); kein Wechsel, Taste V frei. Ohne WebGL2 erscheint statt des Menüs die Meldung „3D-Grafik nicht verfügbar“ mit Hinweisen (Browser aktualisieren, Hardwarebeschleunigung, Schutzmodi) |
+| Ansicht | Spiel und Editor zeigen die Karte nur in 3D (three.js, WebGL2); kein Wechsel (die frühere Ansicht-Taste V wählt jetzt untätige LKW). Ohne WebGL2 erscheint statt des Menüs die Meldung „3D-Grafik nicht verfügbar“ mit Hinweisen (Browser aktualisieren, Hardwarebeschleunigung, Schutzmodi) |
 | `,` / `.` / Knöpfe ⟲ ⟳ | `,` / `.` gedrückt halten = stufenlos drehen (90° je Sekunde), zwei Finger drehen die Karte mit, die Knöpfe drehen um 90° |
 | Mittlere Maustaste oder Alt + rechte Maustaste ziehen | Links/rechts dreht die Karte um die Bildmitte (≈ 0,34° je Pixel), hoch/runter neigt den Blick (hoch = steiler), wie zwei Finger am Touchgerät |
 | Umschalt + Mausrad | Blick neigen von 30° bis 60° (steiler); Körper in echten Maßen, Höhen nicht gestreckt (Paket „Echte Höhen“); Drehung und Neigung merkt der Spielstand |
 | Perspektive | Die Kamera sieht mit leichter Perspektive (Bildwinkel `BALANCE.camera3d.fov`, 20°): Nahes größer, Fernes kleiner, Kanten laufen zusammen; auf Höhe der Bildmitte gilt der Zoom. `?fov=0` parallel wie früher |
 | Leertaste / H | Kamera auf Auswahl / Hauptstadt |
+| J / Knopf „🚧 Bauer“ rechts | Nächstes Baufahrzeug wählen, Kamera darauf; wiederholt = reihum |
+| V / Knopf „🚚 LKW“ rechts | **Untätige LKW** (Paket „Untätige LKW“): nächsten eigenen LKW ohne Auftrag wählen, Kamera darauf; wiederholt = reihum. Der Knopf zeigt die Zahl der untätigen LKW (ohne solche blass); keiner da = Meldung „Kein untätiger LKW.“ |
 | P | Pause; `+` / `-` Spielgeschwindigkeit 1×–3× |
 | F2 / Lautsprecher-Knopf oben | Ton an/aus (wird gemerkt, §14) |
 | F4 / Knopf „✈ Luftschlag“ rechts | Luftschlag: Ziel oder Punkt anklicken, startbereite Jets mit Bodenwaffen fliegen hin und landen danach (§15 „Luftschlag“) |
@@ -86,7 +88,7 @@
   Befehlskarte mit Spalten à 50 × 48 px (Touch-Ziele; Tastenkürzel ausgeblendet), wischbar (Wischleiste): Ausbildung eines Gebäudes in der oberen
   Zeile, die übrigen Aktionen (Baumodus, Abreißen, Abbruch, Abwählen …) darunter; beide Zeilen wischen gemeinsam, Schatten am Rand zeigt Inhalt dahinter.
   Ein Wischen zählt nicht als Tippen (Klick nur ohne Bewegung).
-  Die Karte liegt links neben der rechten Knopfspalte (Stadt, Forschung, Wirtschaft, Bauer, Auswahl nur auf Touch, Luftschlag), die sich nicht überdeckt.
+  Die Karte liegt links neben der rechten Knopfspalte (Stadt, Forschung, Wirtschaft, Bauer, LKW, Auswahl nur auf Touch, Luftschlag), die sich nicht überdeckt.
   Der Knopf „▾“ neben der Minimap klappt Auswahl und Befehle ein (nur die Minimap
   bleibt, Zustand wird gemerkt, `localStorage` `frontline-hud-fold`). Die Kamera zentriert Ziele (Spielstart, Minimap-Klick, Meldung antippen, Taste für Basis) in der
   vom HUD nicht verdeckten Mitte (`camera.insetTop/insetBottom`). In 2D lässt sich die Karte so weit schieben, dass ihr unterer Rand über der Leiste unten

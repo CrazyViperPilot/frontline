@@ -81,6 +81,7 @@ export const KEYS = [
     `Winterboden um ${less(WX.winter)} % · das Wetter wechselt alle paar Minuten (Anzeige oben, antippen erklärt es) · bei schlechter Sicht lohnt ein Späher · ` +
     `Weihnachten: Winter mit geschmückten Tannen, Park-Weihnachtsbaum, Schneemännern, Geschenken und Weihnachtsmusik`],
   ['J', 'Nächstes Baufahrzeug wählen und Kamera darauf (auch Knopf „Bauer“ rechts oben); wiederholt = reihum durch alle'],
+  ['V', 'Nächsten untätigen LKW (ohne Auftrag) wählen und Kamera darauf (auch Knopf „LKW“ rechts oben, mit Zahl); wiederholt = reihum'],
   ['B', `Baumenü: Baufahrzeug alles (${keyList(BUILD_MENU)}) · Soldaten nur ${keyList(BUILD_MENU.filter((k) => canBuild({ builder: 'fort' }, k)))} · FOBs baut das FOB-Fahrzeug`],
   ['Feldstellung', `Baumenü (B): ${Object.entries(PROPS.field.kinds).map(([k, f]) => `${f.hotkey} ${PROPS.kinds[k].name} (${f.bm} BM, ${f.time} s${f.who === 'all' ? ', nur Baufahrzeug' : ''})`).join(' · ')} · ` +
     'überall auf der Karte, Baumaterial erst bei Fertigstellung (eigene Ladung, sonst FOB-Lager oder LKW in der Nähe) · Kacheln: ein Klick je Feld, Shift = mehrfach · ' +

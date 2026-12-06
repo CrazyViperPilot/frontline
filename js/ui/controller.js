@@ -302,9 +302,25 @@ export class Controller {
 
   /** Seit v4.95: wählt das nächste eigene Baufahrzeug (builder 'all') und gibt es zurück; wiederholt = reihum durch alle. */
   selectNextBuilder() {
-    const list = this.game.units.filter((u) => u.alive && !u.house && u.team === this.team && u.def.builder === 'all').sort((a, b) => a.id - b.id);
+    const list = this.game.units.filter((u) => u.alive && !u.house && u.team === this.team && u.def.builder === 'all');
+    return this.selectNextOf(list, 'Kein Baufahrzeug vorhanden.');
+  }
+
+  /** Eigene LKW ohne Auftrag (Paket „Untätige LKW“), nach ID sortiert. Mitfahrer im Hubschrauber sind nicht `alive`. */
+  idleTrucks() {
+    return this.game.units.filter((u) => u.alive && u.team === this.team && u.type === 'truck' && u.order.type === 'idle').sort((a, b) => a.id - b.id);
+  }
+
+  /** V / Knopf „LKW“: wählt den nächsten untätigen LKW und gibt ihn zurück; wiederholt = reihum durch alle. */
+  selectNextIdleTruck() {
+    return this.selectNextOf(this.idleTrucks(), 'Kein untätiger LKW.');
+  }
+
+  /** Nächste Einheit der Liste nach der einzeln gewählten (nach ID reihum) allein wählen; leer = Meldung, null. */
+  selectNextOf(units, emptyMsg) {
+    const list = [...units].sort((a, b) => a.id - b.id);
     if (!list.length) {
-      this.message('Kein Baufahrzeug vorhanden.');
+      this.message(emptyMsg);
       return null;
     }
     const cur = this.selectedUnits().length === 1 ? this.selectedUnits()[0] : null;

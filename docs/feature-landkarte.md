@@ -75,6 +75,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Heliport als Landeplatz | `stadt-luft` | `game/helipad.js` | KI `ai/army/produce.js` | `helipad` |
 | KI allgemein | `ki` | `ai/ai.js` | – | `ai` |
 | Steuerung, Befehlskarte, HUD, Hilfe | `steuerung-oberflaeche` | `game/commands.js` | UI `ui/controller.js`, `ui/hud.js` | `commands` |
+| Untätige LKW (Taste V, Knopf „LKW“ mit Zahl) | `steuerung-oberflaeche` | `ui/controller.js` `idleTrucks` | `ui/input.js`, `ui/hud/core.js` | `untaetige-lkw` |
 | Wischleiste der Befehlskarte | `steuerung-oberflaeche` | `ui/hud/commands.js` | – | – |
 | Anzeigen auf der Karte | `steuerung-oberflaeche` | `render/marks.js` | `render/layers/overlays.js` | `marks` |
 | Kamera, Iso-Ansicht, Minimap | `steuerung-oberflaeche` | `render/renderer.js` | `render/iso.js`, `render/minimap.js` | – |

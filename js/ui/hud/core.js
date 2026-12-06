@@ -48,6 +48,9 @@ export class Hud {
     this.soundBtn = q('[data-act=sound]');
     this.researchBtn = q('[data-act=research]');
     this.selectBtn = q('[data-act=box]');
+    this.truckBtn = q('[data-act=trucks]');
+    this.idleEl = q('[data-idle]');
+    this.idleN = -1;
     this.res = {};
     for (const k of RES_KEYS) {
       this.res[k] = { box: q(`[data-res=${k}]`), val: q(`[data-res=${k}] .val`), rate: q(`[data-res=${k}] .rate`) };
@@ -104,6 +107,7 @@ export class Hud {
         ${g.research ? '<button type="button" class="city-fab research-fab" data-act="research" title="Forschungsmenü: Stufen und Forschungsbaum (U bei gewählter Hauptstadt)">🔬 Forschung</button>' : ''}
         <button type="button" class="city-fab flow-fab" data-act="flow" title="Wirtschaft: Einnahmen, Front-Lager, Einfuhr, Werke, Lager und Engpässe">📊 Wirtschaft</button>
         <button type="button" class="city-fab builder-fab" data-act="builder" title="Nächstes Baufahrzeug (J)">🚧 Bauer</button>
+        <button type="button" class="city-fab truck-fab" data-act="trucks" title="Nächster untätiger LKW (V); die Zahl zählt LKW ohne Auftrag">🚚 LKW <b data-idle>0</b></button>
         <button type="button" class="city-fab select-fab" data-act="box" title="Rahmenauswahl für Touch: danach mit einem Finger einen Rahmen um viele Einheiten ziehen (mit der Maus: Linksklick ziehen)">⬚ Auswahl</button>
         <button type="button" class="city-fab strike-fab" data-act="strike" title="Luftschlag (F4): startbereite Jets mit Bodenwaffen auf ein Ziel schicken">✈ Luftschlag</button>
       </div>
@@ -162,6 +166,7 @@ export class Hud {
       else if (act.dataset.act === 'pause') this.app.togglePause?.();
       else if (act.dataset.act === 'help') this.app.toggleHelp?.();
       else if (act.dataset.act === 'builder') this.app.nextBuilder?.();
+      else if (act.dataset.act === 'trucks') this.app.nextIdleTruck?.();
       else if (act.dataset.act === 'strike') this.app.airstrike?.();
       else if (act.dataset.act === 'box') this.controller.setMode(this.controller.view.mode === 'boxSelect' ? 'normal' : 'boxSelect');
       else if (act.dataset.act === 'city') this.app.toggleCity?.();
@@ -204,7 +209,18 @@ export class Hud {
     this.updateTop();
     this.updateSelection();
     this.updateCommands();
+    this.updateIdleTrucks();
     this.expire(now);
+  }
+
+
+  /** Zahl der untätigen LKW am Knopf „LKW“; ohne untätige LKW blass. */
+  updateIdleTrucks() {
+    const n = this.controller.idleTrucks().length;
+    if (n === this.idleN) return;
+    this.idleN = n;
+    this.idleEl.textContent = n;
+    this.truckBtn.classList.toggle('none', n === 0);
   }
 
 

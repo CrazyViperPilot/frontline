@@ -97,6 +97,6 @@ Ideen von Daniel, die festgehalten, aber **noch nicht umgesetzt** werden. Gebaut
   jeder Eingriff läuft über `game.issue` (`js/game/game.js`), die KI rechnet beim Abspielen selbst wieder. Offen: Ablage (lokal, am Konto),
   Prüfsumme gegen Abweichung nach Versionswechsel (Replay nur mit gleicher Version), Abspielen ab einem Spielstand (§16). Nebennutzen:
   Fehler aus Partien von Spielern genau nachstellen.
-- **Taste „untätige LKW“** (2026-12-06, Daniels Wahl aus dem Vergleich mit Age of Empires IV, dort der Knopf für untätige Dorfbewohner):
+- **Taste „untätige LKW“** (2026-12-06, Daniels Wahl aus dem Vergleich mit Age of Empires IV, dort der Knopf für untätige Dorfbewohner; **gebaut im Paket „Untätige LKW“**, Taste V, §8):
   Knopf im HUD mit Zahl und Taste, die nacheinander die eigenen LKW ohne Auftrag (`order.type === 'idle'`) wählt und die Kamera hinfährt;
   vielleicht auch für Baufahrzeuge. Nur Oberfläche (liest den Zustand, Regel 2), kein neuer Befehl.

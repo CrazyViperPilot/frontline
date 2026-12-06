@@ -365,6 +365,12 @@ export class Input {
     if (u) this.camera.centerOn(u.x, u.y);
   }
 
+  /** V / Knopf „LKW“: nächsten untätigen LKW wählen und Kamera darauf. */
+  nextIdleTruck() {
+    const u = this.controller.selectNextIdleTruck();
+    if (u) this.camera.centerOn(u.x, u.y);
+  }
+
   goHome() {
     const h = this.controller.homeBase();
     if (h) this.camera.centerOn(h.x, h.y);
@@ -430,6 +436,10 @@ export class Input {
       case 'j':
       case 'J':
         this.nextBuilder();
+        return;
+      case 'v':
+      case 'V':
+        this.nextIdleTruck();
         return;
       case 'h':
       case 'H':

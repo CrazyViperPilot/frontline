@@ -480,6 +480,13 @@ const app = {
     s.input.nextBuilder();
     s.hud.refresh?.();
   },
+  /** Nächsten untätigen LKW wählen und anfahren (V, Knopf „LKW“). */
+  nextIdleTruck() {
+    const s = session;
+    if (!s || s.ended || !overlay.hidden) return;
+    s.input.nextIdleTruck();
+    s.hud.refresh?.();
+  },
   toggleCity() {
     const s = session;
     if (!s || s.ended || !s.cityPanel) return;

@@ -26,7 +26,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - update(force)
   - destroy()
 
-## controller.js (28 KB)
+## controller.js (29 KB)
 - UI_MODES – für Tests
 - class Controller
   - constructor(game, team, camera)
@@ -50,6 +50,9 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - selectAt(wx, wy, add) – Klick auf eigene Entity wählen (eigenes besetztes Haus: seine Besatzer); ohne T…
   - selectBox(rect, add) – Rahmenauswahl (Bildschirmkoordinaten): nur eigene Einheiten
   - selectNextBuilder() – Seit v4.95: wählt das nächste eigene Baufahrzeug (builder 'all') und gibt es zu…
+  - idleTrucks() – Eigene LKW ohne Auftrag (Paket „Untätige LKW“), nach ID sortiert
+  - selectNextIdleTruck() – V / Knopf „LKW“: wählt den nächsten untätigen LKW und gibt ihn zurück; wiederho…
+  - selectNextOf(units, emptyMsg) – Nächste Einheit der Liste nach der einzeln gewählten (nach ID reihum) allein wä…
   - selectSameType(id) – Alle eigenen Einheiten dieses Typs im sichtbaren Ausschnitt
   - clear()
   - cancel() – Esc: laufenden Modus beenden, sonst Auswahl aufheben
@@ -90,7 +93,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## hud.js (0.8 KB)
 - Hud (aus core.js) – DOM-HUD (docs/archiv/verlauf.md §5 ui/hud.js, §11.4): Ressourcen, Punkte, Zone,…
 
-## input.js (17 KB)
+## input.js (18 KB)
 - class Input
   - constructor({ canvas, minimap, camera, controller, hud = null, app = {} })
   - destroy()
@@ -108,6 +111,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - onMinimapDown(e)
   - jump() – Leertaste: Auswahl, sonst letzte Meldung, sonst Hauptstadt
   - nextBuilder() – J / Knopf „Bauer“: nächstes Baufahrzeug wählen und Kamera darauf
+  - nextIdleTruck() – V / Knopf „LKW“: nächsten untätigen LKW wählen und Kamera darauf
   - goHome()
   - selectGroupKey(n) – Gruppentaste: zweimal kurz hintereinander = Kamera auf die Gruppe
   - onKeyDown(e)
@@ -200,8 +204,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - noteWallet(value) – Kassenstand, den ein Vorgang gemeldet hat (Wertung, Vorrat): ganzzahlig, 0 bis…
 - setAccount(user) – Anmelden (user aus auth.php) oder Abmelden (null): merkt die Kasse und schaltet…
 - accountWallet() – Kasse des angemeldeten Kontos in Geld; null für Gäste (und solange die Anmeldun…
-- resetWallet() – „zurücksetzen“ im Startmenü: die Kasse des Kontos auf den Startbetrag setzen
-- listSaves() – Alle Stände (lokal und Webspace), neueste zuerst
-- loadSave(id) – Einen Stand laden: der neuere von Gerät und Webspace (ein neuerer Webspace-Stan…
-- storeSave(rec) – Speichert einen Stand (rec = { meta, bytes }) lokal und auf dem Webspace
-- renameSave(id, name) – Umbenennen (Name 1 bis 60 Zeichen)

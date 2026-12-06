@@ -3,6 +3,7 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
+- v5.384: **Grafik: Kampfeffekte** (nur Bild, Ansicht 3D): Rauch ist auf den Detailstufen „Hoch“ und „Mittel“ weich und wolkig (Rauschrand, zur Sonne hin hell), Rauchsäulen breiten sich beim Aufsteigen aus; nach einem Einschlag fliegen Erdklumpen, ein Staubring breitet sich am Boden aus und Nachrauch steigt einige Sekunden auf (`render3d/fx3d.js` `aftermath3d`, Werte `BALANCE.fx3d`, Schalter `softFx`/`after` in `BALANCE.detail3d`); „Niedrig“ wie bisher. Fotos: `node tools/fxshots.mjs <Ordner>`. Cache v397.
 - v5.383: **Grafik: Atmosphäre** (Steuerung „Detail (3D)“, nur Bild): Das 3D-Bild wird nachbearbeitet: Luftdunst nach hinten in der Farbe der Lichtstimmung, kräftigere Farben mit sanfter Helligkeitskurve und Kontaktschatten an Ecken und Fußpunkten statt der comichaften Umrisslinien. Cache v396.
 - v5.382: **Reichweite Flugabwehr** (§6 „Einheiten“): SAM-Startrampe reicht 560 statt 420 (wie die SAM auf dem Turm, Sicht bleibt 440); gewählt zeigen Flakpanzer, Gepard und SAM-Startrampe ihre Reichweite als hellblauen Kreis. Cache v395.
 - v5.381: **Erscheinen an umkämpften Flaggen** (§7 „Eroberung“): Neue Bodeneinheiten erscheinen an der gewählten Flagge, solange sie dem Team gehört, auch wenn Gegner im Gebiet stehen; erst eine neutrale oder fremde Flagge schickt sie ans Gebäude. Cache v395.

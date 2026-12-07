@@ -96,18 +96,22 @@ void main() {
   vec3 c = vCol.rgb;
   int k = int(vKind + 0.5);
   if (k <= 2) {
-    float r = length(vUv);
-    if (r >= 1.0) discard;
-    if (k == 0) a = r < 0.45 ? mix(1.0, 0.62, r / 0.45) : mix(0.62, 0.0, (r - 0.45) / 0.55);
-    else {
-      // wie dot() in fx.js: helle Mitte zur Sonne hin versetzt, Farbe in der Mitte, dunkler Rand
-      bool puff = k == 2;
-      float rl = clamp(length(vUv - vL * 0.27) / 1.27, 0.0, 1.0);
-      vec3 lc = c + (1.0 - c) * (puff ? 0.38 : 0.32);
-      vec3 dc = c * (puff ? 0.66 : 0.72);
-      c = rl < 0.5 ? mix(lc, c, rl / 0.5) : mix(c, dc, clamp((rl - 0.5) / (puff ? 0.34 : 0.32), 0.0, 1.0));
-      if (puff) a = r < 0.84 ? mix(1.0, 0.95, r / 0.84) : r < 0.93 ? mix(0.95, 0.5, (r - 0.84) / 0.09) : mix(0.5, 0.0, (r - 0.93) / 0.07);
-      else a = r < 0.5 ? mix(1.0, 0.92, r / 0.5) : r < 0.82 ? mix(0.92, 0.5, (r - 0.5) / 0.32) : mix(0.5, 0.0, (r - 0.82) / 0.18);
+    float radius2 = dot(vUv, vUv);
+    if (radius2 >= 1.0) discard;
+    if (k == 0) {
+      float r = sqrt(radius2);
+      a = r < 0.45 ? mix(1.0, 0.62, r / 0.45) : mix(0.62, 0.0, (r - 0.45) / 0.55);
+    } else {
+      // Drei überlappende Schwaden im lokalen Teilchenraum. Ihr Rand löst sich zur Luft hin auf.
+      vec2 p = vUv;
+      vec2 p1 = p - vec2(-0.24, 0.10);
+      vec2 p2 = p - vec2(0.20, 0.23);
+      vec2 p3 = p - vec2(0.13, -0.22);
+      float lobes2 = min(dot(p1, p1) * 2.02, min(dot(p2, p2) * 2.40, dot(p3, p3) * 2.31));
+      float shell = sqrt(mix(radius2, lobes2, 0.72));
+      float light = clamp(0.54 + 0.42 * dot(p, vL) - 0.28 * shell, 0.0, 1.0);
+      c = c * (0.72 + 0.38 * light) + vec3(0.10, 0.105, 0.11) * light;
+      a = 1.0 - smoothstep(k == 2 ? 0.30 : 0.08, 1.0, shell);
     }
   } else if (k == 3) {
     // Flammenzunge: Umriss der gemalten Zunge (quadratische Kurven vom Fuß zur Spitze), unten am breitesten
@@ -361,12 +365,16 @@ function explosion3d(fx, e, k, h) {
   const cy = S * (5 + 15 * q); // Mitte des Feuerballs über dem Boden
   for (const s of P.smoke) {
     const d = S * (4 + 13 * q) * s.d;
-    fx.blob('#3b3733', Math.cos(s.a) * d + k * S * 7, cy + S * (5 + 16 * k) * (0.4 + s.up * 0.6) - Math.sin(s.a) * d * 0.45, S * (7 + 14 * q) * s.s, smokeIn(k), PUFF);
+    const drift = S * k * (10 + 5 * s.up);
+    const rise = S * (5 + 22 * k) * (0.4 + s.up * 0.6);
+    fx.blob('#45403a', Math.cos(s.a) * d + drift, cy + rise - Math.sin(s.a) * d * 0.45, S * (8 + 17 * q) * s.s, smokeIn(k) * 1.18, PUFF, s.a + 0.35 * k);
   }
   if (k < 0.25) fx.blob('#fff6d8', 0, cy, S * (16 + 20 * k), 1 - k / 0.25);
   P.fire.forEach((fl, i) => {
     const d = S * (2 + 10 * q) * fl.d;
-    fx.blob(fireCol(k, i), Math.cos(fl.a) * d, cy - Math.sin(fl.a) * d * 0.6 + fl.up * S * 5 * q, S * (4.5 + 7 * q) * fl.s, 0.95 * Math.pow(1 - k, 1.2), PUFF);
+    // Die äußeren Zungen kühlen zuerst ab. Der Kern bleibt durch die Lücken sichtbar.
+    const heatAge = Math.min(1, k * (1.15 + 0.75 * fl.d));
+    fx.blob(fireCol(heatAge, i), Math.cos(fl.a) * d, cy - Math.sin(fl.a) * d * 0.6 + fl.up * S * 8 * q, S * (4.0 + 6.5 * q) * fl.s, 0.95 * Math.pow(1 - k, 1.5), PUFF, fl.a);
   });
   if (k < 0.4) fx.blob('#fff3c0', 0, cy, S * (5 + 5 * k), 1 - k / 0.4);
   if (S >= 1) {
@@ -599,7 +607,7 @@ function dust3d(fx, s, k, t, seed) {
     const ph = (t * 0.55 + i / 7 + off / TAU) % 1;
     const g = off + i * 0.9;
     const a = 0.85 * k * (1 - ph) * Math.min(1, ph * 5);
-    fx.blob(i % 3 === 0 ? '#7e715f' : i % 3 === 1 ? '#a39580' : '#c2b6a2', Math.cos(g) * s * (0.2 + 0.7 * ph), -Math.sin(g) * s * 0.3 + s * 0.8 * ph, s * (0.5 + 0.6 * ph), a, LIT);
+    fx.blob(i % 3 === 0 ? '#7e715f' : i % 3 === 1 ? '#a39580' : '#c2b6a2', Math.cos(g) * s * (0.3 + 1.1 * ph), -Math.sin(g) * s * 0.3 + s * 0.8 * ph, s * (0.5 + 0.6 * ph), a, LIT, g);
   }
 }
 

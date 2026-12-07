@@ -1139,7 +1139,7 @@ export class Renderer3D extends Renderer {
       gl.clearDepth();
       gl.render(this.objScene, this.cam3);
       // 4. Umrisslinien über die Objekte (vor Nebel und Wetter, die sie mit abdecken)
-      if (this.outlineOn && !this.cubes) this.outline3d.draw(gl, this.groundScene, this.objScene, this.cam3, this.billboards.mesh);
+      if (this.outlineOn && !this.cubes) this.outline3d.draw(gl, this.groundScene, this.objScene, this.cam3, this.billboards.mesh, this.ground3d.uniforms.uSky.value);
     } finally {
       this.cam3.layers.set(0);
       gl.autoClear = true;

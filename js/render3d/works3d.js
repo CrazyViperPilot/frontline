@@ -83,7 +83,8 @@ export function sawRoof(k, u0, u1, v0, v1, h, n, rh, roof, wall) {
     const a = u0 + i * w;
     const b = a + w;
     k.poly([[a, v0, h], [b, v0, h + rh], [b, v1, h + rh], [a, v1, h]], roof, { mat: 'metal', n: [-rh, 0, w] });
-    k.poly([[b, v0, h], [b, v1, h], [b, v1, h + rh], [b, v0, h + rh]], '#86a8c2', { mat: null, snow: false, n: [1, 0, 0] });
+    // Die steile Seite ist ein Fensterband. Unten spiegelt sich der Dachschatten, oben der Himmel.
+    k.poly([[b, v0, h], [b, v1, h], [b, v1, h + rh], [b, v0, h + rh]], ['#45545a', '#45545a', '#9aafb4', '#9aafb4'], { mat: null, snow: false, n: [1, 0, 0] });
     k.poly([[a, v1, h], [b, v1, h], [b, v1, h + rh]], wall, { mat: null, snow: false, n: [0, 1, 0] });
     k.poly([[a, v0, h], [b, v0, h + rh], [b, v0, h]], wall, { mat: null, snow: false, n: [0, -1, 0] });
   }
@@ -92,7 +93,7 @@ export function sawRoof(k, u0, u1, v0, v1, h, n, rh, roof, wall) {
 /** Gemauerter Schornstein (quadratisch, verjüngt): Wände, helles Band, Kranz und dunkle Mündung. */
 function brickStack(k, u, v, s0, s1, H, col = BRICK) {
   const sAt = (h) => s0 + ((s1 - s0) * h) / H;
-  const side = (a, b, c, d, n) => k.poly([a, b, c, d], col, { mat: null, snow: false, n });
+  const side = (a, b, c, d, n) => k.poly([a, b, c, d], col, { mat: 'brick', snow: false, n });
   side([u - s0, v + s0, 0], [u + s0, v + s0, 0], [u + s1, v + s1, H], [u - s1, v + s1, H], [0, 1, 0.1]);
   side([u + s0, v + s0, 0], [u + s0, v - s0, 0], [u + s1, v - s1, H], [u + s1, v + s1, H], [1, 0, 0.1]);
   side([u + s0, v - s0, 0], [u - s0, v - s0, 0], [u - s1, v - s1, H], [u + s1, v - s1, H], [0, -1, 0.1]);

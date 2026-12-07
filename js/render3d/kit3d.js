@@ -1106,7 +1106,11 @@ void main() {
   r = mat3(modelMatrix) * (mI * (normal / (sI * sI)));
   #endif
   vN = normalize(vec3(r.x, r.z, r.y / uS));
-  vCol = color;
+  // Bodennahen Wänden fehlt ein Teil des Himmelslichts. Der Verlauf wird über die Fläche interpoliert.
+  float footing = (1.0 - abs(vN.z)) * (1.0 - smoothstep(0.0, 10.0, position.z));
+  // Rasenstreifen an Wohnhäusern an die Farbe der umgebenden Wiese annähern.
+  float lawn = step(1.5, aInfo.z) * (1.0 - step(2.5, aInfo.z)) * smoothstep(0.01, 0.14, color.g - max(color.r, color.b));
+  vCol = mix(color, vec3(0.38, 0.43, 0.30), lawn * 0.65) * (1.0 - 0.26 * footing);
   vUv = aUv;
   vInfo = aInfo;
   #ifdef USE_INSTANCING_COLOR
@@ -1175,8 +1179,12 @@ void main() {
   int m = int(vInfo.x + 0.5) - 1;
   if (m >= 0 && uTexOn > 0.5) {
     float t = texture(uTex, vec3(vUv / uTile[m], float(m))).r;
-    vec3 o = mix(2.0 * c * t, 1.0 - 2.0 * (1.0 - c) * (1.0 - t), step(0.5, c)); // „overlay“ wie materials.js
-    c = mix(c, o, min(1.0, uAlpha[m] * 1.18)); // vorhandene Materialfotos etwas stärker wirken lassen
+    // Helligkeitsdetail auch auf hellem Putz und dunklem Ziegel erhalten. Mipmaps mitteln es in der Ferne.
+    float grain = (t - 0.5) * uAlpha[m];
+    c *= 1.0 + grain * 1.65;
+    // In Ziegel- und Dachfugen sammelt sich dunkler Staub, auf Wellblech fangen die Rippen Licht.
+    if (m == ${MAT_INDEX.get('brick') - 1} || m == ${MAT_INDEX.get('tile') - 1}) c *= 1.0 - 0.21 * (1.0 - smoothstep(0.18, 0.46, t));
+    if (m == ${MAT_INDEX.get('metal') - 1}) c += vec3(0.065, 0.07, 0.075) * smoothstep(0.48, 0.8, t) * max(dot(n, uLight), 0.0);
   }
   float d = max(0.0, dot(n, uLight));
   vec3 k = vInfo.z > 1.5 ? vec3(1.0) : shadeK(n, uLight) * mix(1.0, shadeRim(n), 0.35); // Bodenflächen ungeschattet wie gemalt; Licht: shade3d.js
@@ -1191,7 +1199,9 @@ void main() {
     c *= 1.0 - 0.14 * uWet;
     c += vec3(1.0, 0.97, 0.9) * uWet * (0.16 * pow(sp, 12.0) + 0.3 * pow(sp, 60.0)) * (0.35 + 0.65 * smoothstep(0.15, 0.5, n.z));
   }
-  c = mix(c, mix(uWarm * (0.84 + 0.16 * d), uNightGlow, uNight), on);
+  // Am Tag reflektieren die hellen Scheiben den Himmel. Nachts dominiert das Innenlicht.
+  vec3 dayGlass = mix(vec3(0.18, 0.235, 0.275), uWarm, 0.05 + 0.22 * d);
+  c = mix(c, mix(dayGlass, uNightGlow, uNight), on);
   gl_FragColor = vec4(c, uOpacity);
 }`;
 

@@ -1,1 +1,1 @@
-**Militärischer Look** (nur Bild): Dezente Kontaktsäume, mattere Baustoffe, natürlichere Wiesen und Baumkronen sowie zurückhaltenderes Wasser; Einheitenmodelle und Spielregeln unverändert.
+**Militärischer Look** – Materialfotos mit Ziegelfugen und Blechreflexen, kühlere Tagesfenster, Kontaktschatten, gestaffelte Baumkronen, gedeckte Felder und Wiesen, entfernungsabhängiger Dunst sowie weich auslaufende Rauch-, Staub- und Explosionswolken.

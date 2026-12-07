@@ -60,7 +60,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - update(fog, t) – fog = relief.fogData(...): { cols, rows, data, stamp }; t = Zeit in Sekunden (W…
   - dispose() – Geometrie und Rauschtextur gehören dem Boden; hier nur Material und Nebeltextur
 
-## fx3d.js (30 KB)
+## fx3d.js (31 KB)
 - SOFT – Formen (Fragment-Shader)
 - DISC – Scheibe mit hartem Rand (Glut, Funken des Feuers)
 - class Fx3D

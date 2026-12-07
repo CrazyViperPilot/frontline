@@ -249,6 +249,9 @@ varying vec2 vUv;
 varying vec2 vG;
 void main() {
   vec4 c = texture2D(uTex, vUv, -0.5); // etwas schärfer als die Mipmap (feine Reihen und Fugen)
+  // Grün und Strohgelb der Felder an den Erdboden anbinden. Rechnet direkt mit vormultiplizierter Farbe.
+  float crop = smoothstep(0.06, 0.30, min(c.r, c.g) - c.b);
+  c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(0.299, 0.587, 0.114))) * vec3(0.98, 0.96, 0.85), crop * 0.44);
   vec3 n = normalize(vec3(-vG * 1.9, 1.0));
   float lit = mix(1.0, clamp(1.0 + 1.05 * (dot(n, uLight) - uLight.z), 0.6, 1.35), 0.6); // 60 % der Hangbeleuchtung des Bodens: eingebunden, aber Farben der Flächen bleiben
   gl_FragColor = vec4(mix(c.rgb * lit, uTint.rgb * c.a, uTint.a), c.a);

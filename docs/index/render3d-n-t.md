@@ -21,14 +21,14 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - stats() – Sichtbare Sätze (= Draw-Calls ohne Schattenkarte) je Art und Zahl der Büsche, F…
   - dispose()
 
-## outline3d.js (5.8 KB)
+## outline3d.js (6.5 KB)
 - OUTLINE – Aussehen der Linien (nur Bild)
 - class Outline3D
   - constructor()
   - target(gl) – Tiefe in eine Textur in Größe des Bildpuffers (neu bei Größenwechsel)
   - hide(scene, skip) – Durchsichtiges und Billboards für den Tiefen-Durchlauf ausblenden (danach show)
   - show()
-  - draw(gl, groundScene, objScene, cam3, skip) – Linien über das fertige Bild der Objekte legen (gl.autoClear ist aus)
+  - draw(gl, groundScene, objScene, cam3, skip, sky) – Linien über das fertige Bild der Objekte legen (gl.autoClear ist aus)
   - dispose()
 
 ## props3d.js (14 KB)

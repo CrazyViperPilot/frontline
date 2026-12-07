@@ -194,8 +194,10 @@ export const FS_GROUND3D = wetGround(FS_GROUND.replace(
   // Vorhandene Rauschwerte wiederverwenden; Schnee, Fels und Wasser behalten ihre eigenen Farben.
   float grassGrade = veg * (1.0 - rk) * (1.0 - shore) * step(uWater, vH);
   float groundLum = dot(col, vec3(0.299, 0.587, 0.114));
-  vec3 meadow = mix(col, vec3(groundLum), 0.30) * vec3(1.035, 0.98, 0.91);
-  meadow *= 0.95 + 0.10 * m2;
+  // Breite Feuchtefelder folgen dem Relief. Der ruhigere Grundton bindet die einzelnen Halme zusammen.
+  float dry = smoothstep(0.34, 0.68, m2 + 0.18 * hh - 0.12 * lushK);
+  vec3 pasture = mix(vec3(0.29, 0.34, 0.24), vec3(0.49, 0.45, 0.32), dry);
+  vec3 meadow = mix(mix(col, vec3(groundLum), 0.24), pasture * lit, 0.38);
   col = mix(col, meadow, grassGrade);
   gl_FragColor = vec4(col, 1.0);
 }`,

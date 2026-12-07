@@ -4,9 +4,8 @@
 // 1. Gelände (groundScene) und Objekte (objScene, Ebene 0) nur als Tiefe in eine eigene Textur zeichnen (ein billiges Ersatzmaterial;
 //    alle Vertex-Shader der Objekte rechnen die Lage wie three, daher stimmt die Tiefe). Durchsichtiges (Rotoren, Glas, Wasser) und
 //    die Billboards bleiben weg.
-// 2. Vollbild-Viereck: zweite Ableitung der linearen Tiefe je Achse (l + r − 2c). Ebenen und Hänge ergeben ≈ 0, ein Tiefensprung einen
-//    großen Wert auf der vorderen Seite: Die Linie liegt also am Rand des Objekts, nicht auf dem Boden dahinter. Flache Bodenplatten der
-//    Gebäude liegen fast auf dem Gelände und bekommen keinen Rahmen.
+// 2. Dasselbe Tiefenbild liefert Kontaktschatten in flachen Vertiefungen, schmale Silhouetten und die Entfernung für den Luftdunst.
+//    Der Dunst übernimmt die Himmelsfarbe des Wassers und wird zusammen mit den Kontaktsäumen vor Wetter und Kriegsnebel gezeichnet.
 // Kosten: Gelände und Objekte ein zweites Mal (nur Tiefe) und ein Vollbild-Schritt; abschaltbar je Detailstufe (BALANCE.detail3d.outline).
 import * as THREE from '../vendor/three/three.module.min.js';
 
@@ -34,6 +33,8 @@ uniform float uFar;
 uniform float uPersp;
 uniform vec3 uColor;
 uniform float uAlpha;
+uniform float uFocus;
+uniform vec3 uSky;
 uniform vec2 uRange;
 varying vec2 vUv;
 float lin(vec2 uv) {
@@ -43,14 +44,21 @@ float lin(vec2 uv) {
 }
 void main() {
   float c = lin(vUv);
+  if (c >= uFar * 0.999) discard; // außerhalb der Karte
   float l = lin(vUv - vec2(uStep.x, 0.0));
   float r = lin(vUv + vec2(uStep.x, 0.0));
   float u = lin(vUv + vec2(0.0, uStep.y));
   float d = lin(vUv - vec2(0.0, uStep.y));
-  float jump = max(l + r - 2.0 * c, u + d - 2.0 * c); // > 0: c liegt vor dem, was die Nachbarn erwarten lassen (Rand eines Körpers)
-  float e = smoothstep(uRange.x, uRange.y, jump);
-  if (e < 0.02) discard;
-  gl_FragColor = vec4(uColor, e * uAlpha);
+  vec2 bend = vec2(l + r, u + d) - 2.0 * c;
+  float edge = smoothstep(uRange.x, uRange.y, max(bend.x, bend.y));
+  // Konkave Übergänge abdunkeln. Große Tiefensprünge sind Silhouetten und werfen hier keinen Kontaktschatten.
+  float valley = max(-bend.x, -bend.y);
+  float contact = smoothstep(1.5, 6.0, valley) * (1.0 - smoothstep(10.0, 28.0, valley));
+  float shade = uAlpha * (0.55 * edge + 0.45 * contact);
+  float haze = 0.15 * smoothstep(-180.0, 1500.0, c - uFocus);
+  float alpha = shade * (1.0 - haze) + haze;
+  if (alpha < 0.002) discard;
+  gl_FragColor = vec4(uColor * shade * (1.0 - haze) + uSky * haze, alpha);
 }`;
 
 export class Outline3D {
@@ -66,11 +74,14 @@ export class Outline3D {
         uPersp: { value: 0 },
         uColor: { value: new THREE.Vector3(...OUTLINE.color) },
         uAlpha: { value: OUTLINE.alpha },
+        uFocus: { value: 0 },
+        uSky: { value: new THREE.Vector3() },
         uRange: { value: new THREE.Vector2(OUTLINE.lo, OUTLINE.hi) },
       },
       vertexShader: VS,
       fragmentShader: FS,
       transparent: true,
+      premultipliedAlpha: true,
       depthTest: false,
       depthWrite: false,
     });
@@ -115,7 +126,7 @@ export class Outline3D {
   }
 
   /** Linien über das fertige Bild der Objekte legen (gl.autoClear ist aus). skip: Mesh, das nicht in die Tiefe soll (Billboards). */
-  draw(gl, groundScene, objScene, cam3, skip) {
+  draw(gl, groundScene, objScene, cam3, skip, sky) {
     const rt = this.target(gl);
     const prevTarget = gl.getRenderTarget();
     const prevGround = groundScene.overrideMaterial;
@@ -142,6 +153,9 @@ export class Outline3D {
     u.uStep.value.set(px / rt.width, px / rt.height);
     u.uNear.value = cam3.near;
     u.uFar.value = cam3.far;
+    // Entfernung zum Schnittpunkt der Blickachse mit der Kartenebene (auch bei Parallelprojektion).
+    u.uFocus.value = cam3.position.y / cam3.matrixWorld.elements[9];
+    u.uSky.value.copy(sky);
     u.uPersp.value = cam3.isPerspectiveCamera ? 1 : 0;
     gl.render(this.scene, this.cam);
   }

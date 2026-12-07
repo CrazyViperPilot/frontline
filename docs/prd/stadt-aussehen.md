@@ -36,7 +36,7 @@
   Dächer ebenso, in Iso und 2D: geneigte als Dachziegel (dunkle wirken wie Schiefer), Shed- und Tonnendächer Wellblech, graue Flachdächer Kies.
   Großbauten (Kaserne, Fabrikhalle, Güterbahnhof) und Kartenprops auch: Container, Waggons, Tanks und Autos Lack mit Patina,
   Kisten, Paletten, Holzzäune und Bänke Holz, Betonmauern und Leitwände Beton, gerippte Hallen Wellblech; Einheiten bleiben ohne Foto.
-  Nur Bild, Spielregeln unverändert.
+  In der 3D-Ansicht treten Fugen im Ziegel und Licht auf den Wellblechrippen hervor. Fassaden sind am Sockel dunkler. Die hellen Fenster spiegeln tagsüber den Himmel und leuchten nachts warm.
   Code: `js/render/townhouses.js` (eingehängt in `citylayer.js` und `isobuild.js`).
 - **Baustellen und Ruinen (Aussehen):** Eine ausgewiesene Zelle, die noch wächst, ist eine gemalte **Baustelle**; was man sieht, folgt dem Fortschritt in fünf Bauabschnitten (je 20 %):
   Baugrube mit Absteckpflöcken und Bagger → Bodenplatte mit Bewehrung und Betonmischer → Rohbau mit Fensteröffnungen und Gerüst → zweites Geschoss mit Deckenbändern → Dachstuhl mit Richtkranz.

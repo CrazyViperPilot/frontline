@@ -464,6 +464,8 @@ export class Renderer3D extends Renderer {
     this.outlineOn = L.outline;
     this.postOn = !!L.post && !this.noPost;
     this.aoOn = !!L.ao;
+    this.post3d.sky = !!L.sky; // Licht und Himmel: Himmelsverlauf jenseits des Geländes, Bloom (post3d.js)
+    this.post3d.bloom = L.bloom ?? 0;
     // Landschaft (Paket „Grafik: Landschaft“): Rauschflecken im Boden, erdiger Saum an Wegen, Gras
     const land = BALANCE.land3d;
     this.ground3d.uniforms.uSpots.value = L.land ? land.spots : 0;
@@ -594,7 +596,7 @@ export class Renderer3D extends Renderer {
     this.ways3d.group.visible = this.ways3dShown;
     if (this.ways3dShown) this.ways3d.update(this, f); // Kacheln im Bild nachmalen (nur bei Änderung), Schienen
     if (this.cubes) this.syncCubes();
-    this.gl.setClearColor(BG, 1);
+    this.gl.setClearColor(BG, this.postOn && this.post3d.sky ? 0 : 1); // mit Himmel: Deckkraft 0 markiert „kein Gelände“ (post3d.js)
     this.gl.autoClear = true;
     this.gl.render(this.groundScene, this.cam3);
     if (!this.cubes) f.ctx = this.dctx; // Boden, Markierungen und Schatten malen in decalCanvas statt auf die 2D-Oberfläche

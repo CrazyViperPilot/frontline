@@ -34,11 +34,12 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - draw(gl, groundScene, objScene, cam3, skip, lines) – Linien über das fertige Bild der Objekte legen (gl.autoClear ist aus)
   - dispose()
 
-## post3d.js (5.3 KB)
+## post3d.js (11 KB)
 - class Post3D – Zwischenbild mit Tiefe und letzter Durchlauf auf die Leinwand
   - constructor()
   - begin(gl) – Vor dem Bild: Zwischenbild in Leinwandgröße als Ziel setzen
   - end(gl, cam3, camera, mood, ao, depth) – Nach dem Bild: Zwischenbild bearbeitet auf die Leinwand
+  - drawBloom(gl, B, bm) – Bloom: Lichter auf 1/div herausziehen, waagrecht und senkrecht weichzeichnen (E…
   - dispose()
 
 ## props3d.js (14 KB)

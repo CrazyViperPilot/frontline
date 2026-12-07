@@ -498,9 +498,11 @@ export const BALANCE = {
       // land: Boden mit Rauschflecken und weichen, erdigen Rändern an Straßen und Plätzen (ground3d.js, ways3d.js, BALANCE.land3d);
       // grass: Anteil der Grasbüschel im Wind (render3d/grass3d.js, BALANCE.grass3d), 0 = keine
       // wear: Stärke der Verwitterung an Gebäuden (Schmutz, Streifen, Dachflecken; render3d/kit3d.js, BALANCE.build3d), 0 = aus
-      low: { treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false, post: false, ao: false, softFx: false, after: 0, land: false, grass: 0, wear: 0 },
-      mid: { treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true, post: true, ao: true, softFx: true, after: 0.5, land: true, grass: 0, wear: 1 },
-      high: { treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true, post: true, ao: true, softFx: true, after: 1, land: true, grass: 1, wear: 1 },
+      // sky: Himmelsverlauf statt Schwarz jenseits des Geländes (post3d.js, BALANCE.post3d.sky); bloom: Stärke des Leuchtens heller
+      // Stellen (Feuer, Mündungsblitze, Fenster nachts; zwei kleine Zwischenbilder, BALANCE.post3d.bloom), 0 = aus
+      low: { treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false, post: false, ao: false, softFx: false, after: 0, land: false, grass: 0, wear: 0, sky: false, bloom: 0 },
+      mid: { treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true, post: true, ao: true, softFx: true, after: 0.5, land: true, grass: 0, wear: 1, sky: true, bloom: 0 },
+      high: { treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true, post: true, ao: true, softFx: true, after: 1, land: true, grass: 1, wear: 1, sky: true, bloom: 1 },
     },
     phone: 'mid',
     desktop: 'high',
@@ -549,6 +551,25 @@ export const BALANCE = {
       evening: { haze: [226, 176, 138], hazeK: 0.4, sat: 1.08, warm: 0.05 },
       night: { haze: [40, 50, 72], hazeK: 0.4, sat: 0.9, warm: -0.03 },
     },
+    // Himmel jenseits des Geländes (Paket „Grafik: Licht und Himmel“): top = Farbe oben im Bild, low = Horizont unten (RGB 0 … 255)
+    sky: {
+      morning: { top: [118, 146, 184], low: [236, 206, 184] },
+      day: { top: [96, 140, 196], low: [210, 224, 236] },
+      evening: { top: [72, 84, 134], low: [244, 168, 112] },
+      night: { top: [8, 12, 26], low: [34, 44, 70] },
+    },
+    // Bloom (nur Detail „Hoch“): div = Verkleinerung des Lichterbilds, passes = Weichzeichnungen (je zwei Durchläufe), spread = Weite,
+    // knee = weicher Übergang über der Schwelle, tint = Farbfaktor; mood: thresh = Helligkeit (größter Farbkanal 0 … 1), ab der etwas
+    // leuchtet, k = Stärke (nachts mehr: Fenster und Feuer strahlen)
+    bloom: {
+      div: 4, passes: 3, spread: 1.4, knee: 0.15, tint: [1, 0.92, 0.8],
+      mood: {
+        morning: { thresh: 0.86, k: 0.5 },
+        day: { thresh: 0.9, k: 0.45 },
+        evening: { thresh: 0.9, k: 0.6 },
+        night: { thresh: 0.7, k: 1.1 },
+      },
+    },
   },
   // Bildrate (Pausenmenü „Bildrate“, nur Darstellung): höchstens so viele Bilder je Sekunde (0 = frei, so schnell wie der Bildschirm).
   // 60 reichen für ein Echtzeit-Strategiespiel und schonen Grafikkarte, Lüfter und Akku auf 120- bis 144-Hz-Bildschirmen.
@@ -559,7 +580,7 @@ export const BALANCE = {
     weak: '60',
   },
   shadows3d: {
-    levels: { off: null, mid: { size: 1024, radius: 1 }, high: { size: 2048, radius: 2 } },
+    levels: { off: null, mid: { size: 1024, radius: 1.5 }, high: { size: 2048, radius: 3.5 } }, // radius: Weichheit der Schattenränder (PCF)
     phone: 'mid',
     desktop: 'high',
     weak: 'off', // schwaches Gerät (BALANCE.graphics.weak): Standard ohne Schattenkarte

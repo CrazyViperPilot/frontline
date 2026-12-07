@@ -259,6 +259,10 @@
     der Lichtstimmung und eine Farbabstimmung (Helligkeitskurve, Sättigung, warme Lichter) und Kontaktschatten an Ecken und
     Fußpunkten statt der früheren dunklen Umrisslinien (`render3d/outline3d.js` liefert nur noch das Tiefenbild; Linien wieder mit
     `BALANCE.post3d.lines` oder bei `?post=0`). „Niedrig“ hat weder Nachbearbeitung noch Linien. Wirkt sofort.
+    Licht und Himmel (`post3d.js`, `BALANCE.post3d.sky`/`.bloom`, Schalter `sky` und `bloom` je Stufe): Jenseits des Kartenrands steht auf
+    „Hoch“ und „Mittel“ ein Himmelsverlauf in der Farbe der Lichtstimmung statt Schwarz, ferner Dunst läuft in den Horizont; auf „Hoch“
+    leuchten helle Stellen (Feuer, Mündungsblitze, Fenster nachts) weich in die Umgebung (Bloom, nachts stärker). Schattenränder sind
+    weicher (`BALANCE.shadows3d.levels.*.radius`).
     Kampfeffekte (`js/render3d/fx3d.js`, `BALANCE.fx3d`, Schalter `softFx` und `after` je Stufe): Auf „Hoch“ und „Mittel“ ist Rauch
     weich und wolkig (Rand und Dichte aus Rauschen, zur Sonne hin hell), Rauchsäulen breiten sich beim Aufsteigen weiter aus. Nach einem
     Einschlag fliegen Erdklumpen im Bogen und bleiben kurz liegen, ein Staubring breitet sich am Boden aus und Nachrauch steigt einige

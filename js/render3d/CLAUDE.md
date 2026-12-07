@@ -34,7 +34,7 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `lights3d.js` – Tag/Nacht: Durchlauf „Lichter“ (Fenster, Laternen, Schein, Nebeldämpfung). `Lights3D`, `lightSources`, `flashSources`, `GLOW`
 - `shade3d.js` – Licht der Objekte (GLSL-Baustein). `SHADE`, `SHADE_GLSL`
 - `outline3d.js` – Tiefenbild, Umrisslinien. `Outline3D`
-- `post3d.js` – Nachbearbeitung: Kontaktschatten, Dunst, Farbabstimmung. `Post3D`
+- `post3d.js` – Nachbearbeitung: Kontaktschatten, Dunst, Farbe, Himmel, Bloom. `Post3D`
 - `screen3d.js` – Bodenmarken, Wetterschleier, Lichtstimmung. `Screen3D`, `composeVeil`
 - `maptown3d.js` – Kartenstadt (Instanzfarbe, LOD), Leitungen. `mapTownGeometry`, `mapTownColor`, `Wires3D`
 

@@ -76,13 +76,19 @@ export async function openGame({ seed = 3, query = '', scale = 1, out = '.smoke'
   const { chromium, devices } = await loadPlaywright();
   if (!(device in DEVICES)) throw new Error(`unbekanntes Gerät „${device}“ (${Object.keys(DEVICES).join(', ')})`);
   const { srv, port } = await serve();
-  const browser = await chromium.launch();
+  // In der Cloud kann das installierte Chromium die WebGL2-Prüfung mit SwiftShader ausführen.
+  const softwareGL = process.env.FRONTLINE_SOFTWARE_WEBGL === '1';
+  const browser = await chromium.launch({
+    executablePath: process.env.FRONTLINE_CHROMIUM || undefined,
+    args: softwareGL ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [],
+  });
   let ctx = { viewport: { width, height }, deviceScaleFactor: scale };
   if (DEVICES[device]) {
     const { defaultBrowserType, ...d } = typeof DEVICES[device] === 'string' ? devices[DEVICES[device]] : DEVICES[device]; // wir nehmen immer Chromium
     ctx = d;
   }
   const page = await (await browser.newContext(ctx)).newPage();
+  if (softwareGL) page.setDefaultTimeout(120000); // Shaderübersetzung beim ersten Bild und beim Wechsel der Ansicht
   const touch = !!ctx.hasTouch;
   const errors = [];
   page.on('pageerror', (e) => errors.push(`Seite: ${e.message}`));
@@ -96,7 +102,8 @@ export async function openGame({ seed = 3, query = '', scale = 1, out = '.smoke'
   await page.goto(`http://127.0.0.1:${port}/?debug=1&seed=${seed}${cls}${query ? '&' + query : ''}`);
   await page.waitForTimeout(1000);
   /** Knopf drücken: auf Touch-Geräten tippen, sonst klicken. */
-  const press = (sel) => (touch ? page.tap(sel, { timeout: 15000 }) : page.click(sel, { timeout: 15000 }));
+  const actionTimeout = softwareGL ? 120000 : 15000;
+  const press = (sel) => (touch ? page.tap(sel, { timeout: actionTimeout }) : page.click(sel, { timeout: actionTimeout }));
   /** Liegt die Mitte des Elements sichtbar im Bildschirm (nicht abgeschnitten, nicht verdeckt)? */
   const reachable = (sel) =>
     page.evaluate((sel) => {

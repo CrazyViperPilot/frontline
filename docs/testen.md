@@ -21,6 +21,8 @@ npm test                          # alle Tests (tools/runtests.mjs: node --test,
                                   #   zeigt am Ende die langsamsten Tests, Fehler bei einem Test ohne „[langsam]“ über 8 s (in der CI nur Warnung)
 node --test test/scramble.test.js # nur eine Datei
 npm run smoke                     # Browser-Rundgang (Playwright): Start in 3D, Hilfe, Pause, Baumodus, Ressourcen, Ausbildung, Bildrate; Fotos in .smoke/<gerät>/
+# System-Chromium mit Software-WebGL2 (Cloud ohne GPU, Playwright muss installiert sein)
+FRONTLINE_CHROMIUM=/usr/bin/chromium FRONTLINE_SOFTWARE_WEBGL=1 npm run smoke
 npm run smoke -- --device all     # dasselbe als desktop, tablet (iPad quer, Tippen) und phone (Android quer); einzeln: --device phone
 npm run smoke -- --long 30        # langer Lauf: 30 Spielminuten bei 10× Tempo, beide Seiten KI, Kamera über Basis/Front/Städte in 3D; meldet Browserfehler und Einfrieren
 node tools/unitpreview.mjs f22    # Einheiten-Modelle in 3D (8 Richtungen, steil, Spielgröße) neben f16 und tank: .preview/units.png (Rezept docs/rezept-einheiten.md; --gemalt: Rückfall)

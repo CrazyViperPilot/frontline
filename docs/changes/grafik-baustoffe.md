@@ -1,0 +1,1 @@
+**Grafik: Baustoffe und Laub** (nur Bild): Putz, Ziegel und Wellblech reagieren unterschiedlich auf Licht, Ziegelfugen und Gebäudesockel dunkler; Fensterbänder spiegeln tagsüber den Himmel; Laubkronen unregelmäßiger, Fichtenäste versetzt; Feldfarben an den Boden angebunden.

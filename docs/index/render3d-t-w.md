@@ -15,7 +15,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - stats(name) – Gebäude, sichtbare Varianten (= Draw-Calls ohne Schattenkarte) und Dreiecke im…
   - dispose()
 
-## trees3d.js (26 KB)
+## trees3d.js (27 KB)
 - TREE_SHAPES – Formen je Art in 3D (die Drehung je Baum sorgt für weitere Vielfalt)
 - TREE_SPECIES
 - class Geo – Sammelt Dreiecke: Lage, Normale, Farbe, aTone
@@ -109,7 +109,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - update(cam, relief, weather, t, dpr) – Ein Bild vorbereiten: Uniformen, Kachel und Teilchenzahl aus Kamera (Bildmitte,…
   - dispose()
 
-## works3d.js (41 KB)
+## works3d.js (42 KB)
 - sawRoof(k, u0, u1, v0, v1, h, n, rh, roof, wall) – Sheddach auf Höhe h: n Zähne entlang u, schräge Dachflächen, senkrechte Glasbän…
 - hasWorks3d(kind) – Gibt es ein 3D-Werk für die Art? (Sonst bleibt das gemalte Billboard.)
 - worksKey(kind, level) – Schlüssel der Variante: Art und Stufe (die Teamfarbe kommt von der Instanz, ein…

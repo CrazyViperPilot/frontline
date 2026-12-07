@@ -130,16 +130,18 @@ export class Geo {
     const apex = [cx, cy, zb + th];
     const ring = [];
     const mid = [];
+    // Die Astspitzen zweier aufeinanderfolgender Kränze stehen gegeneinander versetzt.
+    const phase = zb * 0.32;
     for (let i = 0; i <= k; i++) {
-      const a = (i / k) * TAU;
-      const rr = w * (i % 2 ? 0.8 : 1);
+      const a = (i / k) * TAU + phase;
+      const rr = w * (i % 2 ? 0.68 : 1.03);
       ring.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, zb - (i % 2 ? 0 : th * (0.08 + r() * 0.08))]);
       mid.push([cx + Math.cos(a) * w * 0.5, cy + Math.sin(a) * w * 0.5, zb + th * 0.5]);
     }
     ring[k] = ring[0];
     mid[k] = mid[0];
     const s = Math.hypot(w, th);
-    const nrm = (i) => [(Math.cos((i / k) * TAU) * th) / s, (Math.sin((i / k) * TAU) * th) / s, w / s];
+    const nrm = (i) => [(Math.cos((i / k) * TAU + phase) * th) / s, (Math.sin((i / k) * TAU + phase) * th) / s, w / s];
     const edge = [0, 0, 0];
     const band = [1, 0, 0];
     const top = [0.25, 0, 0];
@@ -233,15 +235,15 @@ function bareCrown(G, r, top, n, len, w, depth, col) {
 
 /** Laubkrone aus Büscheln: Kranz außen, einige innen und oben, dazu ein dunkler Kern. */
 function leafCrown(G, r, c, rx, rz, n, size, lod, sq = 1) {
-  G.blob(c, rx * 0.86, rx * 0.86, rz * 0.82, 0, 0.06, 0.12, 1); // Kern (Tiefe zwischen den Büscheln)
+  G.blob(c, rx * 0.86, rx * 0.86, rz * 0.94, 0, 0.10, 0.12, 1); // Kern (Tiefe zwischen den Büscheln)
   const a0 = r() * TAU;
   const inner = lod ? 1 : Math.round(n * 0.5);
   for (let i = 0; i < n; i++) {
     const a = a0 + (i / n) * TAU + (r() - 0.5) * 0.4;
-    const d = 0.56 + r() * 0.16;
+    const d = 0.46 + r() * 0.39;
     const br = (0.4 + r() * 0.15) * Math.min(rx, rz) * size * (lod ? 1.25 : 1);
-    const z = c[2] + (r() - 0.5) * rz * 0.7;
-    G.blob([c[0] + Math.cos(a) * rx * d, c[1] + Math.sin(a) * rx * d, z], br, br, br * 0.85 * sq, 0, 0.3 + ((z - c[2]) / rz) * 0.2, lod ? 0.2 : 0.14, i * 7 + 3);
+    const z = c[2] + (r() - 0.5) * rz * 1.10;
+    G.blob([c[0] + Math.cos(a) * rx * d, c[1] + Math.sin(a) * rx * d, z], br * 1.14, br, br * 0.76 * sq, 0, 0.3 + ((z - c[2]) / rz) * 0.2, lod ? 0.2 : 0.14, i * 7 + 3);
   }
   for (let i = 0; i < inner; i++) {
     const a = r() * TAU;
@@ -400,18 +402,23 @@ ${SHADE_GLSL}
 void main() {
   vec3 n = normalize(vN);
   float d = dot(n, uLight);
-  float pat = texture2D(uLeaf, vec2(vObj.x + vObj.z * 0.6, vObj.y - vObj.z * 0.6) / 40.0).r; // Blattmuster, 0,46 = neutral
+  float pat = texture2D(uLeaf, vec2(vObj.x + vObj.z * 0.6, vObj.y - vObj.z * 0.6) / 26.0).r; // Blattmuster, 0,46 = neutral
   vec3 c;
   if (vTone < -2.5) {
     c = mix(vCol, shade(vCol, n, uLight), 0.35); // Weihnachtsschmuck: leuchtende Kugeln und Stern, ohne Schnee
   } else if (vTone < -0.5) {
     c = shade(vCol, n, uLight) * (vObj.z < 4.0 && vTone > -1.5 ? 0.8 : 1.0); // Rinde wie die Einheiten, am Fuß dunkler
   } else {
-    float t = clamp(vTone + 0.34 * d + 0.02, 0.0, 1.0);
+    // Nach unten und zwischen den Büscheln erreicht weniger Himmelslicht die Krone.
+    float sky = smoothstep(-0.65, 0.85, n.z);
+    float t = clamp(vTone + 0.27 * d + 0.18 * sky - 0.11 + 0.16 * (pat - 0.46), 0.0, 1.0);
     c = texture2D(uPal, vec2((0.5 + t * 3.0) / 4.0, (vPal + 0.5) / uRows)).rgb;
     vec3 o = mix(2.0 * c * pat, 1.0 - 2.0 * (1.0 - c) * (1.0 - pat), step(0.5, c)); // overlay
     c = mix(c, o, 0.75);
     c *= (1.0 + vVar.x) * vec3(1.0 + vVar.y * 0.7, 1.0 + vVar.y * 0.15, 1.0 - vVar.y * 1.6); // Laub je Baum etwas anders
+    // Laub weniger leuchtend, mit erhaltenen Helligkeitsunterschieden der Krone.
+    float lum = dot(c, vec3(0.299, 0.587, 0.114));
+    c = mix(c, vec3(lum), 0.26) * vec3(1.015, 0.97, 0.94);
   }
   // Schnee: Äste und Stämme auf der Oberseite, Laub nach dem Schneegewicht der Ecke (vCol.r), unregelmäßig nach dem Muster
   float snow = vTone < -1.5 ? 0.0 : uSnow * (vTone < -0.5 ? smoothstep(0.5, 0.85, n.z) : smoothstep(0.3, 0.7, vCol.r * (0.55 + 0.9 * pat)));

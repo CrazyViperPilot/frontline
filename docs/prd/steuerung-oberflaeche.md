@@ -31,7 +31,7 @@
 | Esc | Abbrechen / Auswahl aufheben |
 | Strg+0–9 / 0–9 | Gruppe speichern / wählen (2× = Kamera hin) |
 | Rechte Maustaste/Finger ziehen, Pfeiltasten, Bildschirmrand (10 px am Fensterrand, auch über Statusleiste und Bedienfeldern) | Kamera bewegen |
-| Mausrad | Zoom |
+| Mausrad | Zoom (0,35 bis 3, ganz nah bis an einzelne Häuser) |
 | Ansicht | Spiel und Editor zeigen die Karte nur in 3D (three.js, WebGL2); kein Wechsel (die frühere Ansicht-Taste V wählt jetzt untätige LKW). Ohne WebGL2 erscheint statt des Menüs die Meldung „3D-Grafik nicht verfügbar“ mit Hinweisen (Browser aktualisieren, Hardwarebeschleunigung, Schutzmodi) |
 | `,` / `.` / Knöpfe ⟲ ⟳ | `,` / `.` gedrückt halten = stufenlos drehen (90° je Sekunde), zwei Finger drehen die Karte mit, die Knöpfe drehen um 90° |
 | Mittlere Maustaste oder Alt + rechte Maustaste ziehen | Links/rechts dreht die Karte um die Bildmitte (≈ 0,34° je Pixel), hoch/runter neigt den Blick (hoch = steiler), wie zwei Finger am Touchgerät |

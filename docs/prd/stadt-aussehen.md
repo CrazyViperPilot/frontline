@@ -6,7 +6,8 @@
 ## 15. Stadt (Teil)
 
 - **Schilder und Farben:** Über jedem Funktionsgebäude steht in 2D und isometrisch ein rundes **Schild** mit Symbol in seiner Farbe: Markt ⚖ gold,
-  Werke (BM ⚒, Munition ✸, Raffinerie ⛽, Stahlwerk ⛓, Kerosin-Raffinerie 🛢), Güterbahnhof 🚉 (Einfuhr), Kraftwerk ⚡, Universität 🎓, Rechenzentrum 🖥, Kaserne ⚔, Fabrikhalle 🔧, Heliport 🚁 (Militär oliv),
+  Werke (BM ⚒, Munition: drei Granaten, Raffinerie ⛽, Stahlwerk: Stahlträger im I-Profil, Kerosin-Raffinerie 🛢), Güterbahnhof 🚉 (Einfuhr),
+  Kraftwerk ⚡, Universität 🎓, Rechenzentrum 🖥, Kaserne ⚔, Fabrikhalle 🔧, Heliport 🚁 (Militär oliv),
   Krankenhaus ✚ (rosa; weißes Dach mit rotem Kreuz).
   Es bleibt auf dem Bildschirm fast gleich groß (auch weit herausgezoomt zu finden) und liegt isometrisch über allen Dächern.
   **Wohnen** (privat) trägt ein kleines grünes Schild mit Haus, **Gewerbe** (kommerziell) ein kleines blaues mit Bürohaus.

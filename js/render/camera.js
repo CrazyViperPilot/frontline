@@ -3,7 +3,7 @@
 import { clamp } from './color.js';
 
 const ZOOM_MIN = 0.35;
-const ZOOM_MAX = 1.6;
+const ZOOM_MAX = 3; // nah heran (Daniels Wunsch, vorher 1,6)
 // Freie Kamera (Paket „Freie Kamera“): Neigung des Blicks unter die Waagrechte; 30° ist die Grundneigung (früher die der gemalten Bilder).
 export const TILT0 = Math.PI / 6;
 export const TILT_MIN = Math.PI / 6;

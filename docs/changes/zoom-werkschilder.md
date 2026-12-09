@@ -1,0 +1,1 @@
+**Näher heranzoomen, neue Werkschilder** (§15 Stadt, Steuerung): Die Kamera zoomt bis 3 statt 1,6 heran. Das Schild über dem Stahlwerk zeigt einen Stahlträger im I-Profil, das über dem Munitionswerk drei Granaten.

@@ -1335,6 +1335,72 @@ function warnImage() {
   return img;
 }
 
+/** Große Schilder mit gezeichnetem Zeichen statt Schriftzeichen (für Stahl und Munition gibt es kein passendes Zeichen). */
+const SHAPED_BADGE = new Set(['steel', 'mun']);
+
+/** I-Profil eines Stahlträgers: helle Tiefe nach hinten oben, weiße Stirnfläche (Leinwand 64 × 64). */
+function steelBeamIcon(g, color) {
+  // Profil 22 breit, 24 hoch, Gurte und Steg 5 dick; Stirnfläche unten links, der Träger läuft nach rechts oben ins Bild
+  const face = (ox, oy) => {
+    const x0 = 11 + ox;
+    const y0 = 25 + oy;
+    g.beginPath();
+    g.moveTo(x0, y0);
+    g.lineTo(x0 + 22, y0);
+    g.lineTo(x0 + 22, y0 + 5);
+    g.lineTo(x0 + 13.5, y0 + 5);
+    g.lineTo(x0 + 13.5, y0 + 19);
+    g.lineTo(x0 + 22, y0 + 19);
+    g.lineTo(x0 + 22, y0 + 24);
+    g.lineTo(x0, y0 + 24);
+    g.lineTo(x0, y0 + 19);
+    g.lineTo(x0 + 8.5, y0 + 19);
+    g.lineTo(x0 + 8.5, y0 + 5);
+    g.lineTo(x0, y0 + 5);
+    g.closePath();
+  };
+  g.fillStyle = '#c3ccd5'; // Tiefe: dasselbe Profil schrittweise nach hinten oben versetzt
+  for (let t = 18; t >= 1; t--) {
+    face(t, -t * 0.75);
+    g.fill();
+  }
+  face(0, 0);
+  g.fillStyle = '#ffffff';
+  g.fill();
+  g.lineWidth = 1.5;
+  g.strokeStyle = color;
+  g.stroke();
+}
+
+/** Drei Granaten bzw. Patronen nebeneinander: Messinghülse mit Boden, helle Spitze, Führungsring (Leinwand 64 × 64). */
+function ammoIcon(g) {
+  const round = (cx, base, w, h) => {
+    const hw = w / 2;
+    const neck = base - h * 0.55; // Übergang Hülse → Geschoss
+    g.fillStyle = '#e9b949'; // Hülse
+    g.fillRect(cx - hw, neck, w, base - neck);
+    g.fillStyle = '#c99a2e'; // Bodenrand
+    g.fillRect(cx - hw - 1, base - 3, w + 2, 3);
+    g.beginPath(); // Geschoss mit Spitzbogen
+    g.moveTo(cx - hw, neck);
+    g.lineTo(cx - hw, neck - h * 0.12);
+    g.quadraticCurveTo(cx - hw, base - h, cx, base - h);
+    g.quadraticCurveTo(cx + hw, base - h, cx + hw, neck - h * 0.12);
+    g.lineTo(cx + hw, neck);
+    g.closePath();
+    g.fillStyle = '#f2f2ee';
+    g.fill();
+    g.fillStyle = '#b5703a'; // Führungsring
+    g.fillRect(cx - hw, neck - 2, w, 2);
+    g.lineWidth = 1.2;
+    g.strokeStyle = 'rgba(0,0,0,0.45)';
+    g.strokeRect(cx - hw, neck, w, base - neck);
+  };
+  round(20, 50, 9, 28);
+  round(44, 50, 9, 28);
+  round(32, 53, 11, 38);
+}
+
 function badgeImage(icon, color, small) {
   const key = `${icon}|${color}|${small ? 1 : 0}`;
   let img = badgeCache.get(key);
@@ -1373,6 +1439,10 @@ function badgeImage(icon, color, small) {
       g.fillStyle = color;
       for (let y = 19; y < 44; y += 9) for (const x of [21, 30, 39]) g.fillRect(x, y, 5, 5); // Fenster
     }
+  } else if (icon === 'steel') {
+    steelBeamIcon(g, color);
+  } else if (icon === 'mun') {
+    ammoIcon(g);
   } else {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
@@ -1405,7 +1475,7 @@ export function drawCityBadges(ren, ctx, team, known, inRect, iso) {
     if (!lv && !ruin && c.team === team && !FLAT_KINDS.has(k) && whole !== 'part' && inRect(r.x, r.y, 64)) siteBar(ren, ctx, c, i, r, whole ? sizeOf(k) : 1, iso);
     if (k === 'road' || !lv || whole === 'part' || !inRect(r.x, r.y, 64)) continue;
     const sm = !!SMALL[k];
-    const img = badgeImage(sm ? k : CITY_ICON[k], CITY_COLORS[k], sm);
+    const img = badgeImage(sm || SHAPED_BADGE.has(k) ? k : CITY_ICON[k], CITY_COLORS[k], sm);
     const px = sm ? small : big;
     let bx;
     let by;

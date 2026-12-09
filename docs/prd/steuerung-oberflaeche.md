@@ -222,6 +222,8 @@
   Aktualisiert höchstens 4× je s. Aus heißt: keine Messung, keine Kosten.
   Der Zustand steht im Browser (`localStorage` `frontline-perf`).
   Zweck: Ruckeln und träge Befehle auf dem eigenen Gerät einordnen.
+- **Schneller Einstieg**: „Starten“ steht direkt unter dem Titel neben der Zusammenfassung aus Modus, Gegnerzahl, Schwierigkeit und Spielziel.
+  Die standardmäßig geschlossenen **Partieoptionen** enthalten auch die Kartenwahl. Bei einem fortsetzbaren Spielstand steht „Fortsetzen“ direkt unter der Startzeile.
 - **Version im Startmenü** (Paket „Version anzeigen“): Ganz unten steht „Version v5.x“ (`GAME_VERSION` aus `js/version.js`, setzt
   `npm run release`). So sieht man nach einem Push, ob der Deploy (GitHub Actions) durch ist; der Service Worker lädt online immer neu.
 - **Bildauflösung** (Startmenü und Pausenmenü, `?lowres=1`, gemerkt unter `frontline-lowres`, `js/ui/menu/prefs.js`, `start-html.js`, `pause.js`):

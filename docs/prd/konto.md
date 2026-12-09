@@ -213,7 +213,8 @@ abgelehnte Adresse), steht im Protokoll der Grund, im Browser nur „Die E-Mail 
 
 ## Oberfläche (KO3, Startmenü)
 
-- **Ort:** Bereich „Konto“ direkt unter dem Titel im Startmenü (`js/ui/menu/account.js`, `account-html.js`, `start-account.js`, Stil in `css/style.css`, Klasse `.account`).
+- **Ort:** Bereich „Konto“ unter den Partieoptionen und gegebenenfalls den Spielständen im Startmenü
+  (`js/ui/menu/account.js`, `account-html.js`, `start-account.js`, Stil in `css/style.css`, Klasse `.account`).
   Die Anfragen laufen über `accountRequest`, `accountUser`, `setRemoteEnabled` aus `js/ui/saves.js`.
 - **Abgemeldet:** Hinweis „Spielstände nur auf diesem Gerät“, drei Knöpfe: Anmelden, Registrieren, Passwort vergessen. Der Knopf
   öffnet das Formular darunter, ein zweiter Druck schließt es. Registrieren verlangt die Wiederholung des Passworts; Passwörter unter

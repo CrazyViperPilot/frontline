@@ -19,6 +19,7 @@ export function showStartMenu(root, onStart, { resume = null } = {}) {
   // resume: { find(): Promise<{ text, source } | null>, onResume(), onDiscard() } – gespeicherte Partie (Gerät oder Webspace), siehe ui/saves.js
   const s = readStartState(); // Zustand der Schalter (menu/start-state.js); die Handler lesen ihn erst beim Aufruf
   show(root, 'start', startHtml());
+  root.scrollTop = 0;
   const wallet = createWallet(root);
   wallet.show();
   // Schnellknopf „Fortsetzen“ (neuester nicht beendeter Stand) und die Liste der Spielstände (SP3)
@@ -27,9 +28,9 @@ export function showStartMenu(root, onStart, { resume = null } = {}) {
   saves.loadSaves();
   wireStartAccount(root, wallet, saves);
   const mark = () => markStart(root, s);
-  mark();
   renderMapBox(root, s);
-  root.onchange = mapChange(root, s);
+  mark();
+  root.onchange = mapChange(root, s, mark);
   root.oninput = (e) => {
     const r = e.target.closest?.('[data-vol]');
     if (!r) return;
@@ -49,7 +50,10 @@ export function showStartMenu(root, onStart, { resume = null } = {}) {
     if (sb) return saves.saveAct(sb);
     const b = e.target.closest('button');
     if (!b) return;
-    if (mapClick(root, s, b)) return;
+    if (mapClick(root, s, b)) {
+      mark();
+      return;
+    }
     if (!applySetting(s, b)) {
       if (b.dataset.act === 'resume') {
         hideOverlay(root);

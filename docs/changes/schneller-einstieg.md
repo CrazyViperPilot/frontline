@@ -1,0 +1,1 @@
+**Schneller Einstieg**: „Starten“ und die Zusammenfassung der gewählten Partie stehen oben im Startmenü, mit „Fortsetzen“ direkt darunter, wenn ein Spielstand verfügbar ist. Die Partieoptionen lassen sich bei Bedarf aufklappen.

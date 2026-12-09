@@ -9,6 +9,7 @@ const out = process.argv[2] ?? '.smoke/eroberungs-hud';
 async function check(device, query, fn) {
   const g = await openGame({ device, query: `lowres=1&detail=low&shadows=off&${query}`, seed: 7, out: join(out, device), start: false });
   try {
+    await g.press('.start-details:has([data-cq]) > summary');
     await fn(g);
     assert.deepEqual(g.errors, []);
   } finally {

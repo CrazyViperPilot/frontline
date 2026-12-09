@@ -111,8 +111,8 @@ export function createSaves(root, resume) {
         box.hidden = !info;
         if (!info) return;
         box.innerHTML = `<p><b>Gespeicherte Partie</b><br>${esc(info.text)}</p>
-          <div class="stack"><button type="button" class="primary" data-act="resume">Fortsetzen</button>
-          <button type="button" class="btn-sm" data-act="discardSave">Spielstand löschen</button></div>`;
+          <div class="row2"><button type="button" data-act="resume">Fortsetzen</button>
+          <button type="button" data-act="discardSave">Spielstand löschen</button></div>`;
       })
       .catch(() => {});
   };

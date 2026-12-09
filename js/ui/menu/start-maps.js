@@ -60,13 +60,14 @@ function renderFixed(box, s) {
   }
 }
 
-/** change-Handler des Startmenüs: Kartenauswahl und Import einer Karten-Datei. */
-export function mapChange(root, s) {
+/** change-Handler des Startmenüs: Kartenauswahl und Import einer Karten-Datei, danach die Partieoptionen neu anzeigen. */
+export function mapChange(root, s, mark) {
   return (e) => {
     if (e.target.matches('[data-mapsel]')) {
       s.mapSel = e.target.value;
       writeMapSel(s.mapSel);
       if (isFixedMap(s.mapSel)) renderMapBox(root, s); // Vorschau und Beschreibung der gewählten Karte
+      mark();
     } else if (e.target.matches('[data-mapimport]')) {
       const f = e.target.files?.[0];
       if (!f) return;
@@ -78,6 +79,7 @@ export function mapChange(root, s) {
           s.mapSel = id;
           writeMapSel(id);
           renderMapBox(root, s);
+          mark();
         })
         .catch((err) => {
           const box = root.querySelector('[data-mapbox]');

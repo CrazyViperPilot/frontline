@@ -88,6 +88,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Belastungstest `?stress` (4 KIs, vorgespult) | `docs/testen.md` | `main.js` | – | – |
 | Messanzeige | `steuerung-oberflaeche` | `ui/perfmeter.js` | `core/loop.js` | `perfmeter` |
 | Ton, Musik, Lautstärke | `ton-speichern` | `audio/sound.js` | `audio/music.js` | `sound`, `music` |
+| Schneller Einstieg im Startmenü | `steuerung-oberflaeche` | `ui/menu/start.js` | `start-html.js`, `start-state.js`, `tools/smoke.mjs` | – |
 | Spielstand speichern und laden | `ton-speichern` | `game/savegame.js` | `core/snapshot.js`; `ui/saves.js` | `save`, `saves` |
 | Offline, Installation | `PRD.md` | `sw.js` | `manifest.json` | `assets` |
 | Benutzerkonten, Konto-Bereich | `konto` | `api/auth.php` | `api/lib/konto.php`; UI `ui/menu/account-html.js` | `konto` |

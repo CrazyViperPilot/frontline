@@ -79,16 +79,16 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## start-html.js (14 KB)
 - startHtml() – Das ganze Startmenü (Abschnitt „menu start“)
 
-## start-maps.js (6.0 KB)
+## start-maps.js (6.1 KB)
 - renderMapBox(root, s) – Bereich unter „Karte“ neu zeichnen (Zufall: Hinweis, gespeichert: Auswahl, Bear…
-- mapChange(root, s) – change-Handler des Startmenüs: Kartenauswahl und Import einer Karten-Datei
+- mapChange(root, s, mark) – change-Handler des Startmenüs: Kartenauswahl und Import einer Karten-Datei, dan…
 - mapClick(root, s, b) – Knöpfe der Kartenwahl (Zufall, Gespeichert, Neue Karte, Editor, Bearbeiten, Lös…
 
 ## start-saves.js (6.8 KB)
 - createWallet(root) – Kasse (KA1): nur am Konto
 - createSaves(root, resume) – Schnellknopf „Fortsetzen“ (neuester nicht beendeter Stand) und die Liste der Sp…
 
-## start-state.js (5.8 KB)
+## start-state.js (6.6 KB)
 - readStartState() – Gemerkte Wahlen des Startmenüs als Zustandsobjekt (Standards: BALANCE.menuDefau…
 - markStart(root, s) – Knöpfe und Felder des Startmenüs an den Zustand `s` anpassen
 - applySetting(s, b) – Eine Schalter-Wahl nach einem Klick übernehmen und merken

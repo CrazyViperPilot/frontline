@@ -470,6 +470,21 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .menu .seg { flex-wrap: wrap; } /* Reihen mit fünf oder sechs Knöpfen (Wetter, Licht) brechen auf Handy-Breite um */
 .menu .small { font-size: 12px; }
 
+.start .start-action { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; margin: 12px 0; }
+.start .start-action button { padding-inline: 16px; }
+.start .start-action p { margin: 0; font-size: 14px; }
+.start .start-details { margin: 0 0 14px; }
+.start .start-details > summary {
+  padding: 11px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--panel-2);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.start .start-details > summary:is(:hover, :focus-visible) { border-color: var(--accent); }
+
 .keys { width: 100%; border-collapse: collapse; font-size: 13px; }
 .keys th, .keys td { padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; text-align: left; }
 .keys th { width: 38%; color: var(--accent); font-weight: 700; white-space: nowrap; }

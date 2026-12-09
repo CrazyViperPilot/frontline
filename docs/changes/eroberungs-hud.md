@@ -1,1 +1,0 @@
-**Eroberungs-HUD** (§7 „Eroberung“): Die eigenen Tickets zeigen Abzug und Grund je Takt. Flaggenknöpfe springen zum Mast, und lesbare 3D-Marker zeigen Besitz, umkämpfte Flaggen und Einnahmefortschritt.

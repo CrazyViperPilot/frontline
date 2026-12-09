@@ -6,11 +6,14 @@ import { BALANCE } from '../../data/balance.js';
 import { WEATHER_SETTINGS } from '../../game/weather.js';
 import { MOOD_SETTINGS } from '../../render/mood.js';
 import { SOUND_KEY } from '../../audio/sound.js';
+import { loadMap } from '../mapstore.js';
 import { DIFFS, markFullscreen, setFullscreen } from './common.js';
 import {
   BUILD_KEY, CONQUEST_KEY, MOOD_KEY, OPP_DIFF_KEY, OPP_KEY, RESEARCH_KEY, RIVER_KEY, TICKETS_KEY, WEATHER_KEY,
   readChoice, readFlag, readLowRes, readMapSel, writeChoice, writeFlag, writeLowRes,
 } from './prefs.js';
+
+const DIFF_LABEL = Object.fromEntries(DIFFS);
 
 /** Gemerkte Wahlen des Startmenüs als Zustandsobjekt (Standards: BALANCE.menuDefaults). */
 export function readStartState() {
@@ -37,6 +40,18 @@ export function readStartState() {
 /** Knöpfe und Felder des Startmenüs an den Zustand `s` anpassen. */
 export function markStart(root, s) {
   const count = s.conquest ? s.opponents : 1;
+  // Wie beim Start begrenzen die Startpunkte der Karte die Zahl der Computergegner.
+  const map = count > 1 && s.mapSel !== 'random' ? loadMap(s.mapSel) : null;
+  const activeCount = map ? Math.min(count, map.spawns.length - 1) : count;
+  const diffs = s.diffs.slice(0, activeCount);
+  const difficulty = diffs.every((d) => d === diffs[0])
+    ? DIFF_LABEL[diffs[0]]
+    : diffs.map((d, i) => `${BALANCE.teamNames[i + 1]} ${DIFF_LABEL[d]}`).join(', ');
+  const summary = root.querySelector('[data-start-summary]');
+  const mode = s.conquest ? 'Eroberung' : 'Klassisch';
+  const goal = s.conquest ? `${s.tickets} Tickets` : `${s.winPoints} Siegpunkte`;
+  const text = `${mode} · ${activeCount} Gegner · ${difficulty} · ${goal}`;
+  if (summary.textContent !== text) summary.textContent = text;
   root.querySelectorAll('[data-cq]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.cq === '1') === s.conquest)));
   root.querySelector('[data-oppfield]').hidden = !s.conquest;
   root.querySelectorAll('[data-opp]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.opp) === s.opponents)));

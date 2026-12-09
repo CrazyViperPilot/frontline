@@ -19,14 +19,14 @@ function howtoHtml() {
         `in seiner Nähe schießen deine Einheiten schneller und Verwundete heilen; fällt er, bekommt der Gegner 5 Punkte; in der Eroberung verliert dein Team 5 Tickets). ` +
         `Das Einheitenlimit beträgt klassisch ${BALANCE.slotCap} Plätze, in der Eroberung ${BALANCE.conquest.slotCap[2]} je Team: Soldat 1, Schützenpanzer 3, Kampfpanzer 5, ` +
         `Flakpanzer und SAM-Startrampe 2. Die Hauptstadt bildet keine Einheiten aus: Das machen Kaserne, Fabrikhalle und Heliport der Stadt (Geld, Fahrzeuge auch Stahl, je Einheit Einwohner; bezahlt wird erst beim Start, Warteschlange ${BALANCE.queueMax}; die Fabrikhalle baut auf Stufe 1 ein Fahrzeug nach dem anderen, mehr Linien per Ausbau). Sie heilen bzw. ` +
-        `reparieren auch Einheiten in ihrer Nähe (Rechtsklick mit Fahrzeugen auf die Fabrikhalle: auf die Plätze ihrer Werkstatt, dort schneller); ein Krankenhaus heilt Soldaten im Umkreis von ${CITY.care.by.hospital.radius} Feldern. Ist oben Forschung an, ` +
+        `reparieren auch Einheiten in ihrer Nähe (Rechtsklick mit Fahrzeugen auf die Fabrikhalle: auf die Plätze ihrer Werkstatt, dort schneller); ein Krankenhaus heilt Soldaten im Umkreis von ${CITY.care.by.hospital.radius} Feldern. Ist Forschung in den Partieoptionen an, ` +
         `verbessert der Forschungsbaum (U) sie in 10 Stufen (mehr Reichweite, Panzerung, Tempo, Treibstoff-Reichweite und mehr) und schaltet Spezialeinheiten, schwere Fahrzeuge und Flugzeuge erst frei (🔒): jeder Strang beginnt mit seiner Einheit, später folgt die nächste (Kampfpanzer A1 → A2, F-16 → F-22); ohne Forschung ist alles frei (ohne A2).</li>
         <li>LKW (E) bringen Nachschub aus dem Lager zu den vorderen FOBs und versorgen Einheiten in ihrer Nähe. Taste V oder der Knopf „🚚 LKW“ springt zu LKW ohne Auftrag.</li>
         <li>FOB-Fahrzeug (B): fahr es an die Front und drück Aufbauen (D), dann steht sofort eine neue FOB mit ${Math.round(BALANCE.fob.startStock * 100)} % Lager (bis zu ${BALANCE.fob.max} FOBs, ohne überlappende Bauradien).</li>
         <li>Baufahrzeug (R): Mörser, Flak, Phalanx (Nahbereichsschutz gegen Hubschrauber und Mörsergranaten, Reichweite halber FOB-Radius, ${de(BUILDINGS.phalanx.buildTime / 60)} min Bauzeit, ` +
         `frisst Munition und Geld) und Bohrer. ` +
         `Soldaten bauen aus wenig getragenem Baumaterial Mauern und Tore (ein Tor ist 2 Felder breit) und überall Sandsack-Stellungen (Deckung, Baumenü G).</li>
-        <li>Ist oben Fluss an, liegt vor den Startecken von Blau und Rot ein Fluss: über drei Brücken oder langsam durch zwei Furten. Brücken lassen sich sprengen (A, ` +
+        <li>Ist Fluss in den Partieoptionen an, liegt vor den Startecken von Blau und Rot ein Fluss: über drei Brücken oder langsam durch zwei Furten. Brücken lassen sich sprengen (A, ` +
         `dann Brücke anklicken) und von Baufahrzeugen wieder aufbauen.</li>
         <li>Einfuhr: Rohmaterial, Eisen, Öl und Sprengstoff kommen von außerhalb der Karte und kosten Geld je angekommener Einheit; sie werden nicht gelagert. ` +
         `Einfuhrpunkte sind eine eigene Straße am Kartenrand oder ein Güterbahnhof, der über eine Gleiskette bis an den Rand angeschlossen ist. ` +
@@ -54,18 +54,11 @@ function howtoHtml() {
       </ol>`;
 }
 
-/** Das ganze Startmenü (Abschnitt „menu start“). */
-export function startHtml() {
+/** Aufklappbare Partieoptionen mit Kartenwahl. */
+function optionsHtml() {
   const TIX = BALANCE.conquest.ticketChoices;
-  return `<section class="menu start">
-      <h1 class="logo">FRONTLINE</h1>
-      <section class="account" data-account aria-label="Konto"></section>
-      <div class="resume" data-resume hidden></div>
-      <section class="saves" data-saves hidden>
-        <h3>Spielstände</h3>
-        <ul class="save-list" data-savelist></ul>
-      </section>
-      <p class="tag">Echtzeit-Strategie · Einheiten an die Front bringen, versorgen und die Konfliktzone halten</p>
+  return `<details class="start-details">
+      <summary>Partieoptionen</summary>
       <div class="field">
         <span class="flabel" title="Eroberung: 16 Flaggen in der Konfliktzone, Tickets, bis zu 4 Spieler, jeder gegen jeden. Klassisch: Punktebalken, ein Gegner">Modus</span>
         <div class="seg"><button type="button" data-cq="1">Eroberung</button><button type="button" data-cq="0">Klassisch</button></div>
@@ -145,9 +138,30 @@ export function startHtml() {
         </div>
         <div class="mapbox" data-mapbox></div>
       </div>
-      ${howtoHtml()}
+    </details>`;
+}
+
+/** Das ganze Startmenü (Abschnitt „menu start“). */
+export function startHtml() {
+  return `<section class="menu start">
+      <h1 class="logo">FRONTLINE</h1>
+      <div class="start-action">
+        <button type="button" class="primary" data-act="start" aria-describedby="start-summary">Starten</button>
+        <p id="start-summary" data-start-summary role="status"></p>
+      </div>
+      <div class="resume" data-resume hidden></div>
+      ${optionsHtml()}
+      <section class="saves" data-saves hidden>
+        <h3>Spielstände</h3>
+        <ul class="save-list" data-savelist></ul>
+      </section>
+      <section class="account" data-account aria-label="Konto"></section>
       <p class="muted small center" data-wallet></p>
-      <button type="button" class="primary" data-act="start">Start</button>
+      <details class="start-details">
+        <summary>Spielhinweise</summary>
+        <p class="tag">Echtzeit-Strategie · Einheiten an die Front bringen, versorgen und die Konfliktzone halten</p>
+        ${howtoHtml()}
+      </details>
       <p class="muted small center">Alle Tasten zeigt F1 im Spiel.</p>
       <p class="muted small center menu-version" title="Ausgelieferte Version (steigt mit jedem Release; so sieht man, ob ein Deploy durch ist)">Version ${GAME_VERSION}</p>
     </section>`;

@@ -55,6 +55,32 @@ function pick(c, trucks, label) {
   return e;
 }
 
+test('Laden per Befehlskarte und Klick aufs Hauptlager schickt den LKW dorthin', () => {
+  const g = mk({ seed: 3 });
+  const depot = g.depotOf(0);
+  const enemyDepot = g.depotOf(1);
+  const truck = g.units.find((u) => u.team === 0 && u.type === 'truck');
+  const c = controllerOf(g);
+  c.camera.centerOn(depot.x, depot.y);
+  c.camera.relief = g.relief;
+  c.camera.fov = BALANCE.camera3d.fov * Math.PI / 180;
+  const roof = c.camera.projectUp(depot.x - 50, depot.y - 20, 26);
+  const click = c.camera.screenToWorld(roof.x, roof.y);
+  const start = Math.hypot(truck.x - depot.x, truck.y - depot.y);
+
+  pick(c, [truck], 'Laden').action();
+  c.leftClickWorld(enemyDepot.x, enemyDepot.y, false);
+  assert.equal(truck.order.type, 'idle', 'fremdes Lager wird abgelehnt');
+  c.leftClickWorld(click.x, click.y, false);
+  assert.equal(truck.order.type, 'load');
+  assert.equal(truck.order.targetId, depot.id);
+  assert.equal(c.view.mode, 'normal');
+
+  run(g, 15);
+  assert.ok(Math.hypot(truck.x - depot.x, truck.y - depot.y) < start, 'LKW ist zum Lager gefahren');
+  assert.ok(truck.cargo.bm > 0, 'LKW hat am Lager geladen');
+});
+
 test('presetKinds: Sorten je Ladungsart in fester Reihenfolge', () => {
   assert.deepEqual(presetKinds('mix'), ['bm', 'mun', 'fuel']);
   assert.deepEqual(presetKinds('bm'), ['bm']);

@@ -216,10 +216,10 @@ export class Controller {
     return best;
   }
 
-  /** Eigenes fertiges Stadtgebäude unter dem Weltpunkt (seit v4.94 wählbar) oder null; ein Klick aufs Dach zählt auch. */
-  pickCity(wx, wy) {
+  /** Passendes eigenes fertiges Stadtgebäude unter dem Weltpunkt oder null. Ein Klick aufs Dach zählt auch. */
+  pickCity(wx, wy, pred = () => true) {
     const g = this.game;
-    const own = (e) => (e && e.team === this.team ? e : null);
+    const own = (e) => (e && e.team === this.team && pred(e) ? e : null);
     const hit = own(cityEntityAt(g, wx, wy));
     if (hit) return hit;
     const cam = this.camera;

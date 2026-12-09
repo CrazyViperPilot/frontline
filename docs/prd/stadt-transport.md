@@ -93,7 +93,7 @@ Wege und Lasten liegen in einer WeakMap je Stadt und werden nicht gespeichert, d
   Breitere Straßen (Spuren) bringen also mehr an die Front. Gemessen (KI, 20 min): ihre Straßen am Lager sind meist voll, sie bekommt kaum
   mehr als den Mindestzulauf.
   Das Hauptlager behält mindestens **500** je Sorte (`keep`). Ohne Straßenweg füllt es sich nicht (Warnung im Infofeld).
-  **LKW** laden dort wie an einer FOB (Rechtsklick mit LKW auf das Lager, Pendeln mit dem Lager als Start); abladen kann man dort nicht.
+  **LKW** laden dort wie an einer FOB („Laden“ und Lager anklicken, Rechtsklick mit LKW auf das Lager oder Pendeln mit dem Lager als Start). Zum Abladen fahren sie zu einer FOB.
   **Einheiten** im Umkreis von **450 px** (`radius`) füllen aus ihm nach, wenn keine FOB sie versorgt.
   Zerstört ist sein Inhalt verloren. Fällt das Hauptlager, wird das Lager, das dem Rathaus am nächsten steht, Hauptlager (mit seinem Vorrat).
   Ausbildungsgebäude in seiner Nähe messen ihre Versorgung bis zu ihm, wenn der Weg kürzer ist als zum Hauptlager (oben, „Versorgung der Ausbildung“).

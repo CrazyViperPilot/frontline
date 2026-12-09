@@ -26,7 +26,7 @@
 | Häuserkampf | Infanterie wählen + Rechtsklick/Tippen auf ein Haus der Stadt (oder **I**, dann Haus antippen) = besetzen · (weiter unten) |
 | Hauptstadt gewählt | Ausbildung: Q Schütze · W PAK · T Scharfschütze · E LKW · R Baufahrzeug · B FOB-Fahrzeug · A SPz · S KPz · D Little Bird · F Transporter · (weiter unten) |
 | FOB-Fahrzeug gewählt | **D Aufbauen**: wird an seiner Stelle sofort zur FOB (§4) |
-| LKW gewählt | L Laden · U Entladen · T Pendeln (Start: FOB oder Werk mit Ausgangslager, dann Ziel-FOB) · (weiter unten) |
+| LKW gewählt | L Laden (eigenes Hauptlager, Außenlager oder fertige FOB anklicken) · U Entladen · T Pendeln (Start: FOB oder Werk mit Ausgangslager, dann Ziel-FOB) · (weiter unten) |
 | Entf | Gebäude abreißen |
 | Esc | Abbrechen / Auswahl aufheben |
 | Strg+0–9 / 0–9 | Gruppe speichern / wählen (2× = Kamera hin) |

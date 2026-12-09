@@ -2,7 +2,8 @@
 // (Object.assign, Muster wie js/render/layers/core.js): Kopfleiste (top.js), Infofeld (info.js), Stadt-Infofeld (cityinfo.js),
 // Befehlskarte (commands.js), Meldungen (messages.js). Schreibt das DOM nur, wenn sich der HTML-Text geändert hat.
 import { BALANCE } from '../../data/balance.js';
-import { RES_KEYS, DOM_EVERY } from './common.js';
+import { flagLabel } from '../../game/conquest.js';
+import { RES_KEYS, DOM_EVERY, esc } from './common.js';
 import { topMethods } from './top.js';
 import { infoMethods } from './info.js';
 import { cityInfoMethods } from './cityinfo.js';
@@ -39,6 +40,8 @@ export class Hud {
     this.initCmdTip();
     this.timeEl = q('[data-time]');
     this.zoneEl = q('[data-zone]');
+    this.flagButtons = root.querySelectorAll('[data-flag]');
+    this.ticketRate = q('[data-ticket-rate]');
     this.hotEl = q('[data-hot]');
     this.wxEl = q('[data-wx]');
     this.wxKey = '';
@@ -98,9 +101,14 @@ export class Hud {
         (t) =>
           `<div class="pt" style="--c:${BALANCE.teamColors[t]}"><span class="pt-name">${BALANCE.teamNames[t]}</span>` +
           `<div class="pt-track"><i class="pt-fill" data-pf="${t}"></i><i class="pt-prog" data-pp="${t}"></i></div>` +
-          `<b class="pt-num" data-pn="${t}">0 / ${g.winPoints}</b></div>`,
+          `<b class="pt-num" data-pn="${t}">0 / ${g.winPoints}</b>` +
+          (g.conquest && t === this.team ? '<small class="ticket-rate" data-ticket-rate></small>' : '') + '</div>',
       )
       .join('');
+    const flags = g.conquest?.flags.map((f, i) => {
+      const label = esc(`Flagge ${flagLabel(f)}`);
+      return `<button type="button" data-act="flag" data-flag="${i}" aria-label="${label}" title="${label} – Kamera zentrieren">${esc(f.letter)}</button>`;
+    }).join('');
     return `
       <div class="fabs">
         <button type="button" class="city-fab" data-act="city" title="Stadt verwalten (Y)">🏙 Stadt</button>
@@ -111,7 +119,7 @@ export class Hud {
         <button type="button" class="city-fab select-fab" data-act="box" title="Rahmenauswahl für Touch: danach mit einem Finger einen Rahmen um viele Einheiten ziehen (mit der Maus: Linksklick ziehen)">⬚ Auswahl</button>
         <button type="button" class="city-fab strike-fab" data-act="strike" title="Luftschlag (F4): startbereite Jets mit Bodenwaffen auf ein Ziel schicken">✈ Luftschlag</button>
       </div>
-      <header class="top">
+      <header class="top${g.conquest ? ' top-conquest' : ''}">
         <div class="res-row">${res}</div>
         <div class="pts">${pts}</div>
         <div class="zone" data-zone>neutral</div>
@@ -129,6 +137,7 @@ export class Hud {
           <button type="button" class="btn-sm" data-act="sound" title="Ton an/aus (F2)" aria-label="Ton an/aus">🔊</button>
           <button type="button" class="btn-sm" data-act="help" title="Hilfe (F1)">Hilfe</button>
         </div>
+        ${g.conquest ? `<div class="flag-strip" role="group" aria-label="Kamera auf Flagge zentrieren"><div class="flag-buttons">${flags}</div></div>` : ''}
       </header>
       <div class="msgs" data-msgs></div>
       <div class="bottom">
@@ -178,6 +187,10 @@ export class Hud {
       else if (act.dataset.act === 'rotr') this.app.rotateView?.(1);
       else if (act.dataset.act === 'fold') this.setFolded(!this.folded);
       else if (act.dataset.act === 'weather') this.controller.message(this.weatherText());
+      else if (act.dataset.act === 'flag') {
+        const f = this.game.conquest?.flags[Number(act.dataset.flag)];
+        if (f) this.controller.camera.centerOn(f.x, f.y);
+      }
       return;
     }
     const cb = e.target.closest('.cbtn');

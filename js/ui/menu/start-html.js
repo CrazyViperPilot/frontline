@@ -45,7 +45,8 @@ function howtoHtml() {
         `Ohne Token läuft die Partie ungewertet. Ein Token wird erst mit dem Endstand verbraucht: Eine abgebrochene Partie kostet keins. ` +
         `Ein gespeicherter Stand bleibt auf diesem Gerät gewertet, solange sein Token im Vorrat ist.</li>
         <li>Eroberung: 16 Flaggen (A bis P) in der Konfliktzone (feste Karten wie East Europe Railway: eigene Flaggen, Baugebiete an den Kartenseiten). Wer im Gebiet einer Flagge die meisten Einheiten hat, nimmt sie ein. Wer weniger Flaggen hält als der Führende, ` +
-        `verliert Tickets; ohne Tickets scheidet man aus. Fremde Viertel sind gesperrt. Hält ein Team ${Math.round(BALANCE.conquest.lockGrace / 60)} min lang keine Flagge, ` +
+        `verliert Tickets. Deine Anzeige nennt Abzug und Grund; die Flaggenbuchstaben springen zum jeweiligen Mast. Ohne Tickets scheidet man aus. ` +
+        `Fremde Viertel sind gesperrt. Hält ein Team ${Math.round(BALANCE.conquest.lockGrace / 60)} min lang keine Flagge, ` +
         `während ein anderes eine hält, ist sein Viertel für den Rest der Partie offen. Kein kostenloser Nachschub: Truppen kosten Geld. Kaserne und Fabrikhalle: ` +
         `im Infofeld wählen, ob neue Einheiten am Gebäude oder an einer eigenen Flagge erscheinen.</li>
         <li>Klassisch: Konfliktzone halten: jede deiner Einheiten dort bringt Geld (0,4/s, in der Hot Zone 0,8/s), alle ${BALANCE.pointInterval} s ein Punkt. ` +

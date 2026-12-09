@@ -121,14 +121,14 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - smokeSources(seen, shown, inRect, pad) – Rauch und Feuer in Sicht: beschädigte Teamgebäude und Häuser (unter SMOKE_AT),…
   - baseHeight(it) – Geländehöhe, auf der ein Objekt der Tiefenliste steht: Gebäude auf ihrer tiefst…
 
-## zones.js (10 KB)
+## zones.js (12 KB)
 - zoneMethods
   - drawZone(ctx, z)
-  - drawConquest(ctx, z) – Eroberung: Rand der quadratischen Konfliktzone, die 16 Flaggengebiete, je Flagg…
+  - drawConquest(ctx, z) – Eroberung am Boden: Konfliktzone, Flaggengebiete und Sockel mit Einnahmebogen s…
   - conquestGrid(ctx, s) – Eroberung: Gitter der Gebiete (dünn) und Rand der Zone (kräftig)
   - conquestRays(ctx, s) – Eroberung: Viertelgrenzen außerhalb der Zone (vier Strahlen zum Kartenrand)
   - conquestQuarters(ctx, s) – Eroberung: Rand eines fremden, gesperrten Viertels zur Zone hin
   - conquestAreas(ctx, s, z) – Eroberung: Gebiet jeder Flagge (Quadrat in der Farbe des Besitzers)
   - conquestFlagBases(ctx, s) – Eroberung: Sockel am Mast jeder Flagge und Fortschrittsring der Einnahme
-  - conquestMasts(ctx, s) – Eroberung: Mast, Fahne und Buchstabe (aufrecht)
+  - drawConquestMarkers(frame) – Flaggenbeschriftung über der 3D-Szene
   - drawHot(ctx, z, now) – Hot Zone: pulsierender oranger Kreis mit Beschriftung; Besitzfarbe, wenn ein Te…

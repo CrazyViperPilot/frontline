@@ -134,6 +134,8 @@ npm run bench3d -- --scene wald --frames 30 --by   # eine Szene, kürzer, Upload
 - `shot(name)` macht ein Foto.
 - Das Skript ist die Vorlage für eigene Prüfskripte.
 - Beispiel: `node tools/smoke-scramble.mjs` legt einen Fliegerhorst an, löst einen Alarmstart aus (Alarmrotte) und fotografiert den rollenden und den fliegenden Jet nach `.smoke/scramble/`.
+- `node tools/smoke-conquest.mjs` prüft die Flaggenleiste mit Maus, Tastatur und Touch auf Zufallskarte und East Europe Railway,
+  den Fokus bei Besitzwechsel und die klassische Punkteanzeige. Fotos der 3D-Marker liegen in `.smoke/eroberungs-hud/`.
 - 3D (Plan `docs/archiv/plan-3d.md`): `node tools/smoke-3d.mjs` prüft die Ansicht 3D; `--only kamera` (Prüfwürfel `?cubes=1` genau bei
   `camera.worldToScreen`, unter 1 px, 4 Drehungen, 3 Zoomstufen), `speicher` (Atlas und JS-Speicher beim Zoomen begrenzt, `--minutes`),
   `balken` (Lebensbalken, Sterne, Schilder bei 30°/45°/60°), `befehl` (Auswahl per Klick und Marschbefehl), `rundgang` (je Gerät

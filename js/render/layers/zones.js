@@ -1,8 +1,12 @@
 // Renderer, Zonen: Konfliktzone, Eroberung (Gitter, Viertelgrenzen, Flaggengebiete, Flaggen) und Hot Zone.
 // Methoden der Klasse Renderer (layers/core.js), eingehängt über Object.assign (zoneMethods).
 import { BALANCE } from '../../data/balance.js';
+import { FOG_EXPLORED_ALPHA } from '../ground.js';
 import { hexA } from '../sprites.js';
 import { W, H } from './consts.js';
+
+const flagColor = (g, team) => g.teams[team]?.color ?? '#b8beb6';
+const flagProgress = (f) => f.p > 0 && f.p < 1 && f.capTeam >= 0;
 
 export const zoneMethods = {
   drawZone(ctx, z) {
@@ -33,9 +37,7 @@ export const zoneMethods = {
   },
 
   /**
-   * Eroberung: Rand der quadratischen Konfliktzone, die 16 Flaggengebiete, je Flagge Umkreislinie, Mast mit Fahne und Buchstabe in der
-   * Farbe des Besitzers (grau = neutral), Einnahme-Fortschritt als Bogen; dazu die Grenzen der Viertel (rot gestrichelt, solange das
-   * Viertel für das eigene Team gesperrt ist).
+   * Eroberung am Boden: Konfliktzone, Flaggengebiete und Sockel mit Einnahmebogen sowie die Grenzen der gesperrten Viertel.
    */
   drawConquest(ctx, z) {
     const g = this.game;
@@ -45,8 +47,7 @@ export const zoneMethods = {
     const drape = this.draping();
     const k = drape ? z : 1;
     const lw = (w) => (drape ? Math.max(1, w * z) : w);
-    const GRAY = '#b8beb6';
-    const colOf = (t) => (t >= 0 ? g.teams[t].color : GRAY);
+    const colOf = (t) => flagColor(g, t);
     const h = cq.half;
     const s = { g, cq, C, zn, drape, k, lw, colOf, h }; // gemeinsame Werte der Teilzeichnungen
     ctx.save();
@@ -57,7 +58,6 @@ export const zoneMethods = {
     this.conquestAreas(ctx, s, z);
     this.conquestFlagBases(ctx, s);
     ctx.restore();
-    this.conquestMasts(ctx, s);
   },
 
   /** Eroberung: Gitter der Gebiete (dünn) und Rand der Zone (kräftig). */
@@ -185,7 +185,7 @@ export const zoneMethods = {
       ctx.strokeStyle = hexA(col, 0.95);
       ctx.lineWidth = lw(3);
       ctx.stroke();
-      if (f.p > 0 && f.p < 1 && f.capTeam >= 0) {
+      if (flagProgress(f)) {
         // Einnahme läuft: äußerer Ring in der Farbe des Balkens, Länge = Fortschritt
         const n = Math.max(2, Math.round(40 * f.p));
         ctx.beginPath();
@@ -204,34 +204,80 @@ export const zoneMethods = {
     }
   },
 
-  /** Eroberung: Mast, Fahne und Buchstabe (aufrecht). */
-  conquestMasts(ctx, s) {
-    const { cq, drape, colOf } = s;
-    // Mast, Fahne und Buchstabe (aufrecht)
-    for (const f of cq.flags) {
-      const col = colOf(f.owner);
-      ctx.save();
-      this.uprightAtWorld(ctx, f.x, f.y, 0);
-      ctx.strokeStyle = '#e8ece8';
-      ctx.lineWidth = 4;
+  /** Flaggenbeschriftung über der 3D-Szene. Die Verbindungslinie endet am projizierten Mastfuß. */
+  drawConquestMarkers(frame) {
+    const { ctx, g, cam, z, known, seen } = frame;
+    if (!g.conquest) return;
+    ctx.save();
+    const scale = Math.max(1, Math.min(1.35, z));
+    const halfHeight = 13 * scale;
+    const top = cam.insetTop + halfHeight + 3;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 15px system-ui, sans-serif';
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    for (const f of g.conquest.flags) {
+      if (!known(f.x, f.y)) continue;
+      const base = cam.worldToScreen(f.x, f.y);
+      const mast = cam.projectUp(f.x, f.y, 96);
+      const x = mast.x;
+      const y = Math.max(top, Math.min(mast.y, base.y - 14) - halfHeight);
+      if (x < -25 || x > cam.viewW + 25 || base.y < y + halfHeight + 2 || y > cam.viewH + 20) continue;
+      const color = flagColor(g, f.owner);
+      ctx.globalAlpha = seen(f.x, f.y) ? 1 : 1 - FOG_EXPLORED_ALPHA / 255;
+
       ctx.beginPath();
-      ctx.moveTo(f.x, f.y);
-      ctx.lineTo(f.x, f.y - 96);
+      ctx.moveTo(base.x, base.y);
+      ctx.lineTo(x, y + halfHeight);
+      ctx.strokeStyle = '#080b0a';
+      ctx.lineWidth = 5;
       ctx.stroke();
-      ctx.fillStyle = col;
-      ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      ctx.beginPath();
+      ctx.roundRect(-22, -13, 44, 26, 5);
+      ctx.fillStyle = '#111713';
+      ctx.fill();
+      ctx.strokeStyle = '#080b0a';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#f3f6ed';
+      ctx.fillText(f.letter, -7, -1, 23);
+      ctx.strokeStyle = ctx.fillStyle;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.rect(f.x + 2, f.y - 96, 58, 38);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#10140f';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = '800 30px system-ui, sans-serif';
-      ctx.fillText(f.letter, f.x + 31, f.y - 76);
+      if (f.contested) {
+        ctx.moveTo(6, -5);
+        ctx.lineTo(14, 3);
+        ctx.moveTo(14, -5);
+        ctx.lineTo(6, 3);
+        ctx.stroke();
+      } else if (f.owner >= 0) {
+        ctx.fillRect(6, -5, 8, 8);
+      } else {
+        ctx.arc(10, -1, 4, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      if (flagProgress(f)) {
+        ctx.fillStyle = '#a8b4a655';
+        ctx.fillRect(-15, 8, 30, 2);
+        ctx.fillStyle = flagColor(g, f.capTeam);
+        ctx.fillRect(-15, 8, 30 * f.p, 2);
+      }
       ctx.restore();
     }
+    ctx.restore();
   },
 
   /** Hot Zone: pulsierender oranger Kreis mit Beschriftung; Besitzfarbe, wenn ein Team sie hält. */

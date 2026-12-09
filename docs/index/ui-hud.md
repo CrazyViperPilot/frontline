@@ -78,12 +78,13 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - renderMsgs()
   - expire(now)
 
-## top.js (7.4 KB)
+## top.js (8.2 KB)
 - topMethods
   - updateTop()
   - updateResources(g, t) – Ressourcenfelder (Wert, Rate, Tooltip), Markt- und Forschungsknopf
   - updatePoints(g, cq) – Punktebalken je Team; Eroberung: verbliebene Tickets und gehaltene Flaggen
-  - updateZone(g, t, cq) – Konfliktzone: Besitzer, Zahlen je Team, Flaggenleiste (Eroberung), Zonengeld un…
+  - updateFlags(cq) – Die Flaggenknöpfe bleiben bei Besitzwechseln im DOM und behalten ihren Fokus
+  - updateZone(g, t, cq) – Konfliktzone: Besitzer, Zahlen je Team, Zonengeld und der Füllbalken
   - updateHot(g) – Hot Zone: Besitzer und Zahlen je Team
   - updateClock(g) – Uhr und Beschriftung der Knöpfe (Tempo, Pause, Ton)
   - weatherText() – Wetter in Worten: „Winter, Schnee: Sicht −20 %, Fahrzeuge −20 %“

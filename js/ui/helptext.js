@@ -69,7 +69,9 @@ export const KEYS = [
   ['Eroberung', `Falls im Startmenü gewählt (Standard): 16 Flaggen A bis P in der Konfliktzone (feste Karten: eigene Flaggen). Wer im Gebiet einer Flagge die meisten Einheiten hat, nimmt sie ein; ` +
     `je Phase ${CQ.capTime} s bei einer Einheit Vorsprung, mit mehr Vorsprung schneller (höchstens ${CQ.capMaxMul}-fach) · jede Flagge bringt ${de(CQ.flagIncome)} Geld/s · ` +
     `Tickets nach Wahl im Startmenü (${CQ.ticketChoices.join(', ')}; Standard ${CQ.ticketDefault}): wer weniger Flaggen hält als der Führende, ` +
-    `verliert alle ${CQ.tickEvery} s 1 Ticket, ohne Flagge ${CQ.noFlagLoss} mehr · Kommandeur gefallen: −${BALANCE.commander.deathPoints} Tickets · ohne Tickets scheidet man aus, ` +
+    `verliert alle ${CQ.tickEvery} s ${CQ.behindLoss} Ticket${CQ.behindLoss === 1 ? '' : 's'}, ohne Flagge ${CQ.noFlagLoss} mehr · der Abzug und sein Grund stehen bei deinen Tickets · ` +
+    `Flaggenbuchstaben anklicken, antippen oder per Tastatur aktivieren, um zum Mast zu springen · im Gelände zeigt ○ neutral, ■ gehalten und × umkämpft · ` +
+    `Kommandeur gefallen: −${BALANCE.commander.deathPoints} Tickets · ohne Tickets scheidet man aus, ` +
     `der letzte mit Tickets gewinnt · Fremde Viertel sind gesperrt: Befehle dorthin werden abgelehnt, und niemand schießt dort hinein · ` +
     `hält ein Team ${LOCK_MIN} min lang keine Flagge, während ein anderes eine hält, ist sein Viertel für den Rest der Partie offen · Kaserne und Fabrikhalle: ` +
     `im Infofeld „Neue Einheiten erscheinen“ am Gebäude (Standard) oder an einer eigenen Flagge · kein kostenloser Nachschub, Truppen kosten Geld · ` +

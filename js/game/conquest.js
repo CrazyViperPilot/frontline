@@ -103,6 +103,14 @@ export function flagAt(game, x, y) {
 /** Buchstabe der Flagge, bei Karten mit Namen dazu der Name: „A (Gehöft)“. */
 export const flagLabel = (f) => (f.name ? `${f.letter} (${f.name})` : f.letter);
 
+/** Regulärer Abzug und Grund für den nächsten Ticket-Takt bei diesem Flaggenstand. */
+export function ticketDrain(held, most, tickets) {
+  if (most === 0) return { loss: 0, reason: 'neutral' };
+  if (held >= most) return { loss: 0, reason: 'leading' };
+  if (held === 0) return { loss: Math.min(tickets, Q.behindLoss + Q.noFlagLoss), reason: 'noFlag' };
+  return { loss: Math.min(tickets, Q.behindLoss), reason: 'behind' };
+}
+
 /** Eigene Flaggen, an denen gerade Einheiten erscheinen dürfen (gehalten und kein Gegner im Gebiet). */
 export function spawnFlags(game, team) {
   return game.conquest ? game.conquest.flags.filter((f) => f.owner === team && !f.contested) : [];
@@ -134,6 +142,7 @@ export function eliminate(game, t, why) {
       f.p = 0;
     }
   }
+  game.conquest.held[t] = 0;
   game.message(-1, `${team.name} scheidet aus (${why})`);
   checkEnd(game);
 }
@@ -255,12 +264,11 @@ function updateConquest(game, dt) {
   cq.timer += dt;
   if (cq.timer >= Q.tickEvery) {
     cq.timer -= Q.tickEvery;
-    if (most > 0) {
-      for (let t = 0; t < n; t++) {
-        const team = game.teams[t];
-        if (team.out || held[t] >= most) continue;
-        loseTickets(game, t, 1 + (held[t] === 0 ? Q.noFlagLoss : 0));
-      }
+    for (let t = 0; t < n; t++) {
+      const team = game.teams[t];
+      if (team.out) continue;
+      const { loss } = ticketDrain(held[t], most, team.tickets);
+      if (loss > 0) loseTickets(game, t, loss);
     }
   }
 }

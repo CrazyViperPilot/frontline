@@ -2,12 +2,14 @@
 // Methoden der Klasse Hud (core.js), eingehängt über Object.assign (topMethods). updateTop ruft die Teile in fester Reihenfolge auf.
 import { BALANCE } from '../../data/balance.js';
 import { storedCrates } from '../../game/crates.js';
+import { ticketDrain } from '../../game/conquest.js';
 import { seasonLabel, WEATHER_NAMES, weatherEffect } from '../../game/weather.js';
 import { hasMarket } from '../../game/city/query.js';
 import { RES_KEYS, NEG_COLOR, WX_ICON, WX_COLOR, pct, fmtDe, fmtRate, fmtTime } from './common.js';
 
 // Zahlen je Team in der Teamfarbe, getrennt durch „:“
 const perTeam = (arr) => arr.map((v, i) => `<b style="color:${BALANCE.teamColors[i]}">${v}</b>`).join('<i>:</i>');
+const TICKET_REASON = { neutral: 'Karte neutral', leading: 'an der Spitze', noFlag: 'keine Flagge', behind: 'weniger Flaggen' };
 
 export const topMethods = {
   updateTop() {
@@ -17,6 +19,7 @@ export const topMethods = {
     const cq = g.conquest;
     this.updatePoints(g, cq);
     this.updateZone(g, t, cq);
+    if (cq) this.updateFlags(cq);
     this.updateHot(g);
     this.updateWeather();
     this.updateClock(g);
@@ -66,9 +69,27 @@ export const topMethods = {
         p.num.textContent = `${tm.points} / ${g.winPoints}`;
       }
     }
+    if (!cq) return;
+    const own = g.teams[this.team];
+    const { loss, reason } = ticketDrain(cq.held[this.team], Math.max(...cq.held), own.tickets);
+    const time = fmtDe(BALANCE.conquest.tickEvery);
+    const rate = own.out ? '' : `${loss > 0 ? '−' : ''}${fmtDe(loss)} ${loss === 1 ? 'Ticket' : 'Tickets'} je ${time} s · ${TICKET_REASON[reason]}`;
+    if (this.ticketRate.textContent !== rate) this.ticketRate.textContent = rate;
+    this.ticketRate.classList.toggle('losing', loss > 0 && !own.out);
   },
 
-  /** Konfliktzone: Besitzer, Zahlen je Team, Flaggenleiste (Eroberung), Zonengeld und der Füllbalken. */
+  /** Die Flaggenknöpfe bleiben bei Besitzwechseln im DOM und behalten ihren Fokus. */
+  updateFlags(cq) {
+    for (const [i, button] of this.flagButtons.entries()) {
+      const owner = cq.flags[i].owner;
+      const key = String(owner);
+      if (button.dataset.owner === key) continue;
+      button.dataset.owner = key;
+      button.style.setProperty('--flag-color', BALANCE.teamColors[owner] ?? '#b8beb6');
+    }
+  },
+
+  /** Konfliktzone: Besitzer, Zahlen je Team, Zonengeld und der Füllbalken. */
   updateZone(g, t, cq) {
     const z = g.zone;
     let label;
@@ -87,9 +108,6 @@ export const topMethods = {
       label = `Flaggen ${cq.held[this.team]}/${cq.flags.length}`;
       col = BALANCE.teamColors[this.team];
     }
-    const cols = BALANCE.teamColors;
-    // Eroberung: Buchstaben aller Flaggen in der Farbe des Besitzers (grau = neutral)
-    const strip = cq ? `<span class="flag-strip" title="Flaggen: Farbe des Besitzers, grau = neutral">${cq.flags.map((f) => `<b style="color:${f.owner >= 0 ? cols[f.owner] : '#9aa596'}"${f.name ? ` title="${f.name}"` : ''}>${f.letter}</b>`).join('')}</span>` : '';
     // Geld des eigenen Teams aus der Zone: je Einheit in der Zone, in der Hot Zone das Doppelte
     const me = this.team;
     const hzCount = g.hot ? g.hot.counts[me] : 0;
@@ -101,7 +119,7 @@ export const topMethods = {
     this.zoneEl.innerHTML =
       `<span class="zone-state" style="color:${col}">${label}</span>` +
       `<span class="zone-cnt">${perTeam(z.counts)}</span>` +
-      (cq ? strip : `<span class="zone-cnt" title="Wertung (Hot Zone doppelt)"><small>Wertung</small> ${perTeam(z.weight)}</span>`) +
+      (cq ? '' : `<span class="zone-cnt" title="Wertung (Hot Zone doppelt)"><small>Wertung</small> ${perTeam(z.weight)}</span>`) +
       inc;
     const bar = z.bar;
     this.capFill.style.width = pct(bar.p);

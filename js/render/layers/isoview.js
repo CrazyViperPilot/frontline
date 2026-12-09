@@ -174,6 +174,7 @@ export const isoViewMethods = {
     const { ctx, g, cam, team, dpr, z, v, relief, inRect } = f;
     const PAD = ISO_PAD;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.drawConquestMarkers(f);
     for (const b of g.bridges ?? []) {
       if (!bridgeBar(b) || !inRect(b.x, b.y, PAD)) continue;
       cam.pin(b.deckH);

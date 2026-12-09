@@ -89,7 +89,8 @@ export const BALANCE = {
     ticketMul: 3, // Start-Tickets ohne eigene Angabe (Tests, alte Stände) = Siegpunkte × ticketMul
     ticketChoices: [75, 150, 300, 1000], // Auswahl der Start-Tickets im Startmenü (1000 für lange Partien)
     ticketDefault: 300, // Vorauswahl im Startmenü
-    tickEvery: 10, // Sekunden je Ticket-Takt: wer weniger Flaggen hält als der Führende, verliert 1 Ticket
+    tickEvery: 10, // Sekunden je Ticket-Takt
+    behindLoss: 1, // Ticket-Verlust je Takt für Teams mit weniger Flaggen als an der Spitze
     noFlagLoss: 1, // zusätzlicher Ticket-Verlust je Takt, wenn ein Team gar keine Flagge hält (und ein anderes eine hält)
     lockGrace: 300, // so viele Sekunden ohne Flagge (während ein anderes Team eine hält), dann fällt die Sperre des eigenen Viertels für den Rest der Partie
     spawnMin: 0.4, // Anteil von spawnRing, ab dem Einheiten erscheinen (nicht direkt am Mast)

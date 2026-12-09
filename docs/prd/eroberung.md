@@ -33,20 +33,23 @@ Modus des Startmenüs (Standard **An**; `new Game()` ohne Angabe: aus, dann gilt
   eigene auf voll (**Besitz**). Jede Phase dauert `capTime` 20 s bei einer Einheit Vorsprung; das Tempo ist der Vorsprung in Einheiten
   (2 Einheiten = 2 ×), höchstens `capMaxMul` 3 ×. Flugzeuge im Überflug zählen nicht, Hubschrauber und Besatzer in Häusern schon.
   Die Hot Zone wandert wie bisher im eingeschriebenen Kreis (Radius 3300 px) des Quadrats; in ihr bringt eine Einheit 0,8 statt 0,4 Geld/s.
-- **Farben:** Die Flagge, ihr **Gebiet** und ihr Gebiet auf der Minimap tragen die Farbe des Besitzers, neutral grau. Das Gebiet ist auf
-  dem Boden als Quadrat eingezeichnet (Linie etwas nach innen gesetzt, damit zwei Nachbarn beide sichtbar bleiben, leicht getönt, mindestens
-  3 Bildschirmpixel breit, in 2D und Iso); es zeigt genau den Bereich, in dem Einheiten für die Einnahme zählen (Paket „Flaggengebiet“,
-  vorher nur ein Kreis von 120 px um den Mast). Solange Gegner im Gebiet stehen, ist die Linie gestrichelt („umkämpft“). Am Mast steht ein
-  kleiner Sockel in der Farbe des Besitzers; ein Bogen darum zeigt den Fortschritt der Einnahme.
-  Die Leiste oben zeigt alle 16 Buchstaben in der Farbe ihres Besitzers.
+- **Farben:** Die Flagge, ihr **Gebiet** und ihr Gebiet auf der Minimap tragen die Farbe des Besitzers, neutral grau. Die leicht getönte
+  Bodenmarkierung mit mindestens 3 Bildschirmpixel breitem Rand zeigt das Einnahmegebiet. Solange es umkämpft ist, ist der Rand gestrichelt.
+  Ein Bogen am Sockel und ein Balken am Buchstaben zeigen den laufenden Einnahmefortschritt.
+- **Flaggenmarker:** Über dem Mast steht der Buchstabe auf dunkler Fläche. Der Marker bleibt beim Herauszoomen lesbar und zeigt mit ○
+  neutral, ■ gehalten und × umkämpft. Er folgt dem Kriegsnebel wie die Bodenmarkierung: im erkundeten Gebiet außerhalb der Sicht
+  abgedunkelt, im unerkundeten Gebiet verborgen.
+- **Flaggenleiste:** Die Buchstaben der aktuellen Karte tragen die Farbe ihres Besitzers. Klick, Tipp, Eingabe- oder Leertaste zentrieren
+  die Kamera auf dem Mast, bei derselben Auswahl, Drehung und Zoomstufe. Bei benannten Flaggen gehört der Ortsname zum Namen des Knopfs.
 - **Geld:** Jede gehaltene Flagge bringt `flagIncome` 1,5 Geld/s. Das Zonengeld je Einheit (0,4/s, Hot Zone 0,8/s) bleibt, es gilt
   im ganzen Quadrat. Hot Zone, Kisten, Häuserkampf und Bohrer bleiben unverändert.
 
 ### Tickets und Sieg
 
 - Jeder startet mit **Tickets** nach Wahl im Startmenü (`ticketChoices`: 75, 150, 300 oder **1000** für lange Partien; Standard 300, gemerkt).
-- Alle `tickEvery` 10 s verliert jeder, der **weniger Flaggen hält als der Führende**, 1 Ticket; wer **gar keine** Flagge hält,
+- Alle `tickEvery` 10 s verliert jeder, der **weniger Flaggen hält als der Führende**, `behindLoss` 1 Ticket; wer **gar keine** Flagge hält,
   zusätzlich `noFlagLoss` 1. Der Führende (auch mehrere bei Gleichstand) verliert nichts. Hält niemand eine Flagge, verliert niemand.
+  Bei den eigenen Tickets stehen der voraussichtliche Abzug im nächsten Takt und sein Grund.
 - Fällt ein Kommandeur, kostet das sein Team 5 Tickets (statt Punkte für den Gegner); bei 0 Tickets scheidet es aus, auch wenn es führt.
 - **Ausscheiden:** Wer keine Tickets mehr hat oder dessen Hauptstadt fällt, scheidet aus: seine Einheiten und Gebäude verschwinden
   (ohne Prämie), seine Flaggen werden neutral, sein Viertel ist offen. Stadt, Forschung und Sicht dieses Teams stehen still.

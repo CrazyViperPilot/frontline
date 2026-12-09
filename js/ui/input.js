@@ -389,6 +389,7 @@ export class Input {
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     const app = this.app;
     const k = e.key;
+    if (k === ' ' && t?.closest?.('[data-act=flag]')) return; // Leertaste aktiviert den fokussierten Flaggenknopf
 
     if (k === 'F3') return; // Messanzeige: fängt main.js für das ganze Fenster ab (auch im Startmenü)
 

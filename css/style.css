@@ -11,10 +11,13 @@
   --bad: #ff8a8a;
   /* Höhe der Kopfleiste und Platz der Befehlskarte unten rechts: Knöpfe rechts, Baumenü und Meldungen richten sich danach
      (Paket „Darstellung auf Tablet und Telefon“). Kleinere Werte in den Media-Queries für schmale bzw. niedrige Bildschirme. */
-  --top-h: 68px;
+  --top-main-h: 68px;
+  --top-h: calc(var(--top-main-h) + var(--flag-strip-h, 0px));
   --cmd-h: 196px;
   color-scheme: dark;
 }
+
+:root:has(.top-conquest) { --top-main-h: 82px; --flag-strip-h: 36px; }
 
 [hidden] { display: none !important; }
 
@@ -80,6 +83,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   border-bottom: 1px solid var(--line);
   pointer-events: auto;
 }
+.top.top-conquest { box-sizing: border-box; padding-bottom: var(--flag-strip-h); }
 
 /* Die Knöpfe rechts (.clock) schrumpfen nie; reicht die Breite nicht, geben die Anzeigen links und in der Mitte nach
    (die Einkommenszeile kürzt mit „…“), damit Pause, Ansicht und Hilfe immer im Bild bleiben. */
@@ -108,6 +112,11 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   background: #ffffffb3;
 }
 .pt-num { text-align: right; font-variant-numeric: tabular-nums; }
+.top-conquest .pts { flex-basis: 210px; min-width: max-content; }
+.top-conquest .pt { grid-template-columns: 35px minmax(12px, 1fr) 54px; row-gap: 2px; }
+.ticket-rate { grid-column: 1 / -1; color: var(--muted); font-size: 11px; line-height: 1; white-space: nowrap; }
+.ticket-rate.losing { color: var(--bad); }
+.ticket-rate:empty { display: none; }
 
 .zone {
   flex: 0 1 auto;
@@ -125,7 +134,31 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .hotz { min-width: 96px; border-color: #ff9a1f66; }
 .spawn-pick { margin-top: 4px; }
 .spawn-pick select { font: inherit; color: inherit; background: #1a211a; border: 1px solid #3a463a; border-radius: 4px; padding: 2px 4px; max-width: 100%; }
-.flag-strip { display: block; font-size: 11px; letter-spacing: 2px; white-space: nowrap; }
+.flag-strip {
+  position: absolute;
+  inset: auto 6px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+}
+.flag-buttons { display: flex; gap: 2px; width: max-content; margin-inline: auto; padding-block: 2px; }
+.flag-buttons button {
+  --flag-color: #b8beb6;
+  min-width: calc(var(--flag-strip-h) - 4px);
+  height: calc(var(--flag-strip-h) - 4px);
+  padding: 0 4px;
+  border: 1px solid var(--line-2);
+  border-bottom: 2px solid var(--flag-color);
+  border-radius: 5px;
+  background: var(--panel);
+  color: var(--flag-color);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.flag-buttons button:hover { background: var(--panel-2); }
+.flag-buttons button:focus-visible { outline: 2px solid var(--text); outline-offset: -4px; }
 .zone-state { display: block; font-weight: 700; font-size: 11px; white-space: nowrap; }
 .zone-cnt { display: flex; justify-content: center; align-items: baseline; gap: 6px; font-size: 16px; font-variant-numeric: tabular-nums; }
 .zone-cnt b { min-width: 2ch; }
@@ -496,7 +529,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Telefon quer (z. B. Pixel 8a, 914 px): Kopfleiste noch knapper, Einkommenszeile und Punktebalken entfallen (die Punkte zeigen den Fortschritt) */
 @media (max-width: 1000px) {
-  :root { --top-h: 44px; }
+  :root { --top-main-h: 44px; }
   .top { gap: 6px; padding: 0 6px; }
   .res-row { gap: 7px; }
   .pts { width: 118px; flex-basis: 118px; min-width: 80px; }
@@ -548,8 +581,11 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
    und Befehle ein (die Übersichtskarte bleibt); der Zustand wird gemerkt. Befehlstasten 48–50 px (Touch-Mindestgröße ≈ 44 px). */
 .fold { display: none; }
 @media (max-height: 520px) {
-  :root { --top-h: 36px; --cmd-h: 118px; } /* Befehlskarte: bis zu 2 Reihen à 48 px */
+  :root { --top-main-h: 36px; --cmd-h: 118px; } /* Befehlskarte: bis zu 2 Reihen à 48 px */
+  :root:has(.top-conquest) { --top-main-h: 66px; --flag-strip-h: 48px; }
   .hud { font-size: 12px; }
+  .top-conquest .pts { gap: 1px; }
+  .top-conquest .pt { gap: 2px; line-height: 1.15; }
   .msgs { max-width: 320px; }
   .msg { font-size: 12px; padding: 3px 8px; }
   .btn-sm { height: 28px; }
@@ -668,6 +704,15 @@ body.city-mode:not(.city-folded) .city-fab { display: none; }
 /* Große Knöpfe rechts oben für Touch (ohne Tastatur), untereinander: Stadt (nur mit Stadt), Forschung (seit v4.98, nur mit
    Forschung), Ressourcen (seit v5.07, nur mit Stadt), Bauer (seit v4.95), LKW (untätige LKW). Fehlt einer, rücken die anderen nach oben. */
 .fabs { position: fixed; right: calc(10px + env(safe-area-inset-right, 0px)); top: calc(var(--top-h) + 8px); z-index: 20; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
+@media (max-height: 520px) {
+  .hud:has(.top-conquest) .fabs {
+    max-height: calc(100dvh - var(--top-h) - 16px - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y;
+    pointer-events: auto;
+  }
+}
 .city-fab { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 2px solid var(--accent); background: #1d231df0; color: var(--text); font-size: 15px; font-weight: 700; cursor: pointer; pointer-events: auto; }
 .city-fab:active { background: #2e372e; }
 /* Knopf „LKW“ (Paket „Untätige LKW“): Zahl der LKW ohne Auftrag, ohne solche blass */

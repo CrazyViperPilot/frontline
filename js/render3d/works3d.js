@@ -9,6 +9,7 @@ import { Kit3D } from './kit3d.js';
 import { WORKS_PAL } from '../render/works.js';
 import { WORKS_KINDS } from '../render/cityspec.js';
 import { ASPH, CAR_COLORS, DECK, GLASS, SILL, clampLv, rnd, shade, tint } from '../render/isokit.js';
+import { wallMat } from '../render/materials.js';
 
 const { E, CONCRETE, GRAVEL, BRICK, BRICKS, RAW, RUST, TANK, PIPE, GRASS, BRASS, OLIVE, HOT, COAL, BLUE, KTANK } = WORKS_PAL;
 const TEAM0 = '#3a6fb3'; // Platzhalter der Teamfarbe in der Geometrie (die Instanz tönt sie um)
@@ -85,8 +86,8 @@ export function sawRoof(k, u0, u1, v0, v1, h, n, rh, roof, wall) {
     k.poly([[a, v0, h], [b, v0, h + rh], [b, v1, h + rh], [a, v1, h]], roof, { mat: 'metal', n: [-rh, 0, w] });
     // Die steile Seite ist ein Fensterband. Unten spiegelt sich der Dachschatten, oben der Himmel.
     k.poly([[b, v0, h], [b, v1, h], [b, v1, h + rh], [b, v0, h + rh]], ['#45545a', '#45545a', '#9aafb4', '#9aafb4'], { mat: null, snow: false, n: [1, 0, 0] });
-    k.poly([[a, v1, h], [b, v1, h], [b, v1, h + rh]], wall, { mat: null, snow: false, n: [0, 1, 0] });
-    k.poly([[a, v0, h], [b, v0, h + rh], [b, v0, h]], wall, { mat: null, snow: false, n: [0, -1, 0] });
+    k.poly([[a, v1, h], [b, v1, h], [b, v1, h + rh]], wall, { mat: wallMat(wall), snow: false, n: [0, 1, 0] });
+    k.poly([[a, v0, h], [b, v0, h + rh], [b, v0, h]], wall, { mat: wallMat(wall), snow: false, n: [0, -1, 0] });
   }
 }
 

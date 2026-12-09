@@ -11,7 +11,8 @@ import { Kit3D } from './kit3d.js';
 import { sawRoof } from './works3d.js';
 import { bigPlan } from '../render/bigplan.js';
 import { UNI_DIM } from '../render/university.js';
-import { clampLv, tint } from '../render/isokit.js';
+import { clampLv, tint, shade } from '../render/isokit.js';
+import { wallMat, flatMat } from '../render/materials.js';
 import { hashXY } from '../render/color.js';
 
 const TEAM0 = '#3a6fb3'; // Platzhalter der Teamfarbe in der Geometrie (die Instanz tönt sie um)
@@ -29,10 +30,10 @@ export const uniKey = (level) => `uni|${clampLv(level)}`;
 
 /** Rolltor wie isobuild.gate: Rahmen, dunkle Öffnung, oben Lamellen mit drei Linien. a = Mitte entlang der Wand. */
 function gate(k, face, plane, a, w, h) {
-  const F = (a0, a1, h0, h1, col, off) => k.facePanel(face, plane, a0, a1, h0, h1, col, off, { mat: null, snow: false });
-  F(a - w / 2 - 2.5, a + w / 2 + 2.5, 0, h + 3, '#c9b24a', 0.06);
-  F(a - w / 2, a + w / 2, 0, h, '#1b1f22', 0.12);
-  F(a - w / 2, a + w / 2, h * 0.72, h, '#8b9096', 0.14);
+  const F = (a0, a1, h0, h1, col, off, mat = null) => k.facePanel(face, plane, a0, a1, h0, h1, col, off, { mat, snow: false });
+  F(a - w / 2 - 2.5, a + w / 2 + 2.5, 0, h + 3, '#c9b24a', 0.06, 'paint'); // Rahmen lackiert
+  F(a - w / 2, a + w / 2, 0, h, '#1b1f22', 0.12, 'metal');
+  F(a - w / 2, a + w / 2, h * 0.72, h, '#8b9096', 0.14, 'metal'); // Lamellen aus Blech
   for (let i = 1; i <= 3; i++) {
     const hh = h * (0.72 + (0.28 * i) / 4);
     F(a - w / 2, a + w / 2, hh - 0.12, hh + 0.12, '#5c6166', 0.16);
@@ -49,7 +50,9 @@ function flag(k, p) {
 function cylinder(k, p) {
   const b = p.base ?? 0;
   const open = p.r1 < p.r * 0.8;
-  k.frustum(p.x, p.y, p.r, p.r1, b, b + p.h, p.c, { n: 14, topCol: open ? '#3a3734' : tint(p.c, 0.18), mat: null });
+  // Schornstein gemauert bzw. Beton (Farbe wie Wände), Tanks, Fässer und Reifen mit Blechfoto
+  const mat = open ? wallMat(p.c) : 'metal';
+  k.frustum(p.x, p.y, p.r, p.r1, b, b + p.h, p.c, { n: 14, topCol: open ? '#3a3734' : tint(p.c, 0.18), mat });
   if (p.band) {
     const w = Math.max(1.5, p.h * 0.04) / 2;
     for (const f of [0.86, 0.94]) {
@@ -71,9 +74,10 @@ function boxBody(k, p) {
   const [x0, x1, y0, y1] = [p.x0, p.x1, p.y0, p.y1];
   const roofed = !!(p.gable || p.saw);
   const mat = p.mat ?? undefined;
-  const topMat = p.roofMat ?? undefined;
+  // Flachdach ohne eigenes Foto: grau Kies (flatMat), sonst Blech bei Stahl- und Kranteilen, Lack bei bunten Kleinteilen
+  const topMat = p.roofMat ?? (roofed ? undefined : flatMat(p.roof ?? p.c) ?? (p.h < 6 || p.base ? 'metal' : 'paint'));
   k.box(x0, x1, y0, y1, base, top, p.c, p.roof ?? p.c, { top: !roofed, mat, topMat });
-  if (!base && p.h > 8) k.plinth(x0, x1, y0, y1, p.c);
+  if (!base && p.h > 8) k.box(x0 - 0.25, x1 + 0.25, y0 - 0.25, y1 + 0.25, 0, 1.6, shade(p.c, 0.3), shade(p.c, 0.3), { mat: 'concrete' }); // Sockel aus Beton
   if (p.stripe) {
     k.team = true;
     k.wallBand(x0, x1, y0, y1, top - 4.5, top - 1, TEAM0);

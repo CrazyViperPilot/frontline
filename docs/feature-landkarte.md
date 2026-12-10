@@ -123,5 +123,5 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Glanz: Sonnenglanz, Himmelsspiegelung, Materialklassen (`gloss3d`, aGloss); Teamlack der Fahrzeuge | `steuerung-oberflaeche` | `render3d/shade3d.js`, `solids3d.js` | `renderer3d.js` `setGlossFrame`, `glossLift` | `glanz3d` |
 | HDR-Bildkette: Fließkomma-Zwischenbild, Tonkurve, Bloom (Hoch), Kantenglättung FXAA (Mittel, Hoch) | `steuerung-oberflaeche` | `render3d/post3d.js`, `bloom3d.js`, `aa3d.js` | `renderer3d.js` `render` | `hdr3d`, `bloom3d`, `aa3d` |
 | Tilt-Shift: Unschärfe zu den Bildrändern aus der Tiefe (Hoch), Pausenmenü „Tiefenschärfe“, `?dof=0` | `steuerung-oberflaeche` | `render3d/dof3d.js` | `post3d.js` `end` | `dof3d` |
-| Höhennebel: Nebelschicht in Senken und über Wasser je Lichtstimmung (Hoch, Mittel), mit Dunst gemischt, `?fog=0` | `steuerung-oberflaeche` | `render3d/fog3dpost.js` | `post3d.js` `end` | `fog3dpost` |
+| Höhennebel in Senken und über Wasser (Hoch, Mittel), Lichtschächte (Hoch), `?fog=0` | `steuerung-oberflaeche` | `render3d/fog3dpost.js` `Shafts3D` | `post3d.js` `end` | `fog3dpost` |
 | Modelle aus Dateien (freie .glb, `?modelle=glb`, Probe: Kampfpanzer) | – | `render/units/meshunit.js`, `tools/glb2mesh.mjs` | `unitpaint.js` `setUnitStyle` | `meshunit` |

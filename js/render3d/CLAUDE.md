@@ -35,7 +35,7 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `shade3d.js` – Licht und Glanz der Objekte (GLSL). `SHADE_GLSL`, `setGlossFrame`
 - `outline3d.js` – Tiefenbild, Umrisslinien. `Outline3D`
 - `post3d.js` – Nachbearbeitung, HDR-Bildkette (Dunst, Tonkurve, Farben). `Post3D`, `toneMap`
-- `fog3dpost.js` – Höhennebel (Nachbearbeitung). `fogDepth`
+- `fog3dpost.js` – Höhennebel und Lichtschächte (Nachbearbeitung). `fogDepth`, `Shafts3D`
 - `bloom3d.js` – Bloom aus dem HDR-Zwischenbild. `Bloom3D`
 - `aa3d.js` – Kantenglättung des fertigen Bildes. `Aa3D`
 - `dof3d.js` – Tilt-Shift: Unschärfe zu den Bildrändern. `Dof3D`, `dofCoc`

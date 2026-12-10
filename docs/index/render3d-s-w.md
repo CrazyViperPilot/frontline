@@ -1,8 +1,13 @@
-# Symbol-Index render3d (Teil 4 von 4, sun3d.js bis wrecks3d.js)
+# Symbol-Index render3d (Teil 4 von 4, solids3d.js bis wrecks3d.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render3d/`. Pfade relativ zu `js/render3d/`.
 
-## sun3d.js (Fortsetzung)
+## solids3d.js (Fortsetzung)
+- clearModelCache() – Zwischenspeicher leeren (Geometrien freigeben)
+
+## sun3d.js (10 KB)
+- CATCH – Ebenen der three-Kamera: CATCH = Schattenfänger, CAST = wirft Schatten (Einheit…
+- CAST
 - class Sun3D
   - constructor(gl, scene, root, ground) – gl: THREE.WebGLRenderer; scene: Szene der Objekte; root: Wurzelgruppe (Weltkoor…
   - setLevel(level) – Stufe 'off' | 'mid' | 'high' (BALANCE.shadows3d.levels); wirkt ohne Neustart (K…

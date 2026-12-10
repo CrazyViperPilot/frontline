@@ -3,9 +3,15 @@
 // analytisch ein Höhenprofil: dicht am Boden der Schicht (Wasserspiegel RELIEF.water + base), nach oben exponentiell dünner, ab top = base +
 // thick null. Darum liegt er in Senken, Tälern und über Wasser, Hügelkuppen ragen heraus. Er wird mit dem Luftdunst zu einer Mischung
 // zusammengeführt (Deckkraft 1 − (1 − Dunst)(1 − Nebel), Farbe nach Anteilen), nicht doppelt gemischt. Werte: BALANCE.post3d.fog.
+// Lichtschächte (nur Stufe shafts): eigener Durchlauf in halber Auflösung (Shafts3D) tastet den Strahl innerhalb der Schicht in `steps`
+// Schritten (Versatz je Pixel) gegen die Schattenkarte der Sonne (sun3d.js) ab: Anteil des Nebels im Licht, nach Dichte gewichtet. post3d.js
+// dunkelt damit die Nebelfarbe ab (Schatten von Bäumen und Häusern im Nebel) und skaliert kantenbewahrend hoch (Tiefenvergleich, shaftGlsl).
 import * as THREE from '../vendor/three/three.module.min.js';
 import { RELIEF } from '../game/relief.js';
 import { HEIGHT_SCALE } from './camera3d.js';
+
+/** Höchstzahl der Schritte eines Lichtschacht-Strahls (Schleifengrenze im Shader). */
+export const MAX_STEPS = 16;
 
 /** Unter- und Obergrenze der Schicht in Welt-px (Höhe): Boden = Wasserspiegel + base, Decke = Boden + thick. */
 export function fogLayer(cfg) {
@@ -109,3 +115,130 @@ export function setFogUniforms(u, cfg, cam3) {
   u.uFogFloor.value = Math.exp(-cfg.thick / cfg.scale);
 }
 
+/**
+ * GLSL für post3d.js: shaftVis(z) liest den Lichtschacht-Durchlauf (tShaft, Größe uShaftSize) an den vier nächsten Texeln und mischt sie
+ * bilinear, gewichtet nach Tiefenähnlichkeit (e^(−|Δz| / uShaftSigma), Welt-px): Kanten von Häusern und Bäumen bleiben scharf.
+ * Braucht linDepth(uv) und vUv des Zusammensetzens.
+ */
+export const SHAFT_UP_GLSL = /* glsl */ `
+uniform sampler2D tShaft;
+uniform vec2 uShaftSize;
+uniform float uShaftSigma;
+float shaftVis(float z) {
+  vec2 hp = vUv * uShaftSize - 0.5;
+  vec2 b = floor(hp);
+  vec2 f = hp - b;
+  float sum = 0.0;
+  float wsum = 0.0;
+  for (int j = 0; j < 2; j++) {
+    for (int i = 0; i < 2; i++) {
+      vec2 uv = (b + vec2(float(i), float(j)) + 0.5) / uShaftSize;
+      float wb = (i == 0 ? 1.0 - f.x : f.x) * (j == 0 ? 1.0 - f.y : f.y);
+      float w = wb * (exp(-abs(linDepth(uv) - z) / uShaftSigma) + 1e-4);
+      sum += w * texture2D(tShaft, uv).r;
+      wsum += w;
+    }
+  }
+  return wsum > 0.0 ? sum / wsum : 1.0;
+}
+`;
+
+const VERT = /* glsl */ `
+varying vec2 vUv;
+void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+`;
+
+// Lichtschächte: Anteil des Nebels im Sonnenlicht entlang des Strahls (1 = ganz im Licht), nach Nebeldichte gewichtet
+const SHAFT_FRAG = /* glsl */ `
+precision highp float;
+precision highp sampler2DShadow;
+uniform sampler2D tDepth;
+uniform sampler2DShadow tShadow;
+uniform mat4 uShadowM;   // Weltpunkt → Schattenkarte (light.shadow.matrix)
+uniform float uBias;     // Versatz gegen Schattenakne (wie BALANCE.shadows3d.bias)
+uniform int uSteps;
+varying vec2 vUv;
+${FOG_GLSL}
+float lit(vec3 p) {
+  vec4 s = uShadowM * vec4(p, 1.0);
+  vec3 q = s.xyz / s.w;
+  if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0 || q.z > 1.0) return 1.0; // außerhalb der Karte: im Licht
+  return texture(tShadow, vec3(q.xy, q.z + uBias));
+}
+void main() {
+  float raw = texture2D(tDepth, vUv).x;
+  if (raw >= 0.99999) { gl_FragColor = vec4(1.0); return; }
+  vec3 p0 = worldAt(vUv, 0.0);
+  vec3 p1 = worldAt(vUv, raw);
+  float h0 = fogHeight(p0);
+  float h1 = fogHeight(p1);
+  if (h1 >= uFogTop) { gl_FragColor = vec4(1.0); return; }
+  float ta = h0 > uFogTop ? (uFogTop - h0) / (h1 - h0) : 0.0;
+  // fester Versatz je Pixel (kein Flimmern), verteilt die Schritte über Nachbarpixel; das Hochskalieren mittelt
+  float off = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  float sum = 0.0;
+  float wsum = 0.0;
+  for (int i = 0; i < ${MAX_STEPS}; i++) {
+    if (i >= uSteps) break;
+    float t = mix(ta, 1.0, (float(i) + off) / float(uSteps));
+    vec3 p = mix(p0, p1, t);
+    float w = max(0.0, fogDensity(fogHeight(p)));
+    sum += w * lit(p);
+    wsum += w;
+  }
+  gl_FragColor = vec4(vec3(wsum > 1e-6 ? sum / wsum : 1.0), 1.0);
+}
+`;
+
+/** Durchlauf „Lichtschächte“ in eigener (halber) Auflösung; Ergebnis liest post3d.js (Rot = Anteil im Licht). */
+export class Shafts3D {
+  constructor() {
+    this.rt = null;
+    this.mat = new THREE.ShaderMaterial({
+      vertexShader: VERT,
+      fragmentShader: SHAFT_FRAG,
+      depthTest: false,
+      depthWrite: false,
+      uniforms: {
+        tDepth: { value: null }, tShadow: { value: null }, uShadowM: { value: new THREE.Matrix4() }, uBias: { value: 0 },
+        uSteps: { value: 10 }, ...fogUniforms(),
+      },
+    });
+    this.scene = new THREE.Scene();
+    this.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat));
+    this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  }
+
+  /**
+   * Zeichnet den Anteil im Licht in this.rt (Größe w · scale × h · scale) und gibt dessen Textur zurück; null ohne Schattenkarte
+   * (Sonne aus oder Karte noch nicht gezeichnet). depth: Tiefenbild wie in post3d.js; cam3: three-Kamera; light: DirectionalLight der Sonne;
+   * fogCfg = BALANCE.post3d.fog, cfg = fogCfg.shafts; bias = Versatz der Schattenkarte. Setzt das Ziel selbst.
+   */
+  render(gl, depth, w, h, cam3, light, fogCfg, cfg, bias) {
+    const map = light?.shadow?.map?.depthTexture;
+    if (!map || !depth) return null;
+    const sw = Math.max(1, Math.round(w * cfg.scale));
+    const sh = Math.max(1, Math.round(h * cfg.scale));
+    if (!this.rt) this.rt = new THREE.WebGLRenderTarget(sw, sh, { depthBuffer: false, stencilBuffer: false });
+    else if (this.rt.width !== sw || this.rt.height !== sh) this.rt.setSize(sw, sh);
+    const u = this.mat.uniforms;
+    u.tDepth.value = depth;
+    u.tShadow.value = map;
+    u.uShadowM.value.copy(light.shadow.matrix);
+    u.uBias.value = bias;
+    u.uSteps.value = Math.max(1, Math.min(MAX_STEPS, cfg.steps | 0));
+    setFogUniforms(u, fogCfg, cam3);
+    gl.setRenderTarget(this.rt);
+    const ac = gl.autoClear;
+    gl.autoClear = false;
+    gl.render(this.scene, this.cam);
+    gl.autoClear = ac;
+    return this.rt.texture;
+  }
+
+  dispose() {
+    this.rt?.dispose();
+    this.rt = null;
+    this.mat.dispose();
+  }
+}

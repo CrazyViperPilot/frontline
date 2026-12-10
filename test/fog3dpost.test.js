@@ -1,13 +1,14 @@
 // Höhennebel der Nachbearbeitung (Paket „Bodennebel und Lichtschächte“, render3d/fog3dpost.js, post3d.js; docs/architektur/render3d.md):
 // Nebelintegral als JS-Spiegel des Shaders (monoton mit dem Weg, 0 über der Schicht, gleich der numerischen Summe der Dichte),
-// Werte und Schalter in BALANCE, Uniforms je Stufe und Lichtstimmung, ?fog=0.
+// Werte und Schalter in BALANCE, Uniforms je Stufe und Lichtstimmung, ?fog=0; Lichtschächte (Shafts3D) nur auf Hoch mit Schattenkarte.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from '../js/vendor/three/three.module.min.js';
 import { BALANCE } from '../js/data/balance.js';
 import { Game } from '../js/game/game.js';
 import { Camera } from '../js/render/camera.js';
 import { Post3D } from '../js/render3d/post3d.js';
-import { fogDepth, fogDensity, fogLayer, fogAmount, FOG_GLSL } from '../js/render3d/fog3dpost.js';
+import { fogDepth, fogDensity, fogLayer, fogAmount, FOG_GLSL, Shafts3D, MAX_STEPS } from '../js/render3d/fog3dpost.js';
 import { makeRenderer3D } from '../tools/node3d.mjs';
 
 const F = BALANCE.post3d.fog;
@@ -89,8 +90,8 @@ function frame(detail, opts = {}) {
   r.post3d.dispose();
   r.post3d = new Post3D();
   r.setDetail(detail);
-  r.mood = opts.mood ?? 'morning';
-  r.render();
+  r.mood = opts.mood === undefined ? 'morning' : opts.mood;
+  if (opts.mood !== null) r.render();
   return r;
 }
 
@@ -125,4 +126,80 @@ test('Shader: Nebel vor Bloom und Tonkurve, mit dem Dunst in einer Mischung', ()
   const iTone = fs.indexOf('c = toneMap(c)');
   assert.ok(iFog > 0 && iFog < iBloom && iBloom < iTone);
   assert.ok(fs.includes('(1.0 - aH) * (1.0 - aF)'), 'eine gemeinsame Deckkraft');
+});
+
+test('Lichtschächte: Werte vorhanden, nur Stufe Hoch, höchstens MAX_STEPS Schritte', () => {
+  const S = F.shafts;
+  assert.ok(S.k > 0 && S.k <= 1 && S.scale > 0 && S.scale <= 1 && S.sigma > 0);
+  assert.ok(S.steps >= 1 && S.steps <= MAX_STEPS);
+  const { low, mid, high } = BALANCE.detail3d.levels;
+  assert.equal(low.shafts, false);
+  assert.equal(mid.shafts, false);
+  assert.equal(high.shafts, true);
+});
+
+function shaftFrame(detail, { sun = true, fog = true, mood = 'morning' } = {}) {
+  const r = frame(detail, { fog, mood: null });
+  r.sun.setLevel(sun ? 'high' : 'off');
+  r.sun.light.shadow.map = sun ? { depthTexture: new THREE.DepthTexture(8, 8) } : null;
+  r.mood = mood;
+  const targets = [];
+  const set = r.gl.setRenderTarget;
+  r.gl.setRenderTarget = (t) => {
+    targets.push(t ? t.width + 'x' + t.height : 'canvas');
+    return set.call(r.gl, t);
+  };
+  r.render();
+  r.gl.setRenderTarget = set;
+  return { r, targets };
+}
+
+test('Lichtschächte im Bild: Hoch mit Schattenkarte zeichnet halbe Auflösung vor dem Zusammensetzen, sonst nicht', () => {
+  const hi = shaftFrame('high');
+  if (!hi.r.outlineDrawn) return; // ohne Tiefenbild kein Nebel
+  const p = hi.r.post3d;
+  const rt = p.shafts.rt;
+  assert.ok(rt, 'Durchlauf gezeichnet');
+  assert.equal(rt.width, Math.round(p.rt.width * F.shafts.scale));
+  const u = p.mat.uniforms;
+  assert.equal(u.uShaft.value, F.shafts.k);
+  assert.equal(u.tShaft.value, rt.texture);
+  assert.deepEqual([u.uShaftSize.value.x, u.uShaftSize.value.y], [rt.width, rt.height]);
+  const iShaft = hi.targets.lastIndexOf(`${rt.width}x${rt.height}`);
+  const iCompose = hi.targets.lastIndexOf(`${p.ldr.width}x${p.ldr.height}`);
+  assert.ok(iShaft >= 0 && iShaft < iCompose, `Reihenfolge ${hi.targets}`);
+  const su = p.shafts.mat.uniforms;
+  assert.equal(su.uSteps.value, F.shafts.steps);
+  assert.equal(su.uBias.value, BALANCE.shadows3d.bias);
+
+  for (const [name, f] of [
+    ['Mittel', shaftFrame('mid')],
+    ['ohne Sonnenschatten', shaftFrame('high', { sun: false })],
+    ['?fog=0', shaftFrame('high', { fog: false })],
+    ['mittags ohne Nebel', withDayK0()],
+  ]) {
+    assert.equal(f.r.post3d.mat.uniforms.uShaft.value, 0, name);
+    assert.equal(f.r.post3d.shafts.rt, null, name);
+  }
+});
+
+/** Lichtstimmung ohne Nebel (k = 0): kein Lichtschacht-Durchlauf. */
+function withDayK0() {
+  const k = F.mood.day.k;
+  F.mood.day.k = 0;
+  try {
+    return shaftFrame('high', { mood: 'day' });
+  } finally {
+    F.mood.day.k = k;
+  }
+}
+
+test('Lichtschächte: Shader mit fester Schleifengrenze, Vergleich gegen die Schattenkarte, kantenbewahrendes Hochskalieren', () => {
+  const s = new Shafts3D();
+  const fs = s.mat.fragmentShader;
+  assert.ok(fs.includes('sampler2DShadow tShadow'));
+  assert.ok(fs.includes(`i < ${MAX_STEPS}`) && fs.includes('if (i >= uSteps) break'));
+  s.dispose();
+  const post = new Post3D().mat.fragmentShader;
+  assert.ok(post.includes('shaftVis(z)') && post.includes('exp(-abs(linDepth(uv) - z) / uShaftSigma)'));
 });

@@ -3,6 +3,8 @@
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render3d/`. Pfade relativ zu `js/render3d/`.
 
 ## kit3d.js (Fortsetzung)
+- NIGHT_MORE – nachts brennt Licht in so viel mehr Fenstern (Faktor auf den Anteil)
+- GLOW_NIGHT – Leuchtwert (aInfo.y) für Licht nur bei Nacht: Schaufenster, Laternen, Glaskanze…
 - class Kit3D – Sammelt die Dreiecke eines Gebäudes (alle Teile, ein Puffer)
   - constructor(opts)
   - tris()
@@ -118,5 +120,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - worksMask
 - milKey(b) – Schlüssel der Variante eines Militärgebäudes b (game.buildings): Art, Variante…
 - MIL3D_TYPES – Militärgebäude mit 3D-Geometrie
-- milGeometry(type, v, dmg) – Geometrie eines Militärgebäudes: type (fob, wall, gate, mortar, aa, phalanx, to…
-- milGeometryOf(b) – Geometrie des Militärgebäudes b (game.buildings) in seinem jetzigen Zustand (fe…

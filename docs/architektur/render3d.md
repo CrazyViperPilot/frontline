@@ -94,6 +94,15 @@ Schnittstellen und Reihenfolge so lassen; jedes Paket ändert nur seine Dateien 
   Strahl Bildebene → Punkt (Höhe linear im Weg, auf den Teil unter top gekürzt); JS-Spiegel `fogDepth` für Tests. Deckkraft
   aF = max · (1 − e^(−τ)), k, max, Farbe je Lichtstimmung. Mischung mit dem Dunst aH: Deckkraft 1 − (1 − aH)(1 − aF), Farbe nach Anteilen
   (ohne Nebel genau der alte Dunst). Himmel (Tiefe 1) ohne Nebel. Kosten: zwei Matrix-Produkte und einige exp je Pixel.
+- **Lichtschächte** (`Shafts3D` in `fog3dpost.js`, Schalter `shafts` nur auf Hoch, `BALANCE.post3d.fog.shafts`): eigener Durchlauf vor dem
+  Zusammensetzen in `scale`-Auflösung (8 Bit, Rot = Anteil im Licht), nur mit Nebel in dieser Lichtstimmung und `Sun3D.on` mit Schattenkarte.
+  Je Pixel `steps` Proben auf dem Strahl im Teil unter der Decke (fester Versatz je Pixel, kein Flimmern), je Probe Vergleich gegen
+  `light.shadow.map.depthTexture` (three 0.187: Tiefentextur mit Vergleichsmodus, im Shader `sampler2DShadow`) über `light.shadow.matrix`
+  und `BALANCE.shadows3d.bias`; außerhalb der Karte im Licht; gemittelt nach Nebeldichte. `Post3D.end` liest das Ergebnis mit `shaftVis(z)`:
+  vier nächste Texel bilinear, gewichtet mit e^(−|Δz|/`sigma`) gegen die Tiefe an deren Mitten (kantenbewahrend), und dunkelt die Nebelfarbe
+  um `k` · (1 − Anteil im Licht) ab. Gelände wirft keinen Schatten in die Karte, also auch keine Schächte.
+  Kosten (Software-WebGL, 1,0 MP, nur Verhältnisse): Durchlauf ≈ 1,5 % der Bildzeit, mit dem Hochskalieren zusammen ≈ 4 bis 5 %
+  (weniger als Tilt-Shift); geschätzt unter 1 ms auf Desktop-Grafik, darum an auf Hoch (Messregel des Pakets: 2 ms).
 - **Tonkurve** (`toneMap(rgb, cfg)` in JS, `toneMapGlsl(cfg)` erzeugt den GLSL-Text aus denselben Werten, `BALANCE.post3d.hdr`): auf den
   hellsten Kanal m; m ≤ `knee` unverändert, darüber f(m) = knee + s · (1 − e^(−(m − knee)/s)), s = 1 − knee (am knee stetig differenzierbar,
   monoton, Grenzwert 1); Kanäle × f(m)/m (Farbton bleibt), dann um `whiten` · t² Richtung Grau f(m) (t = 1 − e^(−(m − knee)/s); Feuerkern

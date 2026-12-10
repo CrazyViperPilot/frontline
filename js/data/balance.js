@@ -504,9 +504,10 @@ export const BALANCE = {
       // dof: Tilt-Shift, Unschärfe zum oberen und unteren Bildrand (render3d/dof3d.js, post3d.dof; nur mit post und Tiefenbild; Pausenmenü „Tiefenschärfe“)
       // gloss: Glanz und Himmelsspiegelung der Objekte (render3d/shade3d.js, BALANCE.gloss3d); aus = alle Klassen matt (Bild wie ohne Glanz)
       // fog: Höhennebel in Senken und über Wasser (render3d/fog3dpost.js, post3d.fog; nur mit post und Tiefenbild; ?fog=0)
-      low: { treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false, post: false, ao: false, softFx: false, after: 0, land: false, grass: 0, wear: 0, hdr: false, bloom: false, aa: false, dof: false, gloss: false, fog: false },
-      mid: { treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true, post: true, ao: true, softFx: true, after: 0.5, land: true, grass: 0, wear: 1, hdr: true, bloom: false, aa: true, dof: false, gloss: true, fog: true },
-      high: { treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true, post: true, ao: true, softFx: true, after: 1, land: true, grass: 1, wear: 1, hdr: true, bloom: true, aa: true, dof: true, gloss: true, fog: true },
+      // shafts: Lichtschächte, Schatten im Höhennebel (render3d/fog3dpost.js Shafts3D, post3d.fog.shafts; nur mit fog und Sonnenschatten)
+      low: { treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false, post: false, ao: false, softFx: false, after: 0, land: false, grass: 0, wear: 0, hdr: false, bloom: false, aa: false, dof: false, gloss: false, fog: false, shafts: false },
+      mid: { treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true, post: true, ao: true, softFx: true, after: 0.5, land: true, grass: 0, wear: 1, hdr: true, bloom: false, aa: true, dof: false, gloss: true, fog: true, shafts: false },
+      high: { treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true, post: true, ao: true, softFx: true, after: 1, land: true, grass: 1, wear: 1, hdr: true, bloom: true, aa: true, dof: true, gloss: true, fog: true, shafts: true },
     },
     phone: 'mid',
     desktop: 'high',
@@ -601,6 +602,10 @@ export const BALANCE = {
         evening: { k: 0.03, max: 0.55, color: [236, 184, 146] },
         night: { k: 0.04, max: 0.6, color: [48, 62, 96] },
       },
+      // Lichtschächte (Stufe shafts, nur mit Sonnenschatten): Schatten von Bäumen und Häusern im Nebel. k: Abdunklung der Nebelfarbe, wo der
+      // Strahl ganz im Schatten liegt (0 = aus, 1 = schwarz); steps: Proben je Strahl in der Schicht (höchstens 16); scale: Auflösung des
+      // Durchlaufs zum Bild (0,5 = halb); sigma: Tiefenunterschied (Welt-px), ab dem beim Hochskalieren ein Nachbar kaum noch zählt (Kanten)
+      shafts: { k: 0.7, steps: 10, scale: 0.5, sigma: 6 },
     },
   },
   // Glanz der Objekte (render3d/shade3d.js, Paket „Glanz – Grundlage“, nur Bild): Sonnenglanz (Blinn-Phong) und Spiegelung des Himmels

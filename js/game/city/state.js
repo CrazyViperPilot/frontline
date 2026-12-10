@@ -6,7 +6,7 @@ import { KINDS, KIND_ID, KIND_NAME, WORKS } from '../../data/citykinds.js';
 import { UNITS } from '../../data/units.js';
 import { IMPORT_GOODS } from '../../data/goods.js';
 import { nearestPassable } from '../movement.js';
-import { isFlat, cellAt, sizeOf, isPart, bigCenter, bigCells, fitBig, cellRect, eachTile, cellFree, isBayCell } from './cells.js';
+import { isFlat, cellAt, sizeOf, isPart, bigCenter, bigCells, fitBig, cellRect, eachTile, cellFree, isBayCell, anchorOf, cellsOf, plotSize, plotCount, plotCenter, plotName } from './cells.js';
 import { trainersOf, trainSlotsOf } from './query.js';
 
 /** Waren, die Werke erzeugen (Ertrag CITY.yield): je eine Rate in den Stadtzahlen und in cap/inp/gross. */
@@ -78,6 +78,13 @@ export function updateClaim(game, c) {
   }
   for (const i of c.list) {
     if (!c.level[i] || isFlat(c.kind[i]) || isPart(c, i)) continue;
+    const isMerged = c.plot?.[i] === i + 1;
+    if (isMerged) {
+      const m = plotCenter(c, i);
+      const span = Math.max(m.cols, m.rows);
+      stampAt(m.x, m.y, (game.buildRules ? CITY.build.buildingClaim : TR.building) + span / 2);
+      continue;
+    }
     const n = sizeOf(KINDS[c.kind[i] - 1]);
     if (game.buildRules) {
       // Baugebiet (seit v5.90): Kreis um die echte Mitte des Gebäudes (bei geraden Großbauten liegt sie auf einer Zellecke), Radius
@@ -113,8 +120,9 @@ export function cityNoise(game, x, y) {
         if (q < 0 || q >= c.cols) continue;
         const i = r * c.cols + q;
         if (!c.inZone[i] || c.kind[i] !== KIND_ID.res || !c.level[i]) continue;
-        if (c.flee[i] === 0) c.ver++; // Bewohner fliehen: Pendlerziele ändern sich (transport.js rechnet die Wege neu, seit v5.20)
-        c.flee[i] = CITY.flee.calm;
+        const a = anchorOf(c, i);
+        if (c.flee[a] === 0) c.ver++; // Bewohner fliehen: Pendlerziele ändern sich (transport.js rechnet die Wege neu, seit v5.20)
+        for (const j of cellsOf(c, a)) c.flee[j] = CITY.flee.calm;
       }
     }
   }
@@ -150,10 +158,11 @@ export function totals(c) {
   t.n = { ...zeroGoods(WORKS), station: 0 }; // fertige Gebäude je Art (Flussanzeige; Güterbahnhof seit Paket „Import“)
   for (const i of c.list) {
     const lv = c.level[i];
-    if (!lv || isPart(c, i)) continue; // ein Großbau zählt einmal (über seine Mitte)
+    if (!lv || isPart(c, i)) continue; // ein Großbau zählt einmal (über seine Mitte); zusammengelegte Wohn-/Gewerbegrundstücke mit Zellzahl
     const k = KINDS[c.kind[i] - 1];
+    const mul = plotCount(c, i);
     if (k in t.n) t.n[k]++;
-    t.use += (CITY.power.use[k] ?? 0) * lv; // Strombedarf
+    t.use += (CITY.power.use[k] ?? 0) * lv * mul; // Strombedarf
     if (k === 'station') t.jobsOther += CITY.jobs[lv]; // Güterbahnhof (Paket „Import“): Arbeitsplätze wie ein Werk
     else if (k === 'power') {
       t.power += CITY.power.supply[lv];
@@ -166,9 +175,9 @@ export function totals(c) {
       t.dc = Math.max(t.dc, lv);
       t.jobsOther += CITY.jobsDc[lv];
     } else if (k === 'res') {
-      if (c.flee[i] > 0) t.fled += CITY.housing[lv];
-      else t.housing += CITY.housing[lv];
-    } else if (k === 'com') t.jobsCom += CITY.jobsCom[lv];
+      if (c.flee[i] > 0) t.fled += CITY.housing[lv] * mul;
+      else t.housing += CITY.housing[lv] * mul;
+    } else if (k === 'com') t.jobsCom += CITY.jobsCom[lv] * mul;
     else if (k === 'market') {
       t.jobsCom += CITY.jobsCom[lv]; // der Markt arbeitet und zahlt Steuern wie Gewerbe
       t.market = Math.max(t.market, lv);
@@ -186,16 +195,23 @@ export function syncEntity(game, c, i) {
     if (e) dropEntity(game, c, i);
     return;
   }
+  const merged = c.plot?.[i] === i + 1;
+  const [pw, ph] = merged ? plotSize(c, i) : [1, 1];
   const n = c.part?.[i] ? sizeOf(k) : 1; // Großbau: ein Ziel über das ganze Quadrat
-  const hp = CITY.hp[lv] * n;
-  const name = KIND_NAME[k];
+  const hpMul = merged ? Math.pow(pw * ph, CITY.plots?.hpExp ?? 0.5) : n;
+  const hp = Math.round(CITY.hp[lv] * hpMul);
+  const name = (merged && plotName(k, lv, pw, ph, c.plotStyle?.[i] ?? 0)) || KIND_NAME[k];
+  const bountyMul = merged ? Math.max(1, Math.round(Math.sqrt(pw * ph))) : 1;
   if (!e) {
     const col = i % c.cols;
-    const r = n > 1 ? bigCenter(c, i, n) : cellRect(c, col, (i - col) / c.cols); // Großbau: Mitte des Quadrats (gerade n: zwischen Zellen)
-    const w = (c.cell * n) / game.grid.tile;
-    const x0 = r.x - (c.cell * n) / 2;
-    const y0 = r.y - (c.cell * n) / 2;
-    e = { id: game.newId(), kind: 'building', type: 'city', cityCell: i, team: c.team, x: r.x, y: r.y, cx: x0 / game.grid.tile, cy: y0 / game.grid.tile, w, h: w, hp, alive: true, built: true, lastHitTime: -1e9, def: { name, hp, armor: 'struct', cost: { bm: CITY.bountyBm * lv } } };
+    const r = merged ? plotCenter(c, i) : n > 1 ? bigCenter(c, i, n) : cellRect(c, col, (i - col) / c.cols);
+    const fw = merged ? pw : n;
+    const fh = merged ? ph : n;
+    const w = (c.cell * fw) / game.grid.tile;
+    const h = (c.cell * fh) / game.grid.tile;
+    const x0 = r.x - (c.cell * fw) / 2;
+    const y0 = r.y - (c.cell * fh) / 2;
+    e = { id: game.newId(), kind: 'building', type: 'city', cityCell: i, team: c.team, x: r.x, y: r.y, cx: x0 / game.grid.tile, cy: y0 / game.grid.tile, w, h, hp, alive: true, built: true, lastHitTime: -1e9, def: { name, hp, armor: 'struct', cost: { bm: CITY.bountyBm * lv * bountyMul } } };
     if (CITY.produces[k]) {
       // Ausbildungsgebäude (seit v4.96): Warteschlange wie die Hauptstadt früher, Sammelpunkt eine Zelle Richtung Konfliktzone
       const z = game.zone ?? { x: r.x, y: r.y };
@@ -208,7 +224,7 @@ export function syncEntity(game, c, i) {
     return;
   }
   e.hp += hp - e.def.hp;
-  e.def = { ...e.def, name, hp, cost: { bm: CITY.bountyBm * lv } };
+  e.def = { ...e.def, name, hp, cost: { bm: CITY.bountyBm * lv * bountyMul } };
   if (e.produces) e.trainSlots = trainSlotsOf(k, lv);
 }
 

@@ -8,6 +8,7 @@ import { isFlat, idx, cellAt, isPart, sizeOf, anchorOf, bigCells, cellsOf, fitBi
 import { woodScan, fellTiles, clearableAt, demolish, felledOf } from './clearing.js';
 import { hasMarket, marketBuyPrice } from './query.js';
 import { zeroGoods, rebuildList, syncEntity, refundQueue, dropEntity } from './state.js';
+import { unmergePlot } from './plots.js';
 import { connectPath } from './roadnet.js';
 import { earn, spend } from '../ledger.js';
 import { fobRadius } from '../entities.js';
@@ -323,6 +324,7 @@ function zoneCell(game, team, city, col, row, cmd, id, f) {
     if (bm) main.store.bm -= bm;
   }
   if (city.part[i]) clearBig(game, team, city, anchorOf(city, i)); // Räumen: Großbau ganz weg (alle Zellen)
+  if (city.plot?.[i]) unmergePlot(game, city, anchorOf(city, i)); // Räumen: zusammengelegtes Grundstück trennen, übrige Zellen bleiben stehen
   if (city.level[i]) releaseCell(game, city, col, row);
   refundQueue(game, team, city.ents.get(i)); // eigene Ausbildung zurück
   dropEntity(game, city, i);

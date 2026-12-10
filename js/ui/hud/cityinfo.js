@@ -5,7 +5,7 @@ import { CITY } from '../../data/city.js';
 import { WORKS, SUPPLIER_KINDS, WORKPLACE_KINDS, KINDS } from '../../data/citykinds.js';
 import { GOOD_SHORT, GOOD_COLOR, GOODS, IMPORTS, STORED_GOODS } from '../../data/goods.js';
 import { BALANCE } from '../../data/balance.js';
-import { growLinked, depotCell } from '../../game/city/cells.js';
+import { growLinked, depotCell, plotSize, plotCount } from '../../game/city/cells.js';
 import { careOf } from '../../game/city/care.js';
 import { transportInfo, transportOf, supplyOf } from '../../game/transport.js';
 import { standRoute, runwaysOf, runwayBusy, freeSpace } from '../../game/aircraft.js';
@@ -43,12 +43,15 @@ export const cityInfoMethods = {
     const lv = c.level[i];
     const s = c.stats;
     const f = b.hp / b.def.hp;
+    const [pw, ph] = plotSize(c, i);
+    const mul = plotCount(c, i);
+    const sz = mul > 1 ? ` · ${pw} × ${ph}` : '';
     let h =
-      `<div class="title">${esc(b.def.name)} <small class="muted">Stufe ${lv} von ${CITY.maxLevel}</small></div>${bar(f, 'hp', hpColor(f))}` +
+      `<div class="title">${esc(b.def.name)} <small class="muted">Stufe ${lv} von ${CITY.maxLevel}${sz}</small></div>${bar(f, 'hp', hpColor(f))}` +
       `<div class="muted small">${Math.ceil(b.hp)} / ${b.def.hp} HP</div>`;
     const made = WORKS.includes(k) ? CITY.chain[k].to : null; // Ware des Werks (Register: Werke, Kette CITY.chain)
-    if (k === 'res') h += line(`Wohnplätze ${CITY.housing[lv]} · Stadt: ${Math.floor(s.pop)} / ${s.housing} Einwohner`);
-    else if (k === 'com') h += line(`Arbeitsplätze ${CITY.jobsCom[lv]} · zahlt Steuern, macht die Stadt zufriedener`);
+    if (k === 'res') h += line(`Wohnplätze ${CITY.housing[lv] * mul} · Stadt: ${Math.floor(s.pop)} / ${s.housing} Einwohner`);
+    else if (k === 'com') h += line(`Arbeitsplätze ${CITY.jobsCom[lv] * mul} · zahlt Steuern, macht die Stadt zufriedener`);
     else if (k === 'market') h += line(`Arbeitsplätze ${CITY.jobsCom[lv]} · Handel: Knopf „Handel“ oder Geldanzeige oben antippen`);
     else if (made) {
       h += line(`Arbeitsplätze ${CITY.jobs[lv]} · Stadt gesamt +${fmtRate(s[made])} ${GOOD_SHORT[made]}/s`);

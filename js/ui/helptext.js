@@ -190,7 +190,8 @@ export const KEYS = [
     `Treibstoff); Befehl = Start, Rechtsklick auf einen eigenen Stellplatz = landen, Stellplatz oder Tower gewählt: W wählt die Staffel · ` +
     `Diese drei pflegen auch ihre Einheiten im Umkreis von ${CARE.barracks.radius} Feldern (Kaserne heilt Soldaten, Fabrikhalle und Heliport reparieren gegen Stahl); ` +
     `das ✚ Krankenhaus heilt Soldaten im Umkreis von ${CARE.hospital.radius} Feldern schneller · Schilder über den Gebäuden: großes Symbol = Funktionsgebäude (⚖ Markt, Werke, ` +
-    `🚉 Güterbahnhof, ⚔ Kaserne, 🔧 Fabrikhalle, 🚁 Heliport, ✚ Krankenhaus …), grünes Haus = Wohnen (privat), blaues Bürohaus = Gewerbe (kommerziell)`],
+    `🚉 Güterbahnhof, ⚔ Kaserne, 🔧 Fabrikhalle, 🚁 Heliport, ✚ Krankenhaus …), grünes Haus = Wohnen (privat), blaues Bürohaus = Gewerbe (kommerziell) · ` +
+    `Benachbarte Wohn- oder Gewerbezellen derselben Stufe können zu größeren Gebäuden zusammenwachsen (z. B. 2 × 2 Supermarkt/Bürokomplex/Park-Villa/Wohnanlage oder 4 × 8 Einkaufszentrum); wird ein solches Gebäude zerstört, stürzen alle seine Felder gleichzeitig ein`],
   ['Straßen (Stadt)', `Alles fährt über Straßen: Rohwaren von der Einfuhr (Kartenrand oder Güterbahnhof) zum nächsten Werk, Produkte (BM, Stahl, Treibstoff, Kerosin, ` +
     `Munition) zum Lager der Hauptstadt · Grenzt ein Güterbahnhof direkt an ein Werk, kommen die Rohwaren ohne Straße an · ` +
     `Ohne Weg geht die Ware verloren (Hinweis im Gebäude und in der Wirtschaftsanzeige) · Straßen tragen ${TR.cap} Waren je s, Stadtstraßen der Karte ${TR.mapCap} je s; ` +

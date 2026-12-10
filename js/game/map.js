@@ -99,7 +99,7 @@ function tryBuild(seed, river = false) {
   }
 
   // 2. Zusammenhang prüfen: Spawn 0 erreicht Zonenmitte (auf mehreren Wegen) und Spawn 1
-  const town = buildTown(rng);
+  const town = buildTown(rng, seed);
   if (river) town.roads = cutRoads(town.roads, relief); // Feldwege enden am Ufer, die Brücke trägt sie hinüber
   const outposts = buildOutposts(rng, obstacles, relief, clearings);
   town.buildings.push(...outposts.buildings);
@@ -324,7 +324,7 @@ function cutRoad(k, dir, a, b) {
   return parts;
 }
 
-function buildTown(rng) {
+function buildTown(rng, seed) {
   const roads = [];
   const buildings = [];
   const parks = [];
@@ -455,6 +455,8 @@ function buildTown(rng) {
     for (let i = trees.length - 1; i >= 0; i--) if (inner(trees[i], 0)) trees.splice(i, 1);
     for (let i = parks.length - 1; i >= 0; i--) if (inner(parks[i], 0)) parks.splice(i, 1);
   }
+  // Moderne Quartiere & Einkaufszentren (eigener Zufallsstrom, punktsymmetrisch; lässt Gelände, Straßen und übrige Zufallszahlen unberührt)
+  enrichModernTown(buildings, trees, parks, span, seed);
   // Bahnkorridor freiräumen, dann den stehenden Zug (Lok an der Ostseite) auf die Schiene stellen
   const free = (arr, pad) => arr.filter((o) => !inRail(o.y, pad(o)));
   const town = {
@@ -467,6 +469,115 @@ function buildTown(rng) {
   };
   for (const c of TRAIN) town.buildings.push({ x: CX + c.dx, y: CY, w: TRAIN_W, h: TRAIN_H, kind: 'train', part: c.part });
   return town;
+}
+
+const MOD_COM_MALL8 = ['galeria', 'citycenter'];
+const MOD_COM_MALL4 = ['ekz_kompakt', 'fachmarkt'];
+const MOD_COM_2X2 = ['supermarkt', 'autohaus', 'buerokomplex', 'stadthotel', 'doppelturm', 'businessturm'];
+const MOD_COM_2X1 = ['ladenzeile', 'tankstelle', 'geschaeftshaus', 'gewerbehof', 'bankzentrale', 'bueroblock'];
+const MOD_COM_1X1 = ['baeckerei', 'praxis', 'bistro', 'buero', 'hotel_klein', 'loft', 'terrassenturm', 'glasturm', 'finanzturm'];
+const MOD_RES_2X2 = ['parkvilla', 'landhaus', 'wohnanlage', 'hofblock', 'winkelplatte', 'wohntuerme'];
+const MOD_RES_2X1 = ['reihenzeile', 'doppelvilla', 'sozialriegel', 'klinkerzeile', 'platteriegel', 'wohnriegel'];
+const MOD_RES_1X1 = ['bauhaus', 'stadthaus', 'siedlung', 'sozialbau', 'stadtvilla_mod', 'gruenderzeit', 'platte_hoch', 'klinkerturm', 'terrassenhaus'];
+
+/**
+ * Ergänzt die generierte Konfliktzone um zeitgenössische Wohn- & Gewerbe-Quartiere (2×1, 2×2, 4×4) sowie ein 8×4-Einkaufszentrum
+ * im bebauten Großblock. Nutzt einen eigenen Zufallsstrom (seed + MAPGEN.town.modern.salt) und arbeitet streng punktsymmetrisch.
+ */
+function enrichModernTown(buildings, trees, parks, span, seed) {
+  const M = TOWN.modern;
+  if (!M || seed === undefined) return;
+  const mrng = makeRng((seed + M.salt) >>> 0);
+  const pick = (arr) => arr[mrng.int(0, arr.length - 1)];
+  const towers = TOWER_AT.flatMap((t) => [t, { x: W - t.x, y: H - t.y }]);
+  const blocked = (x, y, w, h) =>
+    inRail(y, h / 2) ||
+    towers.some((t) => Math.abs(x - t.x) < (w + TOWER_SIZE) / 2 + TOWN.towerClear && Math.abs(y - t.y) < (h + TOWER_SIZE) / 2 + TOWN.towerClear);
+  const addSym = (x, y, w, h, style) => {
+    const rx = Math.round(x);
+    const ry = Math.round(y);
+    if (blocked(rx, ry, w, h) || blocked(W - rx, H - ry, w, h)) return;
+    buildings.push({ x: rx, y: ry, w, h, kind: 'house', style }, { x: W - rx, y: H - ry, w, h, kind: 'house', style });
+  };
+  const clearRect = (x0, x1, y0, y1) => {
+    const inside = (o) => (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) || (W - o.x > x0 && W - o.x < x1 && H - o.y > y0 && H - o.y < y1);
+    for (let i = buildings.length - 1; i >= 0; i--) if (buildings[i].kind !== 'tower' && inside(buildings[i])) buildings.splice(i, 1);
+    for (let i = trees.length - 1; i >= 0; i--) if (inside(trees[i])) trees.splice(i, 1);
+    for (let i = parks.length - 1; i >= 0; i--) if (inside(parks[i])) parks.splice(i, 1);
+  };
+
+  // 1. Bebauter Großblock (seed-abhängig): großes 8×4-Einkaufszentrum + zwei 2×2-Gewerbebauten davor
+  if (mrng.next() < M.bigMallChance) {
+    for (const cfg of MAPGEN.town.bigBlocks) {
+      if (cfg.empty) continue;
+      const g = { i: cfg.at[0], j: cfg.at[1], empty: false };
+      const r = bigRect(g);
+      const mx = (r.x0 + r.x1) / 2;
+      const my = (r.y0 + r.y1) / 2;
+      if (dist(mx, my, CX, CY) > ZONE_R - M.rimClear) continue;
+      if (blocked(mx, my - M.bigMallOffset, 512, 256)) continue;
+      clearRect(r.x0 + 8, r.x1 - 8, r.y0 + 8, r.y1 - 8);
+      addSym(mx, my - M.bigMallOffset, 512, 256, pick(MOD_COM_MALL8));
+      addSym(mx - M.bigSideX, my + M.bigSideY, 128, 128, pick(MOD_COM_2X2));
+      addSym(mx + M.bigSideX, my + M.bigSideY, 128, 128, pick(MOD_COM_2X2));
+      break;
+    }
+  }
+
+  // 2. Normale 320×320-Stadtblöcke: gelegentliche 4×4-Einkaufszentren, moderne Gewerbe- und Wohnquartiere
+  const inBig = (i, j) => BIG_BLOCKS.some((g) => i >= g.i && i <= g.i + 1 && j >= g.j && j <= g.j + 1);
+  const P = M.pairOffset;
+  const R = M.rowOffsetY;
+  for (let i = -span; i <= span; i++) {
+    for (let j = -span; j <= span; j++) {
+      if (i < 0 || (i === 0 && j <= 0)) continue;
+      if (inBig(i, j)) continue;
+      const bx = CX + i * BLOCK;
+      const by = CY + j * BLOCK;
+      if (dist(bx, by, CX, CY) > ZONE_R - TOWN.lotRim) continue;
+      if (inRail(by, 160)) continue;
+      if (parks.some((p) => Math.abs(p.x - bx) < 150 && Math.abs(p.y - by) < 150)) continue;
+      if (towers.some((t) => Math.abs(t.x - bx) < 220 && Math.abs(t.y - by) < 220)) continue;
+      if (mrng.next() >= M.blockChance) continue;
+      clearRect(bx - 156, bx + 156, by - 156, by + 156);
+      const roll = mrng.next();
+      if (roll < M.mall4Chance) {
+        addSym(bx, by, 256, 256, pick(MOD_COM_MALL4));
+      } else {
+        const com = mrng.next() < M.comChance;
+        const b22 = com ? MOD_COM_2X2 : MOD_RES_2X2;
+        const b21 = com ? MOD_COM_2X1 : MOD_RES_2X1;
+        const b11 = com ? MOD_COM_1X1 : MOD_RES_1X1;
+        if (mrng.next() < 0.55) {
+          // 2×2-Hauptbau + 1×2-Riegel + 2×1-Zeile + 1×1-Eckhaus mit 56–72 px breiten Gassen
+          addSym(bx - P, by - P, 128, 128, pick(b22));
+          addSym(bx + R, by - P, 64, 128, pick(b21));
+          addSym(bx - P, by + R, 128, 64, pick(b21));
+          addSym(bx + 84, by + 84, 80, 80, pick(b11));
+        } else {
+          // Zwei diagonale 2×2-Bauten + zwei kompakte 1×1-Eckhäuser
+          addSym(bx - P, by - P, 128, 128, pick(b22));
+          addSym(bx + P, by + P, 128, 128, pick(b22));
+          addSym(bx + 84, by - 84, 80, 80, pick(b11));
+          addSym(bx - 84, by + 84, 80, 80, pick(b11));
+        }
+      }
+    }
+  }
+
+  // 3. Einzelne bestehende Wohnhäuser (paarweise punktsymmetrisch) seed-abhängig mit einem neuen 1×1-Wohn-/Gewerbe-Stil versehen
+  const singles = [...MOD_RES_1X1, ...MOD_COM_1X1];
+  for (let i = 0; i < buildings.length; i++) {
+    const b = buildings[i];
+    if (b.kind !== 'house' || b.style) continue;
+    // nur die erste Hälfte (b.x > CX oder auf der Mitte b.y > CY), Spiegelbild bekommt denselben Stil
+    if (b.x < CX || (b.x === CX && b.y <= CY)) continue;
+    if (mrng.next() >= M.singleChance) continue;
+    const st = pick(singles);
+    b.style = st;
+    const mirror = buildings.find((o) => o !== b && o.kind === 'house' && !o.style && Math.abs(o.x - (W - b.x)) <= 2 && Math.abs(o.y - (H - b.y)) <= 2);
+    if (mirror) mirror.style = st;
+  }
 }
 
 const OUTPOST_HOUSES = MAPGEN.outposts.houses;

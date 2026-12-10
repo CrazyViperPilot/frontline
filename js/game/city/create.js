@@ -83,6 +83,10 @@ function createTeamCity(game, team, shared) {
     kind: new Uint8Array(n), // Zellenart (KIND_ID), 0 leer
     level: new Uint8Array(n), // 0 = ausgewiesen, 1..maxLevel = Gebäude
     part: new Int32Array(n), // Großbau (seit v5.00): Mittelzelle + 1 für jede seiner Zellen, 0 = Einzelzelle
+    plot: new Int32Array(n), // zusammengelegtes Wohn-/Gewerbegrundstück: Anker (links oben) + 1 für jede seiner Zellen, 0 = Einzelzelle
+    plotW: new Uint8Array(n), // Breite (Zellen) am Anker eines zusammengelegten Grundstücks
+    plotH: new Uint8Array(n), // Höhe (Zellen) am Anker eines zusammengelegten Grundstücks
+    plotStyle: new Uint8Array(n), // Bauart-Variante am Anker eines zusammengelegten Grundstücks
     timer: new Float32Array(n), // Wachstumszeit der Zelle
     out: new Float32Array(n), // Ausgangslager eines Werks (CITY.pickup), nur am Anker belegt; LKW holen es dort ab (seit v5.69)
     workOut: new Float32Array(n), // Ausstoß je s des Werks am Anker im letzten Schritt (Ware je s, seit v5.70; die KI nimmt nur laufende Werke als Pendlerquelle)

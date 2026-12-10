@@ -2,6 +2,7 @@
 import { makeRng } from '../core/rng.js';
 import { BALANCE } from '../data/balance.js';
 import { reliefOf } from '../game/relief.js';
+import { CITY_HOUSE_MAP } from '../game/mapdata.js';
 import { reliefLayers } from './reliefimg.js';
 import { drawPaving } from './paving.js';
 
@@ -525,7 +526,8 @@ function drawTown(ctx, map, S, iso = false) {
       ctx.arc(cx, cy, Math.max(2, 9 * S), 0, Math.PI * 2);
       ctx.fill();
     } else if (b.kind === 'house') {
-      ctx.fillStyle = (b.x + b.y) % 3 < 1 ? '#8c4a38' : (b.x + b.y) % 3 < 2 ? '#a15a3c' : '#7d5a47';
+      const com = b.style && CITY_HOUSE_MAP[b.style]?.ck === 'com';
+      ctx.fillStyle = com ? '#6d7c8a' : (b.x + b.y) % 3 < 1 ? '#8c4a38' : (b.x + b.y) % 3 < 2 ? '#a15a3c' : '#7d5a47';
       ctx.fillRect(x, y, w, h);
       ctx.fillStyle = 'rgba(0,0,0,0.22)';
       ctx.fillRect(x + w / 2, y, w / 2, h); // Dachfirst: eine Dachhälfte dunkler

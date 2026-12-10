@@ -19,24 +19,26 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `testscene.js` – Würfel (`?cubes=1`)
 - `solids3d.js` – Körperliste → Geometrie: `solidsToGeometry`, `modelGeometry`, `modelTeamGeometry`
 - `index3d.js` – gleiche Ecken zusammenlegen. `indexGeometry`, `joinIndex`
-- `kit3d.js` – Gebäude-Baukasten (Teile wie isokit.js). `Kit3D`, `makeKitMaterial`, `setKitFrame`, `setKitGlow`
-- `damage3d.js` – Schadensstufen (`aDmg`, Löcher, Ruß), Stufenwechsel. `damageStage`, `scanDamage`
-- `town3d.js` – Gebäudefamilien als InstancedMesh je Variante. `townGeometry`, `FAMILIES`, `Town3D`
+- `kit3d.js` – Gebäude-Baukasten. `Kit3D`, `makeKitMaterial`, `setKitFrame`, `setKitGlow`
+- `damage3d.js` – Schadensstufen (`aDmg`, Löcher, Ruß). `damageStage`, `scanDamage`
+- `town3d.js` – Gebäudefamilien als InstancedMesh. `townGeometry`, `FAMILIES`, `Town3D`
+- `townstyles3d.js` – 1×1-Stile (Wohnen/Gewerbe). `townStyleBuilder`
+- `townplots3d.js` – Mehrzell-Gebäude (Wohnen/Gewerbe). `townPlotGeometry`, `townPlotKey`
 - `works3d.js` – Werke aus dem Baukasten, Teamfarbe je Instanz. `worksGeometry`, `worksKey`
-- `bigbuild3d.js` – Kaserne, Fabrikhalle, Güterbahnhof, Lager, Universität. `bigGeometry`, `uniGeometry`
-- `gov3d.js` – Regierungsgebäude und Regierungsviertel (Teamdrehung, Gruppenmaske). `hallGeometry`, `quarterGeometry`
-- `mil3d.js` – Militärgebäude (FOB, Mauer, Tor, Mörser, Flak, Turm, Bohrer …), Ausbauten. `milGeometry`, `fortGeometry`
+- `bigbuild3d.js` – Kaserne, Fabrikhalle, Güterbahnhof, Lager, Uni. `bigGeometry`, `uniGeometry`
+- `gov3d.js` – Regierungsgebäude und -viertel. `hallGeometry`, `quarterGeometry`
+- `mil3d.js` – Militärgebäude (FOB, Mauer, Tor, Mörser, Flak, Turm …). `milGeometry`, `fortGeometry`
 - `airbase3d.js` – Fliegerhorst, Dach/Röhre durchsichtig. `airbaseGeometry`, `airbaseGlass`
-- `site3d.js` – Baustellen der Stadt (5 Abschnitte, Gerüst, Kran, Planen). `siteGeometry`, `siteKey`
+- `site3d.js` – Baustellen der Stadt (5 Abschnitte, Gerüst, Kran). `siteGeometry`, `siteKey`
 - `rubble3d.js` – Schutt (Kartenstadt, Stadtzellen, Wracks), 16 Varianten. `rubbleGeometry`, `rubbleKey`
-- `bridge3d.js` – Brücken (auch zerstört, im Bau) und Furtstangen. `Bridge3D`, `bridgeSolids`
-- `ways3d.js` – Bodenschicht: Straßen, Wege, Gleise, Felder, Pflaster, Schienen. `Ways3D`, `railGeometry`
+- `bridge3d.js` – Brücken (auch zerstört, im Bau), Furtstangen. `Bridge3D`, `bridgeSolids`
+- `ways3d.js` – Bodenschicht: Straßen, Wege, Gleise, Felder, Pflaster. `Ways3D`, `railGeometry`
 - `weather3d.js` – Wetter in 3D: Regen, Schnee, nasser Boden. `Weather3D`, `weatherShares`, `wetGround`
 - `lights3d.js` – Durchlauf „Lichter“ (Fenster, Laternen, Schein). `Lights3D`, `lightSources`, `flashSources`, `GLOW`
 - `shade3d.js` – Licht und Glanz der Objekte (GLSL). `SHADE_GLSL`, `setGlossFrame`
 - `outline3d.js` – Tiefenbild, Umrisslinien. `Outline3D`
-- `post3d.js` – Nachbearbeitung, HDR-Bildkette (Dunst, Tonkurve, Farben). `Post3D`, `toneMap`
-- `fog3dpost.js` – Höhennebel und Lichtschächte (Nachbearbeitung). `fogDepth`, `Shafts3D`
+- `post3d.js` – Nachbearbeitung, HDR-Bildkette. `Post3D`, `toneMap`
+- `fog3dpost.js` – Höhennebel und Lichtschächte. `fogDepth`, `Shafts3D`
 - `bloom3d.js` – Bloom aus dem HDR-Bild. `Bloom3D`
 - `aa3d.js` – Kantenglättung. `Aa3D`
 - `dof3d.js` – Tilt-Shift (Unschärfe zu Rändern). `Dof3D`, `dofCoc`

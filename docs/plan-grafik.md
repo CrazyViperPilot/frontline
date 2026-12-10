@@ -31,7 +31,8 @@ Laufender Plan (Stand 2026-12-10). Jede Sitzung liest nur die Übersicht und ihr
 | Boden-Shader `FS_GROUND` (weather3d.js:317 ersetzt sein Ende per Text) | Spuren → Gefechtslicht |
 | `fx3d.js` | HDR 2c → Kamerawackeln → Wasser → Trümmer |
 
-Teilpakete (HDR 2a–2c, Glanz Fahrzeuge/Gebäude/Nässe) pushen nur auf ihren Arbeitszweig; ihre Abnahme führt zusammen und macht den Release.
+Teilpakete (HDR 2a–2c, Glanz Fahrzeuge/Gebäude/Nässe) pushen nur auf ihren Arbeitszweig; ihre Abnahme findet die Zweige selbst
+(an den geänderten Dateien), führt zusammen und macht den Release. Starten, sobald alle Teilpakete gepusht haben.
 Eigenständige Pakete führen sich selbst nach `main` zusammen (CLAUDE.md, Zusammenarbeit).
 
 ## Wellen
@@ -228,7 +229,12 @@ Bericht (≤ 200 Wörter): Zweigname, Werte je Art, was bewusst nicht leuchtet.
 ```
 Paket „Grafik HDR – Abnahme“ (Frontline). Lies CLAUDE.md, js/render3d/CLAUDE.md, in docs/architektur/render3d.md den Abschnitt
 „HDR-Bildkette“. git pull origin main (enthält „Grafik HDR – Grundlage“).
-Zusammenführen: git fetch origin <ZWEIG-BLOOM> <ZWEIG-AA> <ZWEIG-EMIT> und nacheinander mergen. Konflikte in js/data/balance.js
+Zweige selbst finden: git fetch origin 'refs/heads/claude/*:refs/remotes/origin/claude/*'. Kandidaten sind Zweige, die den Commit
+„Grafik HDR – Grundlage“ enthalten (git merge-base --is-ancestor) und noch nicht in origin/main sind. Zuordnung über
+git diff --name-only origin/main...<zweig>: Bloom ändert js/render3d/bloom3d.js, Kantenglättung js/render3d/aa3d.js,
+Leuchtende Quellen js/render3d/fx3d.js und lights3d.js. Je Paket genau ein Treffer: nehmen. Kein Treffer oder mehrere:
+nichts zusammenführen, abbrechen und die Kandidaten mit letztem Commit melden.
+Zusammenführen: die drei Zweige nacheinander mergen. Konflikte in js/data/balance.js
 betreffen nur verschiedene Unterblöcke von post3d: alle behalten. Erzeugte Tabellen in docs/prd nicht von Hand lösen, sondern mit npm run docs neu erzeugen.
 
 1. Durchsicht der drei Zweige: Ziele nicht je Bild neu angelegt, dispose vollständig, Rückfall ohne Fließkomma-Zwischenbild
@@ -431,7 +437,12 @@ Bericht: Commit, Kosten je Schritt, Entscheidung zu Schritt 2.
 
 ```
 Paket „Glanz – Abnahme“ (Frontline). Lies CLAUDE.md, js/render3d/CLAUDE.md, in docs/architektur/render3d.md den Abschnitt „Glanz“. git pull origin main.
-Zweige mergen: <ZWEIG-FAHRZEUGE>, <ZWEIG-GEBÄUDE>, <ZWEIG-NÄSSE>. Konflikte in BALANCE.gloss3d: alle Klassen behalten; erzeugte Tabellen in docs/prd mit npm run docs neu erzeugen.
+Zweige selbst finden: git fetch origin 'refs/heads/claude/*:refs/remotes/origin/claude/*'. Kandidaten sind Zweige, die den Commit
+„Glanz – Grundlage“ enthalten (git merge-base --is-ancestor) und noch nicht in origin/main sind. Zuordnung über
+git diff --name-only origin/main...<zweig>: Fahrzeuge ändern js/render3d/units3d.js, Gebäude js/render3d/kit3d.js,
+Nässe js/render3d/weather3d.js. Je Paket genau ein Treffer: nehmen. Kein Treffer oder mehrere: nichts zusammenführen,
+abbrechen und die Kandidaten mit letztem Commit melden.
+Die drei Zweige nacheinander mergen. Konflikte in BALANCE.gloss3d: alle Klassen behalten; erzeugte Tabellen in docs/prd mit npm run docs neu erzeugen.
 Durchsicht der drei Zweige (Begrenzung ohne HDR, keine neuen Draw-Calls, Nacht stimmig). Gemeinsam abstimmen: Glanz darf Einheiten und
 Teamfarben nicht unleserlich machen. Fotos Tag, Abend, Nacht, Regen vorher/nachher; bench3d, Bildrate desktop/phone.
 Doku (PRD, Hilfe falls betroffen, Feature-Landkarte), npm test, nach CLAUDE.md zusammenführen, release, nach main pushen (erlaubt).

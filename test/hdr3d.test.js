@@ -7,7 +7,7 @@ import * as THREE from '../js/vendor/three/three.module.min.js';
 import { BALANCE } from '../js/data/balance.js';
 import { Game } from '../js/game/game.js';
 import { Camera } from '../js/render/camera.js';
-import { toneMap, toneMapGlsl, floatTargetOk } from '../js/render3d/post3d.js';
+import { Post3D, toneMap, toneMapGlsl, floatTargetOk } from '../js/render3d/post3d.js';
 import { Bloom3D } from '../js/render3d/bloom3d.js';
 import { Aa3D } from '../js/render3d/aa3d.js';
 import { makeRenderer3D } from '../tools/node3d.mjs';
@@ -111,12 +111,23 @@ test('Stummel: Bloom3D liefert null, Aa3D zeichnet die Quelle 1 : 1 ins aktuelle
   a.dispose();
 });
 
-/** Renderer in Node mit Detailstufe; setRenderTarget wird mitgeschrieben (Ziel-Art: Texturtyp oder 'canvas'). */
+// Ein Renderer für alle Fälle (Aufbau der Deko kostet Sekunden); Schalter wie ?hdr=0, ?aa=0, ?post=0 je Bild setzen.
+let shared = null;
+/** Ein Bild mit Detailstufe und Schaltern; setRenderTarget wird mitgeschrieben (Ziel-Art: Texturtyp oder 'canvas'). */
 function frame(detail, opts = {}, ext = false) {
-  const g = new Game({ seed: 3 });
-  const cam = new Camera(g.map.width, g.map.height);
-  const r = makeRenderer3D(g, cam, { detail, ...opts });
-  if (ext) r.gl.extensions = { has: (n) => n === 'EXT_color_buffer_float' };
+  if (!shared) {
+    const g = new Game({ seed: 3 });
+    shared = makeRenderer3D(g, new Camera(g.map.width, g.map.height));
+  }
+  const r = shared;
+  r.noPost = opts.post === false;
+  r.noHdr = opts.hdr === false;
+  r.noAa = opts.aa === false;
+  r.noBloom = opts.bloom === false;
+  r.gl.extensions = ext ? { has: (n) => n === 'EXT_color_buffer_float' } : undefined;
+  r.post3d.dispose();
+  r.post3d = new Post3D(); // frisch: Zwischenbilder und Prüfung des Geräts neu
+  r.setDetail(detail);
   const targets = [];
   r.gl.setRenderTarget = (t) => targets.push(t ? t.texture.type : 'canvas');
   r.render();

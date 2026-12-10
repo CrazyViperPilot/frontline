@@ -41,7 +41,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - class Post3D – Zwischenbild mit Tiefe und letzter Durchlauf auf die Leinwand
   - constructor()
   - begin(gl, hdr) – Vor dem Bild: Zwischenbild in Leinwandgröße als Ziel setzen
-  - clamp(gl) – HDR-Zwischenbild bei 1 abschneiden (nur bei this.float nötig): vor und nach der…
+  - clamp(gl) – HDR-Zwischenbild bei 1 abschneiden (nur bei this.float nötig): nach „Objekte“,…
   - end(gl, cam3, camera, mood, ao, depth, fx) – Nach dem Bild: Zwischenbild bearbeitet auf die Leinwand
   - dispose()
 

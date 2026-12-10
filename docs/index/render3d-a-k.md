@@ -2,8 +2,9 @@
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render3d/`. Pfade relativ zu `js/render3d/`.
 
-## aa3d.js (1.8 KB)
-- class Aa3D – Kantenglättung des fertigen 8-Bit-Bildes
+## aa3d.js (7.2 KB)
+- SEARCH_STEPS – Schrittweiten der Kantensuche (FXAA Qualität 12): bis zu 12 Proben je Richtung,…
+- class Aa3D – Kantenglättung des fertigen 8-Bit-Bildes (FXAA 3.11)
   - constructor()
   - draw(gl, srcTexture, w, h, cfg) – gl: THREE.WebGLRenderer; srcTexture: fertiges Bild (8 Bit, sRGB wie die Leinwan…
   - dispose()

@@ -3,11 +3,14 @@
 // und eine Farbabstimmung (Kontrastkurve, Sättigung, warme Lichter, kühle Schatten) darüber. Werte: BALANCE.post3d.
 // HDR-Bildkette (Paket „Grafik HDR – Grundlage“, docs/architektur/render3d.md): Zwischenbild mit HalfFloat, wenn das Gerät es kann;
 // Zusammensetzen: Kontaktschatten → Dunst → + Bloom (bloom3d.js) → Tonkurve (toneMap) → Farbabstimmung → Ausgabe, bei Stufe aa über
-// ein 8-Bit-Zwischenbild und Aa3D.draw (aa3d.js) auf die Leinwand.
+// ein 8-Bit-Zwischenbild und Aa3D.draw (aa3d.js) auf die Leinwand. Tilt-Shift (Paket „Tilt-Shift“): bei Stufe dof und mit Tiefenbild
+// Dof3D.draw (dof3d.js) zwischen Farbabstimmung und Kantenglättung.
 import * as THREE from '../vendor/three/three.module.min.js';
 import { BALANCE } from '../data/balance.js';
 import { Bloom3D } from './bloom3d.js';
 import { Aa3D } from './aa3d.js';
+import { Dof3D, dofStrength } from './dof3d.js';
+import { TILT0 } from '../render/camera.js';
 
 /**
  * Tonkurve der HDR-Bildkette (BALANCE.post3d.hdr) auf eine Farbe [r, g, b] (0 … beliebig): Bis zum hellsten Kanal m = knee unverändert,
@@ -118,11 +121,13 @@ export function floatTargetOk(gl) {
 export class Post3D {
   constructor() {
     this.rt = null; // Zwischenbild aller Durchläufe (HalfFloat oder 8 Bit)
-    this.ldr = null; // 8-Bit-Zwischenbild für die Kantenglättung (nur bei Stufe aa)
+    this.ldr = null; // 8-Bit-Zwischenbild für Tilt-Shift und Kantenglättung (nur bei Stufe aa oder dof)
+    this.ldr2 = null; // zweites 8-Bit-Zwischenbild: Ausgabe von Tilt-Shift, Eingang der Kantenglättung (nur bei beiden)
     this.float = false; // Zwischenbild ist HalfFloat (Werte über 1 bleiben erhalten)
     this.floatOk = null; // Gerät kann es (einmal geprüft)
     this.bloom = new Bloom3D();
     this.aa = new Aa3D();
+    this.dof = new Dof3D();
     this.mat = new THREE.ShaderMaterial({
       vertexShader: VERT,
       fragmentShader: frag(BALANCE.post3d.hdr),
@@ -198,7 +203,8 @@ export class Post3D {
   /**
    * Nach dem Bild: Zwischenbild bearbeitet auf die Leinwand. cam3 three-Kamera, camera Spielkamera, mood Lichtstimmung, ao an/aus.
    * depth: Tiefe von Gelände und Objekten (Tiefenbild der Umrisslinien, outline3d.js); ohne sie nur die Farbabstimmung.
-   * fx: { hdr, bloom, aa } der Detailstufe (hdr = renderer.hdr: Tonkurve; bloom nur mit hdr; aa: über 8-Bit-Zwischenbild und Aa3D).
+   * fx: { hdr, bloom, aa, dof } der Detailstufe (hdr = renderer.hdr: Tonkurve; bloom nur mit hdr; aa: über 8-Bit-Zwischenbild und Aa3D;
+   * dof: Tilt-Shift über 8-Bit-Zwischenbild und Dof3D, nur mit Tiefenbild und wenn der Zoom noch Stärke übrig lässt).
    */
   end(gl, cam3, camera, mood, ao, depth, fx = {}) {
     const P = BALANCE.post3d;
@@ -229,26 +235,43 @@ export class Post3D {
     u.uContrast.value = P.grade.contrast;
     u.uSat.value = m.sat;
     u.uWarm.value = m.warm;
-    if (fx.aa) {
-      if (!this.ldr) this.ldr = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, stencilBuffer: false });
-      else if (this.ldr.width !== w || this.ldr.height !== h) this.ldr.setSize(w, h);
-    }
-    gl.setRenderTarget(fx.aa ? this.ldr : null);
+    const strength = fx.dof && depth ? dofStrength(camera.zoom, P.dof) : 0;
+    const dof = strength > 0.01 && P.dof.radius > 0;
+    const mid = !!fx.aa || dof; // fertiges Bild zuerst in ein 8-Bit-Zwischenbild
+    this.sizeTarget('ldr', mid, w, h);
+    this.sizeTarget('ldr2', dof && !!fx.aa, w, h);
+    gl.setRenderTarget(mid ? this.ldr : null);
     const ac = gl.autoClear;
     gl.autoClear = false;
     gl.render(this.scene, this.cam);
     gl.autoClear = ac;
+    if (dof) {
+      const view = {
+        near: cam3.near, far: cam3.far, persp: !!cam3.isPerspectiveCamera, span: camera.viewH / Math.max(1e-6, camera.zoom),
+        tilt: camera.tiltNow?.() ?? TILT0, strength, dpr,
+      };
+      this.dof.draw(gl, this.ldr.texture, depth, w, h, view, P.dof, fx.aa ? this.ldr2 : null); // ohne aa direkt auf die Leinwand
+    }
     if (fx.aa) {
       gl.setRenderTarget(null);
-      this.aa.draw(gl, this.ldr.texture, w, h, P.aa);
+      this.aa.draw(gl, (dof ? this.ldr2 : this.ldr).texture, w, h, P.aa);
     }
+  }
+
+  /** 8-Bit-Zwischenbild this[name] in Größe w × h anlegen bzw. anpassen; nicht gebraucht: bleibt, wie es ist (wird bei Bedarf wieder genutzt). */
+  sizeTarget(name, needed, w, h) {
+    if (!needed) return;
+    if (!this[name]) this[name] = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, stencilBuffer: false });
+    else if (this[name].width !== w || this[name].height !== h) this[name].setSize(w, h);
   }
 
   dispose() {
     this.rt?.dispose();
     this.ldr?.dispose();
+    this.ldr2?.dispose();
     this.bloom.dispose();
     this.aa.dispose();
+    this.dof.dispose();
     this.mat.dispose();
     this.clampMat.dispose();
   }

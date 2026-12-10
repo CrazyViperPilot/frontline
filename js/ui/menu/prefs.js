@@ -1,6 +1,6 @@
 // Gemerkte Einstellungen der Menüs (localStorage, jede Stelle mit try/catch: ohne Speicher gilt die Wahl nur für diese Sitzung):
 // Schlüssel der Startmenü-Schalter und die Lese-/Schreibfunktionen (Ein/Aus, Auswahl, Karte, Bildauflösung „Leistung“).
-// Exporte: *_KEY, deviceClass, readLowRes, writeLowRes, readShadows, writeShadows, readDetail, writeDetail, readFrameCap, writeFrameCap, readMapSel, writeMapSel, readFlag, writeFlag, readChoice, writeChoice.
+// Exporte: *_KEY, deviceClass, readLowRes, writeLowRes, readShadows, writeShadows, readDetail, writeDetail, readFrameCap, writeFrameCap, readDof, writeDof, readMapSel, writeMapSel, readFlag, writeFlag, readChoice, writeChoice.
 import { BALANCE } from '../../data/balance.js';
 
 const MAPSEL_KEY = 'frontline-kartenwahl';
@@ -73,6 +73,17 @@ export function readDetail() {
 /** Detailstufe merken (Pausenmenü). */
 export function writeDetail(level) {
   writeChoice(DETAIL_KEY, level);
+}
+export const DOF_KEY = 'frontline-tiefenschaerfe'; // Pausenmenü: Tiefenschärfe (Tilt-Shift) an/aus (nur Darstellung, wirkt nur auf Detail Hoch)
+/** Tiefenschärfe (Tilt-Shift): ?dof=0|1 hat Vorrang (zum Prüfen), sonst gemerkt, sonst an. */
+export function readDof() {
+  const q = new URLSearchParams(location.search).get('dof');
+  if (q === '0' || q === '1') return q === '1';
+  return readFlag(DOF_KEY, true);
+}
+/** Tiefenschärfe merken (Pausenmenü). */
+export function writeDof(on) {
+  writeFlag(DOF_KEY, on);
 }
 export const FPS_KEY = 'frontline-bildrate'; // Pausenmenü: Bildrate ('30' | '60' | 'off', nur Darstellung)
 /** Bildrate: ?fps=30|60|off, sonst gemerkt, sonst je Geräteklasse (BALANCE.frameCap). */

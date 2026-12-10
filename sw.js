@@ -1,6 +1,6 @@
 // Frontline Service Worker: network-first (immer die neueste Version), Cache nur als Offline-Fallback.
 // Bei Änderungen an Dateien CACHE_VERSION erhöhen, damit Clients die neue Version laden.
-const CACHE_VERSION = 'frontline-v407';
+const CACHE_VERSION = 'frontline-v408';
 const CACHE_PREFIX = 'frontline-';
 const CACHE_NAME = CACHE_VERSION;
 
@@ -259,6 +259,7 @@ const ASSETS = [
   './js/render3d/post3d.js',
   './js/render3d/bloom3d.js',
   './js/render3d/aa3d.js',
+  './js/render3d/dof3d.js',
   './js/render3d/shade3d.js',
   './js/render3d/outline3d.js',
   './js/ui/controller.js',

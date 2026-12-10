@@ -1,13 +1,13 @@
-// Pausenmenü: Weiter, Speichern unter …, Konto (kompakt), Grafik (Bildauflösung, Schatten und Detail der Ansicht 3D, Bildrate, Messanzeige), Lautstärke, Vollbild. pauseHtml baut den Dialog,
-// makeCopyAct das „Speichern unter …“; showPause verdrahtet beides. Reines DOM, keine Spiellogik. Export: showPause.
+// Pausenmenü: Weiter, Speichern unter …, Konto (kompakt), Grafik (Bildauflösung, Schatten und Detail der Ansicht 3D, Tiefenschärfe, Bildrate, Messanzeige), Lautstärke, Vollbild. pauseHtml baut den Dialog,
+// makeCopyAct das „Speichern unter …“; showPause verdrahtet beides. Reines DOM, keine Spiellogik. Exporte: showPause, pauseHtml (Tests).
 import { NAME_MAX, accountEmail } from '../saves.js';
 import { matchSync } from '../match.js';
 import { show, hideOverlay, markFullscreen, setFullscreen, volRow } from './common.js';
-import { writeLowRes, writeShadows, writeDetail, writeFrameCap } from './prefs.js';
+import { writeLowRes, writeShadows, writeDetail, writeFrameCap, writeDof } from './prefs.js';
 import { wireAccount } from './account.js';
 
 /** Das HTML des Pausenmenüs; saveAs, account, display und audio wie bei showPause (leer = Abschnitt entfällt). */
-function pauseHtml(saveAs, account, display, audio) {
+export function pauseHtml(saveAs, account, display, audio) {
   return `<section class="menu small-menu">
       <h2>Pause</h2>
       <div class="stack">
@@ -31,6 +31,9 @@ function pauseHtml(saveAs, account, display, audio) {
       </div>` : ''}
       ${display?.detail ? `<div class="field"><span class="flabel" title="Nur Ansicht 3D: Niedrig zeigt Bäume und Büsche immer in groben Formen und weniger Regen, Schnee und Rauch; schont schwache Geräte; wirkt sofort">Detail (3D)</span>
         <div class="seg"><button type="button" data-detail="low">Niedrig</button><button type="button" data-detail="mid">Mittel</button><button type="button" data-detail="high">Hoch</button></div>
+      </div>` : ''}
+      ${display?.dof ? `<div class="field"><span class="flabel" title="Nur Ansicht 3D, Detail Hoch: Unschärfe zum oberen und unteren Bildrand wie bei einem Miniaturmodell (Tilt-Shift); die Bildmitte bleibt scharf, nah herangezoomt kaum zu sehen; wirkt sofort">Tiefenschärfe</span>
+        <div class="seg"><button type="button" data-dof="1">An</button><button type="button" data-dof="0">Aus</button></div>
       </div>` : ''}
       ${display?.fps ? `<div class="field"><span class="flabel" title="Höchstens so viele Bilder je Sekunde. 60 reichen für ein Strategiespiel und schonen Grafikkarte, Lüfter und Akku auf schnellen Bildschirmen (120 bis 144 Hz); Frei zeichnet so oft wie der Bildschirm; wirkt sofort">Bildrate</span>
         <div class="seg"><button type="button" data-fps="30">30</button><button type="button" data-fps="60">60</button><button type="button" data-fps="off">Frei</button></div>
@@ -99,7 +102,7 @@ function makeCopyAct(root, saveAs, setName) {
  * Die laufende Partie bleibt, wie sie begonnen hat; das Konto gilt für künftige Partien.
  * `display` (optional): { get() → true bei Bildauflösung „Leistung“, set(on) } wirkt sofort auf das Bild. `display.shadows` (optional,
  * nur wenn die Ansicht 3D möglich ist): { get() → 'off' | 'mid' | 'high', set(level) } für „Schatten (3D)“, wirkt sofort; ebenso
- * `display.detail` ({ get() → 'low' | 'mid' | 'high', set(level) }, „Detail (3D)“) und `display.fps` ({ get() → '30' | '60' | 'off',
+ * `display.detail` ({ get() → 'low' | 'mid' | 'high', set(level) }, „Detail (3D)“) und `display.dof` ({ get() → bool, set(on) }, „Tiefenschärfe“) und `display.fps` ({ get() → '30' | '60' | 'off',
  * set(level) }, „Bildrate“); `display.perf` ({ get() → bool, set(on) }, „Messanzeige“ wie F3).
  */
 export function showPause(root, onResume, onQuit, onSave = null, audio = null, saveAs = null, account = null, display = null) {
@@ -126,6 +129,10 @@ export function showPause(root, onResume, onQuit, onSave = null, audio = null, s
     root.querySelectorAll('[data-detail]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.detail === display?.detail?.get())));
   };
   markDetail();
+  const markDof = () => {
+    root.querySelectorAll('[data-dof]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.dof === '1') === !!display?.dof?.get())));
+  };
+  markDof();
   const markFps = () => {
     root.querySelectorAll('[data-fps]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fps === display?.fps?.get())));
   };
@@ -186,6 +193,12 @@ export function showPause(root, onResume, onQuit, onSave = null, audio = null, s
       display.detail.set(dt.dataset.detail);
       writeDetail(dt.dataset.detail);
       return markDetail();
+    }
+    const df = e.target.closest('[data-dof]');
+    if (df && display?.dof) {
+      display.dof.set(df.dataset.dof === '1');
+      writeDof(df.dataset.dof === '1');
+      return markDof();
     }
     const fp = e.target.closest('[data-fps]');
     if (fp && display?.fps) {

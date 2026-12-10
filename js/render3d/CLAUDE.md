@@ -5,7 +5,7 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 
 - `renderer3d.js` – `Renderer3D` (Unterklasse von `Renderer`), `make3D` (null ohne WebGL2)
 - `ground3d.js` – 3D-Boden: 512-px-Kacheln (`tileIndex`), Erdschnitt, Wasser. `Ground3D`
-- `fog3d.js` – 3D-Nebel: Kriegsnebel (`FS_FOG`) auf den Boden-Kacheln, Textur aus `fogData`. `Fog3D`
+- `fog3d.js` – 3D-Nebel: Kriegsnebel (`FS_FOG`) auf den Boden-Kacheln. `Fog3D`
 - `fx3d.js` – Effekte als Teilchen. `Fx3D`, `effect3d`, `smoke3d`, `aftermath3d`
 - `units3d.js` – Einheiten als InstancedMesh (Teamfarbe je Instanz, Lackfoto). `Units3D`
 - `wrecks3d.js` – Fahrzeugwracks (verkohlt, Turm verdreht, sinkend). `Wrecks3D`
@@ -32,11 +32,12 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `ways3d.js` – Bodenschicht: Straßen, Wege, Gleise, Felder, Pflaster, Schienen. `Ways3D`, `railGeometry`
 - `weather3d.js` – Wetter in 3D: Regen, Schnee, nasser Boden. `Weather3D`, `weatherShares`, `wetGround`
 - `lights3d.js` – Durchlauf „Lichter“ (Fenster, Laternen, Schein). `Lights3D`, `lightSources`, `flashSources`, `GLOW`
-- `shade3d.js` – Licht und Glanz der Objekte (GLSL). `SHADE_GLSL`, `setGlossFrame`, `glossLift`
+- `shade3d.js` – Licht und Glanz der Objekte (GLSL). `SHADE_GLSL`, `setGlossFrame`
 - `outline3d.js` – Tiefenbild, Umrisslinien. `Outline3D`
-- `post3d.js` – Nachbearbeitung, HDR-Bildkette: Kontaktschatten, Dunst, Tonkurve, Farbabstimmung. `Post3D`, `toneMap`
+- `post3d.js` – Nachbearbeitung, HDR-Bildkette (Dunst, Tonkurve, Farben). `Post3D`, `toneMap`
 - `bloom3d.js` – Bloom aus dem HDR-Zwischenbild (Vertrag: `docs/architektur/render3d.md`). `Bloom3D`
-- `aa3d.js` – Kantenglättung des fertigen Bildes (ebenso). `Aa3D`
+- `aa3d.js` – Kantenglättung des fertigen Bildes. `Aa3D`
+- `dof3d.js` – Tilt-Shift: Unschärfe zu den Bildrändern. `Dof3D`, `dofCoc`
 - `screen3d.js` – Bodenmarken, Wetterschleier, Lichtstimmung. `Screen3D`, `composeVeil`
 - `maptown3d.js` – Kartenstadt (Instanzfarbe, LOD), Leitungen. `mapTownGeometry`, `mapTownColor`, `Wires3D`
 

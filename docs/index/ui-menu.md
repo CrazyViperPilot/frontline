@@ -40,10 +40,11 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - hasWebGL2() – Kann der Browser WebGL2 anlegen? (Eigene Prüfleinwand, wird sofort wieder freig…
 - showNoWebGL2(root, why) – Meldung „3D-Grafik nicht verfügbar“ im Overlay root; why = kurzer technischer G…
 
-## pause.js (11 KB)
+## pause.js (12 KB)
+- pauseHtml(saveAs, account, display, audio) – Das HTML des Pausenmenüs; saveAs, account, display und audio wie bei showPause…
 - showPause(root, onResume, onQuit, onSave, audio, saveAs, account, display) – Pausenmenü: onResume() bei „Weiter“, onQuit() bei „Zum Startmenü“
 
-## prefs.js (5.6 KB)
+## prefs.js (6.2 KB)
 - MOOD_KEY – Startmenü: Lichtstimmung (nur Optik)
 - WEATHER_KEY – Startmenü: Wetter aus, Zufall oder feste Jahreszeit
 - RESEARCH_KEY – Startmenü: Forschung an/aus
@@ -63,6 +64,9 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - DETAIL_KEY – Pausenmenü: Detail der Ansicht 3D ('low' | 'mid' | 'high', nur Darstellung)
 - readDetail() – Detailstufe der Ansicht 3D: ?detail=low|mid|high, sonst gemerkt, sonst je Gerät…
 - writeDetail(level) – Detailstufe merken (Pausenmenü)
+- DOF_KEY – Pausenmenü: Tiefenschärfe (Tilt-Shift) an/aus (nur Darstellung, wirkt nur auf D…
+- readDof() – Tiefenschärfe (Tilt-Shift): ?dof=0|1 hat Vorrang (zum Prüfen), sonst gemerkt, s…
+- writeDof(on) – Tiefenschärfe merken (Pausenmenü)
 - FPS_KEY – Pausenmenü: Bildrate ('30' | '60' | 'off', nur Darstellung)
 - readFrameCap() – Bildrate: ?fps=30|60|off, sonst gemerkt, sonst je Geräteklasse (BALANCE.frameCa…
 - writeFrameCap(level) – Bildrate merken (Pausenmenü)

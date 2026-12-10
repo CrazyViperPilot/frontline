@@ -86,6 +86,29 @@ Nächste Welle: wenn die Berichte einen Commit auf main nennen; nach Teilpaketen
 Zweige gepusht haben. Zu früh gestartet ist harmlos: Jeder Auftrag prüft seine Voraussetzung und bricht sonst ab.
 „Weiche Schatten“ und „Spuren“ hängen an keiner Welle und können jederzeit laufen.
 
+## Pakete außerhalb von Claude (ChatGPT, Codex …)
+
+Jedes Paket kann auch dort laufen; die Wellen und Voraussetzungen gelten gleich. Dem Kurzprompt anhängen:
+
+```
+Hinweise für diese Umgebung: Anweisungen zu Hilfsagenten (Haiku, Sonnet) gelten nicht; Tests, Fotos und Messungen selbst ausführen.
+Fehlt ein Browser für Fotos oder Bildraten, diesen Schritt auslassen und im Bericht nennen. Kein npm run release und nicht nach
+main pushen: nur deinen Zweig pushen (oder Pull Request), Eintrag nach docs/changes/ wie beschrieben. Bericht mit Zweigname.
+```
+
+Grund: Mehrere Releases gleichzeitig vergeben dieselbe Version (Konflikte in `docs/changelog.md`, `sw.js`), und solche Sitzungen
+können meist nicht nach `main` pushen. Zusammenführen danach in einer Claude-Sitzung (Opus, medium) mit:
+
+```
+Paket „Fremde Zweige zusammenführen“ (Frontline). Lies CLAUDE.md und docs/plan-grafik.md (Übersicht). git pull origin main.
+Zweige: <ZWEIGE ODER PR-NUMMERN>. Je Zweig: git fetch, Diff gegen main durchsehen (Grenzen des Auftrags im Plan eingehalten,
+Werte nur in js/data, Zufall nur über game.rng, keine Spielwerte in js/render3d, Tests vorhanden), nacheinander mergen; Konflikte
+in js/data/balance.js: alle Blöcke behalten, erzeugte Tabellen mit npm run docs neu. Fehlende Fotos oder Messungen (kein Browser
+dort) hier nachholen: Fotos vorher/nachher, bench3d. Dann npm test (alle grün), npm run release, npm test, committen, nach main pushen
+(erlaubt). Arbeitsteilung: Durchsicht selbst; Fotos, Messungen, Testläufe an Haiku-Hilfsagenten (Aufwand high).
+Bericht: je Zweig zusammengeführt ja/nein mit Grund, Release-Version, Messwerte, Vergleichsbilder im Arbeitsordner.
+```
+
 ---
 
 ## Aufträge
@@ -257,7 +280,7 @@ Bericht (≤ 200 Wörter): Zweigname, Werte je Art, was bewusst nicht leuchtet.
 Paket „Grafik HDR – Abnahme“ (Frontline). Lies CLAUDE.md, js/render3d/CLAUDE.md, in docs/architektur/render3d.md den Abschnitt
 „HDR-Bildkette“. git pull origin main (enthält „Grafik HDR – Grundlage“).
 Zweige selbst finden: git fetch --unshallow origin (die Kopie ist flach, sonst kein merge-base), dann
-git fetch origin 'refs/heads/claude/*:refs/remotes/origin/claude/*'. Kandidaten sind Zweige, die den Commit
+git fetch origin '+refs/heads/*:refs/remotes/origin/*' (alle Zweige, auch codex/… aus ChatGPT). Kandidaten sind Zweige, die den Commit
 „Grafik HDR – Grundlage“ enthalten (git merge-base --is-ancestor) und noch nicht in origin/main sind. Zuordnung über
 git diff --name-only origin/main...<zweig>: Bloom ändert js/render3d/bloom3d.js, Kantenglättung js/render3d/aa3d.js,
 Leuchtende Quellen js/render3d/fx3d.js und lights3d.js. Je Paket genau ein Treffer: nehmen. Kein Treffer oder mehrere:
@@ -466,7 +489,7 @@ Bericht: Commit, Kosten je Schritt, Entscheidung zu Schritt 2.
 ```
 Paket „Glanz – Abnahme“ (Frontline). Lies CLAUDE.md, js/render3d/CLAUDE.md, in docs/architektur/render3d.md den Abschnitt „Glanz“. git pull origin main.
 Zweige selbst finden: git fetch --unshallow origin (die Kopie ist flach, sonst kein merge-base), dann
-git fetch origin 'refs/heads/claude/*:refs/remotes/origin/claude/*'. Kandidaten sind Zweige, die den Commit
+git fetch origin '+refs/heads/*:refs/remotes/origin/*' (alle Zweige, auch codex/… aus ChatGPT). Kandidaten sind Zweige, die den Commit
 „Glanz – Grundlage“ enthalten (git merge-base --is-ancestor) und noch nicht in origin/main sind. Zuordnung über
 git diff --name-only origin/main...<zweig>: Fahrzeuge ändern js/render3d/units3d.js, Gebäude js/render3d/kit3d.js,
 Nässe js/render3d/weather3d.js. Je Paket genau ein Treffer: nehmen. Kein Treffer oder mehrere: nichts zusammenführen,

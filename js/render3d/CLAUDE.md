@@ -35,12 +35,11 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `shade3d.js` – Licht und Glanz der Objekte (GLSL). `SHADE_GLSL`, `setGlossFrame`
 - `outline3d.js` – Tiefenbild, Umrisslinien. `Outline3D`
 - `post3d.js` – Nachbearbeitung, HDR-Bildkette (Dunst, Tonkurve, Farben). `Post3D`, `toneMap`
-- `bloom3d.js` – Bloom aus dem HDR-Zwischenbild (Vertrag: `docs/architektur/render3d.md`). `Bloom3D`
-- `aa3d.js` – Kantenglättung des fertigen Bildes. `Aa3D`
-- `dof3d.js` – Tilt-Shift: Unschärfe zu den Bildrändern. `Dof3D`, `dofCoc`
+- `bloom3d.js` – Bloom aus dem HDR-Bild. `Bloom3D`
+- `aa3d.js` – Kantenglättung. `Aa3D`
+- `dof3d.js` – Tilt-Shift (Unschärfe zu Rändern). `Dof3D`, `dofCoc`
 - `screen3d.js` – Bodenmarken, Wetterschleier, Lichtstimmung. `Screen3D`, `composeVeil`
 - `maptown3d.js` – Kartenstadt (Instanzfarbe, LOD), Leitungen. `mapTownGeometry`, `mapTownColor`, `Wires3D`
-
 - `tracks3d.js` – Spuren und Brand. `Tracks3D`
 
 ## Besonderheiten

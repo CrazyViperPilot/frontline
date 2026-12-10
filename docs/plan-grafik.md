@@ -3,23 +3,23 @@
 Laufender Plan (Stand 2026-12-10). Jede Sitzung liest nur die Übersicht und ihren eigenen Auftrag. Erledigt → nach `docs/archiv/`
 (macht die Gesamtabnahme, Welle 9).
 
-## Stand (2026-12-10, 12:15 UTC)
+## Stand (2026-12-10, 13:18 UTC)
 
 Wer was baut, in welcher Umgebung. Fremd = ohne Release, nur Zweig; kommt über „Fremde Zweige zusammenführen“ nach `main`.
 
 | Welle | Paket | Umgebung, Modell, Stufe | Stand |
 |---|---|---|---|
 | 1–3 | Grafik HDR (Grundlage, Bloom, Kantenglättung, Leuchtende Quellen, Abnahme) | Claude | auf main, v5.393 / v5.397 |
-| 1 | Weiche Schatten | fremd: Neon (Gemini), medium | läuft |
+| 1 | Weiche Schatten | fremd: Neon (Gemini), medium | auf main, v5.403 |
 | 4 | Tilt-Shift | Claude Sonnet, high | auf main, v5.398 |
 | 4 | Glanz – Grundlage | Claude Opus, high | auf main, v5.399 |
-| 4 | Spuren | fremd: ChatGPT | Zweig `codex/spuren` |
-| 4 | Kamerawackeln und Feuerschein | fremd: Neon (Gemini), medium | läuft |
-| 4→5 | Fremde Zweige zusammenführen (Spuren, Kamerawackeln, Weiche Schatten) | Claude Opus, medium | ab 14 Uhr |
-| 5 | Glanz – Fahrzeuge | Neon (Gemini), medium | läuft, nur Zweig |
+| 4 | Spuren | fremd: ChatGPT (`codex/spuren`) | auf main, v5.402 |
+| 4 | Kamerawackeln und Feuerschein | fremd: Neon (Gemini), medium | auf main, v5.401 |
+| 4→5 | Fremde Zweige zusammenführen (Spuren, Kamerawackeln, Weiche Schatten) | Antigravity | auf main, v5.401–v5.403 |
+| 5 | Glanz – Fahrzeuge | Neon (Gemini), medium | auf main, v5.400 |
 | 5 | Glanz – Gebäude | Opus, medium | läuft, nur Zweig |
 | 5 | Glanz – Nässe | Opus, medium | läuft, nur Zweig |
-| 5 | Wasser | fremd: Neon (Gemini), high | wartet auf Kamerawackeln auf main |
+| 5 | Wasser | fremd: Neon (Gemini), high | startbereit (Kamerawackeln auf main) |
 | 5 | Bodennebel und Lichtschächte | Claude Code Opus, high (Neustart nach Abbruch in Antigravity) | läuft, Release selbst |
 | 6 | Fremde Zweige zusammenführen (nur Wasser) | Claude Opus, medium | wartet |
 | 6 | Glanz – Abnahme | Claude Opus, medium | wartet: drei Glanz-Zweige; nie gleichzeitig mit einem anderen Release |
@@ -35,7 +35,7 @@ flowchart TD
 
   subgraph W1["Welle 1"]
     HG["HDR – Grundlage<br/>✔ v5.393"]:::done
-    WS["Weiche Schatten<br/>Neon medium<br/>läuft"]:::run
+    WS["Weiche Schatten<br/>✔ v5.403"]:::done
   end
   subgraph W2["Welle 2"]
     BL["Bloom ✔"]:::done
@@ -48,15 +48,15 @@ flowchart TD
   subgraph W4["Welle 4"]
     TS["Tilt-Shift<br/>✔ v5.398"]:::done
     GG["Glanz – Grundlage<br/>✔ v5.399"]:::done
-    SP["Spuren<br/>ChatGPT<br/>Zweig codex/spuren"]:::pushed
-    KW["Kamerawackeln + Feuerschein<br/>Neon medium<br/>läuft"]:::run
+    SP["Spuren<br/>✔ v5.402"]:::done
+    KW["Kamerawackeln + Feuerschein<br/>✔ v5.401"]:::done
   end
-  FZ["Fremde Zweige zusammenführen<br/>Claude Opus medium, ab 14 Uhr<br/>Spuren + Kamerawackeln + Weiche Schatten"]:::merge
+  FZ["Fremde Zweige zusammenführen<br/>✔ v5.401–v5.403<br/>Spuren + Kamerawackeln + Weiche Schatten"]:::done
   subgraph W5["Welle 5"]
-    GF["Glanz – Fahrzeuge<br/>Neon medium<br/>läuft"]:::run
+    GF["Glanz – Fahrzeuge<br/>✔ v5.400"]:::done
     GB["Glanz – Gebäude<br/>Opus medium<br/>läuft"]:::run
     GN["Glanz – Nässe<br/>Opus medium<br/>läuft"]:::run
-    WA["Wasser<br/>Neon high<br/>wartet"]:::wait
+    WA["Wasser<br/>Neon high<br/>startbereit"]:::wait
     BN["Bodennebel + Lichtschächte<br/>Claude Code Opus high<br/>läuft, Release selbst"]:::run
   end
   FZ2["Fremde Zweige zusammenführen<br/>Claude Opus medium<br/>nur Wasser"]:::merge

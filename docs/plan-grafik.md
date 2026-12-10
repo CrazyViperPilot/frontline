@@ -3,6 +3,99 @@
 Laufender Plan (Stand 2026-12-10). Jede Sitzung liest nur die Übersicht und ihren eigenen Auftrag. Erledigt → nach `docs/archiv/`
 (macht die Gesamtabnahme, Welle 9).
 
+## Stand (2026-12-10, 12:15 UTC)
+
+Wer was baut, in welcher Umgebung. Fremd = ohne Release, nur Zweig; kommt über „Fremde Zweige zusammenführen“ nach `main`.
+
+| Welle | Paket | Umgebung, Modell, Stufe | Stand |
+|---|---|---|---|
+| 1–3 | Grafik HDR (Grundlage, Bloom, Kantenglättung, Leuchtende Quellen, Abnahme) | Claude | auf main, v5.393 / v5.397 |
+| 1 | Weiche Schatten | fremd: Neon (Gemini), medium | läuft |
+| 4 | Tilt-Shift | Claude Sonnet, high | auf main, v5.398 |
+| 4 | Glanz – Grundlage | Claude Opus, high | auf main, v5.399 |
+| 4 | Spuren | fremd: ChatGPT | Zweig `codex/spuren` |
+| 4 | Kamerawackeln und Feuerschein | fremd: Neon (Gemini), medium | läuft |
+| 4→5 | Fremde Zweige zusammenführen (Spuren, Kamerawackeln, Weiche Schatten) | Claude Opus, medium | ab 14 Uhr |
+| 5 | Glanz – Fahrzeuge | Neon (Gemini), medium | läuft, nur Zweig |
+| 5 | Glanz – Gebäude | Opus, medium | läuft, nur Zweig |
+| 5 | Glanz – Nässe | Opus, medium | läuft, nur Zweig |
+| 5 | Wasser | fremd: Neon (Gemini), high | wartet auf Kamerawackeln auf main |
+| 5 | Bodennebel und Lichtschächte | Claude Code Opus, high (Neustart nach Abbruch in Antigravity) | läuft, Release selbst |
+| 6 | Fremde Zweige zusammenführen (nur Wasser) | Claude Opus, medium | wartet |
+| 6 | Glanz – Abnahme | Claude Opus, medium | wartet: drei Glanz-Zweige; nie gleichzeitig mit einem anderen Release |
+
+```mermaid
+flowchart TD
+  classDef done fill:#2e7d32,stroke:#1b5e20,color:#fff
+  classDef run fill:#f9a825,stroke:#f57f17,color:#000
+  classDef pushed fill:#c0ca33,stroke:#827717,color:#000
+  classDef wait fill:#eceff1,stroke:#90a4ae,color:#455a64
+  classDef merge fill:#bbdefb,stroke:#1565c0,color:#0d47a1
+  classDef here fill:#d32f2f,stroke:#b71c1c,color:#fff
+
+  subgraph W1["Welle 1"]
+    HG["HDR – Grundlage<br/>✔ v5.393"]:::done
+    WS["Weiche Schatten<br/>Neon medium<br/>läuft"]:::run
+  end
+  subgraph W2["Welle 2"]
+    BL["Bloom ✔"]:::done
+    AA["Kantenglättung ✔"]:::done
+    LQ["Leuchtende Quellen ✔"]:::done
+  end
+  subgraph W3["Welle 3"]
+    HA["HDR – Abnahme<br/>✔ v5.397"]:::done
+  end
+  subgraph W4["Welle 4"]
+    TS["Tilt-Shift<br/>✔ v5.398"]:::done
+    GG["Glanz – Grundlage<br/>✔ v5.399"]:::done
+    SP["Spuren<br/>ChatGPT<br/>Zweig codex/spuren"]:::pushed
+    KW["Kamerawackeln + Feuerschein<br/>Neon medium<br/>läuft"]:::run
+  end
+  FZ["Fremde Zweige zusammenführen<br/>Claude Opus medium, ab 14 Uhr<br/>Spuren + Kamerawackeln + Weiche Schatten"]:::merge
+  subgraph W5["Welle 5"]
+    GF["Glanz – Fahrzeuge<br/>Neon medium<br/>läuft"]:::run
+    GB["Glanz – Gebäude<br/>Opus medium<br/>läuft"]:::run
+    GN["Glanz – Nässe<br/>Opus medium<br/>läuft"]:::run
+    WA["Wasser<br/>Neon high<br/>wartet"]:::wait
+    BN["Bodennebel + Lichtschächte<br/>Claude Code Opus high<br/>läuft, Release selbst"]:::run
+  end
+  FZ2["Fremde Zweige zusammenführen<br/>Claude Opus medium<br/>nur Wasser"]:::merge
+  subgraph W6["Welle 6"]
+    GA["Glanz – Abnahme<br/>Claude Opus medium"]:::wait
+  end
+  subgraph W7["Welle 7"]
+    GL["Gefechtslicht<br/>Sonnet high"]:::wait
+    ZG["Zerstörung – Grundlage<br/>Opus high"]:::wait
+  end
+  subgraph W8["Welle 8"]
+    ZT["Zerstörung – Trümmer + Brand<br/>Sonnet high"]:::wait
+  end
+  subgraph W9["Welle 9"]
+    GES["Grafik – Gesamtabnahme<br/>Opus high"]:::wait
+  end
+  HERE(("Wir<br/>stehen hier")):::here
+  HERE -.-> W5
+
+  HG --> BL & AA & LQ --> HA
+  HA --> TS & GG & KW
+  WS & SP & KW --> FZ
+  GG --> GF & GB & GN
+  GG --> WA
+  FZ -->|Kamerawackeln auf main| WA
+  TS --> BN
+  WA --> FZ2
+  GF & GB & GN --> GA
+  FZ2 -.->|nie gleichzeitig| GA
+  BN -.->|nie gleichzeitig| GA
+  GA --> GL & ZG
+  FZ -->|Spuren auf main| GL
+  ZG --> ZT
+  GL --> ZT
+  ZT & BN & FZ2 --> GES
+```
+
+Wer den Stand ändert (Paket fertig, neu vergeben): Tabelle und Diagramm hier nachführen.
+
 ## Was es schon gibt (gemessen)
 
 - Nachbearbeitung `js/render3d/post3d.js`: Kontaktschatten, Luftdunst, Farbabstimmung; Zwischenbild 8 Bit je Kanal (post3d.js:95),
@@ -37,6 +130,8 @@ Eigenständige Pakete führen sich selbst nach `main` zusammen (CLAUDE.md, Zusam
 
 ## Wellen
 
+Geplante Modelle; wer tatsächlich baut: Abschnitt „Stand“.
+
 | Welle | Paket | Modell | Aufwand | Voraussetzung |
 |---|---|---|---|---|
 | 1 | Grafik HDR – Grundlage | Opus | high | – |
@@ -47,10 +142,10 @@ Eigenständige Pakete führen sich selbst nach `main` zusammen (CLAUDE.md, Zusam
 | 4 | Glanz – Grundlage | Opus | high | HDR – Abnahme |
 | 4 | Spuren | Sonnet | high | – |
 | 4 | Kamerawackeln und Feuerschein | Sonnet | medium | HDR – Abnahme |
-| 5 | Glanz – Fahrzeuge / Gebäude / Nässe (parallel) | Neon (Google); in Claude Sonnet | high | Glanz – Grundlage |
-| 5 | Wasser | Neon (Google); in Claude Sonnet | high | Glanz – Grundlage, Kamerawackeln |
-| 5 | Bodennebel und Lichtschächte | Neon (Google); in Claude Opus | high | Tilt-Shift |
-| 6 | Fremde Zweige zusammenführen (Wasser, Bodennebel) | Opus | high | beide Zweige gepusht |
+| 5 | Glanz – Fahrzeuge / Gebäude / Nässe (parallel) | Sonnet | high | Glanz – Grundlage |
+| 5 | Wasser | Sonnet | high | Glanz – Grundlage, Kamerawackeln |
+| 5 | Bodennebel und Lichtschächte | Opus | high | Tilt-Shift |
+| 6 | Fremde Zweige zusammenführen (was fremd gebaut wurde) | Opus | medium | Zweige gepusht |
 | 6 | Glanz – Abnahme | Opus | medium | Glanz-Teilpakete; erst nach dem Zusammenführen davor (beide machen einen Release) |
 | 7 | Gefechtslicht | Sonnet | high | Glanz – Abnahme, Spuren |
 | 7 | Zerstörung – Grundlage | Opus | high | Glanz – Abnahme |
@@ -78,7 +173,7 @@ Eine Sitzung weiß nicht, was fertig ist oder parallel läuft.
 | 3 | „Grafik HDR – Abnahme“ |
 | 4 | „Tilt-Shift“, „Glanz – Grundlage“, „Spuren“, „Kamerawackeln und Feuerschein“ |
 | 5 | „Glanz – Fahrzeuge“, „Glanz – Gebäude“, „Glanz – Nässe“, „Wasser“, „Bodennebel und Lichtschächte“ |
-| 6 | erst „Fremde Zweige zusammenführen“ (Wasser, Bodennebel), danach „Glanz – Abnahme“ |
+| 6 | erst „Fremde Zweige zusammenführen“ (Wasser), danach „Glanz – Abnahme“ |
 | 7 | „Gefechtslicht“, „Zerstörung – Grundlage“ |
 | 8 | „Zerstörung – Trümmer und Brand“ |
 | 9 | „Grafik – Gesamtabnahme“ |
@@ -86,7 +181,7 @@ Eine Sitzung weiß nicht, was fertig ist oder parallel läuft.
 Nächste Welle: wenn die Berichte einen Commit auf main nennen; nach Teilpaketen (Welle 2, Glanz-Teile in Welle 5), wenn alle ihre
 Zweige gepusht haben. Zu früh gestartet ist harmlos: Jeder Auftrag prüft seine Voraussetzung und bricht sonst ab.
 „Weiche Schatten“ und „Spuren“ hängen an keiner Welle und können jederzeit laufen.
-Welle 5 läuft bei Neon (Google), siehe „Welle 5 bei Neon“ im nächsten Abschnitt.
+Welle 5 läuft verteilt (Neon, Opus, Claude Code), siehe „Stand“ und „Welle 5 verteilt“ im nächsten Abschnitt.
 
 ## Pakete außerhalb von Claude (ChatGPT, Codex …)
 
@@ -117,13 +212,14 @@ Bericht: je Zweig zusammengeführt ja/nein mit Grund, Release-Version, Messwerte
 Aufwand medium; high, wenn ein Zweig offene Messentscheidungen hat (Bodennebel: Lichtschächte, 2-ms-Regel). Offene
 Messentscheidungen hier treffen: messen, Schalter je Detailstufe setzen, im Bericht begründen.
 
-### Welle 5 bei Neon (Google)
+### Welle 5 verteilt
 
-Alle fünf Sitzungen der Welle 5 laufen bei Neon, parallel, je mit Kurzprompt und dem Anhang oben. Start, sobald Welle 4 auf
-`main` ist: Tilt-Shift, Glanz – Grundlage und (über „Fremde Zweige zusammenführen“) Kamerawackeln.
+Wer welches Paket baut: Abschnitt „Stand“. Die Glanz-Teile pushen in jeder Umgebung nur ihren Zweig (gemeinsamer Anfang);
+Wasser läuft fremd mit dem Anhang oben; Bodennebel läuft in Claude Code und führt sich selbst nach `main` zusammen
+(vor dem Release erneut `git pull origin main`).
 
-Danach, nacheinander und nie gleichzeitig (jeder macht einen Release):
-1. „Fremde Zweige zusammenführen“ mit den Zweigen von Wasser und Bodennebel (Opus, high).
+Danach, nacheinander und nie gleichzeitig (jeder macht einen Release; Bodennebel ebenso):
+1. „Fremde Zweige zusammenführen“ mit dem Zweig von Wasser (Opus, medium).
 2. „Glanz – Abnahme“ (Opus, medium): findet die drei Glanz-Zweige selbst.
 
 ---

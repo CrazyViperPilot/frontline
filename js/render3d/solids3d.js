@@ -7,9 +7,12 @@
 // umgedreht (nicht bei wound: true, Modelle aus Dateien, units/meshunit.js), so dass alle Dreiecke gegen den Uhrzeigersinn um ihre Außennormale laufen (three dreht die Spiegelung selbst um).
 // Weggelassen: Körper mit only === 'top' (3D ist die Iso-Welt). Ignoriert im MVP: mat/matWhole (Materialfotos), noLine, under, on
 // (Tiefenpuffer ersetzt die Malreihenfolge), vary. Später Textur: mat/matWhole als Bild je Fläche (materials.js).
+// Glanz (Paket „Glanz – Grundlage“): Körper mit gloss (Name einer Klasse aus BALANCE.gloss3d.classes) bekommen das Eckattribut aGloss
+// (Klassennummer, shade3d.js glossIndex); ohne Angabe 0 = matt.
 import * as THREE from '../vendor/three/three.module.min.js';
 import { mix, rgbOf } from '../render/color.js';
 import { indexGeometry } from './index3d.js';
+import { glossIndex } from './shade3d.js';
 
 const CHAR = '#2a2623'; // Farbe verbrannter Wracks (wie painter.js)
 const CHAR_K = 0.78; // Anteil Richtung CHAR
@@ -115,17 +118,19 @@ export const charColor = (hex) => mix(hex, CHAR, CHAR_K);
  * Körperliste → BufferGeometry (gleiche Ecken zusammengelegt, indexGeometry): position, normal, color (sRGB 0 … 1), wahlweise aTint (1 auf getönten Flächen, 0 sonst).
  * opts.charred: verbrannt (Wrack; bei so.tint bleibt die Eckfarbe neutral, der Aufrufer tönt die Instanzfarbe mit charColor);
  * opts.part: 'opaque' (nur Körper ohne alpha), 'alpha' (nur durchscheinende), sonst alle; opts.tint: aTint-Attribut schreiben.
+ * aGloss (Glanzklasse je Ecke, so.gloss): geschrieben bei opts.gloss oder wenn ein gezeigter Körper gloss hat (Shader, die aGloss lesen,
+ * brauchen das Attribut: opts.gloss: true).
  */
 export function solidsToGeometry(solids, opts = {}) {
   const pos = [];
   const nor = [];
   const col = [];
   const tint = opts.tint ? [] : null;
-  for (const so of solids) {
-    if (!shown(so)) continue;
-    if (opts.part === 'opaque' && so.alpha !== undefined) continue;
-    if (opts.part === 'alpha' && so.alpha === undefined) continue;
+  const used = solids.filter((so) => shown(so) && !(opts.part === 'opaque' && so.alpha !== undefined) && !(opts.part === 'alpha' && so.alpha === undefined));
+  const gloss = opts.gloss || used.some((so) => so.gloss !== undefined) ? [] : null;
+  for (const so of used) {
     const isTint = !!so.tint;
+    const gk = gloss ? glossIndex(so.gloss) : 0;
     const baseCol = opts.charred && !isTint ? mix(so.col, CHAR, CHAR_K) : so.col;
     const fcols = so.fcol && !opts.charred ? so.fcol : null;
     // Flächen mit Außennormale und (ggf. umgedrehter) Eckenfolge sammeln
@@ -197,6 +202,7 @@ export function solidsToGeometry(solids, opts = {}) {
           nor.push(n[0], n[1], n[2]);
           col.push(cr, cg, cb);
           if (tint) tint.push(faceTint);
+          if (gloss) gloss.push(gk);
         }
       }
     }
@@ -206,6 +212,7 @@ export function solidsToGeometry(solids, opts = {}) {
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   if (tint) g.setAttribute('aTint', new THREE.Float32BufferAttribute(tint, 1));
+  if (gloss) g.setAttribute('aGloss', new THREE.Float32BufferAttribute(gloss, 1));
   indexGeometry(g);
   g.computeBoundingBox();
   return g;
@@ -213,16 +220,20 @@ export function solidsToGeometry(solids, opts = {}) {
 
 /**
  * Gemeinsame Geometrie für alle Teams (Instancing in units3d.js): position, normal, color (sRGB 0 … 1 Grundfarbe),
- * aPaint (Farbrolle 0 … 6, Mischanteil t zur Grundfarbe), aUv (Modell-px für Lackfotos), aMat (0 ohne, 1 armor, 2 paint).
- * solidsByTeam: [S0, S1, S2, S3] der 4 Teams; palettes: [team][role] = [r, g, b] (0 … 255).
+ * aPaint (Farbrolle 0 … 6, Mischanteil t zur Grundfarbe), aUv (Modell-px für Lackfotos), aMat (0 ohne, 1 armor, 2 paint),
+ * aGloss (Glanzklasse: so.gloss, sonst bei Teamfarbe opts.teamGloss[Rolle], sonst 0 = matt).
+ * solidsByTeam: [S0, S1, S2, S3] der 4 Teams; palettes: [team][role] = [r, g, b] (0 … 255);
+ * opts.teamGloss: { Rolle: Klasse } für Flächen in Teamfarbe (Rolle aus UNIT_ROLES, Mischanteil t < 1), z. B. { body: 'paint' }.
  */
-function teamSolidsToGeometry(solidsByTeam, palettes) {
+function teamSolidsToGeometry(solidsByTeam, palettes, opts = {}) {
   const pos = [];
   const nor = [];
   const col = [];
   const paint = [];
   const uv = [];
   const mat = [];
+  const gloss = [];
+  const teamGloss = opts.teamGloss ?? {};
   const s0 = solidsByTeam[0];
   for (let si = 0; si < s0.length; si++) {
     const so = s0[si];
@@ -269,6 +280,7 @@ function teamSolidsToGeometry(solidsByTeam, palettes) {
         dec = decomposeTeamColor(fHex, palettes);
       }
       const [X, Y] = uvAxes(F.n);
+      const gk = glossIndex(so.gloss ?? (dec.t < 1 ? teamGloss[UNIT_ROLES[dec.role]] : undefined));
       for (let i = 1; i < F.pts.length - 1; i++) {
         for (const p of [F.pts[0], F.pts[i], F.pts[i + 1]]) {
           const n = vn(F, p);
@@ -278,6 +290,7 @@ function teamSolidsToGeometry(solidsByTeam, palettes) {
           paint.push(dec.role, dec.t);
           uv.push(p[0] * X[0] + p[1] * X[1] + p[2] * X[2], p[0] * Y[0] + p[1] * Y[1] + p[2] * Y[2]);
           mat.push(matIdx);
+          gloss.push(gk);
         }
       }
     }
@@ -289,6 +302,7 @@ function teamSolidsToGeometry(solidsByTeam, palettes) {
   g.setAttribute('aPaint', new THREE.Float32BufferAttribute(paint, 2));
   g.setAttribute('aUv', new THREE.Float32BufferAttribute(uv, 2));
   g.setAttribute('aMat', new THREE.Float32BufferAttribute(mat, 1));
+  g.setAttribute('aGloss', new THREE.Float32BufferAttribute(gloss, 1));
   indexGeometry(g);
   g.computeBoundingBox();
   return g;
@@ -356,11 +370,11 @@ export function modelGeometry(key, solids, opts = {}) {
   return g;
 }
 
-/** Gemeinsame Team-Geometrie eines Modells mit Zwischenspeicher je key (ohne Team). */
-export function modelTeamGeometry(key, solidsByTeam, palettes) {
+/** Gemeinsame Team-Geometrie eines Modells mit Zwischenspeicher je key (ohne Team); opts wie teamSolidsToGeometry (je key gleich). */
+export function modelTeamGeometry(key, solidsByTeam, palettes, opts = {}) {
   let g = teamCache.get(key);
   if (!g) {
-    g = teamSolidsToGeometry(solidsByTeam, palettes);
+    g = teamSolidsToGeometry(solidsByTeam, palettes, opts);
     teamCache.set(key, g);
   }
   return g;

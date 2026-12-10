@@ -88,8 +88,43 @@ Schnittstellen und Reihenfolge so lassen; jedes Paket ändert nur seine Dateien 
   Ziel (die Leinwand), `cfg` = `BALANCE.post3d.aa` (`edge`, `edgeMin`, `sub`). Stummel: Kopie 1 : 1 (bitgleich zu `?aa=0`).
 - Tests: `test/hdr3d.test.js` (Tonkurve, Werte, Schalter, Ziele je Stufe in Node).
 
+## Glanz (`shade3d.js`, Paket „Glanz – Grundlage“)
+Vertrag für die Folgepakete **Fahrzeuge** (`units3d.js`, `wrecks3d.js`, `props3d.js`), **Gebäude** (`kit3d.js` und die Gebäudefamilien) und
+**Nässe** (`weather3d.js`, `ways3d.js`). Sie ändern `shade3d.js` und `solids3d.js` nicht; in `BALANCE.gloss3d` nur Werte ihrer Klassen, neue
+Klassen nur hinten anfügen (die Reihenfolge ist der Wert von `aGloss`).
+- **Klassen** (`BALANCE.gloss3d.classes`, je `gloss` 0 … 1 Glätte, `metal` 0 … 1): `matte` (0, Körper ohne Angabe), `paint`, `metal`, `glass`,
+  `sheet`, `brick`, `plaster`, `leaves`, `wet`. `GLOSS_CLASSES` (Namen in Reihenfolge), `glossIndex(name)` → Nummer (unbekannt: Fehler).
+  `gloss` 0 heißt matt, auch bei `metal` 1: Alles Glänzende ist mit `gloss` gewichtet.
+- **Eckattribut** `aGloss` (float, Klassennummer): `solidsToGeometry` schreibt es, wenn ein Körper `gloss: '<Klasse>'` trägt oder `opts.gloss`
+  gesetzt ist (sonst fehlt es, Geometrie wie bisher); `modelTeamGeometry(key, S, pal, { teamGloss: { Rolle: Klasse } })` schreibt es immer
+  (Körper-`gloss` vor Teamrolle, sonst 0). Eigene Geometrien (Baukasten, Boden) legen es selbst an oder nehmen eine Klasse als Uniform.
+  Ein Shader, der `aGloss` liest, braucht das Attribut in jeder Geometrie (fehlende Attribute haben in WebGL keinen sicheren Wert).
+- **Uniforms**: `{ ...eigene, ...GLOSS_UNIFORMS }` in das ShaderMaterial (geteilte Objekte; `setGlossFrame(mood, hdr, on)` setzt sie einmal je
+  Bild vor „Objekte“ in `renderer3d.js`): `uGlossTab` (gloss, metal je Klasse; Detail ohne `gloss`: alle 0), `uSkyH`, `uSkyZ` (Himmel je
+  Lichtstimmung, `sky`), `uSunSpec` (Sonnenfarbe × `sun.k`), `uGlossHdr` (`hdrMax` bei `renderer.hdr`, sonst 0).
+- **Vertex-Shader**: `${GLOSS_VS_GLSL}` einbinden, `varying vec2 vGloss; … vGloss = glossOf(aGloss);` (oder eine feste Klasse über die Tabelle).
+- **Fragment-Shader** (`${SHADE_GLSL}`, Achsen wie `vN`: Spielachsen, z oben; `eye = eyeDir()`, `L` = Sonne wie `uLight`, `gm = vGloss`):
+  - `envColor(dir)`: Himmel in Richtung `dir`, Verlauf Horizont → Zenit, unter dem Horizont zum Boden (`ground` × Horizont) abgedunkelt; ohne Textur.
+    Senkrechte Flächen spiegeln aus der Draufsicht vor allem den Boden; wer dort Himmel zeigen will (Fenster), ruft `envColor` mit `abs(dir.z)`.
+  - `shadeSpec(c, n, L, eye, gm)`: Sonnenglanz (Blinn-Phong, Exponent `pMin` … `pMax` log. nach gloss, Normierung (p + 8)/(8π), Fresnel
+    Schlick mit F0 = mix(`f0`, c, metal)) plus Spiegelung `envColor(reflect(−eye, n))` × Fresnel × `env`; alles × gloss. Abweichung vom Plan:
+    `c` als erster Parameter (Metall färbt den Glanz).
+  - `shadeKd(n, eye, gm)`: Anteil der eigenen Farbe (1 bei gloss 0; weniger um die gespiegelte Energie, Metall fast ohne eigene Farbe).
+  - `shadeGloss(c, n, L, gm)` = `shade(c, n, L) · shadeKd` (Himmelslicht, Sonne, Kantenlicht wie bisher).
+  - `glossOut(diffus, glanz)` → `gl_FragColor` **deckender** Materialien (`transparent: false`): `min(min(diffus, 1) + glanz, 1)`; bei HDR
+    Alpha = 1 − Überschuss / `hdrMax` (Überschuss = was der Glanz über 1 hebt; helle matte Farben zählen nicht). Durchsichtige oder
+    gemischte Materialien (Alpha < 1, Blending) nehmen `vec4(min(diffus + glanz, 1.0), a)`: Ihr Glanz bleibt bei 1.
+  Beispiel (`units3d.js`): `gl_FragColor = glossOut(shadeGloss(col, n, uLight, vGloss) * ao, shadeSpec(col, n, uLight, eyeDir(), vGloss) * ao);`
+- **HDR**: Die Klemme (`post3d.clamp`, nach „Objekte“) schneidet Farben bei 1 ab und lässt Alpha (≤ 1) stehen; danach addiert `glossLift`
+  (Vollbild-Viereck, feste Mischung `OneMinusDstAlphaFactor`, `OneFactor`, Alpha wieder 1) `hdrMax · (1 − Alpha)` in der Sonnenfarbe der Stimmung.
+  Was vor der Klemme im Zwischenbild Alpha < 1 schreibt, ohne Glanz zu sein, würde aufgehellt: Gemessen (Browser, Seed 7, Tag, Winter, Regen,
+  Fluss, Nacht, je 5 Ausschnitte) schreiben Gelände, Wasser, Wege, Bodenmarken, Schatten, Gebäude und Wetter Alpha 1 (Blending hält 1). Neue Shader in „Objekte“ prüfen das.
+- **Nacht**: `sky.night` fast schwarz, `sun.night` schwach; die Lichtstimmung multipliziert danach ohnehin. **Kosten**: kein Texturzugriff,
+  matte Flächen springen in `shadeSpec` sofort zurück; ein Vollbild-Viereck je Bild bei HDR. Tests: `test/glanz3d.test.js` (JS-Spiegel
+  `shadeSpecJs`, `shadeKdJs`, `glossOutJs` aus denselben Konstanten wie das GLSL).
+
 ## Licht und Schatten (`sun3d.js`)
-- Licht der Objekte (`shade3d.js`, `SHADE_GLSL`): Himmelslicht nach Neigung der Fläche (oben hell, unten dunkel), Sonne mit warmem, Eigenschatten mit kühlem Ton, Kantenlicht quer zum Blick; gemeinsam für Einheiten, Wracks, Props, Natur, Baumrinde und Baukasten (Bodenflächen ausgenommen).
+- Licht der Objekte (`shade3d.js`, `SHADE_GLSL`): Himmelslicht nach Neigung der Fläche (oben hell, unten dunkel), Sonne mit warmem, Eigenschatten mit kühlem Ton, Kantenlicht quer zum Blick; gemeinsam für Einheiten, Wracks, Props, Natur, Baumrinde und Baukasten (Bodenflächen ausgenommen); Glanz: Abschnitt „Glanz“.
 - Sonne = `lightVec` (wie Bodenlicht): feste Himmelsrichtung `LIGHT_AZ` (`render/ground.js`), dreht nicht mit der Kamera (Paket „Sonne fest“;
   bei Drehung 0 Licht von rechts oben im Bild). Gemalte Schatten der Stufe „Aus“ folgen ihr über `camera.sunShift` bzw. `sunSkew` (`mapprops.js`), in 3D mit der Höhe der Lichtstimmung (`BALANCE.lights3d.elev`). Farbe der Stimmung: `screen3d.drawMood` (pixelgleich zu `render/mood.js`).
 - Lichter (`lights3d.js`, Durchlauf „Lichter“ nach „Wetter“): Gebäude (Ebene `GLOW`) noch einmal mit `setKitGlow` (nur leuchtende Fenster und Lampen, `discard` für alles andere, additiv) und Lichtflecken der Laternen/Häuser/Mündungsfeuer (Scheiben, Tiefentest gegen „Objekte“) rein additiv direkt in den WebGL-Bildpuffer; Kriegsnebel-Dämpfung (Nebeltextur `uFog`, Schalter `uFogOn`) erfolgt direkt in beiden Shadern.

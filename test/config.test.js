@@ -183,7 +183,9 @@ test('Stadt (v5.20, Paket „Import“): Zellenarten stabil, Kerosin-Raffinerie 
 // die niemand mehr liest. Verzeichnisse mit erzeugten Schlüsseln (Forschungen je Ast) sind ausgenommen. UNUSED listet die heute
 // bekannten toten Schlüssel; wer einen löscht oder wieder liest, streicht ihn hier (der Test meldet das).
 const UNUSED = [];
-const SKIP = new Set(['RESEARCH.items', 'RESEARCH.lanes', 'CITY.import.price', 'CITY.chain']); // Preise und Bedarf je Rohware: Schlüssel aus dem Register IMPORTS (test/registry.test.js prüft sie)
+// Preise und Bedarf je Rohware: Schlüssel aus dem Register IMPORTS (test/registry.test.js prüft sie); Glanzklassen: Register, gelesen über
+// Object.keys (render3d/shade3d.js GLOSS_CLASSES, test/glanz3d.test.js prüft sie)
+const SKIP = new Set(['RESEARCH.items', 'RESEARCH.lanes', 'CITY.import.price', 'CITY.chain', 'BALANCE.gloss3d.classes']);
 test('Datenschlüssel: jeder wird im Code gelesen (außer der Liste bekannter toter Schlüssel)', () => {
   const root = fileURLToPath(new URL('../js/', import.meta.url));
   const files = readdirSync(root, { recursive: true }).filter((f) => f.endsWith('.js') && !f.startsWith('data'));

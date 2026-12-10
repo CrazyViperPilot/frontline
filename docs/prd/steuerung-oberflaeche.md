@@ -267,6 +267,10 @@
     Wänden und Fahrzeugen nach (FXAA, `BALANCE.post3d.aa`, schonend eingestellt: Gras, Putz und Schnee bleiben scharf); „Hoch“ lässt alles,
     was heller als Weiß ist, weich in die Umgebung strahlen (Bloom, `BALANCE.post3d.bloom`). „Mittel“ (Standard auf Telefonen) bleibt ohne
     Bloom, weil die Verkleinerungskette auf schwachen Grafikchips am meisten kostet. Vergleich: `?hdr=0`, `?bloom=0`, `?aa=0`.
+    Glanz (Schalter `gloss` je Stufe, `BALANCE.gloss3d`, `js/render3d/shade3d.js`): Auf „Hoch“ und „Mittel“ glänzen Objekte je Materialklasse
+    (matt, Lack, Metall, Glas, Blech, Ziegel, Putz, Laub, nass): Sonnenglanz und Spiegelung des Himmels in den Farben der Lichtstimmung,
+    an schräg gesehenen Flächen stärker (Fresnel); nachts spiegelt kaum etwas. Bisher glänzt der Teamlack der Fahrzeuge und Luftfahrzeuge
+    seidenmatt, Soldaten bleiben matt; mit Fließkomma-Zwischenbild darf der Glanz heller als Weiß werden (Bloom). „Niedrig“ ohne Glanz.
     Leuchtende Quellen (`BALANCE.post3d.emit`, nur mit Fließkomma-Zwischenbild): Feuerball und heißer Kern, Flammen, Blitz und Funken der
     Explosion, Mündungsfeuer, Leuchtspur, Raketenflamme und Täuschkörper sowie nachts die Fenster und Lampen der Gebäude und die Leuchtköpfe
     der Laternen schreiben Werte über 1 ins Bild und erscheinen als hellere, weißgelbe Kerne. Die Lichtstimmung färbt sie nicht ein

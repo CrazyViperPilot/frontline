@@ -1,0 +1,1 @@
+**Glanz – Grundlage** (§ Steuerung und Oberfläche, nur Bild): Objekte können glänzen: Sonnenglanz und Spiegelung des Himmels je Lichtstimmung mit Fresnel, Materialklassen in `BALANCE.gloss3d` (matt, Lack, Metall, Glas, Blech, Ziegel, Putz, Laub, nass); zuerst glänzt der Teamlack der Fahrzeuge seidenmatt, mit HDR auch über Weiß (Bloom). Detail „Niedrig“ bleibt ohne Glanz.

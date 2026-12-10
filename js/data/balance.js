@@ -10,7 +10,7 @@
 //   KI-Schwierigkeit difficulty (weitere KI-Werte: ai.js)
 //   Kampf, Gelände   height, slope, airFire, sightHeight, fogInterval, stealth, garrison, fortress, commander, formation, jets
 //   Wetter, Technik  weather, river (Forschung: js/data/research.js)
-//   Nur Optik        scars, animals, effects, graphics, detail3d, shadows3d, lights3d, wrecks3d
+//   Nur Optik        scars, animals, effects, graphics, detail3d, shadows3d, lights3d, wrecks3d, gloss3d
 //   Bewegung, Sicht  move, path (Wegsuche), fog, formation, scanStagger, spawnRing, shellSpeed, combat, notify (Meldedauern)
 //   Startmenü        menuDefaults
 //   Texte, Farben    resNames, teamNames, teamColors
@@ -501,9 +501,10 @@ export const BALANCE = {
       // wear: Stärke der Verwitterung an Gebäuden (Schmutz, Streifen, Dachflecken; render3d/kit3d.js, BALANCE.build3d), 0 = aus
       // hdr: Zwischenbild mit Fließkomma (Lichter über 1, Tonkurve post3d.hdr; nur mit post und wenn das Gerät es kann);
       // bloom: Leuchten heller Stellen (render3d/bloom3d.js, post3d.bloom; nur mit hdr); aa: Kantenglättung (render3d/aa3d.js, post3d.aa; nur mit post)
-      low: { treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false, post: false, ao: false, softFx: false, after: 0, land: false, grass: 0, wear: 0, hdr: false, bloom: false, aa: false },
-      mid: { treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true, post: true, ao: true, softFx: true, after: 0.5, land: true, grass: 0, wear: 1, hdr: true, bloom: false, aa: true },
-      high: { treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true, post: true, ao: true, softFx: true, after: 1, land: true, grass: 1, wear: 1, hdr: true, bloom: true, aa: true },
+      // gloss: Glanz und Himmelsspiegelung der Objekte (render3d/shade3d.js, BALANCE.gloss3d); aus = alle Klassen matt (Bild wie ohne Glanz)
+      low: { treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false, post: false, ao: false, softFx: false, after: 0, land: false, grass: 0, wear: 0, hdr: false, bloom: false, aa: false, gloss: false },
+      mid: { treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true, post: true, ao: true, softFx: true, after: 0.5, land: true, grass: 0, wear: 1, hdr: true, bloom: false, aa: true, gloss: true },
+      high: { treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true, post: true, ao: true, softFx: true, after: 1, land: true, grass: 1, wear: 1, hdr: true, bloom: true, aa: true, gloss: true },
     },
     phone: 'mid',
     desktop: 'high',
@@ -574,6 +575,49 @@ export const BALANCE = {
     // Die Tonkurve (hdr) drückt alles über knee 0,95 auf höchstens 1 zusammen und lässt den Farbton: über etwa 1,3 bleibt vom Faktor nur
     // noch die Aufhellung dunklerer Ränder und der Bloom; zu große Werte brennen die weichen Ränder der Flecken zu harten Scheiben aus.
     emit: { fire: 1.6, flash: 2, tracer: 2, windows: 2, lamps: 2.5 },
+  },
+  // Glanz der Objekte (render3d/shade3d.js, Paket „Glanz – Grundlage“, nur Bild): Sonnenglanz (Blinn-Phong) und Spiegelung des Himmels
+  // mit Fresnel (Schlick). classes: Materialklassen; ihre Reihenfolge ist der Wert des Eckattributs aGloss (0 = matte = Bild wie ohne
+  // Glanz), darum neue Klassen nur hinten anfügen. gloss 0 … 1: Glätte (0 = kein Glanz, auch bei metal; höher = schmaler, hellerer
+  // Glanzpunkt und stärkere Spiegelung); metal 0 … 1: Metall (Glanz und Spiegelung in der eigenen Farbe, weniger eigene Farbe).
+  // f0: Spiegelanteil senkrecht draufgesehen bei Nichtmetall (Lack, Glas ≈ 0,04); pMin, pMax: Breite des Glanzpunkts (Exponent) bei
+  // gloss 0 und 1; sun: Stärke des Sonnenglanzes je Lichtstimmung (Farbe der Sonne, 0 … 255, mal k); env: Stärke der Himmelsspiegelung;
+  // ground: Helligkeit des gespiegelten Bodens (Blick nach unten) als Anteil der Horizontfarbe; sky: Himmel je Lichtstimmung als Verlauf
+  // Horizont (h) → Zenit (z), 0 … 255, nachts fast schwarz (kaum Spiegelung); none: Wert ohne Lichtstimmung.
+  // hdrMax: Glanz darf mit HDR (Detail „hdr“) bis 1 + hdrMax über Weiß gehen (Bloom), 0 = bei 1 begrenzt wie ohne HDR.
+  gloss3d: {
+    classes: {
+      matte: { gloss: 0, metal: 0 }, // matt: Bild wie ohne Glanz (Körper ohne Angabe)
+      paint: { gloss: 0.45, metal: 0 }, // Lack (seidenmatt), Teamlack der Fahrzeuge
+      metal: { gloss: 0.7, metal: 1 }, // blankes Metall (Rohre, Ketten, Felgen)
+      glass: { gloss: 0.95, metal: 0 }, // Glas (Fenster, Kanzeln)
+      sheet: { gloss: 0.55, metal: 0.5 }, // Blech (Dächer, Wellblech)
+      brick: { gloss: 0.1, metal: 0 }, // Ziegel
+      plaster: { gloss: 0.05, metal: 0 }, // Putz, Beton
+      leaves: { gloss: 0.25, metal: 0 }, // Laub
+      wet: { gloss: 0.85, metal: 0 }, // nass (Asphalt, Pflaster bei Regen)
+    },
+    f0: 0.04,
+    pMin: 8,
+    pMax: 512,
+    sun: {
+      k: 2.5,
+      none: [255, 248, 235],
+      morning: [255, 222, 190],
+      day: [255, 248, 235],
+      evening: [255, 190, 130],
+      night: [40, 48, 70],
+    },
+    env: 1,
+    ground: 0.45,
+    sky: {
+      none: { h: [205, 218, 228], z: [110, 152, 205] },
+      morning: { h: [236, 206, 190], z: [120, 150, 200] },
+      day: { h: [205, 218, 228], z: [110, 152, 205] },
+      evening: { h: [240, 176, 128], z: [92, 104, 150] },
+      night: { h: [22, 28, 44], z: [8, 11, 22] },
+    },
+    hdrMax: 1,
   },
   // Bildrate (Pausenmenü „Bildrate“, nur Darstellung): höchstens so viele Bilder je Sekunde (0 = frei, so schnell wie der Bildschirm).
   // 60 reichen für ein Echtzeit-Strategiespiel und schonen Grafikkarte, Lüfter und Akku auf 120- bis 144-Hz-Bildschirmen.

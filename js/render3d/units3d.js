@@ -3,7 +3,7 @@
 // Körperlisten wie die gemalten Bilder (unitpaint.js unitModel, Umsetzung solids3d.js modelTeamGeometry). Teamfarbe je Instanz über
 // aTeam (Index in uPal, alle 7 Rollen der Lackierung inklusive gemischter Tarnfarben); Lackfoto (armor/paint aus materials.js) wie im
 // Baukasten (kit3d.js) per overlay, wenn geladen. Drehung stufenlos (u.angle, Turm folgt aim); Rotoren und Nachbrenner malt weiter
-// unitpaint.js (drawUnitIso mit body = false). Licht wie painter.js: 0,56 + 0,44 · max(0, n · L), am Boden etwas dunkler. Fahrzeuge
+// unitpaint.js (drawUnitIso mit body = false). Licht und Glanz aus shade3d.js (Teamlack der Fahrzeuge glänzt), am Boden etwas dunkler. Fahrzeuge
 // Luftfahrzeuge und seit Paket „Rest nach 3D“ auch Soldaten werfen Schatten (Ebene CAST); gemalt wird kein Fußschatten mehr.
 import * as THREE from '../vendor/three/three.module.min.js';
 import { unitModel, unitLook, paintOf, SHOWROOM, FLAME, unitBurn, ISO_SCALE } from '../render/unitpaint.js';
@@ -12,11 +12,15 @@ import { MATS } from '../render/materials.js';
 import { modelTeamGeometry, UNIT_MATS, UNIT_ROLES, trisOf } from './solids3d.js';
 import { HEIGHT_SCALE } from './camera3d.js';
 import { CAST } from './sun3d.js';
-import { SHADE_GLSL } from './shade3d.js';
+import { SHADE_GLSL, GLOSS_VS_GLSL, GLOSS_UNIFORMS } from './shade3d.js';
+import { UNITS } from '../data/units.js';
 
 export { ISO_SCALE }; // Übergröße der Modelle gegenüber ihrer Grundfläche (unitpaint.js)
 const INIT_CAP = 64; // Startkapazität je InstancedMesh; wächst bei Bedarf (Verdopplung)
 const TEX_SIZE = 256; // Kantenlänge der Lackfotos (armor, paint)
+// Glanz (Paket „Glanz – Grundlage“, shade3d.js): Teamlack der Fahrzeuge und Luftfahrzeuge als Klasse „paint“ (BALANCE.gloss3d);
+// Westen und Soldaten bleiben matt. Klasse je Farbrolle (UNIT_ROLES) der Teamlackierung.
+const TEAM_GLOSS = { body: 'paint', dark: 'paint', light: 'paint', camo: 'paint', mark: 'paint', air: 'paint' };
 
 const TEAM_SLOTS = [0, 1, 2, 3, -1, SHOWROOM]; // 0..3 Teams, 4 neutral, 5 Ausstellungsstück
 const PAL_RGB = TEAM_SLOTS.map((t) => UNIT_ROLES.map((r) => rgbOf(paintOf(t)[r])));
@@ -32,11 +36,14 @@ attribute float aTeam;
 attribute vec2 aPaint;
 attribute vec2 aUv;
 attribute float aMat;
+attribute float aGloss;
 varying vec3 vN;
 varying vec3 vCol;
 varying float vZ;
 varying vec2 vUv;
 varying float vMat;
+varying vec2 vGloss;
+${GLOSS_VS_GLSL}
 void main() {
   mat4 m = modelMatrix * instanceMatrix;
   // Normale: Modell → three mit modelMatrix·instanceMatrix (Wurzel X = x, Y = S·z, Z = y), zurück in Spielachsen (x, y, z)
@@ -47,12 +54,12 @@ void main() {
   vZ = position.z;
   vUv = aUv;
   vMat = aMat;
+  vGloss = glossOf(aGloss);
   gl_Position = projectionMatrix * viewMatrix * m * vec4(position, 1.0);
 }`;
 
 const FS = `
 uniform vec3 uLight;
-uniform float uAlpha;
 uniform float uTexOn;
 uniform sampler2D uArmor;
 uniform sampler2D uPaint;
@@ -63,6 +70,7 @@ varying vec3 vCol;
 varying float vZ;
 varying vec2 vUv;
 varying float vMat;
+varying vec2 vGloss;
 ${SHADE_GLSL}
 void main() {
   vec3 col = vCol;
@@ -75,7 +83,9 @@ void main() {
     col = mix(col, ov, a);
   }
   float ao = vZ < 7.0 ? 0.8 + 0.2 * max(0.0, vZ) / 7.0 : 1.0; // bodennahe Flächen etwas dunkler
-  gl_FragColor = vec4(min(shade(col, normalize(vN), uLight) * ao, vec3(1.0)), uAlpha); // Licht: shade3d.js
+  vec3 n = normalize(vN);
+  // Licht und Glanz: shade3d.js (matt: wie shade(), deckend, mit HDR Glanz über 1 im Alpha)
+  gl_FragColor = glossOut(shadeGloss(col, n, uLight, vGloss) * ao, shadeSpec(col, n, uLight, eyeDir(), vGloss) * ao);
 }`;
 
 // ---------- Lackfotos (armor, paint; wie kit3d.js, einmal je Browser-Lauf) ----------
@@ -322,13 +332,13 @@ export class Units3D {
       uniforms: {
         uLight: this.uLight,
         uS: { value: HEIGHT_SCALE },
-        uAlpha: { value: 1 },
         uPal: { value: PAL_VEC },
         uTexOn: { value: unitTexReady ? 1 : 0 },
         uArmor: { value: tex.armor },
         uPaint: { value: tex.paint },
         uTile: { value: new THREE.Vector2(MATS.armor.tile, MATS.paint.tile) },
         uMatAlpha: { value: new THREE.Vector2(MATS.armor.alpha, MATS.paint.alpha) },
+        ...GLOSS_UNIFORMS,
       },
       vertexShader: VS,
       fragmentShader: FS,
@@ -458,7 +468,7 @@ export class Units3D {
       const m = unitModel(type, tm, look);
       return turret ? m.turret.S : m.S;
     });
-    return modelTeamGeometry(partKey, solidsByTeam, PAL_RGB);
+    return modelTeamGeometry(partKey, solidsByTeam, PAL_RGB, UNITS[type]?.armor === 'inf' ? {} : { teamGloss: TEAM_GLOSS });
   }
 
   /**

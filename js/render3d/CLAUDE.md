@@ -32,7 +32,7 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `ways3d.js` – Bodenschicht: Straßen, Wege, Gleise, Felder, Pflaster, Schienen. `Ways3D`, `railGeometry`
 - `weather3d.js` – Wetter in 3D: Regen, Schnee, nasser Boden. `Weather3D`, `weatherShares`, `wetGround`
 - `lights3d.js` – Durchlauf „Lichter“ (Fenster, Laternen, Schein). `Lights3D`, `lightSources`, `flashSources`, `GLOW`
-- `shade3d.js` – Licht der Objekte (GLSL-Baustein). `SHADE`, `SHADE_GLSL`
+- `shade3d.js` – Licht und Glanz der Objekte (GLSL). `SHADE_GLSL`, `setGlossFrame`, `glossLift`
 - `outline3d.js` – Tiefenbild, Umrisslinien. `Outline3D`
 - `post3d.js` – Nachbearbeitung, HDR-Bildkette: Kontaktschatten, Dunst, Tonkurve, Farbabstimmung. `Post3D`, `toneMap`
 - `bloom3d.js` – Bloom aus dem HDR-Zwischenbild (Vertrag: `docs/architektur/render3d.md`). `Bloom3D`

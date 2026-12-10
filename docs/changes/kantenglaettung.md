@@ -1,0 +1,1 @@
+**Kantenglättung (FXAA)** (Ansicht 3D, nur Bild): Treppenkanten an Dächern, Wänden und Fahrzeugen werden im fertigen Bild geglättet (`aa3d.js`, FXAA 3.11, Werte `BALANCE.post3d.aa`; ab Detailstufe Mittel, `?aa=0` schaltet ab).

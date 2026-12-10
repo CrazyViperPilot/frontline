@@ -227,7 +227,7 @@ export const KEYS = [
   ['F4', `Luftschlag (auch der Knopf „✈ Luftschlag“ rechts): Ziel oder Punkt anklicken; bis zu ${CITY.air.strike.maxJets} startbereite Jets mit ` +
     'Bodenwaffen (F-16, Su-27, A-10) starten, greifen an und landen danach wieder'],
   ['F2', 'Ton an/aus (auch der Lautsprecher-Knopf oben) · Lautstärke für Geräusche und Musik im Start- und Pausenmenü (P)'],
-  ['Grafik', 'im Pausenmenü (P): Bildauflösung, Schatten (Mittel: Bänke, Ballen und Kisten nur mit gemaltem Schatten, Farne ohne), Detail (Niedrig: grobe Bäume und Büsche, weniger Regen, Schnee ' +
+  ['Grafik', 'im Pausenmenü (P): Bildauflösung, Schatten (Hoch: weiche Schatten mit Halbschatten nach Abstand; Mittel: feste weiche Filterung, Bänke, Ballen und Kisten nur mit gemaltem Schatten, Farne ohne), Detail (Niedrig: grobe Bäume und Büsche, weniger Regen, Schnee ' +
     'und Rauch, kein weicher Rauch, kein Staub und Nachrauch nach Einschlägen, keine Nachbearbeitung mit Dunst, HDR-Lichtern und Kantenglättung; Leuchtschein um Explosionen und Lichter und Tiefenschärfe nur auf Hoch), Tiefenschärfe (Unschärfe zum oberen und unteren Bildrand wie bei einem Miniaturmodell, nah herangezoomt kaum zu sehen; An/Aus) und Bildrate (Standard höchstens 60 Bilder je Sekunde, Frei = so oft wie der Bildschirm); schwache Geräte starten mit Leistung, ohne Schatten und mit niedrigem Detail'],
   ['Minimap', 'Linksklick = Kamera, Rechtsklick = Bewegen'],
 ];

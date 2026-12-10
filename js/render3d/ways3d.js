@@ -16,7 +16,7 @@ import { railList } from '../render/terrain.js';
 import { fieldFences, FENCE } from '../render/fields.js';
 import { TILE, TILE_N as NT, tileKey, tileIndex } from './ground3d.js';
 import { WET_GLSL, WET_LAMP_GLSL, WET_LAMPS, WET_LAMP_UNIFORMS, WET_ASPH, WET_SOIL, WET_GRASS } from './weather3d.js';
-import { GLOSS_UNIFORMS, glossIndex } from './shade3d.js';
+import { GLOSS_UNIFORMS, POINT_LIGHT_UNIFORMS, glossIndex } from './shade3d.js';
 import { glowOf } from './lights3d.js';
 
 export { TILE, tileKey, tileIndex };
@@ -301,6 +301,12 @@ void main() {
     vec3 c1 = wetLook(c0, n, uLight, eye, vPos, wk, gk, pud);
     outc = min(c1 + wetLamps(vPos, eye, max(gk, pud)), 1.0) * a;
   }
+  if (uPtN > 0 && a > 0.004) {
+    vec3 c0 = outc / a;
+    vec2 pgm = uWet > 0.001 && wetOn() ? vec2(uGlossTab[${glossIndex('wet')}].x * uWet * (1.0 - 0.55 * uSnow), 0.0) : vec2(0.0);
+    vec3 pt = shadePoints(c0, n, vec3(vPos, max(vH, uWater)), eyeDir(), pgm);
+    outc = min(c0 + pt, 1.0) * a;
+  }
   gl_FragColor = vec4(mix(outc, uTint.rgb * a, uTint.a), a);
 }`;
 
@@ -377,7 +383,7 @@ export class Ways3D {
     this.keys = new Set(); // Kacheln mit Inhalt (Straßen, Wege, Felder, Pflaster)
     this.fringe = { value: 0 }; // erdiger Saum (Detail „land“, BALANCE.land3d.fringe), gilt für alle Kacheln
     this.tint = { value: new THREE.Vector4(0, 0, 0, 0) }; // Prüfskript (smoke-3d.mjs --only wege): Schicht einfärben
-    // Glanz – Nässe (weather3d.js WET_GLSL): Nässe, Schnee, Zeit, Wasserspiegel teilt der Boden; Glanz-Uniforms (shade3d.js); Laternen je Bild
+    // Glanz – Nässe (weather3d.js WET_GLSL): Nässe, Schnee, Zeit, Wasserspiegel teilt der Boden; Glanz- und Gefechtslicht-Uniforms
     const gu = ground.uniforms;
     this.wetU = {
       uWet: gu.uWet ?? { value: 0 },
@@ -385,6 +391,7 @@ export class Ways3D {
       uTime: gu.uTime ?? { value: 0 },
       uWater: gu.uWater ?? { value: 0 },
       ...GLOSS_UNIFORMS,
+      ...POINT_LIGHT_UNIFORMS,
       ...WET_LAMP_UNIFORMS, // geteilt mit dem Boden (ground3d.js)
     };
     this.budgetMs = 12; // höchstens so viel Malzeit je Bild (mindestens eine Kachel)
@@ -484,8 +491,8 @@ export class Ways3D {
       blendEquation: THREE.AddEquation,
       blendSrc: THREE.OneFactor,
       blendDst: THREE.OneMinusSrcAlphaFactor,
-      blendSrcAlpha: THREE.OneFactor,
-      blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+      blendSrcAlpha: THREE.ZeroFactor,
+      blendDstAlpha: THREE.OneFactor,
       polygonOffset: true,
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -8,

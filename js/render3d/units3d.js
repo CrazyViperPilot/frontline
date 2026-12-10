@@ -13,7 +13,7 @@ import { MATS } from '../render/materials.js';
 import { modelTeamGeometry, UNIT_MATS, UNIT_ROLES, trisOf } from './solids3d.js';
 import { HEIGHT_SCALE } from './camera3d.js';
 import { CAST } from './sun3d.js';
-import { SHADE_GLSL, GLOSS_VS_GLSL, GLOSS_UNIFORMS } from './shade3d.js';
+import { SHADE_GLSL, GLOSS_VS_GLSL, GLOSS_UNIFORMS, POINT_LIGHT_UNIFORMS } from './shade3d.js';
 import { BALANCE } from '../data/balance.js';
 import { UNITS } from '../data/units.js';
 
@@ -92,6 +92,7 @@ varying float vZ;
 varying vec2 vUv;
 varying float vMat;
 varying vec2 vGloss;
+varying vec3 vWPos;
 ${GLOSS_VS_GLSL}
 void main() {
   mat4 m = modelMatrix * instanceMatrix;
@@ -104,7 +105,9 @@ void main() {
   vUv = aUv;
   vMat = aMat;
   vGloss = glossOf(aGloss);
-  gl_Position = projectionMatrix * viewMatrix * m * vec4(position, 1.0);
+  vec4 wp = m * vec4(position, 1.0);
+  vWPos = vec3(wp.x, wp.z, wp.y / uS);
+  gl_Position = projectionMatrix * viewMatrix * wp;
 }`;
 
 const FS = `
@@ -120,6 +123,7 @@ varying float vZ;
 varying vec2 vUv;
 varying float vMat;
 varying vec2 vGloss;
+varying vec3 vWPos;
 ${SHADE_GLSL}
 void main() {
   vec3 col = vCol;
@@ -143,8 +147,9 @@ void main() {
       spec += vGloss.x * (envColor(vec3(r.xy, -r.z)) - envColor(r)) * f * ${G.env.toFixed(4)};
     }
   }
-  // Licht und Glanz: shade3d.js (matt: wie shade(), deckend, mit HDR Glanz über 1 im Alpha)
-  gl_FragColor = glossOut(shadeGloss(col, n, uLight, vGloss) * ao, spec * ao);
+  vec3 pt = shadePoints(col, n, vWPos, eye, vGloss);
+  // Licht, Glanz und Gefechtslicht: shade3d.js (matt: wie shade(), deckend, mit HDR Überschuss über 1 im Alpha)
+  gl_FragColor = glossOut(shadeGloss(col, n, uLight, vGloss) * ao, spec * ao + pt);
 }`;
 
 // ---------- Lackfotos (armor, paint; wie kit3d.js, einmal je Browser-Lauf) ----------
@@ -398,6 +403,7 @@ export class Units3D {
         uTile: { value: new THREE.Vector2(MATS.armor.tile, MATS.paint.tile) },
         uMatAlpha: { value: new THREE.Vector2(MATS.armor.alpha, MATS.paint.alpha) },
         ...GLOSS_UNIFORMS,
+        ...POINT_LIGHT_UNIFORMS,
       },
       vertexShader: VS,
       fragmentShader: FS,

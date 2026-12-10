@@ -11,7 +11,7 @@
 // Licht wie die Einheiten (units3d.js): Sonne = Renderer.lightVec; Laub nimmt die Farbe aus der Palette nach Helligkeit, darüber das
 // Blattmuster aus nature.js (Mischmodus „overlay“ wie im gemalten Baum). Farben in sRGB ohne Umrechnung.
 import * as THREE from '../vendor/three/three.module.min.js';
-import { SHADE_GLSL } from './shade3d.js';
+import { SHADE_GLSL, GLOSS_UNIFORMS, POINT_LIGHT_UNIFORMS } from './shade3d.js';
 import { TREE_COLORS, leafCanvas } from '../render/nature.js';
 import { HEIGHT_SCALE } from './camera3d.js';
 import { indexGeometry } from './index3d.js';
@@ -373,6 +373,7 @@ varying vec3 vCol;
 varying vec3 vObj;
 varying float vTone;
 varying float vPal;
+varying vec3 vWPos;
 void main() {
   mat4 m = modelMatrix * instanceMatrix;
   vec3 r = mat3(m) * normal; // three-Raum → zurück in Spielachsen (wie units3d.js)
@@ -382,7 +383,9 @@ void main() {
   vTone = aTone;
   vPal = aPal;
   vVar = aVar;
-  gl_Position = projectionMatrix * viewMatrix * m * vec4(position, 1.0);
+  vec4 wp = m * vec4(position, 1.0);
+  vWPos = vec3(wp.x, wp.z, wp.y / uS);
+  gl_Position = projectionMatrix * viewMatrix * wp;
 }`;
 
 export const TREE_FS = `
@@ -398,6 +401,7 @@ varying vec3 vObj;
 varying float vTone;
 varying float vPal;
 varying vec2 vVar;
+varying vec3 vWPos;
 ${SHADE_GLSL}
 void main() {
   vec3 n = normalize(vN);
@@ -423,7 +427,12 @@ void main() {
   // Schnee: Äste und Stämme auf der Oberseite, Laub nach dem Schneegewicht der Ecke (vCol.r), unregelmäßig nach dem Muster
   float snow = vTone < -1.5 ? 0.0 : uSnow * (vTone < -0.5 ? smoothstep(0.5, 0.85, n.z) : smoothstep(0.3, 0.7, vCol.r * (0.55 + 0.9 * pat)));
   c = mix(c, uSnowCol * (0.82 + 0.18 * max(d, 0.0)), snow * 0.9);
-  gl_FragColor = vec4(c, 1.0);
+  if (uPtN > 0) {
+    vec3 pt = shadePoints(c, n, vWPos, eyeDir(), vec2(0.0));
+    gl_FragColor = glossOut(c, pt);
+  } else {
+    gl_FragColor = vec4(c, 1.0);
+  }
 }`;
 
 /** Palettentextur: je Zeile eine Laubpalette, Spalten Tiefe, Schatten, Mitte, Licht (lineare Mischung = nature.js tone). */
@@ -477,6 +486,8 @@ export class Trees3D {
         uLeaf: { value: leafTexture() },
         uRows: { value: TREE_COLORS.palettes.length },
         uSnowCol: { value: new THREE.Vector3(...hex(TREE_COLORS.snow[0])) },
+        ...GLOSS_UNIFORMS,
+        ...POINT_LIGHT_UNIFORMS,
       },
       vertexShader: TREE_VS,
       fragmentShader: TREE_FS,

@@ -21,7 +21,7 @@
 // Umlaufsinn: gegen den Uhrzeiger um die Außennormale in Spielachsen (three spiegelt selbst, camera3d.js); poly() dreht nach dem
 // Normalenhinweis um. Nur Darstellung, liest nichts vom Spiel.
 import * as THREE from '../vendor/three/three.module.min.js';
-import { SHADE_GLSL, GLOSS_VS_GLSL, GLOSS_UNIFORMS, glossIndex } from './shade3d.js';
+import { SHADE_GLSL, GLOSS_VS_GLSL, GLOSS_UNIFORMS, POINT_LIGHT_UNIFORMS, glossIndex } from './shade3d.js';
 import { BALANCE } from '../data/balance.js';
 import { FOG_EXPLORED_ALPHA } from '../render/ground.js';
 import { MATS, wallMat, roofMat, flatMat } from '../render/materials.js';
@@ -1512,7 +1512,7 @@ export function makeKitMaterial({ opacity = 1 } = {}) {
   mat.uniforms.uFog = kitFog;
   mat.uniforms.uFogOn = kitFogOn;
   mat.uniforms.uWear = kitWear;
-  Object.assign(mat.uniforms, GLOSS_UNIFORMS); // geteilte Glanz-Uniforms (setGlossFrame je Bild)
+  Object.assign(mat.uniforms, GLOSS_UNIFORMS, POINT_LIGHT_UNIFORMS); // geteilte Glanz- und Gefechtslicht-Uniforms (shade3d.js)
   mat.uniforms.uTex.value = textures();
   mat.uniforms.uTexOn.value = texReady ? 1 : 0;
   mat.defaultAttributeValues.aDmg = [0]; // Geometrie ohne Schadens-Attribut (Vorschau, Prüfteile): heil

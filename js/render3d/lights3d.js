@@ -14,6 +14,11 @@
 // Laternen und Lichterketten (emit.lamps) Werte über 1 ins Zwischenbild; die Tonkurve macht daraus helle Kerne, der Bloom den Schein.
 // Die Lichtflecken am Boden (Schein, Mündungsfeuer und Explosionen als Licht) sind Beleuchtung, keine Quelle: sie bleiben bei 1.
 // Ohne hdr ist jeder Faktor 1, das Bild bleibt pixelgleich. Die Kriegsnebel-Dämpfung multipliziert danach (Unerkundetes bleibt dunkel).
+//
+// Gefechtslicht (Paket „Gefechtslicht“): Auf Detailstufe mid/high werden die stärksten N Quellen aus Mündungsfeuer, Explosionen und
+// ruhig flackernden Bränden (brennende Wracks und Häuser, fireSources) über selectCombatLights ausgewählt und als gemeinsame Uniform-Liste
+// (shade3d.js POINT_LIGHT_UNIFORMS) in den Objekt- und Boden-Shadern ausgewertet. Nur Quellen jenseits von N bleiben additive Bodenflecken;
+// auf Detailstufe low bleibt alles unverändert (nur Bodenflecken).
 import * as THREE from '../vendor/three/three.module.min.js';
 import { BALANCE } from '../data/balance.js';
 import { FOG_EXPLORED_ALPHA } from '../render/ground.js';
@@ -26,6 +31,10 @@ export const GLOW = 3;
 const CFG = BALANCE.lights3d;
 const MAP_W = BALANCE.map.width;
 const CAP = 256; // Platz im InstancedMesh (max bleibt darunter)
+const FIRE_AT = 0.3; // Lebensanteil, unter dem Häuser und Gebäude brennen (wie render/layers/world.js)
+const WRECK_FIRE = 20; // s: so lange brennt ein frisches Wrack (wie render/layers/world.js)
+const FIRE_PAD = 250; // Rand um den Ausschnitt (Welt-px): Brände knapp außerhalb strahlen noch ins Bild
+const SELECT_DIST2 = 450 * 450; // Abstandsmaß (Welt-px²) für die Gewichtung zur Bildmitte in selectCombatLights
 
 const VS = `
 attribute vec4 aLight; // Weltmitte x, y, Höhe, Radius (Welt-px)
@@ -82,7 +91,7 @@ export function flashSources(effects, shown, cx, cy, F = CFG.flash) {
       const age = 1 - e.t / F.boomTime;
       const flicker = 0.85 + 0.15 * Math.sin(e.t * 97 + e.x * 0.31 + e.y * 0.17);
       const rise = Math.min(1, e.t / 0.04 + 0.35); // erstes Aufblitzen in 0,03 s
-      out.push({ x: e.x, y: e.y, r: F.boom.r * S * (0.7 + 0.3 * Math.sqrt(1 - age)), k: F.boom.k * Math.min(F.boomKMax, S) * age * age * rise * flicker, color: F.boom.color });
+      out.push({ x: e.x, y: e.y, z: F.boomHeight, r: F.boom.r * S * (0.7 + 0.3 * Math.sqrt(1 - age)), k: F.boom.k * Math.min(F.boomKMax, S) * age * age * rise * flicker, color: F.boom.color });
       continue;
     }
     if (e.t >= F.time || !(e.type === 'shell' || e.type === 'tracer' || e.type === 'muzzle')) continue;
@@ -90,13 +99,74 @@ export function flashSources(effects, shown, cx, cy, F = CFG.flash) {
     const L = e.type === 'shell' ? F.cannon : e.type === 'muzzle' ? F.mortar : FLAK.test(e.snd ?? '') ? F.flak : F.gun;
     const age = 1 - e.t / F.time;
     const flicker = 0.8 + 0.2 * Math.sin(e.t * 157 + e.x * 0.37 + e.y * 0.23);
-    out.push({ x: e.x, y: e.y, r: L.r * (0.85 + 0.15 * age), k: L.k * age * age * flicker, color: L.color });
+    out.push({ x: e.x, y: e.y, z: F.pointHeight, r: L.r * (0.85 + 0.15 * age), k: L.k * age * age * flicker, color: L.color });
   }
   if (out.length > F.max) {
     out.sort((p, q) => (p.x - cx) ** 2 + (p.y - cy) ** 2 - ((q.x - cx) ** 2 + (q.y - cy) ** 2));
     out.length = F.max;
   }
   return out;
+}
+
+/** Ruhiges deterministisches Flackern eines Feuers (kein Zufall, nur aus Zeit und Seed). */
+function fireFlicker(t, seed, fi) {
+  const w = 0.5 + 0.35 * Math.sin(t * fi.speed + seed * 1.7) + 0.15 * Math.sin(t * fi.speed * 2.31 + seed * 3.13);
+  return 1 - fi.flicker + fi.flicker * w;
+}
+
+/**
+ * Feuer als ruhig flackernde Gefechtslicht-Quellen (Paket „Gefechtslicht“): brennende Wracks (jünger als 20 s), brennende Häuser der
+ * Kartenstadt, brennende Militärgebäude und stark brennende Fahrzeuge in Sicht. Reine Funktion (liest nur das Spiel).
+ */
+export function fireSources(game, team, seen, time = game?.time ?? 0, inRect = () => true, F = CFG.flash) {
+  const fi = F.fire;
+  if (!game || !fi) return [];
+  const out = [];
+  const gTime = game.time ?? 0;
+  for (const w of game.wrecks ?? []) {
+    const age = gTime - w.t0;
+    if (age < 0 || age >= WRECK_FIRE || w.small || !inRect(w.x, w.y, FIRE_PAD) || !seen(w.x, w.y)) continue;
+    const big = w.kind === 'building';
+    const fade = Math.min(1, (WRECK_FIRE - age) / 4);
+    const fl = fireFlicker(time, (w.id | 0) * 29, fi);
+    out.push({ x: w.x, y: w.y, z: big ? fi.z + 6 : fi.z, r: big ? fi.houseR : fi.r, k: (big ? fi.houseK : fi.k) * fade * fl, color: fi.color, fire: true });
+  }
+  for (const h of game.houses ?? []) {
+    if (!h.alive || h.ruined || h.hp >= h.maxHp * FIRE_AT || !inRect(h.x, h.y, FIRE_PAD) || !(h.team === team || seen(h.x, h.y))) continue;
+    const fl = fireFlicker(time, -(h.id | 0) * 7, fi);
+    out.push({ x: h.x, y: h.y, z: fi.z + 8, r: fi.houseR + 0.25 * Math.max(h.pw ?? 0, h.ph ?? 0), k: fi.houseK * fl, color: fi.color, fire: true });
+  }
+  for (const b of game.buildings ?? []) {
+    if (!b.alive || !b.built || b.def?.blocksAll || b.def?.gate || b.hp >= b.maxHp * FIRE_AT || !inRect(b.x, b.y, FIRE_PAD) || !(b.team === team || seen(b.x, b.y))) continue;
+    const fl = fireFlicker(time, (b.id | 0) * 13, fi);
+    out.push({ x: b.x, y: b.y, z: fi.z + 10, r: fi.houseR, k: fi.houseK * fl, color: fi.color, fire: true });
+  }
+  for (const u of game.units ?? []) {
+    if (!u.alive || u.house || u.def?.armor === 'inf' || u.hp >= u.maxHp * (FIRE_AT * 0.5) || !inRect(u.x, u.y, FIRE_PAD) || !(u.team === team || seen(u.x, u.y))) continue;
+    const fl = fireFlicker(time, (u.id | 0) * 17, fi);
+    out.push({ x: u.x, y: u.y, z: fi.z, r: fi.r * 0.85, k: fi.k * 0.85 * fl, color: fi.color, fire: true });
+  }
+  return out;
+}
+
+/**
+ * Auswahl der stärksten max Gefechtslicht-Quellen (nahe der Bildmitte (cx, cy) bevorzugt) für die 3D-Punktlichter; alle übrigen
+ * Quellen gehen als `spots` an die additiven Bodenflecken. Bei max ≤ 0: points leer, alle gültigen Quellen in spots (Stufe low).
+ */
+export function selectCombatLights(sources, cx, cy, max = CFG.flash.pointMax) {
+  const valid = [];
+  for (const p of sources ?? []) if (p && p.k > 0 && p.r > 0) valid.push(p);
+  const lim = Math.max(0, max | 0);
+  if (lim === 0 || valid.length === 0) return { points: [], spots: valid };
+  const scored = valid.map((p) => {
+    const d2 = (p.x - cx) ** 2 + (p.y - cy) ** 2;
+    return { p, d2, s: (p.k * p.r) / (1 + d2 / SELECT_DIST2) };
+  });
+  scored.sort((a, b) => b.s - a.s || a.d2 - b.d2);
+  const points = [];
+  const spots = [];
+  for (let i = 0; i < scored.length; i++) (i < lim ? points : spots).push(scored[i].p);
+  return { points, spots };
 }
 
 /** Nachtanteil der Fenster (kit3d uNight) für eine Lichtstimmung. */

@@ -14,7 +14,7 @@
 // - Licht wie die Einheiten (units3d.js): 0,56 + 0,44 · max(0, n · L), bodennah etwas dunkler. Alles wirft Schatten (Ebene CAST), außer
 //   durchscheinenden Körpern. Höhe, Drehung, Maßstab je Instanz.
 import * as THREE from '../vendor/three/three.module.min.js';
-import { SHADE_GLSL, GLOSS_VS_GLSL, GLOSS_UNIFORMS, glossIndex } from './shade3d.js';
+import { SHADE_GLSL, GLOSS_VS_GLSL, GLOSS_UNIFORMS, POINT_LIGHT_UNIFORMS, glossIndex } from './shade3d.js';
 import { solidsToGeometry, trisOf, charColor } from './solids3d.js';
 import { joinIndex } from './index3d.js';
 import { HEIGHT_SCALE } from './camera3d.js';
@@ -60,6 +60,7 @@ varying vec3 vN;
 varying vec3 vCol;
 varying float vZ;
 varying vec2 vGloss;
+varying vec3 vWPos;
 #ifdef TEAM
 attribute float aTeam;
 #endif
@@ -84,7 +85,9 @@ void main() {
   #endif
 #endif
   vZ = position.z;
-  gl_Position = projectionMatrix * viewMatrix * m * vec4(position, 1.0);
+  vec4 wp = m * vec4(position, 1.0);
+  vWPos = vec3(wp.x, wp.z, wp.y / uS);
+  gl_Position = projectionMatrix * viewMatrix * wp;
 }`;
 
 export const FS = `
@@ -94,6 +97,7 @@ varying vec3 vN;
 varying vec3 vCol;
 varying float vZ;
 varying vec2 vGloss;
+varying vec3 vWPos;
 ${SHADE_GLSL}
 void main() {
   float ao = vZ < 7.0 ? 0.8 + 0.2 * max(0.0, vZ) / 7.0 : 1.0; // bodennahe Flächen etwas dunkler
@@ -108,10 +112,11 @@ void main() {
       spec += vGloss.x * (envColor(vec3(r.xy, -r.z)) - envColor(r)) * f * ${G.env.toFixed(4)};
     }
   }
+  vec3 pt = shadePoints(vCol, n, vWPos, eye, vGloss);
 #ifdef ALPHA
-  gl_FragColor = vec4(min(shadeGloss(vCol, n, uLight, vGloss) * ao + spec * ao, vec3(1.0)), uAlpha);
+  gl_FragColor = vec4(min(shadeGloss(vCol, n, uLight, vGloss) * ao + spec * ao + pt, vec3(1.0)), uAlpha);
 #else
-  gl_FragColor = glossOut(shadeGloss(vCol, n, uLight, vGloss) * ao, spec * ao); // Licht und Glanz: shade3d.js
+  gl_FragColor = glossOut(shadeGloss(vCol, n, uLight, vGloss) * ao, spec * ao + pt); // Licht, Glanz und Gefechtslicht: shade3d.js
 #endif
 }`;
 
@@ -237,7 +242,7 @@ export function formsOf(key, S, charred = false) {
 export class Props3D {
   constructor() {
     this.uLight = { value: new THREE.Vector3(0, 0, 1) };
-    const uniforms = (alpha) => ({ uLight: this.uLight, uS: { value: HEIGHT_SCALE }, uAlpha: { value: alpha }, ...GLOSS_UNIFORMS });
+    const uniforms = (alpha) => ({ uLight: this.uLight, uS: { value: HEIGHT_SCALE }, uAlpha: { value: alpha }, ...GLOSS_UNIFORMS, ...POINT_LIGHT_UNIFORMS });
     const make = (alpha, team, tint) => {
       const defines = {};
       if (team) defines.TEAM = '';

@@ -506,9 +506,10 @@ export const BALANCE = {
       // tracks: Spurenkarte mit Fahrspuren, Brand und Asche (render3d/tracks3d.js)
       // fog: Höhennebel in Senken und über Wasser (render3d/fog3dpost.js, post3d.fog; nur mit post und Tiefenbild; ?fog=0)
       // shafts: Lichtschächte, Schatten im Höhennebel (render3d/fog3dpost.js Shafts3D, post3d.fog.shafts; nur mit fog und Sonnenschatten)
-      low: { tracks: false, treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false, post: false, ao: false, softFx: false, after: 0, land: false, grass: 0, wear: 0, hdr: false, bloom: false, aa: false, dof: false, gloss: false, fog: false, shafts: false },
-      mid: { tracks: true, treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true, post: true, ao: true, softFx: true, after: 0.5, land: true, grass: 0, wear: 1, hdr: true, bloom: false, aa: true, dof: false, gloss: true, fog: true, shafts: false },
-      high: { tracks: true, treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true, post: true, ao: true, softFx: true, after: 1, land: true, grass: 1, wear: 1, hdr: true, bloom: true, aa: true, dof: true, gloss: true, fog: true, shafts: true },
+      // pointLights: Gefechtslicht, stärkste Punktlichtquellen (Explosionen, Mündungsfeuer, Brände) auf Boden und Objekten (shade3d.js, lights3d.flash)
+      low: { tracks: false, treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false, post: false, ao: false, softFx: false, after: 0, land: false, grass: 0, wear: 0, hdr: false, bloom: false, aa: false, dof: false, gloss: false, fog: false, shafts: false, pointLights: false },
+      mid: { tracks: true, treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true, post: true, ao: true, softFx: true, after: 0.5, land: true, grass: 0, wear: 1, hdr: true, bloom: false, aa: true, dof: false, gloss: true, fog: true, shafts: false, pointLights: true },
+      high: { tracks: true, treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true, post: true, ao: true, softFx: true, after: 1, land: true, grass: 1, wear: 1, hdr: true, bloom: true, aa: true, dof: true, gloss: true, fog: true, shafts: true, pointLights: true },
     },
     phone: 'mid',
     desktop: 'high',
@@ -832,6 +833,18 @@ export const BALANCE = {
       boomTime: 0.45,
       boom: { r: 105, k: 1.05, color: [255, 160, 72] },
       boomKMax: 1.3,
+      // Gefechtslicht (Paket „Gefechtslicht“, render3d/shade3d.js, lights3d.js): Die stärksten pointMax Quellen (Explosionen,
+      // Mündungsfeuer, Brände; nahe der Bildmitte bevorzugt) beleuchten Boden und Objekte als 3D-Punktlichter mit Abfall und Glanz;
+      // alle übrigen Quellen bleiben additive Bodenflecken. Nur Stufen mid/high (detail3d.levels.*.pointLights).
+      pointMax: 8, // höchstens so viele 3D-Punktlichter in der gemeinsamen Uniform-Liste (Schleife in den Fragment-Shadern)
+      pointHeight: 16, // Standardhöhe (Welt-px über dem Boden) für Mündungsfeuer-Punktlichter
+      boomHeight: 22, // Höhe (Welt-px über dem Boden) für Explosions-Punktlichter
+      pointDiffuse: 1.8, // Diffusstärke der Punktlichter auf Flächen
+      pointSpec: 1.2, // Glanzstärke der Punktlichter (shadeSpec) auf glänzenden Flächen (Metall, Lack, Glas, Nässe)
+      pointHdr: 1.35, // Verstärkung bei HDR (Werte über 1 für Tonkurve und Bloom über glossOut/glossLift; ohne HDR 1)
+      // Feuer (brennende Wracks, Häuser und Gebäude) als ruhig flackernde Gefechtslicht-Quellen (render3d/lights3d.js fireSources):
+      // r/k Wracks und Fahrzeuge, houseR/houseK Häuser und Gebäude, z Höhe über Boden, flicker Anteil, speed Takt (rad/s)
+      fire: { r: 85, k: 0.58, houseR: 115, houseK: 0.72, color: [255, 145, 55], z: 14, flicker: 0.14, speed: 5.5 },
     },
   },
   // Fahrzeugwracks in 3D (rein optisch, render3d/wrecks3d.js): Turm deterministisch aus w.id verdreht und leicht verrutscht,

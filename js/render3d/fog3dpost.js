@@ -70,12 +70,26 @@ const glf = (v) => (Number.isInteger(v) ? `${v}.0` : `${v}`);
  */
 export const FOG_GLSL = /* glsl */ `
 uniform mat4 uInvVP;
-uniform float uFogBase, uFogTop, uFogH, uFogFloor;
+uniform float uFogBase, uFogTop, uFogH, uFogFloor, uFogWater;
 vec3 worldAt(vec2 uv, float raw) {
   vec4 p = uInvVP * vec4(uv * 2.0 - 1.0, raw * 2.0 - 1.0, 1.0);
   return p.xyz / p.w;
 }
 float fogHeight(vec3 p) { return p.y / ${glf(HEIGHT_SCALE)}; }
+// Ende des Blickstrahls: Punkt aus der Tiefe; ohne Tiefe (1: tiefes Wasser steht nicht im Tiefenbild, darunter fehlt der Boden) der
+// Schnitt mit dem Wasserspiegel uFogWater. false: Strahl trifft nichts (Himmel), kein Nebel.
+bool fogEnd(vec2 uv, float raw, vec3 p0, out vec3 p1) {
+  if (raw < 0.99999) {
+    p1 = worldAt(uv, raw);
+    return true;
+  }
+  vec3 pf = worldAt(uv, 1.0);
+  float h0 = fogHeight(p0);
+  float hf = fogHeight(pf);
+  if (!(h0 > uFogWater && hf < uFogWater)) return false;
+  p1 = mix(p0, pf, (h0 - uFogWater) / (h0 - hf));
+  return true;
+}
 float fogDensity(float h) {
   if (h >= uFogTop) return 0.0;
   return exp(-(max(h, uFogBase) - uFogBase) / uFogH) - uFogFloor;
@@ -101,7 +115,7 @@ float fogDepth(float h0, float h1, float len) {
 export function fogUniforms() {
   return {
     uInvVP: { value: new THREE.Matrix4() },
-    uFogBase: { value: 0 }, uFogTop: { value: 1 }, uFogH: { value: 1 }, uFogFloor: { value: 0 },
+    uFogBase: { value: 0 }, uFogTop: { value: 1 }, uFogH: { value: 1 }, uFogFloor: { value: 0 }, uFogWater: { value: 0 },
   };
 }
 
@@ -113,6 +127,7 @@ export function setFogUniforms(u, cfg, cam3) {
   u.uFogTop.value = top;
   u.uFogH.value = cfg.scale;
   u.uFogFloor.value = Math.exp(-cfg.thick / cfg.scale);
+  u.uFogWater.value = RELIEF.water;
 }
 
 /**
@@ -167,9 +182,9 @@ float lit(vec3 p) {
 }
 void main() {
   float raw = texture2D(tDepth, vUv).x;
-  if (raw >= 0.99999) { gl_FragColor = vec4(1.0); return; }
   vec3 p0 = worldAt(vUv, 0.0);
-  vec3 p1 = worldAt(vUv, raw);
+  vec3 p1;
+  if (!fogEnd(vUv, raw, p0, p1)) { gl_FragColor = vec4(1.0); return; }
   float h0 = fogHeight(p0);
   float h1 = fogHeight(p1);
   if (h1 >= uFogTop) { gl_FragColor = vec4(1.0); return; }

@@ -126,6 +126,8 @@ test('Shader: Nebel vor Bloom und Tonkurve, mit dem Dunst in einer Mischung', ()
   const iTone = fs.indexOf('c = toneMap(c)');
   assert.ok(iFog > 0 && iFog < iBloom && iBloom < iTone);
   assert.ok(fs.includes('(1.0 - aH) * (1.0 - aF)'), 'eine gemeinsame Deckkraft');
+  // tiefes Wasser steht nicht im Tiefenbild (Tiefe 1): Strahl endet am Wasserspiegel, in beiden Durchläufen
+  assert.ok(fs.includes('fogEnd(vUv, raw, p0, p1)') && new Shafts3D().mat.fragmentShader.includes('fogEnd(vUv, raw, p0, p1)'));
 });
 
 test('Lichtschächte: Werte vorhanden, nur Stufe Hoch, höchstens MAX_STEPS Schritte', () => {

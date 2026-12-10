@@ -93,7 +93,8 @@ Schnittstellen und Reihenfolge so lassen; jedes Paket ändert nur seine Dateien 
   (absolute Höhe: Täler und Seen neblig, Kuppen klar, auf allen Karten gleich). `fogDepth(h0, h1, len)` integriert es analytisch über den
   Strahl Bildebene → Punkt (Höhe linear im Weg, auf den Teil unter top gekürzt); JS-Spiegel `fogDepth` für Tests. Deckkraft
   aF = max · (1 − e^(−τ)), k, max, Farbe je Lichtstimmung. Mischung mit dem Dunst aH: Deckkraft 1 − (1 − aH)(1 − aF), Farbe nach Anteilen
-  (ohne Nebel genau der alte Dunst). Himmel (Tiefe 1) ohne Nebel. Kosten: zwei Matrix-Produkte und einige exp je Pixel.
+  (ohne Nebel genau der alte Dunst). Tiefe 1 (`fogEnd`): tiefes Wasser steht nicht im Tiefenbild und darunter fehlt der Boden, darum
+  endet der Strahl dort am Wasserspiegel (`RELIEF.water`); trifft er ihn nicht (Himmel), kein Nebel. Kosten: zwei Matrix-Produkte und einige exp je Pixel.
 - **Lichtschächte** (`Shafts3D` in `fog3dpost.js`, Schalter `shafts` nur auf Hoch, `BALANCE.post3d.fog.shafts`): eigener Durchlauf vor dem
   Zusammensetzen in `scale`-Auflösung (8 Bit, Rot = Anteil im Licht), nur mit Nebel in dieser Lichtstimmung und `Sun3D.on` mit Schattenkarte.
   Je Pixel `steps` Proben auf dem Strahl im Teil unter der Decke (fester Versatz je Pixel, kein Flimmern), je Probe Vergleich gegen

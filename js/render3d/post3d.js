@@ -108,12 +108,12 @@ void main() {
     float t = sky ? 1.0 : (z - zc) / uSpan;
     aH = uHaze * smoothstep(uHazeStart, uHazeEnd, t);
   }
-  // Höhennebel: Integral des Höhenprofils entlang des Blickstrahls von der Bildebene bis zum Punkt (fog3dpost.js)
+  // Höhennebel: Integral des Höhenprofils entlang des Blickstrahls von der Bildebene bis zum Punkt bzw. Wasserspiegel (fog3dpost.js)
   float aF = 0.0;
-  if (uFog > 0.0 && !sky) {
+  if (uFog > 0.0) {
     vec3 p0 = worldAt(vUv, 0.0);
-    vec3 p1 = worldAt(vUv, raw);
-    aF = uFogMax * (1.0 - exp(-uFog * fogDepth(fogHeight(p0), fogHeight(p1), distance(p0, p1))));
+    vec3 p1;
+    if (fogEnd(vUv, raw, p0, p1)) aF = uFogMax * (1.0 - exp(-uFog * fogDepth(fogHeight(p0), fogHeight(p1), distance(p0, p1))));
   }
   vec3 fogColor = uFogColor;
   if (uShaft > 0.0 && aF > 0.0) fogColor *= 1.0 - uShaft * (1.0 - shaftVis(z));

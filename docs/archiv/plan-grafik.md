@@ -1,9 +1,9 @@
 # Plan Grafik: näher an aktuelle AAA-Optik
 
-Laufender Plan (Stand 2026-12-10). Jede Sitzung liest nur die Übersicht und ihren eigenen Auftrag. Erledigt → nach `docs/archiv/`
-(macht die Gesamtabnahme, Welle 9).
+**Erledigt (2026-12-10, Gesamtabnahme Welle 9), archiviert.** Alle Pakete wurden gebaut; keines blieb „nicht gebaut“.
+Ergebnis der Gesamtabnahme: Abschnitt „Gesamtabnahme (Ergebnis)“ am Ende.
 
-## Stand (2026-12-10, 18:10 UTC)
+## Stand (2026-12-10, Ende)
 
 Wer was baut, in welcher Umgebung. Fremd = ohne Release, nur Zweig; kommt über „Fremde Zweige zusammenführen“ nach `main`.
 
@@ -26,7 +26,8 @@ Wer was baut, in welcher Umgebung. Fremd = ohne Release, nur Zweig; kommt über 
 | 7 | Gefechtslicht | fremd: Neon (Gemini), high | auf main, v5.411 |
 | 7 | Zerstörung – Grundlage | Claude Code Opus, high | auf main, v5.412 |
 | 7→8 | Fremde Zweige zusammenführen (Gefechtslicht) | – | entfällt: Antigravity hat selbst nach main gebracht (v5.411); Messung von `pointMax` (8) geht an die Gesamtabnahme |
-| 8 | Zerstörung – Trümmer und Brand | fremd: Neon (Gemini), high | läuft, nur Zweig; Zusammenführen macht die Gesamtabnahme als ersten Schritt |
+| 8 | Zerstörung – Trümmer und Brand | fremd: Neon (Gemini), high | auf main über die Gesamtabnahme (Zweig `zerstoerung-truemmer`) |
+| 9 | Grafik – Gesamtabnahme | Claude Code Opus, high | auf main (Release der Gesamtabnahme) |
 
 ```mermaid
 flowchart TD
@@ -61,13 +62,11 @@ flowchart TD
     ZG["Zerstörung – Grundlage<br/>✔ v5.412"]:::done
   end
   subgraph W8["Welle 8"]
-    ZT["Zerstörung – Trümmer + Brand<br/>Neon high<br/>läuft, nur Zweig"]:::run
+    ZT["Zerstörung – Trümmer + Brand<br/>✔ über Gesamtabnahme"]:::done
   end
   subgraph W9["Welle 9"]
-    GES["Grafik – Gesamtabnahme<br/>Opus high"]:::wait
+    GES["Grafik – Gesamtabnahme<br/>✔"]:::done
   end
-  HERE(("Wir<br/>stehen hier")):::here
-  HERE -.-> W8
 
   HDR --> TS & GG & KW
   GG --> GF & GB & GN
@@ -687,3 +686,37 @@ Ziel: Alle Grafik-Pakete (HDR, Weiche Schatten, Tilt-Shift, Glanz, Spuren, Kamer
 Arbeitsteilung: Bewertung und Entscheidungen selbst; Fotos und Messungen an Haiku-Hilfsagenten (Aufwand high); Doku-Nachträge an Sonnet, Aufwand medium.
 Bericht: 6 Vergleichsbilder vorher/nachher im Arbeitsordner, Bildraten je Gerät, geänderte Voreinstellungen.
 ```
+
+---
+
+## Gesamtabnahme (Ergebnis, 2026-12-10)
+
+Zweig `zerstoerung-truemmer` (Neon) durchgesehen und zusammengeführt: Grenzen eingehalten (Werte in `BALANCE.fx3d.ruin`, Zufall nur
+über `scarRng`, Obergrenzen je Bild, Tests `test/zerstoerung-truemmer.test.js`). Fotos nachgeholt (`node tools/zerstoerungshots.mjs`
+mit `BURST=0.5,2`): Staubwolken, Trümmer, Staubwalze und Fensterbrände bei Tag und Nacht, Häuserkampf und Stadt.
+
+**Leistung.** Gemessen ohne GPU (Chromium mit Software-WebGL, 4 Kerne): Bildraten nur relativ deutbar.
+- Draw-Calls (`npm run bench3d`): in allen Szenen gleich wie vor dem Zusammenführen und wie v5.392 (z. B. seed7-mitte 55/78, stress
+  63/81,4); Dreiecke +0,1 %, Geometriespeicher +5 … 7 % (neue Attribute `aGloss`, `aDmg`).
+- Gefechtslicht (`pointMax`): Im ganzen Bild ist die Schleife nicht messbar (Bildzeit von der CPU bestimmt). Mikrotest mit demselben
+  GLSL (1280 × 800 Bildpunkte, Lichter wie im Spiel verteilt): Grundbeleuchtung 13 … 14 ms, je Licht +3 ms (≈ 0,85× der übrigen
+  Beleuchtung, schlimmster Fall ohne Sprung für Lichter außer Reichweite), 8 Lichter ≈ 2,8×, 16 ≈ 4,8×. Entscheidung: `pointMax` bleibt 8
+  (Länge der Uniform-Liste); je Stufe `detail3d.levels.*.pointLights` Niedrig 0, Mittel 4, Hoch 8.
+- Bildrate je Stufe (Seed 3, Basis, Zoom 1; neu / v5.392, Bilder je Sekunde Software): Desktop Niedrig 3,61 / 3,27, Mittel 1,99 / 2,22,
+  Hoch 1,46 / 2,01; Telefon Niedrig 2,71 / 2,93, Mittel 1,41 / 1,80, Hoch 1,24 / 1,82. Rundgang (`smoke-3d --only rundgang`): Desktop
+  1,13 / 1,49, Tablet 1,08 / 1,30, Telefon 1,68 / 1,88; keine Browserfehler. Telefon Mittel zerlegt: HDR, Kantenglättung, Nebel je
+  ≈ 10 % (im Rauschen), kein einzelner Baustein auffällig.
+- Langer Lauf (`npm run smoke -- --long 20`): auf Hoch 0 Fehler, kein Stillstand, aber Abbruch an der Zeitgrenze des Werkzeugs (verlangt
+  Echtzeit; Software-WebGL schafft auf Hoch 1,1 Bilder/s, nach 22 Minuten 11,9 Spielminuten). Auf Niedrig (`--query detail=low`)
+  bestanden: 20 Spielminuten, 0 Fehler, langsamstes Bild ≤ 1,03 s, 104 … 111 Einheiten.
+
+**Voreinstellungen.** `phone: 'mid'`, `desktop: 'high'`, `weak: 'low'` bleiben: Niedrig ist so schnell wie vor dem Plan (schwache Geräte
+unverändert), auf Mittel ist kein Baustein allein teuer. Einzige Senkung für Telefone: 4 statt 8 Gefechtslichter.
+
+**Stimmigkeit** (`node tools/abnahmeshots.mjs`, Tag, Morgen, Abend, Nacht, Regen, Winter; Stadt nah und fern, Basis, Gefecht):
+- Gebäude bekamen kein Gefechtslicht (Lücke zwischen den parallelen Paketen Gefechtslicht und Zerstörung): `kit3d.js` ruft jetzt
+  `shadePoints` für Wände und Dächer auf.
+- Tilt-Shift verschmierte zusammen mit Nebel und Dunst den oberen Spielbereich: `post3d.dof` band 0,2 → 0,26, radius 5 → 4,5.
+- Morgen und Abend stapelten Höhennebel und Luftdunst zu Milchglas: `post3d.fog.mood` morning/evening max 0,55 → 0,45.
+- Rauch über Stufe-3-Bränden verdeckte Einheiten: `fx3d.ruin.fire.smokeAlpha` 0,85 → 0,65.
+- Bloom gegen Glanz, Feuerschein gegen Gefechtslicht: stimmig, nichts geändert. Teamfarben bleiben in allen Lagen lesbar.

@@ -10,9 +10,9 @@
   gilt in 2D und Iso, ändert weder Sicht noch Wetter noch KI. In der Ansicht 3D steht die Sonne morgens und abends flacher (längere Schatten), abends
   und nachts leuchten Fenster, Laternen und Glaskanzeln über der Stimmung, Laternen und Häuser werfen warmen Schein auf den Boden (nicht im Kriegsnebel).
   Regen und Schnee liegen darunter und mischen sich mit der Stimmung.
-- **Gefechtslicht (nur Optik, Ansicht 3D):** Auf Detailstufe „Mittel“ und „Hoch“ (`BALANCE.detail3d.levels.*.pointLights`) beleuchten die stärksten
-  `BALANCE.lights3d.flash.pointMax` (8) Quellen aus Explosionen, Mündungsfeuer und ruhig flackernden Bränden (brennende Wracks, Häuser, Gebäude und
-  Fahrzeuge in Sicht) Boden, Straßen, Wasser, Fahrzeuge und Natur als echte 3D-Punktlichter mit Entfernungsabfall und Glanz (bei HDR über 1 für Tonkurve
+- **Gefechtslicht (nur Optik, Ansicht 3D):** Auf Detailstufe „Mittel“ (4) und „Hoch“ (8) (`BALANCE.detail3d.levels.*.pointLights`, höchstens
+  `BALANCE.lights3d.flash.pointMax`) beleuchten die stärksten Quellen aus Explosionen, Mündungsfeuer und ruhig flackernden Bränden (brennende Wracks, Häuser, Gebäude und
+  Fahrzeuge in Sicht) Boden, Straßen, Wasser, Fahrzeuge, Natur und Gebäude (Wände und Dächer) als echte 3D-Punktlichter mit Entfernungsabfall und Glanz (bei HDR über 1 für Tonkurve
   und Bloom); nur Quellen jenseits davon bleiben additive Bodenflecken. Auf Detailstufe „Niedrig“ bleibt alles bei den additiven Bodenflecken.
 - Im Startmenü wählbar („Wetter“: Aus · Zufall · Sommer · Herbst · Winter · Weihnachten, gemerkt, Standard Zufall; `Game({ weather })`, ohne Angabe aus).
   Zufall wählt Sommer, Herbst oder Winter aus dem Seed (nie Weihnachten).

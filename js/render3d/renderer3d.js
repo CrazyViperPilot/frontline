@@ -488,7 +488,8 @@ export class Renderer3D extends Renderer {
     this.dofLevel = !!L.dof; // Tilt-Shift der Stufe (dofOn dazu: Schalter des Spielers)
     this.fogOn = !!L.fog && !this.noFog; // Höhennebel (fog3dpost.js), nur mit post und Tiefenbild
     this.shaftsOn = !!L.shafts && this.fogOn; // Lichtschächte im Höhennebel (Shafts3D), nur mit Sonnenschatten
-    this.pointLightsOn = !!L.pointLights; // Gefechtslicht (shade3d.js, lights3d.js): echte 3D-Punktlichter nur auf mid/high
+    this.pointLightsOn = L.pointLights > 0; // Gefechtslicht (shade3d.js, lights3d.js): echte 3D-Punktlichter nur auf mid/high
+    this.pointLightMax = Math.min(BALANCE.lights3d.flash.pointMax, L.pointLights | 0); // je Stufe (Mittel 4, Hoch 8)
     // Landschaft (Paket „Grafik: Landschaft“): Rauschflecken im Boden, erdiger Saum an Wegen, Gras
     const land = BALANCE.land3d;
     this.ground3d.uniforms.uSpots.value = L.land ? land.spots : 0;
@@ -1310,7 +1311,7 @@ export class Renderer3D extends Renderer {
     const on = !!this.pointLightsOn && !this.cubes;
     if (on && fk > 0) {
       const fires = fireSources(f.g, f.team, f.seen, f.now / 1000, f.inRect);
-      const { points, spots } = selectCombatLights(flashes.concat(fires), c.x, c.y, BALANCE.lights3d.flash.pointMax);
+      const { points, spots } = selectCombatLights(flashes.concat(fires), c.x, c.y, this.pointLightMax);
       const relief = f.relief;
       this.pointLightCount = setPointLights(points, (x, y) => (relief ? relief.displayAt(x, y) : 0), this.mood, this.hdr, true);
       this._combatSpots = spots;

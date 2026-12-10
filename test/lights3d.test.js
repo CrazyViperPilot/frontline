@@ -152,9 +152,9 @@ test('Gefechtslicht: Werte in BALANCE.lights3d.flash und Schalter je Detailstufe
   assert.equal(F.fire.color.length, 3);
   assert.ok(F.fire.flicker > 0 && F.fire.flicker < 0.5 && F.fire.speed > 0);
   const L = BALANCE.detail3d.levels;
-  assert.equal(L.low.pointLights, false, 'Stufe low unverändert (keine Punktlicht-Schleife)');
-  assert.equal(L.mid.pointLights, true);
-  assert.equal(L.high.pointLights, true);
+  assert.equal(L.low.pointLights, 0, 'Stufe low unverändert (keine Punktlicht-Schleife)');
+  assert.ok(L.mid.pointLights > 0 && L.mid.pointLights <= L.high.pointLights, 'Mittel höchstens so viele wie Hoch');
+  assert.ok(L.high.pointLights <= F.pointMax, 'keine Stufe über der Länge der Uniform-Liste');
 });
 
 test('Gefechtslicht: selectCombatLights wählt stärkste N Quellen nahe der Bildmitte, Rest bleibt als Bodenfleck', () => {
@@ -289,7 +289,7 @@ test('Gefechtslicht: gemeinsame POINT_LIGHT_UNIFORMS in allen Materialien und se
   }
 });
 
-test('Gefechtslicht im Renderer3D: Stufe low unverändert (uPtN = 0, alle Flecken), mid/high N Punktlichter + Restflecken', () => {
+test('Gefechtslicht im Renderer3D: Stufe low unverändert (uPtN = 0, alle Flecken), mid/high N je Stufe Punktlichter + Restflecken', () => {
   const g = new Game({ seed: 3 });
   const cam = new Camera(BALANCE.map.width, BALANCE.map.height);
   cam.resize(800, 600);
@@ -311,15 +311,17 @@ test('Gefechtslicht im Renderer3D: Stufe low unverändert (uPtN = 0, alle Flecke
 
     r.setDetail('high');
     r.render();
-    const N = BALANCE.lights3d.flash.pointMax;
+    const N = BALANCE.detail3d.levels.high.pointLights;
     assert.equal(r.pointLightCount, N, 'Stufe high: stärkste N als Punktlichter');
     assert.equal(POINT_LIGHT_UNIFORMS.uPtN.value, N);
     assert.equal(r.flashCount, 14 - N, 'Stufe high: nur Quellen jenseits von N als additive Bodenflecken');
 
     r.setDetail('mid');
     r.render();
-    assert.equal(r.pointLightCount, N, 'Stufe mid: ebenfalls N Punktlichter');
-    assert.equal(r.flashCount, 14 - N);
+    const M = BALANCE.detail3d.levels.mid.pointLights;
+    assert.ok(M < N, 'Stufe mid: weniger Punktlichter als high (Kosten der Schleife auf Telefonen)');
+    assert.equal(r.pointLightCount, M, 'Stufe mid: stärkste M als Punktlichter');
+    assert.equal(r.flashCount, 14 - M, 'Stufe mid: Rest als Bodenflecken');
   } finally {
     setPointLights(null, null, null, false, false);
     r.dispose();

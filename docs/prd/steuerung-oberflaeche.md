@@ -268,22 +268,24 @@
     Tonkurve (`BALANCE.post3d.hdr`) bringt sie zurück, statt hart abzuschneiden. „Hoch“ und „Mittel“ glätten Treppenkanten an Dächern,
     Wänden und Fahrzeugen nach (FXAA, `BALANCE.post3d.aa`, schonend eingestellt: Gras, Putz und Schnee bleiben scharf); „Hoch“ lässt alles,
     was heller als Weiß ist, weich in die Umgebung strahlen (Bloom, `BALANCE.post3d.bloom`). „Mittel“ (Standard auf Telefonen) bleibt ohne
-    Bloom, weil die Verkleinerungskette auf schwachen Grafikchips am meisten kostet. Vergleich: `?hdr=0`, `?bloom=0`, `?aa=0`.
+    Bloom.
     Glanz (Schalter `gloss` je Stufe, `BALANCE.gloss3d`, `js/render3d/shade3d.js`): Auf „Hoch“ und „Mittel“ glänzen Objekte je Materialklasse
     (matt, Lack, Metall, Glas, Blech, Ziegel, Putz, Laub, nass): Sonnenglanz und Spiegelung des Himmels in den Farben der Lichtstimmung,
     an schräg gesehenen Flächen stärker (Fresnel); nachts spiegelt kaum etwas. Fahrzeuge: Lack seidenmatt, Metall und Glas glänzen, Reifen matt;
     Soldaten matt. Gebäude: Fenster spiegeln den Himmel (nachts überstrahlt Innenlicht), Blech- und Glasdächer glänzen, Ziegel, Putz, Beton
-    fast matt, Verwitterung und Schnee matter. Nässe: `wetter-forschung.md`. Mit HDR darf Glanz heller als Weiß werden (Bloom). „Niedrig“ ohne Glanz.
+    fast matt, Verwitterung und Schnee matter. Nässe: `wetter-forschung.md`. „Niedrig“ ohne Glanz.
     Tilt-Shift (Schalter `dof` je Stufe, nur „Hoch“; `render3d/dof3d.js`, `BALANCE.post3d.dof`): Zum oberen und unteren Bildrand hin wird das Bild
     unscharf wie die Luftaufnahme eines Miniaturmodells; ein Band um die Bildmitte (`band`), in dem gespielt wird, bleibt scharf (Einheiten und
     Auswahlringe dort). Der Unschärfekreis hängt an der Tiefe relativ zur Bildmitte, also unabhängig von
     Neigung (30° bis 60°) und Kameraart. Weit herausgezoomt ist der Effekt voll (bis `zoomFar`), nah herangezoomt fast aus (ab `zoomNear` nur
     noch `min`). Pausenmenü „Tiefenschärfe“ An/Aus (gemerkt unter `frontline-tiefenschaerfe`, Standard an, wirkt nur auf Detail Hoch), `?dof=0|1`.
-    Ohne Tiefenbild tut die Stufe nichts. „Mittel“ und „Niedrig“ ohne.
+    „Mittel“ und „Niedrig“ ohne.
+    Gefechtslicht (`pointLights`; `wetter-forschung.md`): „Hoch“ 8, „Mittel“ 4 Punktlichter auf Boden, Fahrzeuge, Natur, Gebäude; „Niedrig“ nur Bodenflecken.
+    Trümmer, Staub, Einsturz-Staubwalze nur ab „Mittel“ (`stadt-aussehen.md`).
     Höhennebel (Schalter `fog`, „Hoch“ und „Mittel“; `render3d/fog3dpost.js`, `BALANCE.post3d.fog`): Nebelschicht über dem Gelände, unten
     dicht, nach oben dünner; liegt in Senken, Flussbett und über Seen, Hügel und Brücken ragen heraus. Morgens deutlich, mittags kaum, abends
     warm, nachts bläulich; mit dem Luftdunst eine Mischung. Nur Bild. Lichtschächte (`shafts`, nur „Hoch“, mit Sonnenschatten): Bäume und
-    Häuser werfen ihre Schatten sichtbar in den Nebel. `?fog=0` (mit `?debug=1` auch ohne Kriegsnebel).
+    Häuser werfen ihre Schatten sichtbar in den Nebel. `?fog=0`.
     Leuchtende Quellen (`BALANCE.post3d.emit`, nur mit Fließkomma-Zwischenbild): Feuerball und heißer Kern, Flammen, Blitz und Funken der
     Explosion, Mündungsfeuer, Leuchtspur, Raketenflamme und Täuschkörper sowie nachts die Fenster und Lampen der Gebäude und die Leuchtköpfe
     der Laternen schreiben Werte über 1 ins Bild und erscheinen als hellere, weißgelbe Kerne. Die Lichtstimmung färbt sie nicht ein
@@ -300,8 +302,7 @@
     Landschaft (`BALANCE.land3d`, `BALANCE.grass3d`, Schalter `land` und `grass` je Stufe): Auf „Hoch“ und „Mittel“ hat der Boden
     Rauschflecken (feuchte, dunklere Mulden, sonnige, gelbliche Stellen) und Straßen, Wege und Plätze einen ausgefransten, erdigen
     Saum; nur auf „Hoch“ wachsen nah herangezoomt (ab `grass3d.minZoom`) Grasbüschel, die sich im Wind wiegen (nicht im Winter, nicht auf
-    Wegen und Feldern). Bäume sind auf allen Stufen je Baum fest gestreut in Größe, Wuchs, Schräglage und Laubton. Nur Bild.
-    Alle Bäume bleiben stehen (Wald ist Deckung, darf nicht verschwinden).
+    Wegen und Feldern). Bäume sind auf allen Stufen je Baum fest gestreut in Größe, Wuchs, Schräglage und Laubton. Nur Bild, Bäume bleiben stehen.
     Spuren (`BALANCE.tracks3d`, Schalter `tracks`): Auf „Mittel“ und „Hoch“ hinterlassen fahrende Bodenfahrzeuge Ketten- und
     Reifenspuren. Im Schnee sind sie besonders deutlich, auf Straßen kaum sichtbar. Einschläge hinterlassen Brandringe mit Ruß und Asche.
     Auf verbranntem Boden fehlen die Grasbüschel. Die Spuren verblassen mit der Spielzeit und die Spurenkarte ist nach dem Laden leer.

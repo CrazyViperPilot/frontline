@@ -506,10 +506,12 @@ export const BALANCE = {
       // tracks: Spurenkarte mit Fahrspuren, Brand und Asche (render3d/tracks3d.js)
       // fog: Höhennebel in Senken und über Wasser (render3d/fog3dpost.js, post3d.fog; nur mit post und Tiefenbild; ?fog=0)
       // shafts: Lichtschächte, Schatten im Höhennebel (render3d/fog3dpost.js Shafts3D, post3d.fog.shafts; nur mit fog und Sonnenschatten)
-      // pointLights: Gefechtslicht, stärkste Punktlichtquellen (Explosionen, Mündungsfeuer, Brände) auf Boden und Objekten (shade3d.js, lights3d.flash)
-      low: { tracks: false, treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false, post: false, ao: false, softFx: false, after: 0, land: false, grass: 0, wear: 0, hdr: false, bloom: false, aa: false, dof: false, gloss: false, fog: false, shafts: false, pointLights: false },
-      mid: { tracks: true, treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true, post: true, ao: true, softFx: true, after: 0.5, land: true, grass: 0, wear: 1, hdr: true, bloom: false, aa: true, dof: false, gloss: true, fog: true, shafts: false, pointLights: true },
-      high: { tracks: true, treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true, post: true, ao: true, softFx: true, after: 1, land: true, grass: 1, wear: 1, hdr: true, bloom: true, aa: true, dof: true, gloss: true, fog: true, shafts: true, pointLights: true },
+      // pointLights: Gefechtslicht, so viele der stärksten Punktlichtquellen (Explosionen, Mündungsfeuer, Brände) beleuchten Boden und Objekte
+      // (shade3d.js, lights3d.flash; höchstens lights3d.flash.pointMax, 0 = aus). Gesamtabnahme: je Licht kostet die Schleife im schlimmsten Fall
+      // so viel wie die ganze übrige Beleuchtung eines Bildpunkts (Mikrotest), daher Mittel (Telefone) 4, Hoch 8
+      low: { tracks: false, treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false, post: false, ao: false, softFx: false, after: 0, land: false, grass: 0, wear: 0, hdr: false, bloom: false, aa: false, dof: false, gloss: false, fog: false, shafts: false, pointLights: 0 },
+      mid: { tracks: true, treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true, post: true, ao: true, softFx: true, after: 0.5, land: true, grass: 0, wear: 1, hdr: true, bloom: false, aa: true, dof: false, gloss: true, fog: true, shafts: false, pointLights: 4 },
+      high: { tracks: true, treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true, post: true, ao: true, softFx: true, after: 1, land: true, grass: 1, wear: 1, hdr: true, bloom: true, aa: true, dof: true, gloss: true, fog: true, shafts: true, pointLights: 8 },
     },
     phone: 'mid',
     desktop: 'high',
@@ -606,7 +608,7 @@ export const BALANCE = {
       dust: { life: 2.2, puffs: 7, rise: 16, spread: 24, radius: 10, k: 0.62 },
       debris: { life: 1.5, chunks: 6, bricks: 6, glass: 5, speed: 58, up: 92, fall: 185, collapseMul: 1.6 },
       collapse: { life: 3.4, puffs: 14, reach: 66, rise: 18, radius: 14, k: 0.72, shakeSize: 1.35, shakeLife: 0.35 },
-      fire: { flames: 3, size: 7.5, smokePuffs: 6, smokeScale: 11.5, smokeAlpha: 0.85, lightR: 120, lightK: 0.78 },
+      fire: { flames: 3, size: 7.5, smokePuffs: 6, smokeScale: 11.5, smokeAlpha: 0.65, lightR: 120, lightK: 0.78 },
     },
   },
   // Nachbearbeitung der Ansicht 3D (rein optisch, render3d/post3d.js; an ab Detailstufe Mittel; ersetzt dort die Umrisslinien).
@@ -655,7 +657,7 @@ export const BALANCE = {
     // zoomFar: bis zu diesem Zoom volle Stärke (weit herausgezoomt), zoomNear: ab diesem Zoom nur noch min (nah gezoomt fast aus), dazwischen
     // weich; taps: Proben je Pixel der Faltung (höchstens 32); scale: Größe der Faltung zum Bild (0,5 = halbe Auflösung); blend: ab diesem
     // Kreishalbmesser (CSS-Pixel) ist ganz die Faltung zu sehen, darunter wird zum scharfen Bild gemischt
-    dof: { band: 0.2, reach: 0.34, radius: 5, zoomFar: 0.7, zoomNear: 2, min: 0.12, taps: 24, scale: 0.5, blend: 1.2 },
+    dof: { band: 0.26, reach: 0.34, radius: 4.5, zoomFar: 0.7, zoomNear: 2, min: 0.12, taps: 24, scale: 0.5, blend: 1.2 },
     // Höhennebel (render3d/fog3dpost.js, Paket „Bodennebel und Lichtschächte“; Stufe fog, ?fog=0): Nebelschicht über dem Gelände, unten
     // dicht, nach oben dünner; liegt in Senken, Tälern und über Wasser, Hügel ragen heraus. Wird mit dem Luftdunst zu einer Mischung
     // zusammengeführt. base: Boden der Schicht in Welt-px über dem Wasserspiegel (MAPGEN.relief.water); thick: Dicke der Schicht (Welt-px,
@@ -667,9 +669,9 @@ export const BALANCE = {
       thick: 110,
       scale: 35,
       mood: {
-        morning: { k: 0.045, max: 0.55, color: [204, 202, 198] },
+        morning: { k: 0.045, max: 0.45, color: [204, 202, 198] },
         day: { k: 0.012, max: 0.35, color: [210, 218, 226] },
-        evening: { k: 0.03, max: 0.55, color: [236, 184, 146] },
+        evening: { k: 0.03, max: 0.45, color: [236, 184, 146] },
         night: { k: 0.04, max: 0.6, color: [48, 62, 96] },
       },
       // Lichtschächte (Stufe shafts, nur mit Sonnenschatten): Schatten von Bäumen und Häusern im Nebel. k: Abdunklung der Nebelfarbe, wo der

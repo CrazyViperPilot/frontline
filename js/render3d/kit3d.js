@@ -1369,6 +1369,9 @@ void main() {
   // Am Tag reflektieren die hellen Scheiben den Himmel. Nachts dominiert das Innenlicht.
   vec3 dayGlass = mix(vec3(0.18, 0.235, 0.275), uWarm, 0.05 + 0.22 * d);
   c = mix(c, mix(dayGlass, uNightGlow, uNight), on);
+  // Gefechtslicht (shade3d.js shadePoints, Gesamtabnahme): Explosionen, Mündungsfeuer und Brände strahlen Wände und Dächer an
+  // (nicht die beleuchteten Fenster, nicht die Bodenflächen ohne Schatten); mit HDR über glossOut auch über 1
+  if (uPtN > 0 && vInfo.z < 1.5) spec += shadePoints(alb, n, vec3(vWorld, vHgt), eyeDir(), gm) * (1.0 - on);
   // deckend: glossOut (mit HDR Überschuss im Alpha); halb durchsichtig: Glanz bei 1 begrenzt (Vertrag „Glanz“)
   gl_FragColor = uOpacity < 0.999 ? vec4(min(c + spec, 1.0), uOpacity) : glossOut(c, spec);
 }`;

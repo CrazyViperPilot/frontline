@@ -1,0 +1,1 @@
+**Grafik – Gesamtabnahme** (nur Bild): Gefechtslicht beleuchtet jetzt auch Wände und Dächer der Gebäude und nutzt je Detailstufe eigene Höchstzahlen (Mittel 4, Hoch 8 Lichter; Telefone schonender); Tilt-Shift lässt den oberen Spielbereich schärfer, Morgen- und Abendnebel ist etwas lichter, Rauch über brennenden Gebäuden verdeckt Einheiten weniger.

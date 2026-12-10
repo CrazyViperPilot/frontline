@@ -2,6 +2,8 @@
 // (reihum je Gebäude gesetzt, Spiel angehalten). node tools/zerstoerungshots.mjs <Ordner> [Abfrage], z. B.
 // node tools/zerstoerungshots.mjs .smoke/zerstoerung/nachher "detail=high". LOOKS=tag,nacht nur diese Lagen; FPS=1 zusätzlich die Bildrate
 // (5 s) je Lage; DEVICE=phone für das Telefon; HEIL=1 setzt keinen Schaden (Vergleich).
+// BURST=0.4,1.5 (Paket „Zerstörung – Trümmer und Brand“): Schaden erst bei laufender Partie über combat.hit setzen (Stufenwechsel,
+// jedes vierte Gebäude stürzt ein), dann je Zeitpunkt (Spielsekunden nach dem Treffer) ein Foto: Staub, Trümmer, Staubwalze, Brand.
 import { openGame, measureFps } from './smoke.mjs';
 
 const out = process.argv[2] ?? '.smoke/zerstoerung';
@@ -13,6 +15,7 @@ const looks = [
   ['nacht', 'wx=clear&mood=night'],
 ];
 const only = process.env.LOOKS?.split(',');
+const bursts = process.env.BURST?.split(',').map(Number);
 for (const [look, q] of looks.filter(([l]) => !only || only.includes(l))) {
   const g = await openGame({ seed: 3, out, query: `debug=1&${q}${extra}`, device });
   await g.page.mouse.move(640, 300); // nicht am Rand: sonst schiebt der Rand die Kamera
@@ -54,7 +57,50 @@ for (const [look, q] of looks.filter(([l]) => !only || only.includes(l))) {
     });
     const hq = bs.find((b) => b.type === 'fob') ?? bs[0];
     return [['haeuserkampf', hx, hy], ['stadt', cx, cy], ['militaer', hq?.x ?? hx, hq?.y ?? hy]];
-  }, !!process.env.HEIL);
+  }, !!process.env.HEIL || !!bursts);
+  if (bursts) {
+    // Trümmer und Brand: je Ort die Gebäude im Umkreis treffen, Partie laufen lassen, zu den Zeitpunkten anhalten und fotografieren
+    for (const [name, x, y] of spots) {
+      await g.run(([x, y]) => {
+        const s = window.__frontline.session();
+        const cam = s.renderer.camera;
+        cam.zoom = 1.6;
+        cam.centerOn(x, y);
+        for (let k = 0; k < 3; k++) {
+          const p = cam.worldToScreen(x, y);
+          cam.pan(cam.viewW / 2 - p.x, cam.viewH * 0.45 - p.y);
+        }
+      }, [x, y]);
+      await g.page.waitForTimeout(1500); // heile Stufen einmal sehen (DamageWatch)
+      const t0 = await g.run(async ([x, y]) => {
+        const { hit } = await import('/js/game/combat.js');
+        const s = window.__frontline.session();
+        const gm = s.game;
+        const frac = [0.3, 0.6, 0.85, 1]; // Stufe 1, 2, 3, Einsturz
+        const near = (o) => Math.hypot(o.x - x, o.y - y) < 260;
+        const ts = [...gm.houses.filter((h) => h.alive && near(h)), ...gm.buildings.filter((b) => b.alive && b.built && near(b))];
+        for (const c of gm.city) for (const e of c.ents.values()) if (e.alive && near(e)) ts.push(e);
+        ts.forEach((t, i) => {
+          const max = t.maxHp ?? t.def.hp;
+          const f = frac[i % 4];
+          hit(gm, t, f >= 1 ? t.hp + 1 : t.hp - max * (1 - f));
+        });
+        s.loop.paused = false;
+        return gm.time;
+      }, [x, y]);
+      for (const dt of bursts) {
+        await g.page.waitForFunction((t) => window.__frontline.session().game.time >= t, t0 + dt, { timeout: 60000, polling: 16 });
+        await g.run(() => (window.__frontline.session().loop.paused = true));
+        await g.page.waitForTimeout(400);
+        await g.shot(`${look}-${name}-truemmer-${dt}s`);
+        await g.run(() => (window.__frontline.session().loop.paused = false));
+      }
+      await g.run(() => (window.__frontline.session().loop.paused = true));
+    }
+    if (g.errors.length) console.log(look, g.errors.join('\n'));
+    await g.close();
+    continue;
+  }
   for (const [name, x, y] of spots) {
     for (const [zn, zoom] of [['nah', 2.4], ['mittel', 1.3]]) {
       await g.run(([x, y, zoom]) => {

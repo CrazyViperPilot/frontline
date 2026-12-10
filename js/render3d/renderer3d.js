@@ -1247,6 +1247,7 @@ export class Renderer3D extends Renderer {
    */
   lights3dPass(f) {
     const k = glowOf(this.mood);
+    this.lights3d.hdr = this.hdr; // leuchtende Fenster und Lampen über 1 (BALANCE.post3d.emit)
     const cam = this.camera;
     const c = cam.screenToWorldFlat(this.cssW / 2, this.cssH / 2); // Bildmitte (Lichtflecken nach Abstand gekürzt)
     // Mündungsfeuer: auch tags (schwächer), daher läuft der Durchlauf auch ohne glow, sobald geschossen wird
@@ -1272,7 +1273,7 @@ export class Renderer3D extends Renderer {
     gl.autoClear = false;
     try {
       if (k > 0) {
-        setKitGlow(BALANCE.lights3d.windows * k, BALANCE.lights3d.windowColor, this.fog3d.uniforms.uFog.value, !f.reveal);
+        setKitGlow(this.lights3d.windowGlow(k), BALANCE.lights3d.windowColor, this.fog3d.uniforms.uFog.value, !f.reveal);
         this.cam3.layers.set(GLOW);
         gl.render(this.objScene, this.cam3); // Schattenkarte nicht neu (autoUpdate aus), additiv + Tiefentest gegen „Objekte“
         this.cam3.layers.set(0);
@@ -1306,6 +1307,7 @@ export class Renderer3D extends Renderer {
     f._fxGround = null;
     const smokes = this.isoSmokes(f);
     const fx = this.fx3d;
+    fx.hdr = this.hdr; // leuchtende Effekte über 1 (BALANCE.post3d.emit)
     this.fxRoot.updateMatrixWorld();
     fx.begin(this.cam3, this.fxRoot, this.camera.zoom, f.dpr, this.lightVec(), g.time);
     aftermath3d(fx);

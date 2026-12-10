@@ -55,7 +55,18 @@ Schnittstellen und Reihenfolge so lassen; jedes Paket ändert nur seine Dateien 
   von `fx3dPass`. Gelände und Objekte sehen so aus wie im 8-Bit-Zwischenbild (Werte über 1 aus den Objekt-Shadern würden sonst von der
   Lichtstimmung nachts aufgehellt). Werte über 1 entstehen erst danach: leuchtende Effekte in `fxScene` (`fx3d.js`, Feuer, Blitz, Leuchtspur)
   und der additive Durchlauf „Lichter“ (`lights3d.js`). Die Lichtstimmung (Multiplikation, Schein, Vignette) wirkt auf sie wie bisher.
-- **Leuchtende Quellen**: Helligkeit × `BALANCE.post3d.emit.{fire, flash, tracer, windows, lamps}`, nur bei `renderer.hdr` (sonst 1).
+- **Leuchtende Quellen** (Paket „Grafik HDR – Leuchtende Quellen“): Helligkeit × `BALANCE.post3d.emit.{fire, flash, tracer, windows, lamps}`, nur bei
+  `renderer.hdr` (sonst 1; `renderer3d.js` setzt je Bild `fx3d.hdr` und `lights3d.hdr`). Der Faktor multipliziert nur die Farbe, nie die Deckkraft.
+  - `fx3d.js`: jedes Teilchen trägt `aEmit` = (Leuchtart `EMIT`, Gewicht 0 … 1); gesetzt mit `fx.glow(art, gewicht)`, `group()` löscht es. Der
+    Fragment-Shader rechnet `c *= 1 + (Faktor − 1) · Gewicht` vor der vormultiplizierten Ausgabe; die drei Faktoren liegen in der Uniform `uEmit`.
+    `fire`: Feuerball (Gewicht fällt mit der Abkühlung, ab der dunkelroten Stufe 0), heißer Kern, Flammenzungen (außen 0,6, innen 1), Glut und
+    Schein des Feuers (0,5); `flash`: Blitz und Funken der Explosion, Mündungsfeuer, Blitz und Splitter beim Abfangen; `tracer`: Leuchtspur,
+    Raketenflamme und -kopf, Glut der Granate, Täuschkörper. **Nie**: Rauch, Wolken, Staub, Erdklumpen, Brocken, Nebelwände, Dampf, Rauchspuren.
+  - `lights3d.js`: `windows` (Fenster und Lampen der Gebäude im Durchlauf „Lichter“, `Lights3D.windowGlow`) und `lamps` (Leuchtköpfe der Laternen
+    und Lichterketten). Die Lichtflecken am Boden (Schein, Mündungs- und Explosionslicht) sind Beleuchtung und bleiben bei 1. Die Kriegsnebel-Maske
+    multipliziert danach: Unerkundetes leuchtet weiter nicht.
+  - Die Tonkurve bewahrt den Farbton und drückt über `knee` auf 1: Der Faktor hebt vor allem dunklere Ränder und den Bloom-Eingang; Werte über etwa 1,3
+    zeigen im Bild nur noch das Weißen. Abstimmung mit Bloom: `emit` und `bloom.k` gemeinsam einstellen.
 - **Zusammensetzen** (`Post3D.end`, ein Shader): Kontaktschatten → Dunst → `+ texture(tBloom) · uBloom` → Tonkurve (nur bei `renderer.hdr`;
   sonst abschneiden wie früher) → bestehende Farbabstimmung → Ausgabe. Bei Stufe `aa` in ein 8-Bit-Zwischenbild (`Post3D.ldr`), dann
   `Aa3D.draw` auf die Leinwand; sonst direkt auf die Leinwand.

@@ -91,3 +91,41 @@ test('Explosionen als Licht: größer nach Art, glühen länger nach, Baggerstau
   assert.ok(one(boom(null, F.boomTime * 0.8)).k < one(boom(null, 0.05)).k * 0.2, 'fällt ab');
   assert.equal(flashSources([boom('hit', 0.05, 1)], (x, y, t) => t === 0, 0, 0).length, 0, 'verdeckter Einschlag');
 });
+
+test('Leuchtende Quellen: ohne hdr Faktor 1, mit hdr Fenster × windows und Leuchtköpfe × lamps; Lichtflecken am Boden unverändert', async () => {
+  const THREE = await import('../js/vendor/three/three.module.min.js');
+  const fog = { uniforms: {}, material: { vertexShader: 'void main(){}', fragmentShader: 'void main(){}' }, mesh: { geometry: new THREE.BufferGeometry() } };
+  const E = BALANCE.post3d.emit;
+  const src = lightSources([{ t: 16, o: { kind: 'street_lamp', x: 10, y: 10, a: 1 } }], 0, 0);
+  const strength = (hdr, list = src) => {
+    const L = new Lights3D(fog);
+    L.hdr = hdr;
+    const n = L.update(list, 1, () => 0, false);
+    const out = { n, spot: Array.from(L.aCol.array.subarray(0, 4)), head: Array.from(L.aCol.array.subarray(4, 8)), glow: L.windowGlow(0.5) };
+    L.dispose();
+    return out;
+  };
+  const off = strength(false);
+  const on = strength(true);
+  assert.equal(off.n, 2);
+  assert.equal(off.glow, BALANCE.lights3d.windows * 0.5, 'ohne hdr wie vor dem Paket');
+  assert.ok(Math.abs(on.glow - BALANCE.lights3d.windows * 0.5 * E.windows) < 1e-12, 'Fenster und Lampen der Gebäude: × windows');
+  assert.deepEqual(on.spot, off.spot, 'Lichtfleck am Boden bleibt (Beleuchtung, keine Quelle)');
+  assert.equal(off.head[3], 1);
+  for (let c = 0; c < 3; c++) assert.ok(Math.abs(on.head[c] - off.head[c] * E.lamps) < 1e-6, 'Leuchtkopf × lamps');
+  assert.ok(Math.max(...off.head.slice(0, 3)) <= 1 && Math.max(...on.head.slice(0, 3)) > 1, 'Leuchtkopf geht nur bei hdr über 1');
+  // Lichterkette (headOnly) wie ein Leuchtkopf
+  const xmas = [{ x: 5, y: 5, r: 4, k: 0.5, color: [255, 0, 0], headOnly: true }];
+  assert.ok(Math.abs(strength(true, xmas).spot[0] - strength(false, xmas).spot[0] * E.lamps) < 1e-6);
+  assert.equal(strength(false, xmas).spot[0], 0.5);
+  // Mündungsfeuer als Licht: Fleck, kein Kopf, unverändert
+  const flash = [{ x: 5, y: 5, r: 30, k: 0.9, color: [255, 200, 100], mul: 0.5 }];
+  assert.deepEqual(strength(true, flash).spot, strength(false, flash).spot);
+});
+
+test('Leuchtende Quellen: Kriegsnebel dämpft Fenster und Köpfe weiter im Shader (Unerkundetes leuchtet nicht)', async () => {
+  const src = await import('node:fs').then((m) => m.promises.readFile(new URL('../js/render3d/lights3d.js', import.meta.url), 'utf8'));
+  const fs = src.slice(src.indexOf('const FS = `'), src.indexOf('/** Stärke des Lichter'));
+  assert.ok(fs.indexOf('vec3 c = vCol.rgb * f;') < fs.indexOf('c *= 1.0 - (1.0 - vis)'), 'Stärke (mit Faktor) vor der Nebelmaske');
+  assert.ok(fs.indexOf('c *= 1.0 - (1.0 - vis)') < fs.indexOf('gl_FragColor'), 'Maske multipliziert zuletzt');
+});

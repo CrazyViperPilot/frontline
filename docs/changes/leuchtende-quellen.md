@@ -1,0 +1,1 @@
+**Grafik HDR – Leuchtende Quellen** (§ Steuerung und Oberfläche, nur Bild): Mit Fließkomma-Zwischenbild leuchten Feuerball, Flammen, Blitz, Funken, Mündungsfeuer, Leuchtspur, Raketenflamme, nachts Fenster, Lampen und Laternenköpfe über Weiß hinaus (`BALANCE.post3d.emit`); Rauch und Staub bleiben matt.

@@ -3,6 +3,7 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
+- v5.391: **LKW direkt am Lager laden** (§11 Steuerung). Nach „Laden“ das eigene Hauptlager oder ein Außenlager anklicken. Der LKW fährt zum gewählten Lager und lädt dort. Cache v403.
 - v5.390: **Näher heranzoomen, neue Werkschilder** (§15 Stadt, Steuerung): Die Kamera zoomt bis 3 statt 1,6 heran. Das Schild über dem Stahlwerk zeigt einen Stahlträger im I-Profil, das über dem Munitionswerk drei Granaten. Cache v402.
 - v5.389: **Schneller Einstieg**: „Starten“ und die Zusammenfassung der gewählten Partie stehen oben im Startmenü, mit „Fortsetzen“ direkt darunter, wenn ein Spielstand verfügbar ist. Die Partieoptionen lassen sich bei Bedarf aufklappen. Cache v401.
 - v5.388: **Eroberungs-HUD** (§7 „Eroberung“): Die eigenen Tickets zeigen Abzug und Grund je Takt. Flaggenknöpfe springen zum Mast, und lesbare 3D-Marker zeigen Besitz, umkämpfte Flaggen und Einnahmefortschritt. Cache v401.

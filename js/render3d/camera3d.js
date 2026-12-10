@@ -10,6 +10,8 @@
 // Eine Höhe h hebt im Bild h · zoom · cos(Neigung) · HEIGHT_SCALE Pixel, genau wie camera.heightPx und camera.lift (relief.displayAt).
 import * as THREE from '../vendor/three/three.module.min.js';
 import { ROT, HEIGHT_SCALE } from '../render/camera.js';
+import { SIZE } from '../render/fx.js';
+import { BALANCE } from '../data/balance.js';
 
 const TILT = Math.PI / 6; // Neigung der Iso-Ansicht: Blick 30° unter die Waagrechte (Boden in der Tiefe halb so hoch)
 /** Höhenfaktor der Wurzelgruppe (render/camera.js; 1 = echte Maße). Die Shader nutzen ihn für die Normalen (uS). */
@@ -19,6 +21,44 @@ const DIST = 20000; // Abstand der Kamera vom Kartenpunkt der Bildmitte (Welt-px
 // der flachste Strahl am oberen Bildrand trifft den Boden spätestens bei etwa 2 · dist)
 const NEAR_K = 0.08;
 const FAR_K = 8;
+const TAU = Math.PI * 2;
+
+/**
+ * Kamerawackeln (CSS-Pixel [rechts, oben]) aus laufenden großen Einschlägen (game.effects) nahe der Bildmitte (cam.x, cam.y).
+ * Rein deterministisch aus Zeit e.t und Ort (e.x, e.y), ohne game.rng und ohne Math.random. Aus oder ohne passende Einschläge: [0, 0].
+ * visible (optional): (x, y, team) → bool, filtert Einschläge im Kriegsnebel.
+ */
+export function shakeOffset(effects, cam, on = true, cfg = BALANCE.fx3d.shake, visible = null) {
+  if (!on || !effects?.length || !cam || !cfg || !(cfg.amp > 0) || !(cfg.life > 0) || !(cfg.reach > 0)) return [0, 0];
+  let ox = 0;
+  let oy = 0;
+  const w = cfg.freq * TAU;
+  for (const e of effects) {
+    if (e.type !== 'explosion' || e.snd === 'dig') continue;
+    const S = SIZE[e.snd] ?? 1;
+    if (S < cfg.minSize) continue;
+    const t = e.t;
+    if (!(t >= 0) || t >= cfg.life) continue;
+    if (visible && !visible(e.x, e.y, e.team)) continue;
+    const dist = Math.hypot(e.x - cam.x, e.y - cam.y);
+    if (dist >= cfg.reach) continue;
+    const decay = (1 - t / cfg.life) ** 2;
+    const distK = (1 - dist / cfg.reach) ** 2;
+    const mag = cfg.amp * S * decay * distK;
+    const seed = (Math.imul(Math.round(e.x) | 0, 73856093) ^ Math.imul(Math.round(e.y) | 0, 19349663)) >>> 0;
+    const p1 = (seed % 1009) * (TAU / 1009);
+    const p2 = ((seed >>> 10) % 1013) * (TAU / 1013);
+    ox += mag * (Math.cos(t * w + p1) * 0.75 + Math.cos(t * w * 1.67 + p2) * 0.25);
+    oy += mag * (Math.sin(t * w * 1.07 + p1) * 0.75 + Math.sin(t * w * 1.83 + p2) * 0.25);
+  }
+  const len = Math.hypot(ox, oy);
+  if (len > cfg.max) {
+    const k = cfg.max / len;
+    ox *= k;
+    oy *= k;
+  }
+  return [ox, oy];
+}
 
 /** Wurzelgruppe: Kinder in Weltkoordinaten (x, y, h), siehe Kopf der Datei. */
 export function makeWorldRoot() {
@@ -48,8 +88,9 @@ const _m = new THREE.Matrix4();
 /**
  * three-Kamera aus Camera setzen: Mitte (x, y) auf Höhe 0, Zoom, Drehung (ROT bzw. camera.axes, stufenlos) und Neigung (camera.tiltNow) und Bildgröße in CSS-Pixeln
  * (viewW, viewH). Die Pixeldichte setzt der WebGLRenderer (setPixelRatio), insetTop/insetBottom wirken nur auf centerOn.
+ * Optionaler Versatz shake = [dx, dy] (CSS-Pixel, Kamerawackeln): versetzt nur die three-Kamera in der Bildebene, Camera bleibt unberührt.
  */
-export function syncIsoCamera(cam3, cam) {
+export function syncIsoCamera(cam3, cam, shake = null) {
   const [ra, rb, rc, rd] = cam.axes?.() ?? ROT[cam.rot]; // freie Kamera: stufenlose Drehung (Paket „Freie Kamera“)
   const k = Math.SQRT1_2;
   // Bodenrichtungen in Weltkoordinaten (Einheitsvektoren): rechts im Bild und zum Betrachter (Bild nach unten, depthDir)
@@ -65,10 +106,13 @@ export function syncIsoCamera(cam3, cam) {
   _u.crossVectors(_b, _r); // rechts × oben = zum Betrachter (rechtshändig)
   _m.makeBasis(_r, _u, _b);
   cam3.quaternion.setFromRotationMatrix(_m);
+  const sx = shake?.[0] ? shake[0] / (cam.zoom || 1) : 0;
+  const sy = shake?.[1] ? shake[1] / (cam.zoom || 1) : 0;
   if (cam3.isPerspectiveCamera) {
     // Perspektive (camera.js project): Abstand camera.dist() vor dem Kartenpunkt der Bildmitte, senkrechter Bildwinkel camera.fov
     const d = cam.dist();
     cam3.position.set(cam.x + _b.x * d, _b.y * d, cam.y + _b.z * d);
+    if (sx || sy) cam3.position.addScaledVector(_r, sx).addScaledVector(_u, sy);
     cam3.fov = (cam.fov * 180) / Math.PI;
     cam3.aspect = cam.viewW / cam.viewH;
     cam3.near = d * NEAR_K;
@@ -78,6 +122,7 @@ export function syncIsoCamera(cam3, cam) {
     return;
   }
   cam3.position.set(cam.x + _b.x * DIST, _b.y * DIST, cam.y + _b.z * DIST);
+  if (sx || sy) cam3.position.addScaledVector(_r, sx).addScaledVector(_u, sy);
   const hw = cam.viewW / (2 * cam.zoom);
   const hh = cam.viewH / (2 * cam.zoom);
   cam3.left = -hw;

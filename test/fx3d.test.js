@@ -4,9 +4,9 @@
 // das Kopier-Rechteck umfasst alle Teilchen. Läuft in Node ohne DOM. Fotos und Verdeckung im Browser: node tools/smoke-fx3d.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Fx3D, effect3d, shell3d, missile3d, smoke3d, steam3d, aftermath3d, SOFT, SMOKE, EMIT } from '../js/render3d/fx3d.js';
+import { Fx3D, effect3d, shell3d, missile3d, smoke3d, steam3d, aftermath3d, fireLitWeight, SOFT, SMOKE, EMIT } from '../js/render3d/fx3d.js';
 import { BALANCE } from '../js/data/balance.js';
-import { makeWorldRoot, makeIsoCamera, syncIsoCamera } from '../js/render3d/camera3d.js';
+import { makeWorldRoot, makeIsoCamera, makePerspCamera, syncIsoCamera, shakeOffset } from '../js/render3d/camera3d.js';
 
 const CAM = { x: 1000, y: 1000, zoom: 1, rot: 0, viewW: 1280, viewH: 800 };
 
@@ -357,3 +357,94 @@ test('Leuchtende Quellen: Lichtstimmung nimmt Leuchtendem bei HDR nicht die Farb
   begin();
   assert.deepEqual(fx.material.uniforms.uMoodInv.value.toArray(), [1, 1, 1], 'ohne Stimmung 1');
 });
+
+// ---------- Kamerawackeln (camera3d.js shakeOffset, syncIsoCamera) ----------
+
+test('Kamerawackeln: aus = 0, Abklingen mit der Zeit, schwächer mit Entfernung, kleine Treffer und Bagger wackeln nicht', () => {
+  const cfg = BALANCE.fx3d.shake;
+  const cam = { ...CAM };
+  const boom = (extra = {}) => ({ type: 'explosion', x: cam.x, y: cam.y, t: 0, life: 0.5, team: 0, ...extra });
+  const mag = (v) => Math.hypot(v[0], v[1]);
+  assert.deepEqual(shakeOffset([boom()], cam, false), [0, 0], 'aus = 0');
+  assert.deepEqual(shakeOffset([], cam, true), [0, 0], 'ohne Effekte = 0');
+  assert.deepEqual(shakeOffset([boom({ snd: 'hit' })], cam, true), [0, 0], 'kleiner Treffer (hit) wackelt nicht');
+  assert.deepEqual(shakeOffset([boom({ snd: 'dig' })], cam, true), [0, 0], 'Bagger (dig) wackelt nicht');
+  assert.deepEqual(shakeOffset([{ type: 'muzzle', x: cam.x, y: cam.y, t: 0, life: 0.1 }], cam, true), [0, 0], 'nur Explosionen');
+  // Abklingen über die Lebensdauer (gleiche Schwingungsphase über volle Perioden vergleichen)
+  const T = 1 / cfg.freq;
+  const m0 = mag(shakeOffset([boom({ t: 0 })], cam, true));
+  const m1 = mag(shakeOffset([boom({ t: T * 3 })], cam, true));
+  const m2 = mag(shakeOffset([boom({ t: T * 6 })], cam, true));
+  assert.ok(m0 > m1 && m1 > m2 && m2 > 0, `Abklingen: ${m0} > ${m1} > ${m2} > 0`);
+  assert.deepEqual(shakeOffset([boom({ t: cfg.life })], cam, true), [0, 0], 'nach life = 0');
+  // Entfernung von der Bildmitte
+  const near = mag(shakeOffset([boom({ x: cam.x, y: cam.y })], cam, true));
+  const mid = mag(shakeOffset([boom({ x: cam.x + cfg.reach * 0.5, y: cam.y })], cam, true));
+  const far = mag(shakeOffset([boom({ x: cam.x + cfg.reach, y: cam.y })], cam, true));
+  assert.ok(near > mid && mid > 0 && far === 0, `Entfernung: ${near} > ${mid} > ${far}`);
+  // Gebäudeexplosion (SIZE 1,7) stärker als Artillerie/Bombe (1); viele Einschläge begrenzt auf max
+  const bld = mag(shakeOffset([boom({ snd: 'building' })], cam, true));
+  assert.ok(bld > near, `building ${bld} > standard ${near}`);
+  const many = Array.from({ length: 20 }, () => boom({ snd: 'building' }));
+  assert.ok(mag(shakeOffset(many, cam, true)) <= cfg.max + 1e-9, 'Gesamtausschlag begrenzt auf max');
+  // Deterministisch und Kriegsnebel-Filter
+  assert.deepEqual(shakeOffset([boom({ t: 0.12 })], cam, true), shakeOffset([boom({ t: 0.12 })], cam, true));
+  assert.deepEqual(shakeOffset([boom()], cam, true, cfg, () => false), [0, 0], 'unsichtbar im Kriegsnebel = 0');
+});
+
+test('Kamerawackeln: syncIsoCamera versetzt nur die three-Kamera, Camera bleibt unberührt', () => {
+  for (const [cam, cam3] of [
+    [{ ...CAM }, makeIsoCamera()],
+    [{ ...CAM, fov: 0.35, dist: () => 2200 }, makePerspCamera()],
+  ]) {
+    syncIsoCamera(cam3, cam);
+    const p0 = cam3.position.clone();
+    syncIsoCamera(cam3, cam, [8, -5]);
+    assert.equal(cam.x, CAM.x, 'Camera.x bleibt unberührt');
+    assert.equal(cam.y, CAM.y, 'Camera.y bleibt unberührt');
+    assert.ok(cam3.position.distanceTo(p0) > 8, 'three-Kamera wurde versetzt');
+    syncIsoCamera(cam3, cam, [0, 0]);
+    assert.ok(cam3.position.distanceTo(p0) < 1e-9, 'ohne Wackeln wieder exakt am Ausgangspunkt');
+  }
+});
+
+// ---------- Feuerschein im Rauch (fx3d.js, BALANCE.fx3d.fireLit) ----------
+
+test('Feuerschein im Rauch: Gewicht nur über Feuer und fallend mit der Höhe; Stärke nachts deutlich höher als am Tag', () => {
+  const FL = BALANCE.fx3d.fireLit;
+  assert.equal(fireLitWeight(0.1, false), 0, 'ohne Feuer immer 0');
+  assert.equal(fireLitWeight(0, true), 1, 'am Fuß volles Gewicht');
+  assert.ok(fireLitWeight(0.1, true) > fireLitWeight(0.4, true) && fireLitWeight(0.4, true) > 0, 'fällt mit der Höhe');
+  assert.equal(fireLitWeight(FL.reach, true), 0, 'ab reach 0');
+  assert.ok(FL.night > FL.day && FL.day > 0, 'nachts deutlich stärker als am Tag');
+  const { fx } = setup();
+  const cam3 = makeIsoCamera();
+  const root = makeWorldRoot();
+  fx.night = 0;
+  fx.begin(cam3, root, 1, 2, [0.5, -0.6, 0.62]);
+  const dayV = fx.material.uniforms.uFireLit.value.toArray();
+  fx.night = 1;
+  fx.begin(cam3, root, 1, 2, [0.5, -0.6, 0.62]);
+  const nightV = fx.material.uniforms.uFireLit.value.toArray();
+  assert.ok(nightV[0] > dayV[0] * 2, 'uFireLit bei Nacht deutlich stärker als am Tag');
+  assert.ok(nightV[0] > nightV[1] && nightV[1] > nightV[2], 'orange Farbe (R > G > B)');
+  // Weicher Rauch über Feuer trägt Gewicht in aA.w (vA0), ohne Feuer oder auf Stufe Niedrig (soft = false) immer 0
+  const fireLitOf = (f, i) => f.attrs[0].array[i * 4 + 3];
+  const { fx: fFire } = setup();
+  smoke3d(fFire, { x: 1000, y: 1000, lift: 10, s: 12, k: 0.8, fire: true, seed: 7 }, 1.0, ground);
+  fFire.end();
+  let litSmoke = 0;
+  for (let i = 0; i < fFire.count; i++) if (kindOf(fFire, i) === SMOKE && fireLitOf(fFire, i) > 0) litSmoke++;
+  assert.ok(litSmoke > 0, 'weicher Rauch über Feuer trägt Feuerschein-Gewicht');
+  const { fx: fPlain } = setup();
+  smoke3d(fPlain, { x: 1000, y: 1000, lift: 10, s: 12, k: 0.8, fire: false, seed: 7 }, 1.0, ground);
+  fPlain.end();
+  for (let i = 0; i < fPlain.count; i++) if (kindOf(fPlain, i) === SMOKE) assert.equal(fireLitOf(fPlain, i), 0, 'Rauch ohne Feuer ohne Feuerschein');
+  const { fx: fLow } = setup();
+  fLow.soft = false;
+  smoke3d(fLow, { x: 1000, y: 1000, lift: 10, s: 12, k: 0.8, fire: true, seed: 7 }, 1.0, ground);
+  fLow.end();
+  for (let i = 0; i < fLow.count; i++) if (kindOf(fLow, i) === 1) assert.equal(fireLitOf(fLow, i), 0, 'Stufe Niedrig (LIT) unverändert');
+  assert.match(fx.material.fragmentShader, /uFireLit \* \(vA0 \* below\) \* uEmit\.y/, 'bei HDR über BALANCE.post3d.emit.fire');
+});
+

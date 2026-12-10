@@ -1,6 +1,6 @@
 // Gemerkte Einstellungen der Menüs (localStorage, jede Stelle mit try/catch: ohne Speicher gilt die Wahl nur für diese Sitzung):
 // Schlüssel der Startmenü-Schalter und die Lese-/Schreibfunktionen (Ein/Aus, Auswahl, Karte, Bildauflösung „Leistung“).
-// Exporte: *_KEY, deviceClass, readLowRes, writeLowRes, readShadows, writeShadows, readDetail, writeDetail, readFrameCap, writeFrameCap, readDof, writeDof, readMapSel, writeMapSel, readFlag, writeFlag, readChoice, writeChoice.
+// Exporte: *_KEY, deviceClass, readLowRes, writeLowRes, readShadows, writeShadows, readDetail, writeDetail, readFrameCap, writeFrameCap, readDof, writeDof, readShake, writeShake, readMapSel, writeMapSel, readFlag, writeFlag, readChoice, writeChoice.
 import { BALANCE } from '../../data/balance.js';
 
 const MAPSEL_KEY = 'frontline-kartenwahl';
@@ -84,6 +84,18 @@ export function readDof() {
 /** Tiefenschärfe merken (Pausenmenü). */
 export function writeDof(on) {
   writeFlag(DOF_KEY, on);
+}
+export const SHAKE_KEY = 'frontline-wackeln'; // Pausenmenü: Bildschirmwackeln bei großen Einschlägen an/aus (nur Darstellung)
+/** Bildschirmwackeln: ?shake=0|1 hat Vorrang (zum Prüfen), sonst gemerkt, sonst aus bei prefers-reduced-motion, sonst an. */
+export function readShake() {
+  const q = new URLSearchParams(location.search).get('shake');
+  if (q === '0' || q === '1') return q === '1';
+  const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return readFlag(SHAKE_KEY, !reduced);
+}
+/** Bildschirmwackeln merken (Pausenmenü). */
+export function writeShake(on) {
+  writeFlag(SHAKE_KEY, on);
 }
 export const FPS_KEY = 'frontline-bildrate'; // Pausenmenü: Bildrate ('30' | '60' | 'off', nur Darstellung)
 /** Bildrate: ?fps=30|60|off, sonst gemerkt, sonst je Geräteklasse (BALANCE.frameCap). */

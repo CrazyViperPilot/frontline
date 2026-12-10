@@ -279,10 +279,13 @@
     (nachts bleibt Feuer warm statt bläulich, die Stimmung wirkt nur auf beleuchtete Flächen). Rauch, Staub, Erdklumpen, Brocken und
     Nebelwände leuchten nie; im Unerkundeten leuchtet nichts.
     Kampfeffekte (`js/render3d/fx3d.js`, `BALANCE.fx3d`, Schalter `softFx` und `after` je Stufe): Auf „Hoch“ und „Mittel“ ist Rauch
-    weich und wolkig (Rand und Dichte aus Rauschen, zur Sonne hin hell), Rauchsäulen breiten sich beim Aufsteigen weiter aus. Nach einem
-    Einschlag fliegen Erdklumpen im Bogen und bleiben kurz liegen, ein Staubring breitet sich am Boden aus und Nachrauch steigt einige
-    Sekunden lang auf, wird größer, heller und lockerer (nur Bild, Spielzeit: Pause hält ihn an); „Mittel“ mit halb so vielen Teilchen,
-    „Niedrig“ ohne Nachwirkungen und mit den gemalten Schwaden.
+    weich und wolkig (Rand und Dichte aus Rauschen, zur Sonne hin hell), Rauchsäulen breiten sich beim Aufsteigen weiter aus; über Feuer,
+    brennenden Wracks und Häusern leuchtet weicher Rauch von unten orange (`BALANCE.fx3d.fireLit`, nachts deutlich, am Tag schwach, bei HDR
+    über `BALANCE.post3d.emit.fire`). Nach einem Einschlag fliegen Erdklumpen im Bogen und bleiben kurz liegen, ein Staubring breitet sich am
+    Boden aus und Nachrauch steigt einige Sekunden lang auf, wird größer, heller und lockerer (nur Bild, Spielzeit: Pause hält ihn an);
+    „Mittel“ mit halb so vielen Teilchen, „Niedrig“ ohne Nachwirkungen und mit den gemalten Schwaden. Große Einschläge nahe der Bildmitte
+    lassen die 3D-Kamera kurz abklingend wackeln (`camera3d.js` `shakeOffset`, `BALANCE.fx3d.shake`; Klicks, Auswahl und Minikarte bleiben
+    unberührt): Pausenmenü „Bildschirmwackeln“ An/Aus (gemerkt unter `frontline-wackeln`, aus bei `prefers-reduced-motion`, `?shake=0|1`).
     Landschaft (`BALANCE.land3d`, `BALANCE.grass3d`, Schalter `land` und `grass` je Stufe): Auf „Hoch“ und „Mittel“ hat der Boden
     Rauschflecken (feuchte, dunklere Mulden, sonnige, gelbliche Stellen) und Straßen, Wege und Plätze einen ausgefransten, erdigen
     Saum; nur auf „Hoch“ wachsen nah herangezoomt (ab `grass3d.minZoom`) Grasbüschel, die sich im Wind wiegen (nicht im Winter, nicht auf

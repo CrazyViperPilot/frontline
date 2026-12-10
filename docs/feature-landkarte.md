@@ -122,4 +122,5 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Leuchtende Quellen: Feuer, Blitz, Leuchtspur, Fenster, Lampen über 1 (HDR, `post3d.emit`) | `steuerung-oberflaeche` | `render3d/fx3d.js` `EMIT`, `lights3d.js` `windowGlow` | `renderer3d.js` `fx3dPass`, `lights3dPass` | `fx3d`, `lights3d` |
 | HDR-Bildkette: Fließkomma-Zwischenbild, Tonkurve, Bloom (Hoch), Kantenglättung FXAA (Mittel, Hoch) | `steuerung-oberflaeche` | `render3d/post3d.js`, `bloom3d.js`, `aa3d.js` | `renderer3d.js` `render` | `hdr3d`, `bloom3d`, `aa3d` |
 | Tilt-Shift: Unschärfe zu den Bildrändern aus der Tiefe (Hoch), Pausenmenü „Tiefenschärfe“, `?dof=0` | `steuerung-oberflaeche` | `render3d/dof3d.js` | `post3d.js` `end` | `dof3d` |
+| Kamerawackeln und Feuerschein im Rauch (Pausenmenü „Bildschirmwackeln“, `?shake=0`) | `steuerung-oberflaeche` | `render3d/camera3d.js` `shakeOffset`, `render3d/fx3d.js` | `ui/menu/prefs.js` | `fx3d`, `grafik` |
 | Modelle aus Dateien (freie .glb, `?modelle=glb`, Probe: Kampfpanzer) | – | `render/units/meshunit.js`, `tools/glb2mesh.mjs` | `unitpaint.js` `setUnitStyle` | `meshunit` |

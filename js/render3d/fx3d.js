@@ -21,6 +21,8 @@
 // (nie die Deckkraft, die Mischung ist vormultipliziert) mit 1 + (Faktor − 1) · Gewicht. Faktoren: BALANCE.post3d.emit.{fire, flash,
 // tracer} als Uniform uEmit; ohne hdr (Stufe Niedrig, Geräte ohne Fließkomma-Zwischenbild) immer 1, das Bild bleibt pixelgleich.
 // Rauch, Staub, Erdklumpen, Brocken und Nebelwände haben Leuchtart 0 und bleiben bei 1.
+// Feuerschein im Rauch (Paket „Kamerawackeln und Feuerschein“): weicher Rauch (Form SMOKE) über Feuer, brennenden Wracks und Häusern
+// wird von unten orange angeleuchtet (Gewicht in aA.w über fireLitWeight, Stärke BALANCE.fx3d.fireLit nach fx.night, bei HDR × uEmit.y).
 import * as THREE from '../vendor/three/three.module.min.js';
 import { clamp } from '../render/color.js';
 import { ease, SIZE, partsOf, scarRng, fireCol, smokeIn, MISSILE, FLAK, GUN_H, HIT_H, AIRBURST_H, ARC } from '../render/fx.js';
@@ -100,6 +102,7 @@ const FS = `
 uniform float uPx;
 uniform vec4 uEmit; // Helligkeitsfaktor je Leuchtart: x (keine) 1, y Feuer, z Blitz, w Leuchtspur; ohne HDR alle 1
 uniform vec3 uMoodInv; // Kehrwert der Multiplikation der Lichtstimmung (nur bei HDR, sonst 1): Leuchtendes behält seine Farbe
+uniform vec3 uFireLit; // Feuerschein von unten im weichen Rauch (Farbe × Stärke nach Tageszeit, BALANCE.fx3d.fireLit)
 varying vec2 vUv;
 varying vec2 vL;
 varying vec2 vW;
@@ -153,7 +156,7 @@ void main() {
     float d = length(vec2(dx, vT));
     a = (1.0 - smoothstep(hv - 0.5 * uPx, hv + 0.5 * uPx, d)) * (hw / hv) * mix(vA0, 1.0, u);
   } else if (k == 7) {
-    // weiche Rauchwolke: Rand und Dichte aus zwei Lagen Rauschen, zur Sonne hin hell, unten dunkler
+    // weiche Rauchwolke: Rand und Dichte aus zwei Lagen Rauschen, zur Sonne hin hell, unten dunkler; über Feuer von unten orange angeleuchtet
     float r = length(vUv);
     if (r >= 1.0) discard;
     vec2 q = vUv * 2.3 + vec2(vSeed * 3.7, vSeed * 1.9);
@@ -162,6 +165,11 @@ void main() {
     a = (1.0 - smoothstep(0.25, 0.98, e)) * (0.7 + 0.6 * n);
     float lit = clamp(0.5 + dot(vUv, vL) * 0.55 + (n - 0.5) * 0.45, 0.0, 1.0);
     c = mix(c * 0.6, c + (1.0 - c) * 0.32, lit);
+    if (vA0 > 0.001) {
+      float upY = vUv.x * sin(vSeed) + vUv.y * cos(vSeed); // Höhe in der Bildebene (−1 unten … +1 oben)
+      float below = smoothstep(0.55, -0.75, upY) * (0.65 + 0.35 * n);
+      c += uFireLit * (vA0 * below) * uEmit.y * uMoodInv; // bei HDR über BALANCE.post3d.emit.fire und ohne Nacht-Blaufärbung
+    }
   } else {
     float r = length(vUv);
     a = 1.0 - smoothstep(1.0 - uPx / max(vW.x, 1e-4), 1.0, r);
@@ -206,13 +214,20 @@ export class Fx3D {
     this.ax = this.ay = this.ah = 0; // Fußpunkt der aktuellen Gruppe
     this.bias = 0;
     this.hdr = false; // je Bild vom Renderer gesetzt (renderer.hdr): nur dann heben die Leuchtarten über 1
+    this.night = 0; // je Bild vom Renderer gesetzt (renderer.night3d, 0 Tag … 1 Nacht): Stärke des Feuerscheins im Rauch
     this.moodMult = null; // je Bild vom Renderer gesetzt: Multiplikation der Lichtstimmung [r, g, b] 0 … 255 (render/mood.js MOODS), null = keine
     this.emit = 0; // Leuchtart (EMIT) der folgenden Teilchen, glow() setzt sie, group() löscht sie
     this.emitW = 1; // Gewicht 0 … 1 der Leuchtart
     this.zoom = 1;
     this.box = [0, 0, 0, 0]; // Umriss aller Teilchen in der Bildebene (Welt-px): links, unten, rechts, oben
     this.material = new THREE.ShaderMaterial({
-      uniforms: { uL: { value: new THREE.Vector2(0.6, 0.8) }, uPx: { value: 1 }, uEmit: { value: new THREE.Vector4(1, 1, 1, 1) }, uMoodInv: { value: new THREE.Vector3(1, 1, 1) } },
+      uniforms: {
+        uL: { value: new THREE.Vector2(0.6, 0.8) },
+        uPx: { value: 1 },
+        uEmit: { value: new THREE.Vector4(1, 1, 1, 1) },
+        uMoodInv: { value: new THREE.Vector3(1, 1, 1) },
+        uFireLit: { value: new THREE.Vector3(0, 0, 0) },
+      },
       vertexShader: VS,
       fragmentShader: FS,
       transparent: true,
@@ -272,6 +287,9 @@ export class Fx3D {
     // keine beleuchtete Fläche: bei HDR teilt der Shader die Multiplikation vorher heraus (gewichtet wie das Leuchten); ohne HDR 1, pixelgleich.
     const m = this.hdr && this.moodMult ? this.moodMult : null;
     this.material.uniforms.uMoodInv.value.set(m ? 255 / Math.max(1, m[0]) : 1, m ? 255 / Math.max(1, m[1]) : 1, m ? 255 / Math.max(1, m[2]) : 1);
+    const FL = FX.fireLit;
+    const fk = FL.day + (FL.night - FL.day) * clamp(this.night, 0, 1);
+    this.material.uniforms.uFireLit.value.set((FL.color[0] / 255) * fk, (FL.color[1] / 255) * fk, (FL.color[2] / 255) * fk);
     this.box = [Infinity, Infinity, -Infinity, -Infinity];
     this.material.uniforms.uPx.value = 1 / (this.zoom * (dpr || 1));
     if (light) {
@@ -335,10 +353,10 @@ export class Fx3D {
     this.n++;
   }
 
-  /** Fleck am Fußpunkt, Versatz (ox rechts, oy oben) und Halbmesser r in Welt-px, Deckkraft a, Form kind, Drehung rot (Bildebene). */
-  blob(col, ox, oy, r, a, kind = SOFT, rot = 0) {
+  /** Fleck am Fußpunkt, Versatz (ox rechts, oy oben) und Halbmesser r in Welt-px, Deckkraft a, Form kind, Drehung rot (Bildebene), fireLit (0 … 1 für Form SMOKE). */
+  blob(col, ox, oy, r, a, kind = SOFT, rot = 0, fireLit = 0) {
     if (!(r > 0)) return;
-    this.push(this.ax, this.ay, this.ah, 1, this.ax, this.ay, this.ah, ox, oy, ox, oy, r, r, r, rot, col, a, kind);
+    this.push(this.ax, this.ay, this.ah, fireLit, this.ax, this.ay, this.ah, ox, oy, ox, oy, r, r, r, rot, col, a, kind);
   }
 
   /** Strich in der Bildebene am Fußpunkt von (x1, y1) nach (x2, y2); Halbbreiten w0, w1; a0 = Deckkraft-Anteil am Anfang. */
@@ -733,8 +751,14 @@ export function aftermath3d(fx) {
   }
 }
 
-/** Rauchsäule (drawSmoke): Schwaden steigen vom Fußpunkt, treiben nach rechts, werden größer und heller. s, k, t, seed wie dort. */
-function column3d(fx, s, k, t, seed) {
+/** Feuerschein-Gewicht (0 … 1) einer weichen Rauchschwade in Phase ph (0 am Feuer … 1 oben) über Feuer, brennenden Wracks und Häusern. */
+export function fireLitWeight(ph, fire, cfg = FX.fireLit) {
+  if (!fire || !cfg || !(cfg.reach > 0) || ph < 0 || ph >= cfg.reach) return 0;
+  return Math.pow(1 - ph / cfg.reach, 1.5);
+}
+
+/** Rauchsäule (drawSmoke): Schwaden steigen vom Fußpunkt, treiben nach rechts, werden größer und heller. s, k, t, seed wie dort; fire = Feuer darunter. */
+function column3d(fx, s, k, t, seed, fire = false) {
   const n = Math.max(2, Math.round((4 + 5 * k) * fx.smoke));
   const off = (Math.abs(seed) % 997) / 997;
   const list = [];
@@ -744,7 +768,8 @@ function column3d(fx, s, k, t, seed) {
   for (const ph of list) {
     const r = s * (0.6 + (soft ? FX.columnSpread : 1.8) * ph) * (soft ? 1.1 : 1);
     const a = (0.45 + 0.5 * k) * Math.pow(1 - ph, 1.05) * Math.min(1, ph * (soft ? 4 : 7)); // weich: erst über dem Fuß dicht (Feuer bleibt sichtbar)
-    fx.blob(ph < 0.2 ? '#2e2c29' : ph < 0.5 ? '#54504c' : '#8a8782', s * (2.2 * ph + 0.4 * Math.sin(ph * 6 + off * 40)), s * 6.2 * ph, r * 1.25, a, soft ? SMOKE : LIT, off * 50 + Math.floor(t * 0.22 + ph) * 2.3);
+    const fw = soft ? fireLitWeight(ph, fire) : 0;
+    fx.blob(ph < 0.2 ? '#2e2c29' : ph < 0.5 ? '#54504c' : '#8a8782', s * (2.2 * ph + 0.4 * Math.sin(ph * 6 + off * 40)), s * 6.2 * ph, r * 1.25, a, soft ? SMOKE : LIT, off * 50 + Math.floor(t * 0.22 + ph) * 2.3, fw);
   }
 }
 
@@ -810,7 +835,7 @@ export function smoke3d(fx, q, t, ground) {
   if (q.screen) return screen3d(fx, q.s, q.k, t, q.seed);
   if (q.dust) return dust3d(fx, q.s, q.k, t, q.seed);
   if (q.fire) fire3d(fx, q.s * 0.7, t, q.seed);
-  column3d(fx, q.s, q.k, t, q.seed);
+  column3d(fx, q.s, q.k, t, q.seed, !!q.fire);
 }
 
 /** Dampffahne eines Kühlturms (Paket „Restliche Billboards“, ersetzt works.drawWorksSteam): helle beleuchtete Schwaden steigen auf. */

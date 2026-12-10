@@ -3,7 +3,7 @@
 import { NAME_MAX, accountEmail } from '../saves.js';
 import { matchSync } from '../match.js';
 import { show, hideOverlay, markFullscreen, setFullscreen, volRow } from './common.js';
-import { writeLowRes, writeShadows, writeDetail, writeFrameCap, writeDof } from './prefs.js';
+import { writeLowRes, writeShadows, writeDetail, writeFrameCap, writeDof, writeShake } from './prefs.js';
 import { wireAccount } from './account.js';
 
 /** Das HTML des Pausenmenüs; saveAs, account, display und audio wie bei showPause (leer = Abschnitt entfällt). */
@@ -34,6 +34,9 @@ export function pauseHtml(saveAs, account, display, audio) {
       </div>` : ''}
       ${display?.dof ? `<div class="field"><span class="flabel" title="Nur Ansicht 3D, Detail Hoch: Unschärfe zum oberen und unteren Bildrand wie bei einem Miniaturmodell (Tilt-Shift); die Bildmitte bleibt scharf, nah herangezoomt kaum zu sehen; wirkt sofort">Tiefenschärfe</span>
         <div class="seg"><button type="button" data-dof="1">An</button><button type="button" data-dof="0">Aus</button></div>
+      </div>` : ''}
+      ${display?.shake ? `<div class="field"><span class="flabel" title="Nur Ansicht 3D: große Einschläge nahe der Bildmitte lassen das Bild kurz wackeln; Voreinstellung aus bei reduzierter Bewegung im System; wirkt sofort">Bildschirmwackeln</span>
+        <div class="seg"><button type="button" data-shake="1">An</button><button type="button" data-shake="0">Aus</button></div>
       </div>` : ''}
       ${display?.fps ? `<div class="field"><span class="flabel" title="Höchstens so viele Bilder je Sekunde. 60 reichen für ein Strategiespiel und schonen Grafikkarte, Lüfter und Akku auf schnellen Bildschirmen (120 bis 144 Hz); Frei zeichnet so oft wie der Bildschirm; wirkt sofort">Bildrate</span>
         <div class="seg"><button type="button" data-fps="30">30</button><button type="button" data-fps="60">60</button><button type="button" data-fps="off">Frei</button></div>
@@ -133,6 +136,10 @@ export function showPause(root, onResume, onQuit, onSave = null, audio = null, s
     root.querySelectorAll('[data-dof]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.dof === '1') === !!display?.dof?.get())));
   };
   markDof();
+  const markShake = () => {
+    root.querySelectorAll('[data-shake]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.shake === '1') === !!display?.shake?.get())));
+  };
+  markShake();
   const markFps = () => {
     root.querySelectorAll('[data-fps]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fps === display?.fps?.get())));
   };
@@ -199,6 +206,12 @@ export function showPause(root, onResume, onQuit, onSave = null, audio = null, s
       display.dof.set(df.dataset.dof === '1');
       writeDof(df.dataset.dof === '1');
       return markDof();
+    }
+    const sk = e.target.closest('[data-shake]');
+    if (sk && display?.shake) {
+      display.shake.set(sk.dataset.shake === '1');
+      writeShake(sk.dataset.shake === '1');
+      return markShake();
     }
     const fp = e.target.closest('[data-fps]');
     if (fp && display?.fps) {

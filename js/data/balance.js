@@ -535,6 +535,13 @@ export const BALANCE = {
     clods: { life: 1.3, n: 9, speed: 70, up: 110, fall: 190 }, // Erdklumpen: Flugzeit (s), Anzahl, seitlich und aufwärts (px/s), Fall (px/s²)
     max: 48, // so viele Einschläge merkt sich die Ansicht höchstens (älteste fallen weg)
     columnSpread: 2.6, // Rauchsäulen mit weichem Rauch: Halbmesser wächst bis zum (1 + so viel)-fachen (sonst 1,8)
+    // Kamerawackeln bei großen Einschlägen nahe der Bildmitte (render3d/camera3d.js shakeOffset; nur three-Kamera, Klicks und Minikarte bleiben):
+    // amp Ausschlag (CSS-px) bei Größe 1 in der Mitte, max größter Gesamtausschlag (CSS-px), life Dauer (s, höchstens effects.life.explosion),
+    // freq Schwingungen je s (Hz), reach Entfernung von der Bildmitte (Welt-px) bis 0, minSize kleinste Größe (SIZE in render/fx.js; hit 0,75 wackelt nicht)
+    shake: { amp: 6, max: 14, life: 0.45, freq: 22, reach: 800, minSize: 1 },
+    // Feuerschein im weichen Rauch (Form SMOKE in render3d/fx3d.js) über Feuer, brennenden Wracks und Häusern: Stärke am Tag und bei Nacht
+    // (dazwischen nach lights3d.night), reach Höhe in der Rauchsäule (Phase 0 … 1), color Lichtfarbe (RGB); bei HDR mit post3d.emit.fire
+    fireLit: { day: 0.22, night: 0.85, reach: 0.72, color: [255, 118, 34] },
   },
   // Nachbearbeitung der Ansicht 3D (rein optisch, render3d/post3d.js; an ab Detailstufe Mittel; ersetzt dort die Umrisslinien).
   // ao: Kontaktschatten aus der Tiefe (k Stärke 0 … 1, radius Abstand der Proben in CSS-Pixeln, range Welt-px: weiter vorne liegende

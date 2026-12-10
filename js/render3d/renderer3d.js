@@ -242,6 +242,10 @@ export class Renderer3D extends Renderer {
     this.weatherRoot.add(this.weather3d.group);
     this.post3d = new Post3D(); // Nachbearbeitung: Dunst, Kontaktschatten, Farbabstimmung
     this.noPost = opts.post === false; // ?post=0 (Vergleichsfotos)
+    this.noHdr = opts.hdr === false; // ?hdr=0, ?bloom=0, ?aa=0: Stufen der HDR-Bildkette abschalten (Vergleichsfotos)
+    this.noBloom = opts.bloom === false;
+    this.noAa = opts.aa === false;
+    this.hdr = false; // je Bild: Post an, Stufe hdr an und Fließkomma-Zwischenbild aktiv (Tonkurve; leuchtende Quellen über 1, BALANCE.post3d.emit)
     this.setDetail(opts.detail ?? 'high'); // Detail (3D), Stufe setzt main.js (Pausenmenü)
     // Lichter: eigene Szene nach „Wetter“, additiv über der Lichtstimmung (lights3d.js); false: Fenster nur unter der Stimmung wie bisher
     this.lightsScene = new THREE.Scene();
@@ -464,6 +468,9 @@ export class Renderer3D extends Renderer {
     this.outlineOn = L.outline;
     this.postOn = !!L.post && !this.noPost;
     this.aoOn = !!L.ao;
+    this.hdrOn = !!L.hdr && !this.noHdr; // HDR-Bildkette (post3d.js), nur mit post
+    this.bloomOn = !!L.bloom && !this.noBloom; // nur mit hdr
+    this.aaOn = !!L.aa && !this.noAa; // nur mit post
     // Landschaft (Paket „Grafik: Landschaft“): Rauschflecken im Boden, erdiger Saum an Wegen, Gras
     const land = BALANCE.land3d;
     this.ground3d.uniforms.uSpots.value = L.land ? land.spots : 0;
@@ -518,12 +525,15 @@ export class Renderer3D extends Renderer {
     this.wires3dShown = false;
     this.ways3dShown = false; // setzt terrain3d, wenn die Bodenschicht in diesem Bild aus three kommt
     const post = this.postOn && !this.cubes;
-    if (post) this.post3d.begin(this.gl); // alle Durchläufe ins Zwischenbild, dann bearbeitet auf die Leinwand (post3d.js)
+    // alle Durchläufe ins Zwischenbild (HalfFloat bei hdr, wenn das Gerät es kann), dann bearbeitet auf die Leinwand (post3d.js)
+    this.hdr = post ? this.post3d.begin(this.gl, this.hdrOn) : false;
     try {
       super.render(view); // gleicht auch Relief und Größe ab
     } finally {
       if (post) {
-        if (this.frame3d) this.post3d.end(this.gl, this.cam3, this.camera, this.mood, this.aoOn, this.outlineDrawn ? this.outline3d.rt.depthTexture : null);
+        const depth = this.outlineDrawn ? this.outline3d.rt.depthTexture : null;
+        const fx = { hdr: this.hdr, bloom: this.bloomOn, aa: this.aaOn };
+        if (this.frame3d) this.post3d.end(this.gl, this.cam3, this.camera, this.mood, this.aoOn, depth, fx);
         else this.gl.setRenderTarget(null);
       }
     }
@@ -1226,7 +1236,10 @@ export class Renderer3D extends Renderer {
         gl.autoClear = true;
       }
     }
+    // HDR-Zwischenbild: vor und nach der Lichtstimmung bei 1 abschneiden, damit alles bis hier wie im 8-Bit-Bild aussieht (post3d.js)
+    if (this.hdr) this.post3d.clamp(gl);
     this.screen3d.drawMood(gl, this.mood, this.cssW, this.cssH);
+    if (this.hdr) this.post3d.clamp(gl);
   }
 
   /**

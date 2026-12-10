@@ -1,6 +1,12 @@
-# Symbol-Index render3d (Teil 1 von 4, airbase3d.js bis kit3d.js)
+# Symbol-Index render3d (Teil 1 von 4, aa3d.js bis kit3d.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render3d/`. Pfade relativ zu `js/render3d/`.
+
+## aa3d.js (1.8 KB)
+- class Aa3D – Kantenglättung des fertigen 8-Bit-Bildes
+  - constructor()
+  - draw(gl, srcTexture, w, h, cfg) – gl: THREE.WebGLRenderer; srcTexture: fertiges Bild (8 Bit, sRGB wie die Leinwan…
+  - dispose()
 
 ## airbase3d.js (28 KB)
 - airbaseKey(kind, level)
@@ -29,6 +35,11 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - take(ctx, img, x, y, w, h) – Abgriff für blit (setBlitSink): Viereck aufnehmen; false = blit malt selbst (zu…
   - end() – Bildende: Puffer für die n Vierecke hochladen; ohne Vierecke nur verstecken (ke…
   - stats() – Messung: Seiten, Vierecke, Leerungen
+  - dispose()
+
+## bloom3d.js (0.9 KB)
+- class Bloom3D – Bloom aus dem HDR-Zwischenbild
+  - render(gl, srcTexture, w, h, cfg) – gl: THREE.WebGLRenderer; srcTexture: HDR-Zwischenbild (HalfFloat, Werte über 1…
   - dispose()
 
 ## bridge3d.js (17 KB)

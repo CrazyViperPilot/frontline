@@ -499,9 +499,11 @@ export const BALANCE = {
       // land: Boden mit Rauschflecken und weichen, erdigen Rändern an Straßen und Plätzen (ground3d.js, ways3d.js, BALANCE.land3d);
       // grass: Anteil der Grasbüschel im Wind (render3d/grass3d.js, BALANCE.grass3d), 0 = keine
       // wear: Stärke der Verwitterung an Gebäuden (Schmutz, Streifen, Dachflecken; render3d/kit3d.js, BALANCE.build3d), 0 = aus
-      low: { treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false, post: false, ao: false, softFx: false, after: 0, land: false, grass: 0, wear: 0 },
-      mid: { treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true, post: true, ao: true, softFx: true, after: 0.5, land: true, grass: 0, wear: 1 },
-      high: { treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true, post: true, ao: true, softFx: true, after: 1, land: true, grass: 1, wear: 1 },
+      // hdr: Zwischenbild mit Fließkomma (Lichter über 1, Tonkurve post3d.hdr; nur mit post und wenn das Gerät es kann);
+      // bloom: Leuchten heller Stellen (render3d/bloom3d.js, post3d.bloom; nur mit hdr); aa: Kantenglättung (render3d/aa3d.js, post3d.aa; nur mit post)
+      low: { treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false, post: false, ao: false, softFx: false, after: 0, land: false, grass: 0, wear: 0, hdr: false, bloom: false, aa: false },
+      mid: { treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true, post: true, ao: true, softFx: true, after: 0.5, land: true, grass: 0, wear: 1, hdr: true, bloom: false, aa: true },
+      high: { treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true, post: true, ao: true, softFx: true, after: 1, land: true, grass: 1, wear: 1, hdr: true, bloom: true, aa: true },
     },
     phone: 'mid',
     desktop: 'high',
@@ -550,6 +552,20 @@ export const BALANCE = {
       evening: { haze: [226, 176, 138], hazeK: 0.4, sat: 1.08, warm: 0.05 },
       night: { haze: [40, 50, 72], hazeK: 0.4, sat: 0.9, warm: -0.03 },
     },
+    // HDR-Bildkette (Paket „Grafik HDR – Grundlage“, nur bei Detailstufe mit hdr und Fließkomma-Zwischenbild): Tonkurve auf den hellsten
+    // Farbkanal. Bis knee unverändert, darüber weiche Schulter gegen 1 (Farbton bleibt); whiten: Anteil, um den sehr helle Werte Richtung
+    // Weiß laufen (Feuerkern weißgelb). knee höher = Schnee und weiße Dächer bleiben heller, Lichter über 1 enger zusammengedrückt;
+    // 0,95 statt 0,85: weiße Dächer im Winter verlieren so unter 1 Farbstufe (bei 0,85 im Mittel 3 bis 4,5 Stufen)
+    hdr: { knee: 0.95, whiten: 0.25 },
+    // Leuchten heller Stellen (render3d/bloom3d.js, Folgepaket „Bloom“): k Stärke (0 = aus), threshold Helligkeit, ab der es leuchtet,
+    // radius Breite, levels Stufen der Verkleinerungskette, scale Größe der ersten Stufe zum Bild
+    bloom: { k: 0, threshold: 1, radius: 1, levels: 5, scale: 0.5 },
+    // Kantenglättung (render3d/aa3d.js, Folgepaket „Kantenglättung“): edge Kontrastschwelle relativ zur Helligkeit, edgeMin Schwelle in
+    // dunklen Bereichen, sub Stärke der Glättung innerhalb eines Pixels (0 … 1)
+    aa: { edge: 0.125, edgeMin: 0.0312, sub: 0.75 },
+    // Leuchtende Quellen (render3d/fx3d.js, lights3d.js, Folgepaket „Leuchtende Quellen“): Helligkeitsfaktor je Quelle, wirkt nur mit HDR
+    // (Werte über 1 bleiben erhalten statt abgeschnitten); 1 = wie ohne HDR
+    emit: { fire: 1, flash: 1, tracer: 1, windows: 1, lamps: 1 },
   },
   // Bildrate (Pausenmenü „Bildrate“, nur Darstellung): höchstens so viele Bilder je Sekunde (0 = frei, so schnell wie der Bildschirm).
   // 60 reichen für ein Echtzeit-Strategiespiel und schonen Grafikkarte, Lüfter und Akku auf 120- bis 144-Hz-Bildschirmen.

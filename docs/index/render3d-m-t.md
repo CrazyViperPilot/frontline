@@ -34,11 +34,15 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - draw(gl, groundScene, objScene, cam3, skip, lines) – Linien über das fertige Bild der Objekte legen (gl.autoClear ist aus)
   - dispose()
 
-## post3d.js (5.3 KB)
+## post3d.js (11 KB)
+- toneMap(rgb, cfg) – Tonkurve der HDR-Bildkette (BALANCE.post3d.hdr) auf eine Farbe [r, g, b] (0 … b…
+- toneMapGlsl(cfg) – GLSL-Funktion vec3 toneMap(vec3) mit den Werten aus cfg als Konstanten (gleiche…
+- floatTargetOk(gl) – Kann das Gerät in ein HalfFloat-Zwischenbild zeichnen (WebGL2 mit EXT_color_buf…
 - class Post3D – Zwischenbild mit Tiefe und letzter Durchlauf auf die Leinwand
   - constructor()
-  - begin(gl) – Vor dem Bild: Zwischenbild in Leinwandgröße als Ziel setzen
-  - end(gl, cam3, camera, mood, ao, depth) – Nach dem Bild: Zwischenbild bearbeitet auf die Leinwand
+  - begin(gl, hdr) – Vor dem Bild: Zwischenbild in Leinwandgröße als Ziel setzen
+  - clamp(gl) – HDR-Zwischenbild bei 1 abschneiden (nur bei this.float nötig): vor und nach der…
+  - end(gl, cam3, camera, mood, ao, depth, fx) – Nach dem Bild: Zwischenbild bearbeitet auf die Leinwand
   - dispose()
 
 ## props3d.js (14 KB)
@@ -59,7 +63,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - stats() – Props im Bild je Art und sichtbare Sätze (= Draw-Calls ohne Schattenkarte), Dre…
   - dispose()
 
-## renderer3d.js (66 KB)
+## renderer3d.js (67 KB)
 - STATIC_CACHE_MARGIN – Puffer-Rand um den sichtbaren Ausschnitt (Welt-px) für statische Instanzen
 - class Renderer3D
   - constructor(canvas, game, camera, team, gl, opts) – gl: fertiger THREE.WebGLRenderer (make3D)

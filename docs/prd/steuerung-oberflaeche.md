@@ -261,6 +261,10 @@
     der Lichtstimmung und eine Farbabstimmung (Helligkeitskurve, Sättigung, warme Lichter) und Kontaktschatten an Ecken und
     Fußpunkten statt der früheren dunklen Umrisslinien (`render3d/outline3d.js` liefert nur noch das Tiefenbild; Linien wieder mit
     `BALANCE.post3d.lines` oder bei `?post=0`). „Niedrig“ hat weder Nachbearbeitung noch Linien. Wirkt sofort.
+    HDR-Bildkette (Schalter `hdr`, `bloom`, `aa` je Stufe; `docs/architektur/render3d.md`): Auf „Hoch“ und „Mittel“ rechnet die Nachbearbeitung
+    mit einem Fließkomma-Zwischenbild, wenn das Gerät es kann (sonst 8 Bit wie bisher); Lichter dürfen dann heller als Weiß werden, eine weiche
+    Tonkurve (`BALANCE.post3d.hdr`) bringt sie zurück, statt hart abzuschneiden. „Hoch“ und „Mittel“ glätten Kanten nach, „Hoch“ lässt helle
+    Lichter leuchten (Bloom); beide sind bis zu ihren Paketen neutral. Vergleich: `?hdr=0`, `?bloom=0`, `?aa=0`.
     Kampfeffekte (`js/render3d/fx3d.js`, `BALANCE.fx3d`, Schalter `softFx` und `after` je Stufe): Auf „Hoch“ und „Mittel“ ist Rauch
     weich und wolkig (Rand und Dichte aus Rauschen, zur Sonne hin hell), Rauchsäulen breiten sich beim Aufsteigen weiter aus. Nach einem
     Einschlag fliegen Erdklumpen im Bogen und bleiben kurz liegen, ein Staubring breitet sich am Boden aus und Nachrauch steigt einige

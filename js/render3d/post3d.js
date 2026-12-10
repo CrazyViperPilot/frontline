@@ -1,18 +1,61 @@
 // Nachbearbeitung des 3D-Bildes (Paket „Grafik Atmosphäre“): Alle Durchläufe zeichnen in ein Zwischenbild mit Tiefe; ein letzter
 // Durchlauf bringt es auf die Leinwand und legt dabei Kontaktschatten (Tiefen-AO aus Nachbarpunkten), Luftdunst nach Entfernung
 // und eine Farbabstimmung (Kontrastkurve, Sättigung, warme Lichter, kühle Schatten) darüber. Werte: BALANCE.post3d.
+// HDR-Bildkette (Paket „Grafik HDR – Grundlage“, docs/architektur/render3d.md): Zwischenbild mit HalfFloat, wenn das Gerät es kann;
+// Zusammensetzen: Kontaktschatten → Dunst → + Bloom (bloom3d.js) → Tonkurve (toneMap) → Farbabstimmung → Ausgabe, bei Stufe aa über
+// ein 8-Bit-Zwischenbild und Aa3D.draw (aa3d.js) auf die Leinwand.
 import * as THREE from '../vendor/three/three.module.min.js';
 import { BALANCE } from '../data/balance.js';
+import { Bloom3D } from './bloom3d.js';
+import { Aa3D } from './aa3d.js';
+
+/**
+ * Tonkurve der HDR-Bildkette (BALANCE.post3d.hdr) auf eine Farbe [r, g, b] (0 … beliebig): Bis zum hellsten Kanal m = knee unverändert,
+ * darüber f(m) = knee + s · (1 − e^(−(m − knee) / s)) mit s = 1 − knee (am knee stetig differenzierbar, monoton, Grenzwert 1); alle Kanäle
+ * mit f(m) / m skaliert (Farbton bleibt), dann um whiten · t² Richtung Grau der Helligkeit f(m) (t = Anteil der Schulter, 0 … 1).
+ * Gleiche Rechnung wie toneMapGlsl im Shader.
+ */
+export function toneMap(rgb, cfg) {
+  const c = rgb.map((v) => Math.max(0, v));
+  const m = Math.max(c[0], c[1], c[2]);
+  if (m <= cfg.knee) return c;
+  const s = 1 - cfg.knee;
+  const t = 1 - Math.exp(-(m - cfg.knee) / s);
+  const f = cfg.knee + s * t;
+  const w = cfg.whiten * t * t;
+  return c.map((v) => (v * f) / m + (f - (v * f) / m) * w);
+}
+
+const glf = (v) => (Number.isInteger(v) ? `${v}.0` : `${v}`);
+
+/** GLSL-Funktion vec3 toneMap(vec3) mit den Werten aus cfg als Konstanten (gleiche Rechnung wie toneMap). */
+export function toneMapGlsl(cfg) {
+  return /* glsl */ `
+vec3 toneMap(vec3 c) {
+  c = max(c, 0.0);
+  float m = max(c.r, max(c.g, c.b));
+  if (m <= ${glf(cfg.knee)}) return c;
+  float s = ${glf(1 - cfg.knee)};
+  float t = 1.0 - exp(-(m - ${glf(cfg.knee)}) / s);
+  float f = ${glf(cfg.knee)} + s * t;
+  c *= f / m;
+  return mix(c, vec3(f), ${glf(cfg.whiten)} * t * t);
+}
+`;
+}
 
 const VERT = /* glsl */ `
 varying vec2 vUv;
 void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
 `;
 
-const FRAG = /* glsl */ `
+const frag = (hdr) => /* glsl */ `
 precision highp float;
 uniform sampler2D tColor;
 uniform sampler2D tDepth;
+uniform sampler2D tBloom;
+uniform float uBloom;     // Gewicht des Bloom (0: tBloom wird nicht gelesen)
+uniform float uHdr;       // 1: Tonkurve (HDR-Bildkette), 0: wie früher abschneiden
 uniform vec2 uTexel;      // 1 / Bildgröße in Gerätepixeln
 uniform float uNear, uFar, uPersp;
 uniform float uSpan;      // sichtbare Bildhöhe am Fokus (Welt-px)
@@ -21,7 +64,7 @@ uniform vec3 uHazeColor;
 uniform float uHaze, uHazeStart, uHazeEnd;
 uniform float uContrast, uSat, uWarm;
 varying vec2 vUv;
-
+${toneMapGlsl(hdr)}
 float linDepth(vec2 uv) {
   float d = texture2D(tDepth, uv).x;
   if (uPersp > 0.5) return uNear * uFar / (uFar - d * (uFar - uNear));
@@ -53,6 +96,9 @@ void main() {
     float t = sky ? 1.0 : (z - zc) / uSpan;
     c = mix(c, uHazeColor, uHaze * smoothstep(uHazeStart, uHazeEnd, t));
   }
+  // HDR: Bloom dazu, dann Tonkurve auf 0 … 1 (ohne HDR liegt das Bild schon in 0 … 1)
+  if (uBloom > 0.0) c += texture2D(tBloom, vUv).rgb * uBloom;
+  if (uHdr > 0.5) c = toneMap(c);
   // Farbabstimmung: Sättigung, sanfte S-Kurve, Lichter wärmer und Schatten kühler
   float l = dot(c, vec3(0.299, 0.587, 0.114));
   c = mix(vec3(l), c, uSat);
@@ -63,17 +109,28 @@ void main() {
 }
 `;
 
+/** Kann das Gerät in ein HalfFloat-Zwischenbild zeichnen (WebGL2 mit EXT_color_buffer_float)? */
+export function floatTargetOk(gl) {
+  return !!gl.capabilities?.isWebGL2 && !!gl.extensions?.has?.('EXT_color_buffer_float');
+}
+
 /** Zwischenbild mit Tiefe und letzter Durchlauf auf die Leinwand. */
 export class Post3D {
   constructor() {
-    this.rt = null;
+    this.rt = null; // Zwischenbild aller Durchläufe (HalfFloat oder 8 Bit)
+    this.ldr = null; // 8-Bit-Zwischenbild für die Kantenglättung (nur bei Stufe aa)
+    this.float = false; // Zwischenbild ist HalfFloat (Werte über 1 bleiben erhalten)
+    this.floatOk = null; // Gerät kann es (einmal geprüft)
+    this.bloom = new Bloom3D();
+    this.aa = new Aa3D();
     this.mat = new THREE.ShaderMaterial({
       vertexShader: VERT,
-      fragmentShader: FRAG,
+      fragmentShader: frag(BALANCE.post3d.hdr),
       depthTest: false,
       depthWrite: false,
       uniforms: {
         tColor: { value: null }, tDepth: { value: null }, uTexel: { value: new THREE.Vector2() },
+        tBloom: { value: null }, uBloom: { value: 0 }, uHdr: { value: 0 },
         uNear: { value: 1 }, uFar: { value: 2 }, uPersp: { value: 0 }, uSpan: { value: 1 },
         uAo: { value: 0 }, uAoRadius: { value: 6 }, uAoRange: { value: 40 },
         uHazeColor: { value: new THREE.Color() }, uHaze: { value: 0 }, uHazeStart: { value: 0 }, uHazeEnd: { value: 1 },
@@ -82,36 +139,84 @@ export class Post3D {
     });
     this.scene = new THREE.Scene();
     this.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat));
+    // Klemme: Vollbild-Viereck mit Blendgleichung MIN gegen Weiß schneidet das Zwischenbild bei 1 ab (wie ein 8-Bit-Bild)
+    this.clampMat = new THREE.ShaderMaterial({
+      vertexShader: VERT,
+      fragmentShader: 'void main() { gl_FragColor = vec4(1.0); }',
+      depthTest: false,
+      depthWrite: false,
+      transparent: true,
+      blending: THREE.CustomBlending,
+      blendEquation: THREE.MinEquation,
+      blendEquationAlpha: THREE.MinEquation,
+    });
+    this.clampScene = new THREE.Scene();
+    this.clampScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.clampMat));
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this._size = new THREE.Vector2();
   }
 
-  /** Vor dem Bild: Zwischenbild in Leinwandgröße als Ziel setzen. */
-  begin(gl) {
+  /**
+   * Vor dem Bild: Zwischenbild in Leinwandgröße als Ziel setzen. hdr: Stufe will HDR; HalfFloat nur dann und wenn das Gerät es kann,
+   * sonst 8 Bit wie früher. Ergebnis: Zwischenbild ist HalfFloat (this.float).
+   */
+  begin(gl, hdr = false) {
     gl.getDrawingBufferSize(this._size);
     const w = Math.max(1, this._size.x | 0);
     const h = Math.max(1, this._size.y | 0);
+    if (hdr && this.floatOk === null) this.floatOk = floatTargetOk(gl);
+    const float = hdr && this.floatOk;
+    if (this.rt && this.float !== float) {
+      this.rt.dispose();
+      this.rt = null;
+    }
+    this.float = float;
     if (!this.rt) {
-      this.rt = new THREE.WebGLRenderTarget(w, h, { depthBuffer: true, stencilBuffer: false });
+      this.rt = new THREE.WebGLRenderTarget(w, h, {
+        depthBuffer: true,
+        stencilBuffer: false,
+        type: float ? THREE.HalfFloatType : THREE.UnsignedByteType,
+      });
     } else if (this.rt.width !== w || this.rt.height !== h) this.rt.setSize(w, h);
     gl.setRenderTarget(this.rt);
+    return float;
+  }
+
+  /**
+   * HDR-Zwischenbild bei 1 abschneiden (nur bei this.float nötig): vor und nach der Lichtstimmung (renderer3d.js weather3dPass), damit
+   * alles bis dahin wie im 8-Bit-Bild aussieht. Werte über 1 entstehen danach nur in additiven Durchläufen („Lichter“, lights3d.js).
+   */
+  clamp(gl) {
+    if (!this.float) return;
+    const ac = gl.autoClear;
+    gl.autoClear = false;
+    gl.render(this.clampScene, this.cam);
+    gl.autoClear = ac;
   }
 
   /**
    * Nach dem Bild: Zwischenbild bearbeitet auf die Leinwand. cam3 three-Kamera, camera Spielkamera, mood Lichtstimmung, ao an/aus.
    * depth: Tiefe von Gelände und Objekten (Tiefenbild der Umrisslinien, outline3d.js); ohne sie nur die Farbabstimmung.
+   * fx: { hdr, bloom, aa } der Detailstufe (hdr = renderer.hdr: Tonkurve; bloom nur mit hdr; aa: über 8-Bit-Zwischenbild und Aa3D).
    */
-  end(gl, cam3, camera, mood, ao, depth) {
+  end(gl, cam3, camera, mood, ao, depth, fx = {}) {
     const P = BALANCE.post3d;
     const u = this.mat.uniforms;
+    const w = this.rt.width;
+    const h = this.rt.height;
+    const hdr = !!fx.hdr && this.float;
+    const bloom = hdr && fx.bloom ? this.bloom.render(gl, this.rt.texture, w, h, P.bloom) : null;
+    u.tBloom.value = bloom;
+    u.uBloom.value = bloom ? P.bloom.k : 0;
+    u.uHdr.value = hdr ? 1 : 0;
     u.tColor.value = this.rt.texture;
     u.tDepth.value = depth;
-    u.uTexel.value.set(1 / this.rt.width, 1 / this.rt.height);
+    u.uTexel.value.set(1 / w, 1 / h);
     u.uNear.value = cam3.near;
     u.uFar.value = cam3.far;
     u.uPersp.value = cam3.isPerspectiveCamera ? 1 : 0;
     u.uSpan.value = camera.viewH / Math.max(1e-6, camera.zoom);
-    const dpr = this.rt.height / Math.max(1, camera.viewH);
+    const dpr = h / Math.max(1, camera.viewH);
     u.uAo.value = ao && depth ? P.ao.k : 0;
     u.uAoRadius.value = P.ao.radius * dpr;
     u.uAoRange.value = P.ao.range;
@@ -123,15 +228,27 @@ export class Post3D {
     u.uContrast.value = P.grade.contrast;
     u.uSat.value = m.sat;
     u.uWarm.value = m.warm;
-    gl.setRenderTarget(null);
+    if (fx.aa) {
+      if (!this.ldr) this.ldr = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, stencilBuffer: false });
+      else if (this.ldr.width !== w || this.ldr.height !== h) this.ldr.setSize(w, h);
+    }
+    gl.setRenderTarget(fx.aa ? this.ldr : null);
     const ac = gl.autoClear;
     gl.autoClear = false;
     gl.render(this.scene, this.cam);
     gl.autoClear = ac;
+    if (fx.aa) {
+      gl.setRenderTarget(null);
+      this.aa.draw(gl, this.ldr.texture, w, h, P.aa);
+    }
   }
 
   dispose() {
-        this.rt?.dispose();
+    this.rt?.dispose();
+    this.ldr?.dispose();
+    this.bloom.dispose();
+    this.aa.dispose();
     this.mat.dispose();
+    this.clampMat.dispose();
   }
 }

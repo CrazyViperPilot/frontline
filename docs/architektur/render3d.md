@@ -41,7 +41,34 @@ Licht und Schatten oder Achsen und Kamera der Ansicht 3D geht. Plan und Stand de
   `setIndex(null)`, sonst fällt der geteilte Index von der GPU. Zählen nur mit `trisOf`; Tests prüfen je Dreieck über `flat()` (`test/geohelp.js`).
 - Messen: `npm run bench3d` (`tools/bench3d.mjs`) zählt in Node je Szene Draw-Calls (Ebene 0 und `CAST`), Dreiecke (Bild und Schattenkarte), Ecken, Geometriespeicher und
   Hochladungen je Bild (Attribut-Versionen) der `objScene`; Node-Umgebung für `Renderer3D` (Attrappen) in `tools/node3d.mjs`, auch für Tests.
-- Deckende WebGL-Leinwand (`alpha: false`, ohne Kantenglättung) im DOM direkt hinter `#view`/`#edview`; ein WebGL2-Kontext. `Renderer3D.syncRelief` setzt `camera.relief = reliefOf(map)`, Karten ohne Höhengelände bekommen ein flaches `Relief`.
+- Deckende WebGL-Leinwand (`alpha: false`, ohne MSAA; Kantenglättung als Nachbearbeitung, „HDR-Bildkette“) im DOM direkt hinter `#view`/`#edview`; ein WebGL2-Kontext. `Renderer3D.syncRelief` setzt `camera.relief = reliefOf(map)`, Karten ohne Höhengelände bekommen ein flaches `Relief`.
+
+## HDR-Bildkette (`post3d.js`, Paket „Grafik HDR – Grundlage“)
+Vorgabe für die Folgepakete **Bloom** (`bloom3d.js`), **Kantenglättung** (`aa3d.js`) und **Leuchtende Quellen** (`fx3d.js`, `lights3d.js`):
+Schnittstellen und Reihenfolge so lassen; jedes Paket ändert nur seine Dateien und seinen Block in `BALANCE.post3d` (`bloom`, `aa`, `emit`).
+- **Schalter** (`BALANCE.detail3d.levels`): `hdr`, `bloom`, `aa` (Niedrig alle aus, Mittel `hdr` und `aa`, Hoch alle); alle wirken nur mit `post`,
+  `bloom` nur mit `hdr`. URL: `?hdr=0`, `?bloom=0`, `?aa=0` (wie `?post=0`) für Vergleichsfotos.
+- **Zwischenbild** (`Post3D.begin(gl, hdr)`): bei Stufe `hdr` und Gerät mit WebGL2 + `EXT_color_buffer_float` (`floatTargetOk`) `HalfFloatType`,
+  sonst 8 Bit wie früher. `renderer.hdr` (je Bild gesetzt) = Post an **und** Stufe `hdr` an **und** Fließkomma-Zwischenbild aktiv.
+  Kein linearer Farbraum: Alle Shader rechnen weiter in sRGB-Werten, nur über 1 wird nicht mehr abgeschnitten.
+- **Klemme** (`Post3D.clamp`, Vollbild-Viereck mit Blendgleichung MIN gegen Weiß): bei `renderer.hdr` vor und nach der Lichtstimmung
+  (`weather3dPass`). Bis dahin sieht das Bild aus wie im 8-Bit-Zwischenbild (Tag, Nacht, Winter unverändert). Werte über 1 entstehen
+  danach nur additiv im Durchlauf „Lichter“ (`lights3d.js`: Fenster, Laternen, Mündungsfeuer). Was leuchten soll (Feuer, Leuchtspur), muss
+  dort oder in einem additiven Teil dieses Durchlaufs liegen; Teilchen in `fxScene` (vor der Stimmung) werden bei 1 abgeschnitten.
+- **Leuchtende Quellen**: Helligkeit × `BALANCE.post3d.emit.{fire, flash, tracer, windows, lamps}`, nur bei `renderer.hdr` (sonst 1).
+- **Zusammensetzen** (`Post3D.end`, ein Shader): Kontaktschatten → Dunst → `+ texture(tBloom) · uBloom` → Tonkurve (nur bei `renderer.hdr`;
+  sonst abschneiden wie früher) → bestehende Farbabstimmung → Ausgabe. Bei Stufe `aa` in ein 8-Bit-Zwischenbild (`Post3D.ldr`), dann
+  `Aa3D.draw` auf die Leinwand; sonst direkt auf die Leinwand.
+- **Tonkurve** (`toneMap(rgb, cfg)` in JS, `toneMapGlsl(cfg)` erzeugt den GLSL-Text aus denselben Werten, `BALANCE.post3d.hdr`): auf den
+  hellsten Kanal m; m ≤ `knee` unverändert, darüber f(m) = knee + s · (1 − e^(−(m − knee)/s)), s = 1 − knee (am knee stetig differenzierbar,
+  monoton, Grenzwert 1); Kanäle × f(m)/m (Farbton bleibt), dann um `whiten` · t² Richtung Grau f(m) (t = 1 − e^(−(m − knee)/s); Feuerkern
+  weißgelb). `knee` 0,95: Weiß (1,0) wird zu 0,98, weiße Dächer verlieren unter 1 Farbstufe.
+- **`Bloom3D`** (`bloom3d.js`): `render(gl, srcTexture, w, h, cfg) → THREE.Texture | null`, `dispose()`. `srcTexture` = HDR-Zwischenbild
+  (vor der Tonkurve, Werte über 1), `w`, `h` Gerätepixel, `cfg` = `BALANCE.post3d.bloom` (`k`, `threshold`, `radius`, `levels`, `scale`). Darf das
+  Ziel wechseln. Gerufen nur bei Stufe `bloom` und `renderer.hdr`; null → `uBloom = 0`, sonst `uBloom = cfg.k`. Stummel: null.
+- **`Aa3D`** (`aa3d.js`): `draw(gl, srcTexture, w, h, cfg)`, `dispose()`. Zeichnet `srcTexture` (fertiges 8-Bit-Bild, Farben 0 … 1) ins aktuelle
+  Ziel (die Leinwand), `cfg` = `BALANCE.post3d.aa` (`edge`, `edgeMin`, `sub`). Stummel: Kopie 1 : 1 (bitgleich zu `?aa=0`).
+- Tests: `test/hdr3d.test.js` (Tonkurve, Werte, Schalter, Ziele je Stufe in Node).
 
 ## Licht und Schatten (`sun3d.js`)
 - Licht der Objekte (`shade3d.js`, `SHADE_GLSL`): Himmelslicht nach Neigung der Fläche (oben hell, unten dunkel), Sonne mit warmem, Eigenschatten mit kühlem Ton, Kantenlicht quer zum Blick; gemeinsam für Einheiten, Wracks, Props, Natur, Baumrinde und Baukasten (Bodenflächen ausgenommen).

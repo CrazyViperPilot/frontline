@@ -257,6 +257,8 @@ const ASSETS = [
   './js/render3d/lights3d.js',
   './js/render3d/screen3d.js',
   './js/render3d/post3d.js',
+  './js/render3d/bloom3d.js',
+  './js/render3d/aa3d.js',
   './js/render3d/shade3d.js',
   './js/render3d/outline3d.js',
   './js/ui/controller.js',

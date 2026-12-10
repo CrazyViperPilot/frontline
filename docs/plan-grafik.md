@@ -47,10 +47,11 @@ Eigenständige Pakete führen sich selbst nach `main` zusammen (CLAUDE.md, Zusam
 | 4 | Glanz – Grundlage | Opus | high | HDR – Abnahme |
 | 4 | Spuren | Sonnet | high | – |
 | 4 | Kamerawackeln und Feuerschein | Sonnet | medium | HDR – Abnahme |
-| 5 | Glanz – Fahrzeuge / Gebäude / Nässe (parallel) | Sonnet | high | Glanz – Grundlage |
-| 5 | Wasser | Sonnet | high | Glanz – Grundlage, Kamerawackeln |
-| 5 | Bodennebel und Lichtschächte | Opus | high | Tilt-Shift |
-| 6 | Glanz – Abnahme | Opus | medium | Glanz-Teilpakete |
+| 5 | Glanz – Fahrzeuge / Gebäude / Nässe (parallel) | Neon (Google); in Claude Sonnet | high | Glanz – Grundlage |
+| 5 | Wasser | Neon (Google); in Claude Sonnet | high | Glanz – Grundlage, Kamerawackeln |
+| 5 | Bodennebel und Lichtschächte | Neon (Google); in Claude Opus | high | Tilt-Shift |
+| 6 | Fremde Zweige zusammenführen (Wasser, Bodennebel) | Opus | high | beide Zweige gepusht |
+| 6 | Glanz – Abnahme | Opus | medium | Glanz-Teilpakete; erst nach dem Zusammenführen davor (beide machen einen Release) |
 | 7 | Gefechtslicht | Sonnet | high | Glanz – Abnahme, Spuren |
 | 7 | Zerstörung – Grundlage | Opus | high | Glanz – Abnahme |
 | 8 | Zerstörung – Trümmer und Brand | Sonnet | high | Zerstörung – Grundlage, Gefechtslicht |
@@ -77,7 +78,7 @@ Eine Sitzung weiß nicht, was fertig ist oder parallel läuft.
 | 3 | „Grafik HDR – Abnahme“ |
 | 4 | „Tilt-Shift“, „Glanz – Grundlage“, „Spuren“, „Kamerawackeln und Feuerschein“ |
 | 5 | „Glanz – Fahrzeuge“, „Glanz – Gebäude“, „Glanz – Nässe“, „Wasser“, „Bodennebel und Lichtschächte“ |
-| 6 | „Glanz – Abnahme“ |
+| 6 | erst „Fremde Zweige zusammenführen“ (Wasser, Bodennebel), danach „Glanz – Abnahme“ |
 | 7 | „Gefechtslicht“, „Zerstörung – Grundlage“ |
 | 8 | „Zerstörung – Trümmer und Brand“ |
 | 9 | „Grafik – Gesamtabnahme“ |
@@ -85,15 +86,19 @@ Eine Sitzung weiß nicht, was fertig ist oder parallel läuft.
 Nächste Welle: wenn die Berichte einen Commit auf main nennen; nach Teilpaketen (Welle 2, Glanz-Teile in Welle 5), wenn alle ihre
 Zweige gepusht haben. Zu früh gestartet ist harmlos: Jeder Auftrag prüft seine Voraussetzung und bricht sonst ab.
 „Weiche Schatten“ und „Spuren“ hängen an keiner Welle und können jederzeit laufen.
+Welle 5 läuft bei Neon (Google), siehe „Welle 5 bei Neon“ im nächsten Abschnitt.
 
 ## Pakete außerhalb von Claude (ChatGPT, Codex …)
 
 Jedes Paket kann auch dort laufen; die Wellen und Voraussetzungen gelten gleich. Dem Kurzprompt anhängen:
 
 ```
-Hinweise für diese Umgebung: Anweisungen zu Hilfsagenten (Haiku, Sonnet) gelten nicht; Tests, Fotos und Messungen selbst ausführen.
-Fehlt ein Browser für Fotos oder Bildraten, diesen Schritt auslassen und im Bericht nennen. Kein npm run release und nicht nach
-main pushen: nur deinen Zweig pushen (oder Pull Request), Eintrag nach docs/changes/ wie beschrieben. Bericht mit Zweigname.
+Hinweise für diese Umgebung (gehen dem Auftrag vor): Anweisungen zu Hilfsagenten (Haiku, Sonnet) gelten nicht; Tests, Fotos und
+Messungen selbst ausführen (npm run bench3d läuft in Node). Fehlt ein Browser für Fotos oder Bildraten, diese Schritte auslassen und
+im Bericht nennen. Hängt eine Entscheidung an einer Browser-Messung (z. B. „kostet mehr als 2 ms: weglassen“), trotzdem bauen, hinter
+dem vorgesehenen Schalter, und die Entscheidung der Zusammenführung überlassen. Kein npm run release und nicht nach main pushen, auch
+wenn der Auftrag es erlaubt: Zweig auf dem aktuellen main aufsetzen, nur ihn pushen (oder Pull Request), Eintrag nach docs/changes/
+wie beschrieben. Bericht mit Zweigname.
 ```
 
 Grund: Mehrere Releases gleichzeitig vergeben dieselbe Version (Konflikte in `docs/changelog.md`, `sw.js`), und solche Sitzungen
@@ -108,6 +113,18 @@ dort) hier nachholen: Fotos vorher/nachher, bench3d. Dann npm test (alle grün),
 (erlaubt). Arbeitsteilung: Durchsicht selbst; Fotos, Messungen, Testläufe an Haiku-Hilfsagenten (Aufwand high).
 Bericht: je Zweig zusammengeführt ja/nein mit Grund, Release-Version, Messwerte, Vergleichsbilder im Arbeitsordner.
 ```
+
+Aufwand medium; high, wenn ein Zweig offene Messentscheidungen hat (Bodennebel: Lichtschächte, 2-ms-Regel). Offene
+Messentscheidungen hier treffen: messen, Schalter je Detailstufe setzen, im Bericht begründen.
+
+### Welle 5 bei Neon (Google)
+
+Alle fünf Sitzungen der Welle 5 laufen bei Neon, parallel, je mit Kurzprompt und dem Anhang oben. Start, sobald Welle 4 auf
+`main` ist: Tilt-Shift, Glanz – Grundlage und (über „Fremde Zweige zusammenführen“) Kamerawackeln.
+
+Danach, nacheinander und nie gleichzeitig (jeder macht einen Release):
+1. „Fremde Zweige zusammenführen“ mit den Zweigen von Wasser und Bodennebel (Opus, high).
+2. „Glanz – Abnahme“ (Opus, medium): findet die drei Glanz-Zweige selbst.
 
 ---
 
@@ -492,7 +509,8 @@ Zweige selbst finden: git fetch --unshallow origin (die Kopie ist flach, sonst k
 git fetch origin '+refs/heads/*:refs/remotes/origin/*' (alle Zweige, auch codex/… aus ChatGPT). Kandidaten sind Zweige, die den Commit
 „Glanz – Grundlage“ enthalten (git merge-base --is-ancestor) und noch nicht in origin/main sind. Zuordnung über
 git diff --name-only origin/main...<zweig>: Fahrzeuge ändern js/render3d/units3d.js, Gebäude js/render3d/kit3d.js,
-Nässe js/render3d/weather3d.js. Je Paket genau ein Treffer: nehmen. Kein Treffer oder mehrere: nichts zusammenführen,
+Nässe js/render3d/weather3d.js. Keine Kandidaten sind Zweige von Wasser (Diff enthält „water3d“) und Bodennebel
+(ändert js/render3d/fog3dpost.js). Je Paket genau ein Treffer: nehmen. Kein Treffer oder mehrere: nichts zusammenführen,
 abbrechen und die Kandidaten mit letztem Commit melden.
 Die drei Zweige nacheinander mergen. Konflikte in BALANCE.gloss3d: alle Klassen behalten; erzeugte Tabellen in docs/prd mit npm run docs neu erzeugen.
 Durchsicht der drei Zweige (Begrenzung ohne HDR, keine neuen Draw-Calls, Nacht stimmig). Gemeinsam abstimmen: Glanz darf Einheiten und

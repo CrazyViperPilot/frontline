@@ -21,6 +21,7 @@ import { PLANT_BRICK, PLANT_CLAD, PLANT_ROOF, PLANT_SKY, PLANT_STEEL, PY, PYLON_
 import { CITY_HOUSE_MAP } from '../game/mapdata.js';
 import { townStyleBuilder } from './townstyles3d.js';
 import { townPlotGeometry, townPlotKey } from './townplots3d.js';
+import { skylineGeometry, skylineKey } from './skyline3d.js';
 
 // Neutrale zeitgenössische Akzentfarben für Fahnen und Zierbänder in der Konfliktzone (ohne Blau/Rot-Teamverwechslung)
 const MODERN_ACCENT = ['#3c6e8c', '#b85c3a', '#3d7d5a', '#c49232', '#5c6670', '#7c5268'];
@@ -1373,6 +1374,8 @@ function computePlan(b) {
       const color = MODERN_ACCENT[info.c % MODERN_ACCENT.length];
       const sx = qa / spec.bw;
       const sy = qb / spec.bh;
+      // Wolkenkratzer und Bürogebäude der Großstadt (skyline3d.js)
+      if (spec.sky) return { key: `m${skylineKey(spec.sky, v)}`, yaw, sx, sy, scaleZ: 1, color, geo: (coarse) => skylineGeometry(spec.sky, v, coarse) };
       if (spec.pw > 1 || spec.ph > 1) {
         const key = `mplot|${townPlotKey(spec.ck, spec.lv, spec.pw, spec.ph, spec.style, v)}`;
         return { key, yaw, sx, sy, scaleZ: 1, color, geo: (coarse) => townPlotGeometry(spec.ck, spec.lv, spec.pw, spec.ph, spec.style, v, coarse) };

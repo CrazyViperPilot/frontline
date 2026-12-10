@@ -11,6 +11,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Eroberung (Flaggen, Tickets, Viertel-Sperre) | `eroberung` | `game/conquest.js` | KI `ai/army/conquest.js`; Bild `render/layers/zones.js` | `conquest` |
 | Eroberungs-HUD (Ticketabzug, Flaggenknöpfe, 3D-Marker) | `eroberung` | `ui/hud/top.js` | `ui/hud/core.js`, `render/layers/zones.js` | `eroberungs-hud` |
 | Feste Karten, eigene Flaggen, Seiten-Baugebiete | `feste-karten` | `data/maps/index.js` | `game/mapdata.js`, `game/conquest.js`; Bild `render/landmarks.js` | `fixedmaps` |
+| Wolkenkratzer und Bürogebäude (Office City, Editor) | `feste-karten` | `render3d/skyline3d.js` | `game/mapdata.js` (`sky`), `render3d/maptown3d.js` | `skyline` |
 | Konfliktzone, Punkte, Zonengeld | `zone-gelaende` | `game/zone.js` | Bild `render/layers/zones.js` | `economy`, `game-regeln` |
 | Hot Zone und Bohrer | `zone-objekte`, `zone-gelaende` | `game/hotzone.js` | Bild `render/layers/zones.js` | `game-verbrauch` |
 | Lager, LKW, Nachfüllen, Werkslager | `ressourcen-bau` | `game/logistics.js` | KI `ai/army/logistics.js`; Bild `render/layers/overlays.js` | `logistics`, `pickup` |

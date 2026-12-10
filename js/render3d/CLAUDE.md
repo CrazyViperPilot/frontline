@@ -23,14 +23,15 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `damage3d.js` – Schadensstufen (`aDmg`, Löcher, Ruß). `damageStage`, `scanDamage`
 - `town3d.js` – Gebäudefamilien als InstancedMesh. `townGeometry`, `FAMILIES`, `Town3D`
 - `townstyles3d.js` – 1×1-Stile (Wohnen/Gewerbe). `townStyleBuilder`
-- `townplots3d.js` – Mehrzell-Gebäude (Wohnen/Gewerbe). `townPlotGeometry`, `townPlotKey`
+- `townplots3d.js` – Mehrzell-Gebäude. `townPlotGeometry`, `townPlotKey`, `glassBox`
+- `skyline3d.js` – Wolkenkratzer, Bürobauten (Office City). `skylineGeometry`
 - `works3d.js` – Werke aus dem Baukasten, Teamfarbe je Instanz. `worksGeometry`, `worksKey`
-- `bigbuild3d.js` – Kaserne, Fabrikhalle, Güterbahnhof, Lager, Uni. `bigGeometry`, `uniGeometry`
+- `bigbuild3d.js` – Kaserne, Fabrikhalle, Bahnhof, Lager, Uni. `bigGeometry`, `uniGeometry`
 - `gov3d.js` – Regierungsgebäude und -viertel. `hallGeometry`, `quarterGeometry`
-- `mil3d.js` – Militärgebäude (FOB, Mauer, Tor, Mörser, Flak, Turm …). `milGeometry`, `fortGeometry`
+- `mil3d.js` – Militärgebäude (FOB, Mauer, Flak …). `milGeometry`, `fortGeometry`
 - `airbase3d.js` – Fliegerhorst, Dach/Röhre durchsichtig. `airbaseGeometry`, `airbaseGlass`
-- `site3d.js` – Baustellen der Stadt (5 Abschnitte, Gerüst, Kran). `siteGeometry`, `siteKey`
-- `rubble3d.js` – Schutt (Kartenstadt, Stadtzellen, Wracks), 16 Varianten. `rubbleGeometry`, `rubbleKey`
+- `site3d.js` – Baustellen der Stadt (Gerüst, Kran). `siteGeometry`, `siteKey`
+- `rubble3d.js` – Schutt (Kartenstadt, Stadt, Wracks). `rubbleGeometry`, `rubbleKey`
 - `bridge3d.js` – Brücken (auch zerstört, im Bau), Furtstangen. `Bridge3D`, `bridgeSolids`
 - `ways3d.js` – Bodenschicht: Straßen, Wege, Gleise, Felder, Pflaster. `Ways3D`, `railGeometry`
 - `weather3d.js` – Wetter in 3D: Regen, Schnee, nasser Boden. `Weather3D`, `weatherShares`, `wetGround`

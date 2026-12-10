@@ -27,6 +27,7 @@ export const FIELD_CROPS = ['wheat', 'green', 'soil', 'rape']; // Ackerarten: We
 export const CLASSIC_HOUSE_STYLES = ['alt', 'kamienica', 'klinker', 'fach', 'neu', 'platte5', 'platte10', 'villa', 'reihe', 'holz', 'farm'];
 // Zeitgenössische Wohn- und Gewerbegebäude (DE/PL, 1×1 bis 8×4) aus der Spielerstadt (townstyles3d.js & townplots3d.js),
 // auch für Kartenstadt, Zufallskarten und Karteneditor: id, Name, Gruppe, Grundmaß w×h, Modell-Nennmaß bw×bh, Bauplan, Höhe tall.
+// Gruppen sky/office (Wolkenkratzer, Bürogebäude): Bauplan im Feld sky statt ck/lv/pw/ph/style.
 export const CITY_HOUSE_STYLES = [
   // Wohnen kompakt (1×1)
   { id: 'bauhaus', name: 'Bauhaus-Villa', group: 'res1', w: 80, h: 80, bw: 64, bh: 64, ck: 'res', lv: 1, pw: 1, ph: 1, style: 1, tall: 24 },
@@ -78,6 +79,16 @@ export const CITY_HOUSE_STYLES = [
   { id: 'fachmarkt', name: 'Fachmarktzentrum (4×4)', group: 'comBig', w: 256, h: 256, bw: 256, bh: 256, ck: 'com', lv: 1, pw: 4, ph: 4, style: 1, tall: 32 },
   { id: 'galeria', name: 'Einkaufszentrum Galeria (8×4)', group: 'comBig', w: 512, h: 256, bw: 512, bh: 256, ck: 'com', lv: 2, pw: 8, ph: 4, style: 0, tall: 48 },
   { id: 'citycenter', name: 'City Center (8×4)', group: 'comBig', w: 512, h: 256, bw: 512, bh: 256, ck: 'com', lv: 3, pw: 8, ph: 4, style: 1, tall: 58 },
+  // Großstadt (Paket „Office City“): nur Kartenstadt und Karteneditor, eigene Modelle (render3d/skyline3d.js, Bauplan sky), nie auf Zufallskarten
+  { id: 'wk_glas', name: 'Glas-Wolkenkratzer (2×2)', group: 'sky', w: 128, h: 128, bw: 128, bh: 128, ck: 'com', sky: 'glas', tall: 202 },
+  { id: 'wk_deco', name: 'Art-déco-Hochhaus (2×2)', group: 'sky', w: 128, h: 128, bw: 128, bh: 128, ck: 'com', sky: 'deco', tall: 200 },
+  { id: 'wk_prisma', name: 'Prisma-Turm (2×2)', group: 'sky', w: 128, h: 128, bw: 128, bh: 128, ck: 'com', sky: 'prisma', tall: 212 },
+  { id: 'wk_nadel', name: 'Nadelturm (1×1)', group: 'sky', w: 80, h: 80, bw: 64, bh: 64, ck: 'com', sky: 'nadel', tall: 168 },
+  { id: 'bu_riegel', name: 'Büroriegel (2×1)', group: 'office', w: 128, h: 64, bw: 128, bh: 64, ck: 'com', sky: 'riegel', tall: 56 },
+  { id: 'bu_kontor', name: 'Kontorhaus (2×1)', group: 'office', w: 128, h: 64, bw: 128, bh: 64, ck: 'com', sky: 'kontor', tall: 54 },
+  { id: 'bu_campus', name: 'Büro-Campus (2×2)', group: 'office', w: 128, h: 128, bw: 128, bh: 128, ck: 'com', sky: 'campus', tall: 37 },
+  { id: 'bu_wuerfel', name: 'Bürowürfel (1×1)', group: 'office', w: 80, h: 80, bw: 64, bh: 64, ck: 'com', sky: 'wuerfel', tall: 40 },
+  { id: 'bu_parkhaus', name: 'Parkhaus (2×1)', group: 'office', w: 128, h: 64, bw: 128, bh: 64, ck: 'com', sky: 'parkhaus', tall: 30 },
 ];
 export const CITY_HOUSE_MAP = Object.fromEntries(CITY_HOUSE_STYLES.map((s) => [s.id, s]));
 export const HOUSE_STYLE_GROUPS = [
@@ -86,6 +97,8 @@ export const HOUSE_STYLE_GROUPS = [
   ['resBig', 'Wohnen (Groß 2×1 / 2×2)'],
   ['com1', 'Gewerbe (Kompakt)'],
   ['comBig', 'Gewerbe (Groß & Einkaufszentren)'],
+  ['sky', 'Wolkenkratzer'],
+  ['office', 'Bürogebäude'],
 ];
 export const HOUSE_STYLES = [...CLASSIC_HOUSE_STYLES, ...CITY_HOUSE_STYLES.map((s) => s.id)];
 export const MAX_FIELDS = ED.maxFields; // Felder und Weiden je Karte

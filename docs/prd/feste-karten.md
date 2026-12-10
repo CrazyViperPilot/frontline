@@ -1,4 +1,4 @@
-# Frontline PRD – Feste Karten (East Europe Railway)
+# Frontline PRD – Feste Karten (East Europe Railway, Village, Office City)
 
 > Teil des PRD. Einstieg und Übersicht aller Teile: [PRD.md](../../PRD.md). Eroberung allgemein: [eroberung.md](eroberung.md).
 
@@ -62,6 +62,32 @@ bewaldete Hunsrück-Höhenzüge.
 
 Die Karte entsteht wiederholbar mit `node tools/maps/village.mjs`.
 
+## Office City
+
+Feste Karte als **Großstadt mit Wolkenkratzern**, normale Kartengröße (11 072 px), **7 Flaggen**, **bis zu 4 Spieler** an den vier
+Kartenseiten (`layout: 'sides'`: Blau Süden, Rot Norden, Grün Westen, Gelb Osten), punktsymmetrisch. Die Konfliktzone ist ein
+**Straßenraster** (Blöcke 512 px, Straßen 64 px, Ringstraße um die Stadt); nur die beiden Hauptachsen führen ins Vorland zu den
+Startpunkten, dazu vier Feldwege aus den Ecken des Rings. Häuser sperren wie überall (besetzbar, große ab 2 × 2 mit mehr Plätzen und
+Trefferpunkten); Wege durch die Stadt sind die Straßen und die Gassen in der Mitte jedes Blocks.
+
+- **Kern:** gepflasterte Blöcke mit Wolkenkratzern (Glas-Wolkenkratzer, Art-déco-Hochhaus, Prisma-Turm, Nadelturm) und kleinen Plätzen.
+- **Bürogürtel:** Büroriegel, Kontorhäuser, Büro-Campus, Bürowürfel und Parkhäuser.
+- **Am Ring:** Wohnblocks und Wohnriegel der Spielerstadt, kleine Parks.
+- **Zwei Bahnlinien** Nord–Süd durch die Stadt mit Bahnhof, Bahnsteig und Güterzug (Messe im Westen, Hauptbahnhof im Osten).
+- Im Vorland Alleen an den Hauptachsen, Wälder in den Ecken, sanfte Hügel.
+
+| Flagge | Ort |
+|---|---|
+| A Zentralplatz | Mitte, gepflasterter Platz mit Brunnen zwischen Wolkenkratzern und Nadeltürmen |
+| B Bankenviertel | Norden, Art-déco-Hochhäuser und Glastürme |
+| C Messe | Westen, Messebahnhof an der westlichen Bahnlinie |
+| D Hauptbahnhof | Osten, Hauptbahnhof an der östlichen Bahnlinie |
+| E Stadtpark | Nordosten, Park mit Teich |
+| F Business-Park | Südwesten, Büro-Campus mit Teich |
+| G Altstadt | Süden, Kontorhäuser, Altbauten und Mietshäuser |
+
+Die Karte entsteht wiederholbar mit `node tools/maps/office-city.mjs`; Fotos im Spiel: `node tools/cityshots.mjs`.
+
 ## Karteneditor
 
 - Werkzeuge **Start Grün** und **Start Gelb** (dritter und vierter Startpunkt; nur der letzte lässt sich löschen), **Flagge** (Größe und
@@ -69,4 +95,8 @@ Die Karte entsteht wiederholbar mit `node tools/maps/village.mjs`.
   beginnt eine weitere).
 - Die gewählte Konfliktzone schaltet **Baugebiete in den Ecken / an den Seiten** um. Gestrichelt zeigt der Editor das Quadrat der
   Eroberung und die Grenzen der Baugebiete.
+- Haustypen **Wolkenkratzer** (Glas-Wolkenkratzer 2 × 2, Art-déco-Hochhaus 2 × 2, Prisma-Turm 2 × 2, Nadelturm 1 × 1) und
+  **Bürogebäude** (Büroriegel 2 × 1, Kontorhaus 2 × 1, Büro-Campus 2 × 2, Bürowürfel 1 × 1, Parkhaus 2 × 1) als eigene Gruppen beim
+  Werkzeug Haus. Sie gibt es nur auf Karten aus dem Editor und festen Karten (Zufallskarten bleiben unverändert); Fenster leuchten nachts
+  wie bei den anderen Häusern, Foyers und Kronen hell, Spitzen mit rotem Flugwarnlicht. Spielregeln wie jedes Haus der Kartenstadt.
 - **„Als feste Karte“** lädt die Karte als JS-Datei für `js/data/maps/` herunter (Rezept: `docs/rezepte/feste-karte.md`).

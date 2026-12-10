@@ -13,7 +13,7 @@ import { mix } from '../render/color.js';
 
 // ---------- Rahmen für Rechtecke (waagrecht oder senkrecht, wie maptown3d.js) ----------
 
-function frame(long) {
+export function frame(long) {
   const L = long === 'u';
   return {
     L,
@@ -25,12 +25,12 @@ function frame(long) {
   };
 }
 
-function flatRoof(k, u0, u1, v0, v1, h, t, rim, deck = DECK) {
+export function flatRoof(k, u0, u1, v0, v1, h, t, rim, deck = DECK) {
   k.box(u0, u1, v0, v1, h, h + t, rim, rim, { top: false });
   k.parapet(u0, u1, v0, v1, h + t, rim, deck);
 }
 
-function winBand(k, face, plane, a0, a1, h0, h1, seed = 0, { glass = '#3d617d', mullion = '#353c42', step = 4 } = {}) {
+export function winBand(k, face, plane, a0, a1, h0, h1, seed = 0, { glass = '#3d617d', mullion = '#353c42', step = 4 } = {}) {
   const F = (x0, x1, col, off, o = {}) => k.facePanel(face, plane, x0, x1, h0, h1, col, off, { mat: null, snow: false, ...o });
   F(a0, a1, glass, 0.08, { gloss: 'glass' });
   const n = Math.max(2, Math.round((a1 - a0) / step));
@@ -44,7 +44,7 @@ function winBand(k, face, plane, a0, a1, h0, h1, seed = 0, { glass = '#3d617d', 
   }
 }
 
-function glassBox(k, u0, u1, v0, v1, h0, h1, gl, seed, { fl = 7.4, mullion = null, band = '#d8e0e6', step = 3.8 } = {}) {
+export function glassBox(k, u0, u1, v0, v1, h0, h1, gl, seed, { fl = 7.4, mullion = null, band = '#d8e0e6', step = 3.8 } = {}) {
   const top = tint(gl, 0.42);
   const bot = shade(gl, 0.2);
   const hm = h0 + (h1 - h0) * 0.45;
@@ -75,13 +75,13 @@ function glassBox(k, u0, u1, v0, v1, h0, h1, gl, seed, { fl = 7.4, mullion = nul
   k.poly([[u0, v0, h1], [u1, v0, h1], [u1, v1, h1], [u0, v1, h1]], '#8f969c', { n: [0, 0, 1] });
 }
 
-function line(k, u0, v0, u1, v1, col, w = 0.6, h = 0.07) {
+export function line(k, u0, v0, u1, v1, col, w = 0.6, h = 0.07) {
   if (u0 === u1) k.flat(u0 - w / 2, u0 + w / 2, Math.min(v0, v1), Math.max(v0, v1), col, h, { snow: false });
   else k.flat(Math.min(u0, u1), Math.max(u0, u1), v0 - w / 2, v0 + w / 2, col, h, { snow: false });
 }
 
 /** Parkplatzreihe entlang Achse a (zwischen a0 und a1, Tiefe b0..b1) mit weißen Linien und geparkten Autos. */
-function parkingRow(k, f, a0, a1, b0, b1, seed, { step = 11.5, skip = null, fill = 0.68 } = {}) {
+export function parkingRow(k, f, a0, a1, b0, b1, seed, { step = 11.5, skip = null, fill = 0.68 } = {}) {
   const bm = (b0 + b1) / 2;
   const n = Math.max(1, Math.floor((a1 - a0) / step));
   const w = (a1 - a0) / n;

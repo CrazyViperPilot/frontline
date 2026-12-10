@@ -61,7 +61,7 @@ export const targetMethods = {
     if (!shift) this.setMode('normal');
   },
 
-  /** Laden oder Entladen: Klick auf eigene FOB. */
+  /** Laden am eigenen Lager oder an einer FOB, Entladen an einer eigenen FOB. */
   confirmTruckFob(kind, wx, wy) {
     const ids = this.selectedUnits().filter(isCarrier).map((e) => e.id);
     if (!ids.length) {
@@ -69,12 +69,15 @@ export const targetMethods = {
       this.setMode('normal');
       return;
     }
-    const fob = this.pickB(wx, wy, (e) => e.team === this.team && e.type === 'fob');
-    if (!fob) {
-      this.message('Eigene FOB anklicken');
+    const loading = kind === 'load';
+    const depot = loading ? this.game.depotOf(this.team) : null;
+    const warehouse = loading ? this.pickCity(wx, wy, (e) => e === depot || isWarehouse(this.game, e)) : null;
+    const target = warehouse ?? this.pickB(wx, wy, (e) => e.team === this.team && e.type === 'fob');
+    if (!target) {
+      this.message(loading ? 'Eigenes Lager oder eigene fertige FOB anklicken' : 'Eigene FOB anklicken');
       return;
     }
-    if (this.issue({ type: kind, ids, fobId: fob.id }).ok) this.setMode('normal');
+    if (this.issue({ type: kind, ids, fobId: target.id }).ok) this.setMode('normal');
   },
 
   /** Pendeln, Schritt 1: Start = eigene fertige FOB oder eigenes Werk mit Ausgangslager (seit v5.70, pickWork). */

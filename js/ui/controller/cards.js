@@ -384,7 +384,7 @@ export const cardMethods = {
     if (trucks.length) {
       card.push(
         entry('Laden', 'L', {
-          tip: 'Laden (L): LKW fährt zur eigenen FOB und lädt; FOB anklicken',
+          tip: 'Laden (L) · Eigenes Lager oder eigene fertige FOB anklicken',
           action: () => this.startTruckMode('loadFob'),
         }),
         entry('Entladen', 'U', {

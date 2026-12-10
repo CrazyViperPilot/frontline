@@ -19,14 +19,14 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - trainEntries(blds) – Ausbildungs-Einträge der Befehlskarte für die gewählten Gebäude (Hauptstadt bzw…
   - buildingCard(blds)
 
-## modes.js (5.8 KB)
+## modes.js (5.9 KB)
 - MODES – UI-Modi der Steuerung (Review E-04): je Modus der Hinweis oben (hint) und was e…
 
-## targets.js (18 KB)
+## targets.js (19 KB)
 - targetMethods
   - confirmPlace(wx, wy, shift)
   - confirmAttackMove(wx, wy, shift)
-  - confirmTruckFob(kind, wx, wy) – Laden oder Entladen: Klick auf eigene FOB
+  - confirmTruckFob(kind, wx, wy) – Laden am eigenen Lager oder an einer FOB, Entladen an einer eigenen FOB
   - confirmRouteFrom(wx, wy) – Pendeln, Schritt 1: Start = eigene fertige FOB oder eigenes Werk mit Ausgangsla…
   - confirmRouteTo(wx, wy) – Pendeln, Schritt 2: Ziel-FOB
   - pickWork(wx, wy) – Eigenes fertiges Werk mit Ausgangslager (CITY.pickup) unter dem Weltpunkt oder…

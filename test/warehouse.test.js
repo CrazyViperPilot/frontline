@@ -3,6 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../js/game/game.js';
+import { Controller } from '../js/ui/controller.js';
+import { Camera } from '../js/render/camera.js';
 import { CITY } from '../js/data/city.js';
 import { KIND_ID } from '../js/data/citykinds.js';
 import { isHall } from '../js/game/city/cells.js';
@@ -83,8 +85,13 @@ test('LKW laden am Außenlager, Einheiten im Umkreis füllen aus ihm nach', () =
   for (const u of g.units) if (u.team === 0 && u.type !== 'truck') u.alive = false; // nur der Test handelt
   const truck = g.units.find((u) => u.alive && u.team === 0 && u.type === 'truck');
   const mun0 = hall.store.mun;
-  const r = g.issue(0, { type: 'load', ids: [truck.id], fobId: hall.id, preset: 'mun' });
-  assert.equal(r.ok, true, r.reason);
+  assert.ok(g.issue(0, { type: 'setPreset', ids: [truck.id], preset: 'mun' }).ok);
+  const camera = new Camera(BALANCE.map.width * BALANCE.map.tile, BALANCE.map.height * BALANCE.map.tile);
+  const controller = new Controller(g, 0, camera);
+  controller.view.selection.add(truck.id);
+  controller.commandCard().find((entry) => entry.label === 'Laden').action();
+  controller.leftClickWorld(hall.x, hall.y, false);
+  assert.equal(truck.order.targetId, hall.id, 'das angeklickte Außenlager ist das Ziel');
   for (let k = 0; k < 120 && truck.cargo.mun <= 0; k++) run(g, 1);
   assert.ok(truck.cargo.mun > 0, 'LKW hat Munition geladen');
   assert.ok(hall.store.mun < mun0 + CITY.warehouse.fillMax[1] * 130, 'aus der Lagerhalle');

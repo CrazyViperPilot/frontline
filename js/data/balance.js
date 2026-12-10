@@ -557,9 +557,11 @@ export const BALANCE = {
     // Weiß laufen (Feuerkern weißgelb). knee höher = Schnee und weiße Dächer bleiben heller, Lichter über 1 enger zusammengedrückt;
     // 0,95 statt 0,85: weiße Dächer im Winter verlieren so unter 1 Farbstufe (bei 0,85 im Mittel 3 bis 4,5 Stufen)
     hdr: { knee: 0.95, whiten: 0.25 },
-    // Leuchten heller Stellen (render3d/bloom3d.js, Folgepaket „Bloom“): k Stärke (0 = aus), threshold Helligkeit, ab der es leuchtet,
-    // radius Breite, levels Stufen der Verkleinerungskette, scale Größe der ersten Stufe zum Bild
-    bloom: { k: 0, threshold: 1, radius: 1, levels: 5, scale: 0.5 },
+    // Leuchten heller Stellen (render3d/bloom3d.js, Paket „Grafik HDR – Bloom“): k Stärke (0 = aus, Gewichte der Stufen ergeben 1, k hängt
+    // nicht von levels ab), threshold Helligkeit (hellster Kanal), ab der es leuchtet (1 = nur, was über Weiß hinausgeht), knee Breite des
+    // weichen Einsatzes über threshold (Helligkeitseinheiten), radius Breite (gröbere Stufe zählt mit radius / (1 + radius), 1 = Mitte),
+    // levels Stufen der Verkleinerungskette, scale Größe der ersten Stufe zum Bild
+    bloom: { k: 0.6, threshold: 1, knee: 0.5, radius: 1, levels: 5, scale: 0.5 },
     // Kantenglättung (render3d/aa3d.js, Folgepaket „Kantenglättung“): edge Kontrastschwelle relativ zur Helligkeit, edgeMin Schwelle in
     // dunklen Bereichen, sub Stärke der Glättung innerhalb eines Pixels (0 … 1)
     aa: { edge: 0.125, edgeMin: 0.0312, sub: 0.75 },

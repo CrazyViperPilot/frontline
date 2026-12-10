@@ -37,8 +37,14 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - stats() – Messung: Seiten, Vierecke, Leerungen
   - dispose()
 
-## bloom3d.js (0.9 KB)
+## bloom3d.js (8.3 KB)
+- bloomSizes(w, h, levels, scale) – Größen der Verkleinerungskette: erste Stufe scale · Bild, jede weitere halb so…
 - class Bloom3D – Bloom aus dem HDR-Zwischenbild
+  - constructor()
+  - _target(w, h)
+  - _ensure(w, h, cfg) – Ziele nur bei geänderter Bild- oder Kettengröße neu anlegen
+  - _free()
+  - _pass(gl, mat, target)
   - render(gl, srcTexture, w, h, cfg) – gl: THREE.WebGLRenderer; srcTexture: HDR-Zwischenbild (HalfFloat, Werte über 1…
   - dispose()
 

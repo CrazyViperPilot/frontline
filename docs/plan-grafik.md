@@ -3,7 +3,7 @@
 Laufender Plan (Stand 2026-12-10). Jede Sitzung liest nur die Übersicht und ihren eigenen Auftrag. Erledigt → nach `docs/archiv/`
 (macht die Gesamtabnahme, Welle 9).
 
-## Stand (2026-12-10, 15:27 UTC)
+## Stand (2026-12-10, 15:40 UTC)
 
 Wer was baut, in welcher Umgebung. Fremd = ohne Release, nur Zweig; kommt über „Fremde Zweige zusammenführen“ nach `main`.
 
@@ -16,13 +16,14 @@ Wer was baut, in welcher Umgebung. Fremd = ohne Release, nur Zweig; kommt über 
 | 4 | Spuren | fremd: ChatGPT (`codex/spuren`) | auf main, v5.402 |
 | 4 | Kamerawackeln und Feuerschein | fremd: Neon (Gemini), medium | auf main, v5.401 |
 | 4→5 | Fremde Zweige zusammenführen (Spuren, Kamerawackeln, Weiche Schatten) | Antigravity | auf main, v5.401–v5.403 |
-| 5 | Glanz – Fahrzeuge | Neon (Gemini), medium | auf main, v5.400 |
-| 5 | Glanz – Gebäude | Opus, medium | läuft, nur Zweig |
-| 5 | Glanz – Nässe | Opus, medium | läuft, nur Zweig |
+| 5 | Glanz – Fahrzeuge | Neon (Gemini), medium | auf main, v5.400 (direkt, ohne Abnahme) |
+| 5 | Glanz – Gebäude | Opus, medium | gepusht: `claude/bold-feynman-rnaxc7` |
+| 5 | Glanz – Nässe | Opus, medium | läuft, noch kein Zweig |
 | 5 | Wasser | fremd: Neon (Gemini), high | auf main, v5.407 |
-| 5 | Bodennebel und Lichtschächte | Claude Code Opus, high (Neustart nach Abbruch in Antigravity) | läuft, Release selbst |
+| 5 | Bodennebel und Lichtschächte | Claude Code Opus, high | beide Schritte auf `claude/great-hopper-1zt3tj`, Release steht aus |
 | 6 | Fremde Zweige zusammenführen (nur Wasser) | – | erledigt (v5.407 direkt auf main) |
-| 6 | Glanz – Abnahme | Claude Opus, medium | nächster Schritt, sobald Gebäude + Nässe gepusht (Fahrzeuge schon auf main); nie gleichzeitig mit Bodennebel-Release |
+| 6 | Glanz – Abnahme | Claude Opus, medium | wartet auf Nässe; führt Gebäude und Nässe zusammen, prüft Fahrzeuge auf main mit |
+| 7 | Gefechtslicht, Zerstörung – Grundlage | Claude Sonnet high / Opus high | wartet auf Glanz – Abnahme |
 
 ```mermaid
 flowchart TD
@@ -30,20 +31,11 @@ flowchart TD
   classDef run fill:#f9a825,stroke:#f57f17,color:#000
   classDef pushed fill:#c0ca33,stroke:#827717,color:#000
   classDef wait fill:#eceff1,stroke:#90a4ae,color:#455a64
-  classDef merge fill:#bbdefb,stroke:#1565c0,color:#0d47a1
   classDef here fill:#d32f2f,stroke:#b71c1c,color:#fff
 
-  subgraph W1["Welle 1"]
-    HG["HDR – Grundlage<br/>✔ v5.393"]:::done
+  subgraph W1["Welle 1–3: HDR"]
+    HDR["HDR Grundlage, Bloom, Kantenglättung,<br/>Leuchtende Quellen, Abnahme<br/>✔ v5.393–v5.397"]:::done
     WS["Weiche Schatten<br/>✔ v5.403"]:::done
-  end
-  subgraph W2["Welle 2"]
-    BL["Bloom ✔"]:::done
-    AA["Kantenglättung ✔"]:::done
-    LQ["Leuchtende Quellen ✔"]:::done
-  end
-  subgraph W3["Welle 3"]
-    HA["HDR – Abnahme<br/>✔ v5.397"]:::done
   end
   subgraph W4["Welle 4"]
     TS["Tilt-Shift<br/>✔ v5.398"]:::done
@@ -51,17 +43,15 @@ flowchart TD
     SP["Spuren<br/>✔ v5.402"]:::done
     KW["Kamerawackeln + Feuerschein<br/>✔ v5.401"]:::done
   end
-  FZ["Fremde Zweige zusammenführen<br/>✔ v5.401–v5.403<br/>Spuren + Kamerawackeln + Weiche Schatten"]:::done
   subgraph W5["Welle 5"]
     GF["Glanz – Fahrzeuge<br/>✔ v5.400"]:::done
-    GB["Glanz – Gebäude<br/>Opus medium<br/>läuft"]:::run
+    GB["Glanz – Gebäude<br/>Opus medium<br/>Zweig gepusht"]:::pushed
     GN["Glanz – Nässe<br/>Opus medium<br/>läuft"]:::run
     WA["Wasser<br/>✔ v5.407"]:::done
-    BN["Bodennebel + Lichtschächte<br/>Claude Code Opus high<br/>läuft, Release selbst"]:::run
+    BN["Bodennebel + Lichtschächte<br/>Claude Code Opus high<br/>Release steht aus"]:::run
   end
-  FZ2["Fremde Zweige zusammenführen<br/>✔ erledigt (v5.407)"]:::done
   subgraph W6["Welle 6"]
-    GA["Glanz – Abnahme<br/>Claude Opus medium"]:::wait
+    GA["Glanz – Abnahme<br/>Claude Opus medium<br/>Gebäude + Nässe"]:::wait
   end
   subgraph W7["Welle 7"]
     GL["Gefechtslicht<br/>Sonnet high"]:::wait
@@ -76,22 +66,18 @@ flowchart TD
   HERE(("Wir<br/>stehen hier")):::here
   HERE -.-> W5
 
-  HG --> BL & AA & LQ --> HA
-  HA --> TS & GG & KW
-  WS & SP & KW --> FZ
+  HDR --> TS & GG & KW
   GG --> GF & GB & GN
   GG --> WA
-  FZ -->|Kamerawackeln auf main| WA
+  KW --> WA
   TS --> BN
-  WA --> FZ2
   GF & GB & GN --> GA
-  FZ2 -.->|nie gleichzeitig| GA
-  BN -.->|nie gleichzeitig| GA
+  BN -.->|nie gleichzeitig releasen| GA
   GA --> GL & ZG
-  FZ -->|Spuren auf main| GL
+  SP --> GL
   ZG --> ZT
   GL --> ZT
-  ZT & BN & FZ2 --> GES
+  ZT & BN & WA & WS --> GES
 ```
 
 Wer den Stand ändert (Paket fertig, neu vergeben): Tabelle und Diagramm hier nachführen.
@@ -604,14 +590,15 @@ Paket „Glanz – Abnahme“ (Frontline). Lies CLAUDE.md, js/render3d/CLAUDE.md
 Zweige selbst finden: git fetch --unshallow origin (die Kopie ist flach, sonst kein merge-base), dann
 git fetch origin '+refs/heads/*:refs/remotes/origin/*' (alle Zweige, auch codex/… aus ChatGPT). Kandidaten sind Zweige, die den Commit
 „Glanz – Grundlage“ enthalten (git merge-base --is-ancestor) und noch nicht in origin/main sind. Zuordnung über
-git diff --name-only origin/main...<zweig>: Fahrzeuge ändern js/render3d/units3d.js, Gebäude js/render3d/kit3d.js,
-Nässe js/render3d/weather3d.js. Keine Kandidaten sind Zweige von Wasser (Diff enthält „water3d“) und Bodennebel
+git diff --name-only origin/main...<zweig>: Gebäude ändern js/render3d/kit3d.js, Nässe js/render3d/weather3d.js.
+„Glanz – Fahrzeuge“ ist schon auf main (v5.400): nicht suchen, aber in Durchsicht und Fotos mit abstimmen. Keine Kandidaten sind Zweige von Wasser (Diff enthält „water3d“) und Bodennebel
 (ändert js/render3d/fog3dpost.js). Je Paket genau ein Treffer: nehmen. Kein Treffer oder mehrere: nichts zusammenführen,
 abbrechen und die Kandidaten mit letztem Commit melden.
-Die drei Zweige nacheinander mergen. Konflikte in BALANCE.gloss3d: alle Klassen behalten; erzeugte Tabellen in docs/prd mit npm run docs neu erzeugen.
-Durchsicht der drei Zweige (Begrenzung ohne HDR, keine neuen Draw-Calls, Nacht stimmig). Gemeinsam abstimmen: Glanz darf Einheiten und
+Die beiden Zweige nacheinander mergen. Konflikte in BALANCE.gloss3d: alle Klassen behalten; erzeugte Tabellen in docs/prd mit npm run docs neu erzeugen.
+Durchsicht der beiden Zweige und von Fahrzeuge auf main (Begrenzung ohne HDR, keine neuen Draw-Calls, Nacht stimmig). Gemeinsam abstimmen: Glanz darf Einheiten und
 Teamfarben nicht unleserlich machen. Fotos Tag, Abend, Nacht, Regen vorher/nachher; bench3d, Bildrate desktop/phone.
-Doku (PRD, Hilfe falls betroffen, Feature-Landkarte), npm test, nach CLAUDE.md zusammenführen, release, nach main pushen (erlaubt).
+Doku (PRD, Hilfe falls betroffen, Feature-Landkarte), npm test, nach CLAUDE.md zusammenführen (vor dem Release erneut
+git pull origin main: Bodennebel kann parallel releasen), release, nach main pushen (erlaubt).
 Arbeitsteilung: Durchsicht und Abstimmung selbst; Fotos, Messungen, Testläufe an Haiku-Hilfsagenten (Aufwand high).
 Bericht mit 3 Vergleichsbildern im Arbeitsordner.
 ```

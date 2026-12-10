@@ -248,6 +248,7 @@ export class Renderer3D extends Renderer {
     this.noBloom = opts.bloom === false;
     this.noAa = opts.aa === false;
     this.noDof = opts.dof === false; // ?dof=0 bzw. Pausenmenü „Tiefenschärfe“ aus (setDof): kein Tilt-Shift
+    this.noFog = opts.fog === false; // ?fog=0: kein Höhennebel (Vergleichsfotos)
     this.hdr = false; // je Bild: Post an, Stufe hdr an und Fließkomma-Zwischenbild aktiv (Tonkurve; leuchtende Quellen über 1, BALANCE.post3d.emit)
     this.setDetail(opts.detail ?? 'high'); // Detail (3D), Stufe setzt main.js (Pausenmenü)
     // Lichter: eigene Szene nach „Wetter“, additiv über der Lichtstimmung (lights3d.js); false: Fenster nur unter der Stimmung wie bisher
@@ -476,6 +477,7 @@ export class Renderer3D extends Renderer {
     this.aaOn = !!L.aa && !this.noAa; // nur mit post
     this.glossOn = !!L.gloss; // Glanz der Objekte (shade3d.js, BALANCE.gloss3d)
     this.dofLevel = !!L.dof; // Tilt-Shift der Stufe (dofOn dazu: Schalter des Spielers)
+    this.fogOn = !!L.fog && !this.noFog; // Höhennebel (fog3dpost.js), nur mit post und Tiefenbild
     // Landschaft (Paket „Grafik: Landschaft“): Rauschflecken im Boden, erdiger Saum an Wegen, Gras
     const land = BALANCE.land3d;
     this.ground3d.uniforms.uSpots.value = L.land ? land.spots : 0;
@@ -547,7 +549,7 @@ export class Renderer3D extends Renderer {
     } finally {
       if (post) {
         const depth = this.outlineDrawn ? this.outline3d.rt.depthTexture : null;
-        const fx = { hdr: this.hdr, bloom: this.bloomOn, aa: this.aaOn, dof: this.dofOn };
+        const fx = { hdr: this.hdr, bloom: this.bloomOn, aa: this.aaOn, dof: this.dofOn, fog: this.fogOn };
         if (this.frame3d) this.post3d.end(this.gl, this.cam3, this.camera, this.mood, this.aoOn, depth, fx);
         else this.gl.setRenderTarget(null);
       }

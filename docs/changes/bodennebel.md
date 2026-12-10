@@ -1,0 +1,1 @@
+**Bodennebel** (§9 „Detailstufen“, nur Bild): Auf Detail „Hoch“ und „Mittel“ liegt eine Nebelschicht über dem Gelände, dicht in Senken, Tälern, im Flussbett und über Seen, dünner nach oben; Hügel und hohe Gebäude ragen heraus. Morgens deutlich, mittags kaum, abends warm, nachts bläulich; mit dem Luftdunst zu einer Mischung verrechnet. `?fog=0`.

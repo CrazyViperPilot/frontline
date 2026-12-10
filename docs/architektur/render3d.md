@@ -74,7 +74,7 @@ Schnittstellen und Reihenfolge so lassen; jedes Paket ändert nur seine Dateien 
   **Kantenglättung** (`aa3d.js`): FXAA 3.11; `sub` 0,25 und höhere Schwellen (Abnahme) glätten Geometriekanten, ohne Texturen weichzuzeichnen.
 - **Kosten** (Abnahme, Software-WebGL, nur Verhältnisse): ganze Kette ≈ 18 % der Bildzeit gegenüber `?hdr=0&aa=0`, davon Bloom ≈ 11 %, FXAA ≈ 9 %.
   Das Pixelbudget (`PIXEL_BUDGET_3D`, 1,6 MP) begrenzt die Kosten auf allen Geräten; „Mittel“ (Telefone) ohne Bloom.
-- **Zusammensetzen** (`Post3D.end`, ein Shader): Kontaktschatten → Dunst → `+ texture(tBloom) · uBloom` → Tonkurve (nur bei `renderer.hdr`;
+- **Zusammensetzen** (`Post3D.end`, ein Shader): Kontaktschatten → Dunst und Höhennebel (eine Mischung) → `+ texture(tBloom) · uBloom` → Tonkurve (nur bei `renderer.hdr`;
   sonst abschneiden wie früher) → bestehende Farbabstimmung → Ausgabe. Bei Stufe `aa` oder `dof` in ein 8-Bit-Zwischenbild (`Post3D.ldr`),
   dann (nur `dof`) `Dof3D.draw` nach `Post3D.ldr2` (mit `aa`) bzw. auf die Leinwand, dann (nur `aa`) `Aa3D.draw` auf die Leinwand;
   sonst direkt auf die Leinwand. Reihenfolge der Schalter: Farbabstimmung → Tilt-Shift → Kantenglättung.
@@ -87,6 +87,13 @@ Schnittstellen und Reihenfolge so lassen; jedes Paket ändert nur seine Dateien 
   nach Halbmesser zum scharfen Bild gemischt (ab `blend` ganz). Stärke nach Zoom: voll bis `zoomFar`, ab `zoomNear` nur `min`.
   Kosten: ein halber Durchlauf mit `taps` Texturzugriffen je Pixel plus ein Mischdurchlauf plus ein weiteres 8-Bit-Zwischenbild bei `aa`
   (Software-WebGL: etwa 4 bis 8 % der Bildzeit); `PIXEL_BUDGET_3D` begrenzt sie wie die übrige Kette.
+- **Höhennebel** (`fog3dpost.js`, Paket „Bodennebel und Lichtschächte“, Schalter `fog` auf Mittel und Hoch, `?fog=0`, `BALANCE.post3d.fog`):
+  Weltpunkt aus der Tiefe (`worldAt`: `uInvVP` = Weltmatrix · inverse Projektion der three-Kamera, NDC-Tiefe 2d − 1; Bildebene bei d = 0).
+  Höhenprofil ρ(h) = k · (e^(−(h − base)/scale) − e^(−thick/scale)) bis top = base + thick, darüber 0; base = Wasserspiegel + `fog.base`
+  (absolute Höhe: Täler und Seen neblig, Kuppen klar, auf allen Karten gleich). `fogDepth(h0, h1, len)` integriert es analytisch über den
+  Strahl Bildebene → Punkt (Höhe linear im Weg, auf den Teil unter top gekürzt); JS-Spiegel `fogDepth` für Tests. Deckkraft
+  aF = max · (1 − e^(−τ)), k, max, Farbe je Lichtstimmung. Mischung mit dem Dunst aH: Deckkraft 1 − (1 − aH)(1 − aF), Farbe nach Anteilen
+  (ohne Nebel genau der alte Dunst). Himmel (Tiefe 1) ohne Nebel. Kosten: zwei Matrix-Produkte und einige exp je Pixel.
 - **Tonkurve** (`toneMap(rgb, cfg)` in JS, `toneMapGlsl(cfg)` erzeugt den GLSL-Text aus denselben Werten, `BALANCE.post3d.hdr`): auf den
   hellsten Kanal m; m ≤ `knee` unverändert, darüber f(m) = knee + s · (1 − e^(−(m − knee)/s)), s = 1 − knee (am knee stetig differenzierbar,
   monoton, Grenzwert 1); Kanäle × f(m)/m (Farbton bleibt), dann um `whiten` · t² Richtung Grau f(m) (t = 1 − e^(−(m − knee)/s); Feuerkern

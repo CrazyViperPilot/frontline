@@ -1,4 +1,4 @@
-# Symbol-Index render3d (Teil 1 von 4, aa3d.js bis kit3d.js)
+# Symbol-Index render3d (Teil 1 von 5, aa3d.js bis kit3d.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render3d/`. Pfade relativ zu `js/render3d/`.
 
@@ -133,7 +133,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - stats()
   - dispose()
 
-## ground3d.js (25 KB)
+## ground3d.js (26 KB)
 - TILE – Weltpixel je Kachel (Vielfaches von RELIEF.step, wie ways3d.js)
 - TILE_N – Kacheln je Seite
 - WATER_CUT – Tiefe (px), ab der FS_WATER deckend übermalt (smoothstep 0 … 0,6)

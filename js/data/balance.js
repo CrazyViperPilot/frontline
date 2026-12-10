@@ -627,6 +627,7 @@ export const BALANCE = {
       plaster: { gloss: 0.05, metal: 0 }, // Putz, Beton
       leaves: { gloss: 0.25, metal: 0 }, // Laub
       wet: { gloss: 0.85, metal: 0 }, // nass (Asphalt, Pflaster bei Regen)
+      puddle: { gloss: 0.97, metal: 0 }, // Pfütze bei Regen (Paket „Glanz – Nässe“: Boden und Wege, render3d/weather3d.js)
     },
     f0: 0.04,
     pMin: 8,

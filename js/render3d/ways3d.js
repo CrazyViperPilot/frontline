@@ -15,6 +15,9 @@ import { drawCityStreets, cityStreetStamp, mapStreetCells, cityRailPieces } from
 import { railList } from '../render/terrain.js';
 import { fieldFences, FENCE } from '../render/fields.js';
 import { TILE, TILE_N as NT, tileKey, tileIndex } from './ground3d.js';
+import { WET_GLSL, WET_LAMP_GLSL, WET_LAMPS, WET_LAMP_UNIFORMS, WET_ASPH, WET_SOIL, WET_GRASS } from './weather3d.js';
+import { GLOSS_UNIFORMS, glossIndex } from './shade3d.js';
+import { glowOf } from './lights3d.js';
 
 export { TILE, tileKey, tileIndex };
 export const PAD = 8; // Randtexel je Seite (Nähte, Filter)
@@ -234,24 +237,33 @@ uniform float uSize; // Kantenlänge der Leinwand (Texel)
 varying vec2 vUv;
 varying vec2 vG;
 varying vec2 vPos;
+varying float vH;
 void main() {
   vPos = position.xy;
+  vH = aH.x;
   vUv = (position.xy - uMap.xy) * uMap.z / uSize;
   vG = aH.yz;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 
 // Das Bild ist vormultipliziert (Rand der Flächen ohne dunklen Saum); 60 % der Hangbeleuchtung des Bodens (flach = 1, wie gemalt)
-const FS_TILE = `
+export const FS_TILE = `
 precision highp float;
 uniform sampler2D uTex;
 uniform vec3 uLight;
 uniform vec4 uTint; // Prüfskript: überall, wo die Schicht deckt, diese Farbe (rgb, Anteil a); sonst 0
 uniform sampler2D uNoise;
 uniform float uFringe; // Paket „Grafik: Landschaft“: Deckkraft des erdigen Saums (Detail „land“), 0 = aus
+uniform float uWet; // Nässe 0 … 1 (wie der Boden, weather3d.js); Paket „Glanz – Nässe“
+uniform float uSnow;
+uniform float uTime;
+uniform float uWater;
 varying vec2 vUv;
 varying vec2 vG;
 varying vec2 vPos;
+varying float vH;
+${WET_GLSL}
+${WET_LAMP_GLSL}
 void main() {
   vec4 c = texture2D(uTex, vUv, -0.5); // etwas schärfer als die Mipmap (feine Reihen und Fugen)
   // Grün und Strohgelb der Felder an den Erdboden anbinden. Rechnet direkt mit vormultiplizierter Farbe.
@@ -275,7 +287,21 @@ void main() {
     rgb += dirt * fr * (1.0 - a);
     a += fr * (1.0 - a);
   }
-  gl_FragColor = vec4(mix(rgb * lit, uTint.rgb * a, uTint.a), a);
+  vec3 outc = rgb * lit;
+  if (uWet > 0.001 && a > 0.004 && wetOn()) {
+    // Glanz – Nässe: nasser Belag (grau: Asphalt, Pflaster, Schotter voll; bunt: Erde, Feldweg; Felder wenig), Pfützen auf Wegen und
+    // Plätzen (keine auf Feldern), Spiegelung des Himmels, Abendstreifen, gespiegelte Laternen. Farbe vormultipliziert: erst teilen.
+    float wk = uWet * (1.0 - 0.55 * uSnow);
+    vec3 c0 = outc / a;
+    float sat = max(c0.r, max(c0.g, c0.b)) - min(c0.r, min(c0.g, c0.b));
+    float grey = 1.0 - smoothstep(0.06, 0.2, sat);
+    float gk = wk * mix(mix(${WET_SOIL.toFixed(2)}, ${WET_ASPH.toFixed(2)}, grey), ${WET_GRASS.toFixed(2)}, crop);
+    float pud = wetPuddle(vPos, vH, length(vG), 1.0) * wk * (1.0 - crop) * grey;
+    vec3 eye = eyeDir();
+    vec3 c1 = wetLook(c0, n, uLight, eye, vPos, wk, gk, pud);
+    outc = min(c1 + wetLamps(vPos, eye, max(gk, pud)), 1.0) * a;
+  }
+  gl_FragColor = vec4(mix(outc, uTint.rgb * a, uTint.a), a);
 }`;
 
 // Schienen: Eckfarben, schwache Seitenbeleuchtung (Lichtvektor wie der Boden), kein Schatten
@@ -351,6 +377,16 @@ export class Ways3D {
     this.keys = new Set(); // Kacheln mit Inhalt (Straßen, Wege, Felder, Pflaster)
     this.fringe = { value: 0 }; // erdiger Saum (Detail „land“, BALANCE.land3d.fringe), gilt für alle Kacheln
     this.tint = { value: new THREE.Vector4(0, 0, 0, 0) }; // Prüfskript (smoke-3d.mjs --only wege): Schicht einfärben
+    // Glanz – Nässe (weather3d.js WET_GLSL): Nässe, Schnee, Zeit, Wasserspiegel teilt der Boden; Glanz-Uniforms (shade3d.js); Laternen je Bild
+    const gu = ground.uniforms;
+    this.wetU = {
+      uWet: gu.uWet ?? { value: 0 },
+      uSnow: gu.uSnow ?? { value: 0 },
+      uTime: gu.uTime ?? { value: 0 },
+      uWater: gu.uWater ?? { value: 0 },
+      ...GLOSS_UNIFORMS,
+      ...WET_LAMP_UNIFORMS, // geteilt mit dem Boden (ground3d.js)
+    };
     this.budgetMs = 12; // höchstens so viel Malzeit je Bild (mindestens eine Kachel)
     this.heights = new Map(); // tileKey → [min, max] der Bodenhöhe
     this.heightsVer = -1;
@@ -438,7 +474,7 @@ export class Ways3D {
       tris = index.length / 3;
     }
     const mat = new THREE.ShaderMaterial({
-      uniforms: { uTex: { value: null }, uMap: { value: new THREE.Vector3() }, uSize: { value: 1 }, uLight: this.ground.uniforms.uLight, uTint: this.tint, uNoise: this.ground.uniforms.uNoise, uFringe: this.fringe },
+      uniforms: { uTex: { value: null }, uMap: { value: new THREE.Vector3() }, uSize: { value: 1 }, uLight: this.ground.uniforms.uLight, uTint: this.tint, uNoise: this.ground.uniforms.uNoise, uFringe: this.fringe, ...this.wetU },
       vertexShader: VS_TILE,
       fragmentShader: FS_TILE,
       side: THREE.DoubleSide,
@@ -586,6 +622,29 @@ export class Ways3D {
     }
   }
 
+  /**
+   * Glanz – Nässe: Lichtflecken der Laternen (und Mündungsfeuer) für die Spiegelung auf nassen Straßen (WET_LAMP_GLSL). Quelle sind die
+   * Flecken des Lichter-Durchlaufs (lights3d.js, nur gelesen; aus dem letzten Bild, der Durchlauf kommt nach dem Boden): die ersten
+   * WET_LAMPS (der Bildmitte nächsten) Flecken am Boden, keine Leuchtköpfe. Nur bei Nässe und Glanz; ohne Lichter in diesem Bild keiner.
+   */
+  wetLamps(ren) {
+    const U = this.wetU;
+    U.uWetLampN.value = 0;
+    const L3 = ren.lights3d;
+    if (!(U.uWet.value > 0.001) || !(GLOSS_UNIFORMS.uGlossTab.value[glossIndex('wet')].x > 0) || !L3?.aLight) return 0;
+    if (!(glowOf(ren.mood) > 0) && !(ren.flashCount > 0)) return 0; // Lichter-Durchlauf zeichnet nichts: alte Flecken nicht nehmen
+    const A = L3.aLight.array;
+    const C = L3.aCol.array;
+    let n = 0;
+    for (let i = 0; i < (L3.count ?? 0) && n < WET_LAMPS; i++) {
+      if (C[i * 4 + 3] !== 0) continue; // Leuchtkopf
+      U.uWetLamp.value[n].set(A[i * 4], A[i * 4 + 1], Math.max(1, A[i * 4 + 3]), 1);
+      U.uWetLampCol.value[n].set(C[i * 4], C[i * 4 + 1], C[i * 4 + 2]);
+      n++;
+    }
+    return (U.uWetLampN.value = n);
+  }
+
   setRails(mesh, geo) {
     mesh.geometry.dispose();
     mesh.geometry = geo ?? new THREE.BufferGeometry();
@@ -600,6 +659,7 @@ export class Ways3D {
     const relief = f.relief;
     const g = ren.game;
     const t0 = performance.now();
+    this.wetLamps(ren);
     this.frame++;
     if (this.mapRef !== g.map || this.mapStamp !== waysStamp()) {
       this.mapRef = g.map;

@@ -6,10 +6,11 @@ import { KIND, KINDS, KIND_ID, WORKS } from '../../data/citykinds.js';
 import { STORED_GOODS, GOODS, CITY_STORE_GOODS } from '../../data/goods.js';
 import { transportOf, pathEff, addLoad, beginLoads, settleLoads, minFactor, supplyOf } from '../transport.js';
 import { updateCare } from './care.js';
-import { isFlat, isPart, cellsOf, cellFree, releaseCell, growLinked, depotReady, isHall } from './cells.js';
+import { isFlat, isPart, cellsOf, cellFree, releaseCell, growLinked, depotReady, isHall, plotCount } from './cells.js';
 import { draftedCount, freePop, trainersOf } from './query.js';
 import { UNITS } from '../../data/units.js';
 import { zeroGoods, zeroStats, updateClaim, occupyCell, totals, syncEntity, dropEntity } from './state.js';
+import { mergePlots } from './plots.js';
 import { earn, spend } from '../ledger.js';
 
 /** Arbeitsspeicher je Stadt (einmal angelegt, kein Allokieren im Schritt): Eingang und Wirkung je Gebäude, Liste der fertigen Gebäude. */
@@ -45,10 +46,10 @@ function stockAtWork(c, i, prod, out, dt) {
   return put / dt;
 }
 
-/** Arbeitsplätze eines fertigen Gebäudes (wie totals). */
+/** Arbeitsplätze eines fertigen Gebäudes (wie totals; zusammengelegte Gewerbegrundstücke zählen je Zelle). */
 function jobsOf(c, i, k, lv) {
   const table = KIND[k]?.jobs; // Register: Tabelle der Arbeitsplätze je Stufe
-  return table ? CITY[table][lv] : 0;
+  return table ? CITY[table][lv] * plotCount(c, i) : 0;
 }
 
 /** Markt-Aufschläge je Ware klingen ab (CITY.market.calm je s; unter 0,001 fällt der Rest weg). Paket „Knappes Geld“. */
@@ -138,20 +139,38 @@ function refreshClaim(game, c, dt) {
   }
 }
 
-/** Zerstörte Gebäude werden Ruinen: Zelle frei, nach CITY.ruinTime wächst sie neu (Wiederaufbau). */
+/** Zerstörte Gebäude werden Ruinen: Zelle frei, nach CITY.ruinTime wächst sie neu (Wiederaufbau). Fällt ein zusammengelegtes Gebäude, stürzen alle seine Zellen ein. */
 function clearRuins(game, c, id) {
   for (const [i, e] of c.ents) {
     if (e.alive && e.hp > 0) continue;
+    const all = cellsOf(c, i);
+    const merged = c.plot?.[i] === i + 1;
     dropEntity(game, c, i);
-    for (const j of cellsOf(c, i)) {
+    for (const j of all) {
       const col = j % c.cols;
       releaseCell(game, c, col, (j - col) / c.cols);
       c.level[j] = 0;
-      c.timer[j] = 0;
+      c.timer[j] = merged ? -CITY.ruinTime : 0;
+      if (merged) {
+        c.plot[j] = 0;
+        c.plotW[j] = 0;
+        c.plotH[j] = 0;
+        c.plotStyle[j] = 0;
+      }
     }
-    c.timer[i] = -CITY.ruinTime; // Großbau: die Mitte zählt die Zeit für alle Zellen
+    if (!merged) c.timer[i] = -CITY.ruinTime; // Großbau: die Mitte zählt die Zeit für alle Zellen
     c.ver++;
     game.addEffect('explosion', e.x, e.y, id, e.x, e.y, 'building'); // Team des Besitzers (wie game.cleanup): Gegner sehen sie nur mit Sicht
+    if (merged && all.length >= 4) {
+      const step = Math.max(1, Math.floor(all.length / 4));
+      for (let k = 0; k < all.length; k += step) {
+        const j = all[k];
+        const col = j % c.cols;
+        const ex = c.x0 + (col + 0.5) * c.cell;
+        const ey = c.y0 + ((j - col) / c.cols + 0.5) * c.cell;
+        game.addEffect('explosion', ex, ey, id, ex, ey, 'building');
+      }
+    }
     game.message(id, `${e.def.name} in der Stadt zerstört`, e.x, e.y);
   }
 }
@@ -190,8 +209,9 @@ function population(game, c, id, dt) {
 function growCells(game, c, P, dt) {
   const { t, jobs, pool } = P;
   let built = false;
+  let plotChanged = false;
   for (const i of c.list) {
-    if (isPart(c, i)) continue; // Großbau wächst über seine Mitte
+    if (isPart(c, i)) continue; // Großbau / zusammengelegtes Grundstück wächst über seinen Anker
     const kind = KINDS[c.kind[i] - 1];
     if (isFlat(c.kind[i]) || !growLinked(c, i)) continue; // ohne Anschluss wächst nichts (Straße, beim Stellplatz die Bahn)
     const lv = c.level[i];
@@ -214,8 +234,10 @@ function growCells(game, c, P, dt) {
       c.timer[i] = 0;
       c.ver++;
       syncEntity(game, c, i);
+      if (kind === 'res' || kind === 'com') plotChanged = true;
     }
   }
+  if (plotChanged) mergePlots(game, c);
   if (built) updateClaim(game, c);
 }
 

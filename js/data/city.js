@@ -316,6 +316,25 @@ export const CITY = {
   jobsCom: [0, 6, 14, 28], // Arbeitsplätze je Stufe im Gewerbe
   immigration: 2, // Einwohner/s, die einziehen (oder abwandern), bis die Wohnplätze gefüllt sind
   startPop: 4, // Einwohner ohne jeden Arbeitsplatz (nur ein Anfang)
+  // Zusammengelegte Grundstücke für Wohnen und Gewerbe (gleiche Art, gleiche Stufe): mehrere Nachbarzellen bilden ein gemeinsames
+  // größeres Gebäude (z. B. 2 × 2 Supermarkt/Bürokomplex/Park-Villa, 4 × 8 Einkaufszentrum). Fällt es, stürzen alle seine Zellen ein.
+  // chance: Grundwahrscheinlichkeit je Kandidat (deterministisch aus Lage und Seed), solo: wenn der Block genau frei steht; styles: Varianten je Größe.
+  plots: {
+    hpExp: 0.5, // Trefferpunkte = hp[Stufe] × (Breite × Höhe)^hpExp (2 × 2 = 2×, 4 × 8 ≈ 5,7×; bewusster Schwachpunkt gegenüber Einzelhäusern)
+    com: [
+      { w: 8, h: 4, chance: 0.95, solo: 1, styles: 2 }, // Großes Einkaufszentrum (waagrecht)
+      { w: 4, h: 8, chance: 0.95, solo: 1, styles: 2 }, // Großes Einkaufszentrum (senkrecht)
+      { w: 4, h: 4, chance: 0.68, solo: 0.9, styles: 2 }, // Mittleres Einkaufszentrum / Fachmarktzentrum
+      { w: 2, h: 2, chance: 0.6, solo: 0.85, styles: 2 }, // Supermarkt / Autohaus / Bürokomplex / Hotel / Doppelturm
+      { w: 2, h: 1, chance: 0.45, solo: 0.65, styles: 2 }, // Ladenzeile / Tankstelle / Geschäftshaus / Bankzentrale (waagrecht)
+      { w: 1, h: 2, chance: 0.45, solo: 0.65, styles: 2 }, // … (senkrecht)
+    ],
+    res: [
+      { w: 2, h: 2, chance: 0.4, solo: 0.65, styles: 2 }, // Park-Villa / Wohnanlage mit Innenhof / Winkel-Plattenbau / Wohnturm-Ensemble
+      { w: 2, h: 1, chance: 0.45, solo: 0.6, styles: 2 }, // Reihenhaus-Zeile / Sozialbau-Riegel / Großer Plattenbau (waagrecht)
+      { w: 1, h: 2, chance: 0.45, solo: 0.6, styles: 2 }, // … (senkrecht)
+    ],
+  },
 
   // ---- KI ----
   ai: {

@@ -102,19 +102,19 @@ export function forEnemyCity(game, team, x, y, radius, fn) {
     const r1 = Math.min(c.rows - 1, Math.floor((y + radius) / S));
     if ((q1 - q0 + 1) * (r1 - r0 + 1) > c.ents.size * 4) {
       for (const e of c.ents.values()) {
-        const m = radius + S / 2 + (e.w * game.grid.tile) / 2; // halbe Gebäudebreite (Großbau größer)
+        const m = radius + S / 2 + (Math.max(e.w, e.h) * game.grid.tile) / 2; // halbe Gebäudebreite (Großbau / zusammengelegtes Gebäude größer)
         if (e.alive && Math.abs(e.x - x) <= m && Math.abs(e.y - y) <= m) fn(e);
       }
       continue;
     }
-    let seen = null; // Großbau nur einmal melden, auch wenn mehrere seiner Zellen im Quadrat liegen
+    let seen = null; // Großbau oder zusammengelegtes Grundstück nur einmal melden, auch wenn mehrere seiner Zellen im Quadrat liegen
     for (let r = r0; r <= r1; r++) {
       for (let q = q0; q <= q1; q++) {
         const i = r * c.cols + q;
         const a = anchorOf(c, i);
         const e = c.ents.get(a);
         if (!e || !e.alive) continue;
-        if (c.part?.[i]) {
+        if (c.part?.[i] || c.plot?.[i]) {
           seen ??= new Set();
           if (seen.has(a)) continue;
           seen.add(a);

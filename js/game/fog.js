@@ -191,7 +191,7 @@ export class Fog {
     if (cc) {
       for (const e of cc.ents.values()) {
         if (!e.alive) continue;
-        const half = ((e.w ?? 0) * BALANCE.map.tile) / 2;
+        const half = (Math.max(e.w ?? 0, e.h ?? 0) * BALANCE.map.tile) / 2;
         const sight = cc.kind[e.cityCell] === KIND_ID.atc ? CITY.air.atcSight : CITY.sight; // Tower sieht weiter (Radar, seit v5.57)
         this.markEntity(relief, e, sight * m + half * Math.SQRT2);
       }

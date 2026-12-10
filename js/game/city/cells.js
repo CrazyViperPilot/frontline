@@ -33,9 +33,9 @@ export function sizeOf(kind) {
   return CITY.size[kind] ?? 1;
 }
 
-/** Mittelzelle des Großbaus, zu dem Zelle i gehört; bei Einzelzellen i selbst. */
+/** Mittelzelle des Großbaus oder linke obere Ecke des zusammengelegten Grundstücks, zu dem Zelle i gehört; bei Einzelzellen i selbst. */
 export function anchorOf(c, i) {
-  const p = c.part?.[i];
+  const p = c.part?.[i] || c.plot?.[i];
   return p ? p - 1 : i;
 }
 
@@ -64,10 +64,83 @@ export function isHall(c, a) {
   return c.kind[a] === KIND_ID.depot && !isPart(c, a) && a !== depotCell(c);
 }
 
-/** Zelle i gehört zu einem Großbau, ist aber nicht seine Mitte (wächst, zählt und trifft nicht selbst). */
+/** Zelle i gehört zu einem Großbau oder zusammengelegten Grundstück, ist aber nicht dessen Anker (wächst, zählt und trifft nicht selbst). */
 export function isPart(c, i) {
-  const p = c.part?.[i];
+  const p = c.part?.[i] || c.plot?.[i];
   return !!p && p - 1 !== i;
+}
+
+/** Gehört Zelle i zu einem zusammengelegten Wohn- oder Gewerbegrundstück (mehr als eine Zelle)? */
+export function isPlot(c, i) {
+  return !!c.plot?.[i];
+}
+
+/** Breite und Höhe (Zellen) eines zusammengelegten Grundstücks am Anker a; [1, 1] sonst. */
+export function plotSize(c, a) {
+  if (c.plot?.[a] !== a + 1) return [1, 1];
+  const w = c.plotW?.[a] || 1;
+  const h = c.plotH?.[a] || 1;
+  return [w, h];
+}
+
+/** Zellenzahl eines zusammengelegten Grundstücks am Anker a (1 bei Einzelzelle oder Großbau). */
+export function plotCount(c, a) {
+  const [w, h] = plotSize(c, a);
+  return w * h;
+}
+
+/** Alle Zellen eines zusammengelegten Grundstücks mit Anker a (linke obere Ecke) und Maß w × h. */
+export function plotCells(c, a) {
+  const [w, h] = plotSize(c, a);
+  const q0 = a % c.cols;
+  const r0 = (a - q0) / c.cols;
+  const out = [];
+  for (let y = r0; y < r0 + h; y++) for (let x = q0; x < q0 + w; x++) out.push(y * c.cols + x);
+  return out;
+}
+
+/** Mitte und Maß (px) eines zusammengelegten Grundstücks mit Anker a. */
+export function plotCenter(c, a) {
+  const [w, h] = plotSize(c, a);
+  const q0 = a % c.cols;
+  const r0 = (a - q0) / c.cols;
+  return {
+    x: c.x0 + (q0 + w / 2) * c.cell,
+    y: c.y0 + (r0 + h / 2) * c.cell,
+    w: w * c.cell,
+    h: h * c.cell,
+    cols: w,
+    rows: h,
+  };
+}
+
+/** Anzeigename eines zusammengelegten Wohn- oder Gewerbegebäudes nach Art, Stufe, Größe und Stil. */
+export function plotName(kind, lv, w, h, style = 0) {
+  const s = style & 1;
+  const area = w * h;
+  if (kind === 'com') {
+    if (area >= 32) return 'Einkaufszentrum';
+    if (area >= 16) return s ? 'Fachmarktzentrum' : 'Einkaufszentrum';
+    if (area >= 4) {
+      if (lv <= 1) return s ? 'Autohaus' : 'Supermarkt';
+      if (lv === 2) return s ? 'Stadthotel' : 'Bürokomplex';
+      return s ? 'Business-Turm' : 'Konzernzentrale';
+    }
+    if (lv <= 1) return s ? 'Tankstelle' : 'Ladenzeile';
+    if (lv === 2) return s ? 'Gewerbehof' : 'Geschäftshaus';
+    return s ? 'Bankzentrale' : 'Bürohochhaus';
+  }
+  if (kind === 'res') {
+    if (area >= 4) {
+      if (lv <= 1) return s ? 'Landhaus-Anwesen' : 'Park-Villa';
+      if (lv === 2) return s ? 'Hofblock' : 'Wohnanlage';
+      return s ? 'Wohnturm-Ensemble' : 'Wohnsiedlung';
+    }
+    if (lv <= 1) return s ? 'Stadtvillen' : 'Reihenhäuser';
+    if (lv === 2) return s ? 'Wohnzeile' : 'Sozialbau-Wohnblock';
+    return s ? 'Wohnriegel' : 'Plattenbau-Riegel';
+  }
+  return null;
 }
 
 /**
@@ -110,11 +183,14 @@ export function bigCells(c, a, n) {
   return out;
 }
 
-/** Alle Zellen des Gebäudes in Zelle i (Großbau: das ganze Quadrat, sonst nur i). */
+/** Alle Zellen des Gebäudes in Zelle i (Großbau: das ganze Quadrat, zusammengelegtes Grundstück: das Rechteck, sonst nur i). */
 export function cellsOf(c, i) {
-  if (!c.part?.[i]) return [i];
-  const a = c.part[i] - 1;
-  return bigCells(c, a, sizeOf(KINDS[c.kind[a] - 1]));
+  if (c.part?.[i]) {
+    const a = c.part[i] - 1;
+    return bigCells(c, a, sizeOf(KINDS[c.kind[a] - 1]));
+  }
+  if (c.plot?.[i]) return plotCells(c, c.plot[i] - 1);
+  return [i];
 }
 
 /**
@@ -238,9 +314,9 @@ const CHAIN = new Set(['res', 'com', 'bm'].map((k) => KIND_ID[k]));
  *  direkt an der Straße liegen. */
 export function hasRoad(c, col, row) {
   const i0 = idx(c, col, row);
-  if (c.part?.[i0]) {
-    // Großbau: irgendeine seiner Zellen an der Straße; das 2 × 2-BM-Werk (seit v5.08) auch über ein benachbartes BM-Werk, das selbst
-    // direkt an der Straße liegt (wie die Einzelzellen seit v5.05)
+  if (c.part?.[i0] || c.plot?.[i0]) {
+    // Großbau oder zusammengelegtes Grundstück: irgendeine seiner Zellen an der Straße; Wohnen, Gewerbe und BM-Werk
+    // auch über ein benachbartes Gebäude gleicher Art, das selbst direkt an der Straße liegt
     const all = cellsOf(c, i0);
     const direct = (cs) => cs.some((j) => roadNext(c, j % c.cols, Math.floor(j / c.cols)));
     if (direct(all)) return true;

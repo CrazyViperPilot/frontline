@@ -60,6 +60,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Anschlusspflicht ans Straßennetz, Straßennetz der Stadt-KI | `stadt` | `game/city/cells.js` | `game/city/roadnet.js`; KI `ai/city/roads.js` | `buildrules`, `citynet` |
 | Großbauten mit gerader Kante | `stadt` | `game/city/cells.js` | KI `ai/city/need.js`; Bild `render/bigbuild.js` | `city-grossbau`, `bigbuild` |
 | Aussehen der Stadtgebäude, Baustellen, Ruinen | `stadt-aussehen` | `render/townhouses.js` | Bild `render/works.js`, `render/citysite.js` | `citysite` |
+| Stadtgebäude-Vielfalt & Mehrzell-Grundstücke (Wohnen/Gewerbe) | `stadt-aussehen` | `game/city/plots.js`, `render3d/townstyles3d.js`, `townplots3d.js` | `town3d.js`, `citylayer.js` | – |
 | Materialfotos auf Wänden und Dächern (Ziegel, Putz, Beton, Blech, Holz) | `stadt-aussehen` | `render/materials.js` | Fotos `textures/`, `render/isokit.js` | `assets` |
 | Stadtstraßen der Karte | `stadt-transport` | `game/roads.js` | Bild `render/citylayer.js` | `roads` |
 | Straßentransport, Stau, Pendler, Versorgung der Ausbildung | `stadt-transport` | `game/transport.js` | Bild `render/citylayer.js` | `transport`, `supply` |

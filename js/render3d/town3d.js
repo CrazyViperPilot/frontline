@@ -28,6 +28,8 @@ import { rubbleKey, rubbleGeometry, ruinSrc } from './rubble3d.js';
 import { hasMapTown3d, mapTownKey, mapTownGeometry, mapTownYaw, mapTownScale, mapTownScaleZ, mapTownColor } from './maptown3d.js';
 import { pylonYaw } from '../render/maptown.js';
 import { damageStage, stageValue, makeDamageDepthMaterial } from './damage3d.js';
+import { townStyleBuilder } from './townstyles3d.js';
+import { townPlotKey, townPlotGeometry } from './townplots3d.js';
 
 // ---------- Gemeinsames ----------
 
@@ -768,25 +770,27 @@ const cache = new Map(); // Schlüssel → BufferGeometry
 /** Gibt es ein 3D-Haus für Art ck und Stufe? (Sonst bleibt das gemalte Billboard.) */
 export const hasTown3d = (ck, level) => !!BUILD[ck]?.[clampLv(level) - 1];
 
-/** Schlüssel einer Variante: Art, Stufe, Farbvariante (Teamfarbe bei TEAM_SHOWN über instanceColor). */
-export function townKey(ck, level, variant) {
-  return `${ck}|${clampLv(level)}|${variant % 3}`;
+/** Schlüssel einer Variante: Art, Stufe, Farbvariante und optionaler Stil (Teamfarbe über instanceColor). */
+export function townKey(ck, level, variant, style = 0) {
+  const base = `${ck}|${clampLv(level)}|${variant % 3}`;
+  return style > 0 ? `${base}|s${style}` : base;
 }
 
 /**
- * Geometrie des Stadthauses (Zellenart ck, Stufe, Farbvariante) wie townhouses.js (o.v, o.seed), je Variante einmal gebaut
- * (Teamfarbe bei TEAM_SHOWN über TEAM_WIN + instanceColor); null, wenn es kein 3D-Haus gibt. Ankerpunkt = Zellmitte am Boden.
+ * Geometrie des Stadthauses (Zellenart ck, Stufe, Farbvariante, Stil) wie townhouses.js (o.v, o.seed), je Variante einmal gebaut
+ * (Teamfarbe über TEAM_WIN + instanceColor); null, wenn es kein 3D-Haus gibt. Ankerpunkt = Zellmitte am Boden.
  */
-export function townGeometry(ck, level, variant, _color = '#888888', coarse = false) {
+export function townGeometry(ck, level, variant, _color = '#888888', coarse = false, style = 0) {
   const lv = clampLv(level);
-  const f = BUILD[ck]?.[lv - 1];
+  const f = (style > 0 ? townStyleBuilder(ck, lv, style) : null) ?? BUILD[ck]?.[lv - 1];
   if (!f) return null;
-  const key = coarse ? `${townKey(ck, lv, variant)}|c` : townKey(ck, lv, variant);
+  const base = townKey(ck, lv, variant, style);
+  const key = coarse ? `${base}|c` : base;
   let g = cache.get(key);
   if (!g) {
     const k = new Kit3D({ coarse });
     const v = variant % 3;
-    f(k, { v, seed: v * 7 + 11 });
+    f(k, { v, seed: v * 7 + style * 29 + 11 });
     g = k.geometry();
     cache.set(key, g);
   }
@@ -806,8 +810,8 @@ export const FAMILIES = [
   {
     name: 'town',
     has: (b) => b.kind === 'town',
-    key: (b) => townKey(b.ck, b.level, b.variant),
-    geometry: (b, coarse) => townGeometry(b.ck, b.level, b.variant, undefined, coarse),
+    key: (b) => ((b.pw ?? 1) > 1 || (b.ph ?? 1) > 1 ? townPlotKey(b.ck, b.level, b.pw, b.ph, b.style ?? 0, b.variant) : townKey(b.ck, b.level, b.variant, b.style ?? 0)),
+    geometry: (b, coarse) => ((b.pw ?? 1) > 1 || (b.ph ?? 1) > 1 ? townPlotGeometry(b.ck, b.level, b.pw, b.ph, b.style ?? 0, b.variant, coarse) : townGeometry(b.ck, b.level, b.variant, undefined, coarse, b.style ?? 0)),
     team: true,
     lod: true,
   },

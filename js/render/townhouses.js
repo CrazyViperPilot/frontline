@@ -155,9 +155,20 @@ export function beginTownFrame(ratio) {
 
 const tallOf = (ck, lv) => TOWN_TALL[ck]?.[lv] ?? 40;
 
-/** Höhe (Weltpixel) über dem höchsten Teil, für das Schild darüber. */
-export function townLift(ck, level) {
-  return tallOf(ck, clampLv(level)) + 6;
+/** Höhe (Weltpixel) über dem höchsten Teil, für das Schild darüber (auch zusammengelegte Grundstücke pw × ph). */
+export function townLift(ck, level, pw = 1, ph = 1) {
+  const lv = clampLv(level);
+  const area = pw * ph;
+  if (area > 1) {
+    if (ck === 'com') {
+      if (area >= 32) return [0, 44, 54, 64][lv];
+      if (area >= 16) return [0, 38, 48, 58][lv];
+      if (area >= 4) return [0, 30, 64, 140][lv];
+      return [0, 30, 54, 116][lv];
+    }
+    if (ck === 'res') return [0, 38, 50, 86][lv];
+  }
+  return tallOf(ck, lv) + 6;
 }
 
 /** Isometrisch: Gebäude b als Bild aus dem Zwischenspeicher (für jede Drehung dasselbe), Ankerpunkt = Zellmitte am Boden. */

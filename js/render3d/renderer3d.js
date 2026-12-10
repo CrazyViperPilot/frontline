@@ -377,7 +377,7 @@ export class Renderer3D extends Renderer {
       return true;
     };
     this._citySmoke3d = (o) => {
-      const lift = o.kind === 'town' ? townLift(o.ck, o.level) - 6 : 46;
+      const lift = o.kind === 'town' ? townLift(o.ck, o.level, o.pw, o.ph) - 6 : 46;
       this.fxExtra.push({ kind: 'citysmoke', x: o.x, y: o.y, h: this._curH + lift, damage: o.damage, seed: (o.x * 17 + o.y * 31) | 0 });
       return true;
     };
@@ -795,6 +795,7 @@ export class Renderer3D extends Renderer {
             extra = c.timer[a] < 0 ? 7 : siteStep(Math.max(0, Math.min(1, c.timer[i] / CITY.growTime)));
           }
           h = mixH(h, (i << 11) | ((c.kind[i] & 31) << 6) | ((lv & 7) << 3) | (extra & 7));
+          if (c.plot?.[i]) h = mixH(h, (c.plot[i] << 10) | ((c.plotW?.[i] ?? 0) << 6) | ((c.plotH?.[i] ?? 0) << 2) | (c.plotStyle?.[i] ?? 0));
         }
       }
     }
@@ -983,7 +984,7 @@ export class Renderer3D extends Renderer {
       if (!mesh && o.part?.t === 'unit') sc.showUnits.push({ u: showUnit(o.part), h });
       if (fort && fort.occupants.length && fort.team >= 0) sc.flags.push({ fort, color: g.teams[fort.team]?.color ?? '#888', h });
       if (relief && o.damage > 0.25) {
-        const lift = o.kind === 'town' ? townLift(o.ck, o.level) - 6 : 46;
+        const lift = o.kind === 'town' ? townLift(o.ck, o.level, o.pw, o.ph) - 6 : 46;
         sc.fxExtra.push({ kind: 'citysmoke', x: o.x, y: o.y, h: h + lift, damage: o.damage, seed: (o.x * 17 + o.y * 31) | 0 });
       }
     };

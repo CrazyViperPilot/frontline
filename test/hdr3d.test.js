@@ -125,6 +125,7 @@ function frame(detail, opts = {}, ext = false) {
   r.noHdr = opts.hdr === false;
   r.noAa = opts.aa === false;
   r.noBloom = opts.bloom === false;
+  r.noDof = opts.dof === false; // Tilt-Shift (Paket „Tilt-Shift“) hängt am Zwischenbild: hier nur, wo gewollt
   r.gl.extensions = ext ? { has: (n) => n === 'EXT_color_buffer_float' } : undefined;
   r.post3d.dispose();
   r.post3d = new Post3D(); // frisch: Zwischenbilder und Prüfung des Geräts neu
@@ -157,11 +158,11 @@ test('HDR-Kette: HalfFloat nur bei Stufe hdr und Gerät mit EXT_color_buffer_flo
   // aa: Zusammensetzen ins 8-Bit-Zwischenbild, dann Aa3D auf die Leinwand
   assert.deepEqual(hdr.targets.slice(-2), [THREE.UnsignedByteType, 'canvas']);
   assert.equal(hdr.r.post3d.ldr.texture.type, THREE.UnsignedByteType);
-  const off = frame('high', { hdr: false, aa: false }, true);
+  const off = frame('high', { hdr: false, aa: false, dof: false }, true);
   assert.equal(off.r.hdr, false, '?hdr=0');
   assert.equal(off.r.post3d.rt.texture.type, THREE.UnsignedByteType);
   assert.equal(off.targets.at(-1), 'canvas');
-  assert.equal(off.r.post3d.ldr, null, '?aa=0: direkt auf die Leinwand');
+  assert.equal(off.r.post3d.ldr, null, '?aa=0 ohne Tilt-Shift: direkt auf die Leinwand');
   const nopost = frame('high', { post: false }, true);
   assert.equal(nopost.r.hdr, false, '?post=0 schaltet auch HDR ab');
 });

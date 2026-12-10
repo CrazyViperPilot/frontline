@@ -501,9 +501,10 @@ export const BALANCE = {
       // wear: Stärke der Verwitterung an Gebäuden (Schmutz, Streifen, Dachflecken; render3d/kit3d.js, BALANCE.build3d), 0 = aus
       // hdr: Zwischenbild mit Fließkomma (Lichter über 1, Tonkurve post3d.hdr; nur mit post und wenn das Gerät es kann);
       // bloom: Leuchten heller Stellen (render3d/bloom3d.js, post3d.bloom; nur mit hdr); aa: Kantenglättung (render3d/aa3d.js, post3d.aa; nur mit post)
-      low: { treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false, post: false, ao: false, softFx: false, after: 0, land: false, grass: 0, wear: 0, hdr: false, bloom: false, aa: false },
-      mid: { treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true, post: true, ao: true, softFx: true, after: 0.5, land: true, grass: 0, wear: 1, hdr: true, bloom: false, aa: true },
-      high: { treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true, post: true, ao: true, softFx: true, after: 1, land: true, grass: 1, wear: 1, hdr: true, bloom: true, aa: true },
+      // dof: Tilt-Shift, Unschärfe zum oberen und unteren Bildrand (render3d/dof3d.js, post3d.dof; nur mit post und Tiefenbild; Pausenmenü „Tiefenschärfe“)
+      low: { treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false, post: false, ao: false, softFx: false, after: 0, land: false, grass: 0, wear: 0, hdr: false, bloom: false, aa: false, dof: false },
+      mid: { treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true, post: true, ao: true, softFx: true, after: 0.5, land: true, grass: 0, wear: 1, hdr: true, bloom: false, aa: true, dof: false },
+      high: { treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true, post: true, ao: true, softFx: true, after: 1, land: true, grass: 1, wear: 1, hdr: true, bloom: true, aa: true, dof: true },
     },
     phone: 'mid',
     desktop: 'high',
@@ -574,6 +575,14 @@ export const BALANCE = {
     // Die Tonkurve (hdr) drückt alles über knee 0,95 auf höchstens 1 zusammen und lässt den Farbton: über etwa 1,3 bleibt vom Faktor nur
     // noch die Aufhellung dunklerer Ränder und der Bloom; zu große Werte brennen die weichen Ränder der Flecken zu harten Scheiben aus.
     emit: { fire: 1.6, flash: 2, tracer: 2, windows: 2, lamps: 2.5 },
+    // Tilt-Shift (render3d/dof3d.js, Paket „Tilt-Shift“; nur Stufe high, Pausenmenü „Tiefenschärfe“, ?dof=0): Unschärfe zum oberen und
+    // unteren Bildrand (Miniatur-Look einer Luftaufnahme). Der Unschärfekreis kommt aus der Tiefe, gemessen als Abstand zur Tiefe der
+    // Bildmitte in Bildhöhen auf dem Boden (0 Mitte, ±0,5 Bildrand; unabhängig von Neigung und Zoom). band: Halbbreite des Bandes um die Mitte,
+    // in dem nie unscharf wird; reach: Weite, über die der Kreis von 0 auf radius wächst; radius: größter Kreis in CSS-Pixeln (× Pixeldichte);
+    // zoomFar: bis zu diesem Zoom volle Stärke (weit herausgezoomt), zoomNear: ab diesem Zoom nur noch min (nah gezoomt fast aus), dazwischen
+    // weich; taps: Proben je Pixel der Faltung (höchstens 32); scale: Größe der Faltung zum Bild (0,5 = halbe Auflösung); blend: ab diesem
+    // Kreishalbmesser (CSS-Pixel) ist ganz die Faltung zu sehen, darunter wird zum scharfen Bild gemischt
+    dof: { band: 0.2, reach: 0.34, radius: 5, zoomFar: 0.7, zoomNear: 2, min: 0.12, taps: 24, scale: 0.5, blend: 1.2 },
   },
   // Bildrate (Pausenmenü „Bildrate“, nur Darstellung): höchstens so viele Bilder je Sekunde (0 = frei, so schnell wie der Bildschirm).
   // 60 reichen für ein Echtzeit-Strategiespiel und schonen Grafikkarte, Lüfter und Akku auf 120- bis 144-Hz-Bildschirmen.

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BALANCE } from '../js/data/balance.js';
-import { deviceClass, readDetail, writeDetail, readShadows, readLowRes, readFrameCap, DETAIL_KEY, FPS_KEY } from '../js/ui/menu/prefs.js';
+import { deviceClass, readDetail, writeDetail, readShadows, readLowRes, readFrameCap, readDof, DOF_KEY, DETAIL_KEY, FPS_KEY } from '../js/ui/menu/prefs.js';
 import { createLoop } from '../js/core/loop.js';
 import { particleCount, MAX_RAIN } from '../js/render3d/weather3d.js';
 
@@ -78,6 +78,14 @@ test('Bildrate: Standard 60 auf allen Geräten, gemerkte Wahl und URL haben Vorr
   withEnv({ search: '?fps=30', nav: strong, store: { [FPS_KEY]: 'off' } }, () => assert.equal(readFrameCap(), '30'));
   withEnv({ search: '?fps=999', nav: strong, store: { [FPS_KEY]: 'kaputt' } }, () => assert.equal(readFrameCap(), '60'));
   for (const k of ['phone', 'desktop', 'weak']) assert.ok(BALANCE.frameCap[k] in BALANCE.frameCap.levels, k);
+});
+
+test('Tiefenschärfe: Standard an, gemerkte Wahl und ?dof= haben Vorrang', () => {
+  withEnv({ nav: strong }, () => assert.equal(readDof(), true));
+  withEnv({ nav: strong, store: { [DOF_KEY]: '0' } }, () => assert.equal(readDof(), false));
+  withEnv({ search: '?dof=1', nav: strong, store: { [DOF_KEY]: '0' } }, () => assert.equal(readDof(), true));
+  withEnv({ search: '?dof=0', nav: strong, store: { [DOF_KEY]: '1' } }, () => assert.equal(readDof(), false));
+  withEnv({ search: '?dof=x', nav: strong }, () => assert.equal(readDof(), true));
 });
 
 /** Schleife mit nachgestelltem requestAnimationFrame laufen lassen: `hz` Bildschirm, `secs` Sekunden; zählt render() und Schritte. */

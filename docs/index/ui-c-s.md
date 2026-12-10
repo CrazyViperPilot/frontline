@@ -138,6 +138,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - readShadows (aus prefs.js)
 - readDetail (aus prefs.js)
 - readFrameCap (aus prefs.js)
+- readDof (aus prefs.js)
 - takeAccountLink (aus account.js)
 - wireAccount (aus account.js)
 - showStartMenu (aus start.js)

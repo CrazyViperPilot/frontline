@@ -246,6 +246,7 @@ export class Renderer3D extends Renderer {
     this.noHdr = opts.hdr === false; // ?hdr=0, ?bloom=0, ?aa=0: Stufen der HDR-Bildkette abschalten (Vergleichsfotos)
     this.noBloom = opts.bloom === false;
     this.noAa = opts.aa === false;
+    this.noDof = opts.dof === false; // ?dof=0 bzw. Pausenmenü „Tiefenschärfe“ aus (setDof): kein Tilt-Shift
     this.hdr = false; // je Bild: Post an, Stufe hdr an und Fließkomma-Zwischenbild aktiv (Tonkurve; leuchtende Quellen über 1, BALANCE.post3d.emit)
     this.setDetail(opts.detail ?? 'high'); // Detail (3D), Stufe setzt main.js (Pausenmenü)
     // Lichter: eigene Szene nach „Wetter“, additiv über der Lichtstimmung (lights3d.js); false: Fenster nur unter der Stimmung wie bisher
@@ -472,12 +473,23 @@ export class Renderer3D extends Renderer {
     this.hdrOn = !!L.hdr && !this.noHdr; // HDR-Bildkette (post3d.js), nur mit post
     this.bloomOn = !!L.bloom && !this.noBloom; // nur mit hdr
     this.aaOn = !!L.aa && !this.noAa; // nur mit post
+    this.dofLevel = !!L.dof; // Tilt-Shift der Stufe (dofOn dazu: Schalter des Spielers)
     // Landschaft (Paket „Grafik: Landschaft“): Rauschflecken im Boden, erdiger Saum an Wegen, Gras
     const land = BALANCE.land3d;
     this.ground3d.uniforms.uSpots.value = L.land ? land.spots : 0;
     this.ways3d.fringe.value = L.land ? land.fringe : 0;
     this.grass3d.share = L.grass ?? 0;
     setKitWear(L.wear ?? 0); // Verwitterung der Gebäude (Paket „Grafik: Gebäude“)
+  }
+
+  /** Tilt-Shift („Tiefenschärfe“ im Pausenmenü) an/aus; wirkt nur auf Stufen mit dof (BALANCE.detail3d) und mit Nachbearbeitung; sofort. */
+  setDof(on) {
+    this.noDof = !on;
+  }
+
+  /** Tilt-Shift in diesem Bild: Stufe dof, Schalter des Spielers (?dof=0) und Nachbearbeitung. */
+  get dofOn() {
+    return this.dofLevel && !this.noDof;
   }
 
   /** Pixeldichte so, dass das Bild höchstens PIXEL_BUDGET_3D Gerätepixel hat (mindestens 1×), in Schritten von 0,05. */
@@ -533,7 +545,7 @@ export class Renderer3D extends Renderer {
     } finally {
       if (post) {
         const depth = this.outlineDrawn ? this.outline3d.rt.depthTexture : null;
-        const fx = { hdr: this.hdr, bloom: this.bloomOn, aa: this.aaOn };
+        const fx = { hdr: this.hdr, bloom: this.bloomOn, aa: this.aaOn, dof: this.dofOn };
         if (this.frame3d) this.post3d.end(this.gl, this.cam3, this.camera, this.mood, this.aoOn, depth, fx);
         else this.gl.setRenderTarget(null);
       }

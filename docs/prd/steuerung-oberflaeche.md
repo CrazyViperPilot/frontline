@@ -267,6 +267,12 @@
     Wänden und Fahrzeugen nach (FXAA, `BALANCE.post3d.aa`, schonend eingestellt: Gras, Putz und Schnee bleiben scharf); „Hoch“ lässt alles,
     was heller als Weiß ist, weich in die Umgebung strahlen (Bloom, `BALANCE.post3d.bloom`). „Mittel“ (Standard auf Telefonen) bleibt ohne
     Bloom, weil die Verkleinerungskette auf schwachen Grafikchips am meisten kostet. Vergleich: `?hdr=0`, `?bloom=0`, `?aa=0`.
+    Tilt-Shift (Schalter `dof` je Stufe, nur „Hoch“; `render3d/dof3d.js`, `BALANCE.post3d.dof`): Zum oberen und unteren Bildrand hin wird das Bild
+    unscharf wie die Luftaufnahme eines Miniaturmodells; ein Band um die Bildmitte (`band`), in dem gespielt wird, bleibt scharf (Einheiten und
+    Auswahlringe dort). Der Unschärfekreis hängt an der Tiefe relativ zur Bildmitte, also unabhängig von
+    Neigung (30° bis 60°) und Kameraart. Weit herausgezoomt ist der Effekt voll (bis `zoomFar`), nah herangezoomt fast aus (ab `zoomNear` nur
+    noch `min`). Pausenmenü „Tiefenschärfe“ An/Aus (gemerkt unter `frontline-tiefenschaerfe`, Standard an, wirkt nur auf Detail Hoch), `?dof=0|1`.
+    Ohne Tiefenbild tut die Stufe nichts. „Mittel“ und „Niedrig“ ohne.
     Leuchtende Quellen (`BALANCE.post3d.emit`, nur mit Fließkomma-Zwischenbild): Feuerball und heißer Kern, Flammen, Blitz und Funken der
     Explosion, Mündungsfeuer, Leuchtspur, Raketenflamme und Täuschkörper sowie nachts die Fenster und Lampen der Gebäude und die Leuchtköpfe
     der Laternen schreiben Werte über 1 ins Bild und erscheinen als hellere, weißgelbe Kerne. Die Lichtstimmung färbt sie nicht ein

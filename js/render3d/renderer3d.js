@@ -10,7 +10,7 @@ import { buildTerrain, parkDeco } from '../render/terrain.js';
 import { seasonal } from '../render/season.js';
 import { MOODS } from '../render/mood.js';
 import { setBlitSink } from '../render/spritecache.js';
-import { makeWorldRoot, makeIsoCamera, makePerspCamera, syncIsoCamera, projectWorld, clipDepth } from './camera3d.js';
+import { makeWorldRoot, makeIsoCamera, makePerspCamera, syncIsoCamera, shakeOffset, projectWorld, clipDepth } from './camera3d.js';
 import { Ground3D } from './ground3d.js';
 import { Billboards } from './billboards.js';
 import { Units3D } from './units3d.js';
@@ -248,6 +248,7 @@ export class Renderer3D extends Renderer {
     this.noBloom = opts.bloom === false;
     this.noAa = opts.aa === false;
     this.noDof = opts.dof === false; // ?dof=0 bzw. Pausenmenü „Tiefenschärfe“ aus (setDof): kein Tilt-Shift
+    this.shakeOn = opts.shake !== false; // ?shake=0 bzw. Pausenmenü „Bildschirmwackeln“ aus (setShake): kein Kamerawackeln
     this.hdr = false; // je Bild: Post an, Stufe hdr an und Fließkomma-Zwischenbild aktiv (Tonkurve; leuchtende Quellen über 1, BALANCE.post3d.emit)
     this.setDetail(opts.detail ?? 'high'); // Detail (3D), Stufe setzt main.js (Pausenmenü)
     // Lichter: eigene Szene nach „Wetter“, additiv über der Lichtstimmung (lights3d.js); false: Fenster nur unter der Stimmung wie bisher
@@ -494,6 +495,11 @@ export class Renderer3D extends Renderer {
     return this.dofLevel && !this.noDof;
   }
 
+  /** Bildschirmwackeln („Bildschirmwackeln“ im Pausenmenü) an/aus; wirkt sofort. */
+  setShake(on) {
+    this.shakeOn = !!on;
+  }
+
   /** Pixeldichte so, dass das Bild höchstens PIXEL_BUDGET_3D Gerätepixel hat (mindestens 1×), in Schritten von 0,05. */
   dprLimit(cssW, cssH) {
     const fit = Math.sqrt(PIXEL_BUDGET_3D / Math.max(1, cssW * cssH));
@@ -577,11 +583,15 @@ export class Renderer3D extends Renderer {
     return !this.cubes;
   }
 
-  /** three-Kamera einmal je Bild aus Camera setzen. */
-  sync3d() {
+  /** three-Kamera einmal je Bild aus Camera setzen (optional mit Kamerawackeln bei großen Einschlägen, camera3d.js shakeOffset). */
+  sync3d(f = null) {
     if (this.frame3d) return;
     this.cam3 = this.camera.fov > 0 ? this.cam3p : this.cam3o; // Perspektive oder parallel (camera.fov)
-    syncIsoCamera(this.cam3, this.camera);
+    const seen = f?.seen ?? ((x, y) => !this.game.fog || this.game.fog.visible(this.team, x, y));
+    const shake = this.shakeOn && !this.cubes
+      ? shakeOffset(this.game.effects, this.camera, true, BALANCE.fx3d.shake, (x, y, t) => t === -1 || t === this.team || seen(x, y))
+      : null;
+    syncIsoCamera(this.cam3, this.camera, shake);
     this.groundRoot.updateMatrixWorld();
     this.objRoot.updateMatrixWorld();
     this.fogRoot.updateMatrixWorld();
@@ -591,7 +601,7 @@ export class Renderer3D extends Renderer {
   /** Durchlauf „Gelände“: 2D-Oberfläche und Bodenmarken-Leinwand leeren, Höhennetz in three (ground3d.js); danach malen Boden/Markierungen/Schatten in decalCanvas. */
   terrain3d(f) {
     const { relief } = f;
-    this.sync3d();
+    this.sync3d(f);
     const { width: cw, height: ch } = this.canvas;
     // Durchsichtige 2D-Oberflächenleinwand für dieses Bild leeren
     this.ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1327,6 +1337,7 @@ export class Renderer3D extends Renderer {
     const smokes = this.isoSmokes(f);
     const fx = this.fx3d;
     fx.hdr = this.hdr; // leuchtende Effekte über 1 (BALANCE.post3d.emit)
+    fx.night = this.night3d; // Stärke des Feuerscheins im Rauch (BALANCE.fx3d.fireLit)
     fx.moodMult = MOODS[this.mood]?.mult ?? null; // Leuchtendes behält bei HDR seine Farbe unter der Lichtstimmung
     this.fxRoot.updateMatrixWorld();
     fx.begin(this.cam3, this.fxRoot, this.camera.zoom, f.dpr, this.lightVec(), g.time);

@@ -17,7 +17,7 @@ import { Hud } from './ui/hud.js';
 import { CityPanel, MarketPanel } from './ui/citypanel.js';
 import { ResearchPanel } from './ui/researchpanel.js';
 import { FlowPanel } from './ui/flowpanel.js';
-import { showStartMenu, showPause, showHelp, showEnd, hideOverlay, readLowRes, readShadows, readDetail, readFrameCap, readDof } from './ui/menu.js';
+import { showStartMenu, showPause, showHelp, showEnd, hideOverlay, readLowRes, readShadows, readDetail, readFrameCap, readDof, readShake } from './ui/menu.js';
 import { pickMood, MOOD_SETTINGS } from './render/mood.js';
 import { snapshotGame, restoreGame, SAVE_FORMAT } from './game/savegame.js';
 import { pack, unpack } from './core/snapshot.js';
@@ -55,7 +55,7 @@ if (!noGL) R3D = await import('./render3d/renderer3d.js').catch((e) => ((noGL = 
 /** Renderer der Partie (3D); null, wenn WebGL2 doch nicht angelegt werden kann. */
 function makeRenderer(game, camera) {
   const fov = params.has('fov') ? Number(params.get('fov')) || 0 : BALANCE.camera3d.fov; // Perspektive (Grad); ?fov=0 parallel wie früher
-  return R3D.make3D(canvas, game, camera, HUMAN, { cubes: params.get('cubes') === '1', post: params.get('post') !== '0', hdr: params.get('hdr') !== '0', bloom: params.get('bloom') !== '0', aa: params.get('aa') !== '0', dof: dofOn, shadows: shadowLevel, detail: detailLevel, fov });
+  return R3D.make3D(canvas, game, camera, HUMAN, { cubes: params.get('cubes') === '1', post: params.get('post') !== '0', hdr: params.get('hdr') !== '0', bloom: params.get('bloom') !== '0', aa: params.get('aa') !== '0', dof: dofOn, shake: shakeOn, shadows: shadowLevel, detail: detailLevel, fov });
 }
 const AI_TEAM = 1; // Rot
 
@@ -103,7 +103,9 @@ let frameCap = readFrameCap();
 const maxFps = () => BALANCE.frameCap.levels[frameCap];
 // Tiefenschärfe (Pausenmenü „Tiefenschärfe“, ?dof=0|1): Tilt-Shift an/aus, wirkt nur auf Detail Hoch; wirkt sofort
 let dofOn = readDof();
-/** Pausenmenü „Grafik“: Bildauflösung, Schatten- und Detailstufe, Bildrate. */
+// Bildschirmwackeln (Pausenmenü „Bildschirmwackeln“, ?shake=0|1): Kamerawackeln bei großen Einschlägen; wirkt sofort
+let shakeOn = readShake();
+/** Pausenmenü „Grafik“: Bildauflösung, Schatten- und Detailstufe, Tiefenschärfe, Bildschirmwackeln, Bildrate. */
 const displayCtl = {
   get: () => lowRes,
   set: (on) => setLowRes(on),
@@ -133,6 +135,13 @@ const displayCtl = {
     set(on) {
       dofOn = on;
       session?.renderer.setDof?.(on);
+    },
+  },
+  shake: {
+    get: () => shakeOn,
+    set(on) {
+      shakeOn = on;
+      session?.renderer.setShake?.(on);
     },
   },
   fps: {

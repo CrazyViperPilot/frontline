@@ -55,8 +55,11 @@
 - **Schaden in Stufen (Aussehen, Paket „Zerstörung – Grundlage“):** Stadtgebäude, Häuser der Kartenstadt und Militärgebäude zeigen ihren Schaden
   in drei Stufen (ab 25 %, 50 %, 75 % verlorener Trefferpunkte, `BALANCE.ruin3d.stages`): **1** Einschusslöcher in Gruppen und Rußfahnen über den Fenstern;
   **2** Löcher in Wänden und Dach mit verkohlten Rändern, innen dunkel, Licht fällt durch die Löcher (auch im Schatten);
-  **3** großteils verkohlt, Dach weitgehend offen. Beleuchtete Fenster werden nachts mit jeder Stufe weniger, ab Stufe 3 keine.
-  Bei 0 Trefferpunkten wie bisher Schutt. Nur Bild, Spielregeln unverändert (`js/render3d/damage3d.js`).
+  **3** großteils verkohlt, Dach weitgehend offen, mit brennenden Fenstern (HDR-Flammen), dichtem Rauch mit Feuerschein und Gefechtslicht.
+  Beleuchtete Fenster werden nachts mit jeder Stufe weniger, ab Stufe 3 keine.
+  Beim Stufenwechsel quellen Staub und Trümmer (Brocken, Ziegel, glitzerndes Glas) nach Gebäudegröße aus den Öffnungen;
+  beim Einsturz (0 Trefferpunkte, Schutt) breitet sich eine Staubwalze am Boden mit kurzem Kamerawackeln aus (`BALANCE.fx3d.ruin`).
+  Nur Bild, Spielregeln unverändert (`js/render3d/damage3d.js`, `js/render3d/fx3d.js`).
 - **Universität als 3 × 3-Großbau:** Die Universität ist ein Gebäude über **3 × 3 Zellen** (`CITY.size.uni`), Preis **400 Geld je Universität** (nicht je Zelle).
   Im Baumodus antippen: das Quadrat folgt dem Finger und sitzt mittig auf der getippten Zelle;
   passt es dort nicht, rückt es um eine Zelle, sodass die getippte Zelle noch darin liegt (rot = passt nirgends).

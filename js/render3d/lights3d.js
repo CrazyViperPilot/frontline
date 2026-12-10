@@ -16,20 +16,25 @@
 // Ohne hdr ist jeder Faktor 1, das Bild bleibt pixelgleich. Die Kriegsnebel-Dämpfung multipliziert danach (Unerkundetes bleibt dunkel).
 //
 // Gefechtslicht (Paket „Gefechtslicht“): Auf Detailstufe mid/high werden die stärksten N Quellen aus Mündungsfeuer, Explosionen und
-// ruhig flackernden Bränden (brennende Wracks und Häuser, fireSources) über selectCombatLights ausgewählt und als gemeinsame Uniform-Liste
-// (shade3d.js POINT_LIGHT_UNIFORMS) in den Objekt- und Boden-Shadern ausgewertet. Nur Quellen jenseits von N bleiben additive Bodenflecken;
-// auf Detailstufe low bleibt alles unverändert (nur Bodenflecken).
+// ruhig flackernden Bränden (brennende Wracks, Häuser, Militär- und Stufe-3-Stadtgebäude, fireSources) über selectCombatLights
+// ausgewählt und als gemeinsame Uniform-Liste (shade3d.js POINT_LIGHT_UNIFORMS) in den Objekt- und Boden-Shadern ausgewertet.
+// Nur Quellen jenseits von N bleiben additive Bodenflecken; auf Detailstufe low bleibt alles unverändert (nur Bodenflecken).
 import * as THREE from '../vendor/three/three.module.min.js';
 import { BALANCE } from '../data/balance.js';
+import { KINDS, FLAT_KINDS } from '../data/citykinds.js';
+import { cellRect, bigCenter, sizeOf } from '../game/city/cells.js';
 import { FOG_EXPLORED_ALPHA } from '../render/ground.js';
 import { HEIGHT_SCALE } from './camera3d.js';
 import { FLAK, SIZE } from '../render/fx.js';
+import { damageStage, hpDamage } from './damage3d.js';
 
 /** Ebene der three-Kamera mit allem, was im Lichter-Durchlauf noch einmal gezeichnet wird (Gebäude des Baukastens, town3d.js). */
 export const GLOW = 3;
 
 const CFG = BALANCE.lights3d;
 const MAP_W = BALANCE.map.width;
+const TILE = BALANCE.map.tile;
+const FLAT = new Set(FLAT_KINDS);
 const CAP = 256; // Platz im InstancedMesh (max bleibt darunter)
 const FIRE_AT = 0.3; // Lebensanteil, unter dem Häuser und Gebäude brennen (wie render/layers/world.js)
 const WRECK_FIRE = 20; // s: so lange brennt ein frisches Wrack (wie render/layers/world.js)
@@ -115,12 +120,14 @@ function fireFlicker(t, seed, fi) {
 }
 
 /**
- * Feuer als ruhig flackernde Gefechtslicht-Quellen (Paket „Gefechtslicht“): brennende Wracks (jünger als 20 s), brennende Häuser der
- * Kartenstadt, brennende Militärgebäude und stark brennende Fahrzeuge in Sicht. Reine Funktion (liest nur das Spiel).
+ * Feuer als ruhig flackernde Gefechtslicht-Quellen (Pakete „Gefechtslicht“, „Zerstörung – Trümmer und Brand“): brennende Wracks
+ * (jünger als 20 s), brennende Häuser der Kartenstadt, Militärgebäude, Stufe-3-Stadtgebäude (damageStage === 3) und stark brennende
+ * Fahrzeuge in Sicht. Reine Funktion (liest nur das Spiel).
  */
 export function fireSources(game, team, seen, time = game?.time ?? 0, inRect = () => true, F = CFG.flash) {
   const fi = F.fire;
   if (!game || !fi) return [];
+  const RF = BALANCE.fx3d.ruin?.fire;
   const out = [];
   const gTime = game.time ?? 0;
   for (const w of game.wrecks ?? []) {
@@ -132,14 +139,45 @@ export function fireSources(game, team, seen, time = game?.time ?? 0, inRect = (
     out.push({ x: w.x, y: w.y, z: big ? fi.z + 6 : fi.z, r: big ? fi.houseR : fi.r, k: (big ? fi.houseK : fi.k) * fade * fl, color: fi.color, fire: true });
   }
   for (const h of game.houses ?? []) {
-    if (!h.alive || h.ruined || h.hp >= h.maxHp * FIRE_AT || !inRect(h.x, h.y, FIRE_PAD) || !(h.team === team || seen(h.x, h.y))) continue;
+    if (!h.alive || h.ruined) continue;
+    const st3 = damageStage(hpDamage(h.hp, h.maxHp)) >= 3;
+    if ((!st3 && h.hp >= h.maxHp * FIRE_AT) || !inRect(h.x, h.y, FIRE_PAD) || !(h.team === team || seen(h.x, h.y))) continue;
     const fl = fireFlicker(time, -(h.id | 0) * 7, fi);
-    out.push({ x: h.x, y: h.y, z: fi.z + 8, r: fi.houseR + 0.25 * Math.max(h.pw ?? 0, h.ph ?? 0), k: fi.houseK * fl, color: fi.color, fire: true });
+    const baseR = st3 && RF ? Math.max(fi.houseR, RF.lightR) : fi.houseR;
+    const baseK = st3 && RF ? Math.max(fi.houseK, RF.lightK) : fi.houseK;
+    out.push({ x: h.x, y: h.y, z: fi.z + 8, r: baseR + 0.25 * Math.max(h.pw ?? 0, h.ph ?? 0), k: baseK * fl, color: fi.color, fire: true, stage3: st3 });
   }
   for (const b of game.buildings ?? []) {
-    if (!b.alive || !b.built || b.def?.blocksAll || b.def?.gate || b.hp >= b.maxHp * FIRE_AT || !inRect(b.x, b.y, FIRE_PAD) || !(b.team === team || seen(b.x, b.y))) continue;
+    if (!b.alive || !b.built || b.def?.blocksAll || b.def?.gate) continue;
+    const st3 = damageStage(hpDamage(b.hp, b.maxHp)) >= 3;
+    if ((!st3 && b.hp >= b.maxHp * FIRE_AT) || !inRect(b.x, b.y, FIRE_PAD) || !(b.team === team || seen(b.x, b.y))) continue;
     const fl = fireFlicker(time, (b.id | 0) * 13, fi);
-    out.push({ x: b.x, y: b.y, z: fi.z + 10, r: fi.houseR, k: fi.houseK * fl, color: fi.color, fire: true });
+    const baseR = st3 && RF ? Math.max(fi.houseR, RF.lightR) : fi.houseR;
+    const baseK = st3 && RF ? Math.max(fi.houseK, RF.lightK) : fi.houseK;
+    out.push({ x: b.x, y: b.y, z: fi.z + 10, r: baseR, k: baseK * fl, color: fi.color, fire: true, stage3: st3 });
+  }
+  for (const c of game.city ?? []) {
+    if (!c?.ents) continue;
+    for (const [i, e] of c.ents) {
+      if (!e || !e.alive || (c.level && !c.level[i])) continue;
+      const kind = c.kind ? KINDS[c.kind[i] - 1] : null;
+      if (kind && FLAT.has(kind)) continue;
+      if (damageStage(hpDamage(e.hp, e.def?.hp ?? 0)) < 3) continue;
+      let x = e.x;
+      let y = e.y;
+      const p = c.part?.[i];
+      const n = p && kind ? sizeOf(kind) : 1;
+      if (x == null || y == null) {
+        const col = i % c.cols;
+        const ctr = p ? bigCenter(c, i, n) : cellRect(c, col, (i - col) / c.cols);
+        x = ctr.x;
+        y = ctr.y;
+      }
+      if (!inRect(x, y, FIRE_PAD) || !(c.team === team || seen(x, y))) continue;
+      const sz = e.w ? e.w * TILE : n * (c.cell ?? 64);
+      const fl = fireFlicker(time, ((e.id | 0) * 19) ^ i, fi);
+      out.push({ x, y, z: fi.z + 10, r: (RF?.lightR ?? fi.houseR) + 0.25 * sz, k: (RF?.lightK ?? fi.houseK) * fl, color: fi.color, fire: true, stage3: true });
+    }
   }
   for (const u of game.units ?? []) {
     if (!u.alive || u.house || u.def?.armor === 'inf' || u.hp >= u.maxHp * (FIRE_AT * 0.5) || !inRect(u.x, u.y, FIRE_PAD) || !(u.team === team || seen(u.x, u.y))) continue;

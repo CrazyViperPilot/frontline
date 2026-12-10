@@ -61,6 +61,7 @@ Darunter listet ein Inhaltsverzeichnis alle weiteren Abschnitte.
 | Bewegung, Wegsuche, Sicht, Effektdauern, Meldedauern, Startplätze | js/data/balance.js | `BALANCE.move`, `path`, `fog`, `effects`, `notify`, `startLayout` |
 | Schatten der Ansicht 3D (Stufen, Kartengröße, Deckkraft je Lichtstimmung) | js/data/balance.js | `BALANCE.shadows3d` |
 | Schadensstufen der Gebäude in 3D (Grenzen, Löcher, Ruß, Einschüsse) | js/data/balance.js | `BALANCE.ruin3d` |
+| Zerstörung 3D: Trümmer, Staubwalze, Einsturz-Wackeln, Stufe-3-Brand | js/data/balance.js | `BALANCE.fx3d.ruin` |
 | Perspektive der Kamera (Bildwinkel in Grad, 0 = parallel) | js/data/balance.js | `BALANCE.camera3d.fov` |
 | Hinweise und Messfenster der Ressourcenanzeige (Stadt) | js/data/city.js | `CITY.flow` |
 | Kartengröße | js/data/balance.js | `BALANCE.map` (Vorsicht: ändert alle Karten und Tests) |

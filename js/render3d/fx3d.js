@@ -25,18 +25,27 @@
 // wird von unten orange angeleuchtet (Gewicht in aA.w über fireLitWeight, Stärke BALANCE.fx3d.fireLit nach fx.night, bei HDR × uEmit.y).
 // Wasser (Paket „Wasser“): Einschläge im Wasser (isWaterImpact) werfen Fontäne, Gischt und Wellenring statt Erdklumpen und Staub
 // (BALANCE.water3d.splash); fahrende Bodenfahrzeuge in Furten (fordVehicles, fordWake3d) ziehen V-Kielwelle und Spritzer (BALANCE.water3d.ford).
+// Zerstörung – Trümmer und Brand (Paket „Zerstörung – Trümmer und Brand“, BALANCE.fx3d.ruin): ausgelöst von renderer.damageEvents;
+// Stufenwechsel werfen Staubwolke aus Öffnungen und Trümmer im Bogen (Brocken, Ziegel, glitzerndes Glas), Einsturz eine große
+// Staubwalze am Boden samt kurzem Kamerawackeln (collapseShakeEvents), Stufe-3-Gebäude brennen mit Fensterflammen (EMIT.fire) und
+// dichtem Rauch mit Feuerschein. Alles rein deterministisch (scarRng aus Ort und Zeit) und mit Obergrenzen je Bild.
 import * as THREE from '../vendor/three/three.module.min.js';
 import { clamp } from '../render/color.js';
 import { ease, SIZE, partsOf, scarRng, fireCol, smokeIn, MISSILE, FLAK, GUN_H, HIT_H, AIRBURST_H, ARC } from '../render/fx.js';
 import { BALANCE } from '../data/balance.js';
+import { KINDS, FLAT_KINDS } from '../data/citykinds.js';
+import { cellRect, bigCenter, sizeOf } from '../game/city/cells.js';
 import { RELIEF } from '../game/relief.js';
+import { damageStage, hpDamage, RUINED } from './damage3d.js';
 
 const TAU = Math.PI * 2;
+const TILE = BALANCE.map.tile;
+const FLAT = new Set(FLAT_KINDS);
 // Formen (Fragment-Shader)
 export const SOFT = 0; // weich, gleichmäßig (Licht, Blitz, Schein)
 const LIT = 1; // weiche Schwade, zur Sonne hin hell (Rauchsäulen)
 const PUFF = 2; // Wolke mit festerem Rand (Feuerball, Explosionsrauch, Flakwolke)
-const FLAME = 3; // Flammenzunge vom Fuß A zur Spitze B
+export const FLAME = 3; // Flammenzunge vom Fuß A zur Spitze B
 export const CHUNK = 4; // Brocken: Rechteck 2r × 1,2r
 const LINE = 5; // Strich mit runden Enden, Breite von A nach B verlaufend
 export const DISC = 6; // Scheibe mit hartem Rand (Glut, Funken des Feuers)
@@ -210,6 +219,7 @@ export class Fx3D {
     this.after = 1; // Detail (3D): Anteil der Nachwirkungen von Einschlägen, levels[…].after (0 = keine)
     this.time = 0; // Spielzeit dieses Bildes (s)
     this.mem = new Map(); // gesehene Einschläge (Effekt → { x, y, h, S, t0, seed }) für Nachrauch, Staub und Erdklumpen
+    this.ruinBursts = []; // aktive Stufenwechsel- und Einsturz-Ereignisse aus renderer.damageEvents (BALANCE.fx3d.ruin)
     this.cap = 0;
     this.stage = null; // Teilchen dieses Bildes in Malreihenfolge (STRIDE Zahlen je Teilchen)
     this.n = 0;
@@ -278,7 +288,10 @@ export class Fx3D {
    * light: Sonne in Weltrichtung [x, y, Höhe] (Renderer.lightVec), in die Bildebene gedreht für die beleuchteten Schwaden.
    */
   begin(cam3, root, zoom, dpr, light, time = 0) {
-    if (time < this.time) this.mem.clear(); // neue Partie oder geladener Spielstand
+    if (time < this.time) {
+      this.mem.clear(); // neue Partie oder geladener Spielstand
+      this.ruinBursts.length = 0;
+    }
     this.time = time;
     this.M.multiplyMatrices(cam3.matrixWorldInverse, root.matrixWorld);
     this.zoom = zoom || 1;
@@ -1047,5 +1060,402 @@ export function fordWake3d(fx, u, waterH = RELIEF.water, t = 0, cfg = WATER_FX.f
     fx.blob('#f2fafd', 0, 0, 1.2 + 0.9 * k, al, DISC);
   }
 }
+
+// ---------- Zerstörung – Trümmer und Brand (Paket „Zerstörung – Trümmer und Brand“, BALANCE.fx3d.ruin) ----------
+
+/** Maßstab (minScale … maxScale) aus der Grundfläche (w, h) eines Gebäudes für Staub, Trümmer, Staubwalze und Fensterbrände. */
+export function ruinScale(w, h, cfg = FX.ruin) {
+  const span = Math.max(w || 0, h || 0);
+  return clamp(span > 0 ? span / (cfg.refSize || 64) : 1, cfg.minScale, cfg.maxScale);
+}
+
+const ruinTall = (w, d, ref) => (ref?.tall > 0 ? ref.tall : clamp(Math.max(w, d) * 0.44, 16, 52));
+
+/**
+ * Filtert renderer.damageEvents auf echte Schadenszunahmen (to > from) und erzeugt Beschreibungen für Staub, Trümmer,
+ * Einsturz-Staubwalze und Kamerawackeln (reine Funktion, Zufall nur aus Ort, Kennung und Zeit, nie game.rng).
+ * Bei mehr als cfg.maxPerFrame Ereignissen je Bild werden Einstürze (to === RUINED) und größere Gebäude bevorzugt.
+ */
+export function ruinBurstsFromEvents(events, time = 0, shown = null, ground = null, cfg = FX.ruin) {
+  if (!events?.length || !cfg || !(cfg.maxPerFrame > 0)) return [];
+  const out = [];
+  for (let i = 0; i < events.length; i++) {
+    const ev = events[i];
+    if (!ev || !(ev.to > ev.from)) continue;
+    if (shown && !shown(ev)) continue;
+    const w = ev.w > 0 ? ev.w : cfg.refSize;
+    const d = ev.h > 0 ? ev.h : cfg.refSize;
+    const scale = ruinScale(w, d, cfg);
+    out.push({
+      id: ev.id ?? i,
+      kind: ev.kind ?? 'city',
+      x: ev.x,
+      y: ev.y,
+      h: ground ? ground(ev.x, ev.y) : 0,
+      w,
+      d,
+      tall: ruinTall(w, d, ev.ref),
+      scale,
+      from: ev.from,
+      to: ev.to,
+      collapse: ev.to >= RUINED,
+      t0: time,
+      seed: (hashSeed(ev.x + ev.to * 17, ev.y + Math.round(time * 10) * 31) ^ ((ev.id | 0) * 2654435761)) >>> 0,
+      team: ev.ref?.team ?? -1,
+    });
+  }
+  if (out.length > cfg.maxPerFrame) {
+    out.sort((a, b) => (b.collapse - a.collapse) || (b.to - a.to) || (b.scale - a.scale) || (a.id - b.id));
+    out.length = cfg.maxPerFrame;
+  }
+  return out;
+}
+
+/** Abgelaufene Stufenwechsel-/Einsturz-Ereignisse entfernen und auf cfg.maxBursts begrenzen (reine Funktion). */
+export function pruneRuinBursts(bursts, time, cfg = FX.ruin) {
+  if (!bursts?.length || !cfg) return [];
+  const stageMax = Math.max(cfg.dust.life, cfg.debris.life);
+  const colMax = Math.max(stageMax, cfg.collapse.life, cfg.collapse.shakeLife);
+  const active = [];
+  for (let i = 0; i < bursts.length; i++) {
+    const b = bursts[i];
+    const age = time - b.t0;
+    if (age >= 0 && age <= (b.collapse ? colMax : stageMax)) active.push(b);
+  }
+  const lim = Math.max(0, cfg.maxBursts | 0);
+  return active.length > lim ? active.slice(active.length - lim) : active;
+}
+
+/**
+ * Kurzes Kamerawackeln für aktive Einstürze (burst.collapse === true): erzeugt Einträge (type: 'collapse') für camera3d.js shakeOffset
+ * (vorhandenes Wackeln, inkl. Pausenmenü-Schalter, Entfernung, Abklingen und Obergrenze). Reine Funktion.
+ */
+export function collapseShakeEvents(bursts, time, cfg = FX.ruin) {
+  if (!bursts?.length || !cfg?.collapse || !(cfg.collapse.shakeLife > 0)) return [];
+  const out = [];
+  const C = cfg.collapse;
+  for (let i = 0; i < bursts.length; i++) {
+    const b = bursts[i];
+    if (!b.collapse) continue;
+    const age = time - b.t0;
+    if (age < 0 || age >= C.shakeLife) continue;
+    out.push({
+      type: 'collapse',
+      x: b.x,
+      y: b.y,
+      t: age,
+      life: C.shakeLife,
+      size: C.shakeSize * clamp(b.scale, 0.7, 1.6),
+      team: b.team,
+    });
+  }
+  return out;
+}
+
+/**
+ * Erzeugt die Teilchenliste eines Stufenwechsel- oder Einsturz-Ereignisses zum Alter age (s) (reine Funktion, ohne game.rng):
+ * - Stufenwechsel: Staubwolke aus den Öffnungen ('dust') + Trümmer im Bogen ('chunk' Brocken, 'brick' Ziegel, 'glass' glitzerndes Glas).
+ * - Einsturz (burst.collapse): zusätzlich mehr Trümmer (collapseMul) und große Staubwalze am Boden ('roll').
+ */
+export function ruinBurstParticles(burst, age, after = 1, soft = true, cfg = FX.ruin) {
+  if (!burst || !(after > 0) || !(age >= 0) || !cfg) return [];
+  const out = [];
+  const S = burst.scale;
+  const hw = burst.w * 0.42;
+  const hd = burst.d * 0.42;
+  const smokeKind = soft ? SMOKE : LIT;
+
+  // 1. Staubwolke aus den Öffnungen (Wände / Fenster)
+  const D = cfg.dust;
+  if (age < D.life) {
+    const u = age / D.life;
+    const g = ease(u);
+    const rnd = scarRng(burst.seed + 1);
+    const n = clamp(Math.round(D.puffs * S * after), 1, 14);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU + rnd() * 0.75;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const reach = D.spread * S * g * (0.45 + 0.55 * rnd());
+      const z0 = burst.tall * (0.25 + 0.55 * rnd());
+      const r = D.radius * S * (0.65 + 1.15 * g) * (0.75 + 0.45 * rnd());
+      const al = D.k * Math.pow(1 - u, 1.25) * Math.min(1, age * 8 + 0.2);
+      out.push({
+        role: 'dust',
+        x: burst.x + ca * (hw + reach),
+        y: burst.y + sa * (hd + reach),
+        h: burst.h + z0 + D.rise * S * g * (0.5 + 0.5 * rnd()),
+        r,
+        a: clamp(al, 0, 1),
+        col: i % 3 === 0 ? '#b8afa2' : i % 3 === 1 ? '#9e9588' : '#cfc7ba',
+        kind: smokeKind,
+        rot: a + rnd() * 2,
+        emit: EMIT.none,
+        ground: false,
+      });
+    }
+  }
+
+  // 2. Trümmer im Bogen: Brocken, Ziegel, glitzerndes Glas
+  const B = cfg.debris;
+  if (age < B.life) {
+    const mul = burst.collapse ? B.collapseMul : 1;
+    const addDebris = (role, baseN, maxN, seedOff, colors, szMin, szSpan, speedMul, upMul, glint) => {
+      const rnd = scarRng(burst.seed + seedOff);
+      const n = clamp(Math.round(baseN * S * mul * after), 1, maxN);
+      for (let i = 0; i < n; i++) {
+        const a = rnd() * TAU;
+        const spd = (0.45 + rnd() * 0.75) * B.speed * speedMul * S;
+        const up = (0.55 + rnd() * 0.7) * B.up * upMul * Math.min(S, 1.8);
+        const fall = B.fall * Math.min(S, 1.8);
+        const z0 = burst.tall * (0.22 + 0.65 * rnd());
+        const tl = (up + Math.sqrt(up * up + 2 * fall * z0)) / fall; // Landezeit auf Bodenhöhe
+        const t = Math.min(age, tl);
+        const z = Math.max(0.5, z0 + up * t - 0.5 * fall * t * t);
+        const a0 = rnd() * TAU;
+        const spin = (glint ? 15 : 8) + rnd() * (glint ? 12 : 6);
+        const fade = Math.min(1, (B.life - age) * 3);
+        let al = fade;
+        let col = colors[i % colors.length];
+        if (glint) {
+          const flash = Math.pow(Math.max(0, Math.sin(age * (16 + i * 3.7) + a0)), 4);
+          al = fade * (0.5 + 0.5 * flash);
+          if (flash > 0.55) col = '#ffffff';
+        }
+        out.push({
+          role,
+          x: burst.x + Math.cos(a) * (hw * 0.9 + spd * t),
+          y: burst.y + Math.sin(a) * (hd * 0.9 + spd * t),
+          h: burst.h + z,
+          r: (szMin + rnd() * szSpan) * Math.min(S, 1.75),
+          a: clamp(al, 0, 1),
+          col,
+          kind: CHUNK,
+          rot: a0 + (age < tl ? age : tl) * spin,
+          emit: EMIT.none,
+          ground: false,
+        });
+      }
+    };
+    addDebris('chunk', B.chunks, 16, 2, ['#544f48', '#3f3b36', '#6e6860'], 1.2, 1.3, 0.95, 0.95, false);
+    addDebris('brick', B.bricks, 16, 3, ['#9c4b34', '#b55c40', '#7e3c2a'], 0.95, 0.85, 1.05, 1.0, false);
+    addDebris('glass', B.glass, 14, 4, ['#d8f3ff', '#b7e4fa', '#eefaff'], 0.75, 0.75, 1.25, 1.15, true);
+  }
+
+  // 3. Einsturz (to === RUINED): große Staubwalze am Boden
+  const C = cfg.collapse;
+  if (burst.collapse && age < C.life) {
+    const u = age / C.life;
+    const g = ease(u);
+    const rnd = scarRng(burst.seed + 5);
+    const n = clamp(Math.round(C.puffs * S * after), 4, 24);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU + rnd() * 0.45;
+      const dist = C.reach * S * g * (0.72 + 0.35 * rnd());
+      const z = (3.5 + C.rise * S * Math.pow(u, 0.7)) * (0.7 + 0.5 * rnd());
+      const r = C.radius * S * (0.7 + 1.35 * g) * (0.8 + 0.4 * rnd());
+      const al = C.k * Math.pow(1 - u, 1.35) * Math.min(1, age * 6 + 0.25);
+      out.push({
+        role: 'roll',
+        x: burst.x + Math.cos(a) * (hw * 0.85 + dist),
+        y: burst.y + Math.sin(a) * (hd * 0.85 + dist),
+        h: burst.h + z,
+        r,
+        a: clamp(al, 0, 1),
+        col: i % 3 === 0 ? '#afa494' : i % 3 === 1 ? '#948978' : '#c4baaa',
+        kind: smokeKind,
+        rot: a + rnd() * 2,
+        emit: EMIT.none,
+        ground: true,
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * Zeichnet alle aktiven Stufenwechsel- und Einsturz-Ereignisse in fx unter Einhaltung der Teilchen-Obergrenze budget.left.
+ * Stufe Niedrig (fx.after <= 0) zeichnet nichts.
+ */
+export function ruinBursts3d(fx, bursts, inRect = null, budget = null, cfg = FX.ruin) {
+  if (!bursts?.length || !(fx.after > 0) || !cfg) return 0;
+  let left = budget ? budget.left : cfg.maxParticles;
+  let drawn = 0;
+  for (let bi = 0; bi < bursts.length && left > 0; bi++) {
+    const b = bursts[bi];
+    if (inRect && !inRect(b.x, b.y, 160 * b.scale)) continue;
+    const age = fx.time - b.t0;
+    const parts = ruinBurstParticles(b, age, fx.after, fx.soft, cfg);
+    if (!parts.length) continue;
+    // Zuerst flache Staubwalze am Boden (niedriger Tiefenversatz), dann Staub/Trümmer aus Öffnungen
+    let hasRoll = false;
+    let hasAir = false;
+    for (let i = 0; i < parts.length; i++) {
+      if (parts[i].ground) hasRoll = true;
+      else hasAir = true;
+    }
+    if (hasRoll && left > 0) {
+      fx.group(b.x, b.y, b.h, BIAS.low * 2);
+      for (let i = 0; i < parts.length && left > 0; i++) {
+        const p = parts[i];
+        if (!p.ground) continue;
+        fx.anchor(p.x, p.y, p.h);
+        fx.blob(p.col, 0, 0, p.r, p.a, p.kind, p.rot);
+        left--;
+        drawn++;
+      }
+    }
+    if (hasAir && left > 0) {
+      fx.group(b.x, b.y, b.h + b.tall * 0.5, BIAS.column * Math.min(2, b.scale));
+      for (let i = 0; i < parts.length && left > 0; i++) {
+        const p = parts[i];
+        if (p.ground) continue;
+        fx.anchor(p.x, p.y, p.h);
+        fx.blob(p.col, 0, 0, p.r, p.a, p.kind, p.rot);
+        left--;
+        drawn++;
+      }
+    }
+  }
+  if (budget) budget.left = left;
+  return drawn;
+}
+
+/**
+ * Sichtbare Gebäude auf Schadensstufe 3 (damageStage === 3: Stadtzellen/Großbauten, Häuser der Kartenstadt, Militärgebäude ohne
+ * Mauern/Tore) für Fensterbrände und dichten Rauch mit Feuerschein (reine Funktion, ohne game.rng). Begrenzt auf max (nächste an cx, cy).
+ */
+export function stage3Buildings(game, team, seen, inRect = () => true, cx = null, cy = null, max = FX.ruin.maxFires) {
+  if (!game || !(max > 0)) return [];
+  const out = [];
+  const pad = 140;
+  for (const c of game.city ?? []) {
+    if (!c?.ents) continue;
+    for (const [i, e] of c.ents) {
+      if (!e || !e.alive || (c.level && !c.level[i])) continue;
+      const kind = c.kind ? KINDS[c.kind[i] - 1] : null;
+      if (kind && FLAT.has(kind)) continue;
+      if (damageStage(hpDamage(e.hp, e.def?.hp ?? 0)) < 3) continue;
+      let x = e.x;
+      let y = e.y;
+      const p = c.part?.[i];
+      const n = p && kind ? sizeOf(kind) : 1;
+      if (x == null || y == null) {
+        const col = i % c.cols;
+        const ctr = p ? bigCenter(c, i, n) : cellRect(c, col, (i - col) / c.cols);
+        x = ctr.x;
+        y = ctr.y;
+      }
+      if (!inRect(x, y, pad) || !(c.team === team || seen(x, y))) continue;
+      const sz = e.w ? e.w * TILE : n * (c.cell ?? 64);
+      out.push({ kind: 'city', x, y, w: sz, d: sz, tall: ruinTall(sz, sz, null), seed: (hashSeed(x, y) ^ ((e.id | 0) * 19 + i)) >>> 0 });
+    }
+  }
+  for (const h of game.houses ?? []) {
+    if (!h || !h.alive || h.ruined) continue;
+    if (damageStage(hpDamage(h.hp, h.maxHp)) < 3) continue;
+    if (!inRect(h.x, h.y, pad) || !(h.team === team || seen(h.x, h.y))) continue;
+    const w = h.pw > 0 ? h.pw : FX.ruin.refSize;
+    const d = h.ph > 0 ? h.ph : FX.ruin.refSize;
+    out.push({ kind: 'house', x: h.x, y: h.y, w, d, tall: ruinTall(w, d, h), seed: (hashSeed(h.x, h.y) ^ (-(h.id | 0) * 7)) >>> 0 });
+  }
+  for (const b of game.buildings ?? []) {
+    if (!b || !b.alive || !b.built || b.def?.blocksAll || b.def?.gate) continue;
+    if (damageStage(hpDamage(b.hp, b.maxHp)) < 3) continue;
+    if (!inRect(b.x, b.y, pad) || !(b.team === team || seen(b.x, b.y))) continue;
+    const w = (b.w || 2) * TILE;
+    const d = (b.h || 2) * TILE;
+    out.push({ kind: 'mil', x: b.x, y: b.y, w, d, tall: ruinTall(w, d, b), seed: (hashSeed(b.x, b.y) ^ ((b.id | 0) * 13)) >>> 0 });
+  }
+  if (out.length > max) {
+    if (cx != null && cy != null) out.sort((a, b) => ((a.x - cx) ** 2 + (a.y - cy) ** 2) - ((b.x - cx) ** 2 + (b.y - cy) ** 2));
+    else out.sort((a, b) => a.seed - b.seed);
+    out.length = max;
+  }
+  return out;
+}
+
+/**
+ * Stufe-3-Brand an einem schwer beschädigten Gebäude (damageStage === 3): Flammen in Fensteröffnungen rund um die Fassaden
+ * (bei HDR leuchtend über BALANCE.post3d.emit.fire) und dichter dunkler Rauch mit orangefarbenem Feuerschein von unten.
+ * Hält die Teilchen-Obergrenze budget.left ein.
+ */
+export function stage3Fire3d(fx, b, t, ground, budget = null, cfg = FX.ruin) {
+  if (!b || !cfg?.fire) return 0;
+  let left = budget ? budget.left : cfg.maxParticles;
+  if (left <= 0) return 0;
+  const F = cfg.fire;
+  const S = ruinScale(b.w, b.d, cfg);
+  const h0 = ground ? ground(b.x, b.y) : 0;
+  const rnd = scarRng(b.seed);
+  const nWin = clamp(Math.round(F.flames * S), 2, 6);
+  const hw = b.w * 0.46;
+  const hd = b.d * 0.46;
+  let drawn = 0;
+
+  // 1. Fensterflammen auf den Fassaden (EMIT.fire → bei HDR über BALANCE.post3d.emit.fire)
+  for (let i = 0; i < nWin && left >= 4; i++) {
+    const side = i & 3;
+    const along = (rnd() - 0.5) * 0.62;
+    const wx = b.x + (side === 0 ? hw : side === 2 ? -hw : along * b.w);
+    const wy = b.y + (side === 1 ? hd : side === 3 ? -hd : along * b.d);
+    const wz = h0 + b.tall * (0.28 + 0.44 * rnd());
+    const off = (Math.abs(b.seed + i * 37) % 101) * 0.7;
+    const s = F.size * clamp(S, 0.75, 1.45) * (0.82 + 0.36 * rnd());
+    fx.group(wx, wy, wz, 6);
+    fx.glow(EMIT.fire, 0.55);
+    fx.blob('#ff9634', 0, s * 0.35, s * 1.65, 0.24 + 0.06 * Math.sin(t * 12 + off));
+    left--;
+    drawn++;
+    for (let j = 0; j < 2 && left >= 3; j++) {
+      const fl = 0.72 + 0.28 * Math.sin(t * (9.5 + j * 3.1) + off + j * 1.9);
+      const fh = s * (1.4 - j * 0.25) * fl;
+      const fw = s * (0.34 - j * 0.05);
+      const x0 = (j - 0.5) * s * 0.36;
+      const sway = Math.sin(t * 7.5 + j * 1.4 + off) * s * 0.16;
+      fx.glow(EMIT.fire, 0.65);
+      fx.line('#d43d18', x0, 0, x0 + sway, fh, fw, fw, 0.88, FLAME);
+      fx.glow(EMIT.fire, 0.85);
+      fx.line('#f58624', x0, 0, x0 + sway * 0.8, fh * 0.72, fw * 0.7, fw * 0.7, 0.88, FLAME);
+      fx.glow(EMIT.fire);
+      fx.line('#ffdf74', x0, 0, x0 + sway * 0.6, fh * 0.44, fw * 0.4, fw * 0.4, 0.92, FLAME);
+      left -= 3;
+      drawn += 3;
+    }
+    if (left > 0) {
+      const ph = (((t * 0.62 + i / nWin + off * 0.1) % 1) + 1) % 1;
+      const er = Math.max(wpx(fx, 0.35), s * 0.08) * (1 - ph * 0.55);
+      fx.glow(EMIT.fire, 0.95);
+      fx.blob('#ffba4c', Math.sin(i * 2.3 + off + ph * 3) * s * 0.45 + ph * s * 0.35, s * (0.9 + 2.6 * ph), er, (1 - ph) * 0.9, DISC);
+      left--;
+      drawn++;
+    }
+    fx.glow(EMIT.none);
+  }
+
+  // 2. Dichter dunkler Rauch mit Feuerschein von unten (EMIT.none, fireLitWeight für Form SMOKE)
+  if (left > 0) {
+    const nSmoke = Math.min(left, Math.max(2, Math.round(F.smokePuffs * Math.min(1.5, S) * Math.max(0.45, fx.smoke))));
+    const off = (Math.abs(b.seed) % 997) / 997;
+    const list = [];
+    for (let i = 0; i < nSmoke; i++) list.push((((t * 0.24 + i / nSmoke + off) % 1) + 1) % 1);
+    list.sort((a, q) => q - a); // älteste (höchste) Schwaden zuerst
+    const soft = fx.soft;
+    const ss = F.smokeScale * clamp(S, 0.75, 1.55);
+    fx.group(b.x, b.y, h0 + b.tall * 0.72, ss * BIAS.column);
+    for (const ph of list) {
+      const r = ss * (0.65 + (soft ? FX.columnSpread : 1.8) * ph) * (soft ? 1.15 : 1);
+      const al = F.smokeAlpha * Math.pow(1 - ph, 1.0) * Math.min(1, ph * (soft ? 4.5 : 7));
+      const fw = soft ? fireLitWeight(ph, true) : 0;
+      const col = ph < 0.25 ? '#221f1d' : ph < 0.55 ? '#433e3a' : '#726d68';
+      fx.blob(col, ss * (2.0 * ph + 0.4 * Math.sin(ph * 6 + off * 40)), ss * 6.0 * ph, r * 1.2, clamp(al, 0, 1), soft ? SMOKE : LIT, off * 50 + Math.floor(t * 0.24 + ph) * 2.3, fw);
+      left--;
+      drawn++;
+    }
+  }
+  if (budget) budget.left = left;
+  return drawn;
+}
+
 
 

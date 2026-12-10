@@ -24,33 +24,47 @@ const FAR_K = 8;
 const TAU = Math.PI * 2;
 
 /**
- * Kamerawackeln (CSS-Pixel [rechts, oben]) aus laufenden großen Einschlägen (game.effects) nahe der Bildmitte (cam.x, cam.y).
- * Rein deterministisch aus Zeit e.t und Ort (e.x, e.y), ohne game.rng und ohne Math.random. Aus oder ohne passende Einschläge: [0, 0].
- * visible (optional): (x, y, team) → bool, filtert Einschläge im Kriegsnebel.
+ * Kamerawackeln (CSS-Pixel [rechts, oben]) aus laufenden großen Einschlägen (game.effects) und Gebäudeeinstürzen (extra,
+ * type === 'collapse') nahe der Bildmitte (cam.x, cam.y). Rein deterministisch aus Zeit t und Ort (x, y), ohne game.rng und ohne
+ * Math.random. Aus oder ohne passende Ereignisse: [0, 0]. visible (optional): (x, y, team) → bool, filtert im Kriegsnebel.
  */
-export function shakeOffset(effects, cam, on = true, cfg = BALANCE.fx3d.shake, visible = null) {
-  if (!on || !effects?.length || !cam || !cfg || !(cfg.amp > 0) || !(cfg.life > 0) || !(cfg.reach > 0)) return [0, 0];
+export function shakeOffset(effects, cam, on = true, cfg = BALANCE.fx3d.shake, visible = null, extra = null) {
+  if (!on || (!effects?.length && !extra?.length) || !cam || !cfg || !(cfg.amp > 0) || !(cfg.life > 0) || !(cfg.reach > 0)) return [0, 0];
   let ox = 0;
   let oy = 0;
   const w = cfg.freq * TAU;
-  for (const e of effects) {
-    if (e.type !== 'explosion' || e.snd === 'dig') continue;
-    const S = SIZE[e.snd] ?? 1;
-    if (S < cfg.minSize) continue;
-    const t = e.t;
-    if (!(t >= 0) || t >= cfg.life) continue;
-    if (visible && !visible(e.x, e.y, e.team)) continue;
-    const dist = Math.hypot(e.x - cam.x, e.y - cam.y);
-    if (dist >= cfg.reach) continue;
-    const decay = (1 - t / cfg.life) ** 2;
-    const distK = (1 - dist / cfg.reach) ** 2;
-    const mag = cfg.amp * S * decay * distK;
-    const seed = (Math.imul(Math.round(e.x) | 0, 73856093) ^ Math.imul(Math.round(e.y) | 0, 19349663)) >>> 0;
-    const p1 = (seed % 1009) * (TAU / 1009);
-    const p2 = ((seed >>> 10) % 1013) * (TAU / 1013);
-    ox += mag * (Math.cos(t * w + p1) * 0.75 + Math.cos(t * w * 1.67 + p2) * 0.25);
-    oy += mag * (Math.sin(t * w * 1.07 + p1) * 0.75 + Math.sin(t * w * 1.83 + p2) * 0.25);
-  }
+  const add = (list) => {
+    if (!list?.length) return;
+    for (const e of list) {
+      let S;
+      let life;
+      if (e.type === 'collapse') {
+        S = e.size ?? 1;
+        life = e.life > 0 ? e.life : cfg.life;
+      } else if (e.type === 'explosion' && e.snd !== 'dig') {
+        S = SIZE[e.snd] ?? 1;
+        if (S < cfg.minSize) continue;
+        life = cfg.life;
+      } else {
+        continue;
+      }
+      const t = e.t;
+      if (!(t >= 0) || t >= life) continue;
+      if (visible && !visible(e.x, e.y, e.team)) continue;
+      const dist = Math.hypot(e.x - cam.x, e.y - cam.y);
+      if (dist >= cfg.reach) continue;
+      const decay = (1 - t / life) ** 2;
+      const distK = (1 - dist / cfg.reach) ** 2;
+      const mag = cfg.amp * S * decay * distK;
+      const seed = (Math.imul(Math.round(e.x) | 0, 73856093) ^ Math.imul(Math.round(e.y) | 0, 19349663)) >>> 0;
+      const p1 = (seed % 1009) * (TAU / 1009);
+      const p2 = ((seed >>> 10) % 1013) * (TAU / 1013);
+      ox += mag * (Math.cos(t * w + p1) * 0.75 + Math.cos(t * w * 1.67 + p2) * 0.25);
+      oy += mag * (Math.sin(t * w * 1.07 + p1) * 0.75 + Math.sin(t * w * 1.83 + p2) * 0.25);
+    }
+  };
+  add(effects);
+  add(extra);
   const len = Math.hypot(ox, oy);
   if (len > cfg.max) {
     const k = cfg.max / len;

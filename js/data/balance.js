@@ -587,6 +587,27 @@ export const BALANCE = {
     // Feuerschein im weichen Rauch (Form SMOKE in render3d/fx3d.js) über Feuer, brennenden Wracks und Häusern: Stärke am Tag und bei Nacht
     // (dazwischen nach lights3d.night), reach Höhe in der Rauchsäule (Phase 0 … 1), color Lichtfarbe (RGB); bei HDR mit post3d.emit.fire
     fireLit: { day: 0.22, night: 0.85, reach: 0.72, color: [255, 118, 34] },
+    // Zerstörung – Trümmer und Brand (Paket „Zerstörung – Trümmer und Brand“, render3d/fx3d.js, lights3d.js, camera3d.js;
+    // ausgelöst von renderer.damageEvents, nur Darstellung, Obergrenzen je Bild gegen Spitzen bei Bombenteppichen):
+    // refSize Bezugsgröße eines normalen Gebäudes (Welt-px, eine Stadtzelle) für die Skalierung minScale … maxScale;
+    // maxBursts gleichzeitig gemerkte Ereignisse, maxPerFrame neue je Bild, maxParticles Teilchen je Bild, maxFires brennende Stufe-3-Gebäude;
+    // dust Staubwolke aus Öffnungen (life s, puffs Schwaden, rise Steigen, spread Ausbreitung, radius Halbmesser, k Deckkraft);
+    // debris Trümmer im Bogen (chunks Brocken, bricks Ziegel, glass glitzerndes Glas, speed/up/fall Bahn, collapseMul Faktor bei Einsturz);
+    // collapse Einsturz-Staubwalze am Boden (life s, puffs, reach Reichweite, rise, radius, k) und kurzes Kamerawackeln (shakeSize, shakeLife s);
+    // fire Stufe-3-Fensterbrände (flames Öffnungen, size Flammengröße, smokePuffs/smokeScale/smokeAlpha dichter Rauch, lightR/lightK Gefechtslicht)
+    ruin: {
+      refSize: 64,
+      minScale: 0.6,
+      maxScale: 2.4,
+      maxBursts: 24,
+      maxPerFrame: 8,
+      maxParticles: 640,
+      maxFires: 20,
+      dust: { life: 2.2, puffs: 7, rise: 16, spread: 24, radius: 10, k: 0.62 },
+      debris: { life: 1.5, chunks: 6, bricks: 6, glass: 5, speed: 58, up: 92, fall: 185, collapseMul: 1.6 },
+      collapse: { life: 3.4, puffs: 14, reach: 66, rise: 18, radius: 14, k: 0.72, shakeSize: 1.35, shakeLife: 0.35 },
+      fire: { flames: 3, size: 7.5, smokePuffs: 6, smokeScale: 11.5, smokeAlpha: 0.85, lightR: 120, lightK: 0.78 },
+    },
   },
   // Nachbearbeitung der Ansicht 3D (rein optisch, render3d/post3d.js; an ab Detailstufe Mittel; ersetzt dort die Umrisslinien).
   // ao: Kontaktschatten aus der Tiefe (k Stärke 0 … 1, radius Abstand der Proben in CSS-Pixeln, range Welt-px: weiter vorne liegende

@@ -23,7 +23,7 @@ import { setKitWet, setKitGlow, setKitWear } from './kit3d.js';
 import { Lights3D, GLOW, glowOf, nightOf, elevOf, lightSources, flashSources, fireSources, selectCombatLights, flashOf } from './lights3d.js';
 import { Screen3D } from './screen3d.js';
 import { Post3D } from './post3d.js';
-import { Fx3D, aftermath3d, effect3d, shell3d, missile3d, MISSILE_TRAIL, smoke3d, steam3d, citySmoke3d, isWaterImpact, fordVehicles, fordWake3d } from './fx3d.js';
+import { Fx3D, aftermath3d, effect3d, shell3d, missile3d, MISSILE_TRAIL, smoke3d, steam3d, citySmoke3d, isWaterImpact, fordVehicles, fordWake3d, ruinBurstsFromEvents, pruneRuinBursts, ruinBursts3d, collapseShakeEvents, stage3Buildings, stage3Fire3d } from './fx3d.js';
 import { drawMine } from '../render/fx.js';
 import { bridgeUnder } from '../game/river.js';
 import { Sun3D, CATCH } from './sun3d.js';
@@ -31,7 +31,7 @@ import { Trees3D } from './trees3d.js';
 import { Town3D } from './town3d.js';
 import { isCapital, quarterMask, INNER, _quarter } from '../render/govquarter.js';
 import { isMilBuilding, milVariant } from '../render/milspec.js';
-import { DamageWatch, scanDamage, hpDamage } from './damage3d.js';
+import { DamageWatch, scanDamage, hpDamage, damageStage } from './damage3d.js';
 import { FORT_DIM, worksMask } from '../render/stronghold.js';
 import { houseFlagPole } from './mil3d.js';
 import { worksSteam } from '../render/works.js';
@@ -211,6 +211,7 @@ export class Renderer3D extends Renderer {
     this.dmgWatch = new DamageWatch();
     this.damageEvents = this.dmgWatch.events;
     this._dmgGame = null;
+    this._dmgFxGen = 0;
     this.wires3d = new Wires3D(); // Hochspannungsleitung als Linien (maptown3d.js), statt des gemalten Durchlaufs „Leitungen“
     this.objRoot.add(this.wires3d.group);
     this.wires3dShown = false; // drawPowerWires: gemalte Leitungen weglassen, wenn dieses Bild sie in 3D zeigt
@@ -602,8 +603,9 @@ export class Renderer3D extends Renderer {
     if (this.frame3d) return;
     this.cam3 = this.camera.fov > 0 ? this.cam3p : this.cam3o; // Perspektive oder parallel (camera.fov)
     const seen = f?.seen ?? ((x, y) => !this.game.fog || this.game.fog.visible(this.team, x, y));
+    const ruinShakes = this.fx3d.ruinBursts.length ? collapseShakeEvents(this.fx3d.ruinBursts, this.game.time) : null;
     const shake = this.shakeOn && !this.cubes
-      ? shakeOffset(this.game.effects, this.camera, true, BALANCE.fx3d.shake, (x, y, t) => t === -1 || t === this.team || seen(x, y))
+      ? shakeOffset(this.game.effects, this.camera, true, BALANCE.fx3d.shake, (x, y, t) => t === -1 || t === this.team || seen(x, y), ruinShakes)
       : null;
     syncIsoCamera(this.cam3, this.camera, shake);
     this.groundRoot.updateMatrixWorld();
@@ -1085,6 +1087,8 @@ export class Renderer3D extends Renderer {
     const townCoarse = cam.zoom < this.towns3d.lodZoom;
     if (this._dmgGame !== f.g) {
       this.dmgWatch.reset();
+      this.fx3d.ruinBursts.length = 0;
+      this._dmgFxGen = 0;
       this._dmgGame = f.g;
     }
     this.damageEvents = scanDamage(f.g, this.dmgWatch);
@@ -1398,6 +1402,15 @@ export class Renderer3D extends Renderer {
     this.fxRoot.updateMatrixWorld();
     fx.begin(this.cam3, this.fxRoot, this.camera.zoom, f.dpr, this.lightVec(), g.time);
     aftermath3d(fx);
+    if (this.damageEvents.length && this._dmgFxGen !== this.dmgWatch.gen) {
+      this._dmgFxGen = this.dmgWatch.gen;
+      const evShown = (ev) => ev.ref?.team === f.team || f.seen(ev.x, ev.y);
+      const added = ruinBurstsFromEvents(this.damageEvents, g.time, evShown, ground);
+      if (added.length) fx.ruinBursts.push(...added);
+    }
+    if (fx.ruinBursts.length) fx.ruinBursts = pruneRuinBursts(fx.ruinBursts, g.time);
+    const ruinBudget = { left: BALANCE.fx3d.ruin.maxParticles };
+    if (fx.ruinBursts.length) ruinBursts3d(fx, fx.ruinBursts, f.inRect, ruinBudget);
     for (const p of shells) shell3d(fx, p, ground);
     for (const m of this.visibleMissiles(f)) missile3d(fx, m, ground, this.missileLift(m), this.missileLift(m, MISSILE_TRAIL));
     for (const e of ups) effect3d(fx, e, ground, waterAt);
@@ -1408,7 +1421,17 @@ export class Renderer3D extends Renderer {
     }
     const t = f.now / 1000;
     for (const q of smokes) smoke3d(fx, q, t, ground);
-    for (const q of this.fxExtra) (q.kind === 'steam' ? steam3d : citySmoke3d)(fx, q, t);
+    for (const q of this.fxExtra) {
+      if (q.kind === 'steam') steam3d(fx, q, t);
+      else if (damageStage(q.damage) < 3) citySmoke3d(fx, q, t);
+    }
+    if (ruinBudget.left > 0) {
+      const cc = this.camera.screenToWorldFlat(this.cssW / 2, this.cssH / 2);
+      for (const b of stage3Buildings(g, f.team, f.seen, f.inRect, cc.x, cc.y)) {
+        if (ruinBudget.left <= 0) break;
+        stage3Fire3d(fx, b, t, ground, ruinBudget);
+      }
+    }
     fx.end();
     if (fx.n > 0) {
       // Farbe und Tiefe aus „Objekte“ bleiben stehen: 3D-Körper davor verdecken Effekte

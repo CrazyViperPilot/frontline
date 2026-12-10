@@ -186,6 +186,14 @@ Schaden in Stufen ohne eigene Geometrie je Stufe; Vertrag für das Folgepaket **
   `from`/`to` Stufe 0 … 3 oder `RUINED`, `ref` Stadt (`city`), Haus oder Gebäude. Militär: Verschwinden zählt als `to = RUINED`, Abriss
   (`demolished`) nicht. Wer Ereignisse zeigt, prüft Nebel und Ausschnitt selbst.
 - Werte: `BALANCE.ruin3d` (nur Optik). Tests: `test/zerstoerung3d.test.js`; Fotos: `node tools/zerstoerungshots.mjs <ordner>` (`docs/testen.md`).
+- **Trümmer und Brand** (Paket „Zerstörung – Trümmer und Brand“, `fx3d.js`, `lights3d.js`, `camera3d.js`, `BALANCE.fx3d.ruin`): baut unverändert
+  auf `renderer.damageEvents` und `damageStage()` auf (reine Darstellung ohne `game.rng`, Zufall über `scarRng` aus Ort und Zeit, Obergrenzen
+  `maxPerFrame`, `maxBursts`, `maxParticles`, `maxFires`). `ruinBurstsFromEvents` übernimmt Schadenszunahmen (`to > from`, im Nebel gefiltert);
+  `ruinBurstParticles` / `ruinBursts3d` erzeugen beim Stufenwechsel Staubwolke aus Öffnungen und Trümmer im Bogen (Brocken, Ziegel, glitzerndes
+  Glas, skaliert über `ruinScale` nach Gebäudegröße, `after = 0` auf Niedrig aus) und beim Einsturz (`to = RUINED`) zusätzlich eine große
+  Staubwalze am Boden sowie kurzes Kamerawackeln (`collapseShakeEvents` über `shakeOffset`). Stufe-3-Gebäude (`stage3Buildings`: Stadtzellen,
+  Häuser, Militär ohne Mauern/Tore) brennen mit Fensterflammen (`stage3Fire3d`, `EMIT.fire` für HDR über `BALANCE.post3d.emit.fire`), dichtem
+  Rauch mit Feuerschein (`fireLitWeight`) und als Gefechtslicht-Quellen in `fireSources`. Tests: `test/zerstoerung-truemmer.test.js`.
 
 ## Licht und Schatten (`sun3d.js`)
 - Licht der Objekte (`shade3d.js`, `SHADE_GLSL`): Himmelslicht nach Neigung der Fläche (oben hell, unten dunkel), Sonne mit warmem, Eigenschatten mit kühlem Ton, Kantenlicht quer zum Blick; gemeinsam für Einheiten, Wracks, Props, Natur, Baumrinde und Baukasten (Bodenflächen ausgenommen); Glanz: Abschnitt „Glanz“.

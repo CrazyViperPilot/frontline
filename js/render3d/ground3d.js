@@ -11,7 +11,8 @@ import { RELIEF, FINE_N } from '../game/relief.js';
 import { FS_GROUND, SKIRT_BOTTOM, NOISE_N, noiseTexture } from '../render/ground.js';
 import { groundDetail, DETAIL_N } from '../render/groundtex.js';
 import { HEIGHT_SCALE } from './camera3d.js';
-import { wetGround } from './weather3d.js';
+import { wetGround, WET_LAMP_UNIFORMS } from './weather3d.js';
+import { GLOSS_UNIFORMS } from './shade3d.js'; // nasser Boden mit Glanz (Paket „Glanz – Nässe“, weather3d.js WET_GLSL)
 
 const W = BALANCE.map.width;
 const STEP = RELIEF.step;
@@ -246,7 +247,7 @@ export class Ground3D {
       uSun: { value: new THREE.Vector3() },
     };
     const mat = (skirt) =>
-      new THREE.ShaderMaterial({ uniforms: { ...shared, uSkirt: { value: skirt } }, vertexShader: VS, fragmentShader: FS_GROUND3D, side: THREE.DoubleSide }); // wie ground.js: ohne Weglassen von Rückseiten
+      new THREE.ShaderMaterial({ uniforms: { ...shared, ...GLOSS_UNIFORMS, ...WET_LAMP_UNIFORMS, uSkirt: { value: skirt } }, vertexShader: VS, fragmentShader: FS_GROUND3D, side: THREE.DoubleSide }); // wie ground.js: ohne Weglassen von Rückseiten
     this.uniforms = shared; // gemeinsame Objekte: Werte gelten für Netz und Rand
     this.groundMat = mat(0);
     this.group = new THREE.Group();

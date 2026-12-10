@@ -36,6 +36,10 @@
   die Schräge folgt wechselnden Böen, am Boden Spritzer (Ring, der aufgeht und verblasst, dazu zwei hochspringende Tröpfchen);
   Schnee als runde, weiche Flocken in drei Tiefen (nahe groß und schneller) mit zartem Schatten, damit sie auch über Schnee sichtbar sind, sie treiben stetig im Wind und taumeln;
   Nebel in flachen, ziehenden Bänken, nahe größer und schneller.
+  **Nässe** (Ansicht 3D, Paket „Glanz – Nässe“, Detail Mittel und Hoch): Bei Regen werden Boden, Straßen, Wege und Pflaster dunkler und
+  spiegeln den Himmel (Asphalt und Pflaster am stärksten, Wiese und Felder wenig); Pfützen in Senken, auf Wegen und Plätzen mit Regenringen;
+  bei Morgen- und Abendsonne lange Glanzstreifen entlang der Sonnenrichtung; nachts spiegeln nasse Straßen die Lichtflecken der Laternen.
+  Trocken unverändert, Stufe Niedrig wie vorher.
   Nur Bild, die Wirkung des Wetters bleibt.
 
 ### Forschung (ein Baum mit 10 Stufen)

@@ -16,6 +16,7 @@ import { ROT } from '../render/camera.js';
 import { windDrift } from '../render/weatherfx.js';
 import { BALANCE } from '../data/balance.js';
 import { FINE_N, RELIEF } from '../game/relief.js';
+import { SHADE_GLSL, GLOSS_CLASSES, glossIndex } from './shade3d.js';
 
 const W = BALANCE.map.width;
 export const MAX_RAIN = 6000; // Tropfen im Puffer (Kachel größer als das Bild: nur ein Teil ist sichtbar)
@@ -291,15 +292,118 @@ const PUDDLE_MIRROR = 0.55; // Deckkraft der dunklen Spiegelung in der Pfütze
 const PUDDLE_SKY = 0.2; // Himmelsfarbe in der Pfütze (Anteil, dunkel)
 const PUDDLE_GLINT = 0.25; // Sonnenglanz in der Pfütze (Stärke)
 
+// Glanz – Nässe (Paket „Glanz – Nässe“, Vertrag docs/architektur/render3d.md „Glanz“): Mit Detail „gloss“ (uGlossTab der Klasse „wet“
+// über 0) rechnen Boden (wetGround) und Wege, Straßen, Pflaster (ways3d.js) die Nässe mit dem Baustein aus shade3d.js: Spiegelung des
+// Himmels (envColor) mit Fresnel (shadeSpec, shadeKd), Klassen „wet“ (nasser Belag) und „puddle“ (Pfütze) aus BALANCE.gloss3d. Ohne
+// „gloss“ (Stufe low) bleibt der Boden wie vorher (Zweig oben in wetGround) und die Wege trocken. Trocken (uWet 0) ändert sich nichts.
+// Aus der Draufsicht liegt das Spiegelbild der Sonne nie im Bild (bei Drehung 0 rund 58° neben dem Blick, gemessen): Der Glanz der
+// tiefen Sonne ist darum ein gestreckter Streifen aus Rauschen entlang der Sonnenrichtung (WET_STREAK), nicht der Glanzpunkt.
+export const WET_ASPH = 1; // Glanz auf Asphalt und Pflaster (grau, Anteil der Klasse „wet“)
+export const WET_SOIL = 0.45; // Glanz auf Erde, Feldwegen (bunt), Anteil
+export const WET_GRASS = 0.3; // Glanz auf Wiese und Feldern, Anteil
+const WET_SPEC = 1.6; // Verstärkung von shadeSpec (Himmelsspiegelung ist aus der Draufsicht schwach: Fresnel bei steilem Blick)
+const WET_RIPPLE = 0.18; // Regenringe: Störung der Normale in Pfützen (0 = glatt)
+const WET_STREAK = 0.3; // Glanzstreifen der tiefen Sonne (Abend, Morgen), mal Sonnenfarbe uSunSpec
+const WET_STREAK_LEN = 800; // Länge der Streifen entlang der Sonnenrichtung (px, Rauschmaßstab)
+const WET_STREAK_W = 70; // Breite der Streifen quer dazu (px)
+const WET_SUN_LOW = [0.6, 0.4]; // Sonnenhöhe (uLight.z): ab dem ersten Wert beginnt der Streifen, beim zweiten volle Stärke
+export const WET_LAMPS = 16; // Lichtflecken der Laternen, die nasse Straßen spiegeln (die der Bildmitte nächsten, ways3d.js)
+const WET_LAMP = 0.9; // Verstärkung der Lichtflecken auf nassen Straßen (Anteil ihrer Farbe)
+const WET_LAMP_LEN = 2.2; // Spiegelstreifen der Laterne zum Betrachter hin: Länge in Radien des Flecks
+
+const n2 = (v) => v.toFixed(2);
+const IW = glossIndex('wet');
+const IP = glossIndex('puddle');
+
+/**
+ * GLSL für Fragment-Shader mit Nässe (Boden, Wege): bindet SHADE_GLSL ein (envColor, shadeSpec, shadeKd; braucht GLOSS_UNIFORMS im
+ * Material) und uGlossTab. Erwartet vorher deklariert: sampler2D uNoise (a = weiches Rauschen, kachelbar), float uTime, float uWater.
+ * wetOn() = Detail „gloss“ an; wetPuddle(p, h, slope, path) = Pfützenmaske 0 … 1 (Weltlage p, Höhe h, Neigung, path = Belag 0 … 1);
+ * wetLook(col, n, L, eye, p, wk, gk, pud) = nasse Farbe (col beleuchtet, wk Nässe der Fläche, gk Glanz der Fläche, pud Pfütze), begrenzt auf 1.
+ */
+export const WET_GLSL = `
+uniform vec2 uGlossTab[${GLOSS_CLASSES.length}];
+${SHADE_GLSL}
+bool wetOn() {
+  return uGlossTab[${IW}].x > 0.0;
+}
+float wetNz(vec2 p, float s) {
+  return texture2D(uNoise, p / (256.0 * s)).a;
+}
+float wetPuddle(vec2 p, float h, float slope, float path) {
+  float calm = 1.0 - smoothstep(0.03, 0.14, slope);
+  float low = 1.0 - smoothstep(uWater + 4.0, uWater + 70.0, h);
+  float pn = 0.55 * wetNz(p + 1500.0, 5.0) + 0.45 * wetNz(p + 2600.0, 1.8) + ${n2(PUDDLE_LOW)} * low + ${n2(PUDDLE_PATH)} * path;
+  return smoothstep(${n2(PUDDLE_AT)}, ${n2(PUDDLE_AT + PUDDLE_SOFT)}, pn) * calm;
+}
+vec3 wetLook(vec3 col, vec3 n, vec3 L, vec3 eye, vec2 p, float wk, float gk, float pud) {
+  col *= 1.0 - ${n2(WET_DARK)} * wk;
+  float lum = dot(col, vec3(0.30, 0.59, 0.11));
+  col = mix(vec3(lum), col, 1.0 + ${n2(WET_SAT)} * wk);
+  vec2 rip = vec2(wetNz(p + vec2(uTime * 9.0, 0.0), 0.07), wetNz(p + vec2(31.0, -uTime * 8.0), 0.07)) - 0.5;
+  vec3 nw = normalize(n + vec3(rip * ${n2(WET_RIPPLE)} * pud, 0.0));
+  vec2 gm = vec2(mix(uGlossTab[${IW}].x * gk, uGlossTab[${IP}].x, pud), 0.0);
+  float fr = schlick(dot(nw, eye));
+  vec3 env = envColor(reflect(-eye, nw));
+  col = mix(col, col * 0.4 + env * ${n2(PUDDLE_SKY)}, pud * ${n2(PUDDLE_MIRROR)} * (0.7 + 0.6 * fr));
+  vec3 c = col * shadeKd(nw, eye, gm) + shadeSpec(col, nw, L, eye, gm) * ${n2(WET_SPEC)};
+  float low = smoothstep(${n2(WET_SUN_LOW[0])}, ${n2(WET_SUN_LOW[1])}, L.z);
+  if (low > 0.0 && gm.x > 0.0) {
+    vec2 s = normalize(L.xy + vec2(1e-5, 0.0));
+    vec2 q = vec2(dot(p, s) / ${WET_STREAK_LEN.toFixed(1)}, dot(p, vec2(-s.y, s.x)) / ${WET_STREAK_W.toFixed(1)});
+    float st = smoothstep(0.66, 0.9, texture2D(uNoise, q).a) * (0.6 + 0.4 * max(0.0, -dot(eye.xy, s)));
+    c += uSunSpec * (${n2(WET_STREAK)} * low * st * gm.x);
+  }
+  return min(c, 1.0);
+}`;
+
+/**
+ * GLSL von Boden und Wegen (wetGround, ways3d.js; Uniforms WET_LAMP_UNIFORMS, geteilt, je Bild von Ways3D.wetLamps gesetzt): Lichtflecken der Laternen spiegeln sich auf nasser Straße. uWetLamp[i] = Weltlage x, y, Radius, Stärke 0/1,
+ * uWetLampCol[i] = Farbe · Stärke (wie lights3d.js aCol), uWetLampN Anzahl. wetLamps(p, eye, gk) = zusätzliche Helligkeit: der Fleck
+ * selbst verstärkt und ein Spiegelstreifen zum Betrachter hin. Lichter liegen nach der Lichtstimmung (additiv), dieser Anteil darunter.
+ */
+export const WET_LAMP_UNIFORMS = {
+  uWetLamp: { value: Array.from({ length: WET_LAMPS }, () => new THREE.Vector4()) },
+  uWetLampCol: { value: Array.from({ length: WET_LAMPS }, () => new THREE.Vector3()) },
+  uWetLampN: { value: 0 },
+};
+export const WET_LAMP_GLSL = `
+uniform vec4 uWetLamp[${WET_LAMPS}];
+uniform vec3 uWetLampCol[${WET_LAMPS}];
+uniform int uWetLampN;
+vec3 wetLamps(vec2 p, vec3 eye, float gk) {
+  vec3 o = vec3(0.0);
+  vec2 e = normalize(eye.xy + vec2(1e-5, 0.0));
+  for (int i = 0; i < ${WET_LAMPS}; i++) {
+    if (i >= uWetLampN) break;
+    vec4 l = uWetLamp[i];
+    vec2 d = p - l.xy;
+    float r2 = dot(d, d) / (l.z * l.z);
+    float pool = r2 < 1.0 ? (1.0 - r2) * (1.0 - r2) : 0.0;
+    float a = dot(d, e) / l.z;
+    float b = dot(d, vec2(-e.y, e.x)) / l.z;
+    float st = a > 0.0 ? exp(-b * b * 9.0) * exp(-a / ${n2(WET_LAMP_LEN)}) * smoothstep(0.0, 0.4, a) : 0.0;
+    o += uWetLampCol[i] * (pool + 0.6 * st);
+  }
+  return o * ${n2(WET_LAMP)} * gk;
+}`;
+
 /**
  * Boden-Shader (FS_GROUND bzw. FS_GROUND3D aus ground3d.js) um nassen Boden erweitern: uWet 0 … 1 (Regen), dunkler und
- * satter, ruhige flache Flecken (Pfützen) spiegeln den Himmel (uSky, Fresnel mit uEye), Glanz der Sonne (uSun, uLight); im Winter gedämpft.
+ * satter, ruhige flache Flecken (Pfützen) spiegeln den Himmel, Glanz der Sonne; im Winter gedämpft. Mit Detail „gloss“ über wetLook
+ * (WET_GLSL, Himmel envColor mit Fresnel, Klassen „wet“ und „puddle“), sonst wie vorher (uSky, Fresnel mit uEye, uSun, uLight).
+ * Das Material braucht GLOSS_UNIFORMS (shade3d.js) und WET_LAMP_UNIFORMS.
  */
 export function wetGround(fs) {
-  const head = 'uniform float uWet;\nuniform vec3 uEye;\nuniform vec3 uSky;\nuniform vec3 uSun;\n';
+  const head = 'uniform float uWet;\nuniform vec3 uEye;\nuniform vec3 uSky;\nuniform vec3 uSun;\n' + WET_GLSL + '\n' + WET_LAMP_GLSL + '\n';
   const wet = `
   if (uWet > 0.001 && uSkirt < 0.5 && vH >= uWater) {
     float wk = uWet * (1.0 - 0.55 * uSnow);
+    if (wetOn()) {
+      float pud = wetPuddle(vPos, vH, slope, 1.0 - veg) * (1.0 - rk) * wk;
+      float gk = wk * mix(${n2(WET_SOIL)}, ${n2(WET_GRASS)}, veg) * (1.0 - rk);
+      col = min(wetLook(col, n, uLight, uEye, vPos, wk, gk, pud) + wetLamps(vPos, uEye, max(gk, pud)), 1.0);
+    } else {
     float calm = 1.0 - smoothstep(0.03, 0.14, slope);
     float low = 1.0 - smoothstep(uWater + 4.0, uWater + 70.0, vH);
     float pn = 0.55 * nz(vPos + 1500.0, 5.0) + 0.45 * nz(vPos + 2600.0, 1.8) + ${PUDDLE_LOW.toFixed(2)} * low + ${PUDDLE_PATH.toFixed(2)} * (1.0 - veg);
@@ -312,6 +416,7 @@ export function wetGround(fs) {
     col = mix(col, col * 0.4 + uSky * ${PUDDLE_SKY.toFixed(2)}, pud * ${PUDDLE_MIRROR.toFixed(2)} * (0.7 + 0.6 * fr));
     float sp = max(dot(reflect(-uLight, n), uEye), 0.0);
     col += uSun * (${WET_GLOSS.toFixed(2)} * pow(sp, 14.0) * (1.0 - rk) * wk + ${PUDDLE_GLINT.toFixed(2)} * pud * pow(sp, 90.0));
+    }
   }
   gl_FragColor = vec4(col, 1.0);`;
   return fs.replace('uniform float uSkirt;', 'uniform float uSkirt;\n' + head).replace('  gl_FragColor = vec4(col, 1.0);\n}', wet + '\n}');

@@ -1,0 +1,1 @@
+**Glanz – Nässe** (Wetter, nur Bild, Ansicht 3D ab Detail Mittel): Bei Regen spiegeln nasser Asphalt, Pflaster und Boden den Himmel mit Fresnel, Pfützen mit Regenringen liegen in Senken, auf Wegen und Plätzen, die tiefe Sonne zieht lange Glanzstreifen, und nachts spiegeln nasse Straßen die Lichtflecken der Laternen.

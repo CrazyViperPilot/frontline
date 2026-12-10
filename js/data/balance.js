@@ -10,7 +10,7 @@
 //   KI-Schwierigkeit difficulty (weitere KI-Werte: ai.js)
 //   Kampf, Gelände   height, slope, airFire, sightHeight, fogInterval, stealth, garrison, fortress, commander, formation, jets
 //   Wetter, Technik  weather, river (Forschung: js/data/research.js)
-//   Nur Optik        scars, animals, effects, graphics, detail3d, shadows3d, lights3d, wrecks3d, gloss3d
+//   Nur Optik        scars, animals, effects, graphics, detail3d, shadows3d, lights3d, wrecks3d, gloss3d, water3d
 //   Bewegung, Sicht  move, path (Wegsuche), fog, formation, scanStagger, spawnRing, shellSpeed, combat, notify (Meldedauern)
 //   Startmenü        menuDefaults
 //   Texte, Farben    resNames, teamNames, teamColors
@@ -503,11 +503,12 @@ export const BALANCE = {
       // bloom: Leuchten heller Stellen (render3d/bloom3d.js, post3d.bloom; nur mit hdr); aa: Kantenglättung (render3d/aa3d.js, post3d.aa; nur mit post)
       // dof: Tilt-Shift, Unschärfe zum oberen und unteren Bildrand (render3d/dof3d.js, post3d.dof; nur mit post und Tiefenbild; Pausenmenü „Tiefenschärfe“)
       // gloss: Glanz und Himmelsspiegelung der Objekte (render3d/shade3d.js, BALANCE.gloss3d); aus = alle Klassen matt (Bild wie ohne Glanz)
+      // tracks: Spurenkarte mit Fahrspuren, Brand und Asche (render3d/tracks3d.js)
       // fog: Höhennebel in Senken und über Wasser (render3d/fog3dpost.js, post3d.fog; nur mit post und Tiefenbild; ?fog=0)
       // shafts: Lichtschächte, Schatten im Höhennebel (render3d/fog3dpost.js Shafts3D, post3d.fog.shafts; nur mit fog und Sonnenschatten)
-      low: { treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false, post: false, ao: false, softFx: false, after: 0, land: false, grass: 0, wear: 0, hdr: false, bloom: false, aa: false, dof: false, gloss: false, fog: false, shafts: false },
-      mid: { treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true, post: true, ao: true, softFx: true, after: 0.5, land: true, grass: 0, wear: 1, hdr: true, bloom: false, aa: true, dof: false, gloss: true, fog: true, shafts: false },
-      high: { treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true, post: true, ao: true, softFx: true, after: 1, land: true, grass: 1, wear: 1, hdr: true, bloom: true, aa: true, dof: true, gloss: true, fog: true, shafts: true },
+      low: { tracks: false, treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false, post: false, ao: false, softFx: false, after: 0, land: false, grass: 0, wear: 0, hdr: false, bloom: false, aa: false, dof: false, gloss: false, fog: false, shafts: false },
+      mid: { tracks: true, treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true, post: true, ao: true, softFx: true, after: 0.5, land: true, grass: 0, wear: 1, hdr: true, bloom: false, aa: true, dof: false, gloss: true, fog: true, shafts: false },
+      high: { tracks: true, treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true, post: true, ao: true, softFx: true, after: 1, land: true, grass: 1, wear: 1, hdr: true, bloom: true, aa: true, dof: true, gloss: true, fog: true, shafts: true },
     },
     phone: 'mid',
     desktop: 'high',
@@ -530,6 +531,15 @@ export const BALANCE = {
   // blades: Halme je Büschel; height: Halmhöhe (Welt-px) mit Streuung spread; wind: Auslenkung der Spitze (Welt-px), gust: Böen dazu,
   // speed: Takt des Wiegens
   grass3d: { cell: 6, minZoom: 1.1, fade: 0.5, max: 30000, blades: 6, height: 2.4, spread: 0.45, wind: 0.8, gust: 0.7, speed: 1.6 },
+  // Spurenkarte (nur Darstellung): texel = Welt-px je Texel, maxSize = größte Texturkante; minMove/maxMove = kürzeste
+  // Strecke / größte Strecke ohne Sprung (Welt-px). Offset = Spurabstand zur Fahrzeugmitte × Radius, Width = halbe Stempelbreite.
+  // impactRadius = Brandradius in Welt-px vor Effektgrößenfaktor, craterScale = Faktor für Kraterradius. fadeEvery = Spielsekunden
+  // je Verblassdurchlauf, fadeSteps = dabei abgezogene 8-Bit-Stufen für Spur, Brand, Asche, Frische.
+  // dirtDark/snowDark = Abdunklung der Spur auf Erde/Schnee, grassBurn = Brandstärke ab der kein Gras wächst.
+  tracks3d: {
+    texel: 6, maxSize: 2048, minMove: 5, maxMove: 90, trackOffset: 0.64, wheelOffset: 0.63, trackWidth: 6.5, wheelWidth: 4.5,
+    impactRadius: 28, craterScale: 1.3, fadeEvery: 8, fadeSteps: [6, 8, 8, 26], dirtDark: 0.37, snowDark: 0.58, grassBurn: 0.24,
+  },
   // Kampfeffekte der Ansicht 3D (rein optisch, render3d/fx3d.js): Nachwirkungen eines Einschlags, nachdem der Feuerball (effects.life.explosion)
   // vorbei ist; Zeiten in Spielsekunden (Pause hält sie an), Maße in Welt-px × Größe des Einschlags (SIZE in render/fx.js).
   fx3d: {
@@ -538,6 +548,13 @@ export const BALANCE = {
     clods: { life: 1.3, n: 9, speed: 70, up: 110, fall: 190 }, // Erdklumpen: Flugzeit (s), Anzahl, seitlich und aufwärts (px/s), Fall (px/s²)
     max: 48, // so viele Einschläge merkt sich die Ansicht höchstens (älteste fallen weg)
     columnSpread: 2.6, // Rauchsäulen mit weichem Rauch: Halbmesser wächst bis zum (1 + so viel)-fachen (sonst 1,8)
+    // Kamerawackeln bei großen Einschlägen nahe der Bildmitte (render3d/camera3d.js shakeOffset; nur three-Kamera, Klicks und Minikarte bleiben):
+    // amp Ausschlag (CSS-px) bei Größe 1 in der Mitte, max größter Gesamtausschlag (CSS-px), life Dauer (s, höchstens effects.life.explosion),
+    // freq Schwingungen je s (Hz), reach Entfernung von der Bildmitte (Welt-px) bis 0, minSize kleinste Größe (SIZE in render/fx.js; hit 0,75 wackelt nicht)
+    shake: { amp: 6, max: 14, life: 0.45, freq: 22, reach: 800, minSize: 1 },
+    // Feuerschein im weichen Rauch (Form SMOKE in render3d/fx3d.js) über Feuer, brennenden Wracks und Häusern: Stärke am Tag und bei Nacht
+    // (dazwischen nach lights3d.night), reach Höhe in der Rauchsäule (Phase 0 … 1), color Lichtfarbe (RGB); bei HDR mit post3d.emit.fire
+    fireLit: { day: 0.22, night: 0.85, reach: 0.72, color: [255, 118, 34] },
   },
   // Nachbearbeitung der Ansicht 3D (rein optisch, render3d/post3d.js; an ab Detailstufe Mittel; ersetzt dort die Umrisslinien).
   // ao: Kontaktschatten aus der Tiefe (k Stärke 0 … 1, radius Abstand der Proben in CSS-Pixeln, range Welt-px: weiter vorne liegende
@@ -651,6 +668,70 @@ export const BALANCE = {
     },
     hdrMax: 1,
   },
+  // Wasser der Ansicht 3D (rein optisch, Paket „Wasser“, render3d/ground3d.js FS_WATER, render3d/fx3d.js):
+  // Spiegelung des Himmels über envColor (shade3d.js) mit Fresnel, Sonnenglitzern (bei HDR über 1 für Bloom),
+  // zwei wandernde Wellen-Rauschlagen (Flussrichtung oder Wind), Farbe nach Tiefe mit durchscheinendem Grund,
+  // weicher Uferschaum, Einschlag-Fontäne und Gischt im Wasser sowie Spritzer und Kielwelle für Fahrzeuge in Furten.
+  water3d: {
+    // Wellen: zwei wandernde Rauschlagen; wind = Windrichtung [x, y] (wenn keine Flussrichtung vorliegt),
+    // scale1/2 = Kachelgröße des Rauschens, speed1/2 = Geschwindigkeit (Welt-px/s), angle2 = Winkel der zweiten Lage (rad),
+    // warp = leichte Wellenkrümmung (Welt-px), normal = Neigungsstärke für Spiegelung und Glitzern, calmDepth = Tiefe bis volle Wellen
+    wave: {
+      wind: [0.9, 0.43],
+      scale1: 2.5,
+      speed1: 24,
+      scale2: 1.45,
+      speed2: 17,
+      angle2: 0.55,
+      warp: 8,
+      normal: 1.55,
+      calmDepth: 3.5,
+    },
+    // Tiefe und Grund: shallow/deep = Wasserfarbe [r, g, b] 0…1, bed = durchscheinender Grund (Sand/Kies) im Flachen,
+    // bedDepth = Tiefe (px) für den Grund, bedAlpha = Sichtbarkeit des Grundes, deepDepth = Tiefe bis volles Tiefwasser,
+    // deepDark = Abdunklung im tiefen Wasser
+    depth: {
+      shallow: [0.3, 0.51, 0.5],
+      deep: [0.09, 0.2, 0.3],
+      bed: [0.48, 0.52, 0.4],
+      bedDepth: 12,
+      bedAlpha: 0.45,
+      deepDepth: 48,
+      deepDark: 0.38,
+    },
+    // Fresnel-Spiegelung des Himmels (envColor): f0 = senkrechter Anteil, pow = Steilheit, strength = Stärke,
+    // shallowMul = Anteil im flachen Wasser (tief = 1)
+    fresnel: { f0: 0.05, pow: 3.5, strength: 0.85, shallowMul: 0.42 },
+    // Sonnenglitzern (Blinn-Phong, bei HDR bis 1 + gloss3d.hdrMax über Weiß für Bloom):
+    // broadPow/broadK = breiter Schimmer, sharpPow/sharpK = scharfes Funkeln, winterMul = Abschwächung im Winter
+    glint: { broadPow: 18, broadK: 0.11, sharpPow: 260, sharpK: 1.65, winterMul: 0.5 },
+    // Uferschaum: width = Grundbreite (px Tiefe), vary = Rausch-Streuung, edge = weicher heller Ufersaum, k = Deckkraft
+    foam: { width: 3.4, vary: 2.0, edge: 2.0, k: 0.72 },
+    // Einschlag im Wasser (render3d/fx3d.js): Fontäne, Gischt und Wellenring statt Erdklumpen und Staub
+    splash: {
+      life: 1.6, // Flugdauer der Wasserfontäne (s)
+      jets: 12, // aufsteigende Wasserstrahlen und Tropfen
+      up: 145, // Aufwärtsgeschwindigkeit (Welt-px/s)
+      speed: 42, // seitliche Streuung (Welt-px/s)
+      fall: 230, // Fallbeschleunigung (Welt-px/s²)
+      mistLife: 2.2, // Dauer der Gischt-Wolke (s)
+      mistPuffs: 8, // Gischt-Schwaden
+      mistReach: 34, // Ausbreitung der Gischt (Welt-px)
+      mistK: 0.62, // Deckkraft der Gischt
+      ringLife: 2.0, // Dauer des Wellenrings am Einschlagort (s)
+      ringReach: 44, // größter Radius des Wellenrings (Welt-px)
+    },
+    // Fahrzeuge in Furten (render3d/fx3d.js): Spritzer und V-Kielwelle bei Bewegung durch seichtes Wasser
+    ford: {
+      minSpeed: 8, // Mindestbewegung (Welt-px/s), ab der Kielwelle und Spritzer entstehen
+      wakeLen: 38, // Länge der V-Kielwelle hinter dem Fahrzeug (Welt-px)
+      wakeSpread: 0.52, // Öffnung der V-Kielwelle (Breite / Länge)
+      wakeAlpha: 0.58, // Deckkraft der Kielwelle
+      splashes: 5, // Spritzer je Fahrzeug (skaliert mit Detailstufe)
+      splashH: 13, // maximale Spritzhöhe (Welt-px)
+      splashAlpha: 0.72, // Deckkraft der Spritzer
+    },
+  },
   // Bildrate (Pausenmenü „Bildrate“, nur Darstellung): höchstens so viele Bilder je Sekunde (0 = frei, so schnell wie der Bildschirm).
   // 60 reichen für ein Echtzeit-Strategiespiel und schonen Grafikkarte, Lüfter und Akku auf 120- bis 144-Hz-Bildschirmen.
   frameCap: {
@@ -660,7 +741,7 @@ export const BALANCE = {
     weak: '60',
   },
   shadows3d: {
-    levels: { off: null, mid: { size: 1024, radius: 1 }, high: { size: 2048, radius: 2 } },
+    levels: { off: null, mid: { size: 1024, radius: 1.5 }, high: { size: 2048, radius: 2 } },
     phone: 'mid',
     desktop: 'high',
     weak: 'off', // schwaches Gerät (BALANCE.graphics.weak): Standard ohne Schattenkarte
@@ -668,6 +749,20 @@ export const BALANCE = {
     snap: 128,
     opacity: { none: 0.4, day: 0.42, morning: 0.36, evening: 0.36, night: 0.2 },
     bias: -0.0005,
+    // Weiche Schatten (Paket „Weiche Schatten“, sun3d.js passt THREE.ShaderChunk.shadowmap_pars_fragment zentral an):
+    // Stufe high nutzt PCSS (Blockersuche + Halbschatten nach Abstand Empfänger–Blocker und Sonnengröße),
+    // Stufe mid feste weiche Poisson-Filterung (billiger, ohne Rauschen je Bildpixel).
+    // sunSize: scheinbare Sonnengröße (Schattenkarten-Breiten je Tiefeneinheit, größer = weicherer Halbschatten mit Abstand)
+    // blockerSamples: Proben der Blockersuche auf Stufe high (PCSS, zusätzlich zum Mittelpunkt gegen schmale Werfer)
+    // filterSamples: Poisson-Proben der Filterung je Stufe (mid fest auf Hardware-PCF, high variabel nach Halbschattenbreite)
+    // minPenumbra / maxPenumbra: kleinste und größte Halbschattenbreite in Texeln der Schattenkarte (high)
+    soft: {
+      sunSize: 0.05,
+      blockerSamples: 12,
+      filterSamples: { mid: 8, high: 16 },
+      minPenumbra: 1.0,
+      maxPenumbra: 10.0,
+    },
     // Kleinkram ohne Schatten (Paket „Schattenwerfer und Fernform 3D“): Arten, deren ganze Sätze auf dieser Stufe nicht in die
     // Schattenkarte kommen (Ebene CAST aus, im Bild unverändert, kein zusätzlicher Draw-Call). bench Parkbank, bale Heuballen, crate
     // Versorgungskiste (Props3D), fern Farn (Nature3D). Stufe fehlt: alles wirft. Auf Mittel (1024 Texel) sind ihre Schatten nur ein

@@ -204,7 +204,7 @@ export const KEYS = [
     `nach jedem Start und jeder Landung ist der Luftraum ${AIR.heli.sep} s gesperrt, mit Tower ${AIR.heli.sepAtc} s; ` +
     `bei knappem Treibstoff oder leeren Waffen fliegt er selbst heim · gebaut an einer Straße oder einem Rollfeld mit Bahn; ` +
     `ausgebildet über eine Straße zum Lager oder einen Kerosintank bzw. ein Munitionslager mit Straße im Umkreis`],
-  ['Außenlager', `Jedes Lager außer dem Hauptlager (je eines im Radius jeder vorderen FOB, ersetzt die frühere Lagerhalle): füllt sich über die ` +
+  ['Außenlager', `Jedes Lager außer dem Hauptlager (im gesamten Stadtgebiet frei baubar sowie je eines im Radius jeder vorderen FOB, ersetzt die frühere Lagerhalle): füllt sich über die ` +
     `Straße aus dem Hauptlager mit Baumaterial, Munition und Treibstoff (bis ${BALANCE.logistics.capitalCap} je Sorte; im Hauptlager bleiben ${CITY.warehouse.keep}); ` +
     `LKW laden dort (Laden und Lager anklicken oder Rechtsklick) · Einheiten im Umkreis von ${CITY.warehouse.radius} px füllen nach. Das Lager füllt auch vordere FOBs bis ${CITY.warehouse.feed.reach} px selbst auf (nahe zuerst) · ` +
     `Kaserne, Fabrikhalle und Heliport in seiner Nähe werden über es versorgt (kürzerer Weg als zum Hauptlager) · zerstört ist sein Vorrat verloren`],
@@ -227,7 +227,7 @@ export const KEYS = [
   ['F4', `Luftschlag (auch der Knopf „✈ Luftschlag“ rechts): Ziel oder Punkt anklicken; bis zu ${CITY.air.strike.maxJets} startbereite Jets mit ` +
     'Bodenwaffen (F-16, Su-27, A-10) starten, greifen an und landen danach wieder'],
   ['F2', 'Ton an/aus (auch der Lautsprecher-Knopf oben) · Lautstärke für Geräusche und Musik im Start- und Pausenmenü (P)'],
-  ['Grafik', 'im Pausenmenü (P): Bildauflösung, Schatten (Mittel: Bänke, Ballen und Kisten nur mit gemaltem Schatten, Farne ohne), Detail (Niedrig: grobe Bäume und Büsche, weniger Regen, Schnee ' +
-    'und Rauch, kein weicher Rauch, kein Staub und Nachrauch nach Einschlägen, keine Nachbearbeitung mit Dunst, HDR-Lichtern und Kantenglättung, kein Glanz auf Lack und Metall; Leuchtschein um Explosionen und Lichter und Tiefenschärfe nur auf Hoch), Tiefenschärfe (Unschärfe zum oberen und unteren Bildrand wie bei einem Miniaturmodell, nah herangezoomt kaum zu sehen; An/Aus) und Bildrate (Standard höchstens 60 Bilder je Sekunde, Frei = so oft wie der Bildschirm); schwache Geräte starten mit Leistung, ohne Schatten und mit niedrigem Detail'],
+  ['Grafik', 'im Pausenmenü (P): Bildauflösung, Schatten (Hoch: weiche Schatten mit Halbschatten nach Abstand; Mittel: feste weiche Filterung, Bänke, Ballen und Kisten nur mit gemaltem Schatten, Farne ohne), Detail (Niedrig: grobe Bäume und Büsche, weniger Regen, Schnee ' +
+    'und Rauch, kein weicher Rauch, kein Staub und Nachrauch nach Einschlägen, keine Fahrspuren und Brandringe, keine Nachbearbeitung mit Dunst, HDR-Lichtern und Kantenglättung, kein Glanz auf Lack und Metall; Leuchtschein um Explosionen und Lichter und Tiefenschärfe nur auf Hoch), Tiefenschärfe (Unschärfe zum oberen und unteren Bildrand wie bei einem Miniaturmodell, nah herangezoomt kaum zu sehen; An/Aus), Bildschirmwackeln (kurzes Wackeln bei großen Einschlägen nahe der Bildmitte; An/Aus, bei reduzierter Bewegung im System standardmäßig aus) und Bildrate (Standard höchstens 60 Bilder je Sekunde, Frei = so oft wie der Bildschirm); schwache Geräte starten mit Leistung, ohne Schatten und mit niedrigem Detail'],
   ['Minimap', 'Linksklick = Kamera, Rechtsklick = Bewegen'],
 ];

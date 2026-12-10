@@ -513,7 +513,7 @@ function enemyNear(game, c) {
  * ragen: eine Zelle zählt, wenn höchstens ⌊n/2⌋ Zellen entfernt Gebiet liegt (Fabrikhalle 5 × 5 bis 2 Zellen, Werk 2 × 2 bis 1 Zelle), so
  * dass am Gebietsrand Platz für Großbauten bleibt; die Mitte liegt dabei im oder am Gebiet. Andere Regeln gelten für jede Zelle.
  */
-function inClaim(c, i, kind) {
+export function inClaim(c, i, kind) {
   if (c.claim[i]) return true;
   const d = kind ? Math.floor(sizeOf(kind) / 2) : 0;
   if (!d) return false;

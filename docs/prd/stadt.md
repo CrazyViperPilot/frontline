@@ -11,8 +11,8 @@ Aus: wie bisher, die Hauptstadt hat unendlich Baumaterial, Munition und Treibsto
 Ihr Raster deckt **die ganze Karte** (je Zelle 64 × 64 px); gebaut wird **überall** (Quelle aller Werte: `js/data/city.js`, Logik `js/game/city/`).
 **Rathaus und Lager** (Paket „Rathaus und Lager“): Die erste FOB heißt **Rathaus**; sie gibt Bau- und Sichtradius (1000 px), forscht,
 schickt Nachschub und entscheidet die Partie, hält aber keinen Vorrat. Alle Waren (BM, MUN, TS, Stahl, Kerosin) liegen im **Lager**,
-dem **Hauptlager**, einem Großbau 2 × 2 der Stadt (nur Geld, 300) im Rathausradius. Zum Start steht es schon im Startviertel. Weitere Lager
-(je eines im Radius jeder vorderen FOB) sind **Außenlager** und füllen sich über die Straße daraus (§15 „Straßentransport“).
+dem **Hauptlager**, einem Großbau 2 × 2 der Stadt (nur Geld, 300). Zum Start steht es schon im Startviertel. Weitere Lager
+(im gesamten eigenen Stadtgebiet frei baubar, im Radius jeder vorderen FOB weiterhin höchstens eines) sind **Außenlager** und füllen sich über die Straße daraus (§15 „Straßentransport“).
 Das Lager ist **endlich** (Start 1500 BM, 600 MUN, 1000 TS, höchstens 100 000 je Sorte; vordere FOBs weiter 3000) und wird nur von den
 **Werken** der Stadt gefüllt, die ihre Rohwaren über die **Einfuhr** holen und ihre Waren über **Straßen** liefern (§15 „Import“,
 „Straßentransport“); Straßen am Lager und am Rathaus zählen als Anschluss. LKW laden am Lager und fahren zu den vorderen FOBs; ist es

@@ -3,6 +3,85 @@
 Laufender Plan (Stand 2026-12-10). Jede Sitzung liest nur die Übersicht und ihren eigenen Auftrag. Erledigt → nach `docs/archiv/`
 (macht die Gesamtabnahme, Welle 9).
 
+## Stand (2026-12-10, 15:40 UTC)
+
+Wer was baut, in welcher Umgebung. Fremd = ohne Release, nur Zweig; kommt über „Fremde Zweige zusammenführen“ nach `main`.
+
+| Welle | Paket | Umgebung, Modell, Stufe | Stand |
+|---|---|---|---|
+| 1–3 | Grafik HDR (Grundlage, Bloom, Kantenglättung, Leuchtende Quellen, Abnahme) | Claude | auf main, v5.393 / v5.397 |
+| 1 | Weiche Schatten | fremd: Neon (Gemini), medium | auf main, v5.403 |
+| 4 | Tilt-Shift | Claude Sonnet, high | auf main, v5.398 |
+| 4 | Glanz – Grundlage | Claude Opus, high | auf main, v5.399 |
+| 4 | Spuren | fremd: ChatGPT (`codex/spuren`) | auf main, v5.402 |
+| 4 | Kamerawackeln und Feuerschein | fremd: Neon (Gemini), medium | auf main, v5.401 |
+| 4→5 | Fremde Zweige zusammenführen (Spuren, Kamerawackeln, Weiche Schatten) | Antigravity | auf main, v5.401–v5.403 |
+| 5 | Glanz – Fahrzeuge | Neon (Gemini), medium | auf main, v5.400 (direkt, ohne Abnahme) |
+| 5 | Glanz – Gebäude | Opus, medium | gepusht: `claude/bold-feynman-rnaxc7` |
+| 5 | Glanz – Nässe | Opus, medium | läuft, noch kein Zweig |
+| 5 | Wasser | fremd: Neon (Gemini), high | auf main, v5.407 |
+| 5 | Bodennebel und Lichtschächte | Claude Code Opus, high | beide Schritte auf `claude/great-hopper-1zt3tj`, Release steht aus |
+| 6 | Fremde Zweige zusammenführen (nur Wasser) | – | erledigt (v5.407 direkt auf main) |
+| 6 | Glanz – Abnahme | Claude Opus, medium | wartet auf Nässe; führt Gebäude und Nässe zusammen, prüft Fahrzeuge auf main mit |
+| 7 | Gefechtslicht, Zerstörung – Grundlage | Claude Sonnet high / Opus high | wartet auf Glanz – Abnahme |
+
+```mermaid
+flowchart TD
+  classDef done fill:#2e7d32,stroke:#1b5e20,color:#fff
+  classDef run fill:#f9a825,stroke:#f57f17,color:#000
+  classDef pushed fill:#c0ca33,stroke:#827717,color:#000
+  classDef wait fill:#eceff1,stroke:#90a4ae,color:#455a64
+  classDef here fill:#d32f2f,stroke:#b71c1c,color:#fff
+
+  subgraph W1["Welle 1–3: HDR"]
+    HDR["HDR Grundlage, Bloom, Kantenglättung,<br/>Leuchtende Quellen, Abnahme<br/>✔ v5.393–v5.397"]:::done
+    WS["Weiche Schatten<br/>✔ v5.403"]:::done
+  end
+  subgraph W4["Welle 4"]
+    TS["Tilt-Shift<br/>✔ v5.398"]:::done
+    GG["Glanz – Grundlage<br/>✔ v5.399"]:::done
+    SP["Spuren<br/>✔ v5.402"]:::done
+    KW["Kamerawackeln + Feuerschein<br/>✔ v5.401"]:::done
+  end
+  subgraph W5["Welle 5"]
+    GF["Glanz – Fahrzeuge<br/>✔ v5.400"]:::done
+    GB["Glanz – Gebäude<br/>Opus medium<br/>Zweig gepusht"]:::pushed
+    GN["Glanz – Nässe<br/>Opus medium<br/>läuft"]:::run
+    WA["Wasser<br/>✔ v5.407"]:::done
+    BN["Bodennebel + Lichtschächte<br/>Claude Code Opus high<br/>Release steht aus"]:::run
+  end
+  subgraph W6["Welle 6"]
+    GA["Glanz – Abnahme<br/>Claude Opus medium<br/>Gebäude + Nässe"]:::wait
+  end
+  subgraph W7["Welle 7"]
+    GL["Gefechtslicht<br/>Sonnet high"]:::wait
+    ZG["Zerstörung – Grundlage<br/>Opus high"]:::wait
+  end
+  subgraph W8["Welle 8"]
+    ZT["Zerstörung – Trümmer + Brand<br/>Sonnet high"]:::wait
+  end
+  subgraph W9["Welle 9"]
+    GES["Grafik – Gesamtabnahme<br/>Opus high"]:::wait
+  end
+  HERE(("Wir<br/>stehen hier")):::here
+  HERE -.-> W5
+
+  HDR --> TS & GG & KW
+  GG --> GF & GB & GN
+  GG --> WA
+  KW --> WA
+  TS --> BN
+  GF & GB & GN --> GA
+  BN -.->|nie gleichzeitig releasen| GA
+  GA --> GL & ZG
+  SP --> GL
+  ZG --> ZT
+  GL --> ZT
+  ZT & BN & WA & WS --> GES
+```
+
+Wer den Stand ändert (Paket fertig, neu vergeben): Tabelle und Diagramm hier nachführen.
+
 ## Was es schon gibt (gemessen)
 
 - Nachbearbeitung `js/render3d/post3d.js`: Kontaktschatten, Luftdunst, Farbabstimmung; Zwischenbild 8 Bit je Kanal (post3d.js:95),
@@ -37,6 +116,8 @@ Eigenständige Pakete führen sich selbst nach `main` zusammen (CLAUDE.md, Zusam
 
 ## Wellen
 
+Geplante Modelle; wer tatsächlich baut: Abschnitt „Stand“.
+
 | Welle | Paket | Modell | Aufwand | Voraussetzung |
 |---|---|---|---|---|
 | 1 | Grafik HDR – Grundlage | Opus | high | – |
@@ -47,10 +128,10 @@ Eigenständige Pakete führen sich selbst nach `main` zusammen (CLAUDE.md, Zusam
 | 4 | Glanz – Grundlage | Opus | high | HDR – Abnahme |
 | 4 | Spuren | Sonnet | high | – |
 | 4 | Kamerawackeln und Feuerschein | Sonnet | medium | HDR – Abnahme |
-| 5 | Glanz – Fahrzeuge / Gebäude / Nässe (parallel) | Neon (Google); in Claude Sonnet | high | Glanz – Grundlage |
-| 5 | Wasser | Neon (Google); in Claude Sonnet | high | Glanz – Grundlage, Kamerawackeln |
-| 5 | Bodennebel und Lichtschächte | Neon (Google); in Claude Opus | high | Tilt-Shift |
-| 6 | Fremde Zweige zusammenführen (Wasser, Bodennebel) | Opus | high | beide Zweige gepusht |
+| 5 | Glanz – Fahrzeuge / Gebäude / Nässe (parallel) | Sonnet | high | Glanz – Grundlage |
+| 5 | Wasser | Sonnet | high | Glanz – Grundlage, Kamerawackeln |
+| 5 | Bodennebel und Lichtschächte | Opus | high | Tilt-Shift |
+| 6 | Fremde Zweige zusammenführen (was fremd gebaut wurde) | Opus | medium | Zweige gepusht |
 | 6 | Glanz – Abnahme | Opus | medium | Glanz-Teilpakete; erst nach dem Zusammenführen davor (beide machen einen Release) |
 | 7 | Gefechtslicht | Sonnet | high | Glanz – Abnahme, Spuren |
 | 7 | Zerstörung – Grundlage | Opus | high | Glanz – Abnahme |
@@ -78,7 +159,7 @@ Eine Sitzung weiß nicht, was fertig ist oder parallel läuft.
 | 3 | „Grafik HDR – Abnahme“ |
 | 4 | „Tilt-Shift“, „Glanz – Grundlage“, „Spuren“, „Kamerawackeln und Feuerschein“ |
 | 5 | „Glanz – Fahrzeuge“, „Glanz – Gebäude“, „Glanz – Nässe“, „Wasser“, „Bodennebel und Lichtschächte“ |
-| 6 | erst „Fremde Zweige zusammenführen“ (Wasser, Bodennebel), danach „Glanz – Abnahme“ |
+| 6 | erst „Fremde Zweige zusammenführen“ (Wasser), danach „Glanz – Abnahme“ |
 | 7 | „Gefechtslicht“, „Zerstörung – Grundlage“ |
 | 8 | „Zerstörung – Trümmer und Brand“ |
 | 9 | „Grafik – Gesamtabnahme“ |
@@ -86,7 +167,7 @@ Eine Sitzung weiß nicht, was fertig ist oder parallel läuft.
 Nächste Welle: wenn die Berichte einen Commit auf main nennen; nach Teilpaketen (Welle 2, Glanz-Teile in Welle 5), wenn alle ihre
 Zweige gepusht haben. Zu früh gestartet ist harmlos: Jeder Auftrag prüft seine Voraussetzung und bricht sonst ab.
 „Weiche Schatten“ und „Spuren“ hängen an keiner Welle und können jederzeit laufen.
-Welle 5 läuft bei Neon (Google), siehe „Welle 5 bei Neon“ im nächsten Abschnitt.
+Welle 5 läuft verteilt (Neon, Opus, Claude Code), siehe „Stand“ und „Welle 5 verteilt“ im nächsten Abschnitt.
 
 ## Pakete außerhalb von Claude (ChatGPT, Codex …)
 
@@ -117,13 +198,14 @@ Bericht: je Zweig zusammengeführt ja/nein mit Grund, Release-Version, Messwerte
 Aufwand medium; high, wenn ein Zweig offene Messentscheidungen hat (Bodennebel: Lichtschächte, 2-ms-Regel). Offene
 Messentscheidungen hier treffen: messen, Schalter je Detailstufe setzen, im Bericht begründen.
 
-### Welle 5 bei Neon (Google)
+### Welle 5 verteilt
 
-Alle fünf Sitzungen der Welle 5 laufen bei Neon, parallel, je mit Kurzprompt und dem Anhang oben. Start, sobald Welle 4 auf
-`main` ist: Tilt-Shift, Glanz – Grundlage und (über „Fremde Zweige zusammenführen“) Kamerawackeln.
+Wer welches Paket baut: Abschnitt „Stand“. Die Glanz-Teile pushen in jeder Umgebung nur ihren Zweig (gemeinsamer Anfang);
+Wasser läuft fremd mit dem Anhang oben; Bodennebel läuft in Claude Code und führt sich selbst nach `main` zusammen
+(vor dem Release erneut `git pull origin main`).
 
-Danach, nacheinander und nie gleichzeitig (jeder macht einen Release):
-1. „Fremde Zweige zusammenführen“ mit den Zweigen von Wasser und Bodennebel (Opus, high).
+Danach, nacheinander und nie gleichzeitig (jeder macht einen Release; Bodennebel ebenso):
+1. „Fremde Zweige zusammenführen“ mit dem Zweig von Wasser (Opus, medium).
 2. „Glanz – Abnahme“ (Opus, medium): findet die drei Glanz-Zweige selbst.
 
 ---
@@ -508,14 +590,15 @@ Paket „Glanz – Abnahme“ (Frontline). Lies CLAUDE.md, js/render3d/CLAUDE.md
 Zweige selbst finden: git fetch --unshallow origin (die Kopie ist flach, sonst kein merge-base), dann
 git fetch origin '+refs/heads/*:refs/remotes/origin/*' (alle Zweige, auch codex/… aus ChatGPT). Kandidaten sind Zweige, die den Commit
 „Glanz – Grundlage“ enthalten (git merge-base --is-ancestor) und noch nicht in origin/main sind. Zuordnung über
-git diff --name-only origin/main...<zweig>: Fahrzeuge ändern js/render3d/units3d.js, Gebäude js/render3d/kit3d.js,
-Nässe js/render3d/weather3d.js. Keine Kandidaten sind Zweige von Wasser (Diff enthält „water3d“) und Bodennebel
+git diff --name-only origin/main...<zweig>: Gebäude ändern js/render3d/kit3d.js, Nässe js/render3d/weather3d.js.
+„Glanz – Fahrzeuge“ ist schon auf main (v5.400): nicht suchen, aber in Durchsicht und Fotos mit abstimmen. Keine Kandidaten sind Zweige von Wasser (Diff enthält „water3d“) und Bodennebel
 (ändert js/render3d/fog3dpost.js). Je Paket genau ein Treffer: nehmen. Kein Treffer oder mehrere: nichts zusammenführen,
 abbrechen und die Kandidaten mit letztem Commit melden.
-Die drei Zweige nacheinander mergen. Konflikte in BALANCE.gloss3d: alle Klassen behalten; erzeugte Tabellen in docs/prd mit npm run docs neu erzeugen.
-Durchsicht der drei Zweige (Begrenzung ohne HDR, keine neuen Draw-Calls, Nacht stimmig). Gemeinsam abstimmen: Glanz darf Einheiten und
+Die beiden Zweige nacheinander mergen. Konflikte in BALANCE.gloss3d: alle Klassen behalten; erzeugte Tabellen in docs/prd mit npm run docs neu erzeugen.
+Durchsicht der beiden Zweige und von Fahrzeuge auf main (Begrenzung ohne HDR, keine neuen Draw-Calls, Nacht stimmig). Gemeinsam abstimmen: Glanz darf Einheiten und
 Teamfarben nicht unleserlich machen. Fotos Tag, Abend, Nacht, Regen vorher/nachher; bench3d, Bildrate desktop/phone.
-Doku (PRD, Hilfe falls betroffen, Feature-Landkarte), npm test, nach CLAUDE.md zusammenführen, release, nach main pushen (erlaubt).
+Doku (PRD, Hilfe falls betroffen, Feature-Landkarte), npm test, nach CLAUDE.md zusammenführen (vor dem Release erneut
+git pull origin main: Bodennebel kann parallel releasen), release, nach main pushen (erlaubt).
 Arbeitsteilung: Durchsicht und Abstimmung selbst; Fotos, Messungen, Testläufe an Haiku-Hilfsagenten (Aufwand high).
 Bericht mit 3 Vergleichsbildern im Arbeitsordner.
 ```

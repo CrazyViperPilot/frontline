@@ -9,6 +9,13 @@
 //      Täler richtig), 2. Tiefe löschen, 3. Kamera Ebene 0: Einheiten und Billboards wie bisher, Schattenkarte nicht neu.
 // So liegen die Schatten wie die alten gemalten über Bodenmarken und Wegen, unter Einheiten und Billboards; FS_GROUND bleibt unverändert.
 //
+// Weiche Schatten (Paket „Weiche Schatten“, BALANCE.shadows3d.soft): THREE.ShaderChunk.shadowmap_pars_fragment wird einmal zentral vor
+// dem ersten Kompilieren ersetzt, damit Schattenfänger (ShadowMaterial) und Gebäude-Baukasten (kit3d.js) exakt dasselbe Verfahren
+// nutzen. In three r187 bindet PCFShadowMap eine Hardware-Vergleichstextur (sampler2DShadow), BasicShadowMap rohe Tiefe (sampler2D):
+//   - Stufe mid  → PCFShadowMap: feste Vogel-Poisson-Filterung ohne Drehung je Bildpixel (flimmerfrei, billig).
+//   - Stufe high → BasicShadowMap: PCSS (Blockersuche in der Tiefenkarte, Halbschattenbreite aus Abstand Empfänger–Blocker und
+//     Sonnengröße, danach feste Vogel-Poisson-Filterung: am Fuß des Werfers scharf, mit Abstand weicher).
+//
 // Schattenkarte über dem Ausschnitt: die vier Bildecken auf der niedrigsten und höchsten Geländehöhe (8 Punkte) im Lichtraum, dazu
 // margin. Die Ausdehnung hängt nur von Zoom, Drehung und Bildgröße ab (beim Verschieben gleich, auf snap gerundet), die Mitte rastet
 // auf das Texel-Raster ein: beim Verschieben wandern die Schatten ganze Texel weit, kein Flimmern.
@@ -21,8 +28,125 @@ const CFG = BALANCE.shadows3d;
 /** Ebenen der three-Kamera: CATCH = Schattenfänger, CAST = wirft Schatten (Einheiten-Meshes, später Bäume). */
 export const CATCH = 1;
 export const CAST = 2;
+/** Kennzeichen im gepatchten three-Baustein shadowmap_pars_fragment (Prüfung in Tests). */
+export const SOFT_SHADOW_MARKER = '// FRONTLINE_SOFT_SHADOWS';
 /** Stufen in der Reihenfolge des Pausenmenüs. */
 const TOP = 160; // Welt-px über dem höchsten Gelände, bis zu der Werfer (Hubschrauber, Jets im Tiefflug) noch in der Karte liegen
+const GOLDEN_ANGLE = 2.399963229728653;
+
+const f32 = (v) => (Number.isInteger(v) ? `${v}.0` : v.toFixed(6));
+
+/** Feste Vogel-Poisson-Scheibe mit n Punkten im Einheitskreis (deterministisch, kein Rauschen je Bildpixel). */
+export function vogelDisk(n) {
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const r = Math.sqrt((i + 0.5) / n);
+    const a = i * GOLDEN_ANGLE;
+    pts.push([Math.cos(a) * r, Math.sin(a) * r]);
+  }
+  return pts;
+}
+
+/** GLSL für Stufe mid (SHADOWMAP_TYPE_PCF, Hardware-sampler2DShadow): feste weiche Poisson-Filterung ohne Bildpixel-Rauschen. */
+function buildMidShadowGlsl(soft) {
+  const n = soft.filterSamples.mid;
+  const taps = vogelDisk(n)
+    .map(([x, y]) => `\t\t\t\t\ttexture( shadowMap, vec3( shadowCoord.xy + vec2( ${f32(x)}, ${f32(y)} ) * radius, shadowCoord.z ) )`)
+    .join(' +\n');
+  return `\t#if defined( SHADOWMAP_TYPE_PCF )
+		float getShadow( sampler2DShadow shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {
+			float shadow = 1.0;
+			shadowCoord.xyz /= shadowCoord.w;
+			#ifdef USE_REVERSED_DEPTH_BUFFER
+				shadowCoord.z -= shadowBias;
+			#else
+				shadowCoord.z += shadowBias;
+			#endif
+			bool inFrustum = shadowCoord.x >= 0.0 && shadowCoord.x <= 1.0 && shadowCoord.y >= 0.0 && shadowCoord.y <= 1.0;
+			bool frustumTest = inFrustum && shadowCoord.z <= 1.0;
+			if ( frustumTest ) {
+				vec2 radius = vec2( shadowRadius ) / shadowMapSize;
+				shadow = (
+${taps}
+				) * ${f32(1 / n)};
+			}
+			return mix( 1.0, shadow, shadowIntensity );
+		}
+	#elif defined( SHADOWMAP_TYPE_VSM )`;
+}
+
+/** GLSL für Stufe high (SHADOWMAP_TYPE_BASIC, rohe Tiefenkarte sampler2D): PCSS mit Blockersuche und variablem Poisson-Filter. */
+function buildHighPcssGlsl(soft) {
+  const nb = soft.blockerSamples;
+  const nf = soft.filterSamples.high;
+  const blockerTaps = vogelDisk(nb)
+    .map(([x, y]) => `\t\t\t\tdSample = texture2D( shadowMap, shadowCoord.xy + vec2( ${f32(x)}, ${f32(y)} ) * searchRadius ).r; FL_BLOCKER( dSample )`)
+    .join('\n');
+  const filterTaps = vogelDisk(nf)
+    .map(([x, y]) => `\t\t\t\t\t\tFL_LIT( texture2D( shadowMap, shadowCoord.xy + vec2( ${f32(x)}, ${f32(y)} ) * filterRadius ).r )`)
+    .join(' +\n');
+  return `\t#else
+		float getShadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {
+			float shadow = 1.0;
+			shadowCoord.xyz /= shadowCoord.w;
+			#ifdef USE_REVERSED_DEPTH_BUFFER
+				shadowCoord.z -= shadowBias;
+			#else
+				shadowCoord.z += shadowBias;
+			#endif
+			bool inFrustum = shadowCoord.x >= 0.0 && shadowCoord.x <= 1.0 && shadowCoord.y >= 0.0 && shadowCoord.y <= 1.0;
+			bool frustumTest = inFrustum && shadowCoord.z <= 1.0;
+			if ( frustumTest ) {
+				#ifdef USE_REVERSED_DEPTH_BUFFER
+					#define FL_BLOCKER(d) if ( (d) > zReceiver ) { blockerSum += (d); blockers += 1.0; }
+					#define FL_LIT(d) step( (d), zReceiver )
+				#else
+					#define FL_BLOCKER(d) if ( (d) < zReceiver ) { blockerSum += (d); blockers += 1.0; }
+					#define FL_LIT(d) step( zReceiver, (d) )
+				#endif
+				vec2 texelSize = vec2( 1.0 ) / shadowMapSize;
+				float zReceiver = shadowCoord.z;
+				vec2 searchRadius = vec2( ${f32(soft.maxPenumbra)} ) * texelSize;
+				float blockerSum = 0.0;
+				float blockers = 0.0;
+				float dSample = texture2D( shadowMap, shadowCoord.xy ).r; FL_BLOCKER( dSample )
+${blockerTaps}
+				if ( blockers > 0.0 ) {
+					float avgBlocker = blockerSum / blockers;
+					#ifdef USE_REVERSED_DEPTH_BUFFER
+						float dist = max( 0.0, avgBlocker - zReceiver );
+					#else
+						float dist = max( 0.0, zReceiver - avgBlocker );
+					#endif
+					float penumbra = clamp( dist * ${f32(soft.sunSize)} * shadowMapSize.x, ${f32(soft.minPenumbra)}, ${f32(soft.maxPenumbra)} );
+					vec2 filterRadius = vec2( penumbra ) * texelSize;
+					shadow = (
+${filterTaps}
+					) * ${f32(1 / nf)};
+				}
+				#undef FL_BLOCKER
+				#undef FL_LIT
+			}
+			return mix( 1.0, shadow, shadowIntensity );
+		}
+	#endif`;
+}
+
+/** Passt THREE.ShaderChunk.shadowmap_pars_fragment einmal zentral vor dem ersten Kompilieren an (Fänger und Baukasten teilen ihn). */
+export function patchShadowChunk(soft = CFG.soft) {
+  const src = THREE.ShaderChunk.shadowmap_pars_fragment;
+  if (src.includes(SOFT_SHADOW_MARKER)) return src;
+  const pcfRe = /\t#if defined\( SHADOWMAP_TYPE_PCF \)\s*\n\s*float getShadow\([\s\S]*?\n\t#elif defined\( SHADOWMAP_TYPE_VSM \)/;
+  const basicRe = /\t#else\s*\n\s*float getShadow\([\s\S]*?\n\t#endif/;
+  if (!pcfRe.test(src) || !basicRe.test(src)) {
+    throw new Error('sun3d: unexpected THREE.ShaderChunk.shadowmap_pars_fragment layout');
+  }
+  const patched = `${SOFT_SHADOW_MARKER}\n${src.replace(pcfRe, buildMidShadowGlsl(soft)).replace(basicRe, buildHighPcssGlsl(soft))}`;
+  THREE.ShaderChunk.shadowmap_pars_fragment = patched;
+  return patched;
+}
+
+patchShadowChunk();
 
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
@@ -105,9 +229,19 @@ export class Sun3D {
     this.catcher.visible = on;
     if (on) {
       const sh = this.light.shadow;
+      const type = level === 'high' ? THREE.BasicShadowMap : THREE.PCFShadowMap;
+      let dropMap = false;
+      if (this.gl.shadowMap.type !== type) {
+        this.gl.shadowMap.type = type;
+        dropMap = true;
+      }
       if (was?.size !== cfg.size) {
         sh.mapSize.set(cfg.size, cfg.size);
-        sh.map?.dispose();
+        dropMap = true;
+      }
+      if (dropMap && sh.map) {
+        sh.map.depthTexture?.dispose();
+        sh.map.dispose();
         sh.map = null;
       }
       sh.radius = cfg.radius;
@@ -220,7 +354,7 @@ export class Sun3D {
     const c = L.shadow.camera;
     const p = L.position;
     const t = L.target.position;
-    a.push(this.cfg?.size ?? 0, this.cfg?.radius ?? 0, p.x, p.y, p.z, t.x, t.y, t.z, c.left, c.right, c.top, c.bottom, c.near, c.far, light[0], light[1], light[2]);
+    a.push(this.cfg?.size ?? 0, this.cfg?.radius ?? 0, this.gl.shadowMap.type, p.x, p.y, p.z, t.x, t.y, t.z, c.left, c.right, c.top, c.bottom, c.near, c.far, light[0], light[1], light[2]);
     sigWalk(scene, a);
     const b = this._sig;
     let diff = a.length !== b.length;
@@ -232,6 +366,7 @@ export class Sun3D {
 
   dispose() {
     this.catcherMat.dispose();
+    this.light.shadow.map?.depthTexture?.dispose();
     this.light.shadow.map?.dispose();
     this.light.dispose();
   }

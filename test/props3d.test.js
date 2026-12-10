@@ -272,3 +272,45 @@ test('3D-Props: Autos teilen eine Geometrie je Karosserieart × Jahreszeit, Endf
     P.dispose();
   }
 });
+
+test('3D-Props: Glanz für Autos (Lack, Glas, Felgen, Reifen matt; verkohlt matt + Felgen) und Kisten (Holz matt, Metall, Plombe); übrige Props matt', async () => {
+  const { GLOSS_UNIFORMS, glossIndex } = await import('../js/render3d/shade3d.js');
+  const { carSolidGloss, crateSolidGloss } = await import('../js/render3d/props3d.js');
+  const paint = glossIndex('paint');
+  const metal = glossIndex('metal');
+  const glass = glossIndex('glass');
+
+  const car = carLook3d({ x: 100, y: 100, angle: 0, color: '#b02020' }, 'summer');
+  const carGloss = [...formsOf(car.key, car.S, false)[0].geo.getAttribute('aGloss').array];
+  assert.ok(carGloss.includes(paint), 'Auto braucht Lack (paint)');
+  assert.ok(carGloss.includes(glass), 'Auto braucht Scheiben/Lichter (glass)');
+  assert.ok(carGloss.includes(metal), 'Auto braucht Felgen (metal)');
+  assert.ok(carGloss.includes(0), 'Auto braucht matte Reifen/Stoßfänger');
+
+  const charred = carLook3d({ x: 100, y: 100, angle: 0, color: '#b02020', charred: true }, 'summer');
+  const chGloss = [...formsOf(charred.key, charred.S, true)[0].geo.getAttribute('aGloss').array];
+  assert.ok(chGloss.includes(0) && chGloss.includes(metal), 'verkohltes Auto: matt + Metallfelgen');
+  assert.ok(!chGloss.includes(paint) && !chGloss.includes(glass), 'verkohltes Auto: kein Lack oder Glas mehr');
+
+  const crateGloss = [...formsOf('crate', crateSolids3d())[0].geo.getAttribute('aGloss').array];
+  assert.ok(crateGloss.includes(0), 'Kiste: Holz matt');
+  assert.ok(crateGloss.includes(metal), 'Kiste: Metallbänder/-schnallen');
+  assert.ok(crateGloss.includes(paint), 'Kiste: gelbe Plombe');
+
+  const bench = benchLook3d({ x: 1, y: 2, rx: 1, ry: 0 }, 'summer');
+  const benchGloss = formsOf(bench.key, bench.S)[0].geo.getAttribute('aGloss');
+  assert.ok(benchGloss && [...benchGloss.array].every((v) => v === 0), 'Parkbank trägt aGloss = 0 (matt)');
+
+  assert.equal(carSolidGloss({ col: '#1f2123' }, false), 'matte', 'Autoreifen matt');
+  assert.equal(crateSolidGloss({ col: '#66713c' }), 'matte', 'Kistenholz matt');
+
+  const P = new Props3D();
+  try {
+    assert.equal(P.matOf(1, false, true).uniforms.uGlossTab, GLOSS_UNIFORMS.uGlossTab);
+    assert.equal(P.matOf(0.5, false, false).uniforms.uGlossTab, GLOSS_UNIFORMS.uGlossTab);
+    assert.equal(P.matOf(0.5, false, false).defines.ALPHA, '');
+    assert.equal(P.matOf(1, false, false).defines.ALPHA, undefined);
+  } finally {
+    P.dispose();
+  }
+});

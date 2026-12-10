@@ -1,5 +1,5 @@
 // 3D-Boden (Plan „3D mit three.js“, Paket „3D-Boden“): Höhennetz aus relief.fine als BufferGeometry mit dem Boden-Shader von
-// render/ground.js (Gras, Fels, Ufer, Wasser, Schnee; FS_GROUND unverändert) als ShaderMaterial, dazu der Erdschnitt am
+// render/ground.js (Gras, Fels, Ufer, Wasser, Schnee; FS_GROUND mit Nässe und Spuren) als ShaderMaterial, dazu der Erdschnitt am
 // Kartenrand. Das Bodenbild (buildTerrain(map, 'gl'), ohne Gebäude und Bäume) ist die Textur. Liegt in Weltkoordinaten (x, y, Höhe)
 // unter der Wurzelgruppe (camera3d.js), steht also im selben Tiefenpuffer wie spätere 3D-Objekte.
 // Sichtbare Höhe wie relief.displayAt: Seen als ebene Wasserfläche. Gelände-Änderungen (Editor) laden nur die geänderten Zeilen.
@@ -12,6 +12,7 @@ import { FS_GROUND, SKIRT_BOTTOM, NOISE_N, noiseTexture } from '../render/ground
 import { groundDetail, DETAIL_N } from '../render/groundtex.js';
 import { HEIGHT_SCALE } from './camera3d.js';
 import { wetGround } from './weather3d.js';
+import { SHADE_GLSL, GLOSS_UNIFORMS } from './shade3d.js';
 
 const W = BALANCE.map.width;
 const STEP = RELIEF.step;
@@ -106,81 +107,135 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 
-// Wasser (Paket „Wasser 3D“): eigenes Mesh statt nur der Farbe in FS_GROUND. Es teilt Lage und Höhen (position, aH) mit dem Bodennetz,
-// hat aber nur die Dreiecke mit einer Ecke unter dem Wasserspiegel (wenige Prozent des Netzes). Gleiche Ecken wie der Boden: die
-// Uferlinie liegt genau dort, wo FS_GROUND sein Wasser malt (vH < uWater), ohne Spalt; der Tiefentest gegen das Bodennetz (mit
-// polygonOffset zum Betrachter hin) verdeckt Wasser hinter Hügeln, ohne an gleich hohen Flächen zu flimmern. FS_GROUND bleibt unverändert;
-// Dreiecke ganz unter tiefem Wasser (< uWater − 0,6) fehlen in der Trocken-Indexliste des Bodens, am Rand blendet das Wasser über 0,6 px
-// Tiefe weich über sein Ufer.
-// Eigener Shader, weil das Wasser Blickrichtung (Spiegelung des Himmels, Fresnel) und Sonnenglanz braucht, die der Boden nicht kennt.
-// Grund = Geländehöhe unter dem Spiegel (vH): tiefer ist dunkler. Schatten fallen über den Schattenfänger (sun3d.js, dasselbe Netz) auch
-// aufs Wasser; Kriegsnebel und Lichtstimmung (drawMood, also auch Nacht) liegen wie auf dem Boden darüber.
-// Farben und Stärken sind Darstellung (wie in FS_GROUND), keine Spielwerte.
-const FS_WATER = `
+// Wasser (Paket „Wasser 3D“ und „Wasser“): eigenes Mesh statt nur der Farbe in FS_GROUND. Es teilt Lage und Höhen (position, aH)
+// mit dem Bodennetz, hat aber nur die Dreiecke mit einer Ecke unter dem Wasserspiegel (wenige Prozent des Netzes). Gleiche Ecken wie
+// der Boden: die Uferlinie liegt genau dort, wo FS_GROUND sein Wasser malt (vH < uWater), ohne Spalt; der Tiefentest gegen das
+// Bodennetz (mit polygonOffset zum Betrachter hin) verdeckt Wasser hinter Hügeln, ohne an gleich hohen Flächen zu flimmern. FS_GROUND
+// bleibt unverändert; Dreiecke ganz unter tiefem Wasser (< uWater − 0,6) fehlen in der Trocken-Indexliste des Bodens, am Rand blendet
+// das Wasser über 0,6 px Tiefe weich über sein Ufer.
+// Eigener Shader: Spiegelung des Himmels über envColor (shade3d.js) mit Fresnel, Sonnenglitzern (bei HDR über 1 für Bloom per
+// FS_WATER_HDR im Alphakanal für glossLift), zwei wandernde Rauschlagen (Flussrichtung oder Wind), Tiefe mit durchscheinendem Grund,
+// weicher Uferschaum und Winter-Eisrand. Werte: BALANCE.water3d.
+const W3 = BALANCE.water3d;
+const wf = (v) => (Number.isInteger(v) ? `${v}.0` : v.toFixed(4));
+const wv3 = (a) => `vec3(${a.map(wf).join(', ')})`;
+const W_COS2 = Math.cos(W3.wave.angle2);
+const W_SIN2 = Math.sin(W3.wave.angle2);
+const windLen = Math.hypot(W3.wave.wind[0], W3.wave.wind[1]) || 1;
+const FLOW_DEF = [W3.wave.wind[0] / windLen, W3.wave.wind[1] / windLen];
+
+/** Einheitsvektor der Wellenrichtung: Flussrichtung (falls vorhanden), sonst Wind aus BALANCE.water3d.wave.wind. */
+export function waterFlow(flow = null) {
+  if (flow && Number.isFinite(flow[0]) && Number.isFinite(flow[1])) {
+    const l = Math.hypot(flow[0], flow[1]);
+    if (l > 1e-6) return [flow[0] / l, flow[1] / l];
+  }
+  return FLOW_DEF;
+}
+
+const WATER_CORE = `
 precision highp float;
 uniform sampler2D uNoise;
 uniform vec3 uLight;
 uniform vec3 uEye; // zum Betrachter (Welt, z oben)
-uniform vec3 uSky; // Himmel, der sich spiegelt
-uniform vec3 uSun; // Farbe des Sonnenglanzes (0 = keiner)
+uniform vec2 uFlow; // Fließrichtung des Flusses (falls vorhanden) oder Windrichtung, Einheitsvektor
 uniform float uTime;
 uniform float uWater;
 uniform float uSnow;
 varying vec2 vPos;
 varying float vH;
 varying vec2 vG;
+${SHADE_GLSL}
 float nz(vec2 p, float s) { return texture2D(uNoise, p / (256.0 * s)).a; }
-void main() {
+bool waterEval(out vec3 baseCol, out vec3 glint, out float shoreA) {
   float dpt = uWater - vH; // Wassertiefe über dem Grund
-  if (dpt <= 0.0) discard;
-  float n2 = nz(vPos + 91.0, 1.1); // wie FS_GROUND (Eisrand)
-  float deep = smoothstep(0.0, 48.0, dpt);
-  // Grund: Farben wie FS_GROUND, über tiefem Grund deutlich dunkler, im Flachen grünlich hell (man sieht den Grund)
-  vec3 w = mix(vec3(0.30, 0.50, 0.50), vec3(0.10, 0.22, 0.31), smoothstep(0.0, 50.0, dpt));
-  w *= 1.0 - 0.38 * deep * deep;
-  w = mix(w, vec3(0.36, 0.52, 0.44), (1.0 - smoothstep(0.0, 7.0, dpt)) * 0.25);
-  // Wellen: zwei ziehende Lagen Rauschen wie FS_GROUND, ihre Neigung gibt die Normale für Spiegelung und Glanz
-  vec2 q = vPos + 9.0 * vec2(sin(vPos.y / 37.0 + uTime * 0.7), sin(vPos.x / 41.0 + uTime * 0.6));
-  vec2 qa = q + vec2(uTime * 24.0, uTime * 11.0);
-  vec2 qb = q - vec2(uTime * 20.0, -uTime * 8.0) + 53.0;
-  float ra = nz(qa, 2.6);
-  float rb = nz(qb, 1.6);
+  if (dpt <= 0.0) return false;
+  shoreA = smoothstep(0.0, 0.6, dpt);
+  float n2 = nz(vPos + 91.0, 1.1); // wie FS_GROUND (Eisrand, Uferschaum)
+  float deep = smoothstep(0.0, ${wf(W3.depth.deepDepth)}, dpt);
+  // Wellen: zwei wandernde Rauschlagen (Flussrichtung oder Wind), glatte Normale aus Welt-Ableitungen
+  vec2 w1 = uFlow;
+  vec2 w2 = vec2(w1.x * ${wf(W_COS2)} - w1.y * ${wf(W_SIN2)}, w1.x * ${wf(W_SIN2)} + w1.y * ${wf(W_COS2)});
+  vec2 q = vPos + ${wf(W3.wave.warp)} * vec2(sin(vPos.y / 37.0 + uTime * 0.7), sin(vPos.x / 41.0 + uTime * 0.6));
+  vec2 qa = q + w1 * (uTime * ${wf(W3.wave.speed1)});
+  vec2 qb = q - w2 * (uTime * ${wf(W3.wave.speed2)}) + 53.0;
+  float ra = nz(qa, ${wf(W3.wave.scale1)});
+  float rb = nz(qb, ${wf(W3.wave.scale2)});
   float rip = ra + rb;
-  // Neigung der Wellen je 3 Welt-px aus den Bildschirm-Ableitungen (Kettenregel über vPos), ohne weitere Texturzugriffe
-  vec2 ax = dFdx(vPos);
-  vec2 ay = dFdy(vPos);
-  float det = ax.x * ay.y - ax.y * ay.x;
-  vec2 dr = abs(det) > 1e-6 ? 3.0 * vec2(ay.y * dFdx(rip) - ax.y * dFdy(rip), ax.x * dFdy(rip) - ay.x * dFdx(rip)) / det : vec2(0.0);
-  float calm = smoothstep(0.0, 3.0, dpt); // am Ufer flacher
-  vec3 n = normalize(vec3(-dr * 1.4 * calm, 1.0));
-  w += vec3(0.06, 0.08, 0.08) * smoothstep(1.1, 1.55, rip);
-  w += vec3(0.05, 0.06, 0.06) * (1.0 - smoothstep(0.0, 14.0, dpt)); // heller Saum im flachen Wasser
-  // Spiegelung des Himmels: Fresnel (flacher Blick spiegelt mehr), mit den Wellen unruhig
-  float ct = clamp(dot(n, uEye), 0.0, 1.0);
-  float fr = 0.08 + 0.6 * pow(1.0 - ct, 3.0);
-  vec3 col = mix(w, uSky, fr * (0.25 + 0.5 * deep));
-  // Sonnenglanz: breiter Schimmer und Funkeln auf den Wellenkämmen
-  vec3 rl = reflect(-uLight, n);
-  float sp = max(dot(rl, uEye), 0.0);
-  col += uSun * (0.10 * pow(sp, 10.0) + 0.75 * pow(sp, 160.0)) * calm;
-  // Uferschaum: Wellen laufen aufs Ufer zu (Phase über die Tiefe), dazu ziehende Flocken
-  float near = 1.0 - smoothstep(0.0, 4.5 + 3.0 * n2, dpt);
-  if (near > 0.0) {
-    float wave = 0.5 + 0.5 * sin(dpt * 1.6 - uTime * 1.8 + nz(vPos + 300.0, 6.0) * 12.0);
-    float flake = nz(vPos * 1.3 + vec2(uTime * 6.0, -uTime * 4.0), 0.9);
-    float foam = near * smoothstep(0.55, 0.85, wave * 0.55 + flake * 0.6);
-    col = mix(col, vec3(0.88, 0.92, 0.91), foam * 0.75);
+  float eps = 3.0;
+  float rx = nz(qa + vec2(eps, 0.0), ${wf(W3.wave.scale1)}) + nz(qb + vec2(eps, 0.0), ${wf(W3.wave.scale2)}) - rip;
+  float ry = nz(qa + vec2(0.0, eps), ${wf(W3.wave.scale1)}) + nz(qb + vec2(0.0, eps), ${wf(W3.wave.scale2)}) - rip;
+  float calm = smoothstep(0.0, ${wf(W3.wave.calmDepth)}, dpt); // am Ufer flacher
+  vec3 n = normalize(vec3(-vec2(rx, ry) * ${wf(W3.wave.normal)} * calm, 1.0));
+  // Farbe nach Wassertiefe: tief dunkler, im Flachen (Ufer, Furten) Grund durchscheinend und leicht gebrochen
+  vec3 w = mix(${wv3(W3.depth.shallow)}, ${wv3(W3.depth.deep)}, deep);
+  w *= 1.0 - ${wf(W3.depth.deepDark)} * deep * deep;
+  float shallow = 1.0 - smoothstep(0.0, ${wf(W3.depth.bedDepth)}, dpt);
+  if (shallow > 0.001) {
+    vec2 refr = vPos + n.xy * dpt * 0.35;
+    float peb = 0.86 + 0.28 * nz(refr * 1.4, 0.9);
+    vec3 bedN = normalize(vec3(-vG * 1.4, 1.0));
+    float bedLit = 0.72 + 0.28 * max(dot(bedN, uLight), 0.0);
+    w = mix(w, ${wv3(W3.depth.bed)} * peb * bedLit, shallow * ${wf(W3.depth.bedAlpha)});
   }
-  col = mix(col, vec3(0.78, 0.84, 0.82), (1.0 - smoothstep(0.0, 2.2, dpt)) * 0.55); // heller Rand wie FS_GROUND
-  // Winter wie FS_GROUND: kälteres Wasser, am Ufer ein Eisrand (matt, mit feinen Rissen, ohne Schaum und Glanz)
+  w += vec3(0.05, 0.07, 0.07) * smoothstep(1.12, 1.56, rip) * calm;
+  // Fresnel-Spiegelung des Himmels über envColor (shade3d.js); Winter (nicht nachts) etwas kühler bedeckt
+  vec3 reflDir = reflect(-uEye, n);
+  vec3 sky = envColor(vec3(reflDir.xy, max(reflDir.z, 0.02)));
+  float nightK = 1.0 - smoothstep(0.15, 0.45, max(uSkyH.r, max(uSkyH.g, uSkyH.b)));
+  sky = mix(sky, vec3(0.72, 0.77, 0.82), uSnow * 0.45 * (1.0 - nightK));
+  float ct = clamp(dot(n, uEye), 0.0, 1.0);
+  float fr = ${wf(W3.fresnel.f0)} + ${wf(1 - W3.fresnel.f0)} * pow(1.0 - ct, ${wf(W3.fresnel.pow)});
+  vec3 col = mix(w, sky, clamp(fr * ${wf(W3.fresnel.strength)} * mix(${wf(W3.fresnel.shallowMul)}, 1.0, deep), 0.0, 0.92));
+  // Winter-Eisrand am Ufer (wie FS_GROUND: matt, mit feinen Rissen, ohne Schaum und Glitzern)
+  float ice = uSnow * (1.0 - smoothstep(3.0, 12.0 + 6.0 * n2, dpt));
+  // Weicher Uferschaum: Wellen laufen aufs Ufer zu, dazu ziehende Flocken
+  float near = (1.0 - smoothstep(0.0, ${wf(W3.foam.width)} + ${wf(W3.foam.vary)} * n2, dpt)) * (1.0 - ice);
+  if (near > 0.001) {
+    float wave = 0.5 + 0.5 * sin(dpt * 1.5 - uTime * 1.8 + nz(vPos + 300.0, 6.0) * 12.0);
+    float flake = nz(vPos * 1.35 + w1 * (uTime * 5.0), 0.85);
+    float foam = near * smoothstep(0.54, 0.86, wave * 0.52 + flake * 0.62);
+    col = mix(col, vec3(0.89, 0.93, 0.93), foam * ${wf(W3.foam.k)});
+  }
+  col = mix(col, vec3(0.79, 0.85, 0.84), (1.0 - smoothstep(0.0, ${wf(W3.foam.edge)}, dpt)) * 0.48 * (1.0 - ice));
+  // Winter: kälteres Wasser und Eisrand am Ufer
   col = mix(col, col * vec3(0.82, 0.95, 1.08), uSnow);
-  float ice = uSnow * (1.0 - smoothstep(3.0, 12.0 + 6.0 * n2, dpt)); // etwas breiter als gemalt (dort hellt der Saum mit auf)
-  if (ice > 0.0) {
+  if (ice > 0.001) {
     float crack = (1.0 - smoothstep(0.0, 0.035, abs(nz(vPos + 777.0, 3.5) - 0.5))) * 0.08;
-    vec3 iceCol = vec3(0.80, 0.87, 0.92) * (1.0 - crack) + uSky * 0.06;
+    vec3 iceCol = vec3(0.80, 0.87, 0.92) * (1.0 - crack) + sky * 0.08;
     col = mix(col, iceCol, ice * 0.9);
   }
-  gl_FragColor = vec4(col, smoothstep(0.0, 0.6, dpt));
+  // Sonnenglitzern (Blinn-Phong, bei HDR über 1 für Bloom, im Winter und auf Eis gedämpft)
+  vec3 h = normalize(uLight + uEye);
+  float nh = max(dot(n, h), 0.0);
+  float nl = max(dot(n, uLight), 0.0);
+  float spec = ${wf(W3.glint.broadK)} * pow(nh, ${wf(W3.glint.broadPow)}) + ${wf(W3.glint.sharpK)} * pow(nh, ${wf(W3.glint.sharpPow)});
+  glint = uSunSpec * spec * nl * calm * mix(1.0, ${wf(W3.glint.winterMul)}, uSnow) * (1.0 - ice);
+  baseCol = col;
+  return true;
+}`;
+
+export const FS_WATER = `${WATER_CORE}
+void main() {
+  vec3 col, glint;
+  float shoreA;
+  if (!waterEval(col, glint, shoreA)) discard;
+  gl_FragColor = vec4(min(min(col, 1.0) + glint, 1.0), shoreA);
+}`;
+
+// Zweiter Durchgang (nur bei HDR aktiv): schreibt den Glitzer-Überschuss über 1 in den Alphakanal (wie glossOut in shade3d.js),
+// damit glossLift ihn nach der Klemme zurückholt und Bloom das Sonnenglitzern strahlen lässt; Farbe und Uferrand bleiben unberührt.
+export const FS_WATER_HDR = `${WATER_CORE}
+void main() {
+  if (uGlossHdr <= 0.0) discard;
+  vec3 col, glint;
+  float shoreA;
+  if (!waterEval(col, glint, shoreA) || shoreA < 0.99) discard;
+  vec3 o = min(col, 1.0) + glint;
+  float e = max(o.r, max(o.g, o.b)) - 1.0;
+  if (e <= 0.001) discard;
+  float a = 1.0 - clamp(e, 0.0, uGlossHdr) / uGlossHdr;
+  gl_FragColor = vec4(0.0, 0.0, 0.0, a);
 }`;
 
 // Boden-Shader für die Ansicht 3D: FS_GROUND + nasser Boden (weather3d.js), ohne discard (Early-Z/HSR auf Kachel-GPUs).
@@ -201,7 +256,20 @@ const SPOTS_GLSL = `
     base *= mix(vec3(1.0), vec3(1.10, 1.05, 0.86), sunny * k * veg);
   }
 `;
-export const FS_GROUND3D = wetGround(FS_GROUND)
+const TRACKS_GLSL = `
+  if (uTracksOn > 0.5 && vH >= uWater) {
+    vec4 mark = texture2D(uTracks, vPos * uTrackScale);
+    float fresh = 0.72 + 0.28 * mark.a;
+    float track = mark.r * fresh * mix(${BALANCE.tracks3d.dirtDark}, ${BALANCE.tracks3d.snowDark}, uSnow);
+    col *= 1.0 - track * (0.85 + 0.30 * n2);
+    vec3 coal = mix(vec3(0.13, 0.084, 0.057), vec3(0.047, 0.039, 0.034), mark.b);
+    col = mix(col, coal * shade, mark.g * fresh * 0.94);
+    col = mix(col, vec3(0.21, 0.20, 0.18) * shade, mark.b * smoothstep(0.44, 0.66, n2) * 0.30);
+  }
+`;
+export const FS_GROUND3D = wetGround(FS_GROUND
+  .replace('uniform float uSkirt;', 'uniform sampler2D uTracks;\nuniform vec2 uTrackScale;\nuniform float uTracksOn;\nuniform float uSkirt;')
+  .replace('  gl_FragColor = vec4(col, 1.0);', TRACKS_GLSL + '  gl_FragColor = vec4(col, 1.0);'))
   .replace('uniform float uSkirt;', 'uniform float uSkirt;\nuniform float uSpots;')
   .replace('  vec3 n = normalize(vec3(-vG * 1.9, 1.0));', SPOTS_GLSL + '  vec3 n = normalize(vec3(-vG * 1.9, 1.0));');
 
@@ -228,10 +296,11 @@ function repeatTex(data, n, aniso) {
 
 export class Ground3D {
   /** gl: THREE.WebGLRenderer (für die anisotrope Filterung). */
-  constructor(gl) {
+  constructor(gl, tracks = {}) {
     const aniso = Math.min(4, gl.capabilities.getMaxAnisotropy());
     this.maxAniso = Math.min(8, gl.capabilities.getMaxAnisotropy());
     const shared = {
+      ...tracks,
       uTex: { value: null },
       uNoise: { value: repeatTex(noiseTexture(), NOISE_N, 1) },
       uDetail: { value: repeatTex(groundDetail(), DETAIL_N, aniso) },
@@ -259,8 +328,12 @@ export class Ground3D {
     this.water = new THREE.Mesh(this.buildWater(), this.waterMaterial(shared));
     this.water.name = 'wasser';
     this.water.renderOrder = 1; // nach dem Boden (durchsichtig am Rand)
+    this.waterGlint = new THREE.Mesh(this.water.geometry, this.waterHdrMaterial());
+    this.waterGlint.name = 'wasser-hdr';
+    this.waterGlint.renderOrder = 2; // nur bei HDR sichtbar: schreibt Glitzer-Überschuss ins Alpha für glossLift
+    this.waterGlint.visible = false;
     this.group.add(this.tilesGroup);
-    for (const m of [this.skirt, this.water]) {
+    for (const m of [this.skirt, this.water, this.waterGlint]) {
       m.frustumCulled = false; // klein (Erdschnitt 2 768, Wasser ~8 500 Dreiecke), Kacheln lohnt nicht
       m.matrixAutoUpdate = false;
       this.group.add(m);
@@ -329,21 +402,50 @@ export class Ground3D {
     return geo;
   }
 
-  /** Wasser-Material: durchsichtig am Rand, Tiefentest gegen den Boden, zum Betrachter versetzt (kein Flimmern an der Uferlinie). */
+  /** Wasser-Material: durchsichtig am Rand (Ziel-Alpha bleibt 1), Tiefentest gegen den Boden, zum Betrachter versetzt. */
   waterMaterial(shared) {
     const m = new THREE.ShaderMaterial({
-      uniforms: { uNoise: shared.uNoise, uLight: shared.uLight, uTime: shared.uTime, uWater: shared.uWater, uSnow: shared.uSnow, uEye: shared.uEye, uSky: shared.uSky, uSun: shared.uSun },
+      uniforms: {
+        uNoise: shared.uNoise, uLight: shared.uLight, uTime: shared.uTime, uWater: shared.uWater, uSnow: shared.uSnow, uEye: shared.uEye,
+        uFlow: { value: new THREE.Vector2(FLOW_DEF[0], FLOW_DEF[1]) },
+        uSkyH: GLOSS_UNIFORMS.uSkyH, uSkyZ: GLOSS_UNIFORMS.uSkyZ, uSunSpec: GLOSS_UNIFORMS.uSunSpec, uGlossHdr: GLOSS_UNIFORMS.uGlossHdr,
+      },
       vertexShader: VS,
       fragmentShader: FS_WATER,
       side: THREE.DoubleSide,
       transparent: true,
       depthWrite: false,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.SrcAlphaFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+      blendSrcAlpha: THREE.ZeroFactor,
+      blendDstAlpha: THREE.OneFactor,
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -4,
     });
     this.waterU = m.uniforms;
     return m;
+  }
+
+  /** Zweiter Durchgang (nur bei HDR): schreibt den Sonnenglitzer-Überschuss über 1 in den Alphakanal für glossLift. */
+  waterHdrMaterial() {
+    return new THREE.ShaderMaterial({
+      uniforms: this.waterU,
+      vertexShader: VS,
+      fragmentShader: FS_WATER_HDR,
+      side: THREE.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.ZeroFactor,
+      blendDst: THREE.OneFactor,
+      blendSrcAlpha: THREE.OneFactor,
+      blendDstAlpha: THREE.ZeroFactor,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -4,
+    });
   }
 
   /**
@@ -518,9 +620,9 @@ export class Ground3D {
 
   /**
    * Vor dem Zeichnen: Gelände, Bodenbild, Licht (Weltvektor, z oben), Zeit (s) und Winter (Schnee 0/1) abgleichen; für das Wasser
-   * die three-Kamera (Blickrichtung) und die Lichtstimmung (render/mood.js, null = ohne).
+   * die three-Kamera (Blickrichtung), Lichtstimmung (render/mood.js, null = ohne) und optional Flussrichtung [x, y].
    */
-  update(relief, tex, light, time, snow, cam3 = null, mood = null, wet = 0) {
+  update(relief, tex, light, time, snow, cam3 = null, mood = null, wet = 0, flow = null) {
     const u = this.uniforms;
     if (relief !== this.relief || relief.version !== this.version) this.uploadRelief(relief);
     else if (u.uWater.value !== this.waterLevel) {
@@ -545,12 +647,15 @@ export class Ground3D {
     if (cam3) {
       // zum Betrachter: z-Achse der Kamera, aus three (X = x, Y = Höhe · HEIGHT_SCALE, Z = y) zurück in Weltachsen
       const e = cam3.matrixWorld.elements;
-      this.waterU.uEye.value.set(e[8], e[10], e[9] / HEIGHT_SCALE).normalize();
+      u.uEye.value.set(e[8], e[10], e[9] / HEIGHT_SCALE).normalize();
     }
     const look = SKY[mood] ?? SKY.day;
     const winter = snow > 0 && mood !== 'night';
-    this.waterU.uSky.value.fromArray(winter ? SKY_WINTER : look.sky);
-    this.waterU.uSun.value.fromArray(look.sun).multiplyScalar(winter ? 0.5 : 1);
+    u.uSky.value.fromArray(winter ? SKY_WINTER : look.sky);
+    u.uSun.value.fromArray(look.sun).multiplyScalar(winter ? 0.5 : 1);
+    const fl = waterFlow(flow);
+    this.waterU.uFlow.value.set(fl[0], fl[1]);
+    this.waterGlint.visible = this.water.visible && GLOSS_UNIFORMS.uGlossHdr.value > 0;
   }
 
   /** Zählung fürs Prüfskript: Dreiecke des Wassers (0 = kein Wasser im Netz). */
@@ -564,6 +669,7 @@ export class Ground3D {
       tile.geo.dispose();
     }
     this.groundMat.dispose();
+    this.waterGlint.material.dispose(); // Geometrie gehört zu this.water
     for (const m of [this.skirt, this.water]) {
       m.geometry.dispose();
       m.material.dispose();

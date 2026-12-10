@@ -165,3 +165,36 @@ test('Einheiten 3D: Instancing über alle Teams und 200 Einheiten mit wenigen Dr
   assert.equal(u3.sets.get('h|tank|||0|').mesh.layers.isEnabled(CAST), true);
   u3.dispose();
 });
+
+test('Wracks 3D: Glanz-Attribut aGloss vorhanden, verkohlt matt mit einzelnen Metallkanten, geteilte Uniforms', async () => {
+  const { GLOSS_UNIFORMS, glossIndex } = await import('../js/render3d/shade3d.js');
+  const { unitSolidGloss } = await import('../js/render3d/units3d.js');
+  const { wreckSolidGloss } = await import('../js/render3d/wrecks3d.js');
+  clearModelCache();
+  const wr = new Wrecks3D();
+  try {
+    assert.equal(wr.material.uniforms.uGlossTab, GLOSS_UNIFORMS.uGlossTab);
+    assert.equal(wr.fadeMaterial.uniforms.uGlossTab, GLOSS_UNIFORMS.uGlossTab);
+    assert.match(wr.material.fragmentShader, /gl_FragColor = glossOut\(/, 'deckende Wracks nutzen glossOut');
+    assert.ok(!/gl_FragColor = glossOut\(/.test(wr.fadeMaterial.fragmentShader), 'verblassende Wracks (Alpha < 1) bleiben ohne glossOut');
+    wr.begin([0.5, -0.5, 0.7]);
+    for (const type of wreckModelTypes()) wr.show({ id: 7, type, x: 0, y: 0, angle: 0 }, 0, 1);
+    wr.end();
+    for (const [key, s] of wr.sets) checkGeo(key, s.geo, ['aGloss']);
+    const metal = glossIndex('metal');
+    const hullGloss = [...wr.sets.get('wh|tank').geo.getAttribute('aGloss').array];
+    const turretGloss = [...wr.sets.get('wt|tank').geo.getAttribute('aGloss').array];
+    assert.ok(hullGloss.includes(0) && hullGloss.includes(metal), 'Panzerwrack-Wanne: verkohlt matt + Metallkanten');
+    assert.ok(turretGloss.includes(0) && turretGloss.includes(metal), 'Panzerwrack-Turm: verkohlt matt + Rohr');
+    assert.ok(hullGloss.every((v) => v === 0 || v === metal), 'Wracks nur matt oder Metall');
+    assert.equal(wreckSolidGloss({ col: '#2c3032' }), 'metal');
+    assert.equal(wreckSolidGloss({ col: '#4f6b80' }), 'matte');
+    assert.equal(unitSolidGloss({ col: '#2b2d2f' }, 'truck'), 'matte', 'Reifen matt');
+    assert.equal(unitSolidGloss({ col: '#56686b' }, 'truck'), 'matte', 'LKW-Plane matt');
+    assert.equal(unitSolidGloss({ col: '#2c3032' }, 'tank'), 'metal', 'Rohr Metall');
+    assert.equal(unitSolidGloss({ col: '#4f6b80' }, 'truck'), 'glass', 'Scheibe Glas');
+    assert.equal(unitSolidGloss({ col: '#2c3032' }, 'rifleman'), 'matte', 'Soldat immer matt');
+  } finally {
+    wr.dispose();
+  }
+});

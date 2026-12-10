@@ -156,6 +156,7 @@ Klassen nur hinten anfügen (die Reihenfolge ist der Wert von `aGloss`).
 - Lichter (`lights3d.js`, Durchlauf „Lichter“ nach „Wetter“): Gebäude (Ebene `GLOW`) noch einmal mit `setKitGlow` (nur leuchtende Fenster und Lampen, `discard` für alles andere, additiv) und Lichtflecken der Laternen/Häuser/Mündungsfeuer (Scheiben, Tiefentest gegen „Objekte“) rein additiv direkt in den WebGL-Bildpuffer; Kriegsnebel-Dämpfung (Nebeltextur `uFog`, Schalter `uFogOn`) erfolgt direkt in beiden Shadern.
 - Schattenfänger statt Boden-Shader (käme ein Bild zu spät): in „Objekte“ nach dem Bodenmarken-Quad Tiefe löschen, Render 1 mit Ebene
   `CATCH` (Karte aus Werfern auf `CAST`, Fänger = Bodennetz mit `ShadowMaterial`), Tiefe löschen, Render 2 Ebene 0.
+- Weiche Schatten (Paket „Weiche Schatten“, `BALANCE.shadows3d.soft`): `sun3d.js` ersetzt `THREE.ShaderChunk.shadowmap_pars_fragment` einmal zentral vor dem ersten Kompilieren (Kennzeichen `SOFT_SHADOW_MARKER`), sodass Schattenfänger und Baukasten (`kit3d.js` unverändert) exakt dasselbe Verfahren nutzen. Feste Vogel-Poisson-Scheibe ohne Drehung je Bildpixel (kein Flimmern beim Verschieben oder Zoomen). In three r187 nutzt Stufe `mid` `PCFShadowMap` (`sampler2DShadow`, feste Poisson-Filterung) und Stufe `high` `BasicShadowMap` (rohe Tiefenkarte `sampler2D` für PCSS: Blockersuche, Halbschattenbreite aus Abstand Empfänger–Blocker und `sunSize`, dann Poisson-Filter).
 - Karte: Bildecken × Geländehöhen im Lichtraum + `margin`, Größe auf `snap` gerundet, Mitte aufs Texel-Raster.
 - Werfer: `castShadow`, `layers.enable(CAST)`. Empfangen: nur Baukasten (`lights: true`).
 - Grobe Werfer (Paket „Schattenwerfer und Fernform 3D“): Bäume und Gebäudefamilien mit `lod` (`town`, `works`, `maptown`) werfen bei feiner
@@ -189,3 +190,13 @@ Klassen nur hinten anfügen (die Reihenfolge ist der Wert von `aGloss`).
   Wahl gemalter Bilder), Neigung `tilt` 30° … 60° (`tiltNow`, Boden `squash` = sin, Höhen `heightK` = cos · `HEIGHT_SCALE`, `heightPx(h)`); Bild → Welt mit Gelände
   über den Sichtstrahl (`rayToGround`, vorderste Fläche). Bei turn 0 und 30° rechnet der Boden bitgleich wie vorher (Test `test/freecam.test.js`).
 - Pixeldichte: `gl.setPixelRatio(dpr)`.
+
+
+## Spuren
+
+`Tracks3D` liest sichtbare Fahrzeugbewegungen und neue Einschläge aus dem Spiel. Die CPU liefert Vierecke in Weltkoordinaten.
+Die GPU stempelt sie ohne Rücklesen per Max-Mischung in eine RGBA8-Textur (Spur, Brand, Asche, Frische). Bei 11.072 × 11.072
+Weltpixeln sind das 1.846 × 1.846 Texel bzw. 13.630.864 Byte ohne Tiefenpuffer und Mipmaps. Alle acht Spielsekunden zieht ein
+Durchlauf pro Kanal ganze 8-Bit-Stufen ab. Bodenfarbe mischt die Spuren vor der Nässe ein, die Straßenebene deckt die meisten Spuren ab.
+Grasspitzen und Wurzeln bleiben auf verbrannten Flächen ausgeblendet. Die Textur entsteht beim ersten Stempel und beginnt nach Laden
+eines Spielstands leer. „Niedrig“ gibt sie frei.

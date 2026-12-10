@@ -63,6 +63,9 @@ export function tuftGeometry(n) {
 const VS = `
 uniform float uTime;
 uniform vec3 uWind; // Auslenkung der Spitze (px), Böen (px), Takt
+uniform sampler2D uTracks;
+uniform vec2 uTrackScale;
+uniform float uTracksOn;
 uniform float uGrow; // 0 … 1: Einblenden über den Zoom
 attribute float aY;
 attribute float aB;
@@ -70,6 +73,10 @@ attribute vec3 aCol;
 varying vec3 vCol;
 varying float vY;
 void main() {
+  if (uTracksOn > 0.5 && texture2D(uTracks, instanceMatrix[3].xy * uTrackScale).g >= ${BALANCE.tracks3d.grassBurn}) {
+    gl_Position = vec4(2.0, 0.0, 0.0, 1.0);
+    return;
+  }
   vec4 p = instanceMatrix * vec4(position.xy, position.z * uGrow, 1.0);
   float k = aY * aY;
   vec2 w = vec2(0.82, 0.57); // Windrichtung (Welt)
@@ -95,11 +102,12 @@ void main() {
 }`;
 
 export class Grass3D {
-  constructor() {
+  constructor(tracks = {}) {
     this.cfg = BALANCE.grass3d;
     this.share = 0; // Detail: Anteil der Büschel (0 = aus)
     this.cap = this.cfg.max;
     this.uniforms = {
+      ...tracks,
       uTime: { value: 0 },
       uWind: { value: new THREE.Vector3(this.cfg.wind, this.cfg.gust, this.cfg.speed) },
       uGrow: { value: 1 },

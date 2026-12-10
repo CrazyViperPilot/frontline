@@ -157,7 +157,7 @@ npm run bench3d -- --scene wald --frames 30 --by   # eine Szene, kürzer, Upload
 - Kamera: `?fov=0` zeichnet parallel ohne Perspektive wie vor Paket „Perspektive“, `?fov=N` mit N Grad Bildwinkel
   (Standard `BALANCE.camera3d.fov`). Karteneditor und Node-Tests (`new Camera()`) rechnen ohne Angabe parallel.
 - Nachbearbeitung (Vergleichsfotos): `?post=0` ohne Nachbearbeitung, `?hdr=0` 8-Bit-Zwischenbild ohne Tonkurve, `?bloom=0` ohne Bloom,
-  `?aa=0` ohne Kantenglättung (HDR-Bildkette, `docs/architektur/render3d.md`), `?dof=0` ohne Tilt-Shift (`?dof=1` erzwingt an), `?fog=0` ohne Höhennebel (im Debug zugleich ohne Kriegsnebel, `fog=1` behält beide). Glanz ohne eigenen Parameter: `?detail=low`
+  `?aa=0` ohne Kantenglättung (HDR-Bildkette, `docs/architektur/render3d.md`), `?dof=0` ohne Tilt-Shift (`?dof=1` erzwingt an), `?shake=0` ohne Kamerawackeln (`?shake=1` erzwingt an), `?fog=0` ohne Höhennebel (im Debug zugleich ohne Kriegsnebel, `fog=1` behält beide). Glanz ohne eigenen Parameter: `?detail=low`
   (ohne) oder im Browser `__frontline.session().renderer.glossOn = false`.
 - Modelle: `?modelle=glb` zeigt Einheiten mit Modell aus Datei (bisher Kampfpanzer, `js/render/units/meshunit.js`) statt des gebauten.
 - Belastungstest: `?stress=1` (10 Spielminuten) bzw. `?stress=N` (1 bis 30) startet statt des Startmenüs eine Eroberung mit 4 KIs

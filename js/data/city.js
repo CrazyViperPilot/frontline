@@ -244,7 +244,7 @@ export const CITY = {
     fillMax: [0, 30, 45, 60],
     keep: 500, // so viel je Sorte bleibt mindestens im Hauptlager (es läuft nicht leer)
     radius: 450, // px: Einheiten in diesem Umkreis füllen aus dem Außenlager nach (wie der Bauradius einer FOB)
-    perFob: 1, // höchstens so viele Lager im Radius jeder eigenen vorderen FOB (am Rathaus eines: das Hauptlager)
+    perFob: 1, // höchstens so viele Lager im Radius jeder eigenen vorderen FOB (im übrigen Stadtgebiet frei baubar)
     // Paket „Lagerhalle 2“ (Variante 1): sie füllt eigene fertige vordere FOBs bis reach px selbst auf, auch in der Konfliktzone (dort darf sie
     // nicht stehen). Je Sorte gibt sie zusammen höchstens rate je s ab (mindestens so viel, wie gerade ankommt), die nächste FOB zuerst;
     // jede FOB bekommt höchstens rate × Faktor:

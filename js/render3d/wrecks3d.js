@@ -12,33 +12,61 @@ import { modelGeometry, trisOf } from './solids3d.js';
 import { HEIGHT_SCALE } from './camera3d.js';
 import { CAST } from './sun3d.js';
 import { ISO_SCALE } from './units3d.js';
-import { SHADE_GLSL } from './shade3d.js';
+import { SHADE_GLSL, GLOSS_VS_GLSL, GLOSS_UNIFORMS } from './shade3d.js';
 
 const TAU = Math.PI * 2;
 const INIT_CAP = 32; // Startkapazität je InstancedMesh; wächst bei Bedarf (Verdopplung)
 const W = BALANCE.wrecks3d;
 
+// Metallteile (Rohre, Ketten, Felgen, Beschläge, Düsen), die an verkohlten Wracks einzelne blanke Kanten zeigen
+const WRECK_METAL_COLS = new Set(['#2c3032', '#3b3f42', '#2a2c2e', '#4a4e51', '#4a4e52', '#55595d', '#7d8288', '#9aa0a6', '#9da3a8']);
+
+/** Glanzklasse eines Wrack-Körpers: Metallteile 'metal' (im Shader auf einzelne blanke Kanten begrenzt), sonst 'matte'. */
+export function wreckSolidGloss(so) {
+  return so.gloss ?? (WRECK_METAL_COLS.has(so.col) ? 'metal' : 'matte');
+}
+
+const wreckSolidsCache = new WeakMap(); // S → flache Kopie mit gloss (ohne je Bild neu anzulegen)
+function wreckSolids(S) {
+  let out = wreckSolidsCache.get(S);
+  if (!out) {
+    out = S.map((so) => ({ ...so, gloss: wreckSolidGloss(so) }));
+    wreckSolidsCache.set(S, out);
+  }
+  return out;
+}
+
 const VS_OPAQUE = `
 uniform float uS;
+attribute float aGloss;
 varying vec3 vN;
 varying vec3 vCol;
 varying float vZ;
+varying vec2 vGloss;
+varying vec3 vPos;
+${GLOSS_VS_GLSL}
 void main() {
   mat4 m = modelMatrix * instanceMatrix;
   vec3 r = mat3(m) * normal;
   vN = normalize(vec3(r.x, r.z, r.y / uS));
   vCol = color;
   vZ = position.z;
+  vGloss = glossOf(aGloss);
+  vPos = position;
   gl_Position = projectionMatrix * viewMatrix * m * vec4(position, 1.0);
 }`;
 
 const VS_FADE = `
 uniform float uS;
 attribute float aFade;
+attribute float aGloss;
 varying vec3 vN;
 varying vec3 vCol;
 varying float vZ;
 varying float vFade;
+varying vec2 vGloss;
+varying vec3 vPos;
+${GLOSS_VS_GLSL}
 void main() {
   mat4 m = modelMatrix * instanceMatrix;
   vec3 r = mat3(m) * normal;
@@ -46,7 +74,18 @@ void main() {
   vCol = color;
   vZ = position.z;
   vFade = aFade;
+  vGloss = glossOf(aGloss);
+  vPos = position;
   gl_Position = projectionMatrix * viewMatrix * m * vec4(position, 1.0);
+}`;
+
+// Verkohlt matt mit einzelnen blanken Kanten: nur Metallteile an streifenden Kanten und stellenweise (deterministisch in Modellkoordinaten)
+const WRECK_EDGE_GLSL = `
+vec2 wreckGloss(vec2 gm, vec3 n, vec3 eye, vec3 p) {
+  if (gm.x <= 0.0) return vec2(0.0);
+  float edge = smoothstep(0.38, 0.78, 1.0 - abs(dot(n, eye)));
+  float spot = smoothstep(0.45, 0.85, sin(p.x * 0.7 + p.y * 1.1) * cos(p.z * 1.3 - p.x * 0.5) * 0.5 + 0.5);
+  return vec2(gm.x * edge * spot, gm.y);
 }`;
 
 const FS_OPAQUE = `
@@ -54,10 +93,16 @@ uniform vec3 uLight;
 varying vec3 vN;
 varying vec3 vCol;
 varying float vZ;
+varying vec2 vGloss;
+varying vec3 vPos;
 ${SHADE_GLSL}
+${WRECK_EDGE_GLSL}
 void main() {
   float ao = vZ < 7.0 ? 0.8 + 0.2 * max(0.0, vZ) / 7.0 : 1.0; // bodennahe Flächen etwas dunkler
-  gl_FragColor = vec4(min(shade(vCol, normalize(vN), uLight) * ao, vec3(1.0)), 1.0); // Licht: shade3d.js
+  vec3 n = normalize(vN);
+  vec3 eye = eyeDir();
+  vec2 gm = wreckGloss(vGloss, n, eye, vPos);
+  gl_FragColor = glossOut(shadeGloss(vCol, n, uLight, gm) * ao, shadeSpec(vCol, n, uLight, eye, gm) * ao); // Licht und Glanz: shade3d.js
 }`;
 
 const FS_FADE = `
@@ -66,10 +111,16 @@ varying vec3 vN;
 varying vec3 vCol;
 varying float vZ;
 varying float vFade;
+varying vec2 vGloss;
+varying vec3 vPos;
 ${SHADE_GLSL}
+${WRECK_EDGE_GLSL}
 void main() {
   float ao = vZ < 7.0 ? 0.8 + 0.2 * max(0.0, vZ) / 7.0 : 1.0;
-  gl_FragColor = vec4(min(shade(vCol, normalize(vN), uLight) * ao, vec3(1.0)), vFade);
+  vec3 n = normalize(vN);
+  vec3 eye = eyeDir();
+  vec2 gm = wreckGloss(vGloss, n, eye, vPos);
+  gl_FragColor = vec4(min(shadeGloss(vCol, n, uLight, gm) * ao + shadeSpec(vCol, n, uLight, eye, gm) * ao, vec3(1.0)), vFade);
 }`;
 
 const _mat = new THREE.Matrix4();
@@ -131,7 +182,7 @@ export function wreckPose(w, hasTurret = true) {
 export class Wrecks3D {
   constructor() {
     this.uLight = { value: new THREE.Vector3(0, 0, 1) };
-    const uniforms = { uLight: this.uLight, uS: { value: HEIGHT_SCALE } };
+    const uniforms = { uLight: this.uLight, uS: { value: HEIGHT_SCALE }, ...GLOSS_UNIFORMS };
     this.material = new THREE.ShaderMaterial({
       uniforms,
       vertexShader: VS_OPAQUE,
@@ -241,11 +292,11 @@ export class Wrecks3D {
     const fading = f < 0.99;
     const sink = fading ? W.sinkMin + (1 - W.sinkMin) * f : 1;
     const angle = w.angle ?? 0;
-    const hGeo = modelGeometry(`wh|${w.type}`, m.S, { charred: true });
+    const hGeo = modelGeometry(`wh|${w.type}`, wreckSolids(m.S), { charred: true });
     const hSet = this.setOf(`wh|${w.type}`, hGeo, fading);
     this.push(hSet, w.x, w.y, h, 0, 0, angle, ISO_SCALE, ISO_SCALE, ISO_SCALE * sink, f);
     if (m.turret) {
-      const tGeo = modelGeometry(`wt|${w.type}`, m.turret.S, { charred: true });
+      const tGeo = modelGeometry(`wt|${w.type}`, wreckSolids(m.turret.S), { charred: true });
       const tSet = this.setOf(`wt|${w.type}`, tGeo, fading);
       const pose = wreckPose(w, true);
       const ca = Math.cos(angle);

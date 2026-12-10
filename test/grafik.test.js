@@ -3,17 +3,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BALANCE } from '../js/data/balance.js';
-import { deviceClass, readDetail, writeDetail, readShadows, readLowRes, readFrameCap, readDof, DOF_KEY, DETAIL_KEY, FPS_KEY } from '../js/ui/menu/prefs.js';
+import { deviceClass, readDetail, writeDetail, readShadows, readLowRes, readFrameCap, readDof, readShake, DOF_KEY, SHAKE_KEY, DETAIL_KEY, FPS_KEY } from '../js/ui/menu/prefs.js';
 import { createLoop } from '../js/core/loop.js';
 import { particleCount, MAX_RAIN } from '../js/render3d/weather3d.js';
 
-/** Browser-Umgebung nachstellen: URL-Suche, navigator, grober Zeiger, Speicher; danach alles zurück. */
-function withEnv({ search = '', nav = {}, coarse = false, store = {} }, fn) {
+/** Browser-Umgebung nachstellen: URL-Suche, navigator, grober Zeiger, reduzierte Bewegung, Speicher; danach alles zurück. */
+function withEnv({ search = '', nav = {}, coarse = false, reduced = false, store = {} }, fn) {
   const keep = ['location', 'navigator', 'matchMedia', 'localStorage'].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
   const def = (k, value) => Object.defineProperty(globalThis, k, { value, configurable: true, writable: true });
   def('location', { search });
   def('navigator', nav);
-  def('matchMedia', (q) => ({ matches: coarse && q.includes('coarse') }));
+  def('matchMedia', (q) => ({ matches: (coarse && q.includes('coarse')) || (reduced && q.includes('prefers-reduced-motion')) }));
   const mem = { ...store };
   def('localStorage', { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => (mem[k] = String(v)) });
   try {
@@ -86,6 +86,16 @@ test('Tiefenschärfe: Standard an, gemerkte Wahl und ?dof= haben Vorrang', () =>
   withEnv({ search: '?dof=1', nav: strong, store: { [DOF_KEY]: '0' } }, () => assert.equal(readDof(), true));
   withEnv({ search: '?dof=0', nav: strong, store: { [DOF_KEY]: '1' } }, () => assert.equal(readDof(), false));
   withEnv({ search: '?dof=x', nav: strong }, () => assert.equal(readDof(), true));
+});
+
+test('Bildschirmwackeln: Standard an, aus bei prefers-reduced-motion, gemerkte Wahl und ?shake= haben Vorrang', () => {
+  withEnv({ nav: strong }, () => assert.equal(readShake(), true));
+  withEnv({ nav: strong, reduced: true }, () => assert.equal(readShake(), false));
+  withEnv({ nav: strong, reduced: true, store: { [SHAKE_KEY]: '1' } }, () => assert.equal(readShake(), true));
+  withEnv({ nav: strong, store: { [SHAKE_KEY]: '0' } }, () => assert.equal(readShake(), false));
+  withEnv({ search: '?shake=0', nav: strong, store: { [SHAKE_KEY]: '1' } }, () => assert.equal(readShake(), false));
+  withEnv({ search: '?shake=1', nav: strong, reduced: true, store: { [SHAKE_KEY]: '0' } }, () => assert.equal(readShake(), true));
+  withEnv({ search: '?shake=x', nav: strong, reduced: true }, () => assert.equal(readShake(), false));
 });
 
 /** Schleife mit nachgestelltem requestAnimationFrame laufen lassen: `hz` Bildschirm, `secs` Sekunden; zählt render() und Schritte. */

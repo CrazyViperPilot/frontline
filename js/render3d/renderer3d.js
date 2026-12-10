@@ -10,8 +10,9 @@ import { buildTerrain, parkDeco } from '../render/terrain.js';
 import { seasonal } from '../render/season.js';
 import { MOODS } from '../render/mood.js';
 import { setBlitSink } from '../render/spritecache.js';
-import { makeWorldRoot, makeIsoCamera, makePerspCamera, syncIsoCamera, projectWorld, clipDepth } from './camera3d.js';
+import { makeWorldRoot, makeIsoCamera, makePerspCamera, syncIsoCamera, shakeOffset, projectWorld, clipDepth } from './camera3d.js';
 import { Ground3D } from './ground3d.js';
+import { Tracks3D } from './tracks3d.js';
 import { Billboards } from './billboards.js';
 import { Units3D } from './units3d.js';
 import { setGlossFrame, glossLift } from './shade3d.js';
@@ -22,7 +23,7 @@ import { setKitWet, setKitGlow, setKitWear } from './kit3d.js';
 import { Lights3D, GLOW, glowOf, nightOf, elevOf, lightSources, flashSources, flashOf } from './lights3d.js';
 import { Screen3D } from './screen3d.js';
 import { Post3D } from './post3d.js';
-import { Fx3D, aftermath3d, effect3d, shell3d, missile3d, MISSILE_TRAIL, smoke3d, steam3d, citySmoke3d } from './fx3d.js';
+import { Fx3D, aftermath3d, effect3d, shell3d, missile3d, MISSILE_TRAIL, smoke3d, steam3d, citySmoke3d, isWaterImpact, fordVehicles, fordWake3d } from './fx3d.js';
 import { drawMine } from '../render/fx.js';
 import { bridgeUnder } from '../game/river.js';
 import { Sun3D, CATCH } from './sun3d.js';
@@ -169,7 +170,8 @@ export class Renderer3D extends Renderer {
     this.groundScene = new THREE.Scene();
     this.groundRoot = makeWorldRoot(); // Kinder in Weltkoordinaten (x, y, Höhe), camera3d.js
     this.groundScene.add(this.groundRoot);
-    this.ground3d = new Ground3D(gl);
+    this.tracks3d = new Tracks3D();
+    this.ground3d = new Ground3D(gl, this.tracks3d.uniforms);
     this.groundRoot.add(this.ground3d.group);
     this.ways3d = new Ways3D(gl, this.ground3d); // Straßen, Wege, Gleise, Felder, Pflaster als Kacheltexturen auf dem Höhennetz, Schienen als Körper (ways3d.js)
     this.groundRoot.add(this.ways3d.group);
@@ -209,7 +211,7 @@ export class Renderer3D extends Renderer {
     this.wires3dShown = false; // drawPowerWires: gemalte Leitungen weglassen, wenn dieses Bild sie in 3D zeigt
     this.nature3d = new Nature3D(); // Büsche, Felsen, Tiere als InstancedMesh je Form (nature3d.js), gezeigt über bush3d, rock3d, animal3d
     this.objRoot.add(this.nature3d.group);
-    this.grass3d = new Grass3D(); // Grasbüschel im Wind auf Wiesen nahe der Kamera (grass3d.js, Detail „Hoch“)
+    this.grass3d = new Grass3D(this.tracks3d.uniforms); // Grasbüschel im Wind auf Wiesen nahe der Kamera (grass3d.js, Detail „Hoch“)
     this.objRoot.add(this.grass3d.group);
     this.bush3d = this.rock3d = this.animal3d = null; // nur während des Durchlaufs „Objekte“ gesetzt
     this.natureShadow3d = false; // isoShadows: gemalte Schatten der Büsche und Felsen weglassen (3D wirft sie selbst)
@@ -249,6 +251,7 @@ export class Renderer3D extends Renderer {
     this.noAa = opts.aa === false;
     this.noDof = opts.dof === false; // ?dof=0 bzw. Pausenmenü „Tiefenschärfe“ aus (setDof): kein Tilt-Shift
     this.noFog = opts.fog === false; // ?fog=0: kein Höhennebel (Vergleichsfotos)
+    this.shakeOn = opts.shake !== false; // ?shake=0 bzw. Pausenmenü „Bildschirmwackeln“ aus (setShake): kein Kamerawackeln
     this.hdr = false; // je Bild: Post an, Stufe hdr an und Fließkomma-Zwischenbild aktiv (Tonkurve; leuchtende Quellen über 1, BALANCE.post3d.emit)
     this.setDetail(opts.detail ?? 'high'); // Detail (3D), Stufe setzt main.js (Pausenmenü)
     // Lichter: eigene Szene nach „Wetter“, additiv über der Lichtstimmung (lights3d.js); false: Fenster nur unter der Stimmung wie bisher
@@ -484,6 +487,8 @@ export class Renderer3D extends Renderer {
     this.ground3d.uniforms.uSpots.value = L.land ? land.spots : 0;
     this.ways3d.fringe.value = L.land ? land.fringe : 0;
     this.grass3d.share = L.grass ?? 0;
+    this.tracksOn = L.tracks;
+    if (!this.tracksOn) this.tracks3d.reset();
     setKitWear(L.wear ?? 0); // Verwitterung der Gebäude (Paket „Grafik: Gebäude“)
   }
 
@@ -495,6 +500,11 @@ export class Renderer3D extends Renderer {
   /** Tilt-Shift in diesem Bild: Stufe dof, Schalter des Spielers (?dof=0) und Nachbearbeitung. */
   get dofOn() {
     return this.dofLevel && !this.noDof;
+  }
+
+  /** Bildschirmwackeln („Bildschirmwackeln“ im Pausenmenü) an/aus; wirkt sofort. */
+  setShake(on) {
+    this.shakeOn = !!on;
   }
 
   /** Pixeldichte so, dass das Bild höchstens PIXEL_BUDGET_3D Gerätepixel hat (mindestens 1×), in Schritten von 0,05. */
@@ -580,11 +590,15 @@ export class Renderer3D extends Renderer {
     return !this.cubes;
   }
 
-  /** three-Kamera einmal je Bild aus Camera setzen. */
-  sync3d() {
+  /** three-Kamera einmal je Bild aus Camera setzen (optional mit Kamerawackeln bei großen Einschlägen, camera3d.js shakeOffset). */
+  sync3d(f = null) {
     if (this.frame3d) return;
     this.cam3 = this.camera.fov > 0 ? this.cam3p : this.cam3o; // Perspektive oder parallel (camera.fov)
-    syncIsoCamera(this.cam3, this.camera);
+    const seen = f?.seen ?? ((x, y) => !this.game.fog || this.game.fog.visible(this.team, x, y));
+    const shake = this.shakeOn && !this.cubes
+      ? shakeOffset(this.game.effects, this.camera, true, BALANCE.fx3d.shake, (x, y, t) => t === -1 || t === this.team || seen(x, y))
+      : null;
+    syncIsoCamera(this.cam3, this.camera, shake);
     this.groundRoot.updateMatrixWorld();
     this.objRoot.updateMatrixWorld();
     this.fogRoot.updateMatrixWorld();
@@ -594,7 +608,7 @@ export class Renderer3D extends Renderer {
   /** Durchlauf „Gelände“: 2D-Oberfläche und Bodenmarken-Leinwand leeren, Höhennetz in three (ground3d.js); danach malen Boden/Markierungen/Schatten in decalCanvas. */
   terrain3d(f) {
     const { relief } = f;
-    this.sync3d();
+    this.sync3d(f);
     const { width: cw, height: ch } = this.canvas;
     // Durchsichtige 2D-Oberflächenleinwand für dieses Bild leeren
     this.ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -617,7 +631,9 @@ export class Renderer3D extends Renderer {
       }
     }
     if (!this.terrainGL) this.terrainGL = seasonal(buildTerrain(f.g.map, 'gl'), this.season);
-    this.ground3d.update(relief, this.terrainGL, this.lightVec(), f.now / 1000, this.season === 'winter' ? 1 : 0, this.cam3, this.mood, this.wet); // Wasser: Blick und Stimmung; Nässe bei Regen
+    if (this.tracksOn && !this.cubes) this.tracks3d.update(this.gl, f.g, f.shown, f.seen);
+    setGlossFrame(this.mood, this.hdr, this.glossOn !== false); // Himmel (envColor), Sonne und HDR auch fürs Wasser (FS_WATER)
+    this.ground3d.update(relief, this.terrainGL, this.lightVec(), f.now / 1000, this.season === 'winter' ? 1 : 0, this.cam3, this.mood, this.wet, f.g.map?.flow ?? null); // Wasser: Blick, Stimmung, Flussrichtung; Nässe bei Regen
     this.ways3dShown = !this.cubes;
     this.ways3d.group.visible = this.ways3dShown;
     if (this.ways3dShown) this.ways3d.update(this, f); // Kacheln im Bild nachmalen (nur bei Änderung), Schienen
@@ -1321,22 +1337,30 @@ export class Renderer3D extends Renderer {
     this.sync3d();
     const g = this.game;
     const relief = f.relief;
+    const onBridge = g.bridges?.length ? (x, y) => !!bridgeUnder(g, x, y) : null;
     const ground = (x, y) => {
       const br = g.bridges?.length ? bridgeUnder(g, x, y) : null; // auf einer Brücke: ihre Fahrbahn (wie screenAt)
       return br ? br.deckH : relief.displayAt(x, y);
     };
+    const waterAt = (x, y) => isWaterImpact(relief, x, y, onBridge ? onBridge(x, y) : false);
     const { shells, ups } = f._fxGround ?? this.isoFxGround(f);
     f._fxGround = null;
     const smokes = this.isoSmokes(f);
     const fx = this.fx3d;
     fx.hdr = this.hdr; // leuchtende Effekte über 1 (BALANCE.post3d.emit)
+    fx.night = this.night3d; // Stärke des Feuerscheins im Rauch (BALANCE.fx3d.fireLit)
     fx.moodMult = MOODS[this.mood]?.mult ?? null; // Leuchtendes behält bei HDR seine Farbe unter der Lichtstimmung
     this.fxRoot.updateMatrixWorld();
     fx.begin(this.cam3, this.fxRoot, this.camera.zoom, f.dpr, this.lightVec(), g.time);
     aftermath3d(fx);
     for (const p of shells) shell3d(fx, p, ground);
     for (const m of this.visibleMissiles(f)) missile3d(fx, m, ground, this.missileLift(m), this.missileLift(m, MISSILE_TRAIL));
-    for (const e of ups) effect3d(fx, e, ground);
+    for (const e of ups) effect3d(fx, e, ground, waterAt);
+    if (g.grid?.ford) {
+      for (const u of fordVehicles(g.units, g.grid, relief, onBridge, f.shown)) {
+        if (f.inRect(u.x, u.y, 60)) fordWake3d(fx, u, RELIEF.water, g.time);
+      }
+    }
     const t = f.now / 1000;
     for (const q of smokes) smoke3d(fx, q, t, ground);
     for (const q of this.fxExtra) (q.kind === 'steam' ? steam3d : citySmoke3d)(fx, q, t);
@@ -1390,6 +1414,7 @@ export class Renderer3D extends Renderer {
   /** Partie beendet: WebGL-Leinwand aus dem DOM nehmen, Kontext und Grafikspeicher freigeben. */
   dispose() {
     this.ground3d.dispose();
+    this.tracks3d.dispose();
     this.fx3d.dispose();
     this.billboards.dispose();
     this.units3d.dispose();

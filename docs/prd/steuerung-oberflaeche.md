@@ -235,8 +235,10 @@
 - **Schatten (3D)** (Pausenmenü, nur wenn die Ansicht 3D möglich ist, `?shadows=off|mid|high`, gemerkt unter `frontline-schatten3d`,
   `js/ui/menu/prefs.js`, `pause.js`, Werte `BALANCE.shadows3d`): In der Ansicht 3D werfen Fahrzeuge und Luftfahrzeuge echte
   Schatten aufs Gelände, auch am Hang (Sonne aus derselben Richtung wie das Bodenlicht, `js/render3d/sun3d.js`). Die Sonne steht fest in der
-  Welt (bei Drehung 0 von rechts oben): Wer die Karte dreht, sieht Licht und Schatten mit ihr wandern, auch die gemalten Schatten der Stufe „Aus“. „Hoch“ (Standard am
-  Rechner) mit feinerer, weicherer Schattenkarte, „Mittel“ (Standard auf Handys) gröber, „Aus“ malt die Schatten wie in Iso. Bäume
+  Welt (bei Drehung 0 von rechts oben): Wer die Karte dreht, sieht Licht und Schatten mit ihr wandern, auch die gemalten Schatten der Stufe „Aus“.
+  „Hoch“ (Standard am Rechner) mit feinerer Schattenkarte und weichen Schatten (PCSS, `BALANCE.shadows3d.soft`): am Fuß des Werfers scharf,
+  mit Abstand weicherer Halbschatten; „Mittel“ (Standard auf Handys) gröber mit fester weicher Poisson-Filterung (flimmerfrei, billiger);
+  „Aus“ malt die Schatten wie in Iso. Bäume
   stehen in der Ansicht 3D als 3D-Modelle (Laubbaum, Birke, Fichte, Kiefer; Herbstlaub, im Winter kahl bzw. verschneit, `trees3d.js`)
   und werfen ebenfalls echte Schatten, ebenso Soldaten (seit Paket „Rest nach 3D“), Gebäude, Büsche, Felsen und Props.
   Bäume und Gebäude werfen dabei mit ihrer groben Form (spart Dreiecke in der Schattenkarte, sieht man am Schatten nicht).
@@ -277,29 +279,31 @@
     Neigung (30° bis 60°) und Kameraart. Weit herausgezoomt ist der Effekt voll (bis `zoomFar`), nah herangezoomt fast aus (ab `zoomNear` nur
     noch `min`). Pausenmenü „Tiefenschärfe“ An/Aus (gemerkt unter `frontline-tiefenschaerfe`, Standard an, wirkt nur auf Detail Hoch), `?dof=0|1`.
     Ohne Tiefenbild tut die Stufe nichts. „Mittel“ und „Niedrig“ ohne.
-    Höhennebel (Schalter `fog` je Stufe, „Hoch“ und „Mittel“; `render3d/fog3dpost.js`, `BALANCE.post3d.fog`): Eine Nebelschicht liegt über dem
-    Gelände, unten dicht und nach oben dünner (Boden der Schicht am Wasserspiegel, Dicke `thick`); sie sammelt sich in Senken, Tälern, im
-    Flussbett und über Seen, Hügel, hohe Häuser und Brücken ragen heraus. Je Lichtstimmung: morgens deutlich, mittags kaum, abends warm,
-    nachts bläulich. Er wird mit dem Luftdunst zu einer gemeinsamen Mischung verrechnet (kein doppelter Schleier). Nur Bild, kein
-    Einfluss auf Sicht oder Spiel. Vergleich: `?fog=0` (mit `?debug=1` bleibt dabei auch der Kriegsnebel aus). „Niedrig“ ohne.
-    Lichtschächte (Schalter `shafts`, nur „Hoch“ und nur mit Sonnenschatten; `BALANCE.post3d.fog.shafts`): Bäume, Häuser, Mauern und Fahrzeuge
-    werfen ihre Schatten sichtbar in den Nebel; wo der Blick durch den Schatten eines Objekts in der Nebelschicht geht, ist der Nebel dunkler
-    (morgens und abends mit flacher Sonne lange Streifen). „Mittel“ hat den Nebel ohne Lichtschächte.
+    Höhennebel (Schalter `fog`, „Hoch“ und „Mittel“; `render3d/fog3dpost.js`, `BALANCE.post3d.fog`): Nebelschicht über dem Gelände, unten
+    dicht, nach oben dünner; liegt in Senken, Flussbett und über Seen, Hügel und Brücken ragen heraus. Morgens deutlich, mittags kaum, abends
+    warm, nachts bläulich; mit dem Luftdunst eine Mischung. Nur Bild. Lichtschächte (`shafts`, nur „Hoch“, mit Sonnenschatten): Bäume und
+    Häuser werfen ihre Schatten sichtbar in den Nebel. `?fog=0` (mit `?debug=1` auch ohne Kriegsnebel).
     Leuchtende Quellen (`BALANCE.post3d.emit`, nur mit Fließkomma-Zwischenbild): Feuerball und heißer Kern, Flammen, Blitz und Funken der
     Explosion, Mündungsfeuer, Leuchtspur, Raketenflamme und Täuschkörper sowie nachts die Fenster und Lampen der Gebäude und die Leuchtköpfe
     der Laternen schreiben Werte über 1 ins Bild und erscheinen als hellere, weißgelbe Kerne. Die Lichtstimmung färbt sie nicht ein
     (nachts bleibt Feuer warm statt bläulich, die Stimmung wirkt nur auf beleuchtete Flächen). Rauch, Staub, Erdklumpen, Brocken und
     Nebelwände leuchten nie; im Unerkundeten leuchtet nichts.
     Kampfeffekte (`js/render3d/fx3d.js`, `BALANCE.fx3d`, Schalter `softFx` und `after` je Stufe): Auf „Hoch“ und „Mittel“ ist Rauch
-    weich und wolkig (Rand und Dichte aus Rauschen, zur Sonne hin hell), Rauchsäulen breiten sich beim Aufsteigen weiter aus. Nach einem
-    Einschlag fliegen Erdklumpen im Bogen und bleiben kurz liegen, ein Staubring breitet sich am Boden aus und Nachrauch steigt einige
-    Sekunden lang auf, wird größer, heller und lockerer (nur Bild, Spielzeit: Pause hält ihn an); „Mittel“ mit halb so vielen Teilchen,
-    „Niedrig“ ohne Nachwirkungen und mit den gemalten Schwaden.
+    weich und wolkig (Rand und Dichte aus Rauschen, zur Sonne hin hell), Rauchsäulen breiten sich beim Aufsteigen weiter aus; über Feuer,
+    brennenden Wracks und Häusern leuchtet weicher Rauch von unten orange (`BALANCE.fx3d.fireLit`, nachts deutlich, am Tag schwach, bei HDR
+    über `BALANCE.post3d.emit.fire`). Nach einem Einschlag fliegen Erdklumpen im Bogen und bleiben kurz liegen, ein Staubring breitet sich am
+    Boden aus und Nachrauch steigt einige Sekunden lang auf, wird größer, heller und lockerer (nur Bild, Spielzeit: Pause hält ihn an);
+    „Mittel“ mit halb so vielen Teilchen, „Niedrig“ ohne Nachwirkungen und mit den gemalten Schwaden. Große Einschläge nahe der Bildmitte
+    lassen die 3D-Kamera kurz abklingend wackeln (`camera3d.js` `shakeOffset`, `BALANCE.fx3d.shake`; Klicks, Auswahl und Minikarte bleiben
+    unberührt): Pausenmenü „Bildschirmwackeln“ An/Aus (gemerkt unter `frontline-wackeln`, aus bei `prefers-reduced-motion`, `?shake=0|1`).
     Landschaft (`BALANCE.land3d`, `BALANCE.grass3d`, Schalter `land` und `grass` je Stufe): Auf „Hoch“ und „Mittel“ hat der Boden
     Rauschflecken (feuchte, dunklere Mulden, sonnige, gelbliche Stellen) und Straßen, Wege und Plätze einen ausgefransten, erdigen
     Saum; nur auf „Hoch“ wachsen nah herangezoomt (ab `grass3d.minZoom`) Grasbüschel, die sich im Wind wiegen (nicht im Winter, nicht auf
     Wegen und Feldern). Bäume sind auf allen Stufen je Baum fest gestreut in Größe, Wuchs, Schräglage und Laubton. Nur Bild.
     Alle Bäume bleiben stehen (Wald ist Deckung, darf nicht verschwinden).
+    Spuren (`BALANCE.tracks3d`, Schalter `tracks`): Auf „Mittel“ und „Hoch“ hinterlassen fahrende Bodenfahrzeuge Ketten- und
+    Reifenspuren. Im Schnee sind sie besonders deutlich, auf Straßen kaum sichtbar. Einschläge hinterlassen Brandringe mit Ruß und Asche.
+    Auf verbranntem Boden fehlen die Grasbüschel. Die Spuren verblassen mit der Spielzeit und die Spurenkarte ist nach dem Laden leer.
     Gebäude (`BALANCE.build3d`, Schalter `wear` je Stufe): Auf „Hoch“ und „Mittel“ sind Fassaden verwittert (fleckiger Putz,
     Schmutz am Sockel, senkrechte Schmutzstreifen) und Dächer je Gebäude leicht anders getönt, mit verwitterten und ausgeblichenen
     Flecken; Fenster und Teamfarbe bleiben sauber. „Niedrig“ ohne. Nur Bild.

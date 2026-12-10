@@ -95,7 +95,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Kasse am Konto | `konto` | `api/auth.php` | UI `ui/menu/start-saves.js` | `kasse` |
 | Signierter Match-Start, Spielstatistik | `konto` | `api/match.php` | `api/lib/match.php`; UI `ui/match.js`, `ui/stats.js` | `match`, `spielstatistik` |
 | Admin-Panel | `konto` | `api/admin.php` | `admin/` | – |
-| 3D, Schatten | – | `render3d/renderer3d.js` | `sun3d.js` | `trees3d` |
+| 3D, Schatten (weiche Schatten: PCSS auf Hoch, Poisson auf Mittel) | `steuerung-oberflaeche` | `render3d/renderer3d.js` | `sun3d.js` | `trees3d`, `weiche-schatten` |
 | Schattenwerfer und Fernform 3D (grobe Werfer, Kleinkram je Stufe, Busch-LOD, Signatur) | `steuerung-oberflaeche` | `render3d/town3d.js` | `sun3d.js`, `nature3d.js`, `props3d.js` | `schattenwerfer3d`, `perf3d` |
 | Leistungsmessung 3D (`npm run bench3d`) | – | `tools/bench3d.mjs` | `tools/node3d.mjs`, `trisOf` in `render3d/solids3d.js` | `bench3d`, `perf3d` |
 | Ecken indizieren 3D (gleiche Ecken zusammengelegt, Index) | – | `render3d/index3d.js` | Erzeuger in `kit3d.js`, `trees3d.js`, `solids3d.js` | `index3d` |
@@ -118,10 +118,13 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Einheiten und Wracks in 3D (Instancing über Teams, Lackfoto, verkohlte Fahrzeugwracks mit Turm) | – | `render3d/units3d.js`, `wrecks3d.js` | `renderer3d.js` `unit3d`, `wreck3d`; `solids3d.js` | `wrecks3d` |
 | Objektlicht: Himmelslicht, Sonne warm/kühl, Umrisslinien (Detailstufe) | `steuerung-oberflaeche` | `render3d/shade3d.js`, `outline3d.js` | `renderer3d.js` Durchlauf „Objekte“ | `outline3d` |
 | Kampfeffekte 3D: weicher Rauch, Nachrauch, Staubring, Erdklumpen (Detailstufe) | `steuerung-oberflaeche` | `render3d/fx3d.js` `aftermath3d`, `SMOKE` | `renderer3d.js` `fx3dPass` | `fx3d` |
+| Fahrspuren, Brandringe und Asche | `steuerung-oberflaeche` | `render3d/tracks3d.js` | `ground3d.js`, `grass3d.js` | `tracks3d` |
 | Landschaft 3D: Bodenflecken, Wegsaum, Gras im Wind, Baumvielfalt (Detailstufe) | `steuerung-oberflaeche` | `render3d/grass3d.js`, `ground3d.js`, `ways3d.js` | `renderer3d.js` `setDetail` | `grass3d` |
 | Leuchtende Quellen: Feuer, Blitz, Leuchtspur, Fenster, Lampen über 1 (HDR, `post3d.emit`) | `steuerung-oberflaeche` | `render3d/fx3d.js` `EMIT`, `lights3d.js` `windowGlow` | `renderer3d.js` `fx3dPass`, `lights3dPass` | `fx3d`, `lights3d` |
 | Glanz: Sonnenglanz, Himmelsspiegelung, Materialklassen (`gloss3d`, aGloss); Teamlack der Fahrzeuge | `steuerung-oberflaeche` | `render3d/shade3d.js`, `solids3d.js` | `renderer3d.js` `setGlossFrame`, `glossLift` | `glanz3d` |
 | HDR-Bildkette: Fließkomma-Zwischenbild, Tonkurve, Bloom (Hoch), Kantenglättung FXAA (Mittel, Hoch) | `steuerung-oberflaeche` | `render3d/post3d.js`, `bloom3d.js`, `aa3d.js` | `renderer3d.js` `render` | `hdr3d`, `bloom3d`, `aa3d` |
 | Tilt-Shift: Unschärfe zu den Bildrändern aus der Tiefe (Hoch), Pausenmenü „Tiefenschärfe“, `?dof=0` | `steuerung-oberflaeche` | `render3d/dof3d.js` | `post3d.js` `end` | `dof3d` |
+| Kamerawackeln und Feuerschein im Rauch (Pausenmenü „Bildschirmwackeln“, `?shake=0`) | `steuerung-oberflaeche` | `render3d/camera3d.js` `shakeOffset`, `render3d/fx3d.js` | `ui/menu/prefs.js` | `fx3d`, `grafik` |
 | Höhennebel in Senken und über Wasser (Hoch, Mittel), Lichtschächte (Hoch), `?fog=0` | `steuerung-oberflaeche` | `render3d/fog3dpost.js` `Shafts3D` | `post3d.js` `end` | `fog3dpost` |
 | Modelle aus Dateien (freie .glb, `?modelle=glb`, Probe: Kampfpanzer) | – | `render/units/meshunit.js`, `tools/glb2mesh.mjs` | `unitpaint.js` `setUnitStyle` | `meshunit` |
+| Wasser 3D: Fresnel (`envColor`), HDR-Glitzern, Wellen, Tiefe, Schaum, Fontäne im Wasser, Furt-Kielwelle | `zone-gelaende` | `render3d/ground3d.js` `FS_WATER`, `render3d/fx3d.js` | `renderer3d.js` `terrain3d`, `fx3dPass` | `water3d` |

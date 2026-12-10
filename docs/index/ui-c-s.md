@@ -87,7 +87,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - draw(f) – Graph als SVG: Spaltenköpfe, Linien (Breite = Menge je s), Knoten
   - destroy()
 
-## helptext.js (33 KB)
+## helptext.js (34 KB)
 - KEYS
 
 ## hud.js (0.8 KB)
@@ -139,6 +139,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - readDetail (aus prefs.js)
 - readFrameCap (aus prefs.js)
 - readDof (aus prefs.js)
+- readShake (aus prefs.js)
 - takeAccountLink (aus account.js)
 - wireAccount (aus account.js)
 - showStartMenu (aus start.js)

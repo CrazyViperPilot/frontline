@@ -3,6 +3,7 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
+- v5.407: **Wasser in 3D** (§7 „Fluss mit Brücken und Furten“, nur Bild): Seen und Fluss spiegeln den Himmel mit Fresnel (`envColor`), glitzern bei HDR über 1 in der Sonne und zeigen zwei Wellenlagen, durchscheinenden flachen Grund und weichen Uferschaum (Winter-Eisrand bleibt); Einschläge im Wasser werfen Fontäne und Gischt statt Erdklumpen und Staub, Fahrzeuge in Furten ziehen Kielwelle und Spritzer (`BALANCE.water3d`). Cache v414.
 - v5.406: **Befehlskarte 4 Spalten & vertikales Scrollen** (`css/style.css`, `js/ui/hud/commands.js`): Auf allen Geräten zeigt die Befehlskarte einheitlich 4 Kästchen nebeneinander und scrollt vertikal — mit der Maus per sichtbarem Scrollbalken und Mausrad, auf Touch-Geräten per Fingerwisch ohne Scrollbalken. Cache v413.
 - v5.405: **Befehlskarte unten rechts am Desktop** (`css/style.css`): Auf Desktop-Geräten ohne Touch wächst die Befehlskarte vom unteren Rand nach oben, sodass lange Baumenüs (z. B. Fabrikhalle) vollständig sichtbar bleiben; auf Touch-Geräten bleibt sie wie bisher scrollbar. Cache v412.
 - v5.404: **Lager im gesamten Stadtgebiet** (§15 „Stadt“ / „Straßentransport“): Lager sind im gesamten eigenen Stadtgebiet frei baubar, nicht mehr nur im Radius der Hauptstadt; im Radius jeder vorderen FOB bleibt die Grenze von einem Lager bestehen. Cache v411.

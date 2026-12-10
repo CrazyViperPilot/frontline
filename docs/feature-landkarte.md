@@ -126,3 +126,4 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Tilt-Shift: Unschärfe zu den Bildrändern aus der Tiefe (Hoch), Pausenmenü „Tiefenschärfe“, `?dof=0` | `steuerung-oberflaeche` | `render3d/dof3d.js` | `post3d.js` `end` | `dof3d` |
 | Kamerawackeln und Feuerschein im Rauch (Pausenmenü „Bildschirmwackeln“, `?shake=0`) | `steuerung-oberflaeche` | `render3d/camera3d.js` `shakeOffset`, `render3d/fx3d.js` | `ui/menu/prefs.js` | `fx3d`, `grafik` |
 | Modelle aus Dateien (freie .glb, `?modelle=glb`, Probe: Kampfpanzer) | – | `render/units/meshunit.js`, `tools/glb2mesh.mjs` | `unitpaint.js` `setUnitStyle` | `meshunit` |
+| Wasser 3D: Fresnel (`envColor`), HDR-Glitzern, Wellen, Tiefe, Schaum, Fontäne im Wasser, Furt-Kielwelle | `zone-gelaende` | `render3d/ground3d.js` `FS_WATER`, `render3d/fx3d.js` | `renderer3d.js` `terrain3d`, `fx3dPass` | `water3d` |

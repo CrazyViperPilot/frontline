@@ -216,7 +216,12 @@
   Ein Baufahrzeug arbeitet bis 90 px vom Brückenkopf (es fährt zum erreichbaren Ufer) und braucht **30 s**, mehrere entsprechend schneller (höchstens 3 zählen).
   Fertig: volle Leben, Fahrbahn offen, Meldung „Brücke wieder aufgebaut“.
 - Auf Brücken (auch an den Brückenköpfen) und in Furten wird nicht gebaut („Nicht auf Brücken und in Furten“).
-- Werte: `BALANCE.river`; Logik `js/game/river.js`, Flussbett `js/game/landscape.js`, Grafik `js/render/bridge.js`.
+- **Wasser (3D, nur Bild, `BALANCE.water3d`):** Seen und Fluss spiegeln den Himmel über `envColor` mit Fresnel,
+  zeigen zwei wandernde Wellenlagen (Fließrichtung, falls vorhanden; sonst Wind), Sonnenglitzern (bei HDR über 1 für Bloom),
+  Tiefenfärbung mit durchscheinendem Grund im Flachen und weichen Uferschaum; im Winter bleiben kühleres Wasser und matter Eisrand erhalten.
+  Einschläge im Wasser werfen eine Wasserfontäne mit Gischt und Wellenring statt Erdklumpen und Staub (`fx3d.js`);
+  fahrende Bodenfahrzeuge in Furten ziehen eine V-Kielwelle und Spritzer.
+- Werte: `BALANCE.river`, `BALANCE.water3d`; Logik `js/game/river.js`, Flussbett `js/game/landscape.js`, Grafik `js/render/bridge.js`, `js/render3d/ground3d.js`, `js/render3d/fx3d.js`.
 
 ### Bohrer
 - Nach dem Bau **30 s Aufwärmen**, dann per **G** aktivierbar: **2 min aktiv**, danach **5 min Abkühlen**.

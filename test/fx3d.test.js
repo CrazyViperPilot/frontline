@@ -339,3 +339,21 @@ test('Leuchtende Quellen: Gruppen erben keine Leuchtart der vorigen Gruppe, Gewi
   for (let i = 0; i < fx.count; i++) seen.push([w[i * 2], w[i * 2 + 1]]);
   assert.deepEqual(seen.sort(), [[0, 0], [0, 0], [2, 1]]);
 });
+
+test('Leuchtende Quellen: Lichtstimmung nimmt Leuchtendem bei HDR nicht die Farbe (Kehrwert der Multiplikation), ohne HDR 1', async () => {
+  const { MOODS } = await import('../js/render/mood.js');
+  const { fx } = setup();
+  const cam3 = makeIsoCamera();
+  const root = makeWorldRoot();
+  const begin = () => fx.begin(cam3, root, 1, 2, [0.5, -0.6, 0.62]);
+  fx.moodMult = MOODS.night.mult;
+  begin();
+  assert.deepEqual(fx.material.uniforms.uMoodInv.value.toArray(), [1, 1, 1], 'ohne HDR pixelgleich zu früher');
+  fx.hdr = true;
+  begin();
+  const v = fx.material.uniforms.uMoodInv.value.toArray();
+  MOODS.night.mult.forEach((c, i) => assert.ok(Math.abs(v[i] * c - 255) < 1e-9, 'Kehrwert je Kanal'));
+  fx.moodMult = null;
+  begin();
+  assert.deepEqual(fx.material.uniforms.uMoodInv.value.toArray(), [1, 1, 1], 'ohne Stimmung 1');
+});

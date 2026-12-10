@@ -2,8 +2,8 @@
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render3d/`. Pfade relativ zu `js/render3d/`.
 
-## aa3d.js (7.2 KB)
-- SEARCH_STEPS – Schrittweiten der Kantensuche (FXAA Qualität 12): bis zu 12 Proben je Richtung,…
+## aa3d.js (7.3 KB)
+- SEARCH_STEPS – Schrittweiten der Kantensuche (wie FXAA-Qualitätsstufe 39): bis zu 12 Proben je…
 - class Aa3D – Kantenglättung des fertigen 8-Bit-Bildes (FXAA 3.11)
   - constructor()
   - draw(gl, srcTexture, w, h, cfg) – gl: THREE.WebGLRenderer; srcTexture: fertiges Bild (8 Bit, sRGB wie die Leinwan…
@@ -78,7 +78,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - update(fog, t) – fog = relief.fogData(...): { cols, rows, data, stamp }; t = Zeit in Sekunden (W…
   - dispose() – Geometrie und Rauschtextur gehören dem Boden; hier nur Material und Nebeltextur
 
-## fx3d.js (39 KB)
+## fx3d.js (40 KB)
 - SOFT – Formen (Fragment-Shader)
 - DISC – Scheibe mit hartem Rand (Glut, Funken des Feuers)
 - SMOKE – weiche Rauchwolke mit Rauschrand und Licht von der Sonne (Detail „Mittel“/„Hoch…

@@ -120,5 +120,5 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Kampfeffekte 3D: weicher Rauch, Nachrauch, Staubring, Erdklumpen (Detailstufe) | `steuerung-oberflaeche` | `render3d/fx3d.js` `aftermath3d`, `SMOKE` | `renderer3d.js` `fx3dPass` | `fx3d` |
 | Landschaft 3D: Bodenflecken, Wegsaum, Gras im Wind, Baumvielfalt (Detailstufe) | `steuerung-oberflaeche` | `render3d/grass3d.js`, `ground3d.js`, `ways3d.js` | `renderer3d.js` `setDetail` | `grass3d` |
 | Leuchtende Quellen: Feuer, Blitz, Leuchtspur, Fenster, Lampen über 1 (HDR, `post3d.emit`) | `steuerung-oberflaeche` | `render3d/fx3d.js` `EMIT`, `lights3d.js` `windowGlow` | `renderer3d.js` `fx3dPass`, `lights3dPass` | `fx3d`, `lights3d` |
-| HDR-Bildkette: Fließkomma-Zwischenbild, Tonkurve, Bloom- und Kantenglättungs-Schnittstelle (Detailstufe) | `steuerung-oberflaeche` | `render3d/post3d.js`, `bloom3d.js`, `aa3d.js` | `renderer3d.js` `render` | `hdr3d` |
+| HDR-Bildkette: Fließkomma-Zwischenbild, Tonkurve, Bloom (Hoch), Kantenglättung FXAA (Mittel, Hoch) | `steuerung-oberflaeche` | `render3d/post3d.js`, `bloom3d.js`, `aa3d.js` | `renderer3d.js` `render` | `hdr3d`, `bloom3d`, `aa3d` |
 | Modelle aus Dateien (freie .glb, `?modelle=glb`, Probe: Kampfpanzer) | – | `render/units/meshunit.js`, `tools/glb2mesh.mjs` | `unitpaint.js` `setUnitStyle` | `meshunit` |

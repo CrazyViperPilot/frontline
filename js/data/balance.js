@@ -562,9 +562,10 @@ export const BALANCE = {
     // weichen Einsatzes über threshold (Helligkeitseinheiten), radius Breite (gröbere Stufe zählt mit radius / (1 + radius), 1 = Mitte),
     // levels Stufen der Verkleinerungskette, scale Größe der ersten Stufe zum Bild
     bloom: { k: 0.6, threshold: 1, knee: 0.5, radius: 1, levels: 5, scale: 0.5 },
-    // Kantenglättung (render3d/aa3d.js, Folgepaket „Kantenglättung“): edge Kontrastschwelle relativ zur Helligkeit, edgeMin Schwelle in
-    // dunklen Bereichen, sub Stärke der Glättung innerhalb eines Pixels (0 … 1)
-    aa: { edge: 0.125, edgeMin: 0.0312, sub: 0.75 },
+    // Kantenglättung (render3d/aa3d.js, Paket „Grafik HDR – Kantenglättung“): edge Kontrastschwelle relativ zur Helligkeit, edgeMin Schwelle
+    // in dunklen Bereichen, sub Stärke der Glättung innerhalb eines Pixels (0 … 1). Abnahme: sub 0,25 statt 0,75 und höhere Schwellen glätten
+    // Dachkanten und Antennen gleich gut, weichen aber Gras, Putz und Schnee kaum auf (Kantenenergie −7 % statt −14 % gegenüber ohne)
+    aa: { edge: 0.166, edgeMin: 0.0625, sub: 0.25 },
     // Leuchtende Quellen (render3d/fx3d.js, lights3d.js, Paket „Grafik HDR – Leuchtende Quellen“): Helligkeitsfaktor je Quelle, wirkt nur
     // mit HDR (Werte über 1 bleiben erhalten statt abgeschnitten); 1 = wie ohne HDR. Er multipliziert nur die Farbe, nie die Deckkraft.
     // fire: Feuerball, heißer Kern, Flammen, Glut und Schein des Feuers; flash: Blitz und Funken der Explosion, Mündungsfeuer, Abfangblitz;

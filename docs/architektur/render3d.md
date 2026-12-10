@@ -62,11 +62,18 @@ Schnittstellen und Reihenfolge so lassen; jedes Paket ändert nur seine Dateien 
     `fire`: Feuerball (Gewicht fällt mit der Abkühlung, ab der dunkelroten Stufe 0), heißer Kern, Flammenzungen (außen 0,6, innen 1), Glut und
     Schein des Feuers (0,5); `flash`: Blitz und Funken der Explosion, Mündungsfeuer, Blitz und Splitter beim Abfangen; `tracer`: Leuchtspur,
     Raketenflamme und -kopf, Glut der Granate, Täuschkörper. **Nie**: Rauch, Wolken, Staub, Erdklumpen, Brocken, Nebelwände, Dampf, Rauchspuren.
+    Die Lichtstimmung multipliziert erst nach „Effekte“ das ganze Bild (Durchlauf „Wetter“); bei HDR teilt der Shader sie für Leuchtendes
+    vorher heraus (`uMoodInv` = 255 / `MOODS[mood].mult`, gewichtet wie das Leuchten; `fx3dPass` setzt `fx.moodMult`): Lichtquellen behalten
+    ihre Farbe, nachts wird Feuer nicht bläulich-weiß. Ohne HDR ist `uMoodInv` 1.
   - `lights3d.js`: `windows` (Fenster und Lampen der Gebäude im Durchlauf „Lichter“, `Lights3D.windowGlow`) und `lamps` (Leuchtköpfe der Laternen
     und Lichterketten). Die Lichtflecken am Boden (Schein, Mündungs- und Explosionslicht) sind Beleuchtung und bleiben bei 1. Die Kriegsnebel-Maske
     multipliziert danach: Unerkundetes leuchtet weiter nicht.
   - Die Tonkurve bewahrt den Farbton und drückt über `knee` auf 1: Der Faktor hebt vor allem dunklere Ränder und den Bloom-Eingang; Werte über etwa 1,3
-    zeigen im Bild nur noch das Weißen. Abstimmung mit Bloom: `emit` und `bloom.k` gemeinsam einstellen.
+    zeigen im Bild nur noch das Weißen. Abstimmung mit Bloom: `emit` und `bloom.k` gemeinsam einstellen (Abnahme: `bloom.k` 0,6, `emit` wie gebaut).
+- **Bloom** (`bloom3d.js`): Hellanteil ab `threshold` mit weichem Knie, erste Verkleinerung mit Karis-Mittel, 13-Tap-Kette, 3×3-Zelt beim Vergrößern.
+  **Kantenglättung** (`aa3d.js`): FXAA 3.11; `sub` 0,25 und höhere Schwellen (Abnahme) glätten Geometriekanten, ohne Texturen weichzuzeichnen.
+- **Kosten** (Abnahme, Software-WebGL, nur Verhältnisse): ganze Kette ≈ 18 % der Bildzeit gegenüber `?hdr=0&aa=0`, davon Bloom ≈ 11 %, FXAA ≈ 9 %.
+  Das Pixelbudget (`PIXEL_BUDGET_3D`, 1,6 MP) begrenzt die Kosten auf allen Geräten; „Mittel“ (Telefone) ohne Bloom.
 - **Zusammensetzen** (`Post3D.end`, ein Shader): Kontaktschatten → Dunst → `+ texture(tBloom) · uBloom` → Tonkurve (nur bei `renderer.hdr`;
   sonst abschneiden wie früher) → bestehende Farbabstimmung → Ausgabe. Bei Stufe `aa` in ein 8-Bit-Zwischenbild (`Post3D.ldr`), dann
   `Aa3D.draw` auf die Leinwand; sonst direkt auf die Leinwand.

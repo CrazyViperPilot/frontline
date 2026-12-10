@@ -8,6 +8,7 @@ import * as THREE from '../vendor/three/three.module.min.js';
 import { Renderer, PIXEL_BUDGET_3D } from '../render/renderer.js';
 import { buildTerrain, parkDeco } from '../render/terrain.js';
 import { seasonal } from '../render/season.js';
+import { MOODS } from '../render/mood.js';
 import { setBlitSink } from '../render/spritecache.js';
 import { makeWorldRoot, makeIsoCamera, makePerspCamera, syncIsoCamera, projectWorld, clipDepth } from './camera3d.js';
 import { Ground3D } from './ground3d.js';
@@ -1308,6 +1309,7 @@ export class Renderer3D extends Renderer {
     const smokes = this.isoSmokes(f);
     const fx = this.fx3d;
     fx.hdr = this.hdr; // leuchtende Effekte über 1 (BALANCE.post3d.emit)
+    fx.moodMult = MOODS[this.mood]?.mult ?? null; // Leuchtendes behält bei HDR seine Farbe unter der Lichtstimmung
     this.fxRoot.updateMatrixWorld();
     fx.begin(this.cam3, this.fxRoot, this.camera.zoom, f.dpr, this.lightVec(), g.time);
     aftermath3d(fx);

@@ -99,6 +99,7 @@ void main() {
 const FS = `
 uniform float uPx;
 uniform vec4 uEmit; // Helligkeitsfaktor je Leuchtart: x (keine) 1, y Feuer, z Blitz, w Leuchtspur; ohne HDR alle 1
+uniform vec3 uMoodInv; // Kehrwert der Multiplikation der Lichtstimmung (nur bei HDR, sonst 1): Leuchtendes behält seine Farbe
 varying vec2 vUv;
 varying vec2 vL;
 varying vec2 vW;
@@ -169,6 +170,7 @@ void main() {
   if (a < 0.004) discard;
   float em = vEmit.x < 0.5 ? 1.0 : vEmit.x < 1.5 ? uEmit.y : vEmit.x < 2.5 ? uEmit.z : uEmit.w;
   c *= 1.0 + (em - 1.0) * vEmit.y; // Leuchten: nur die Farbe über 1 heben, nie die Deckkraft (ohne HDR em = 1: exakt c)
+  if (vEmit.x > 0.5) c *= mix(vec3(1.0), uMoodInv, vEmit.y); // Lichtquellen nimmt die Stimmung (z. B. Blau der Nacht) nicht die Farbe
   gl_FragColor = vec4(c * a, a); // vormultipliert, Mischung ONE, ONE_MINUS_SRC_ALPHA
 }`;
 
@@ -204,12 +206,13 @@ export class Fx3D {
     this.ax = this.ay = this.ah = 0; // Fußpunkt der aktuellen Gruppe
     this.bias = 0;
     this.hdr = false; // je Bild vom Renderer gesetzt (renderer.hdr): nur dann heben die Leuchtarten über 1
+    this.moodMult = null; // je Bild vom Renderer gesetzt: Multiplikation der Lichtstimmung [r, g, b] 0 … 255 (render/mood.js MOODS), null = keine
     this.emit = 0; // Leuchtart (EMIT) der folgenden Teilchen, glow() setzt sie, group() löscht sie
     this.emitW = 1; // Gewicht 0 … 1 der Leuchtart
     this.zoom = 1;
     this.box = [0, 0, 0, 0]; // Umriss aller Teilchen in der Bildebene (Welt-px): links, unten, rechts, oben
     this.material = new THREE.ShaderMaterial({
-      uniforms: { uL: { value: new THREE.Vector2(0.6, 0.8) }, uPx: { value: 1 }, uEmit: { value: new THREE.Vector4(1, 1, 1, 1) } },
+      uniforms: { uL: { value: new THREE.Vector2(0.6, 0.8) }, uPx: { value: 1 }, uEmit: { value: new THREE.Vector4(1, 1, 1, 1) }, uMoodInv: { value: new THREE.Vector3(1, 1, 1) } },
       vertexShader: VS,
       fragmentShader: FS,
       transparent: true,
@@ -265,6 +268,10 @@ export class Fx3D {
     this.emit = 0;
     const E = BALANCE.post3d.emit;
     this.material.uniforms.uEmit.value.set(1, this.hdr ? E.fire : 1, this.hdr ? E.flash : 1, this.hdr ? E.tracer : 1);
+    // Die Lichtstimmung multipliziert nach den Effekten das ganze Bild (Nacht bläulich, Abend rötlich). Leuchtendes ist Lichtquelle,
+    // keine beleuchtete Fläche: bei HDR teilt der Shader die Multiplikation vorher heraus (gewichtet wie das Leuchten); ohne HDR 1, pixelgleich.
+    const m = this.hdr && this.moodMult ? this.moodMult : null;
+    this.material.uniforms.uMoodInv.value.set(m ? 255 / Math.max(1, m[0]) : 1, m ? 255 / Math.max(1, m[1]) : 1, m ? 255 / Math.max(1, m[2]) : 1);
     this.box = [Infinity, Infinity, -Infinity, -Infinity];
     this.material.uniforms.uPx.value = 1 / (this.zoom * (dpr || 1));
     if (light) {

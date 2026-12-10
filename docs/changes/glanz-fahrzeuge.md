@@ -1,0 +1,1 @@
+**Glanz – Fahrzeuge** (3D-Optik): Fahrzeuge, Luftfahrzeuge, Wracks, geparkte Autos und Versorgungskisten tragen eigene Materialklassen (seidenmatter Lack, glänzendes Metall an Rohren/Ketten/Felgen/Beschlägen, Kanzeln und Fenster mit Himmelsspiegelung, matte Reifen und Planen, verkohlte Wracks matt mit einzelnen blanken Metallkanten).

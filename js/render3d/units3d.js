@@ -3,8 +3,9 @@
 // Körperlisten wie die gemalten Bilder (unitpaint.js unitModel, Umsetzung solids3d.js modelTeamGeometry). Teamfarbe je Instanz über
 // aTeam (Index in uPal, alle 7 Rollen der Lackierung inklusive gemischter Tarnfarben); Lackfoto (armor/paint aus materials.js) wie im
 // Baukasten (kit3d.js) per overlay, wenn geladen. Drehung stufenlos (u.angle, Turm folgt aim); Rotoren und Nachbrenner malt weiter
-// unitpaint.js (drawUnitIso mit body = false). Licht und Glanz aus shade3d.js (Teamlack der Fahrzeuge glänzt), am Boden etwas dunkler. Fahrzeuge
-// Luftfahrzeuge und seit Paket „Rest nach 3D“ auch Soldaten werfen Schatten (Ebene CAST); gemalt wird kein Fußschatten mehr.
+// unitpaint.js (drawUnitIso mit body = false). Licht und Glanz aus shade3d.js (Teamlack seidenmatt, Metall glänzend, Glas mit
+// Himmelsspiegelung, Reifen und Planen matt), am Boden etwas dunkler. Fahrzeuge, Luftfahrzeuge und seit Paket „Rest nach 3D“ auch
+// Soldaten werfen Schatten (Ebene CAST); gemalt wird kein Fußschatten mehr.
 import * as THREE from '../vendor/three/three.module.min.js';
 import { unitModel, unitLook, paintOf, SHOWROOM, FLAME, unitBurn, ISO_SCALE } from '../render/unitpaint.js';
 import { rgbOf } from '../render/color.js';
@@ -13,14 +14,62 @@ import { modelTeamGeometry, UNIT_MATS, UNIT_ROLES, trisOf } from './solids3d.js'
 import { HEIGHT_SCALE } from './camera3d.js';
 import { CAST } from './sun3d.js';
 import { SHADE_GLSL, GLOSS_VS_GLSL, GLOSS_UNIFORMS } from './shade3d.js';
+import { BALANCE } from '../data/balance.js';
 import { UNITS } from '../data/units.js';
 
 export { ISO_SCALE }; // Übergröße der Modelle gegenüber ihrer Grundfläche (unitpaint.js)
 const INIT_CAP = 64; // Startkapazität je InstancedMesh; wächst bei Bedarf (Verdopplung)
 const TEX_SIZE = 256; // Kantenlänge der Lackfotos (armor, paint)
-// Glanz (Paket „Glanz – Grundlage“, shade3d.js): Teamlack der Fahrzeuge und Luftfahrzeuge als Klasse „paint“ (BALANCE.gloss3d);
+const G = BALANCE.gloss3d;
+// Glanz (Paket „Glanz – Fahrzeuge“, shade3d.js): Teamlack der Fahrzeuge und Luftfahrzeuge als Klasse „paint“ (seidenmatt),
 // Westen und Soldaten bleiben matt. Klasse je Farbrolle (UNIT_ROLES) der Teamlackierung.
 const TEAM_GLOSS = { body: 'paint', dark: 'paint', light: 'paint', camo: 'paint', mark: 'paint', air: 'paint' };
+// Materialklassen fester Fahrzeugfarben (shapes.js, f22.js, jets.js, planes.js, u2.js, wheeled.js):
+// Rohre/Ketten/Felgen/Metall/Düsen → metal, Kanzeln/Fenster/Lichter → glass, gelber Baufahrzeug-Lack → paint, Reifen/Planen → matte.
+const UNIT_COL_GLOSS = {
+  '#2c3032': 'metal', // GUN (Rohre, MGs, Antennen, Werferrohre)
+  '#3b3f42': 'metal', // METAL (Luken, Stoßfänger, Kufen, Fahrwerk, Schaufel)
+  '#2a2c2e': 'metal', // TRACK (Stahlketten)
+  '#4a4e51': 'metal', // HUB (Felgen, Laufrollen-Naben)
+  '#4a4e52': 'metal', // NOZ / RAMP (Triebwerksdüsen, Laderampe)
+  '#55595d': 'metal', // NOZ (F-22 Schubvektordüsen)
+  '#7d8288': 'metal', // Flugzeug-Metallteile / Außenlasten
+  '#9aa0a6': 'metal', // Flugzeug-Metallteile / Propeller
+  '#9da3a8': 'metal', // C-130 Metallteile / Propeller
+  '#4f6b80': 'glass', // GLASS (Kanzeln, Frontscheiben, Seitenfenster, Optiken)
+  '#977c3f': 'glass', // GOLD (F-22 goldene Kanzel)
+  '#dcc98e': 'glass', // F-22 Kanzel-Reflex
+  '#9fb4c4': 'glass', // U-2 Kanzel-Reflex
+  '#ddd5a4': 'glass', // Scheinwerfer
+  '#e8e2b8': 'glass', // LKW-Scheinwerfer
+  '#a3302b': 'glass', // Rücklichter
+  '#c9a227': 'paint', // YELLOW (Bagger, Pionier, FOB-LKW Lack)
+  '#917827': 'paint', // dunkles Gelb (Bagger-Gegengewicht)
+  '#2b2d2f': 'matte', // WHEEL (Gummireifen)
+  '#56603f': 'matte', // OLIVE (Planen, Taschen, Säcke)
+  '#56686b': 'matte', // LKW-Plane (Team-0-Mischung mix(body, OLIVE, 0.45) überschreibt TEAM_GLOSS)
+  '#465455': 'matte', // Planen-Spriegel / Bergepanzer-Holzkiste (mix(dark, OLIVE, 0.4))
+};
+
+/** Glanzklasse eines Fahrzeug-Körpers (Team-0-Farbe): feste Werkstoffe vor Teamlack, Soldaten immer matt. */
+export function unitSolidGloss(so, type) {
+  if (UNITS[type]?.armor === 'inf') return 'matte';
+  if (so.gloss !== undefined) return so.gloss;
+  return UNIT_COL_GLOSS[so.col];
+}
+
+const unitSolidsCache = new WeakMap(); // S → flache Kopie mit gloss (ohne je Bild neu anzulegen)
+function unitSolids(S, type) {
+  let out = unitSolidsCache.get(S);
+  if (!out) {
+    out = S.map((so) => {
+      const g = unitSolidGloss(so, type);
+      return g === undefined ? so : { ...so, gloss: g };
+    });
+    unitSolidsCache.set(S, out);
+  }
+  return out;
+}
 
 const TEAM_SLOTS = [0, 1, 2, 3, -1, SHOWROOM]; // 0..3 Teams, 4 neutral, 5 Ausstellungsstück
 const PAL_RGB = TEAM_SLOTS.map((t) => UNIT_ROLES.map((r) => rgbOf(paintOf(t)[r])));
@@ -84,8 +133,18 @@ void main() {
   }
   float ao = vZ < 7.0 ? 0.8 + 0.2 * max(0.0, vZ) / 7.0 : 1.0; // bodennahe Flächen etwas dunkler
   vec3 n = normalize(vN);
+  vec3 eye = eyeDir();
+  vec3 spec = shadeSpec(col, n, uLight, eye, vGloss);
+  // Senkrechte Fenster spiegeln aus der Draufsicht den Himmel statt des Bodens (Vertrag docs/architektur/render3d.md)
+  if (vGloss.x > 0.9 && vGloss.y < 0.05) {
+    vec3 r = reflect(-eye, n);
+    if (r.z < 0.0) {
+      float f = ${G.f0.toFixed(4)} + ${(1 - G.f0).toFixed(4)} * schlick(dot(n, eye));
+      spec += vGloss.x * (envColor(vec3(r.xy, -r.z)) - envColor(r)) * f * ${G.env.toFixed(4)};
+    }
+  }
   // Licht und Glanz: shade3d.js (matt: wie shade(), deckend, mit HDR Glanz über 1 im Alpha)
-  gl_FragColor = glossOut(shadeGloss(col, n, uLight, vGloss) * ao, shadeSpec(col, n, uLight, eyeDir(), vGloss) * ao);
+  gl_FragColor = glossOut(shadeGloss(col, n, uLight, vGloss) * ao, spec * ao);
 }`;
 
 // ---------- Lackfotos (armor, paint; wie kit3d.js, einmal je Browser-Lauf) ----------
@@ -464,11 +523,13 @@ export class Units3D {
 
   /** Gemeinsame Team-Geometrie für Wanne oder Turm (alle 4 Teams einmal zerlegt, gecacht). */
   geoOf(partKey, type, look, turret) {
+    const isInf = UNITS[type]?.armor === 'inf';
     const solidsByTeam = [0, 1, 2, 3].map((tm) => {
       const m = unitModel(type, tm, look);
-      return turret ? m.turret.S : m.S;
+      const S = turret ? m.turret.S : m.S;
+      return tm === 0 && !isInf ? unitSolids(S, type) : S;
     });
-    return modelTeamGeometry(partKey, solidsByTeam, PAL_RGB, UNITS[type]?.armor === 'inf' ? {} : { teamGloss: TEAM_GLOSS });
+    return modelTeamGeometry(partKey, solidsByTeam, PAL_RGB, isInf ? {} : { teamGloss: TEAM_GLOSS });
   }
 
   /**

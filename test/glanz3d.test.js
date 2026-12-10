@@ -152,24 +152,35 @@ test('Glanz: aGloss aus solids3d.js (Klassennummer, ohne Angabe kein Attribut od
   assert.equal(glossIndex(undefined), 0);
 });
 
-test('Glanz: Teamlack der Fahrzeuge glänzt (paint), Soldaten bleiben matt', () => {
+test('Glanz: Fahrzeuge (Lack seidenmatt, Metall, Glas, Reifen/Planen matt), Soldaten bleiben matt', () => {
   const u3 = new Units3D();
   try {
     const paint = glossIndex('paint');
-    const geoOf = (type) => u3.geoOf(`glanz|${type}`, type, unitLook({ type, team: 0, angle: 0 }, 0), false);
+    const metal = glossIndex('metal');
+    const glass = glossIndex('glass');
+    const geoOf = (type, turret = false) => u3.geoOf(`glanz|${turret ? 't' : 'h'}|${type}`, type, unitLook({ type, team: 0, angle: 0 }, 0), turret);
+    const counts = (geo) => {
+      const m = new Map();
+      for (const v of geo.getAttribute('aGloss').array) m.set(v, (m.get(v) ?? 0) + 1);
+      return m;
+    };
     const tank = geoOf('tank');
-    const gl = tank.getAttribute('aGloss').array;
-    const pt = tank.getAttribute('aPaint').array;
-    let team = 0;
-    let lack = 0;
-    for (let i = 0; i < gl.length; i++) {
-      const isTeam = pt[i * 2 + 1] < 1 && UNIT_ROLES[Math.round(pt[i * 2])] !== 'vest';
-      if (isTeam) team++;
-      if (gl[i] === paint) lack++;
-      if (gl[i] === paint) assert.ok(isTeam, 'Glanz nur auf Teamlack');
-      else assert.equal(gl[i], 0, 'sonst matt');
-    }
-    assert.ok(team > 0 && lack === team, `Teamlack ${team}, davon glänzend ${lack}`);
+    const tc = counts(tank);
+    assert.ok((tc.get(paint) ?? 0) > 0, 'Panzerwanne braucht Teamlack (paint)');
+    assert.ok((tc.get(metal) ?? 0) > 0, 'Panzerwanne braucht Ketten/Felgen/Metall (metal)');
+    assert.ok((tc.get(glass) ?? 0) > 0, 'Panzerwanne braucht Scheinwerfer (glass)');
+    const turret = counts(geoOf('tank', true));
+    assert.ok((turret.get(paint) ?? 0) > 0 && (turret.get(metal) ?? 0) > 0 && (turret.get(glass) ?? 0) > 0, 'Panzerturm: Lack, Rohr, Optik');
+    // LKW: Plane (Team-Mischfarbe) und Reifen bleiben matt, Kabine Lack, Scheiben Glas, Rahmen Metall
+    const truck = geoOf('truck');
+    const trc = counts(truck);
+    assert.ok((trc.get(0) ?? 0) > 0, 'LKW braucht matte Reifen und Plane');
+    assert.ok((trc.get(paint) ?? 0) > 0, 'LKW braucht Teamlack');
+    assert.ok((trc.get(glass) ?? 0) > 0, 'LKW braucht Scheiben (glass)');
+    assert.ok((trc.get(metal) ?? 0) > 0, 'LKW braucht Metallteile (metal)');
+    // F-22: goldene Kanzel = glass, Düsen = metal
+    const f22 = counts(geoOf('f22'));
+    assert.ok((f22.get(glass) ?? 0) > 0 && (f22.get(metal) ?? 0) > 0 && (f22.get(paint) ?? 0) > 0, 'F-22: Kanzel, Düsen, Lack');
     assert.ok([...geoOf('rifleman').getAttribute('aGloss').array].every((v) => v === 0), 'Soldat matt');
     assert.equal(u3.material.uniforms.uGlossTab, GLOSS_UNIFORMS.uGlossTab, 'Uniforms geteilt');
   } finally {

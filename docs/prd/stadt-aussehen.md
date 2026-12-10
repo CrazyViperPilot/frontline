@@ -52,6 +52,11 @@
   **Ruinen** zerstörter Stadtgebäude sind Schutthaufen aus Mauerresten,
   Balken und Trümmern in den Farben des Gebäudes (Wohnen wie ein eingestürztes Wohnhaus, Gewerbe wie eine Halle, sonst wie eine Fabrik; Großbau als ein großer Haufen), staubig statt verkohlt.
   Nur Bild, Spielregeln unverändert (`js/render/citysite.js`, Objekte und Balken in `citylayer.js`, Schutt mit `drawRubble` in `isobuild.js` und `drawWreckRubble` in `fx.js`).
+- **Schaden in Stufen (Aussehen, Paket „Zerstörung – Grundlage“):** Stadtgebäude, Häuser der Kartenstadt und Militärgebäude zeigen ihren Schaden
+  in drei Stufen (ab 25 %, 50 %, 75 % verlorener Trefferpunkte, `BALANCE.ruin3d.stages`): **1** Einschusslöcher in Gruppen und Rußfahnen über den Fenstern;
+  **2** Löcher in Wänden und Dach mit verkohlten Rändern, innen dunkel, Licht fällt durch die Löcher (auch im Schatten);
+  **3** großteils verkohlt, Dach weitgehend offen. Beleuchtete Fenster werden nachts mit jeder Stufe weniger, ab Stufe 3 keine.
+  Bei 0 Trefferpunkten wie bisher Schutt. Nur Bild, Spielregeln unverändert (`js/render3d/damage3d.js`).
 - **Universität als 3 × 3-Großbau:** Die Universität ist ein Gebäude über **3 × 3 Zellen** (`CITY.size.uni`), Preis **400 Geld je Universität** (nicht je Zelle).
   Im Baumodus antippen: das Quadrat folgt dem Finger und sitzt mittig auf der getippten Zelle;
   passt es dort nicht, rückt es um eine Zelle, sodass die getippte Zelle noch darin liegt (rot = passt nirgends).

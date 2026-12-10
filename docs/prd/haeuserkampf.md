@@ -24,6 +24,7 @@
   Fällt das Haus auf 0, **stürzt es ein**: Die Besatzer fallen mit 35 % ihrer vollen HP Schaden heraus (wer weniger hat,
   stirbt), es bleibt eine Ruine, die den Weg weiter versperrt und nicht mehr besetzt werden kann.
   Meldung an beide Seiten.
+  Wie weit ein Haus zerschossen ist, zeigt sein Bild in drei Schadensstufen (Einschüsse und Ruß, Löcher in Wand und Dach, verkohlt; §„Schaden in Stufen“ in `stadt-aussehen.md`).
 - **Zonen-Nutzen und Ausguck:** Ein besetztes Haus, dessen Mitte in der Konfliktzone liegt, zählt für die Zonenkontrolle **2 Gewicht** zusätzlich zu den Besatzern (`BALANCE.garrison.zoneWeight`),
   liegt die Mitte auch in der Hot Zone, das Doppelte (4).
   Es zählt weder als Einheit (Einheitenzahl, Geld) noch für die Punkte selbst; die Mehrheit im Gewicht entscheidet wie bisher.

@@ -195,7 +195,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - milModel(kind, v, d, w, rubble, flag, open) – Körper eines Einzelstücks in Modellrichtung (x entlang der Länge)
 - move
 
-## milspec.js (6.3 KB)
+## milspec.js (6.1 KB)
 - MIL_SPEC – Je Typ: height = Höhe des Hauptkörpers (Lebensbalken, Rauch, Antippen; iso.js b…
 - MIL_TYPES
 - TALL – Höchster Punkt über der Gebäudemitte (Weltpixel, mit Reserve): Umriss-Test der…
@@ -223,7 +223,6 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - wallParts(m) – Teile eines Mauerstücks: [u0, u1, v0, v1, Pfeiler?]
 - setMilWalls(list) – Mauern und Tore merken (je Bild, für die Verbindungen zu den Nachbarn)
 - milVariant(b) – Variante ohne Drehung der Ansicht (Mauer: Nachbarn in Weltrichtung 1 = +x, 2 =…
-- milDamaged(b) – Beschädigt (unter halber Gesundheit: Ruß bzw. dunkler)? 1 oder 0.
 - isMilBuilding(b) – Zuständig für b (Militärgebäude außer der Hauptstadt)?
 
 ## minimap.js (11 KB)
@@ -239,3 +238,4 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## mood.js (3.5 KB)
 - MOOD_SETTINGS – Einstellungen des Startmenüs: aus, Zufall (aus dem Seed, nach Jahreszeit gewich…
 - MOODS – mult: Farbe der Multiplikation (255 = unverändert) · glow: Lichtschein [r, g, b…
+- pickMood(setting, seed, season) – Stimmung für diese Partie: setting 'off' | 'random' | feste Stimmung; Zufall de…

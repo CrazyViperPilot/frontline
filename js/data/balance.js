@@ -10,7 +10,7 @@
 //   KI-Schwierigkeit difficulty (weitere KI-Werte: ai.js)
 //   Kampf, Gelände   height, slope, airFire, sightHeight, fogInterval, stealth, garrison, fortress, commander, formation, jets
 //   Wetter, Technik  weather, river (Forschung: js/data/research.js)
-//   Nur Optik        scars, animals, effects, graphics, detail3d, shadows3d, lights3d, wrecks3d, gloss3d, water3d
+//   Nur Optik        scars, animals, effects, graphics, detail3d, shadows3d, lights3d, wrecks3d, gloss3d, water3d, ruin3d
 //   Bewegung, Sicht  move, path (Wegsuche), fog, formation, scanStagger, spawnRing, shellSpeed, combat, notify (Meldedauern)
 //   Startmenü        menuDefaults
 //   Texte, Farben    resNames, teamNames, teamColors
@@ -526,6 +526,32 @@ export const BALANCE = {
     gloss: { roof: 0.7, wall: 0.6, litNight: 0.9, window: 3 },
     wall: { tint: 0.08, blotch: 0.14, blotchScale: 9, base: 0.32, baseH: 5, streak: 0.24, streakW: 1.6, streakL: 9 },
     roof: { tint: 0.12, hue: 0.07, patch: 0.55, moss: [0.72, 0.8, 0.62], scale: 10, bleach: 0.25 },
+  },
+  // Schaden an Gebäuden der Ansicht 3D (rein optisch, Paket „Zerstörung – Grundlage“, render3d/damage3d.js, kit3d.js): Stadtzellen, Häuser
+  // der Kartenstadt und Militärgebäude zeigen ihren Schadensanteil (1 − hp/maxHp) in Stufen. stages = ab welchem Anteil Stufe 1, 2, 3 gilt
+  // (1: Einschüsse und Ruß, 2: Löcher in Wänden und Dach, 3: großteils verkohlt, Dach weitgehend offen). Je Stufe 0 … 3 (Listen):
+  // wall/roof = Anteil der Wand- bzw. Dachfläche, der offen ist (Loch, auch in der Schattenkarte); soot = Anteil mit Rußflecken;
+  // shots = Anteil der Rasterzellen (shotSize Welt-px) mit einem Einschuss (nur Wände, in Gruppen). scale = Größe der Löcher und Flecken
+  // (Welt-px), brick = Stein [Länge, Höhe] (Welt-px): Lochränder folgen dem Mauerverband (Dach: Raster der Länge), floor = Höhe des
+  // dunklen Innenbodens (Schutt, Welt-px; nur durch Löcher zu sehen),
+  // minH = Löcher erst ab dieser Höhe über dem Boden (Welt-px; der Sockel bleibt stehen), sootDark = Farbfaktor im Ruß, rim = Breite
+  // des verkohlten Rands um Löcher (Anteil der Fläche), inside = Farbe der Innenseiten (durch Löcher zu sehen), lit = Anteil der
+  // beleuchteten Fenster, die je Stufe noch brennen
+  ruin3d: {
+    stages: [0.25, 0.5, 0.75],
+    wall: [0, 0, 0.16, 0.34],
+    roof: [0, 0, 0.3, 0.6],
+    soot: [0, 0.18, 0.3, 0.55],
+    shots: [0, 0.1, 0.14, 0.1],
+    shotSize: 3.5,
+    scale: 11,
+    brick: [2.2, 1.1],
+    minH: 4.5,
+    floor: 4,
+    sootDark: 0.38,
+    rim: 0.1,
+    inside: [0.1, 0.082, 0.064],
+    lit: [1, 0.7, 0.35, 0],
   },
   // Landschaft der Ansicht 3D (rein optisch, Paket „Grafik: Landschaft“). spots: Stärke der Rauschflecken im Boden (Helligkeit und Ton,
   // 0 = aus); fringe: Deckkraft des erdigen Saums an Straßen, Wegen und Plätzen; trees: Streuung der Bäume (size: Größe ±, stretch: Höhe

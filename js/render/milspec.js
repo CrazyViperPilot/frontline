@@ -130,7 +130,5 @@ function milVariantAt(b, rot) {
 
 /** Variante ohne Drehung der Ansicht (Mauer: Nachbarn in Weltrichtung 1 = +x, 2 = +y, 4 = −x, 8 = −y). */
 export const milVariant = (b) => milVariantAt(b, 0);
-/** Beschädigt (unter halber Gesundheit: Ruß bzw. dunkler)? 1 oder 0. */
-export const milDamaged = (b) => (b.built && b.hp < b.maxHp * 0.5 ? 1 : 0);
 /** Zuständig für b (Militärgebäude außer der Hauptstadt)? */
 export const isMilBuilding = (b) => MIL_TYPES.has(b.type) && !(b.main && b.type === 'fob');

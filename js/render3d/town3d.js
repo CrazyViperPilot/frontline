@@ -27,6 +27,7 @@ import { siteKey, siteGeometry } from './site3d.js';
 import { rubbleKey, rubbleGeometry, ruinSrc } from './rubble3d.js';
 import { hasMapTown3d, mapTownKey, mapTownGeometry, mapTownYaw, mapTownScale, mapTownScaleZ, mapTownColor } from './maptown3d.js';
 import { pylonYaw } from '../render/maptown.js';
+import { damageStage, stageValue, makeDamageDepthMaterial } from './damage3d.js';
 
 // ---------- Gemeinsames ----------
 
@@ -921,6 +922,27 @@ export const FAMILIES = [
   },
 ];
 
+/** Hülle um die geteilte Geometrie geo mit dem Instanz-Attribut aDmg (Attribute, Index, Gruppen und Maße geteilt, keine Kopie der Ecken). */
+function withDmg(geo, dmg) {
+  const g = new THREE.BufferGeometry();
+  for (const [name, attr] of Object.entries(geo.attributes)) g.setAttribute(name, attr);
+  g.setIndex(geo.index);
+  for (const gr of geo.groups) g.addGroup(gr.start, gr.count, gr.materialIndex);
+  g.setDrawRange(geo.drawRange.start, geo.drawRange.count);
+  g.boundingBox = geo.boundingBox;
+  g.boundingSphere = geo.boundingSphere;
+  g.setAttribute('aDmg', dmg);
+  g.userData.base = geo;
+  return g;
+}
+
+/** Hülle freigeben, ohne die geteilten Puffer von der GPU zu nehmen (nur aDmg gehört ihr). */
+function dropDmg(g) {
+  for (const name of Object.keys(g.attributes)) if (name !== 'aDmg') g.deleteAttribute(name);
+  g.setIndex(null);
+  g.dispose();
+}
+
 const teamRgb = new Map(); // Farbe (Text) → [r, g, b] in 0…1, ohne Farbumrechnung wie die Eckfarben
 const rgbOfTeam = (c) => {
   let v = teamRgb.get(c);
@@ -947,6 +969,8 @@ export class Town3D {
     this.lodZoom = 0.5; // darunter grobe Fern-Geometrie für Familien mit lod (setzt Renderer3D.setDetail)
     this.coarse = false;
     this._keep = false; // Statische Instanzen-Cache: Gebäude stehen lassen, nur dynamische Sätze (Fahnen, sinkende Wracks) je Bild neu
+    this.depthMat = makeDamageDepthMaterial(); // Schattenkarte mit Löchern (Zerstörung)
+    this.open = 0; // Gebäude ab Stufe 2 (Löcher) im Bild: dann ist das Material beidseitig (Innenseiten sichtbar)
   }
 
   /** Bildanfang: Licht, Schnee, Nacht und Schattenstärke für alle Gebäude (setKitFrame), Zähler leeren; keepStatic behält statische Gebäude bei. */
@@ -964,6 +988,7 @@ export class Town3D {
     this.staticCount = 0;
     this.dynCount = 0;
     this.count = 0;
+    this.open = 0;
     this.seen.clear();
     this.coarse = zoom !== undefined && zoom < this.lodZoom;
   }
@@ -984,12 +1009,16 @@ export class Town3D {
   setOf(id, fam, geo, need, glass = null, dyn = false, b = null, coarse = false) {
     let s = this.sets.get(id);
     if (s && need <= s.cap) return s;
-    const cg = s ? s.caster?.geometry ?? null : !glass && fam.lod && !coarse && b ? fam.geometry(b, true) : null;
+    const cg = s ? s.caster?.geometry.userData.base ?? null : !glass && fam.lod && !coarse && b ? fam.geometry(b, true) : null;
     const castGeo = cg && cg !== geo && trisOf(cg) < trisOf(geo) ? cg : null;
     const cap = s ? s.cap * 2 : CAP0;
     const hasCol = !!(fam.team || fam.color);
-    const mesh = new THREE.InstancedMesh(geo, glass ?? this.material, cap);
+    // Schadensstufe je Instanz (aDmg, damage3d.js): eigenes Instanz-Attribut in einer Hülle um die geteilte Geometrie, Werfer teilt es
+    const dmg = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1);
+    dmg.setUsage(THREE.DynamicDrawUsage);
+    const mesh = new THREE.InstancedMesh(withDmg(geo, dmg), glass ?? this.material, cap);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    if (!glass) mesh.customDepthMaterial = this.depthMat;
     if (hasCol) {
       mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
       mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
@@ -1004,8 +1033,9 @@ export class Town3D {
     mesh.visible = false;
     let caster = null;
     if (castGeo) {
-      caster = new THREE.InstancedMesh(castGeo, this.material, cap);
+      caster = new THREE.InstancedMesh(withDmg(castGeo, dmg), this.material, cap);
       caster.instanceMatrix = mesh.instanceMatrix;
+      caster.customDepthMaterial = this.depthMat;
       caster.frustumCulled = false;
       caster.layers.set(CAST);
       caster.castShadow = true;
@@ -1015,17 +1045,21 @@ export class Town3D {
     if (s) {
       mesh.instanceMatrix.array.set(s.mesh.instanceMatrix.array.subarray(0, s.n * 16));
       if (hasCol) mesh.instanceColor.array.set(s.mesh.instanceColor.array.subarray(0, s.n * 3));
+      dmg.array.set(s.dmg.array.subarray(0, s.n));
       this.group.remove(s.mesh);
       s.mesh.dispose();
+      dropDmg(s.mesh.geometry);
       if (s.caster) {
         this.group.remove(s.caster);
         s.caster.dispose();
+        dropDmg(s.caster.geometry);
       }
       s.mesh = mesh;
       s.caster = caster;
       s.cap = cap;
+      s.dmg = dmg;
     } else {
-      s = { mesh, caster, n: 0, cap, fam, glass: !!glass, dyn };
+      s = { mesh, caster, n: 0, cap, fam, glass: !!glass, dyn, dmg };
       this.sets.set(id, s);
     }
     this.group.add(mesh);
@@ -1043,8 +1077,9 @@ export class Town3D {
   /**
    * Gebäude b (cityBuildings) am Boden der Höhe h (Zahl oder Funktion des Gegenstücks, nur beim ersten Mal gerufen); false, wenn es
    * kein 3D-Gebäude gibt (dann malt der Renderer). Familien mit at: eine Anlage aus vielen Objekten steht einmal (weitere: true).
+   * dmg = Schadensanteil 0 … 1 (Paket „Zerstörung – Grundlage“): die Instanz zeigt dessen Stufe (damageStage).
    */
-  add(b, h) {
+  add(b, h, dmg = 0) {
     const fam = this.familyOf(b);
     if (!fam) return false;
     const coarse = !!(this.coarse && fam.lod);
@@ -1058,9 +1093,12 @@ export class Town3D {
     if (typeof h === 'function') h = h(at);
     const dyn = typeof fam.dynamic === 'function' ? !!fam.dynamic(b) : !!fam.dynamic;
     const id = coarse ? `${fam.name}|${fam.key(b)}|c` : `${fam.name}|${fam.key(b)}`;
-    this.place(id, fam, geo, b, at, h, null, dyn, coarse);
+    const st = dmg > 0 ? damageStage(dmg) : 0;
+    if (st > 1) this.open++;
+    const dv = stageValue(st);
+    this.place(id, fam, geo, b, at, h, null, dyn, coarse, dv);
     const gg = fam.glass?.(b);
-    if (gg) this.place(`${id}|glass`, fam, gg, b, at, h, this.glassMat(typeof fam.alpha === 'function' ? fam.alpha(b) : fam.alpha ?? 0.6), dyn);
+    if (gg) this.place(`${id}|glass`, fam, gg, b, at, h, this.glassMat(typeof fam.alpha === 'function' ? fam.alpha(b) : fam.alpha ?? 0.6), dyn, false, dv);
     if (dyn) this.dynCount++;
     else this.staticCount++;
     this.count = this.staticCount + this.dynCount;
@@ -1068,7 +1106,7 @@ export class Town3D {
   }
 
   /** Eine Instanz in den Satz id (Geometrie geo, glass = Material eines halb durchsichtigen Satzes, coarse = Fernform) schreiben. */
-  place(id, fam, geo, b, at, h, glass, dyn = false, coarse = false) {
+  place(id, fam, geo, b, at, h, glass, dyn = false, coarse = false, dv = 0) {
     const s = this.setOf(id, fam, geo, (this.sets.get(id)?.n ?? 0) + 1, glass, dyn, b, coarse);
     const m = s.mesh.instanceMatrix.array;
     const o = s.n * 16;
@@ -1090,12 +1128,15 @@ export class Town3D {
     m[o + 13] = at.y;
     m[o + 14] = h;
     if (fam.team || fam.color) s.mesh.instanceColor.array.set(rgbOfTeam(fam.color ? fam.color(b) : at.color ?? b.color), s.n * 3);
+    s.dmg.array[s.n] = dv;
     s.n++;
   }
 
   /** Bildende: Zahl je Satz setzen, leere Sätze verstecken. Statische Sätze bei Cache-Treffer nicht neu hochladen. */
   end() {
     const keep = this._keep;
+    // Innenseiten nur zeigen, wenn ein Gebäude Löcher hat (sonst blieben Rückseiten wie bisher ungezeichnet; ohne Neuübersetzung)
+    this.material.side = this.open ? THREE.DoubleSide : THREE.FrontSide;
     for (const s of this.sets.values()) {
       if (keep && !s.dyn) continue;
       const m = s.mesh;
@@ -1114,6 +1155,9 @@ export class Town3D {
         m.instanceColor.addUpdateRange(0, s.n * 3);
         m.instanceColor.needsUpdate = true;
       }
+      s.dmg.clearUpdateRanges();
+      s.dmg.addUpdateRange(0, s.n);
+      s.dmg.needsUpdate = true;
     }
   }
 
@@ -1140,8 +1184,13 @@ export class Town3D {
   dispose() {
     for (const s of this.sets.values()) {
       s.mesh.dispose();
-      s.caster?.dispose();
+      dropDmg(s.mesh.geometry);
+      if (s.caster) {
+        s.caster.dispose();
+        dropDmg(s.caster.geometry);
+      }
     }
+    this.depthMat.dispose();
     // Geometrie gehört dem Zwischenspeicher (townGeometry, worksGeometry)
     this.material.dispose();
     for (const m of this.glassMats.values()) m.dispose();

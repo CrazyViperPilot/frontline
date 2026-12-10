@@ -1,8 +1,26 @@
-# Symbol-Index render3d (Teil 2 von 5, ground3d.js bis lights3d.js)
+# Symbol-Index render3d (Teil 2 von 5, grass3d.js bis kit3d.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render3d/`. Pfade relativ zu `js/render3d/`.
 
-## ground3d.js (Fortsetzung)
+## grass3d.js (Fortsetzung)
+- class Grass3D
+  - constructor(tracks)
+  - buildMask(src) – Wiesenmaske aus dem Bodenbild (eine Leinwand, Weltmaßstab), einmal je Bodenbild
+  - update(ren, relief, time, light, season) – Je Bild: ren = Renderer3D (camera, ways3d, terrainGL), relief, zeit (s), light…
+  - build(ren, relief, x0, y0, x1, y1)
+  - stats()
+  - dispose()
+
+## ground3d.js (30 KB)
+- TILE – Weltpixel je Kachel (Vielfaches von RELIEF.step, wie ways3d.js)
+- TILE_N – Kacheln je Seite
+- WATER_CUT – Tiefe (px), ab der FS_WATER deckend übermalt (smoothstep 0 … 0,6)
+- tileKey(tx, ty) – Nummer einer Kachel
+- tileIndex(tx, ty, fine, cut) – Netz einer Kachel: die Dreiecke des Bodennetzes im Quadrat (tx, ty) als Indexli…
+- waterFlow(flow) – Einheitsvektor der Wellenrichtung: Flussrichtung (falls vorhanden), sonst Wind…
+- FS_WATER
+- FS_WATER_HDR – Zweiter Durchgang (nur bei HDR aktiv): schreibt den Glitzer-Überschuss über 1 i…
+- FS_GROUND3D
 - class Ground3D
   - constructor(gl, tracks) – gl: THREE.WebGLRenderer (für die anisotrope Filterung)
   - tileAt(tx, ty) – Kachel (tx, ty) aus dem Gitter (für ways3d.js)
@@ -25,7 +43,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - indexOf(geo) – Index einer Geometrie als Liste (indiziert: der Index; sonst 0 … n − 1)
 - joinIndex(geos) – Index aus mehreren Teilen hintereinander, jeder um die Ecken der vorigen verset…
 
-## kit3d.js (73 KB)
+## kit3d.js (76 KB)
 - KIT_MATS – Materialfotos der Gebäude in der Reihenfolge der Texturebenen (aInfo.x − 1)
 - NIGHT_MORE – nachts brennt Licht in so viel mehr Fenstern (Faktor auf den Anteil)
 - GLOW_NIGHT – Leuchtwert (aInfo.y) für Licht nur bei Nacht: Schaufenster, Laternen, Glaskanze…
@@ -107,14 +125,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - rbox(x, y, len, wid, a, h0, h1, col, top, o) – Quader um die Mitte (x, y), Länge len entlang der Richtung a (Bogenmaß, Welt-x…
   - geometry() – Alle Teile als eine BufferGeometry (Spielachsen, örtlich, indiziert: indexGeome…
 - setKitWet(v) – Nässe aller Gebäude (0 … 1), vor dem Zeichnen setzen (renderer3d.js, aus dem We…
-- setKitWear(v) – Verwitterung aller Gebäude (0 … 1, Detail „wear“), renderer3d.js setDetail
-- setKitGlow(v, rgb, fogTex, fogOn) – Lichter-Durchlauf (renderer3d.js lights3dPass): v > 0 zeichnen alle Gebäude nur…
-- makeKitMaterial({ opacity = 1 }) – Ein ShaderMaterial für alle Gebäude des Baukastens (Licht, Fotos, Schnee, Nacht…
-- setKitFrame(mat, { light, snow = 0, night = 0, shade = 0.4 }) – Bildanfang: Sonne (Welt, z oben, Renderer.lightVec), Schnee (Winter), Nacht 0 ……
-
-## lights3d.js (12 KB)
-- GLOW – Ebene der three-Kamera mit allem, was im Lichter-Durchlauf noch einmal gezeichn…
-- glowOf(mood) – Stärke des Lichter-Durchlaufs für eine Lichtstimmung (0 = aus)
-- flashOf(mood) – Stärke des Mündungsfeuers als Licht für eine Lichtstimmung (BALANCE.lights3d.fl…
-- flashSources(effects, shown, cx, cy, F) – Mündungsfeuer und Explosionen als Lichtquellen (Pakete „Mündungsfeuer als Licht…
-- nightOf(mood) – Nachtanteil der Fenster (kit3d uNight) für eine Lichtstimmung

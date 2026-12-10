@@ -23,7 +23,7 @@ Licht und Schatten oder Achsen und Kamera der Ansicht 3D geht. Plan und Stand de
   (Familie mit `at`), Bäume laufen über `trees3d.js`, Ausstellungsstücke (`p.t === 'unit'`, `showUnit`) über `units3d.js` (Slot `SHOWROOM`); das Viertel ein Mesh je Hauptstadt (Drehung und Maske der freien Gruppen). Einheit mit Mesh: Körper samt Rotoren und Nachbrenner als Mesh, Schatten wirft das Mesh.
 - Props (t 6, 7, 8, 14, 16: Autos, Bänke, Kisten, Ballen, Props der Karte) über `prop3d(t, o)` und `crate3d` (`props3d.js`); Busch und Fels
   der Karte gehen über `nature3d`. Zäune, Mauern: je Kachel eine Instanz (Arme schon in der Kachel verbunden); Fahnentuch: Teamfarbe der Instanz (`aTeam`), geparkte Autos: Lackfarbe und Fugen je Instanz multipliziert (`aTint`, 4 Geometrien je Jahreszeit statt je Lackfarbe). Auch Stadthäuser (`TEAM_SHOWN`: `com3`, `market3`, `dc3`) tragen ihre Teamfarbe über `TEAM_WIN` + `instanceColor`. Alle eigenen 3D-Shader (`kit3d`, `units3d`, `props3d`/`bridge3d`, `nature3d`, `wrecks3d`) arbeiten einheitlich mit sRGB-Eckfarben (`solidsToGeometry` ohne Umrechnung nach sRGB im Fragment-Shader; nur `buildModelMesh` rechnet für `MeshLambertMaterial` der Vorschauen nach linear um).
-- Militärgebäude (`type 4`, Art ohne Hauptstadt) über `mil3d(b, color)`, Ausbauten besetzter Häuser samt Altbau-Hof über `fort3d(h)`, wehende Hausfahne mit zwei Knicken über `flag3d(h, color, t)` (`mil3d.js`, `houseFlagGeometry`): Familie „mil“ in `town3d.js`, eine Geometrie je Art und Variante (Mauer: Nachbarmaske in Weltrichtung, Baustelle: Stufe, beschädigt: dunklere Farben, Fahne: je Masthöhe mit `yaw`-Wiegen im Wind), Teamfarbe der Instanz.
+- Militärgebäude (`type 4`, Art ohne Hauptstadt) über `mil3d(b, color)`, Ausbauten besetzter Häuser samt Altbau-Hof über `fort3d(h)`, wehende Hausfahne mit zwei Knicken über `flag3d(h, color, t)` (`mil3d.js`, `houseFlagGeometry`): Familie „mil“ in `town3d.js`, eine Geometrie je Art und Variante (Mauer: Nachbarmaske in Weltrichtung, Baustelle: Stufe, Schaden als Stufe je Instanz `aDmg`, Abschnitt „Zerstörung“, Fahne: je Masthöhe mit `yaw`-Wiegen im Wind), Teamfarbe der Instanz.
 - Fliegerhorst (Körper `t 'ab'` der Großbauten `stand`, `atc`, `ktank`, `mdepot`; `airbase3d.js`): Familie „airbase“ in `town3d.js` wie „big“ (eine Instanz je Anlage über `at`, Teamfarbe der Instanz); Dach der Überdachung und Röhre des Shelters sind ein zweiter, halb durchsichtiger Satz (`glass`, `alpha`: Material mit `uOpacity`, ohne Tiefe und Schatten, `renderOrder` 5), damit der abgestellte Jet zu sehen bleibt. Boden bleibt gemalt (Durchlauf „Boden“).
 - Baustellen der Stadt (`kind 'site'`, `site3d.js`) und Schutt (`cityruin` der Stadt, eingestürzte Häuser der Kartenstadt, Gebäude-Wracks als `ruin3d`; `rubble3d.js`, Hook `ruin3d(r, burnt, sink)` in `isoitems.js`): Familien „site“ und „ruin“ in `town3d.js`, eine Geometrie je Größe, Abschnitt, Variante und Farbe bzw. je Art, Maß, ausgebrannt und Schuttvariante (16, aus `rubblePlan` in `isobuild.js`, den auch das gemalte Bild nutzt); Familienfeld `scaleZ(b)` streckt die Höhe der Instanz (Wrack sinkt in den letzten `wreckFade` Sekunden ein statt zu verblassen). Boden der Baustelle (Erde) bleibt gemalt.
 - Brücken und Furtstangen (`bridge3d.js`): je Brücke ein Netz in Brückenkoordinaten (Zustand im Schlüssel), Eintrag `t: 17` der Objektliste (`bridge3d(b)`) und `ford3d(p)` für `t: 12`; der Durchlauf „Boden“ malt dann nur Gischt (`drawBridgeIso(…, 'foam')`) und ohne Schattenkarte den Schatten (`bridge3dGround`); Einheiten stehen auf `b.deckH` (`groundHeight`).
@@ -36,7 +36,7 @@ Licht und Schatten oder Achsen und Kamera der Ansicht 3D geht. Plan und Stand de
   Furtstangen ihre Lage, und setzt `needsUpdate` nur bei echter Änderung. Dreiecke zählt `trisOf(geo)` (`solids3d.js`, Index und `drawRange`).
 - Indizierte Ecken (`index3d.js`): `Kit3D.geometry()`, `Geo.build()` (Bäume, Büsche), `solidsToGeometry` und `modelTeamGeometry` legen am Ende
   mit `indexGeometry` bitgleiche Ecken (alle Attribute) zusammen und setzen einen Index in alter Eckenfolge (Dreiecke, Reihenfolge, Gruppen
-  und Bild gleich, Ecken −30 bis −50 %). Wer Attribute weiterreicht, muss den Index mitnehmen: `wrapGeo`, `wrapFadeGeo`, `darkened`
+  und Bild gleich, Ecken −30 bis −50 %). Wer Attribute weiterreicht, muss den Index mitnehmen: `wrapGeo`, `wrapFadeGeo`, `withDmg` (`town3d.js`)
   übernehmen ihn, `withTeam` (`props3d.js`) hängt ihn mit `joinIndex` versetzt an, `hashOf` hasht ihn mit; vor `dispose()` einer Hülle
   `setIndex(null)`, sonst fällt der geteilte Index von der GPU. Zählen nur mit `trisOf`; Tests prüfen je Dreieck über `flat()` (`test/geohelp.js`).
 - Messen: `npm run bench3d` (`tools/bench3d.mjs`) zählt in Node je Szene Draw-Calls (Ebene 0 und `CAST`), Dreiecke (Bild und Schattenkarte), Ecken, Geometriespeicher und
@@ -157,6 +157,35 @@ Klassen nur hinten anfügen (die Reihenfolge ist der Wert von `aGloss`).
   `gloss: 'glass'`. Shader: Sonnenglanz × Schlagschatten, Spiegelung bleibt; Glas spiegelt mit `abs(dir.z)` und verstärkt
   (`BALANCE.build3d.gloss.window`), beleuchtete Fenster nachts kaum (`litNight`); Verwitterung (`roof`, `wall`) und Schnee mindern gloss.
   Deckend `glossOut`, halb durchsichtig (Dach der Überdachung) bei 1 begrenzt. Tests: `test/glanzgebaeude3d.test.js`.
+
+## Zerstörung (`damage3d.js`, Paket „Zerstörung – Grundlage“)
+Schaden in Stufen ohne eigene Geometrie je Stufe; Vertrag für das Folgepaket **Trümmer und Brand**.
+- **Stufen**: `damageStage(d)` (Schadensanteil 0 … 1 → 0 … 3 nach `BALANCE.ruin3d.stages`, Grenzen 0,25 / 0,5 / 0,75 gehören zur höheren
+  Stufe), `hpDamage(hp, maxHp)`, `RUINED` = 4 (eingestürzt, zerstört; das Bild ist dann Schutt aus `rubble3d.js`). Quellen: Stadtzellen und
+  Großbauten (`c.ents` hp/`def.hp`, Mitte des Großbaus), Häuser der Kartenstadt (`garrison.js` hp/maxHp, `ruined`), Militärgebäude (`b.hp`,
+  nur fertige; Baustellen ohne Schaden).
+- **Attribut** `aDmg` (float je Instanz, Stufe / 3): `Town3D` legt je Satz ein `InstancedBufferAttribute` an und hängt es über eine Hülle
+  (`withDmg`: teilt Attribute und Index der Grundgeometrie, `userData.base`) an Mesh und Schattenwerfer; `dropDmg` gibt nur die Hülle frei.
+  `add(b, h, dmg)` nimmt den Schadensanteil. Fehlt das Attribut (andere Shader des Baukastens), gilt `defaultAttributeValues.aDmg = 0`.
+- **Shader** (`DMG_GLSL`, `DMG_TINT_GLSL`, eingebunden im Fragment-Hauptteil von `kit3d.js`, gilt für Stadt, Kartenstadt, Werke, Großbauten,
+  Regierungsgebäude, Fliegerhorst und Militär): Rauschen in Objektkoordinaten (`vDmgO`, Saat aus der Instanzlage), Kanten auf ein
+  Ziegelraster (`brick`). Stufe 1 Einschüsse in Gruppen (`shots`) und Rußfahnen nach oben (`soot`); Stufe 2 Löcher in Wänden (`wall`,
+  `discard` ab `minH`) und Dach (`roof`), Rand verkohlt (`rim`); Stufe 3 mehr Löcher, großteils verkohlt. Schwellen aus der gemessenen
+  Verteilung (`dmgThreshold`), damit die Werte Flächenanteile sind. Dachlöcher zeigen das dunkle Innere (`inside`), Wandlöcher sind offen:
+  Rückseiten (`gl_FrontFacing`) und der **Innenboden** (`aInfo.z` = 5, von `Kit3D.box` in `floor` Höhe für Körper ab 6 hoch am Boden;
+  `floor: false` schaltet ab) dunkel, Sonne fällt nur durch die Schattenkarte hinein. Fensterlicht nachts nach `lit` je Stufe.
+- **Schattenkarte**: `customDepthMaterial` = `makeDamageDepthMaterial()` (MeshDepthMaterial mit `discard` über `dmgCut`, ein Programm),
+  Löcher in Dach und Wand werfen Licht. `material.side` ist `DoubleSide` nur, wenn ein Satz eine Instanz ab Stufe 2 hat (Zähler `open`),
+  sonst `FrontSide` wie vorher (Wechsel ohne neues Programm).
+- **Draw-Calls**: unverändert (eine Geometrie je Variante, Stufe nur im Attribut; Militär: die dunklere Variante im Schlüssel entfällt).
+  Statische Sätze werden nur bei Stufenwechsel neu gefüllt: `DamageWatch.stamp` geht in `_townStamp` ein, ein Treffer innerhalb der Stufe
+  lädt nichts hoch.
+- **Ereignisse** `renderer.damageEvents` (Array, je Bild neu, leer ohne Wechsel; `scanDamage(game, watch)` in `objects3d`, unabhängig von
+  Sicht und Nebel, erster Blick auf ein Gebäude ohne Ereignis, neue Partie: `reset`):
+  `{ kind: 'city' | 'house' | 'mil', id, x, y, w, h, from, to, ref }`: `id` fester Schlüssel je Gebäude, `x, y` Mitte, `w, h` Maß in Welt-px,
+  `from`/`to` Stufe 0 … 3 oder `RUINED`, `ref` Stadt (`city`), Haus oder Gebäude. Militär: Verschwinden zählt als `to = RUINED`, Abriss
+  (`demolished`) nicht. Wer Ereignisse zeigt, prüft Nebel und Ausschnitt selbst.
+- Werte: `BALANCE.ruin3d` (nur Optik). Tests: `test/zerstoerung3d.test.js`; Fotos: `node tools/zerstoerungshots.mjs <ordner>` (`docs/testen.md`).
 
 ## Licht und Schatten (`sun3d.js`)
 - Licht der Objekte (`shade3d.js`, `SHADE_GLSL`): Himmelslicht nach Neigung der Fläche (oben hell, unten dunkel), Sonne mit warmem, Eigenschatten mit kühlem Ton, Kantenlicht quer zum Blick; gemeinsam für Einheiten, Wracks, Props, Natur, Baumrinde und Baukasten (Bodenflächen ausgenommen); Glanz: Abschnitt „Glanz“.

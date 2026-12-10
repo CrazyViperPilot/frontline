@@ -30,7 +30,8 @@ import { Sun3D, CATCH } from './sun3d.js';
 import { Trees3D } from './trees3d.js';
 import { Town3D } from './town3d.js';
 import { isCapital, quarterMask, INNER, _quarter } from '../render/govquarter.js';
-import { isMilBuilding, milVariant, milDamaged } from '../render/milspec.js';
+import { isMilBuilding, milVariant } from '../render/milspec.js';
+import { DamageWatch, scanDamage, hpDamage } from './damage3d.js';
 import { FORT_DIM, worksMask } from '../render/stronghold.js';
 import { houseFlagPole } from './mil3d.js';
 import { worksSteam } from '../render/works.js';
@@ -206,6 +207,10 @@ export class Renderer3D extends Renderer {
     this.flag3d = this.steam3d = this.citySmoke3d = null; // nur während des Durchlaufs „Objekte“ gesetzt
     this.fxExtra = []; // Dampf der Kühltürme und Rauch beschädigter Stadtgebäude für fx3dPass
     this.ruin3d = null; // nur während des Durchlaufs „Objekte“ gesetzt: Schutt der Kartenstadt und der Wracks (isoitems.js)
+    // Zerstörung (damage3d.js): Stufen aller Gebäude je Bild; damageEvents = Stufenwechsel dieses Bilds für Folgepakete (Trümmer, Brand)
+    this.dmgWatch = new DamageWatch();
+    this.damageEvents = this.dmgWatch.events;
+    this._dmgGame = null;
     this.wires3d = new Wires3D(); // Hochspannungsleitung als Linien (maptown3d.js), statt des gemalten Durchlaufs „Leitungen“
     this.objRoot.add(this.wires3d.group);
     this.wires3dShown = false; // drawPowerWires: gemalte Leitungen weglassen, wenn dieses Bild sie in 3D zeigt
@@ -352,12 +357,12 @@ export class Renderer3D extends Renderer {
     this._unit3d = (f, u, aim, lift) => this.units3d.show(u, this._curH, lift, aim, f.now);
     this._wreck3d = (w, fade) => this.wrecks3d.show(w, this._curH, fade);
     this._house3d = (o) => {
-      if (o.kind === 'bigpart') return this.towns3d.add(o, this._bigLowest);
-      return this.towns3d.add(o, this._curH);
+      if (o.kind === 'bigpart') return this.towns3d.add(o, this._bigLowest, o.plan.damage ?? 0);
+      return this.towns3d.add(o, this._curH, this._houseDmg(o));
     };
     this._ruin3d = (r, burnt, sink = 1, dyn = false) => this.towns3d.add({ kind: dyn ? 'wreckruin' : 'ruin3d', x: r.x, y: r.y, w: r.w, h: r.h, as: r.kind, hgt: r.hgt, burnt, sink: Math.max(0.05, sink) }, this._curH);
-    this._hall3d = (b, color) => this.towns3d.add({ kind: 'cityhall', x: b.x, y: b.y, color }, this._curH);
-    this._mil3d = (b, color) => isMilBuilding(b) && this.towns3d.add({ kind: 'mil', x: b.x, y: b.y, b, color }, this._curH);
+    this._hall3d = (b, color) => this.towns3d.add({ kind: 'cityhall', x: b.x, y: b.y, color }, this._curH, b.built ? hpDamage(b.hp, b.maxHp) : 0);
+    this._mil3d = (b, color) => isMilBuilding(b) && this.towns3d.add({ kind: 'mil', x: b.x, y: b.y, b, color }, this._curH, b.built ? hpDamage(b.hp, b.maxHp) : 0);
     this._fort3d = (h) => {
       const mask = worksMask(h);
       return !mask || this.towns3d.add({ kind: 'fort', x: h.x, y: h.y, W: FORT_DIM.q8(h.pw), D: FORT_DIM.q8(h.ph), mask }, this._curH);
@@ -739,6 +744,13 @@ export class Renderer3D extends Renderer {
     return Math.min(relief.displayAt(o.x - hw, o.y - hh), relief.displayAt(o.x + hw, o.y - hh), relief.displayAt(o.x - hw, o.y + hh), relief.displayAt(o.x + hw, o.y + hh));
   }
 
+  /** Schadensanteil 0 … 1 eines Gebäudes der Stadt (o.damage) oder der Kartenstadt (Haus aus garrison.js, hp/maxHp); Baustellen 0. */
+  _houseDmg(o) {
+    if (o.damage !== undefined) return o.damage;
+    const hs = this.game?.houseBySrc?.get(o);
+    return hs && !hs.ruined ? hpDamage(hs.hp, hs.maxHp) : 0;
+  }
+
   /** Geländehöhe eines Militärgebäudes (wie layers/world.js baseHeight für t = 4). */
   _milBaseH(o, relief) {
     if (!relief) return 0;
@@ -753,6 +765,7 @@ export class Renderer3D extends Renderer {
   _townStamp(f, fogStamp) {
     const { g, team, known } = f;
     let h = mixH(2166136261 >>> 0, fogStamp);
+    h = mixH(h, this.dmgWatch.stamp); // Schadensstufen aller Gebäude (damage3d.js): neu nur beim Stufenwechsel, nicht bei jedem Treffer
     h = mixH(h, g.map.town?.buildings?.length ?? 0);
     const houses = g.houses;
     if (houses) {
@@ -777,9 +790,6 @@ export class Renderer3D extends Renderer {
             const p = c.part?.[i];
             const a = p ? p - 1 : i;
             extra = c.timer[a] < 0 ? 7 : siteStep(Math.max(0, Math.min(1, c.timer[i] / CITY.growTime)));
-          } else {
-            const e = c.ents.get(i);
-            extra = e && 1 - e.hp / e.def.hp > 0.25 ? 1 : 0;
           }
           h = mixH(h, (i << 11) | ((c.kind[i] & 31) << 6) | ((lv & 7) << 3) | (extra & 7));
         }
@@ -793,7 +803,7 @@ export class Renderer3D extends Renderer {
         if (!b.alive) continue;
         const vis = g.alwaysVisible(team, b) || known(b.x, b.y) ? 1 : 0;
         h = mixH(h, b.id);
-        h = mixH(h, (b.team & 7) | ((b.built ? 1 : 0) << 3) | (milDamaged(b) << 4) | (vis << 5) | ((milVariant(b) & 63) << 6));
+        h = mixH(h, (b.team & 7) | ((b.built ? 1 : 0) << 3) | (vis << 5) | ((milVariant(b) & 63) << 6));
         if (isCapital(b)) h = mixH(h, quarterMask(g.grid, b));
       }
     }
@@ -1070,6 +1080,11 @@ export class Renderer3D extends Renderer {
     const bushLod = cam.zoom < this.nature3d.lodZoom;
     const natureDirty = baseDirty || seasonDirty || cache.bushSmall !== bushSmall || cache.bushLod !== bushLod || cache.natureStamp !== natSt;
     const townCoarse = cam.zoom < this.towns3d.lodZoom;
+    if (this._dmgGame !== f.g) {
+      this.dmgWatch.reset();
+      this._dmgGame = f.g;
+    }
+    this.damageEvents = scanDamage(f.g, this.dmgWatch);
     const twnSt = this._townStamp(f, fogSt);
     const townDirty = baseDirty || cache.townCoarse !== townCoarse || cache.townStamp !== twnSt;
     const propSt = mixH(clrSt, prpSt);

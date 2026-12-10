@@ -6,7 +6,7 @@ import { KIT_MATS } from '../js/render3d/kit3d.js';
 import { FAMILIES } from '../js/render3d/town3d.js';
 import { MIL3D_TYPES, milGeometry, milGeometryOf, milKey, fortGeometry, worksMask } from '../js/render3d/mil3d.js';
 import * as MIL_DIM from '../js/render/milspec.js';
-import { setMilWalls, milVariant, milDamaged, isMilBuilding, MIL_TYPES, MIL_SPEC } from '../js/render/milspec.js';
+import { setMilWalls, milVariant, isMilBuilding, MIL_TYPES, MIL_SPEC } from '../js/render/milspec.js';
 import { FORT_DIM } from '../js/render/stronghold.js';
 import { BUILDINGS } from '../js/data/buildings.js';
 import { ISO_K } from '../js/render/camera.js';
@@ -27,7 +27,7 @@ function check(name, g) {
   const info = g.getAttribute('aInfo');
   for (let i = 0; i < info.count; i++) {
     assert.ok(info.getX(i) >= 0 && info.getX(i) <= KIT_MATS.length, `${name}: Material`);
-    assert.ok([0, 1, 2, 3, 4].includes(info.getZ(i)), `${name}: Schnee ${info.getZ(i)}`);
+    assert.ok([0, 1, 2, 3, 4, 5].includes(info.getZ(i)), `${name}: Schnee ${info.getZ(i)}`); // 5 = Innenboden (Zerstörung)
   }
   for (let t = 0; t < pos.count; t += 3) {
     const p = [0, 1, 2].map((k) => [pos.getX(t + k), pos.getY(t + k), pos.getZ(t + k)]);
@@ -80,9 +80,9 @@ test('Militärgebäude 3D: jede Art und Variante ist gültige, sparsame Geometri
   for (const [type, vs] of Object.entries(BASE)) {
     for (const v of vs) {
       const name = `${type} ${v}`;
-      const g = milGeometry(type, v, 0);
+      const g = milGeometry(type, v);
       check(name, g);
-      assert.equal(milGeometry(type, v, 0), g, `${name}: nicht zwischengespeichert`);
+      assert.equal(milGeometry(type, v), g, `${name}: nicht zwischengespeichert`);
       assert.ok(tris(g) <= MAX_TRIS, `${name}: ${tris(g)} Dreiecke`);
       assert.ok(teamVerts(g) > 0, `${name}: keine Teamfarbe`);
       assert.ok(bbox(g).min.z >= -0.3, `${name}: unter dem Boden`);
@@ -96,7 +96,7 @@ test('Militärgebäude 3D: Umriss innerhalb der Maße aus milspec.js (Bildrahmen
     const half = BUILDINGS[type].w * 16;
     for (const v of vs) {
       const name = `${type} ${v}`;
-      const [x0, y0, x1, y1] = iso(milGeometry(type, v, 0));
+      const [x0, y0, x1, y1] = iso(milGeometry(type, v));
       // innerhalb der gemalten Bildfläche (milbuild.drawMilIso: ±1,42 · halbe Breite + 6 seitlich, TALL + 4 nach oben, 0,71 · halbe Breite + 6 nach unten)
       assert.ok(x0 >= -half * 1.42 - 6 - 3 && x1 <= half * 1.42 + 6 + 3, `${name}: Breite ${x0.toFixed(1)} … ${x1.toFixed(1)}`);
       assert.ok(y1 <= half * 0.71 + 6 + 3, `${name}: unten ${y1.toFixed(1)}`);
@@ -127,7 +127,7 @@ test('Militärgebäude 3D: Mauerstücke reichen zu den Nachbarn in Weltrichtung 
   const mid = at(10, 10);
   setMilWalls([mid, at(11, 10), at(10, 9), at(10, 11, 'gate')]);
   assert.equal(milVariant(mid), 1 | 2 | 8);
-  assert.equal(milKey({ ...mid, type: 'wall' }), 'wall|11|0');
+  assert.equal(milKey({ ...mid, type: 'wall' }), 'wall|11');
   setMilWalls([]);
   assert.equal(milVariant(mid), 0);
 });
@@ -145,24 +145,15 @@ test('Militärgebäude 3D: Tore, Torhälften, beschädigt und Baustellen', () =>
     assert.ok(Math.abs((sign > 0 ? b.max[axis] : b.min[axis]) - sign * 16) <= 0.2, `Torhälfte ${v}: Fuge`);
     assert.ok(b.max.z >= MIL_DIM.PIL_H + 4, `Torhälfte ${v}: Höhe`);
   }
-  // beschädigt: gleiche Form, dunklere Farben, Teamfarbe bleibt der Instanz
-  const a = milGeometry('aa', '', 0);
-  const d = milGeometry('aa', '', 1);
-  assert.notEqual(a, d);
-  assert.equal(milGeometry('aa', '', 1), d);
-  check('aa beschädigt', d);
-  assert.equal(tris(a), tris(d));
-  const ca = a.getAttribute('color');
-  const cd = d.getAttribute('color');
-  let sa = 0, sd = 0;
-  for (let i = 0; i < ca.count; i++) { sa += ca.getX(i) + ca.getY(i) + ca.getZ(i); sd += cd.getX(i) + cd.getY(i) + cd.getZ(i); }
-  assert.ok(sd < sa * 0.8 && sd > sa * 0.6, `dunkler: ${(sd / sa).toFixed(2)}`);
-  assert.equal(teamVerts(a), teamVerts(d));
+  // beschädigt (Paket „Zerstörung – Grundlage“): keine eigene Geometrie mehr, die Stufe trägt die Instanz (aDmg, damage3d.js)
+  const aa = { type: 'aa', cx: 3, cy: 3, w: 1, h: 1, built: true, maxHp: 100 };
+  assert.equal(milGeometryOf({ ...aa, hp: 100 }), milGeometryOf({ ...aa, hp: 10 }));
+  assert.equal(milKey({ ...aa, hp: 100 }), milKey({ ...aa, hp: 10 }));
   // Baustellen: neun Stufen je Art, Rohbau wächst mit der Stufe (Turm am meisten), alles gültig und sparsam
   for (const type of MIL3D_TYPES) {
     let last = -1;
     for (let s = 0; s <= 8; s++) {
-      const g = milGeometry(type, `s${s}`, 0);
+      const g = milGeometry(type, `s${s}`);
       check(`${type} Stufe ${s}`, g);
       assert.ok(tris(g) <= MAX_TRIS, `${type} Stufe ${s}: ${tris(g)} Dreiecke`);
       assert.ok(teamVerts(g) > 0 || BUILDINGS[type].w === 1, `${type} Stufe ${s}: keine Teamfarbe`); // Bauzaun-Planen nur ab 2 × 2
@@ -170,7 +161,7 @@ test('Militärgebäude 3D: Tore, Torhälften, beschädigt und Baustellen', () =>
       assert.ok(z >= last - 1e-6, `${type}: Stufe ${s} niedriger als die davor`);
       last = z;
     }
-    assert.ok(milGeometry(type, 's8', 0) !== milGeometry(type, 's0', 0));
+    assert.ok(milGeometry(type, 's8') !== milGeometry(type, 's0'));
   }
   assert.ok(bbox(milGeometry('tower', 's8')).max.z > bbox(milGeometry('tower', 's0')).max.z + 30, 'Turmbaustelle wächst');
 });
@@ -187,10 +178,9 @@ test('Gebäudefamilie „mil“: Militärgebäude und Ausbauten teilen sich Town
   assert.ok(mil.team && !fort.team);
   assert.equal(mil.geometry(red), mil.geometry(blue));
   assert.equal(mil.key(red), mil.key(blue));
-  assert.equal(mil.key(red), 'tower|flak|0'); // hp 50 von 100: noch nicht unter der Hälfte
-  assert.equal(milGeometryOf(b), milGeometry('tower', 'flak', 0));
-  assert.equal(milDamaged({ ...b, hp: 49 }), 1);
-  assert.equal(mil.key({ kind: 'mil', b: { ...b, hp: 49 } }), 'tower|flak|1');
+  assert.equal(mil.key(red), 'tower|flak');
+  assert.equal(milGeometryOf(b), milGeometry('tower', 'flak'));
+  assert.equal(mil.key({ kind: 'mil', b: { ...b, hp: 49 } }), 'tower|flak'); // Schaden ändert den Satz nicht (Stufe je Instanz)
   assert.ok(isMilBuilding(b) && !isMilBuilding({ type: 'fob', main: true }) && isMilBuilding({ type: 'fob' }));
   assert.ok(fort.has({ kind: 'fort' }) && fort.key({ W: 64, D: 56, mask: 7 }) === 'fort|64|56|7');
   for (const f of FAMILIES) assert.ok(['town', 'works', 'big', 'airbase', 'mil', 'site', 'ruin', 'maptown'].includes(f.name));

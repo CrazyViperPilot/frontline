@@ -46,7 +46,7 @@ export const KEYS = [
   ['Häuserkampf', `Soldaten gewählt: Rechtsklick oder Tippen auf ein Haus der Stadt besetzt es (Wohnhaus ${GK.house.cap}, Halle und Bahnhof ${GK.hall.cap}, ` +
     `Fabrik ${GK.factory.cap} Plätze). Drinnen geschützt, ein Stockwerk höher, Reichweite ab der Hauswand · Klick aufs eigene Haus wählt die Besatzung · ` +
     `O oder ein Marschbefehl = Raus · Handwaffen kratzen nur, Kanonen, RPG, Granaten und Mörser bringen das Haus zum Einsturz (Besatzung verletzt); ` +
-    `Splitter treffen die Besatzung schon vorher · X = Stürmen (Soldaten laufen an ein gegnerisches Haus, kämpfen an der Wand und ziehen ein) · Besatzer bauen das Haus aus: ` +
+    `Splitter treffen die Besatzung schon vorher · Einschüsse, Ruß und Löcher zeigen, wie weit ein Haus zerschossen ist · X = Stürmen (Soldaten laufen an ein gegnerisches Haus, kämpfen an der Wand und ziehen ein) · Besatzer bauen das Haus aus: ` +
     `Z Sandsäcke, N MG-Nest, W Stacheldraht · Ein besetztes Haus zählt in der Konfliktzone zusätzlich zu den Besatzern wie ${GAR.zoneWeight} Soldaten (in der Hot Zone ${GAR.zoneWeight * 2}) · ` +
     `Besatzer sehen ${pct(GAR.sightMul - 1)} % weiter · Infanterie an einer Ruine (bis ${GAR.ruinCover.r} px vom Rand) nimmt nur ${pct(GAR.ruinCover.mul)} % Schaden · Besatzer schießen nur zur Straßenseite des Hauses (Fenster zur Straße, ` +
     `Seiten ohne Straße in der Nähe sind blind)`],

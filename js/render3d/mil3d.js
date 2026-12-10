@@ -4,14 +4,13 @@
 // zu sehen sind. Typen, Höhen, Farben und Varianten aus render/milspec.js; ein neues Gebäude braucht hier nur seine Bau-Funktion und
 // einen Eintrag in BUILD3D (Rezept docs/rezepte/neues-gebaeude.md), keinen Maler. Örtliche Koordinaten ab der Mitte des Gebäudes:
 // u = Welt-x, v = Welt-y, h = Höhe. Die Ansicht dreht in 3D, also hängen Mauern und Tore von den Nachbarn in Weltrichtung ab (milVariant: Maske 1 = +x, 2 = +y, 4 = −x, 8 = −y), nicht von der Bilddrehung.
-// Gemalte Schatten und Ruß entfallen (Schattenkarte; beschädigte Gebäude sind eine dunklere Variante der Geometrie). Teamfarbe: Platzrand,
+// Gemalte Schatten entfallen (Schattenkarte); Schaden zeigt der Shader je Instanz in Stufen (aDmg, damage3d.js: Ruß, Einschüsse, Löcher). Teamfarbe: Platzrand,
 // Bänder, Fahnen, Dächer und Kappen tragen aInfo.y = 97 und nehmen die Farbe der Instanz (instanceColor), eine Geometrie je Art und
 // Variante für alle Teams. Kein Rauch, keine Bewegung.
-import * as THREE from '../vendor/three/three.module.min.js';
 import { Kit3D } from './kit3d.js';
 import {
   SAND, HESCO, FILL, OLIVE, CANVAS, DIRT, GRAVEL, PAD, CONC, GUN, RED, STEEL, STEEL_HI, STEEL_DK, WARN, PIL_H, LEAF_TOP, LEAF_A0, WALL_H,
-  SITE_H, wallParts, isMilBuilding, milVariant, milDamaged,
+  SITE_H, wallParts, isMilBuilding, milVariant,
 } from '../render/milspec.js';
 import { FORT_DIM, worksMask } from '../render/stronghold.js';
 import { BUILDINGS } from '../data/buildings.js';
@@ -19,12 +18,14 @@ import { rnd, shade, tint } from '../render/isokit.js';
 
 const TEAM0 = '#3a6fb3'; // Platzhalter der Teamfarbe in der Geometrie (die Instanz tönt sie um)
 const TAU = Math.PI * 2;
-const DARK = 0.7; // beschädigte Gebäude: Farben so viel dunkler (gemalt: Ruß)
 
 export { isMilBuilding, worksMask };
 
-/** Schlüssel der Variante eines Militärgebäudes b (game.buildings): Art, Variante (Mauer: Maske; Baustelle: Stufe), beschädigt. */
-export const milKey = (b) => `${b.type}|${milVariant(b)}|${milDamaged(b)}`;
+/**
+ * Schlüssel der Variante eines Militärgebäudes b (game.buildings): Art, Variante (Mauer: Maske; Baustelle: Stufe). Beschädigt ist keine
+ * eigene Variante mehr (Paket „Zerstörung – Grundlage“): heile und beschädigte Gebäude teilen Geometrie und Draw-Call, Stufe je Instanz.
+ */
+export const milKey = (b) => `${b.type}|${milVariant(b)}`;
 
 // ---------- Gemeinsames ----------
 
@@ -558,18 +559,6 @@ function site(k, type, w, step) {
 
 const cache = new Map(); // Schlüssel → BufferGeometry
 
-/** Beschädigtes Gebäude: dieselbe Geometrie mit dunkleren Farben (Ruß), Teamfarbe kommt weiter von der Instanz. */
-function darkened(geo) {
-  const g = new THREE.BufferGeometry();
-  for (const name of ['position', 'normal', 'aUv', 'aInfo', 'aGloss']) g.setAttribute(name, geo.getAttribute(name));
-  g.setIndex(geo.index); // gleicher Index, eigene (dunklere) Farben je Ecke
-  const col = geo.getAttribute('color');
-  g.setAttribute('color', new THREE.Float32BufferAttribute(Float32Array.from(col.array, (x) => x * DARK), 3));
-  g.computeBoundingBox();
-  g.computeBoundingSphere();
-  return g;
-}
-
 /**
  * Bau-Funktion je Typ: (k = Kit3D, v = Variante aus milVariant) → Teile in k. Neuer Typ: Zeile hier und in render/milspec.js MIL_SPEC
  * (Höhen); die Baustelle in Stufen baut site() für alle Typen.
@@ -589,31 +578,25 @@ export const MIL3D_TYPES = Object.keys(BUILD3D);
 
 /**
  * Geometrie eines Militärgebäudes: type (fob, wall, gate, mortar, aa, phalanx, tower, drill), v = Variante aus milVariant (Mauer: Maske 0
- * … 15; Tor: 'u', 'v' oder 'Lu+' … 'Lv-'; Turm: Dachaufbau oder '-'; Baustelle: 's0' … 's8'), dmg = beschädigt. Mitte des Gebäudes =
- * Ursprung; je Variante einmal gebaut. null bei einer fremden Art.
+ * … 15; Tor: 'u', 'v' oder 'Lu+' … 'Lv-'; Turm: Dachaufbau oder '-'; Baustelle: 's0' … 's8'). Mitte des Gebäudes = Ursprung; je
+ * Variante einmal gebaut. null bei einer fremden Art. Schaden: keine eigene Geometrie, Stufe je Instanz (Town3D, damage3d.js).
  */
-export function milGeometry(type, v = '', dmg = 0) {
+export function milGeometry(type, v = '') {
   if (!BUILD3D[type]) return null;
-  const key = `${type}|${v}|${dmg ? 1 : 0}`;
+  const key = `${type}|${v}`;
   let g = cache.get(key);
   if (g) return g;
-  if (dmg) {
-    g = darkened(milGeometry(type, v, 0));
-  } else {
-    const k = new Kit3D();
-    k.fh = 0;
-    if (/^s\d$/.test(v)) site(k, type, BUILDINGS[type].w, Number(v.slice(1)));
-    else {
-      BUILD3D[type](k, v);
-    }
-    g = k.geometry();
-  }
+  const k = new Kit3D();
+  k.fh = 0;
+  if (/^s\d$/.test(v)) site(k, type, BUILDINGS[type].w, Number(v.slice(1)));
+  else BUILD3D[type](k, v);
+  g = k.geometry();
   cache.set(key, g);
   return g;
 }
 
-/** Geometrie des Militärgebäudes b (game.buildings) in seinem jetzigen Zustand (fertig, Baustufe, Mauermaske, beschädigt). */
-export const milGeometryOf = (b) => milGeometry(b.type, milVariant(b), milDamaged(b));
+/** Geometrie des Militärgebäudes b (game.buildings) in seinem jetzigen Zustand (fertig, Baustufe, Mauermaske). */
+export const milGeometryOf = (b) => milGeometry(b.type, milVariant(b));
 
 // ---------- Ausbauten besetzter Häuser (stronghold.js) ----------
 

@@ -39,8 +39,7 @@ export function probes() {
   const o = { kind: flagKind, mask: 0, along: 'x', gate: 0, rubble: false, v: 0, d: 0, stack: 1, single: true, a: 0, flag: true };
   const m = propSolids3d(o, 'summer');
   add('Prop mit Fahnentuch', formsOf(m.key, m.S).find((f) => f.team).geo);
-  add('Militär', milGeometry('aa', '', 0));
-  add('Militär beschädigt', milGeometry('aa', '', 1));
+  add('Militär', milGeometry('aa', ''));
   const game = new Game({ seed: 3, river: true });
   const b = game.bridges[0];
   add('Brücke', solidsToGeometry(bridgeSolids(b, 'summer', bridgeState(b, 'summer', game.relief).o)));

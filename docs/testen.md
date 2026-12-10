@@ -141,6 +141,8 @@ npm run bench3d -- --scene wald --frames 30 --by   # eine Szene, kürzer, Upload
   `balken` (Lebensbalken, Sterne, Schilder bei 30°/45°/60°), `befehl` (Auswahl per Klick und Marschbefehl), `rundgang` (je Gerät
   `--devices desktop,tablet,phone`: Sommer, Winter, 4 Drehungen, steil, fern, nah, Nacht; Fotos `.smoke/3d/rundgang/`, Bildrate).
   Die Vergleiche gemalt gegen 3D der Umbaupakete gibt es mit den Malern nicht mehr (Paket „Alte Maler entfernen“).
+- `node tools/zerstoerungshots.mjs <ordner>` fotografiert Schadensstufen (Häuserkampf in der Kartenstadt, Stadt unter Artillerie, Militär) bei Tag, Abend, Nacht;
+  `HEIL=1` ohne Schaden zum Vergleich, `LOOKS=tag`, `FPS=1` misst die Bildrate.
 - Mit `device: 'tablet'` bzw. `'phone'` öffnet es das Spiel mit Bildschirm, Pixeldichte und Touch des Geräts.
   Eigene Geräte: `'ipadair'` (iPad Air M1 quer, 1180 × 820), `'ipadairhoch'` (820 × 1180), `'ipadsafari'` bzw. `'ipadsafariquer'` (sichtbare Fläche
   in Safari mit Tableiste und Adresszeile, 820 × 1040 bzw. 1180 × 690).

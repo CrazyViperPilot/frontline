@@ -13,6 +13,8 @@
 // aGloss = Glanzklasse (Paket „Glanz – Gebäude“, Nummer aus BALANCE.gloss3d.classes, shade3d.js glossIndex): o.gloss der Fläche, sonst
 //   Fenster → glass, Foto Blech → sheet, Ziegel und Dachziegel → brick, Putz und Beton → plaster, Lack → paint; Bodenflächen, Glut,
 //   Teamfarbe und Flächen ohne Foto matt (kitGloss).
+// aDmg = Schadensstufe / 3 je Instanz (Paket „Zerstörung – Grundlage“, Town3D, damage3d.js): Ruß, Einschüsse, Löcher (discard) mit dunklen
+//   Innenseiten; fehlt das Attribut, gilt 0 (heil).
 // Schnee und Nacht wirken im Shader (uSnow, uNight): Schnee auf Flächen, die nach oben zeigen, gemischt wie season.js snowy (0,72).
 // Licht wie Einheiten und Bäume (units3d.js): Helligkeit 0,56 + 0,44 · max(0, n · Sonne), Sonne = Renderer.lightVec. Gebäude
 // werfen Schatten (Ebene CAST) und empfangen sie (Schattenkarte der Sonne, sun3d.js; Stärke wie der Schattenfänger, uShade).
@@ -27,6 +29,7 @@ import { rgbOf } from '../render/color.js';
 import { shade, tint, GLASS, SILL, LEAF, rnd } from '../render/isokit.js';
 import { HEIGHT_SCALE } from './camera3d.js';
 import { indexGeometry } from './index3d.js';
+import { DMG_GLSL, DMG_TINT_GLSL, DMG_INSIDE } from './damage3d.js';
 
 const MAP_W = BALANCE.map.width;
 
@@ -44,6 +47,8 @@ const SNOW_COL = [226, 232, 240];
 const FACE_N = { s: [0, 1, 0], n: [0, -1, 0], e: [1, 0, 0], w: [-1, 0, 0] };
 const FACE_SEED = { s: 0, e: 7, n: 3, w: 11 }; // Zufall der Fensterbeleuchtung je Seite ('s', 'e' wie isokit.js)
 const TAU = Math.PI * 2;
+const FLOOR_H = 6; // Quader ab dieser Höhe (Welt-px) sind Gebäudekörper mit Innenboden (Zerstörung: durch Löcher sichtbar)
+const FLOOR_Z = BALANCE.ruin3d.floor; // Höhe des Innenbodens (Schutt; über den Grashalmen, die unter Häusern wachsen)
 /** Glanzklasse je Materialfoto (BALANCE.gloss3d.classes); Fotos ohne Eintrag und Flächen ohne Foto sind matt. */
 export const MAT_GLOSS = { metal: 'sheet', brick: 'brick', tile: 'brick', plaster: 'plaster', concrete: 'plaster', paint: 'paint' };
 
@@ -115,11 +120,11 @@ export class Kit3D {
   /**
    * aInfo einer Fläche aus den Optionen o (mat: Name oder null, win: Fensterwert, snow: false = nie Schnee, ground: Bodenfläche,
    * bare: Bodenfläche ohne Schnee in voller Farbe wie die gemalten Werke, emit: leuchtet selbst, ohne Licht, Schnee und Schatten
-   * (Glut, Flammen), gloss: Glanzklasse, sonst kitGloss). Ist this.team gesetzt, trägt die Fläche die Teamfarbe der Instanz (Werke);
+   * (Glut, Flammen), inner: Innenboden (nur durch Löcher beschädigter Gebäude zu sehen, damage3d.js), gloss: Glanzklasse, sonst kitGloss). Ist this.team gesetzt, trägt die Fläche die Teamfarbe der Instanz (Werke);
    * bei this.tint/o.tint TINT_WIN. Ergebnis [Material, Fenster, Schnee, Glanzklasse].
    */
   info(o) {
-    const z = o.emit ? 4 : o.bare ? 3 : o.snow === false ? 0 : o.ground ? 2 : 1;
+    const z = o.inner ? 5 : o.emit ? 4 : o.bare ? 3 : o.snow === false ? 0 : o.ground ? 2 : 1;
     const w = o.win ?? (this.team ? TEAM_WIN : (o.tint ?? this.tint) ? TINT_WIN : NO_WIN);
     return [o.mat ? MAT_INDEX.get(o.mat) ?? 0 : 0, w, z, glossIndex(kitGloss(o, z, w))];
   }
@@ -169,7 +174,8 @@ export class Kit3D {
 
   /**
    * Quader mit allen vier Wänden und Deckel (wie isokit.box, dort nur die sichtbaren). Wandfoto wallMat(wall), Deckel wie die Wand
-   * oder flatMat(top). o.top = false: ohne Deckel (für parapet), o.bottom: mit Boden, o.mat/o.topMat: Fotos vorgeben, o.win: Wände
+   * oder flatMat(top). o.top = false: ohne Deckel (für parapet), o.bottom: mit Boden, o.floor = false: ohne Innenboden (sonst bei Körpern
+   * ab dem Boden, mindestens FLOOR_H hoch, für Löcher beschädigter Gebäude), o.mat/o.topMat: Fotos vorgeben, o.win: Wände
    * als Fenster (Leuchtwert wie winsAt, z. B. GLOW_NIGHT für Glaskanzeln und Laternen).
    */
   box(u0, u1, v0, v1, h0, h1, wall, top = wall, o = {}) {
@@ -184,6 +190,8 @@ export class Kit3D {
       this.poly([[u0, v0, h1], [u1, v0, h1], [u1, v1, h1], [u0, v1, h1]], top, { mat: tm, snow: o.snow, n: [0, 0, 1] });
     }
     if (o.bottom) this.poly([[u0, v0, h0], [u1, v0, h0], [u1, v1, h0], [u0, v1, h0]], wall, { mat, n: [0, 0, -1] });
+    // Innenboden eines Gebäudekörpers (ab dem Boden, mindestens FLOOR_H hoch): nur durch Löcher zu sehen (Zerstörung, damage3d.js)
+    if (h0 <= 0.5 && h1 - h0 >= FLOOR_H && o.floor !== false) this.poly([[u0, v0, FLOOR_Z], [u1, v0, FLOOR_Z], [u1, v1, FLOOR_Z], [u0, v1, FLOOR_Z]], wall, { inner: true, mat: null, n: [0, 0, 1] });
   }
 
   /** Sockel: dunkler Streifen unten um alle vier Wände, d vor der Wand. */
@@ -1147,6 +1155,9 @@ uniform float uS;
 attribute vec2 aUv;
 attribute vec3 aInfo;
 attribute float aGloss; // Glanzklasse (Kit3D.info, BALANCE.gloss3d)
+attribute float aDmg; // Schadensstufe / 3 der Instanz (Town3D, damage3d.js); ohne Attribut 0 (defaultAttributeValues)
+varying vec4 vDmgO; // Objektkoordinaten (Welt-px, z = Höhe) und aDmg: Löcher und Ruß hängen am Gebäude, nicht an der Welt
+varying vec3 vDmgN; // Normale in Objektkoordinaten (Wand oder Dach)
 varying vec2 vGloss; // (gloss, metal) der Klasse
 varying float vSky; // 1 = Glas: spiegelt auch an senkrechten Flächen den Himmel
 ${GLOSS_VS_GLSL}
@@ -1191,6 +1202,8 @@ void main() {
   vCol = mix(color, vec3(0.38, 0.43, 0.30), lawn * 0.65) * (1.0 - 0.26 * footing);
   vUv = aUv;
   vInfo = aInfo;
+  vDmgO = vec4(position, aDmg);
+  vDmgN = normal;
   vGloss = glossOf(aGloss);
   vSky = 1.0 - step(0.5, abs(aGloss - ${glossIndex('glass').toFixed(1)}));
   #ifdef USE_INSTANCING_COLOR
@@ -1236,8 +1249,12 @@ varying vec2 vSeed;
 uniform float uWear; // Verwitterung 0 … 1 (Detail „wear“, BALANCE.build3d), eine gemeinsame Uniform (setKitWear)
 varying vec2 vGloss;
 varying float vSky;
+varying vec4 vDmgO;
+varying vec3 vDmgN;
 ${SHADE_GLSL}
 ${WEAR_GLSL}
+${DMG_GLSL}
+${DMG_TINT_GLSL}
 // Spiegelung des Himmels wie der env-Teil von shadeSpec (shade3d.js, gleiche Werte); up = 1: Richtung nach oben geklappt (Fenster,
 // Vertrag „Glanz“: senkrechte Flächen spiegeln aus der Draufsicht sonst nur den Boden), dort verstärkt um BALANCE.build3d.gloss.window.
 vec3 kitEnv(vec3 c, vec3 n, vec3 eye, vec2 gm, float up) {
@@ -1248,8 +1265,43 @@ vec3 kitEnv(vec3 c, vec3 n, vec3 eye, vec2 gm, float up) {
 }
 void main() {
   wMatte = 1.0;
-  // beleuchtete Fenster: am Tag warm wie gemalt, nachts heller und mehr davon (Wert ≤ 1 + (NIGHT_MORE − 1) · uNight)
-  float on = 1.0 - step(1.0 + ${(NIGHT_MORE - 1).toFixed(2)} * uNight, vInfo.y);
+  // Zerstörung (damage3d.js): ab Stufe 2 Löcher in Wänden (discard), durch die Innenseiten und Innenboden dunkel zu sehen sind; Löcher
+  // im Dach zeigen das verkohlte Innere als Farbe (darunter läge sonst Gelände oder Gras), in der Schattenkarte sind sie offen. Rückseiten
+  // heiler Gebäude bleiben unsichtbar (das Material ist nur bei Löchern im Bild beidseitig, Town3D)
+  int dSt = dmgStage(vDmgO.w);
+  vec3 dSeed = vec3(0.0);
+  float dV = 0.0, dT = 2.0, dR = 2.0;
+  bool dRoof = false; // Fragment liegt in einem Dachloch
+  if (dSt > 0) {
+    dSeed = dmgSeed(vSeed);
+    if (dSt > 1 && vDmgO.z >= ${f(BALANCE.ruin3d.minH)}) {
+      dV = dmgField(vDmgO.xyz, vDmgN, dSeed);
+      dT = dmgOpen(vDmgN, dSt);
+      dR = dmgRim(vDmgN, dSt);
+      if (dV >= dT) {
+        if (abs(vDmgN.z) <= 0.3 || !gl_FrontFacing || uGlow > 0.0) discard;
+        dRoof = true;
+      }
+    }
+  }
+  if (!gl_FrontFacing || vInfo.z > 4.5 || dRoof) {
+    // Innenseiten, Innenboden (Kit3D inner) und Dachlöcher: nur bei Löchern, dunkel; wo Sonne durch Löcher fällt, heller
+    if (dSt < 2 || uGlow > 0.0) discard;
+    if (dRoof) {
+      float deep = smoothstep(dT, dT + 0.12, dV); // zur Mitte des Lochs tiefer und dunkler
+      gl_FragColor = vec4(${DMG_INSIDE} * (0.7 + 0.6 * dFbm(vDmgO.xyz * 0.45 + dSeed)) * (1.6 - 0.8 * deep) * (1.0 - 0.5 * uNight), 1.0);
+      return;
+    }
+    float sunIn = max(dot(gl_FrontFacing ? normalize(vN) : -normalize(vN), uLight), 0.0);
+    #ifdef USE_SHADOWMAP
+    sunIn *= getShadowMask();
+    #endif
+    float grain = 0.7 + 0.6 * dFbm(vDmgO.xyz * 0.45 + dmgSeed(vSeed));
+    gl_FragColor = vec4(${DMG_INSIDE} * grain * (1.0 + 1.3 * sunIn) * (1.0 - 0.5 * uNight), 1.0);
+    return;
+  }
+  // beleuchtete Fenster: am Tag warm wie gemalt, nachts heller und mehr davon (Wert ≤ 1 + (NIGHT_MORE − 1) · uNight); beschädigt weniger
+  float on = 1.0 - step((1.0 + ${(NIGHT_MORE - 1).toFixed(2)} * uNight) * D_LIT[dSt], vInfo.y);
   if (uGlow > 0.0) {
     if (on < 0.5) discard;
     float visMul = 1.0;
@@ -1284,6 +1336,11 @@ void main() {
   }
   // Verwitterung (WEAR_GLSL) nur auf Wänden und Dächern, nicht auf Fenstern, Teamfarbe, Bodenflächen
   if (uWear > 0.001 && vInfo.y > 95.5 && abs(vInfo.y - ${TEAM_WIN.toFixed(1)}) > 0.5 && vInfo.z < 1.5) c = wear(c, n);
+  // Schaden: Ruß, verkohlte Lochränder, Einschüsse (auch auf Teamfarbe und Fenstern; Ruß macht matt)
+  if (dSt > 0) {
+    c = dmgTint(c, vDmgO.xyz, vDmgN, dSt, dSeed, dV, dT, dR);
+    wMatte *= 1.0 - dmgSoot;
+  }
   float d = max(0.0, dot(n, uLight));
   vec3 k = vInfo.z > 1.5 ? vec3(1.0) : shadeK(n, uLight) * mix(1.0, shadeRim(n), 0.35); // Bodenflächen ungeschattet wie gemalt; Licht: shade3d.js
   float sh = 1.0; // Sonne nicht verdeckt
@@ -1458,6 +1515,7 @@ export function makeKitMaterial({ opacity = 1 } = {}) {
   Object.assign(mat.uniforms, GLOSS_UNIFORMS); // geteilte Glanz-Uniforms (setGlossFrame je Bild)
   mat.uniforms.uTex.value = textures();
   mat.uniforms.uTexOn.value = texReady ? 1 : 0;
+  mat.defaultAttributeValues.aDmg = [0]; // Geometrie ohne Schadens-Attribut (Vorschau, Prüfteile): heil
   materials.add(mat);
   return mat;
 }

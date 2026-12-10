@@ -40,7 +40,7 @@ function check(name, g, center = null) {
   const info = g.getAttribute('aInfo');
   for (let i = 0; i < info.count; i++) {
     assert.ok(info.getX(i) >= 0 && info.getX(i) <= KIT_MATS.length, `${name}: Material ${info.getX(i)}`);
-    assert.ok([0, 1, 2, 3, 4].includes(info.getZ(i)), `${name}: Schnee ${info.getZ(i)}`);
+    assert.ok([0, 1, 2, 3, 4, 5].includes(info.getZ(i)), `${name}: Schnee ${info.getZ(i)}`); // 5 = Innenboden (Zerstörung)
   }
   for (let t = 0; t < pos.count; t += 3) {
     const p = [0, 1, 2].map((k) => [pos.getX(t + k), pos.getY(t + k), pos.getZ(t + k)]);
@@ -50,7 +50,8 @@ function check(name, g, center = null) {
     if (Math.hypot(...n) < 1e-6) continue;
     // Umlaufsinn passt zur Ecknormale (gegen den Uhrzeiger um die Außennormale)
     assert.ok(n[0] * nor.getX(t) + n[1] * nor.getY(t) + n[2] * nor.getZ(t) > 0, `${name}: Dreieck ${t / 3} falsch herum`);
-    if (center) {
+    if (center && info.getZ(t) !== 5) {
+      // Innenboden (aInfo.z = 5, Zerstörung) zeigt bewusst nach innen
       const m = [0, 1, 2].map((i) => (p[0][i] + p[1][i] + p[2][i]) / 3 - center[i]);
       assert.ok(m[0] * n[0] + m[1] * n[1] + m[2] * n[2] > 0, `${name}: Dreieck ${t / 3} zeigt nach innen`);
     }

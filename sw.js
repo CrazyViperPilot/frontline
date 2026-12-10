@@ -240,6 +240,7 @@ const ASSETS = [
   './js/render3d/trees3d.js',
   './js/render3d/index3d.js',
   './js/render3d/kit3d.js',
+  './js/render3d/damage3d.js',
   './js/render3d/town3d.js',
   './js/render3d/works3d.js',
   './js/render3d/bigbuild3d.js',

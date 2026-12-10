@@ -41,14 +41,6 @@ test('Ecken indizieren 3D: Hüllen teilen Attribute und Index der Grundgeometrie
     assert.equal(by[wrap].index, by[base].index, `${wrap}: Index nicht übernommen`);
     assert.equal(by[wrap].getAttribute('position'), by[base].getAttribute('position'));
   }
-  const a = by['Militär'];
-  const d = by['Militär beschädigt'];
-  assert.equal(d.index, a.index, 'darkened: Index nicht übernommen');
-  assert.equal(d.getAttribute('position'), a.getAttribute('position'));
-  const ca = a.getAttribute('color').array;
-  const cd = d.getAttribute('color').array;
-  assert.equal(cd.length, ca.length);
-  assert.ok(cd.every((v, i) => v <= ca[i] + 1e-6) && cd.some((v, i) => v < ca[i]), 'darkened: nicht dunkler');
   // withTeam: Index des Tuchs um die Ecken des Rests versetzt, Teamecken nur aus dem Tuch
   const f = by['Prop mit Fahnentuch'];
   const team = f.getAttribute('aTeam').array;

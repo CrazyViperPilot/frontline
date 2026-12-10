@@ -31,7 +31,7 @@ function check(name, g) {
   const info = g.getAttribute('aInfo');
   for (let i = 0; i < info.count; i++) {
     assert.ok(info.getX(i) >= 0 && info.getX(i) <= KIT_MATS.length, `${name}: Material`);
-    assert.ok([0, 1, 2, 3, 4].includes(info.getZ(i)), `${name}: Schnee ${info.getZ(i)}`);
+    assert.ok([0, 1, 2, 3, 4, 5].includes(info.getZ(i)), `${name}: Schnee ${info.getZ(i)}`); // 5 = Innenboden (Zerstörung)
   }
   for (let t = 0; t < pos.count; t += 3) {
     const p = [0, 1, 2].map((k) => [pos.getX(t + k), pos.getY(t + k), pos.getZ(t + k)]);

@@ -1,8 +1,13 @@
-# Symbol-Index render3d (Teil 4 von 4, sun3d.js bis wrecks3d.js)
+# Symbol-Index render3d (Teil 4 von 4, solids3d.js bis wrecks3d.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render3d/`. Pfade relativ zu `js/render3d/`.
 
-## sun3d.js (Fortsetzung)
+## solids3d.js (Fortsetzung)
+- clearModelCache() – Zwischenspeicher leeren (Geometrien freigeben)
+
+## sun3d.js (10 KB)
+- CATCH – Ebenen der three-Kamera: CATCH = Schattenfänger, CAST = wirft Schatten (Einheit…
+- CAST
 - class Sun3D
   - constructor(gl, scene, root, ground) – gl: THREE.WebGLRenderer; scene: Szene der Objekte; root: Wurzelgruppe (Weltkoor…
   - setLevel(level) – Stufe 'off' | 'mid' | 'high' (BALANCE.shadows3d.levels); wirkt ohne Neustart (K…
@@ -60,8 +65,9 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - stats() – Sichtbare Formen (= Draw-Calls ohne Schattenkarte) und Bäume, je Art
   - dispose()
 
-## units3d.js (22 KB)
+## units3d.js (24 KB)
 - ISO_SCALE – Übergröße der Modelle gegenüber ihrer Grundfläche (unitpaint.js)
+- unitSolidGloss(so, type) – Glanzklasse eines Fahrzeug-Körpers (Team-0-Farbe): feste Werkstoffe vor Teamlac…
 - teamSlotOf(team) – Teamindex für aTeam (0..3 Team, 4 neutral, 5 Ausstellungsstück)
 - rotorGeometry(n) – Hauptrotor (Einheitsradius 1 in der xy-Ebene): durchscheinende Unschärfe-Scheib…
 - tailRotorGeometry() – Heckrotor (Einheitsradius 1 in der xz-Ebene, parallel zum Heckausleger): Unschä…
@@ -142,7 +148,8 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - walls3d (= walls) – Für airbase3d.js (Fliegerhorst 3D): Tank, Auffangwanne, Palette, Gabelstapler,…
 - strip3d (= strip) – Für airbase3d.js (Fliegerhorst 3D): Tank, Auffangwanne, Palette, Gabelstapler,…
 
-## wrecks3d.js (11 KB)
+## wrecks3d.js (13 KB)
+- wreckSolidGloss(so) – Glanzklasse eines Wrack-Körpers: Metallteile 'metal' (im Shader auf einzelne bl…
 - wreckModelTypes() – Alle Einheitentypen mit Fahrzeugwrack-Modell (alle nicht-Infanterie-Modelle aus…
 - wreckPose(w, hasTurret) – Deterministische Lage des Wrack-Turms aus w.id (kein Zufall je Bild, nie Math.r…
 - class Wrecks3D

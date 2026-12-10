@@ -14,40 +14,73 @@
 // - Licht wie die Einheiten (units3d.js): 0,56 + 0,44 · max(0, n · L), bodennah etwas dunkler. Alles wirft Schatten (Ebene CAST), außer
 //   durchscheinenden Körpern. Höhe, Drehung, Maßstab je Instanz.
 import * as THREE from '../vendor/three/three.module.min.js';
-import { SHADE_GLSL } from './shade3d.js';
+import { SHADE_GLSL, GLOSS_VS_GLSL, GLOSS_UNIFORMS, glossIndex } from './shade3d.js';
 import { solidsToGeometry, trisOf, charColor } from './solids3d.js';
 import { joinIndex } from './index3d.js';
 import { HEIGHT_SCALE } from './camera3d.js';
 import { CAST } from './sun3d.js';
+import { BALANCE } from '../data/balance.js';
 import { FLAG_MARK } from '../render/mapprops.js';
 import { crateSolids3d } from '../render/props.js';
 import { rgbOf } from '../render/color.js';
 
 const CAP = 512; // Instanzen je Form und Bild; darüber malt der Renderer wie bisher
 const CAP_CAR = 2048;
+const G = BALANCE.gloss3d;
+const PAINT_IDX = glossIndex('paint').toFixed(1);
+
+// Glanz (Paket „Glanz – Fahrzeuge“): Autos (Lack seidenmatt, Fenster/Lichter Glas, Felgen/Reling Metall, Reifen/Stoßfänger matt,
+// verkohlte Autos matt mit Metallfelgen) und Versorgungskisten (Holz matt, Spanngurte/Schnallen Metall, Plombe Lack).
+const CAR_GLASS_COLS = new Set(['#2e4254', '#f3edcf', '#b3322b']); // CGLASS, HEAD, TAIL
+const CAR_METAL_COLS = new Set(['#a9afb3', '#2b2e30']); // RIM, Dachreling
+const CRATE_METAL_COLS = new Set(['#8c8f86', '#2c3120']); // Schnallen, STRAP
+
+/** Glanzklasse eines Auto-Körpers (props.js carModel): Lack seidenmatt, Glas, Metallfelgen, Reifen/Trim matt; verkohlt matt + Felgen. */
+export function carSolidGloss(so, charred = false) {
+  if (so.gloss !== undefined) return so.gloss;
+  if (CAR_METAL_COLS.has(so.col)) return 'metal';
+  if (charred) return 'matte';
+  if (so.tint) return 'paint';
+  if (CAR_GLASS_COLS.has(so.col)) return 'glass';
+  return 'matte';
+}
+
+/** Glanzklasse eines Kisten-Körpers (props.js crateSolids3d): Metallbänder/-schnallen glänzend, Plombe seidenmatt, Holz matt. */
+export function crateSolidGloss(so) {
+  if (so.gloss !== undefined) return so.gloss;
+  if (CRATE_METAL_COLS.has(so.col)) return 'metal';
+  if (so.col === '#e8b830') return 'paint'; // SEAL (gelbe Plombe)
+  return 'matte';
+}
 
 export const VS = `
 uniform float uS;
+attribute float aGloss;
 varying vec3 vN;
 varying vec3 vCol;
 varying float vZ;
+varying vec2 vGloss;
 #ifdef TEAM
 attribute float aTeam;
 #endif
 #ifdef TINT
 attribute float aTint;
 #endif
+${GLOSS_VS_GLSL}
 void main() {
   mat4 m = modelMatrix * instanceMatrix;
   vec3 r = mat3(m) * normal;
   vN = normalize(vec3(r.x, r.z, r.y / uS));
   vCol = color;
+  vGloss = glossOf(aGloss);
 #ifdef USE_INSTANCING_COLOR
   #ifdef TEAM
   vCol = mix(vCol, instanceColor, aTeam);
   #endif
   #ifdef TINT
   vCol = mix(vCol, vCol * instanceColor, aTint);
+  // Schnee auf Autodächern hat aTint = 0 (solids3d.js) und bleibt matt
+  if (aTint < 0.5 && abs(aGloss - ${PAINT_IDX}) < 0.5) vGloss = vec2(0.0);
   #endif
 #endif
   vZ = position.z;
@@ -60,10 +93,26 @@ uniform float uAlpha;
 varying vec3 vN;
 varying vec3 vCol;
 varying float vZ;
+varying vec2 vGloss;
 ${SHADE_GLSL}
 void main() {
   float ao = vZ < 7.0 ? 0.8 + 0.2 * max(0.0, vZ) / 7.0 : 1.0; // bodennahe Flächen etwas dunkler
-  gl_FragColor = vec4(min(shade(vCol, normalize(vN), uLight) * ao, vec3(1.0)), uAlpha); // Licht: shade3d.js
+  vec3 n = normalize(vN);
+  vec3 eye = eyeDir();
+  vec3 spec = shadeSpec(vCol, n, uLight, eye, vGloss);
+  // Senkrechte Autoscheiben spiegeln aus der Draufsicht den Himmel statt des Bodens (Vertrag docs/architektur/render3d.md)
+  if (vGloss.x > 0.9 && vGloss.y < 0.05) {
+    vec3 r = reflect(-eye, n);
+    if (r.z < 0.0) {
+      float f = ${G.f0.toFixed(4)} + ${(1 - G.f0).toFixed(4)} * schlick(dot(n, eye));
+      spec += vGloss.x * (envColor(vec3(r.xy, -r.z)) - envColor(r)) * f * ${G.env.toFixed(4)};
+    }
+  }
+#ifdef ALPHA
+  gl_FragColor = vec4(min(shadeGloss(vCol, n, uLight, vGloss) * ao + spec * ao, vec3(1.0)), uAlpha);
+#else
+  gl_FragColor = glossOut(shadeGloss(vCol, n, uLight, vGloss) * ao, spec * ao); // Licht und Glanz: shade3d.js
+#endif
 }`;
 
 // ---------- Geometrie ----------
@@ -82,7 +131,7 @@ function toned(so) {
   return { ...so, fcol };
 }
 
-/** Zwei Geometrien (position, normal, color, ggf. aTint, ggf. Index) zu einer mit aTeam: 0 für a, 1 für b. */
+/** Zwei Geometrien (position, normal, color, aGloss, ggf. aTint, ggf. Index) zu einer mit aTeam: 0 für a, 1 für b. */
 function withTeam(a, b) {
   const g = new THREE.BufferGeometry();
   const nA = a.getAttribute('position').count;
@@ -104,6 +153,14 @@ function withTeam(a, b) {
     tint.set(atA.array);
     g.setAttribute('aTint', new THREE.Float32BufferAttribute(tint, 1));
   }
+  const agA = a.getAttribute('aGloss');
+  const agB = b.getAttribute('aGloss');
+  if (agA || agB) {
+    const gl = new Float32Array(nA + nB);
+    if (agA) gl.set(agA.array);
+    if (agB) gl.set(agB.array, nA);
+    g.setAttribute('aGloss', new THREE.Float32BufferAttribute(gl, 1));
+  }
   if (a.index || b.index) g.setIndex(joinIndex([a, b])); // Index von b um die Ecken von a versetzt
   g.computeBoundingBox();
   a.dispose();
@@ -111,11 +168,11 @@ function withTeam(a, b) {
   return g;
 }
 
-/** Prüfsumme der Ecken (Lage, Farbe, Team, Tönung) und des Index: gleiche Form, gleicher Wert. */
+/** Prüfsumme der Ecken (Lage, Farbe, Team, Tönung, Glanz) und des Index: gleiche Form, gleicher Wert. */
 function hashOf(g) {
   let h = 2166136261 >>> 0;
   if (g.index) for (const v of g.index.array) h = Math.imul(h ^ v, 16777619) >>> 0;
-  for (const name of ['position', 'color', 'aTeam', 'aTint']) {
+  for (const name of ['position', 'color', 'aTeam', 'aTint', 'aGloss']) {
     const at = g.getAttribute(name);
     if (!at) continue;
     const u = new Uint32Array(at.array.buffer, at.array.byteOffset, at.array.length);
@@ -140,15 +197,22 @@ export function formsOf(key, S, charred = false) {
   const cloth = [];
   const glass = new Map();
   let hasTint = false;
+  const glossOf = key.startsWith('car|') ? (so) => carSolidGloss(so, charred) : key === 'crate' ? crateSolidGloss : null;
+  const tag = (so) => {
+    const t = toned(so);
+    if (!glossOf) return t;
+    const g = glossOf(so);
+    return g === undefined ? t : { ...t, gloss: g };
+  };
   for (const so of S) {
     if (so.only === 'top') continue;
     if (so.alpha !== undefined) {
       if (!glass.has(so.alpha)) glass.set(so.alpha, []);
-      glass.get(so.alpha).push(toned(so));
+      glass.get(so.alpha).push(tag(so));
     } else if (!charred && so.col === FLAG_MARK) cloth.push(so);
     else {
       if (so.tint) hasTint = true;
-      opaque.push(toned(so));
+      opaque.push(tag(so));
     }
   }
   const add = (geo, alpha, team, tint) => {
@@ -160,10 +224,10 @@ export function formsOf(key, S, charred = false) {
     list.push({ geo: same ?? geo, hash, alpha, team, tint, setKey: `${hash}|${alpha}|${team ? 1 : 0}|${tint ? 1 : 0}` });
   };
   if (opaque.length || cloth.length) {
-    const body = solidsToGeometry(opaque, { charred, tint: hasTint });
-    add(cloth.length ? withTeam(body, solidsToGeometry(cloth)) : body, 1, cloth.length > 0, hasTint);
+    const body = solidsToGeometry(opaque, { charred, tint: hasTint, gloss: true });
+    add(cloth.length ? withTeam(body, solidsToGeometry(cloth, { gloss: true })) : body, 1, cloth.length > 0, hasTint);
   }
-  for (const [a, g] of glass) add(solidsToGeometry(g, { charred }), a, false, false);
+  for (const [a, g] of glass) add(solidsToGeometry(g, { charred, gloss: true }), a, false, false);
   forms.set(k, list);
   return list;
 }
@@ -173,11 +237,12 @@ export function formsOf(key, S, charred = false) {
 export class Props3D {
   constructor() {
     this.uLight = { value: new THREE.Vector3(0, 0, 1) };
-    const uniforms = (alpha) => ({ uLight: this.uLight, uS: { value: HEIGHT_SCALE }, uAlpha: { value: alpha } });
+    const uniforms = (alpha) => ({ uLight: this.uLight, uS: { value: HEIGHT_SCALE }, uAlpha: { value: alpha }, ...GLOSS_UNIFORMS });
     const make = (alpha, team, tint) => {
       const defines = {};
       if (team) defines.TEAM = '';
       if (tint) defines.TINT = '';
+      if (alpha < 1) defines.ALPHA = '';
       const m = new THREE.ShaderMaterial({ uniforms: uniforms(alpha), vertexShader: VS, fragmentShader: FS, vertexColors: true, defines });
       m.shadowSide = THREE.DoubleSide; // dünne, einseitige Teile (Latten, Blech) werfen Schatten
       if (alpha < 1) {

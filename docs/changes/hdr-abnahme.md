@@ -1,1 +1,0 @@
-**HDR-Abnahme** (§ Darstellung 3D, nur Bild): Feuer, Blitze und Leuchtspuren bleiben nachts warm statt bläulich-weiß (die Lichtstimmung färbt Lichtquellen nicht mehr ein); die Kantenglättung ist schonender eingestellt und lässt Gras, Putz und Schnee scharf.

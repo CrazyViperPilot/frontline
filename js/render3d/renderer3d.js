@@ -12,6 +12,7 @@ import { MOODS } from '../render/mood.js';
 import { setBlitSink } from '../render/spritecache.js';
 import { makeWorldRoot, makeIsoCamera, makePerspCamera, syncIsoCamera, shakeOffset, projectWorld, clipDepth } from './camera3d.js';
 import { Ground3D } from './ground3d.js';
+import { Tracks3D } from './tracks3d.js';
 import { Billboards } from './billboards.js';
 import { Units3D } from './units3d.js';
 import { setGlossFrame, glossLift } from './shade3d.js';
@@ -169,7 +170,8 @@ export class Renderer3D extends Renderer {
     this.groundScene = new THREE.Scene();
     this.groundRoot = makeWorldRoot(); // Kinder in Weltkoordinaten (x, y, Höhe), camera3d.js
     this.groundScene.add(this.groundRoot);
-    this.ground3d = new Ground3D(gl);
+    this.tracks3d = new Tracks3D();
+    this.ground3d = new Ground3D(gl, this.tracks3d.uniforms);
     this.groundRoot.add(this.ground3d.group);
     this.ways3d = new Ways3D(gl, this.ground3d); // Straßen, Wege, Gleise, Felder, Pflaster als Kacheltexturen auf dem Höhennetz, Schienen als Körper (ways3d.js)
     this.groundRoot.add(this.ways3d.group);
@@ -209,7 +211,7 @@ export class Renderer3D extends Renderer {
     this.wires3dShown = false; // drawPowerWires: gemalte Leitungen weglassen, wenn dieses Bild sie in 3D zeigt
     this.nature3d = new Nature3D(); // Büsche, Felsen, Tiere als InstancedMesh je Form (nature3d.js), gezeigt über bush3d, rock3d, animal3d
     this.objRoot.add(this.nature3d.group);
-    this.grass3d = new Grass3D(); // Grasbüschel im Wind auf Wiesen nahe der Kamera (grass3d.js, Detail „Hoch“)
+    this.grass3d = new Grass3D(this.tracks3d.uniforms); // Grasbüschel im Wind auf Wiesen nahe der Kamera (grass3d.js, Detail „Hoch“)
     this.objRoot.add(this.grass3d.group);
     this.bush3d = this.rock3d = this.animal3d = null; // nur während des Durchlaufs „Objekte“ gesetzt
     this.natureShadow3d = false; // isoShadows: gemalte Schatten der Büsche und Felsen weglassen (3D wirft sie selbst)
@@ -482,6 +484,8 @@ export class Renderer3D extends Renderer {
     this.ground3d.uniforms.uSpots.value = L.land ? land.spots : 0;
     this.ways3d.fringe.value = L.land ? land.fringe : 0;
     this.grass3d.share = L.grass ?? 0;
+    this.tracksOn = L.tracks;
+    if (!this.tracksOn) this.tracks3d.reset();
     setKitWear(L.wear ?? 0); // Verwitterung der Gebäude (Paket „Grafik: Gebäude“)
   }
 
@@ -624,6 +628,7 @@ export class Renderer3D extends Renderer {
       }
     }
     if (!this.terrainGL) this.terrainGL = seasonal(buildTerrain(f.g.map, 'gl'), this.season);
+    if (this.tracksOn && !this.cubes) this.tracks3d.update(this.gl, f.g, f.shown, f.seen);
     this.ground3d.update(relief, this.terrainGL, this.lightVec(), f.now / 1000, this.season === 'winter' ? 1 : 0, this.cam3, this.mood, this.wet); // Wasser: Blick und Stimmung; Nässe bei Regen
     this.ways3dShown = !this.cubes;
     this.ways3d.group.visible = this.ways3dShown;
@@ -1398,6 +1403,7 @@ export class Renderer3D extends Renderer {
   /** Partie beendet: WebGL-Leinwand aus dem DOM nehmen, Kontext und Grafikspeicher freigeben. */
   dispose() {
     this.ground3d.dispose();
+    this.tracks3d.dispose();
     this.fx3d.dispose();
     this.billboards.dispose();
     this.units3d.dispose();

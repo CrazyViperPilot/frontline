@@ -1,4 +1,4 @@
-# Symbol-Index render3d (Teil 4 von 4, sun3d.js bis wrecks3d.js)
+# Symbol-Index render3d (Teil 4 von 5, sun3d.js bis wrecks3d.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render3d/`. Pfade relativ zu `js/render3d/`.
 
@@ -37,6 +37,17 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - place(id, fam, geo, b, at, h, glass, dyn, coarse) – Eine Instanz in den Satz id (Geometrie geo, glass = Material eines halb durchsi…
   - end() – Bildende: Zahl je Satz setzen, leere Sätze verstecken
   - stats(name) – Gebäude, sichtbare Varianten (= Draw-Calls ohne Schattenkarte) und Dreiecke im…
+  - dispose()
+
+## tracks3d.js (8.8 KB)
+- trackMapSize(width, height, limit)
+- movementStamps(units, previous) – Zwei parallele Streifen je gefahrener Strecke, mit der Bewegungsrichtung statt…
+- class Tracks3D
+  - constructor()
+  - update(gl, game, shown, seen)
+  - draw(gl, game, stamps)
+  - fill(stamps)
+  - reset()
   - dispose()
 
 ## trees3d.js (27 KB)
@@ -150,13 +161,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## wrecks3d.js (11 KB)
 - wreckModelTypes() – Alle Einheitentypen mit Fahrzeugwrack-Modell (alle nicht-Infanterie-Modelle aus…
 - wreckPose(w, hasTurret) – Deterministische Lage des Wrack-Turms aus w.id (kein Zufall je Bild, nie Math.r…
-- class Wrecks3D
-  - constructor()
-  - begin(light) – Bildanfang: Sonne (Welt, z oben)
-  - setOf(key, geo, fading) – InstancedMesh für Wanne oder Turm einer Fahrzeugart (undurchsichtig oder verbla…
-  - grow(s) – Kapazität verdoppeln, wenn mehr Wracks einer Art als cap im Bild liegen
-  - push(s, x, y, z, rx, ry, rz, sx, sy, sz, fade) – Eine Instanzmatrix (und ggf. Deckkraft) in den Satz schreiben
-  - show(w, h, fade) – Fahrzeugwrack w in die Szene: Bodenhöhe h (Welt-px), fade 0 … 1 (Verblassen / E…
-  - end() – Bildende: Instanzzahlen setzen, leere Sätze verstecken
-  - stats() – Kennzahlen dieses Bildes: gezeigte Wracks, aktive Sätze (= Draw-Calls ohne Scha…
-  - dispose()

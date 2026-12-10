@@ -1,5 +1,5 @@
 // 3D-Boden (Plan „3D mit three.js“, Paket „3D-Boden“): Höhennetz aus relief.fine als BufferGeometry mit dem Boden-Shader von
-// render/ground.js (Gras, Fels, Ufer, Wasser, Schnee; FS_GROUND unverändert) als ShaderMaterial, dazu der Erdschnitt am
+// render/ground.js (Gras, Fels, Ufer, Wasser, Schnee; FS_GROUND mit Nässe und Spuren) als ShaderMaterial, dazu der Erdschnitt am
 // Kartenrand. Das Bodenbild (buildTerrain(map, 'gl'), ohne Gebäude und Bäume) ist die Textur. Liegt in Weltkoordinaten (x, y, Höhe)
 // unter der Wurzelgruppe (camera3d.js), steht also im selben Tiefenpuffer wie spätere 3D-Objekte.
 // Sichtbare Höhe wie relief.displayAt: Seen als ebene Wasserfläche. Gelände-Änderungen (Editor) laden nur die geänderten Zeilen.
@@ -201,7 +201,20 @@ const SPOTS_GLSL = `
     base *= mix(vec3(1.0), vec3(1.10, 1.05, 0.86), sunny * k * veg);
   }
 `;
-export const FS_GROUND3D = wetGround(FS_GROUND)
+const TRACKS_GLSL = `
+  if (uTracksOn > 0.5 && vH >= uWater) {
+    vec4 mark = texture2D(uTracks, vPos * uTrackScale);
+    float fresh = 0.72 + 0.28 * mark.a;
+    float track = mark.r * fresh * mix(${BALANCE.tracks3d.dirtDark}, ${BALANCE.tracks3d.snowDark}, uSnow);
+    col *= 1.0 - track * (0.85 + 0.30 * n2);
+    vec3 coal = mix(vec3(0.13, 0.084, 0.057), vec3(0.047, 0.039, 0.034), mark.b);
+    col = mix(col, coal * shade, mark.g * fresh * 0.94);
+    col = mix(col, vec3(0.21, 0.20, 0.18) * shade, mark.b * smoothstep(0.44, 0.66, n2) * 0.30);
+  }
+`;
+export const FS_GROUND3D = wetGround(FS_GROUND
+  .replace('uniform float uSkirt;', 'uniform sampler2D uTracks;\nuniform vec2 uTrackScale;\nuniform float uTracksOn;\nuniform float uSkirt;')
+  .replace('  gl_FragColor = vec4(col, 1.0);', TRACKS_GLSL + '  gl_FragColor = vec4(col, 1.0);'))
   .replace('uniform float uSkirt;', 'uniform float uSkirt;\nuniform float uSpots;')
   .replace('  vec3 n = normalize(vec3(-vG * 1.9, 1.0));', SPOTS_GLSL + '  vec3 n = normalize(vec3(-vG * 1.9, 1.0));');
 
@@ -228,10 +241,11 @@ function repeatTex(data, n, aniso) {
 
 export class Ground3D {
   /** gl: THREE.WebGLRenderer (für die anisotrope Filterung). */
-  constructor(gl) {
+  constructor(gl, tracks = {}) {
     const aniso = Math.min(4, gl.capabilities.getMaxAnisotropy());
     this.maxAniso = Math.min(8, gl.capabilities.getMaxAnisotropy());
     const shared = {
+      ...tracks,
       uTex: { value: null },
       uNoise: { value: repeatTex(noiseTexture(), NOISE_N, 1) },
       uDetail: { value: repeatTex(groundDetail(), DETAIL_N, aniso) },

@@ -230,6 +230,7 @@ const ASSETS = [
   './js/render3d/testscene.js',
   './js/render3d/solids3d.js',
   './js/render3d/ground3d.js',
+  './js/render3d/tracks3d.js',
   './js/render3d/billboards.js',
   './js/render3d/fog3d.js',
   './js/render3d/fx3d.js',

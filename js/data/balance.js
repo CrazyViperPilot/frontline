@@ -503,9 +503,10 @@ export const BALANCE = {
       // bloom: Leuchten heller Stellen (render3d/bloom3d.js, post3d.bloom; nur mit hdr); aa: Kantenglättung (render3d/aa3d.js, post3d.aa; nur mit post)
       // dof: Tilt-Shift, Unschärfe zum oberen und unteren Bildrand (render3d/dof3d.js, post3d.dof; nur mit post und Tiefenbild; Pausenmenü „Tiefenschärfe“)
       // gloss: Glanz und Himmelsspiegelung der Objekte (render3d/shade3d.js, BALANCE.gloss3d); aus = alle Klassen matt (Bild wie ohne Glanz)
-      low: { treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false, post: false, ao: false, softFx: false, after: 0, land: false, grass: 0, wear: 0, hdr: false, bloom: false, aa: false, dof: false, gloss: false },
-      mid: { treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true, post: true, ao: true, softFx: true, after: 0.5, land: true, grass: 0, wear: 1, hdr: true, bloom: false, aa: true, dof: false, gloss: true },
-      high: { treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true, post: true, ao: true, softFx: true, after: 1, land: true, grass: 1, wear: 1, hdr: true, bloom: true, aa: true, dof: true, gloss: true },
+      // tracks: Spurenkarte mit Fahrspuren, Brand und Asche (render3d/tracks3d.js)
+      low: { tracks: false, treeLod: 99, bushLod: 99, buildLod: 99, particles: 0.35, smoke: 0.5, outline: false, post: false, ao: false, softFx: false, after: 0, land: false, grass: 0, wear: 0, hdr: false, bloom: false, aa: false, dof: false, gloss: false },
+      mid: { tracks: true, treeLod: 0.8, bushLod: 0.8, buildLod: 0.7, particles: 0.65, smoke: 0.75, outline: true, post: true, ao: true, softFx: true, after: 0.5, land: true, grass: 0, wear: 1, hdr: true, bloom: false, aa: true, dof: false, gloss: true },
+      high: { tracks: true, treeLod: 0.55, bushLod: 0.55, buildLod: 0.5, particles: 1, smoke: 1, outline: true, post: true, ao: true, softFx: true, after: 1, land: true, grass: 1, wear: 1, hdr: true, bloom: true, aa: true, dof: true, gloss: true },
     },
     phone: 'mid',
     desktop: 'high',
@@ -528,6 +529,15 @@ export const BALANCE = {
   // blades: Halme je Büschel; height: Halmhöhe (Welt-px) mit Streuung spread; wind: Auslenkung der Spitze (Welt-px), gust: Böen dazu,
   // speed: Takt des Wiegens
   grass3d: { cell: 6, minZoom: 1.1, fade: 0.5, max: 30000, blades: 6, height: 2.4, spread: 0.45, wind: 0.8, gust: 0.7, speed: 1.6 },
+  // Spurenkarte (nur Darstellung): texel = Welt-px je Texel, maxSize = größte Texturkante; minMove/maxMove = kürzeste
+  // Strecke / größte Strecke ohne Sprung (Welt-px). Offset = Spurabstand zur Fahrzeugmitte × Radius, Width = halbe Stempelbreite.
+  // impactRadius = Brandradius in Welt-px vor Effektgrößenfaktor, craterScale = Faktor für Kraterradius. fadeEvery = Spielsekunden
+  // je Verblassdurchlauf, fadeSteps = dabei abgezogene 8-Bit-Stufen für Spur, Brand, Asche, Frische.
+  // dirtDark/snowDark = Abdunklung der Spur auf Erde/Schnee, grassBurn = Brandstärke ab der kein Gras wächst.
+  tracks3d: {
+    texel: 6, maxSize: 2048, minMove: 5, maxMove: 90, trackOffset: 0.64, wheelOffset: 0.63, trackWidth: 6.5, wheelWidth: 4.5,
+    impactRadius: 28, craterScale: 1.3, fadeEvery: 8, fadeSteps: [6, 8, 8, 26], dirtDark: 0.37, snowDark: 0.58, grassBurn: 0.24,
+  },
   // Kampfeffekte der Ansicht 3D (rein optisch, render3d/fx3d.js): Nachwirkungen eines Einschlags, nachdem der Feuerball (effects.life.explosion)
   // vorbei ist; Zeiten in Spielsekunden (Pause hält sie an), Maße in Welt-px × Größe des Einschlags (SIZE in render/fx.js).
   fx3d: {

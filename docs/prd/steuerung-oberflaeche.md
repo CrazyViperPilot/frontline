@@ -297,6 +297,9 @@
     Saum; nur auf „Hoch“ wachsen nah herangezoomt (ab `grass3d.minZoom`) Grasbüschel, die sich im Wind wiegen (nicht im Winter, nicht auf
     Wegen und Feldern). Bäume sind auf allen Stufen je Baum fest gestreut in Größe, Wuchs, Schräglage und Laubton. Nur Bild.
     Alle Bäume bleiben stehen (Wald ist Deckung, darf nicht verschwinden).
+    Spuren (`BALANCE.tracks3d`, Schalter `tracks`): Auf „Mittel“ und „Hoch“ hinterlassen fahrende Bodenfahrzeuge Ketten- und
+    Reifenspuren. Im Schnee sind sie besonders deutlich, auf Straßen kaum sichtbar. Einschläge hinterlassen Brandringe mit Ruß und Asche.
+    Auf verbranntem Boden fehlen die Grasbüschel. Die Spuren verblassen mit der Spielzeit und die Spurenkarte ist nach dem Laden leer.
     Gebäude (`BALANCE.build3d`, Schalter `wear` je Stufe): Auf „Hoch“ und „Mittel“ sind Fassaden verwittert (fleckiger Putz,
     Schmutz am Sockel, senkrechte Schmutzstreifen) und Dächer je Gebäude leicht anders getönt, mit verwitterten und ausgeblichenen
     Flecken; Fenster und Teamfarbe bleiben sauber. „Niedrig“ ohne. Nur Bild.

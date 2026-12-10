@@ -41,6 +41,8 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `screen3d.js` – Bodenmarken, Wetterschleier, Lichtstimmung. `Screen3D`, `composeVeil`
 - `maptown3d.js` – Kartenstadt (Instanzfarbe, LOD), Leitungen. `mapTownGeometry`, `mapTownColor`, `Wires3D`
 
+- `tracks3d.js` – Spuren und Brand. `Tracks3D`
+
 ## Besonderheiten
 - Aussehen nur hier (Regel 12). Hooks (`house3d`, `mil3d` …) im Durchlauf „Objekte“ (`layers/isoitems.js`).
 - Schichtung, Hooks, Licht/Schatten, Achsen: `docs/architektur/render3d.md`.

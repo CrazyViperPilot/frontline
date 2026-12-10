@@ -1,4 +1,4 @@
-# Symbol-Index render3d (Teil 2 von 4, kit3d.js bis mil3d.js)
+# Symbol-Index render3d (Teil 2 von 5, kit3d.js bis mil3d.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render3d/`. Pfade relativ zu `js/render3d/`.
 

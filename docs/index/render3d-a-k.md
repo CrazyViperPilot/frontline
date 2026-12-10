@@ -1,4 +1,4 @@
-# Symbol-Index render3d (Teil 1 von 4, aa3d.js bis kit3d.js)
+# Symbol-Index render3d (Teil 1 von 5, aa3d.js bis kit3d.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render3d/`. Pfade relativ zu `js/render3d/`.
 
@@ -128,14 +128,14 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## grass3d.js (10 KB)
 - tuftGeometry(n) – Ein Büschel: n Halme um den Fuß, je Halm 3 Dreiecke (unten breit, Spitze), Attr…
 - class Grass3D
-  - constructor()
+  - constructor(tracks)
   - buildMask(src) – Wiesenmaske aus dem Bodenbild (eine Leinwand, Weltmaßstab), einmal je Bodenbild
   - update(ren, relief, time, light, season) – Je Bild: ren = Renderer3D (camera, ways3d, terrainGL), relief, zeit (s), light…
   - build(ren, relief, x0, y0, x1, y1)
   - stats()
   - dispose()
 
-## ground3d.js (25 KB)
+## ground3d.js (26 KB)
 - TILE – Weltpixel je Kachel (Vielfaches von RELIEF.step, wie ways3d.js)
 - TILE_N – Kacheln je Seite
 - WATER_CUT – Tiefe (px), ab der FS_WATER deckend übermalt (smoothstep 0 … 0,6)
@@ -143,7 +143,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - tileIndex(tx, ty, fine, cut) – Netz einer Kachel: die Dreiecke des Bodennetzes im Quadrat (tx, ty) als Indexli…
 - FS_GROUND3D
 - class Ground3D
-  - constructor(gl) – gl: THREE.WebGLRenderer (für die anisotrope Filterung)
+  - constructor(gl, tracks) – gl: THREE.WebGLRenderer (für die anisotrope Filterung)
   - tileAt(tx, ty) – Kachel (tx, ty) aus dem Gitter (für ways3d.js)
   - buildGrid() – Gitter FINE_N × FINE_N (Abstand STEP) als geteilte Attribute (position, aH) und…
   - buildWater() – Wassernetz: dieselben Ecken wie das Bodennetz (geteilte Attribute), eigene Drei…

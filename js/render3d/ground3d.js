@@ -12,7 +12,7 @@ import { FS_GROUND, SKIRT_BOTTOM, NOISE_N, noiseTexture } from '../render/ground
 import { groundDetail, DETAIL_N } from '../render/groundtex.js';
 import { HEIGHT_SCALE } from './camera3d.js';
 import { wetGround, WET_LAMP_UNIFORMS } from './weather3d.js';
-import { SHADE_GLSL, GLOSS_UNIFORMS } from './shade3d.js'; // Wasser (FS_WATER) und nasser Boden mit Glanz (Paket „Glanz – Nässe“, weather3d.js WET_GLSL)
+import { SHADE_GLSL, GLOSS_UNIFORMS, POINT_LIGHT_UNIFORMS, glossIndex } from './shade3d.js'; // Wasser (FS_WATER), nasser Boden (weather3d.js) und Gefechtslicht
 
 const W = BALANCE.map.width;
 const STEP = RELIEF.step;
@@ -211,6 +211,7 @@ bool waterEval(out vec3 baseCol, out vec3 glint, out float shoreA) {
   float nl = max(dot(n, uLight), 0.0);
   float spec = ${wf(W3.glint.broadK)} * pow(nh, ${wf(W3.glint.broadPow)}) + ${wf(W3.glint.sharpK)} * pow(nh, ${wf(W3.glint.sharpPow)});
   glint = uSunSpec * spec * nl * calm * mix(1.0, ${wf(W3.glint.winterMul)}, uSnow) * (1.0 - ice);
+  if (uPtN > 0) glint += shadePoints(col, n, vec3(vPos, uWater), uEye, vec2(0.85 * (1.0 - ice), 0.0));
   baseCol = col;
   return true;
 }`;
@@ -267,11 +268,22 @@ const TRACKS_GLSL = `
     col = mix(col, vec3(0.21, 0.20, 0.18) * shade, mark.b * smoothstep(0.44, 0.66, n2) * 0.30);
   }
 `;
+// Gefechtslicht (Paket „Gefechtslicht“): nach wetGround angehängt, damit weather3d.js weiter greift; bei uPtN == 0 unverändert.
+const WET_IDX = glossIndex('wet');
+const POINTS_GLSL = `
+  if (uPtN > 0 && uSkirt < 0.5) {
+    vec2 pgm = uWet > 0.001 && vH >= uWater && wetOn() ? vec2(uGlossTab[${WET_IDX}].x * uWet * (1.0 - 0.55 * uSnow) * (1.0 - rk), 0.0) : vec2(0.0);
+    vec3 pt = shadePoints(col, n, vec3(vPos, max(vH, uWater)), uEye, pgm);
+    gl_FragColor = glossOut(col, pt);
+  } else {
+    gl_FragColor = vec4(col, 1.0);
+  }`;
 export const FS_GROUND3D = wetGround(FS_GROUND
   .replace('uniform float uSkirt;', 'uniform sampler2D uTracks;\nuniform vec2 uTrackScale;\nuniform float uTracksOn;\nuniform float uSkirt;')
   .replace('  gl_FragColor = vec4(col, 1.0);', TRACKS_GLSL + '  gl_FragColor = vec4(col, 1.0);'))
   .replace('uniform float uSkirt;', 'uniform float uSkirt;\nuniform float uSpots;')
-  .replace('  vec3 n = normalize(vec3(-vG * 1.9, 1.0));', SPOTS_GLSL + '  vec3 n = normalize(vec3(-vG * 1.9, 1.0));');
+  .replace('  vec3 n = normalize(vec3(-vG * 1.9, 1.0));', SPOTS_GLSL + '  vec3 n = normalize(vec3(-vG * 1.9, 1.0));')
+  .replace('  gl_FragColor = vec4(col, 1.0);\n}', POINTS_GLSL + '\n}');
 
 /** Himmel und Sonnenglanz je Lichtstimmung (render/mood.js; ohne Stimmung wie „day“); Nacht: dunkel wie der Boden, kein Glanz. */
 const SKY = {
@@ -315,7 +327,7 @@ export class Ground3D {
       uSun: { value: new THREE.Vector3() },
     };
     const mat = (skirt) =>
-      new THREE.ShaderMaterial({ uniforms: { ...shared, ...GLOSS_UNIFORMS, ...WET_LAMP_UNIFORMS, uSkirt: { value: skirt } }, vertexShader: VS, fragmentShader: FS_GROUND3D, side: THREE.DoubleSide }); // wie ground.js: ohne Weglassen von Rückseiten
+      new THREE.ShaderMaterial({ uniforms: { ...shared, ...GLOSS_UNIFORMS, ...POINT_LIGHT_UNIFORMS, ...WET_LAMP_UNIFORMS, uSkirt: { value: skirt } }, vertexShader: VS, fragmentShader: FS_GROUND3D, side: THREE.DoubleSide }); // wie ground.js: ohne Weglassen von Rückseiten
     this.uniforms = shared; // gemeinsame Objekte: Werte gelten für Netz und Rand
     this.groundMat = mat(0);
     this.group = new THREE.Group();
@@ -409,6 +421,7 @@ export class Ground3D {
         uNoise: shared.uNoise, uLight: shared.uLight, uTime: shared.uTime, uWater: shared.uWater, uSnow: shared.uSnow, uEye: shared.uEye,
         uFlow: { value: new THREE.Vector2(FLOW_DEF[0], FLOW_DEF[1]) },
         uSkyH: GLOSS_UNIFORMS.uSkyH, uSkyZ: GLOSS_UNIFORMS.uSkyZ, uSunSpec: GLOSS_UNIFORMS.uSunSpec, uGlossHdr: GLOSS_UNIFORMS.uGlossHdr,
+        ...POINT_LIGHT_UNIFORMS,
       },
       vertexShader: VS,
       fragmentShader: FS_WATER,

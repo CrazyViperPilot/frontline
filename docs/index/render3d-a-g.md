@@ -155,7 +155,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - stats()
   - dispose()
 
-## ground3d.js (30 KB)
+## ground3d.js (31 KB)
 - TILE – Weltpixel je Kachel (Vielfaches von RELIEF.step, wie ways3d.js)
 - TILE_N – Kacheln je Seite
 - WATER_CUT – Tiefe (px), ab der FS_WATER deckend übermalt (smoothstep 0 … 0,6)

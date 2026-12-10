@@ -16,6 +16,7 @@ import { solidsToGeometry, trisOf } from './solids3d.js';
 import { HEIGHT_SCALE } from './camera3d.js';
 import { CAST } from './sun3d.js';
 import { VS, FS } from './props3d.js';
+import { GLOSS_UNIFORMS, POINT_LIGHT_UNIFORMS } from './shade3d.js';
 import { box, prZ, cyl, solid } from '../render/units/shapes.js';
 import { BRIDGE, BRIDGE_PARTS } from '../render/bridge.js';
 import { STREET } from '../render/ways.js';
@@ -214,7 +215,7 @@ export function bridgeState(b, season, relief) {
 export class Bridge3D {
   constructor() {
     this.uLight = { value: new THREE.Vector3(0, 0, 1) };
-    this.mat = new THREE.ShaderMaterial({ uniforms: { uLight: this.uLight, uS: { value: HEIGHT_SCALE }, uAlpha: { value: 1 } }, vertexShader: VS, fragmentShader: FS, vertexColors: true });
+    this.mat = new THREE.ShaderMaterial({ uniforms: { uLight: this.uLight, uS: { value: HEIGHT_SCALE }, uAlpha: { value: 1 }, ...GLOSS_UNIFORMS, ...POINT_LIGHT_UNIFORMS }, vertexShader: VS, fragmentShader: FS, vertexColors: true });
     this.mat.shadowSide = THREE.BackSide; // nur geschlossene Körper (Kasten, Zylinder, Prisma): lichtabgewandte Flächen reichen
     this.group = new THREE.Group();
     this.group.name = 'bridges';

@@ -128,3 +128,4 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Höhennebel in Senken und über Wasser (Hoch, Mittel), Lichtschächte (Hoch), `?fog=0` | `steuerung-oberflaeche` | `render3d/fog3dpost.js` `Shafts3D` | `post3d.js` `end` | `fog3dpost` |
 | Modelle aus Dateien (freie .glb, `?modelle=glb`, Probe: Kampfpanzer) | – | `render/units/meshunit.js`, `tools/glb2mesh.mjs` | `unitpaint.js` `setUnitStyle` | `meshunit` |
 | Wasser 3D: Fresnel (`envColor`), HDR-Glitzern, Wellen, Tiefe, Schaum, Fontäne im Wasser, Furt-Kielwelle | `zone-gelaende` | `render3d/ground3d.js` `FS_WATER`, `render3d/fx3d.js` | `renderer3d.js` `terrain3d`, `fx3dPass` | `water3d` |
+| Gefechtslicht: 3D-Punktlichter (Explosionen, Mündungsfeuer, Brände) mit Abfall und Glanz (Mittel, Hoch) | `wetter-forschung` | `render3d/shade3d.js` `shadePoints`, `lights3d.js` | `renderer3d.js` `terrain3d`, `lights3dPass` | `lights3d` |

@@ -4,13 +4,16 @@
 // HDR-Bildkette (Paket „Grafik HDR – Grundlage“, docs/architektur/render3d.md): Zwischenbild mit HalfFloat, wenn das Gerät es kann;
 // Zusammensetzen: Kontaktschatten → Dunst → + Bloom (bloom3d.js) → Tonkurve (toneMap) → Farbabstimmung → Ausgabe, bei Stufe aa über
 // ein 8-Bit-Zwischenbild und Aa3D.draw (aa3d.js) auf die Leinwand. Tilt-Shift (Paket „Tilt-Shift“): bei Stufe dof und mit Tiefenbild
-// Dof3D.draw (dof3d.js) zwischen Farbabstimmung und Kantenglättung.
+// Dof3D.draw (dof3d.js) zwischen Farbabstimmung und Kantenglättung. Höhennebel (Paket „Bodennebel und Lichtschächte“, fog3dpost.js): bei
+// Stufe fog und mit Tiefenbild zusammen mit dem Dunst gemischt, vor Bloom und Tonkurve; bei Stufe shafts und Schattenkarte dunkelt Shafts3D
+// (Lichtschächte, halbe Auflösung, vorher gezeichnet) den Nebel im Schatten von Bäumen und Häusern ab.
 import * as THREE from '../vendor/three/three.module.min.js';
 import { BALANCE } from '../data/balance.js';
 import { Bloom3D } from './bloom3d.js';
 import { Aa3D } from './aa3d.js';
 import { Dof3D, dofStrength } from './dof3d.js';
 import { TILT0 } from '../render/camera.js';
+import { FOG_GLSL, SHAFT_UP_GLSL, Shafts3D, fogUniforms, setFogUniforms } from './fog3dpost.js';
 
 /**
  * Tonkurve der HDR-Bildkette (BALANCE.post3d.hdr) auf eine Farbe [r, g, b] (0 … beliebig): Bis zum hellsten Kanal m = knee unverändert,
@@ -66,13 +69,18 @@ uniform float uAo, uAoRadius, uAoRange;
 uniform vec3 uHazeColor;
 uniform float uHaze, uHazeStart, uHazeEnd;
 uniform float uContrast, uSat, uWarm;
+uniform float uFog, uFogMax;  // Höhennebel: Dichte der Lichtstimmung (0: aus) und größte Deckkraft
+uniform vec3 uFogColor;
+uniform float uShaft;     // Lichtschächte: Abdunklung des Nebels im Schatten (0: tShaft wird nicht gelesen)
 varying vec2 vUv;
 ${toneMapGlsl(hdr)}
+${FOG_GLSL}
 float linDepth(vec2 uv) {
   float d = texture2D(tDepth, uv).x;
   if (uPersp > 0.5) return uNear * uFar / (uFar - d * (uFar - uNear));
   return uNear + d * (uFar - uNear);
 }
+${SHAFT_UP_GLSL}
 
 void main() {
   vec3 c = texture2D(tColor, vUv).rgb;
@@ -94,11 +102,26 @@ void main() {
     c *= 1.0 - uAo * occ / 16.0;
   }
   // Luftdunst: hinter der Bildmitte zunehmend, vor ihr nichts
+  float aH = 0.0;
   if (uHaze > 0.0) {
     float zc = linDepth(vec2(0.5)); // Tiefe der Bildmitte als Bezug
     float t = sky ? 1.0 : (z - zc) / uSpan;
-    c = mix(c, uHazeColor, uHaze * smoothstep(uHazeStart, uHazeEnd, t));
+    aH = uHaze * smoothstep(uHazeStart, uHazeEnd, t);
   }
+  // Höhennebel: Integral des Höhenprofils entlang des Blickstrahls von der Bildebene bis zum Punkt bzw. Wasserspiegel (fog3dpost.js)
+  float aF = 0.0;
+  if (uFog > 0.0) {
+    vec3 p0 = worldAt(vUv, 0.0);
+    vec3 p1;
+    if (fogEnd(vUv, raw, p0, p1)) aF = uFogMax * (1.0 - exp(-uFog * fogDepth(fogHeight(p0), fogHeight(p1), distance(p0, p1))));
+  }
+  vec3 fogColor = uFogColor;
+  if (uShaft > 0.0 && aF > 0.0) fogColor *= 1.0 - uShaft * (1.0 - shaftVis(z));
+  // eine Mischung für beide: Deckkraft 1 − (1 − Dunst)(1 − Nebel), Farbe nach Anteilen (ohne Nebel genau wie früher)
+  if (aF > 0.0) {
+    float a = 1.0 - (1.0 - aH) * (1.0 - aF);
+    c = mix(c, (aH * uHazeColor + aF * fogColor) / (aH + aF), a);
+  } else if (aH > 0.0) c = mix(c, uHazeColor, aH);
   // HDR: Bloom dazu, dann Tonkurve auf 0 … 1 (ohne HDR liegt das Bild schon in 0 … 1)
   if (uBloom > 0.0) c += texture2D(tBloom, vUv).rgb * uBloom;
   if (uHdr > 0.5) c = toneMap(c);
@@ -128,6 +151,7 @@ export class Post3D {
     this.bloom = new Bloom3D();
     this.aa = new Aa3D();
     this.dof = new Dof3D();
+    this.shafts = new Shafts3D();
     this.mat = new THREE.ShaderMaterial({
       vertexShader: VERT,
       fragmentShader: frag(BALANCE.post3d.hdr),
@@ -140,6 +164,8 @@ export class Post3D {
         uAo: { value: 0 }, uAoRadius: { value: 6 }, uAoRange: { value: 40 },
         uHazeColor: { value: new THREE.Color() }, uHaze: { value: 0 }, uHazeStart: { value: 0 }, uHazeEnd: { value: 1 },
         uContrast: { value: 0 }, uSat: { value: 1 }, uWarm: { value: 0 },
+        uFog: { value: 0 }, uFogMax: { value: 0 }, uFogColor: { value: new THREE.Color() }, ...fogUniforms(),
+        tShaft: { value: null }, uShaft: { value: 0 }, uShaftSize: { value: new THREE.Vector2(1, 1) }, uShaftSigma: { value: 1 },
       },
     });
     this.scene = new THREE.Scene();
@@ -204,7 +230,9 @@ export class Post3D {
    * Nach dem Bild: Zwischenbild bearbeitet auf die Leinwand. cam3 three-Kamera, camera Spielkamera, mood Lichtstimmung, ao an/aus.
    * depth: Tiefe von Gelände und Objekten (Tiefenbild der Umrisslinien, outline3d.js); ohne sie nur die Farbabstimmung.
    * fx: { hdr, bloom, aa, dof } der Detailstufe (hdr = renderer.hdr: Tonkurve; bloom nur mit hdr; aa: über 8-Bit-Zwischenbild und Aa3D;
-   * dof: Tilt-Shift über 8-Bit-Zwischenbild und Dof3D, nur mit Tiefenbild und wenn der Zoom noch Stärke übrig lässt).
+   * dof: Tilt-Shift über 8-Bit-Zwischenbild und Dof3D, nur mit Tiefenbild und wenn der Zoom noch Stärke übrig lässt; fog: Höhennebel, nur mit
+   * Tiefenbild; shafts: Lichtschächte, nur mit fog, Nebel in dieser Lichtstimmung und sun = Sun3D mit Schattenkarte).
+   * Zielfolge: [Bloom] → [Lichtschächte] → Zusammensetzen (Leinwand oder ldr) → [Tilt-Shift] → [Kantenglättung].
    */
   end(gl, cam3, camera, mood, ao, depth, fx = {}) {
     const P = BALANCE.post3d;
@@ -235,6 +263,18 @@ export class Post3D {
     u.uContrast.value = P.grade.contrast;
     u.uSat.value = m.sat;
     u.uWarm.value = m.warm;
+    const F = P.fog;
+    const fm = F.mood[mood] ?? F.mood.day;
+    u.uFog.value = fx.fog && depth ? fm.k : 0;
+    u.uFogMax.value = fm.max;
+    u.uFogColor.value.setRGB(fm.color[0] / 255, fm.color[1] / 255, fm.color[2] / 255);
+    if (u.uFog.value > 0) setFogUniforms(u, F, cam3);
+    const S = F.shafts;
+    const shaft = fx.shafts && u.uFog.value > 0 && S.k > 0 && fx.sun?.on ? this.shafts.render(gl, depth, w, h, cam3, fx.sun.light, F, S, BALANCE.shadows3d.bias) : null;
+    u.tShaft.value = shaft;
+    u.uShaft.value = shaft ? S.k : 0;
+    if (shaft) u.uShaftSize.value.set(this.shafts.rt.width, this.shafts.rt.height);
+    u.uShaftSigma.value = S.sigma;
     const strength = fx.dof && depth ? dofStrength(camera.zoom, P.dof) : 0;
     const dof = strength > 0.01 && P.dof.radius > 0;
     const mid = !!fx.aa || dof; // fertiges Bild zuerst in ein 8-Bit-Zwischenbild
@@ -272,6 +312,7 @@ export class Post3D {
     this.bloom.dispose();
     this.aa.dispose();
     this.dof.dispose();
+    this.shafts.dispose();
     this.mat.dispose();
     this.clampMat.dispose();
   }

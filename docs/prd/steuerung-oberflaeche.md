@@ -282,6 +282,10 @@
     Neigung (30° bis 60°) und Kameraart. Weit herausgezoomt ist der Effekt voll (bis `zoomFar`), nah herangezoomt fast aus (ab `zoomNear` nur
     noch `min`). Pausenmenü „Tiefenschärfe“ An/Aus (gemerkt unter `frontline-tiefenschaerfe`, Standard an, wirkt nur auf Detail Hoch), `?dof=0|1`.
     Ohne Tiefenbild tut die Stufe nichts. „Mittel“ und „Niedrig“ ohne.
+    Höhennebel (Schalter `fog`, „Hoch“ und „Mittel“; `render3d/fog3dpost.js`, `BALANCE.post3d.fog`): Nebelschicht über dem Gelände, unten
+    dicht, nach oben dünner; liegt in Senken, Flussbett und über Seen, Hügel und Brücken ragen heraus. Morgens deutlich, mittags kaum, abends
+    warm, nachts bläulich; mit dem Luftdunst eine Mischung. Nur Bild. Lichtschächte (`shafts`, nur „Hoch“, mit Sonnenschatten): Bäume und
+    Häuser werfen ihre Schatten sichtbar in den Nebel. `?fog=0` (mit `?debug=1` auch ohne Kriegsnebel).
     Leuchtende Quellen (`BALANCE.post3d.emit`, nur mit Fließkomma-Zwischenbild): Feuerball und heißer Kern, Flammen, Blitz und Funken der
     Explosion, Mündungsfeuer, Leuchtspur, Raketenflamme und Täuschkörper sowie nachts die Fenster und Lampen der Gebäude und die Leuchtköpfe
     der Laternen schreiben Werte über 1 ins Bild und erscheinen als hellere, weißgelbe Kerne. Die Lichtstimmung färbt sie nicht ein

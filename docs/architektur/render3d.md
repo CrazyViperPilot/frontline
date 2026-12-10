@@ -74,7 +74,7 @@ Schnittstellen und Reihenfolge so lassen; jedes Paket ändert nur seine Dateien 
   **Kantenglättung** (`aa3d.js`): FXAA 3.11; `sub` 0,25 und höhere Schwellen (Abnahme) glätten Geometriekanten, ohne Texturen weichzuzeichnen.
 - **Kosten** (Abnahme, Software-WebGL, nur Verhältnisse): ganze Kette ≈ 18 % der Bildzeit gegenüber `?hdr=0&aa=0`, davon Bloom ≈ 11 %, FXAA ≈ 9 %.
   Das Pixelbudget (`PIXEL_BUDGET_3D`, 1,6 MP) begrenzt die Kosten auf allen Geräten; „Mittel“ (Telefone) ohne Bloom.
-- **Zusammensetzen** (`Post3D.end`, ein Shader): Kontaktschatten → Dunst → `+ texture(tBloom) · uBloom` → Tonkurve (nur bei `renderer.hdr`;
+- **Zusammensetzen** (`Post3D.end`, ein Shader): Kontaktschatten → Dunst und Höhennebel (eine Mischung) → `+ texture(tBloom) · uBloom` → Tonkurve (nur bei `renderer.hdr`;
   sonst abschneiden wie früher) → bestehende Farbabstimmung → Ausgabe. Bei Stufe `aa` oder `dof` in ein 8-Bit-Zwischenbild (`Post3D.ldr`),
   dann (nur `dof`) `Dof3D.draw` nach `Post3D.ldr2` (mit `aa`) bzw. auf die Leinwand, dann (nur `aa`) `Aa3D.draw` auf die Leinwand;
   sonst direkt auf die Leinwand. Reihenfolge der Schalter: Farbabstimmung → Tilt-Shift → Kantenglättung.
@@ -87,6 +87,24 @@ Schnittstellen und Reihenfolge so lassen; jedes Paket ändert nur seine Dateien 
   nach Halbmesser zum scharfen Bild gemischt (ab `blend` ganz). Stärke nach Zoom: voll bis `zoomFar`, ab `zoomNear` nur `min`.
   Kosten: ein halber Durchlauf mit `taps` Texturzugriffen je Pixel plus ein Mischdurchlauf plus ein weiteres 8-Bit-Zwischenbild bei `aa`
   (Software-WebGL: etwa 4 bis 8 % der Bildzeit); `PIXEL_BUDGET_3D` begrenzt sie wie die übrige Kette.
+- **Höhennebel** (`fog3dpost.js`, Paket „Bodennebel und Lichtschächte“, Schalter `fog` auf Mittel und Hoch, `?fog=0`, `BALANCE.post3d.fog`):
+  Weltpunkt aus der Tiefe (`worldAt`: `uInvVP` = Weltmatrix · inverse Projektion der three-Kamera, NDC-Tiefe 2d − 1; Bildebene bei d = 0).
+  Höhenprofil ρ(h) = k · (e^(−(h − base)/scale) − e^(−thick/scale)) bis top = base + thick, darüber 0; base = Wasserspiegel + `fog.base`
+  (absolute Höhe: Täler und Seen neblig, Kuppen klar, auf allen Karten gleich). `fogDepth(h0, h1, len)` integriert es analytisch über den
+  Strahl Bildebene → Punkt (Höhe linear im Weg, auf den Teil unter top gekürzt); JS-Spiegel `fogDepth` für Tests. Deckkraft
+  aF = max · (1 − e^(−τ)), k, max, Farbe je Lichtstimmung. Mischung mit dem Dunst aH: Deckkraft 1 − (1 − aH)(1 − aF), Farbe nach Anteilen
+  (ohne Nebel genau der alte Dunst). Tiefe 1 (`fogEnd`): tiefes Wasser steht nicht im Tiefenbild und darunter fehlt der Boden, darum
+  endet der Strahl dort am Wasserspiegel (`RELIEF.water`); trifft er ihn nicht (Himmel), kein Nebel. Kosten: zwei Matrix-Produkte und einige exp je Pixel.
+- **Lichtschächte** (`Shafts3D` in `fog3dpost.js`, Schalter `shafts` nur auf Hoch, `BALANCE.post3d.fog.shafts`): eigener Durchlauf vor dem
+  Zusammensetzen in `scale`-Auflösung (8 Bit, Rot = Anteil im Licht), nur mit Nebel in dieser Lichtstimmung und `Sun3D.on` mit Schattenkarte.
+  Je Pixel `steps` Proben auf dem Strahl im Teil unter der Decke (fester Versatz je Pixel, kein Flimmern), je Probe Vergleich gegen
+  `light.shadow.map.depthTexture` über `light.shadow.matrix` (zwei Programme: PCFShadowMap = Vergleichstextur, `sampler2DShadow`;
+  BasicShadowMap der Schattenstufe high mit PCSS = rohe Tiefe, `compareFunction` null, selbst verglichen)
+  und `BALANCE.shadows3d.bias`; außerhalb der Karte im Licht; gemittelt nach Nebeldichte. `Post3D.end` liest das Ergebnis mit `shaftVis(z)`:
+  vier nächste Texel bilinear, gewichtet mit e^(−|Δz|/`sigma`) gegen die Tiefe an deren Mitten (kantenbewahrend), und dunkelt die Nebelfarbe
+  um `k` · (1 − Anteil im Licht) ab. Gelände wirft keinen Schatten in die Karte, also auch keine Schächte.
+  Kosten (Software-WebGL, 1,0 MP, nur Verhältnisse): Durchlauf ≈ 1,5 % der Bildzeit, mit dem Hochskalieren zusammen ≈ 4 bis 5 %
+  (weniger als Tilt-Shift); geschätzt unter 1 ms auf Desktop-Grafik, darum an auf Hoch (Messregel des Pakets: 2 ms).
 - **Tonkurve** (`toneMap(rgb, cfg)` in JS, `toneMapGlsl(cfg)` erzeugt den GLSL-Text aus denselben Werten, `BALANCE.post3d.hdr`): auf den
   hellsten Kanal m; m ≤ `knee` unverändert, darüber f(m) = knee + s · (1 − e^(−(m − knee)/s)), s = 1 − knee (am knee stetig differenzierbar,
   monoton, Grenzwert 1); Kanäle × f(m)/m (Farbton bleibt), dann um `whiten` · t² Richtung Grau f(m) (t = 1 − e^(−(m − knee)/s); Feuerkern

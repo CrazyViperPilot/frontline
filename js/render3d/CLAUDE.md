@@ -20,12 +20,12 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `solids3d.js` – Körperliste → Geometrie: `solidsToGeometry`, `teamSolidsToGeometry`, `modelGeometry`, `modelTeamGeometry`
 - `index3d.js` – gleiche Ecken zusammenlegen. `indexGeometry`, `joinIndex`
 - `kit3d.js` – Gebäude-Baukasten (Teile wie isokit.js). `Kit3D`, `makeKitMaterial`, `setKitFrame`, `setKitGlow`
-- `town3d.js` – Gebäudefamilien (Stadthäuser, Werke, Großbauten, Militär), InstancedMesh je Variante. `townGeometry`, `FAMILIES`, `Town3D`
+- `town3d.js` – Gebäudefamilien als InstancedMesh je Variante. `townGeometry`, `FAMILIES`, `Town3D`
 - `works3d.js` – Werke aus dem Baukasten, Teamfarbe je Instanz. `worksGeometry`, `worksKey`
 - `bigbuild3d.js` – Kaserne, Fabrikhalle, Güterbahnhof, Lager, Universität aus dem Baukasten. `bigGeometry`, `uniGeometry`
 - `gov3d.js` – Regierungsgebäude und Regierungsviertel (Teamdrehung, Gruppenmaske). `hallGeometry`, `quarterGeometry`
 - `mil3d.js` – Militärgebäude (FOB, Mauer, Tor, Mörser, Flak, Turm, Bohrer …), Ausbauten. `milGeometry`, `fortGeometry`
-- `airbase3d.js` – Fliegerhorst (Stellplatz, Shelter, Tower …), Dach/Röhre durchsichtig. `airbaseGeometry`, `airbaseGlass`
+- `airbase3d.js` – Fliegerhorst, Dach/Röhre durchsichtig. `airbaseGeometry`, `airbaseGlass`
 - `site3d.js` – Baustellen der Stadt (5 Abschnitte, Gerüst, Kran, Planen). `siteGeometry`, `siteKey`
 - `rubble3d.js` – Schutt (Kartenstadt, Stadtzellen, Wracks), 16 Varianten. `rubbleGeometry`, `rubbleKey`
 - `bridge3d.js` – Brücken (auch zerstört, im Bau) und Furtstangen. `Bridge3D`, `bridgeSolids`
@@ -35,6 +35,7 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `shade3d.js` – Licht und Glanz der Objekte (GLSL). `SHADE_GLSL`, `setGlossFrame`
 - `outline3d.js` – Tiefenbild, Umrisslinien. `Outline3D`
 - `post3d.js` – Nachbearbeitung, HDR-Bildkette (Dunst, Tonkurve, Farben). `Post3D`, `toneMap`
+- `fog3dpost.js` – Höhennebel und Lichtschächte (Nachbearbeitung). `fogDepth`, `Shafts3D`
 - `bloom3d.js` – Bloom aus dem HDR-Bild. `Bloom3D`
 - `aa3d.js` – Kantenglättung. `Aa3D`
 - `dof3d.js` – Tilt-Shift (Unschärfe zu Rändern). `Dof3D`, `dofCoc`

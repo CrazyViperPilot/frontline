@@ -3,6 +3,7 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
+- v5.400: **Glanz – Fahrzeuge** (3D-Optik): Fahrzeuge, Luftfahrzeuge, Wracks, geparkte Autos und Versorgungskisten tragen eigene Materialklassen (seidenmatter Lack, glänzendes Metall an Rohren/Ketten/Felgen/Beschlägen, Kanzeln und Fenster mit Himmelsspiegelung, matte Reifen und Planen, verkohlte Wracks matt mit einzelnen blanken Metallkanten). Cache v409.
 - v5.399: **Glanz – Grundlage** (§ Steuerung und Oberfläche, nur Bild): Objekte können glänzen: Sonnenglanz und Spiegelung des Himmels je Lichtstimmung mit Fresnel, Materialklassen in `BALANCE.gloss3d` (matt, Lack, Metall, Glas, Blech, Ziegel, Putz, Laub, nass); zuerst glänzt der Teamlack der Fahrzeuge seidenmatt, mit HDR auch über Weiß (Bloom). Detail „Niedrig“ bleibt ohne Glanz. Cache v408.
 - v5.398: **Tilt-Shift** (§9 „Detailstufen“, nur Bild): Auf Detail „Hoch“ wird das Bild zum oberen und unteren Rand hin unscharf wie ein Miniaturmodell, die Mitte bleibt scharf, nah herangezoomt kaum sichtbar; Pausenmenü „Tiefenschärfe“ An/Aus, `?dof=0`. Cache v407.
 - v5.397: **HDR-Abnahme** (§ Darstellung 3D, nur Bild): Feuer, Blitze und Leuchtspuren bleiben nachts warm statt bläulich-weiß (die Lichtstimmung färbt Lichtquellen nicht mehr ein); die Kantenglättung ist schonender eingestellt und lässt Gras, Putz und Schnee scharf. Cache v406.

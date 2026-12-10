@@ -3,7 +3,7 @@
 Laufender Plan (Stand 2026-12-10). Jede Sitzung liest nur die Übersicht und ihren eigenen Auftrag. Erledigt → nach `docs/archiv/`
 (macht die Gesamtabnahme, Welle 9).
 
-## Stand (2026-12-10, 13:18 UTC)
+## Stand (2026-12-10, 15:27 UTC)
 
 Wer was baut, in welcher Umgebung. Fremd = ohne Release, nur Zweig; kommt über „Fremde Zweige zusammenführen“ nach `main`.
 
@@ -19,10 +19,10 @@ Wer was baut, in welcher Umgebung. Fremd = ohne Release, nur Zweig; kommt über 
 | 5 | Glanz – Fahrzeuge | Neon (Gemini), medium | auf main, v5.400 |
 | 5 | Glanz – Gebäude | Opus, medium | läuft, nur Zweig |
 | 5 | Glanz – Nässe | Opus, medium | läuft, nur Zweig |
-| 5 | Wasser | fremd: Neon (Gemini), high | startbereit (Kamerawackeln auf main) |
+| 5 | Wasser | fremd: Neon (Gemini), high | auf main, v5.407 |
 | 5 | Bodennebel und Lichtschächte | Claude Code Opus, high (Neustart nach Abbruch in Antigravity) | läuft, Release selbst |
-| 6 | Fremde Zweige zusammenführen (nur Wasser) | Claude Opus, medium | wartet |
-| 6 | Glanz – Abnahme | Claude Opus, medium | wartet: drei Glanz-Zweige; nie gleichzeitig mit einem anderen Release |
+| 6 | Fremde Zweige zusammenführen (nur Wasser) | – | erledigt (v5.407 direkt auf main) |
+| 6 | Glanz – Abnahme | Claude Opus, medium | nächster Schritt, sobald Gebäude + Nässe gepusht (Fahrzeuge schon auf main); nie gleichzeitig mit Bodennebel-Release |
 
 ```mermaid
 flowchart TD
@@ -56,10 +56,10 @@ flowchart TD
     GF["Glanz – Fahrzeuge<br/>✔ v5.400"]:::done
     GB["Glanz – Gebäude<br/>Opus medium<br/>läuft"]:::run
     GN["Glanz – Nässe<br/>Opus medium<br/>läuft"]:::run
-    WA["Wasser<br/>Neon high<br/>startbereit"]:::wait
+    WA["Wasser<br/>✔ v5.407"]:::done
     BN["Bodennebel + Lichtschächte<br/>Claude Code Opus high<br/>läuft, Release selbst"]:::run
   end
-  FZ2["Fremde Zweige zusammenführen<br/>Claude Opus medium<br/>nur Wasser"]:::merge
+  FZ2["Fremde Zweige zusammenführen<br/>✔ erledigt (v5.407)"]:::done
   subgraph W6["Welle 6"]
     GA["Glanz – Abnahme<br/>Claude Opus medium"]:::wait
   end

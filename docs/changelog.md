@@ -3,6 +3,7 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
+- v5.398: **Tilt-Shift** (§9 „Detailstufen“, nur Bild): Auf Detail „Hoch“ wird das Bild zum oberen und unteren Rand hin unscharf wie ein Miniaturmodell, die Mitte bleibt scharf, nah herangezoomt kaum sichtbar; Pausenmenü „Tiefenschärfe“ An/Aus, `?dof=0`. Cache v407.
 - v5.397: **HDR-Abnahme** (§ Darstellung 3D, nur Bild): Feuer, Blitze und Leuchtspuren bleiben nachts warm statt bläulich-weiß (die Lichtstimmung färbt Lichtquellen nicht mehr ein); die Kantenglättung ist schonender eingestellt und lässt Gras, Putz und Schnee scharf. Cache v406.
 - v5.396: **Grafik HDR – Leuchtende Quellen** (§ Steuerung und Oberfläche, nur Bild): Mit Fließkomma-Zwischenbild leuchten Feuerball, Flammen, Blitz, Funken, Mündungsfeuer, Leuchtspur, Raketenflamme, nachts Fenster, Lampen und Laternenköpfe über Weiß hinaus (`BALANCE.post3d.emit`); Rauch und Staub bleiben matt. Cache v406.
 - v5.395: **Kantenglättung (FXAA)** (Ansicht 3D, nur Bild): Treppenkanten an Dächern, Wänden und Fahrzeugen werden im fertigen Bild geglättet (`aa3d.js`, FXAA 3.11, Werte `BALANCE.post3d.aa`; ab Detailstufe Mittel, `?aa=0` schaltet ab). Cache v406.

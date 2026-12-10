@@ -1,1 +1,0 @@
-**Tilt-Shift** (§9 „Detailstufen“, nur Bild): Auf Detail „Hoch“ wird das Bild zum oberen und unteren Rand hin unscharf wie ein Miniaturmodell, die Mitte bleibt scharf, nah herangezoomt kaum sichtbar; Pausenmenü „Tiefenschärfe“ An/Aus, `?dof=0`.

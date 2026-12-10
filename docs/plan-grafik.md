@@ -23,7 +23,9 @@ Wer was baut, in welcher Umgebung. Fremd = ohne Release, nur Zweig; kommt über 
 | 5 | Bodennebel und Lichtschächte | Claude Code Opus, high | auf main, v5.408 |
 | 6 | Fremde Zweige zusammenführen (nur Wasser) | – | erledigt (v5.407 direkt auf main) |
 | 6 | Glanz – Abnahme | Claude Opus, medium | auf main, v5.409–v5.410 |
-| 7 | Gefechtslicht, Zerstörung – Grundlage | Claude Sonnet high / Opus high | startklar |
+| 7 | Gefechtslicht | fremd: Neon (Gemini), high | läuft, nur Zweig |
+| 7 | Zerstörung – Grundlage | Claude Opus, high | startklar |
+| 7→8 | Fremde Zweige zusammenführen (Gefechtslicht; N der Lichtquellen messen und festlegen) | Claude Opus, high | wartet auf den Zweig |
 
 ```mermaid
 flowchart TD
@@ -54,7 +56,7 @@ flowchart TD
     GA["Glanz – Abnahme<br/>✔ v5.409–v5.410"]:::done
   end
   subgraph W7["Welle 7"]
-    GL["Gefechtslicht<br/>Sonnet high<br/>startklar"]:::run
+    GL["Gefechtslicht<br/>Neon high<br/>läuft, nur Zweig"]:::run
     ZG["Zerstörung – Grundlage<br/>Opus high<br/>startklar"]:::run
   end
   subgraph W8["Welle 8"]

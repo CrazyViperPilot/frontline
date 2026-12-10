@@ -1,1 +1,0 @@
-**Glanz – Gebäude** (nur Bild, Detail Mittel/Hoch): Fensterglas spiegelt den Himmel (nachts überstrahlt das Licht beleuchteter Fenster die Spiegelung), Blechdächer, Wellblech und Sheddach-Verglasung glänzen in der Sonne, Ziegel, Putz und Beton bleiben fast matt; Verwitterung und Schnee machen Dächer und Wände matter. Keine neuen Draw-Calls.

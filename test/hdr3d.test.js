@@ -76,7 +76,7 @@ test('Tonkurve: GLSL aus denselben Werten', () => {
   assert.match(toneMapGlsl({ knee: 1, whiten: 0 }), /m <= 1\.0\)/, 'ganze Zahlen als GLSL-Fließkomma');
 });
 
-test('HDR-Werte: Blöcke hdr, bloom, aa, emit vorhanden (Bloom aus, Leuchtfaktoren ≥ 1)', () => {
+test('HDR-Werte: Blöcke hdr, bloom, aa, emit vorhanden (Leuchtfaktoren ≥ 1)', () => {
   const P = BALANCE.post3d;
   assert.deepEqual(Object.keys(P.hdr).sort(), ['knee', 'whiten']);
   assert.ok(P.hdr.knee > 0 && P.hdr.knee < 1 && P.hdr.whiten >= 0 && P.hdr.whiten <= 1);

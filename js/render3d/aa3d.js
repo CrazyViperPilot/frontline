@@ -1,6 +1,6 @@
 // Kantenglättung für die HDR-Bildkette (Paket „Grafik HDR – Kantenglättung“; Vorgabe docs/architektur/render3d.md, Abschnitt „HDR-Bildkette“).
 // Letzter Schritt: Post3D.end setzt das Bild in ein 8-Bit-Zwischenbild zusammen (fertige Farben 0 … 1, nach Tonkurve und Farbabstimmung),
-// Aa3D.draw glättet es mit FXAA 3.11 (Qualitätsvariante, Voreinstellung 12) und schreibt es ins aktuelle Ziel (die Leinwand).
+// Aa3D.draw glättet es mit FXAA 3.11 (Qualitätsvariante, Suchschritte wie Stufe 39) und schreibt es ins aktuelle Ziel (die Leinwand).
 // Die Helligkeit kommt im Shader aus RGB (kein Alphakanal mit Helligkeit nötig). Werte: BALANCE.post3d.aa.
 import * as THREE from '../vendor/three/three.module.min.js';
 
@@ -9,7 +9,7 @@ varying vec2 vUv;
 void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
 `;
 
-/** Schrittweiten der Kantensuche (FXAA Qualität 12): bis zu 12 Proben je Richtung, nach außen größer. */
+/** Schrittweiten der Kantensuche (wie FXAA-Qualitätsstufe 39): bis zu 12 Proben je Richtung, nach außen größer. */
 export const SEARCH_STEPS = [1, 1, 1, 1, 1, 1.5, 2, 2, 2, 2, 4, 8];
 
 // Schrittweite als Ausdruck (Felder mit Schleifenindex sind in GLSL ES 1.0 nicht überall erlaubt)

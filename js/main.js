@@ -630,6 +630,7 @@ function frame(s) {
         },
       },
       () => startGame(settings),
+      quitToMenu,
     );
   }
 }

@@ -7,7 +7,7 @@ import { esc, fmtTime, show, hideOverlay } from './common.js';
  * stats: { time, points: [a, b], winPoints, teams? } }. `teams` (seit v5.65): je Team die Zähler aus game.js (newStats),
  * earned und used; fehlt es, bleiben nur Spielzeit und Siegpunkte.
  */
-export function showEnd(root, { winner, team, reason, stats }, onRestart) {
+export function showEnd(root, { winner, team, reason, stats }, onRestart, onMenu = null) {
   const won = winner === team;
   const who = BALANCE.teamNames[winner];
   let why;
@@ -50,12 +50,17 @@ export function showEnd(root, { winner, team, reason, stats }, onRestart) {
       <h2 class="end-title ${won ? 'win' : 'lose'}">${won ? 'Sieg' : 'Niederlage'}</h2>
       <p class="center">${esc(why)}</p>
       ${table}
-      <div class="stack"><button type="button" class="primary" data-act="again">Nochmal</button></div>
+      <div class="stack">
+        <button type="button" class="primary" data-act="again">Nochmal</button>
+        ${onMenu ? '<button type="button" data-act="menu">Hauptmenü</button>' : ''}
+      </div>
     </section>`,
   );
   root.onclick = (e) => {
-    if (!e.target.closest('[data-act=again]')) return;
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
     hideOverlay(root);
-    onRestart();
+    if (b.dataset.act === 'again') onRestart();
+    else if (b.dataset.act === 'menu') onMenu?.();
   };
 }

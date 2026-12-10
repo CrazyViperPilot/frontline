@@ -271,8 +271,11 @@
     Bloom, weil die Verkleinerungskette auf schwachen Grafikchips am meisten kostet. Vergleich: `?hdr=0`, `?bloom=0`, `?aa=0`.
     Glanz (Schalter `gloss` je Stufe, `BALANCE.gloss3d`, `js/render3d/shade3d.js`): Auf „Hoch“ und „Mittel“ glänzen Objekte je Materialklasse
     (matt, Lack, Metall, Glas, Blech, Ziegel, Putz, Laub, nass): Sonnenglanz und Spiegelung des Himmels in den Farben der Lichtstimmung,
-    an schräg gesehenen Flächen stärker (Fresnel); nachts spiegelt kaum etwas. Bisher glänzt der Teamlack der Fahrzeuge und Luftfahrzeuge
-    seidenmatt, Soldaten bleiben matt; mit Fließkomma-Zwischenbild darf der Glanz heller als Weiß werden (Bloom). „Niedrig“ ohne Glanz.
+    an schräg gesehenen Flächen stärker (Fresnel); nachts spiegelt kaum etwas. Fahrzeuge und Luftfahrzeuge: Teamlack seidenmatt, blankes Metall
+    glänzend, Glas spiegelt, Reifen und Planen matt; Soldaten bleiben matt. Gebäude: Fensterglas spiegelt den Himmel (nachts überstrahlt das
+    Licht beleuchteter Fenster die Spiegelung), Blechdächer und Glasdächer glänzen, Ziegel, Putz und Beton fast matt, Verwitterung und Schnee
+    machen matter. Nasse Böden und Straßen bei Regen: `wetter-forschung.md` (Nässe). Mit Fließkomma-Zwischenbild darf der Glanz heller als
+    Weiß werden (Bloom). „Niedrig“ ohne Glanz.
     Tilt-Shift (Schalter `dof` je Stufe, nur „Hoch“; `render3d/dof3d.js`, `BALANCE.post3d.dof`): Zum oberen und unteren Bildrand hin wird das Bild
     unscharf wie die Luftaufnahme eines Miniaturmodells; ein Band um die Bildmitte (`band`), in dem gespielt wird, bleibt scharf (Einheiten und
     Auswahlringe dort). Der Unschärfekreis hängt an der Tiefe relativ zur Bildmitte, also unabhängig von

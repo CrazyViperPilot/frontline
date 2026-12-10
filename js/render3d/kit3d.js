@@ -10,13 +10,16 @@
 //   aus MATS wie im gemalten Bild); Fenster = Zufallswert / Anteil beleuchteter Fenster (≤ 1: am Tag warm beleuchtet wie gemalt,
 //   nachts gehen mehr an, NIGHT_MORE), sonst 99; Schnee 1 = Oberseite darf Schnee tragen (Dächer), 2 = Bodenfläche (Rasen, Wege:
 //   Schnee, aber kein Sonnenlicht, volle Farbe wie die gemalten Bodenflächen), 0 = nie.
+// aGloss = Glanzklasse (Paket „Glanz – Gebäude“, Nummer aus BALANCE.gloss3d.classes, shade3d.js glossIndex): o.gloss der Fläche, sonst
+//   Fenster → glass, Foto Blech → sheet, Ziegel und Dachziegel → brick, Putz und Beton → plaster, Lack → paint; Bodenflächen, Glut,
+//   Teamfarbe und Flächen ohne Foto matt (kitGloss).
 // Schnee und Nacht wirken im Shader (uSnow, uNight): Schnee auf Flächen, die nach oben zeigen, gemischt wie season.js snowy (0,72).
 // Licht wie Einheiten und Bäume (units3d.js): Helligkeit 0,56 + 0,44 · max(0, n · Sonne), Sonne = Renderer.lightVec. Gebäude
 // werfen Schatten (Ebene CAST) und empfangen sie (Schattenkarte der Sonne, sun3d.js; Stärke wie der Schattenfänger, uShade).
 // Umlaufsinn: gegen den Uhrzeiger um die Außennormale in Spielachsen (three spiegelt selbst, camera3d.js); poly() dreht nach dem
 // Normalenhinweis um. Nur Darstellung, liest nichts vom Spiel.
 import * as THREE from '../vendor/three/three.module.min.js';
-import { SHADE_GLSL } from './shade3d.js';
+import { SHADE_GLSL, GLOSS_VS_GLSL, GLOSS_UNIFORMS, glossIndex } from './shade3d.js';
 import { BALANCE } from '../data/balance.js';
 import { FOG_EXPLORED_ALPHA } from '../render/ground.js';
 import { MATS, wallMat, roofMat, flatMat } from '../render/materials.js';
@@ -41,6 +44,19 @@ const SNOW_COL = [226, 232, 240];
 const FACE_N = { s: [0, 1, 0], n: [0, -1, 0], e: [1, 0, 0], w: [-1, 0, 0] };
 const FACE_SEED = { s: 0, e: 7, n: 3, w: 11 }; // Zufall der Fensterbeleuchtung je Seite ('s', 'e' wie isokit.js)
 const TAU = Math.PI * 2;
+/** Glanzklasse je Materialfoto (BALANCE.gloss3d.classes); Fotos ohne Eintrag und Flächen ohne Foto sind matt. */
+export const MAT_GLOSS = { metal: 'sheet', brick: 'brick', tile: 'brick', plaster: 'plaster', concrete: 'plaster', paint: 'paint' };
+
+/**
+ * Glanzklasse (Name) einer Fläche: o.gloss geht vor; Bodenflächen, Glut (z ≥ 2) und Teamfarbe matt, Fenster (Leuchtwert < 96) Glas,
+ * sonst nach dem Foto (MAT_GLOSS).
+ */
+export function kitGloss(o, z, w) {
+  if (o.gloss !== undefined) return o.gloss;
+  if (z >= 2 || w === TEAM_WIN) return 'matte';
+  if (w < TINT_WIN) return 'glass';
+  return (o.mat && MAT_GLOSS[o.mat]) || 'matte';
+}
 
 const colOf = (c) => rgbOf(c).map((x) => x / 255);
 const norm = (a) => {
@@ -77,6 +93,7 @@ export class Kit3D {
     this.c = [];
     this.t = [];
     this.i = [];
+    this.g = []; // Glanzklasse je Ecke (aGloss)
     this.team = false; // true: Teile in Teamfarbe (aInfo.y = TEAM_WIN), mit der Farbe der Instanz getönt
     this.tint = false; // true: Flächen werden mit instanceColor multipliziert (aInfo.y = TINT_WIN, Kartenstadt-Hausfarbe)
     this.coarse = !!opts.coarse; // true: grobe Fern-Geometrie (spart Fensterkreuze, Rahmen, Zaunpfosten, Rippen, Segmentzahl)
@@ -92,17 +109,19 @@ export class Kit3D {
     this.c.push(col[0], col[1], col[2]);
     this.t.push(uv[0], uv[1]);
     this.i.push(info[0], info[1], info[2]);
+    this.g.push(info[3] ?? 0);
   }
 
   /**
    * aInfo einer Fläche aus den Optionen o (mat: Name oder null, win: Fensterwert, snow: false = nie Schnee, ground: Bodenfläche,
    * bare: Bodenfläche ohne Schnee in voller Farbe wie die gemalten Werke, emit: leuchtet selbst, ohne Licht, Schnee und Schatten
-   * (Glut, Flammen)). Ist this.team gesetzt, trägt die Fläche die Teamfarbe der Instanz (Werke); bei this.tint/o.tint TINT_WIN.
+   * (Glut, Flammen), gloss: Glanzklasse, sonst kitGloss). Ist this.team gesetzt, trägt die Fläche die Teamfarbe der Instanz (Werke);
+   * bei this.tint/o.tint TINT_WIN. Ergebnis [Material, Fenster, Schnee, Glanzklasse].
    */
   info(o) {
     const z = o.emit ? 4 : o.bare ? 3 : o.snow === false ? 0 : o.ground ? 2 : 1;
     const w = o.win ?? (this.team ? TEAM_WIN : (o.tint ?? this.tint) ? TINT_WIN : NO_WIN);
-    return [o.mat ? MAT_INDEX.get(o.mat) ?? 0 : 0, w, z];
+    return [o.mat ? MAT_INDEX.get(o.mat) ?? 0 : 0, w, z, glossIndex(kitGloss(o, z, w))];
   }
 
   /**
@@ -155,7 +174,7 @@ export class Kit3D {
    */
   box(u0, u1, v0, v1, h0, h1, wall, top = wall, o = {}) {
     const mat = o.mat !== undefined ? o.mat : wallMat(wall);
-    const w = { mat, snow: o.snow, win: o.win };
+    const w = { mat, snow: o.snow, win: o.win, gloss: o.gloss };
     this.facePanel('s', v1, u0, u1, h0, h1, wall, 0, w);
     this.facePanel('n', v0, u0, u1, h0, h1, wall, 0, w);
     this.facePanel('e', u1, v0, v1, h0, h1, wall, 0, w);
@@ -200,7 +219,7 @@ export class Kit3D {
         const x1 = a + ww / 2;
         if (o.frame !== false && !this.coarse) this.facePanel(face, plane, x0 - 0.45, x1 + 0.45, h0 - 0.6, h1 + 0.45, o.frame ?? SILL, 0.08, { snow: false });
         const win = rnd((o.seed ?? 0) + i * 31 + r * 17 + FACE_SEED[face]) / litShare;
-        this.facePanel(face, plane, x0, x1, h0, h1, win <= 1 ? WARM : glass, 0.14, { win, snow: false });
+        this.facePanel(face, plane, x0, x1, h0, h1, win <= 1 ? WARM : glass, 0.14, { win, snow: false, gloss: 'glass' });
         if (o.cross && !this.coarse) this.facePanel(face, plane, a - 0.22, a + 0.22, h0, h1, '#ebe8e0', 0.2, { snow: false });
         if (o.shutter) {
           this.facePanel(face, plane, x0 - 1.5, x0 - 0.45, h0, h1, o.shutter, 0.16, { snow: false });
@@ -323,7 +342,7 @@ export class Kit3D {
     const n0 = o.n ?? 16;
     const n = this.coarse ? Math.max(6, Math.round(n0 * 0.5)) : n0;
     const C = colOf(col);
-    const info = this.info({ mat: o.mat ?? null, snow: o.snow, win: o.win }); // o.win: Leuchtwert (Glaskanzel nachts, GLOW_NIGHT)
+    const info = this.info({ mat: o.mat ?? null, snow: o.snow, win: o.win, gloss: o.gloss }); // o.win: Leuchtwert (Glaskanzel nachts, GLOW_NIGHT)
     const slope = (r0 - r1) / (h1 - h0 || 1);
     const ring = (k) => {
       const a = (k / n) * TAU;
@@ -548,7 +567,7 @@ export class Kit3D {
     at.forEach((a, i) => {
       this.poly(shape(a, 0.55, 0.08), o.frame ?? SILL, { snow: false, n: FACE_N[face] });
       const win = rnd((o.seed ?? 0) + i * 13 + fs) / (o.lit ?? 0.2);
-      this.poly(shape(a, 0, 0.14), win <= 1 ? WARM : o.glass ?? GLASS, { win, snow: false, n: FACE_N[face] });
+      this.poly(shape(a, 0, 0.14), win <= 1 ? WARM : o.glass ?? GLASS, { win, snow: false, gloss: 'glass', n: FACE_N[face] });
       this.facePanel(face, plane, a - 0.2, a + 0.2, h0, h1 + r, '#ebe8e0', 0.2, { snow: false });
       this.facePanel(face, plane, a - r, a + r, h1 - 0.2, h1 + 0.2, '#ebe8e0', 0.2, { snow: false });
     });
@@ -563,7 +582,7 @@ export class Kit3D {
       return pts;
     };
     this.poly(half(r + 0.7, 0.08), SILL, { snow: false, n: FACE_N[face] });
-    this.poly(half(r, 0.14), GLASS, { snow: false, n: FACE_N[face] });
+    this.poly(half(r, 0.14), GLASS, { snow: false, gloss: 'glass', n: FACE_N[face] });
     for (let k = 1; k < 5; k++) {
       const t = (k / 5) * Math.PI;
       const [c, s] = [Math.cos(t), Math.sin(t)];
@@ -692,7 +711,7 @@ export class Kit3D {
   /** Laterne: Mast und Leuchte (nachts hell). */
   lamp(u, v, h = 9) {
     this.rod([u, v, 0], [u, v, h - 1.2], 0.9, '#3e4246');
-    this.box(u - 0.8, u + 0.8, v - 0.8, v + 0.8, h - 1.2, h, '#f1df9a', '#55595d', { mat: null, win: GLOW_NIGHT, snow: false });
+    this.box(u - 0.8, u + 0.8, v - 0.8, v + 0.8, h - 1.2, h, '#f1df9a', '#55595d', { mat: null, win: GLOW_NIGHT, snow: false, gloss: 'matte' });
   }
 
   /** Fahnenmast mit Fahne in Teamfarbe (wie isokit.flagpole: Fahne 8 lang nach Bild-rechts in Drehung 0, beidseitig). */
@@ -1059,12 +1078,15 @@ export class Kit3D {
 
   /** Alle Teile als eine BufferGeometry (Spielachsen, örtlich, indiziert: indexGeometry); boundingBox gesetzt. */
   geometry() {
+    // Wer Ecken an vert() vorbei kopiert (airbase3d.js merge, maptown3d.js scaled), muss alle Puffer mitnehmen, auch g (aGloss)
+    if (this.g.length * 3 !== this.p.length) throw new Error('Kit3D: aGloss fehlt für kopierte Ecken (Puffer g mitkopieren)');
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     g.setAttribute('aUv', new THREE.Float32BufferAttribute(this.t, 2));
     g.setAttribute('aInfo', new THREE.Float32BufferAttribute(this.i, 3));
+    g.setAttribute('aGloss', new THREE.Float32BufferAttribute(this.g, 1));
     indexGeometry(g);
     g.computeBoundingBox();
     g.computeBoundingSphere();
@@ -1078,8 +1100,10 @@ export class Kit3D {
 // Schmutzstreifen unter Kanten und Fenstern (senkrechtes Rauschen entlang der Wand), fleckiger Putz; Dächer: Farbton je Gebäude
 // gestreut, verwitterte Flecken (Moos, Ruß) und hellere, ausgeblichene Stellen. Fenster, Teamfarbe, Bodenflächen bleiben unberührt.
 const W = BALANCE.build3d;
+const G3 = BALANCE.gloss3d;
 const f = (x) => Number(x).toFixed(4);
 const WEAR_GLSL = `
+float wMatte; // Glanzanteil nach der Verwitterung (1 = voll; wear() setzt ihn)
 float wHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float wNoise(vec2 p) {
   vec2 i = floor(p), q = fract(p);
@@ -1098,6 +1122,7 @@ vec3 wear(vec3 c, vec3 n) {
     c = mix(c, c * vec3(${W.roof.moss.map(f).join(', ')}), uWear * ${f(W.roof.patch)} * m);
     float b = smoothstep(0.55, 0.9, wFbm(vWorld / ${f(W.roof.scale * 0.6)} + s2 * 13.0));
     c = mix(c, mix(c, vec3(dot(c, vec3(0.333))), 0.6) * 1.12, uWear * ${f(W.roof.bleach)} * b);
+    wMatte = 1.0 - uWear * ${f(W.gloss.roof)} * max(m, b);
     return c;
   }
   if (abs(n.z) > 0.3) return c;
@@ -1106,10 +1131,12 @@ vec3 wear(vec3 c, vec3 n) {
   float h = max(vHgt, 0.0);
   c *= 1.0 + uWear * ${f(W.wall.tint)} * (2.0 * s - 1.0);
   c *= 1.0 - uWear * ${f(W.wall.blotch)} * smoothstep(0.35, 0.8, wFbm(vec2(u, h) / ${f(W.wall.blotchScale)} + s * 23.0));
-  c *= 1.0 - uWear * ${f(W.wall.base)} * (1.0 - smoothstep(0.0, ${f(W.wall.baseH)}, h)) * (0.7 + 0.3 * wNoise(vec2(u * 0.5, 0.0) + s * 9.0));
+  float bs = 1.0 - smoothstep(0.0, ${f(W.wall.baseH)}, h);
+  c *= 1.0 - uWear * ${f(W.wall.base)} * bs * (0.7 + 0.3 * wNoise(vec2(u * 0.5, 0.0) + s * 9.0));
   float st = smoothstep(0.55, 0.9, wNoise(vec2(u / ${f(W.wall.streakW)} + s * 41.0, h / ${f(W.wall.streakL)})));
   st *= 0.6 + 0.4 * wNoise(vec2(u * 2.3, h * 0.25));
   c *= 1.0 - uWear * ${f(W.wall.streak)} * st;
+  wMatte = 1.0 - uWear * ${f(W.gloss.wall)} * max(bs, st);
   return c;
 }`;
 
@@ -1119,6 +1146,10 @@ const VS = `
 uniform float uS;
 attribute vec2 aUv;
 attribute vec3 aInfo;
+attribute float aGloss; // Glanzklasse (Kit3D.info, BALANCE.gloss3d)
+varying vec2 vGloss; // (gloss, metal) der Klasse
+varying float vSky; // 1 = Glas: spiegelt auch an senkrechten Flächen den Himmel
+${GLOSS_VS_GLSL}
 varying vec3 vN;
 varying vec3 vCol;
 varying vec2 vUv;
@@ -1160,6 +1191,8 @@ void main() {
   vCol = mix(color, vec3(0.38, 0.43, 0.30), lawn * 0.65) * (1.0 - 0.26 * footing);
   vUv = aUv;
   vInfo = aInfo;
+  vGloss = glossOf(aGloss);
+  vSky = 1.0 - step(0.5, abs(aGloss - ${glossIndex('glass').toFixed(1)}));
   #ifdef USE_INSTANCING_COLOR
   vTeam = instanceColor; // Teamfarbe der Instanz (Werke)
   #else
@@ -1201,9 +1234,20 @@ varying vec2 vWorld;
 varying float vHgt;
 varying vec2 vSeed;
 uniform float uWear; // Verwitterung 0 … 1 (Detail „wear“, BALANCE.build3d), eine gemeinsame Uniform (setKitWear)
+varying vec2 vGloss;
+varying float vSky;
 ${SHADE_GLSL}
 ${WEAR_GLSL}
+// Spiegelung des Himmels wie der env-Teil von shadeSpec (shade3d.js, gleiche Werte); up = 1: Richtung nach oben geklappt (Fenster,
+// Vertrag „Glanz“: senkrechte Flächen spiegeln aus der Draufsicht sonst nur den Boden), dort verstärkt um BALANCE.build3d.gloss.window.
+vec3 kitEnv(vec3 c, vec3 n, vec3 eye, vec2 gm, float up) {
+  vec3 r = reflect(-eye, n);
+  r.z = mix(r.z, abs(r.z), up);
+  vec3 F0 = mix(vec3(${f(G3.f0)}), c, gm.y);
+  return gm.x * envColor(r) * (F0 + (1.0 - F0) * schlick(dot(n, eye))) * ${f(G3.env)} * mix(1.0, ${f(W.gloss.window)}, up);
+}
 void main() {
+  wMatte = 1.0;
   // beleuchtete Fenster: am Tag warm wie gemalt, nachts heller und mehr davon (Wert ≤ 1 + (NIGHT_MORE − 1) · uNight)
   float on = 1.0 - step(1.0 + ${(NIGHT_MORE - 1).toFixed(2)} * uNight, vInfo.y);
   if (uGlow > 0.0) {
@@ -1226,7 +1270,8 @@ void main() {
     c = mix(c, vec3(lum), 0.20);
   }
   // Schnee auf allem, was nach oben zeigt (Dächer, Rasen), gemischt wie season.js snowy (info.z: 0 nie, 1 Dach, 2 Boden, 3 Boden ohne Schnee, 4 Glut)
-  c = mix(c, uSnowCol, uSnow * (vInfo.z > 2.5 ? 0.0 : min(vInfo.z, 1.0)) * smoothstep(0.2, 0.45, n.z) * ${SNOW_MIX.toFixed(2)});
+  float snow = uSnow * (vInfo.z > 2.5 ? 0.0 : min(vInfo.z, 1.0)) * smoothstep(0.2, 0.45, n.z);
+  c = mix(c, uSnowCol, snow * ${SNOW_MIX.toFixed(2)});
   int m = int(vInfo.x + 0.5) - 1;
   if (m >= 0 && uTexOn > 0.5) {
     float t = texture(uTex, vec3(vUv / uTile[m], float(m))).r;
@@ -1241,10 +1286,22 @@ void main() {
   if (uWear > 0.001 && vInfo.y > 95.5 && abs(vInfo.y - ${TEAM_WIN.toFixed(1)}) > 0.5 && vInfo.z < 1.5) c = wear(c, n);
   float d = max(0.0, dot(n, uLight));
   vec3 k = vInfo.z > 1.5 ? vec3(1.0) : shadeK(n, uLight) * mix(1.0, shadeRim(n), 0.35); // Bodenflächen ungeschattet wie gemalt; Licht: shade3d.js
+  float sh = 1.0; // Sonne nicht verdeckt
   #ifdef USE_SHADOWMAP
-  if (vInfo.z < 3.5) k *= 1.0 - uShade * (1.0 - getShadowMask()) * smoothstep(0.0, 0.2, d); // wie der Schattenfänger // nur der Sonne zugewandte Flächen
+  if (vInfo.z < 3.5) sh = 1.0 - uShade * (1.0 - getShadowMask()) * smoothstep(0.0, 0.2, d); // wie der Schattenfänger // nur der Sonne zugewandte Flächen
   #endif
-  c *= k;
+  vec3 alb = c; // eigene Farbe (Metall färbt den Glanz)
+  c *= k * sh;
+  // Glanz (Paket „Glanz – Gebäude“, shade3d.js): Klasse aus aGloss, Verwitterung und Schnee machen matter; der Glanzpunkt der Sonne
+  // fällt im Schlagschatten weg, die Spiegelung des Himmels bleibt. Klasse matt oder Detail ohne Glanz: gm.x = 0, Bild wie vorher.
+  vec2 gm = vGloss * vec2(wMatte * (1.0 - snow), 1.0);
+  vec3 spec = vec3(0.0);
+  if (gm.x > 0.0) {
+    vec3 eye = eyeDir();
+    vec3 sun = max(shadeSpec(alb, n, uLight, eye, gm) - kitEnv(alb, n, eye, gm, 0.0), 0.0);
+    spec = (kitEnv(alb, n, eye, gm, vSky) + sun * sh) * (1.0 - on * uNight * ${f(W.gloss.litNight)});
+    c *= shadeKd(n, eye, gm);
+  }
   if (uWet > 0.001) {
     // Regen: Flächen dunkler, Glanz der Sonne auf Dächern und Boden (Blick aus der Ansicht: Zeile 2 der Ansichtsmatrix, wie ground3d.js uEye)
     vec3 eye = normalize(vec3(viewMatrix[0][2], viewMatrix[2][2], viewMatrix[1][2] / ${HEIGHT_SCALE.toFixed(5)}));
@@ -1255,7 +1312,8 @@ void main() {
   // Am Tag reflektieren die hellen Scheiben den Himmel. Nachts dominiert das Innenlicht.
   vec3 dayGlass = mix(vec3(0.18, 0.235, 0.275), uWarm, 0.05 + 0.22 * d);
   c = mix(c, mix(dayGlass, uNightGlow, uNight), on);
-  gl_FragColor = vec4(c, uOpacity);
+  // deckend: glossOut (mit HDR Überschuss im Alpha); halb durchsichtig: Glanz bei 1 begrenzt (Vertrag „Glanz“)
+  gl_FragColor = uOpacity < 0.999 ? vec4(min(c + spec, 1.0), uOpacity) : glossOut(c, spec);
 }`;
 
 let texArray = null; // gemeinsame Texturebenen aller Kit-Materialien
@@ -1397,6 +1455,7 @@ export function makeKitMaterial({ opacity = 1 } = {}) {
   mat.uniforms.uFog = kitFog;
   mat.uniforms.uFogOn = kitFogOn;
   mat.uniforms.uWear = kitWear;
+  Object.assign(mat.uniforms, GLOSS_UNIFORMS); // geteilte Glanz-Uniforms (setGlossFrame je Bild)
   mat.uniforms.uTex.value = textures();
   mat.uniforms.uTexOn.value = texReady ? 1 : 0;
   materials.add(mat);

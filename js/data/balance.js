@@ -514,8 +514,13 @@ export const BALANCE = {
   // Gebäude der Ansicht 3D (rein optisch, Paket „Grafik: Gebäude“, render3d/kit3d.js WEAR_GLSL): Verwitterung im Shader. wall: tint =
   // Helligkeit je Gebäude ±, blotch = fleckiger Putz (Abdunklung, Fleckgröße blotchScale Welt-px), base = Schmutz am Sockel bis Höhe baseH
   // (Welt-px), streak = Schmutzstreifen (Breite streakW, Länge streakL Welt-px). roof: tint = Helligkeit je Dach ±, hue = rötlicher/bläulicher ±,
-  // patch = Deckkraft der verwitterten Flecken (Farbfaktor moss, Fleckgröße scale Welt-px), bleach = ausgeblichene hellere Stellen
+  // patch = Deckkraft der verwitterten Flecken (Farbfaktor moss, Fleckgröße scale Welt-px), bleach = ausgeblichene hellere Stellen.
+  // gloss (Paket „Glanz – Gebäude“, Klassen in gloss3d): Verwitterung macht matter, roof = Anteil des Glanzes, der auf verwitterten und
+  // ausgeblichenen Dachflecken verloren geht, wall = an Sockelschmutz und Schmutzstreifen; litNight = so viel weniger Spiegelung haben
+  // nachts beleuchtete Fenster (das Innenlicht überstrahlt sie); window = Verstärkung der Himmelsspiegelung an Fensterglas (aus der Draufsicht
+  // stehen Fenster schräg zum Blick, Fresnel allein ließe nur ≈ 5 % sehen)
   build3d: {
+    gloss: { roof: 0.7, wall: 0.6, litNight: 0.9, window: 3 },
     wall: { tint: 0.08, blotch: 0.14, blotchScale: 9, base: 0.32, baseH: 5, streak: 0.24, streakW: 1.6, streakL: 9 },
     roof: { tint: 0.12, hue: 0.07, patch: 0.55, moss: [0.72, 0.8, 0.62], scale: 10, bleach: 0.25 },
   },

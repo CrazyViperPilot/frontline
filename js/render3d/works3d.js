@@ -61,7 +61,7 @@ function gate(k, face, plane, a, w, h, col = '#8e979d') {
 function strip(k, face, plane, a0, a1, h0, h1, step = 3, glow = false) {
   const F = (x0, x1, z0, z1, col, off, o = {}) => k.facePanel(face, plane, x0, x1, z0, z1, col, off, { mat: null, snow: false, ...o });
   F(a0 - 0.4, a1 + 0.4, h0 - 0.5, h1 + 0.4, SILL, 0.06);
-  F(a0, a1, h0, h1, glow ? (face === 's' ? '#f6a640' : '#e08a2c') : GLASS, 0.12, { emit: glow });
+  F(a0, a1, h0, h1, glow ? (face === 's' ? '#f6a640' : '#e08a2c') : GLASS, 0.12, glow ? { emit: true } : { gloss: 'glass' });
   for (let a = a0 + step; a < a1 - 0.4; a += step) F(a - 0.22, a + 0.22, h0, h1, '#bfc6cc', 0.16, { emit: glow });
 }
 
@@ -85,7 +85,7 @@ export function sawRoof(k, u0, u1, v0, v1, h, n, rh, roof, wall) {
     const b = a + w;
     k.poly([[a, v0, h], [b, v0, h + rh], [b, v1, h + rh], [a, v1, h]], roof, { mat: 'metal', n: [-rh, 0, w] });
     // Die steile Seite ist ein Fensterband. Unten spiegelt sich der Dachschatten, oben der Himmel.
-    k.poly([[b, v0, h], [b, v1, h], [b, v1, h + rh], [b, v0, h + rh]], ['#45545a', '#45545a', '#9aafb4', '#9aafb4'], { mat: null, snow: false, n: [1, 0, 0] });
+    k.poly([[b, v0, h], [b, v1, h], [b, v1, h + rh], [b, v0, h + rh]], ['#45545a', '#45545a', '#9aafb4', '#9aafb4'], { mat: null, snow: false, gloss: 'glass', n: [1, 0, 0] });
     k.poly([[a, v1, h], [b, v1, h], [b, v1, h + rh]], wall, { mat: wallMat(wall), snow: false, n: [0, 1, 0] });
     k.poly([[a, v0, h], [b, v0, h + rh], [b, v0, h]], wall, { mat: wallMat(wall), snow: false, n: [0, -1, 0] });
   }

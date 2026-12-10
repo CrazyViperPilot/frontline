@@ -163,12 +163,13 @@ varying vec2 vUv;
 void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
 `;
 
-// Lichtschächte: Anteil des Nebels im Sonnenlicht entlang des Strahls (1 = ganz im Licht), nach Nebeldichte gewichtet
-const SHAFT_FRAG = /* glsl */ `
+// Lichtschächte: Anteil des Nebels im Sonnenlicht entlang des Strahls (1 = ganz im Licht), nach Nebeldichte gewichtet. compare: Schattenkarte
+// mit Vergleichsmodus (PCFShadowMap, sampler2DShadow); sonst rohe Tiefe (BasicShadowMap der Stufe high mit PCSS, sun3d.js), selbst verglichen.
+const shaftFrag = (compare) => /* glsl */ `
 precision highp float;
 precision highp sampler2DShadow;
 uniform sampler2D tDepth;
-uniform sampler2DShadow tShadow;
+uniform ${compare ? 'sampler2DShadow' : 'sampler2D'} tShadow;
 uniform mat4 uShadowM;   // Weltpunkt → Schattenkarte (light.shadow.matrix)
 uniform float uBias;     // Versatz gegen Schattenakne (wie BALANCE.shadows3d.bias)
 uniform int uSteps;
@@ -178,7 +179,7 @@ float lit(vec3 p) {
   vec4 s = uShadowM * vec4(p, 1.0);
   vec3 q = s.xyz / s.w;
   if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0 || q.z > 1.0) return 1.0; // außerhalb der Karte: im Licht
-  return texture(tShadow, vec3(q.xy, q.z + uBias));
+  ${compare ? 'return texture(tShadow, vec3(q.xy, q.z + uBias));' : 'return q.z + uBias <= texture(tShadow, q.xy).r ? 1.0 : 0.0;'}
 }
 void main() {
   float raw = texture2D(tDepth, vUv).x;
@@ -209,18 +210,21 @@ void main() {
 export class Shafts3D {
   constructor() {
     this.rt = null;
-    this.mat = new THREE.ShaderMaterial({
+    // je Art der Schattenkarte ein Programm (Vergleichstextur bzw. rohe Tiefe); mat = zuletzt benutztes
+    this.mats = [true, false].map((compare) => new THREE.ShaderMaterial({
       vertexShader: VERT,
-      fragmentShader: SHAFT_FRAG,
+      fragmentShader: shaftFrag(compare),
       depthTest: false,
       depthWrite: false,
       uniforms: {
         tDepth: { value: null }, tShadow: { value: null }, uShadowM: { value: new THREE.Matrix4() }, uBias: { value: 0 },
         uSteps: { value: 10 }, ...fogUniforms(),
       },
-    });
+    }));
+    this.mat = this.mats[0];
+    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat);
     this.scene = new THREE.Scene();
-    this.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat));
+    this.scene.add(this.quad);
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   }
 
@@ -236,6 +240,8 @@ export class Shafts3D {
     const sh = Math.max(1, Math.round(h * cfg.scale));
     if (!this.rt) this.rt = new THREE.WebGLRenderTarget(sw, sh, { depthBuffer: false, stencilBuffer: false });
     else if (this.rt.width !== sw || this.rt.height !== sh) this.rt.setSize(sw, sh);
+    this.mat = this.mats[map.compareFunction != null ? 0 : 1]; // PCFShadowMap vergleicht, BasicShadowMap (PCSS) liefert rohe Tiefe
+    this.quad.material = this.mat;
     const u = this.mat.uniforms;
     u.tDepth.value = depth;
     u.tShadow.value = map;
@@ -254,6 +260,6 @@ export class Shafts3D {
   dispose() {
     this.rt?.dispose();
     this.rt = null;
-    this.mat.dispose();
+    for (const m of this.mats) m.dispose();
   }
 }

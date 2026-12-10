@@ -98,7 +98,8 @@ Schnittstellen und Reihenfolge so lassen; jedes Paket ändert nur seine Dateien 
 - **Lichtschächte** (`Shafts3D` in `fog3dpost.js`, Schalter `shafts` nur auf Hoch, `BALANCE.post3d.fog.shafts`): eigener Durchlauf vor dem
   Zusammensetzen in `scale`-Auflösung (8 Bit, Rot = Anteil im Licht), nur mit Nebel in dieser Lichtstimmung und `Sun3D.on` mit Schattenkarte.
   Je Pixel `steps` Proben auf dem Strahl im Teil unter der Decke (fester Versatz je Pixel, kein Flimmern), je Probe Vergleich gegen
-  `light.shadow.map.depthTexture` (three 0.187: Tiefentextur mit Vergleichsmodus, im Shader `sampler2DShadow`) über `light.shadow.matrix`
+  `light.shadow.map.depthTexture` über `light.shadow.matrix` (zwei Programme: PCFShadowMap = Vergleichstextur, `sampler2DShadow`;
+  BasicShadowMap der Schattenstufe high mit PCSS = rohe Tiefe, `compareFunction` null, selbst verglichen)
   und `BALANCE.shadows3d.bias`; außerhalb der Karte im Licht; gemittelt nach Nebeldichte. `Post3D.end` liest das Ergebnis mit `shaftVis(z)`:
   vier nächste Texel bilinear, gewichtet mit e^(−|Δz|/`sigma`) gegen die Tiefe an deren Mitten (kantenbewahrend), und dunkelt die Nebelfarbe
   um `k` · (1 − Anteil im Licht) ab. Gelände wirft keinen Schatten in die Karte, also auch keine Schächte.

@@ -140,10 +140,12 @@ test('Lichtschächte: Werte vorhanden, nur Stufe Hoch, höchstens MAX_STEPS Schr
   assert.equal(high.shafts, true);
 });
 
-function shaftFrame(detail, { sun = true, fog = true, mood = 'morning' } = {}) {
+function shaftFrame(detail, { sun = true, fog = true, mood = 'morning', compare = true } = {}) {
   const r = frame(detail, { fog, mood: null });
   r.sun.setLevel(sun ? 'high' : 'off');
-  r.sun.light.shadow.map = sun ? { depthTexture: new THREE.DepthTexture(8, 8) } : null;
+  const dt = new THREE.DepthTexture(8, 8);
+  dt.compareFunction = compare ? THREE.LessEqualCompare : null;
+  r.sun.light.shadow.map = sun ? { depthTexture: dt } : null;
   r.mood = mood;
   const targets = [];
   const set = r.gl.setRenderTarget;
@@ -170,6 +172,9 @@ test('Lichtschächte im Bild: Hoch mit Schattenkarte zeichnet halbe Auflösung v
   const iShaft = hi.targets.lastIndexOf(`${rt.width}x${rt.height}`);
   const iCompose = hi.targets.lastIndexOf(`${p.ldr.width}x${p.ldr.height}`);
   assert.ok(iShaft >= 0 && iShaft < iCompose, `Reihenfolge ${hi.targets}`);
+  assert.equal(p.shafts.mat, p.shafts.mats[0], 'Vergleichstextur (compareFunction gesetzt) → sampler2DShadow');
+  const raw = shaftFrame('high', { compare: false }).r.post3d.shafts;
+  assert.ok(raw.rt && raw.mat === raw.mats[1], 'rohe Tiefe (BasicShadowMap, PCSS auf Hoch) → eigener Vergleich');
   const su = p.shafts.mat.uniforms;
   assert.equal(su.uSteps.value, F.shafts.steps);
   assert.equal(su.uBias.value, BALANCE.shadows3d.bias);
@@ -198,9 +203,10 @@ function withDayK0() {
 
 test('Lichtschächte: Shader mit fester Schleifengrenze, Vergleich gegen die Schattenkarte, kantenbewahrendes Hochskalieren', () => {
   const s = new Shafts3D();
-  const fs = s.mat.fragmentShader;
-  assert.ok(fs.includes('sampler2DShadow tShadow'));
-  assert.ok(fs.includes(`i < ${MAX_STEPS}`) && fs.includes('if (i >= uSteps) break'));
+  const [cmp, raw] = s.mats.map((m) => m.fragmentShader);
+  assert.ok(cmp.includes('uniform sampler2DShadow tShadow'), 'PCFShadowMap: Vergleichstextur');
+  assert.ok(raw.includes('uniform sampler2D tShadow') && raw.includes('texture(tShadow, q.xy).r'), 'BasicShadowMap (PCSS): rohe Tiefe');
+  for (const fs of [cmp, raw]) assert.ok(fs.includes(`i < ${MAX_STEPS}`) && fs.includes('if (i >= uSteps) break'));
   s.dispose();
   const post = new Post3D().mat.fragmentShader;
   assert.ok(post.includes('shaftVis(z)') && post.includes('exp(-abs(linDepth(uv) - z) / uShaftSigma)'));

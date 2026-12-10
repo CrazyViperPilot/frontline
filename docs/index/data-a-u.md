@@ -106,7 +106,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## buildings.js (6.7 KB)
 - BUILDINGS
 
-## city.js (49 KB)
+## city.js (51 KB)
 - CITY
 
 ## citykinds.js (16 KB)
@@ -134,7 +134,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - IMPORTS – Rohwaren (Paket „Import“): kommen von außerhalb der Karte über eine eigene Stra…
 - IMPORT_GOODS – Rohwaren in der Reihenfolge des Registers
 
-## mapgen.js (28 KB)
+## mapgen.js (30 KB)
 - MAPGEN – Werte des Kartengenerators (js/game/map.js, landscape.js, relief.js, river.js,…
 
 ## props.js (24 KB)

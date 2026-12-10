@@ -1,6 +1,16 @@
-# Symbol-Index render3d (Teil 6 von 6, works3d.js bis wrecks3d.js)
+# Symbol-Index render3d (Teil 6 von 6, weather3d.js bis wrecks3d.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render3d/`. Pfade relativ zu `js/render3d/`.
+
+## weather3d.js (Fortsetzung)
+- WET_LAMP_UNIFORMS – GLSL von Boden und Wegen (wetGround, ways3d.js; Uniforms WET_LAMP_UNIFORMS, get…
+- WET_LAMP_GLSL
+- wetGround(fs) – Boden-Shader (FS_GROUND bzw. FS_GROUND3D aus ground3d.js) um nassen Boden erwei…
+- class Weather3D
+  - constructor()
+  - setRelief(relief) – Höhentextur aus relief.fine (sichtbare Höhe: Seen als Wasserspiegel), nur bei g…
+  - update(cam, relief, weather, t, dpr) – Ein Bild vorbereiten: Uniformen, Kachel und Teilchenzahl aus Kamera (Bildmitte,…
+  - dispose()
 
 ## works3d.js (42 KB)
 - sawRoof(k, u0, u1, v0, v1, h, n, rh, roof, wall) – Sheddach auf Höhe h: n Zähne entlang u, schräge Dachflächen, senkrechte Glasbän…

@@ -30,8 +30,8 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - show(root, kind, html)
 - hideOverlay(root)
 
-## end.js (3.0 KB)
-- showEnd(root, { winner, team, reason, stats }, onRestart) – Endbildschirm
+## end.js (3.2 KB)
+- showEnd(root, { winner, team, reason, stats }, onRestart, onMenu) – Endbildschirm
 
 ## help.js (0.7 KB)
 - showHelp(root) – Hilfe mit allen Tasten

@@ -89,7 +89,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - roadJunctions(roads) – Schnittpunkte und Stoßstellen der Straßen (Kreuzungen, T- und L-Einmündungen):…
 - railList(town) – Gleise einer Karte: neue Form `rails` (freie Strecken) oder die ältere `rail` (…
 
-## townhouses.js (6.9 KB)
+## townhouses.js (7.3 KB)
 - TEAM_SHOWN – Höhe des höchsten Punkts je Art und Stufe: cityspec.js TOWN_TALL (gemeinsam mit…
 - RES_WALL
 - RES_ROOF
@@ -107,7 +107,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - RED
 - APRON
 - beginTownFrame(ratio) – Zu Beginn jedes Bilds (Renderer): Gerätepixel je CSS-Pixel merken und das Zeitb…
-- townLift(ck, level) – Höhe (Weltpixel) über dem höchsten Teil, für das Schild darüber
+- townLift(ck, level, pw, ph) – Höhe (Weltpixel) über dem höchsten Teil, für das Schild darüber (auch zusammeng…
 
 ## unitpaint.js (12 KB)
 - ISO_SCALE – Übergröße der Einheitenmodelle gegenüber ihrer Grundfläche (gut erkennbar)

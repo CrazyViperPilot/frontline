@@ -1,1 +1,0 @@
-**Zerstörung – Trümmer und Brand** (nur Bild): Stufenwechsel werfen Staubwolke und Trümmer (Brocken, Ziegel, glitzerndes Glas) nach Gebäudegröße, Einstürze eine Staubwalze mit kurzem Kamerawackeln, Stufe-3-Gebäude brennen mit HDR-Fensterflammen, Rauch mit Feuerschein und Gefechtslicht (`BALANCE.fx3d.ruin`).

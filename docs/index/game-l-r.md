@@ -8,14 +8,18 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - cmdDropoff(game, team, cmd) – { type: 'dropoff', ids, x, y }: Hubschrauber fliegt zum Punkt und setzt alle Pa…
 - updateLogistics(game, dt) – Logistik-Schritt: LKW-Aufträge fahren und laden, alle resupplyInterval s Nachfü…
 
-## map.js (48 KB)
+## map.js (54 KB)
 - generateMap(seed, { river = false, players = 2 }) – Erzeugt eine Karte
 - townBigBlocks() – Innenflächen der großen Blöcke der Zonenstadt in px {x0, y0, x1, y1, empty} (Te…
 
-## mapdata.js (22 KB)
+## mapdata.js (30 KB)
 - MAX_CRATES – Versorgungskisten je Karte
 - FIELD_CROPS – Ackerarten: Weizen, junge Saat, gepflügt, Raps
-- HOUSE_STYLES – Haustypen der Kartenstadt, im Karteneditor einzeln wählbar (Feld style eines Ha…
+- CLASSIC_HOUSE_STYLES – Haustypen der Kartenstadt, im Karteneditor einzeln wählbar (Feld style eines Ha…
+- CITY_HOUSE_STYLES – Zeitgenössische Wohn- und Gewerbegebäude (DE/PL, 1×1 bis 8×4) aus der Spielerst…
+- CITY_HOUSE_MAP
+- HOUSE_STYLE_GROUPS
+- HOUSE_STYLES
 - MAX_FIELDS – Felder und Weiden je Karte
 - MAX_PAVING – Plätze und Bürgersteige je Karte (je Liste)
 - PLAZA_SIZE – Kantenlänge eines neuen Platzes (px)
@@ -157,4 +161,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - migrateResearch(game) – Spielstand aus einer älteren Fassung des Baums (Paket „Forschungsbaum nach Einh…
 - hasUnlock(game, team, what) – Hat das Team die Fähigkeit (unlock) freigeschaltet?
 - researchBlock(game, team, key) – Warum die Forschung jetzt nicht eingereiht werden kann (ohne Geld); '' = möglich
-- researchSpeed(game, team) – Forschungstempo des Teams: (1 + Rechenzentren) × Strom, ohne Universität 0.

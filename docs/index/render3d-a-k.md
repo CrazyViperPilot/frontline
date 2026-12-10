@@ -172,6 +172,6 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - indexOf(geo) – Index einer Geometrie als Liste (indiziert: der Index; sonst 0 … n − 1)
 - joinIndex(geos) – Index aus mehreren Teilen hintereinander, jeder um die Ecken der vorigen verset…
 
-## kit3d.js (69 KB)
+## kit3d.js (73 KB)
 - KIT_MATS – Materialfotos der Gebäude in der Reihenfolge der Texturebenen (aInfo.x − 1)
 - NIGHT_MORE – nachts brennt Licht in so viel mehr Fenstern (Faktor auf den Anteil)

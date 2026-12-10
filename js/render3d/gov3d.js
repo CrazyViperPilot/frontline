@@ -138,7 +138,7 @@ function minB(k, rc) {
   for (const [face, plane, a0, a1] of sides(rc)) {
     const F = (b0, b1, h0, h1, col, off, o = {}) => k.facePanel(face, plane, b0, b1, h0, h1, col, off, { mat: null, snow: false, ...o });
     F(a0 + (a1 - a0) * 0.3, a1 - (a1 - a0) * 0.3, 0, 5.5, '#2c4256', 0.1);
-    for (const h of [8, 13.5, 19]) F(a0 + 1.8, a1 - 1.8, h, h + 3.4, MGLASS, 0.1);
+    for (const h of [8, 13.5, 19]) F(a0 + 1.8, a1 - 1.8, h, h + 3.4, MGLASS, 0.1, { gloss: 'glass' });
     for (let a = a0 + 4; a < a1 - 2; a += 3.6) F(a - 0.2, a + 0.2, 8, 22.4, '#ebf0f2', 0.14);
   }
   k.team = true;

@@ -559,7 +559,7 @@ const PARTS = {
 /** Alle Dreiecke von src in dst, um (dx, dy) verschoben. */
 function merge(dst, src, dx, dy) {
   for (let i = 0; i < src.p.length; i += 3) dst.p.push(src.p[i] + dx, src.p[i + 1] + dy, src.p[i + 2]);
-  for (const a of ['n', 'c', 't', 'i']) for (const v of src[a]) dst[a].push(v);
+  for (const a of ['n', 'c', 't', 'i', 'g']) for (const v of src[a]) dst[a].push(v);
 }
 
 const cache = new Map(); // Art|Stufe → { main, glass }

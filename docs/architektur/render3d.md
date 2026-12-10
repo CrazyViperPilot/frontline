@@ -132,6 +132,13 @@ Klassen nur hinten anfügen (die Reihenfolge ist der Wert von `aGloss`).
 - **Nacht**: `sky.night` fast schwarz, `sun.night` schwach; die Lichtstimmung multipliziert danach ohnehin. **Kosten**: kein Texturzugriff,
   matte Flächen springen in `shadeSpec` sofort zurück; ein Vollbild-Viereck je Bild bei HDR. Tests: `test/glanz3d.test.js` (JS-Spiegel
   `shadeSpecJs`, `shadeKdJs`, `glossOutJs` aus denselben Konstanten wie das GLSL).
+- **Gebäude** (Paket „Glanz – Gebäude“, `kit3d.js`): `Kit3D` schreibt `aGloss` immer (Puffer `g`; wer Ecken an `vert()` vorbei kopiert,
+  nimmt `g` mit, sonst wirft `geometry()`). Klasse je Fläche `kitGloss`: Option `gloss` geht vor, Bodenflächen, Glut und Teamfarbe matt,
+  Fenster (Leuchtwert < 96, `winsAt`, `archWins`, `fanWin`) `glass`, sonst nach dem Foto (`MAT_GLOSS`: Blech `sheet`, Ziegel und Dachziegel
+  `brick`, Putz und Beton `plaster`, Lack `paint`). Glasflächen ohne Fensterwert (Sheddach-Verglasung, Glasfassade, Oberlicht) tragen
+  `gloss: 'glass'`. Shader: Sonnenglanz × Schlagschatten, Spiegelung bleibt; Glas spiegelt mit `abs(dir.z)` und verstärkt
+  (`BALANCE.build3d.gloss.window`), beleuchtete Fenster nachts kaum (`litNight`); Verwitterung (`roof`, `wall`) und Schnee mindern gloss.
+  Deckend `glossOut`, halb durchsichtig (Dach der Überdachung) bei 1 begrenzt. Tests: `test/glanzgebaeude3d.test.js`.
 
 ## Licht und Schatten (`sun3d.js`)
 - Licht der Objekte (`shade3d.js`, `SHADE_GLSL`): Himmelslicht nach Neigung der Fläche (oben hell, unten dunkel), Sonne mit warmem, Eigenschatten mit kühlem Ton, Kantenlicht quer zum Blick; gemeinsam für Einheiten, Wracks, Props, Natur, Baumrinde und Baukasten (Bodenflächen ausgenommen); Glanz: Abschnitt „Glanz“.

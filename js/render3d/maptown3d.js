@@ -72,7 +72,7 @@ function scaled(k, u, v, s, build) {
   const part = new Kit3D();
   build(part);
   for (let i = 0; i < part.p.length; i += 3) k.p.push(u + part.p[i] * s, v + part.p[i + 1] * s, part.p[i + 2] * s);
-  for (const a of ['n', 'c', 'i']) for (const x of part[a]) k[a].push(x);
+  for (const a of ['n', 'c', 'i', 'g']) for (const x of part[a]) k[a].push(x);
   for (const x of part.t) k.t.push(x * s);
 }
 
@@ -242,7 +242,7 @@ function klinker(k, o) {
   const w = (b1 - b0) / 2;
   k.gable(f.axis, ...R(a0, a1, b0, b1), H, 15, roof, wall);
   chimney(k, f, a0 + (a1 - a0) * 0.3, bm - 2, H + 6, H + 19);
-  for (const [face, plane] of [[f.face.a1, a1], [f.face.a0, a0]]) k.disc(face, plane, bm, H + 6, 2.3, GLASS, 0.1, 12);
+  for (const [face, plane] of [[f.face.a1, a1], [f.face.a0, a0]]) k.disc(face, plane, bm, H + 6, 2.3, GLASS, 0.1, 12, { gloss: 'glass' });
   for (const a of [a0 + (a1 - a0) * 0.3, a0 + (a1 - a0) * 0.7]) roofWins(k, f, a, 5, w * 0.3, w * 0.62, bm, w, H, 15);
 }
 
@@ -840,7 +840,7 @@ function hall(k, o) {
         const z = (b) => slopeH(b, mid, w, H, rh) + 0.3;
         const B0 = mid + s * bA;
         const B1 = mid + s * bB;
-        k.poly([[...f.at(a, B0), z(B0)], [...f.at(e, B0), z(B0)], [...f.at(e, B1), z(B1)], [...f.at(a, B1), z(B1)]], SKY, { mat: null, n: f.n(0, s * rh, w) });
+        k.poly([[...f.at(a, B0), z(B0)], [...f.at(e, B0), z(B0)], [...f.at(e, B1), z(B1)], [...f.at(a, B1), z(B1)]], SKY, { mat: null, gloss: 'glass', n: f.n(0, s * rh, w) });
       }
     }
   };
@@ -861,7 +861,7 @@ function sawRoof(k, f, a0, a1, b0, b1, H, rt, wall) {
     const t0 = a0 + i * len;
     const t1 = t0 + len;
     k.poly([P(t0, b0, H), P(t1, b0, H + rt), P(t1, b1, H + rt), P(t0, b1, H)], FACT_ROOF, { mat: 'metal', n: f.n(-rt, 0, len) });
-    k.poly([P(t1, b0, H), P(t1, b1, H), P(t1, b1, H + rt), P(t1, b0, H + rt)], SKY, { mat: null, snow: false, n: f.n(1, 0, 0) });
+    k.poly([P(t1, b0, H), P(t1, b1, H), P(t1, b1, H + rt), P(t1, b0, H + rt)], SKY, { mat: null, snow: false, gloss: 'glass', n: f.n(1, 0, 0) });
     k.poly([P(t0, b1, H), P(t1, b1, H), P(t1, b1, H + rt)], wall, { mat: null, snow: false, n: f.n(0, 1, 0) });
     k.poly([P(t0, b0, H), P(t1, b0, H + rt), P(t1, b0, H)], wall, { mat: null, snow: false, n: f.n(0, -1, 0) });
   }
@@ -1141,7 +1141,7 @@ function tower(k, side) {
   const da = (TW.S1 + TW.LD / 2) * (faceName === 's' || faceName === 'n' ? T[0] : T[1]);
   const dpl = faceName === 's' || faceName === 'e' ? C : -C;
   k.facePanel(faceName, dpl, da - 3, da + 3, DT, DT + 8.1, '#454c45', 0.1, NOWIN);
-  k.facePanel(faceName, dpl, da - 1.9, da + 1.9, DT + 4.8, DT + 7.2, TW_GLASS, 0.16, NOWIN);
+  k.facePanel(faceName, dpl, da - 1.9, da + 1.9, DT + 4.8, DT + 7.2, TW_GLASS, 0.16, { ...NOWIN, gloss: 'glass' });
   // Dach mit grünem Rand und Aufbauten
   k.box(-RO, RO, -RO, RO, CH, RT, TW_RIM, TW_RIM, { top: false, mat: null });
   k.parapet(-RO, RO, -RO, RO, RT, TW_RIM, TW_ROOF, 1.2);
@@ -1246,7 +1246,7 @@ function plant(k, o) {
     const t0 = a0 + i * len;
     const t1 = t0 + len;
     k.poly([P(t0, b0, H), P(t1, b0, H + rt), P(t1, bE, H + rt), P(t0, bE, H)], PLANT_ROOF, { mat: 'metal', n: f.n(-rt, 0, len) });
-    k.poly([P(t1, b0, H), P(t1, bE, H), P(t1, bE, H + rt), P(t1, b0, H + rt)], PLANT_SKY, { mat: null, snow: false, n: f.n(1, 0, 0) });
+    k.poly([P(t1, b0, H), P(t1, bE, H), P(t1, bE, H + rt), P(t1, b0, H + rt)], PLANT_SKY, { mat: null, snow: false, gloss: 'glass', n: f.n(1, 0, 0) });
     k.poly([P(t0, bE, H), P(t1, bE, H), P(t1, bE, H + rt)], PLANT_CLAD, { mat: null, snow: false, n: f.n(0, 1, 0) });
     k.poly([P(t0, b0, H), P(t1, b0, H + rt), P(t1, b0, H)], PLANT_CLAD, { mat: null, snow: false, n: f.n(0, -1, 0) });
   }

@@ -28,7 +28,7 @@ function check(name, g, center = null) {
   const pos = g.getAttribute('position');
   const nor = g.getAttribute('normal');
   assert.ok(pos.count > 0 && pos.count % 3 === 0, `${name}: keine Dreiecke`);
-  for (const a of ['position', 'normal', 'color', 'aUv', 'aInfo']) {
+  for (const a of ['position', 'normal', 'color', 'aUv', 'aInfo', 'aGloss']) {
     const at = g.getAttribute(a);
     assert.equal(at.count, pos.count, `${name}: ${a} fehlt`);
     for (const v of at.array) assert.ok(Number.isFinite(v), `${name}: ${a} NaN`);

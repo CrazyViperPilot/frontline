@@ -261,8 +261,8 @@ function curtain(k, u0, u1, v0, v1, h0, h1, gl, seed) {
   const fl = 7.4;
   for (const [face, plane, a0, a1, fs] of [['s', v1, u0, u1, 0], ['e', u1, v0, v1, 3], ['n', v0, u0, u1, 5], ['w', u0, v0, v1, 9]]) {
     const F = (x0, x1, z0, z1, col, off, o = {}) => k.facePanel(face, plane, x0, x1, z0, z1, col, off, { mat: null, snow: false, ...o });
-    F(a0, a1, h0, hm, [bot, bot, gl, gl], 0);
-    F(a0, a1, hm, h1, [gl, gl, top, top], 0);
+    F(a0, a1, h0, hm, [bot, bot, gl, gl], 0, { gloss: 'glass' });
+    F(a0, a1, hm, h1, [gl, gl, top, top], 0, { gloss: 'glass' });
     const cols = Math.max(2, Math.round((a1 - a0) / 3.4));
     for (let h = h0, r = 0; h < h1 - 2; h += fl, r++) {
       for (let c = 0; c < cols; c++) {
@@ -272,7 +272,7 @@ function curtain(k, u0, u1, v0, v1, h0, h1, gl, seed) {
         const b1 = a0 + ((a1 - a0) * (c + 1)) / cols;
         const c0 = colAt(h + 0.6);
         const c1 = colAt(Math.min(h1, h + fl - 0.6));
-        F(b0, b1, h + 0.6, Math.min(h1, h + fl - 0.6), [c0, c0, c1, c1], 0.04, { win });
+        F(b0, b1, h + 0.6, Math.min(h1, h + fl - 0.6), [c0, c0, c1, c1], 0.04, { win, gloss: 'glass' });
       }
     }
     for (let c = 1; c < cols; c++) {
@@ -420,7 +420,7 @@ function hall(k, u0, u1, v0, v1, H, rh, wall, seed) {
   k.fanWin('w', u0, vm, H, fr);
   // Oberlicht am First
   const top = H + rh;
-  k.poly([[u0 + 2, vm - 1.6, top + 0.08], [u1 - 2, vm - 1.6, top + 0.08], [u1 - 2, vm + 1.6, top + 0.08], [u0 + 2, vm + 1.6, top + 0.08]], '#9cc3d5', { snow: false, n: [0, 0, 1] });
+  k.poly([[u0 + 2, vm - 1.6, top + 0.08], [u1 - 2, vm - 1.6, top + 0.08], [u1 - 2, vm + 1.6, top + 0.08], [u0 + 2, vm + 1.6, top + 0.08]], '#9cc3d5', { snow: false, gloss: 'glass', n: [0, 0, 1] });
 }
 
 /** Stufe 2: Markthalle, davor Stände unter Markisen. */

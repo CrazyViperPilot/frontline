@@ -3,6 +3,7 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
+- v5.393: **Grafik HDR – Grundlage** (Steuerung und Oberfläche, Detail 3D, nur Bild): Auf „Hoch“ und „Mittel“ rechnet die Nachbearbeitung mit einem Fließkomma-Zwischenbild, wenn das Gerät es kann; Lichter dürfen heller als Weiß werden, eine weiche Tonkurve bringt sie zurück. Dazu Schnittstellen für Bloom und Kantenglättung (noch neutral); das Bild bleibt fast unverändert. Vergleich mit `?hdr=0`, `?bloom=0`, `?aa=0`. Cache v405.
 - v5.392: **Texturen an Kaserne und Fabrikhalle** (nur Bild): Sockel, Rolltore, Flachdächer, Schornsteine, Tanks und Shedgiebel tragen in 3D jetzt Materialfotos (Beton, Blech, Lack, Kies). Cache v404.
 - v5.391: **LKW direkt am Lager laden** (§11 Steuerung). Nach „Laden“ das eigene Hauptlager oder ein Außenlager anklicken. Der LKW fährt zum gewählten Lager und lädt dort. Cache v403.
 - v5.390: **Näher heranzoomen, neue Werkschilder** (§15 Stadt, Steuerung): Die Kamera zoomt bis 3 statt 1,6 heran. Das Schild über dem Stahlwerk zeigt einen Stahlträger im I-Profil, das über dem Munitionswerk drei Granaten. Cache v402.

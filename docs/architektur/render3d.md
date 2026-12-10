@@ -51,10 +51,10 @@ Schnittstellen und Reihenfolge so lassen; jedes Paket ändert nur seine Dateien 
 - **Zwischenbild** (`Post3D.begin(gl, hdr)`): bei Stufe `hdr` und Gerät mit WebGL2 + `EXT_color_buffer_float` (`floatTargetOk`) `HalfFloatType`,
   sonst 8 Bit wie früher. `renderer.hdr` (je Bild gesetzt) = Post an **und** Stufe `hdr` an **und** Fließkomma-Zwischenbild aktiv.
   Kein linearer Farbraum: Alle Shader rechnen weiter in sRGB-Werten, nur über 1 wird nicht mehr abgeschnitten.
-- **Klemme** (`Post3D.clamp`, Vollbild-Viereck mit Blendgleichung MIN gegen Weiß): bei `renderer.hdr` vor und nach der Lichtstimmung
-  (`weather3dPass`). Bis dahin sieht das Bild aus wie im 8-Bit-Zwischenbild (Tag, Nacht, Winter unverändert). Werte über 1 entstehen
-  danach nur additiv im Durchlauf „Lichter“ (`lights3d.js`: Fenster, Laternen, Mündungsfeuer). Was leuchten soll (Feuer, Leuchtspur), muss
-  dort oder in einem additiven Teil dieses Durchlaufs liegen; Teilchen in `fxScene` (vor der Stimmung) werden bei 1 abgeschnitten.
+- **Klemme** (`Post3D.clamp`, Vollbild-Viereck mit Blendgleichung MIN gegen Weiß): bei `renderer.hdr` einmal nach „Objekte“, am Anfang
+  von `fx3dPass`. Gelände und Objekte sehen so aus wie im 8-Bit-Zwischenbild (Werte über 1 aus den Objekt-Shadern würden sonst von der
+  Lichtstimmung nachts aufgehellt). Werte über 1 entstehen erst danach: leuchtende Effekte in `fxScene` (`fx3d.js`, Feuer, Blitz, Leuchtspur)
+  und der additive Durchlauf „Lichter“ (`lights3d.js`). Die Lichtstimmung (Multiplikation, Schein, Vignette) wirkt auf sie wie bisher.
 - **Leuchtende Quellen**: Helligkeit × `BALANCE.post3d.emit.{fire, flash, tracer, windows, lamps}`, nur bei `renderer.hdr` (sonst 1).
 - **Zusammensetzen** (`Post3D.end`, ein Shader): Kontaktschatten → Dunst → `+ texture(tBloom) · uBloom` → Tonkurve (nur bei `renderer.hdr`;
   sonst abschneiden wie früher) → bestehende Farbabstimmung → Ausgabe. Bei Stufe `aa` in ein 8-Bit-Zwischenbild (`Post3D.ldr`), dann

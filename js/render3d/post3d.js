@@ -183,8 +183,9 @@ export class Post3D {
   }
 
   /**
-   * HDR-Zwischenbild bei 1 abschneiden (nur bei this.float nötig): vor und nach der Lichtstimmung (renderer3d.js weather3dPass), damit
-   * alles bis dahin wie im 8-Bit-Bild aussieht. Werte über 1 entstehen danach nur in additiven Durchläufen („Lichter“, lights3d.js).
+   * HDR-Zwischenbild bei 1 abschneiden (nur bei this.float nötig): nach „Objekte“, vor „Effekte“ (renderer3d.js fx3dPass), damit Gelände
+   * und Objekte wie im 8-Bit-Bild aussehen (sonst hellte die Lichtstimmung Werte über 1 nachts auf). Werte über 1 danach nur von
+   * leuchtenden Effekten (fx3d.js) und Lichtern (lights3d.js).
    */
   clamp(gl) {
     if (!this.float) return;

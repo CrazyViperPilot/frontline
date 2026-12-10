@@ -1236,10 +1236,7 @@ export class Renderer3D extends Renderer {
         gl.autoClear = true;
       }
     }
-    // HDR-Zwischenbild: vor und nach der Lichtstimmung bei 1 abschneiden, damit alles bis hier wie im 8-Bit-Bild aussieht (post3d.js)
-    if (this.hdr) this.post3d.clamp(gl);
     this.screen3d.drawMood(gl, this.mood, this.cssW, this.cssH);
-    if (this.hdr) this.post3d.clamp(gl);
   }
 
   /**
@@ -1295,6 +1292,9 @@ export class Renderer3D extends Renderer {
    * danach Minen und Wegziel auf der 2D-Oberfläche.
    */
   fx3dPass(f) {
+    // HDR-Zwischenbild: Gelände und Objekte bei 1 abschneiden (wie im 8-Bit-Bild, Nacht und Winter unverändert); Werte über 1 erst
+    // ab hier, von leuchtenden Effekten und Lichtern (post3d.js clamp, BALANCE.post3d.emit)
+    if (this.hdr) this.post3d.clamp(this.gl);
     this.sync3d();
     const g = this.game;
     const relief = f.relief;

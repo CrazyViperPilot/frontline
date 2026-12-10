@@ -40,9 +40,10 @@ test('Spurenkarte bleibt unter der Texturgrenze und ist auf Niedrig aus', () => 
   assert.equal(BALANCE.detail3d.levels.low.tracks, false);
 });
 
-test('Spurenfarbe wird vor der Nässe gemischt und der Boden-Shader behält seinen Abschluss', () => {
+test('Spurenfarbe wird vor der Nässe gemischt und der Boden-Shader behält Nässe und Abschluss', () => {
   const tracks = FS_GROUND3D.indexOf('texture2D(uTracks, vPos * uTrackScale)');
   const wet = FS_GROUND3D.indexOf('if (uWet > 0.001');
-  assert.ok(tracks > 0 && wet > tracks);
-  assert.ok(FS_GROUND3D.endsWith('gl_FragColor = vec4(col, 1.0);\n}'));
+  const pts = FS_GROUND3D.lastIndexOf('shadePoints(');
+  assert.ok(tracks > 0 && wet > tracks && pts > wet);
+  assert.ok(FS_GROUND3D.includes('gl_FragColor = vec4(col, 1.0);') && FS_GROUND3D.includes('gl_FragColor = glossOut(col, pt);'));
 });

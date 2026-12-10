@@ -15,12 +15,12 @@ import { Ground3D } from './ground3d.js';
 import { Tracks3D } from './tracks3d.js';
 import { Billboards } from './billboards.js';
 import { Units3D } from './units3d.js';
-import { setGlossFrame, glossLift } from './shade3d.js';
+import { setGlossFrame, setPointLights, glossLift } from './shade3d.js';
 import { Wrecks3D } from './wrecks3d.js';
 import { Fog3D } from './fog3d.js';
 import { Weather3D, weatherShares } from './weather3d.js';
 import { setKitWet, setKitGlow, setKitWear } from './kit3d.js';
-import { Lights3D, GLOW, glowOf, nightOf, elevOf, lightSources, flashSources, flashOf } from './lights3d.js';
+import { Lights3D, GLOW, glowOf, nightOf, elevOf, lightSources, flashSources, fireSources, selectCombatLights, flashOf } from './lights3d.js';
 import { Screen3D } from './screen3d.js';
 import { Post3D } from './post3d.js';
 import { Fx3D, aftermath3d, effect3d, shell3d, missile3d, MISSILE_TRAIL, smoke3d, steam3d, citySmoke3d, isWaterImpact, fordVehicles, fordWake3d } from './fx3d.js';
@@ -482,6 +482,7 @@ export class Renderer3D extends Renderer {
     this.dofLevel = !!L.dof; // Tilt-Shift der Stufe (dofOn dazu: Schalter des Spielers)
     this.fogOn = !!L.fog && !this.noFog; // Höhennebel (fog3dpost.js), nur mit post und Tiefenbild
     this.shaftsOn = !!L.shafts && this.fogOn; // Lichtschächte im Höhennebel (Shafts3D), nur mit Sonnenschatten
+    this.pointLightsOn = !!L.pointLights; // Gefechtslicht (shade3d.js, lights3d.js): echte 3D-Punktlichter nur auf mid/high
     // Landschaft (Paket „Grafik: Landschaft“): Rauschflecken im Boden, erdiger Saum an Wegen, Gras
     const land = BALANCE.land3d;
     this.ground3d.uniforms.uSpots.value = L.land ? land.spots : 0;
@@ -552,6 +553,7 @@ export class Renderer3D extends Renderer {
     this.frame3d = false; // Kamera für dieses Bild noch nicht gesetzt
     this.wires3dShown = false;
     this.ways3dShown = false; // setzt terrain3d, wenn die Bodenschicht in diesem Bild aus three kommt
+    this._combatSpots = null; // Bodenflecken jenseits von N (setzt terrain3d für lights3dPass)
     const post = this.postOn && !this.cubes;
     // alle Durchläufe ins Zwischenbild (HalfFloat bei hdr, wenn das Gerät es kann), dann bearbeitet auf die Leinwand (post3d.js)
     this.hdr = post ? this.post3d.begin(this.gl, this.hdrOn) : false;
@@ -633,6 +635,7 @@ export class Renderer3D extends Renderer {
     if (!this.terrainGL) this.terrainGL = seasonal(buildTerrain(f.g.map, 'gl'), this.season);
     if (this.tracksOn && !this.cubes) this.tracks3d.update(this.gl, f.g, f.shown, f.seen);
     setGlossFrame(this.mood, this.hdr, this.glossOn !== false); // Himmel (envColor), Sonne und HDR auch fürs Wasser (FS_WATER)
+    this._updateCombatLights(f); // Gefechtslicht: stärkste N Punktlichtquellen für Boden und Objekte setzen
     this.ground3d.update(relief, this.terrainGL, this.lightVec(), f.now / 1000, this.season === 'winter' ? 1 : 0, this.cam3, this.mood, this.wet, f.g.map?.flow ?? null); // Wasser: Blick, Stimmung, Flussrichtung; Nässe bei Regen
     this.ways3dShown = !this.cubes;
     this.ways3d.group.visible = this.ways3dShown;
@@ -1275,20 +1278,44 @@ export class Renderer3D extends Renderer {
   }
 
   /**
+   * Gefechtslichter dieses Bildes (Explosionen, Mündungsfeuer; auf mid/high auch Brände von Wracks und Häusern):
+   * Die stärksten N Quellen (selectCombatLights) landen in POINT_LIGHT_UNIFORMS (setPointLights) für Boden und Objekte;
+   * nur Quellen jenseits von N bleiben als additive Bodenflecken (_combatSpots). Stufe low: uPtN = 0, alle Mündungslichter als Flecken.
+   */
+  _updateCombatLights(f) {
+    const cam = this.camera;
+    const c = cam.screenToWorldFlat(this.cssW / 2, this.cssH / 2);
+    const fk = flashOf(this.mood);
+    const shown = (x, y, t) => t === f.team || f.seen(x, y);
+    const flashes = fk > 0 ? flashSources(f.g.effects, shown, c.x, c.y) : [];
+    const on = !!this.pointLightsOn && !this.cubes;
+    if (on && fk > 0) {
+      const fires = fireSources(f.g, f.team, f.seen, f.now / 1000, f.inRect);
+      const { points, spots } = selectCombatLights(flashes.concat(fires), c.x, c.y, BALANCE.lights3d.flash.pointMax);
+      const relief = f.relief;
+      this.pointLightCount = setPointLights(points, (x, y) => (relief ? relief.displayAt(x, y) : 0), this.mood, this.hdr, true);
+      this._combatSpots = spots;
+      this.flashCount = spots.length;
+    } else {
+      this.pointLightCount = setPointLights(null, null, this.mood, this.hdr, false);
+      this._combatSpots = flashes;
+      this.flashCount = flashes.length;
+    }
+    return this._combatSpots;
+  }
+
+  /**
    * Durchlauf „Lichter“ (nach „Wetter“, also über der Lichtstimmung): leuchtende Fenster und Lampen der Gebäude (Ebene GLOW, Baukasten
-   * mit setKitGlow, Tiefentest gegen „Objekte“) und Lichtflecken der Laternen/Häuser/Mündungsfeuer rein additiv direkt in den
-   * WebGL-Bildpuffer (Nebeldämpfung im Shader). Fenster und Laternen nur bei Stimmungen mit glow (Abend, Nacht); Mündungsfeuer
-   * (flashSources) bei jeder Stimmung, tags schwächer (BALANCE.lights3d.flash.mood).
+   * mit setKitGlow, Tiefentest gegen „Objekte“) und Lichtflecken der Laternen/Häuser sowie Gefechtslicht-Quellen jenseits von N
+   * (auf Detailstufe low: alle Mündungsfeuer/Explosionen) rein additiv direkt in den WebGL-Bildpuffer (Nebeldämpfung im Shader).
    */
   lights3dPass(f) {
     const k = glowOf(this.mood);
     this.lights3d.hdr = this.hdr; // leuchtende Fenster und Lampen über 1 (BALANCE.post3d.emit)
     const cam = this.camera;
     const c = cam.screenToWorldFlat(this.cssW / 2, this.cssH / 2); // Bildmitte (Lichtflecken nach Abstand gekürzt)
-    // Mündungsfeuer: auch tags (schwächer), daher läuft der Durchlauf auch ohne glow, sobald geschossen wird
     const fk = flashOf(this.mood);
-    const flashes = fk > 0 ? flashSources(f.g.effects, (x, y, t) => t === f.team || f.seen(x, y), c.x, c.y) : [];
-    this.flashCount = flashes.length; // Prüfskript: Zahl der Mündungslichter im Bild
+    const flashes = this._combatSpots ?? this._updateCombatLights(f);
     const xmasLights = [];
     if (f.g.weather?.christmas) {
       const xk = k > 0 ? Math.max(0.7, k) : 0.35;
@@ -1296,7 +1323,10 @@ export class Renderer3D extends Renderer {
         if (f.inRect(p.x, p.y, 120)) xmasLights.push({ ...p, mul: xk });
       }
     }
-    if (!(k > 0) && !flashes.length && !xmasLights.length) return;
+    if (!(k > 0) && !flashes.length && !xmasLights.length) {
+      this.lights3d.count = 0;
+      return;
+    }
     this.sync3d();
     const relief = f.relief;
     const has3d = (o) => o.kind === 'town' || hasMapTown3d(o);

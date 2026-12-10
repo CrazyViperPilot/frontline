@@ -10,7 +10,7 @@
 //   Körperlisten von nature.js über den Körper-Wandler (solids3d.js modelGeometry), Licht wie die Einheiten (units3d.js).
 // Alles wirft Schatten in die Schattenkarte (Ebene CAST); die gemalten Schatten lässt isoShadows dann weg (natureShadow3d).
 import * as THREE from '../vendor/three/three.module.min.js';
-import { SHADE_GLSL } from './shade3d.js';
+import { SHADE_GLSL, GLOSS_UNIFORMS, POINT_LIGHT_UNIFORMS } from './shade3d.js';
 import { TREE_COLORS, BUSH_COLORS } from '../render/nature.js';
 import { Geo, TREE_VS, TREE_FS, paletteTexture, leafTexture } from './trees3d.js';
 import { modelGeometry, trisOf } from './solids3d.js';
@@ -235,13 +235,16 @@ uniform float uS;
 varying vec3 vN;
 varying vec3 vCol;
 varying float vZ;
+varying vec3 vWPos;
 void main() {
   mat4 m = modelMatrix * instanceMatrix;
   vec3 r = mat3(m) * normal;
   vN = normalize(vec3(r.x, r.z, r.y / uS));
   vCol = color;
   vZ = position.z;
-  gl_Position = projectionMatrix * viewMatrix * m * vec4(position, 1.0);
+  vec4 wp = m * vec4(position, 1.0);
+  vWPos = vec3(wp.x, wp.z, wp.y / uS);
+  gl_Position = projectionMatrix * viewMatrix * wp;
 }`;
 
 const SOLID_FS = `
@@ -249,10 +252,18 @@ uniform vec3 uLight;
 varying vec3 vN;
 varying vec3 vCol;
 varying float vZ;
+varying vec3 vWPos;
 ${SHADE_GLSL}
 void main() {
   float ao = vZ < 4.0 ? 0.82 + 0.18 * max(0.0, vZ) / 4.0 : 1.0; // bodennah etwas dunkler
-  gl_FragColor = vec4(min(shade(vCol, normalize(vN), uLight) * ao, vec3(1.0)), 1.0); // Licht: shade3d.js
+  vec3 n = normalize(vN);
+  vec3 base = shade(vCol, n, uLight) * ao;
+  if (uPtN > 0) {
+    vec3 pt = shadePoints(vCol, n, vWPos, eyeDir(), vec2(0.0));
+    gl_FragColor = glossOut(base, pt);
+  } else {
+    gl_FragColor = vec4(min(base, vec3(1.0)), 1.0); // Licht: shade3d.js
+  }
 }`;
 
 // ---------- Natur im Bild ----------
@@ -273,6 +284,8 @@ export class Nature3D {
         uLeaf: { value: leafTexture() },
         uRows: { value: PALETTES.length },
         uSnowCol: { value: new THREE.Vector3(...hex(TREE_COLORS.snow[0])) },
+        ...GLOSS_UNIFORMS,
+        ...POINT_LIGHT_UNIFORMS,
       },
       vertexShader: TREE_VS,
       fragmentShader: TREE_FS,
@@ -280,7 +293,7 @@ export class Nature3D {
     });
     this.bushMat.shadowSide = THREE.DoubleSide; // Ruten und Wedel sind dünn
     this.solidMat = new THREE.ShaderMaterial({
-      uniforms: { uLight: this.uLight, uS: { value: HEIGHT_SCALE } },
+      uniforms: { uLight: this.uLight, uS: { value: HEIGHT_SCALE }, ...GLOSS_UNIFORMS, ...POINT_LIGHT_UNIFORMS },
       vertexShader: SOLID_VS,
       fragmentShader: SOLID_FS,
       vertexColors: true,

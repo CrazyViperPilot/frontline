@@ -12,7 +12,7 @@ import { modelGeometry, trisOf } from './solids3d.js';
 import { HEIGHT_SCALE } from './camera3d.js';
 import { CAST } from './sun3d.js';
 import { ISO_SCALE } from './units3d.js';
-import { SHADE_GLSL, GLOSS_VS_GLSL, GLOSS_UNIFORMS } from './shade3d.js';
+import { SHADE_GLSL, GLOSS_VS_GLSL, GLOSS_UNIFORMS, POINT_LIGHT_UNIFORMS } from './shade3d.js';
 
 const TAU = Math.PI * 2;
 const INIT_CAP = 32; // Startkapazität je InstancedMesh; wächst bei Bedarf (Verdopplung)
@@ -44,6 +44,7 @@ varying vec3 vCol;
 varying float vZ;
 varying vec2 vGloss;
 varying vec3 vPos;
+varying vec3 vWPos;
 ${GLOSS_VS_GLSL}
 void main() {
   mat4 m = modelMatrix * instanceMatrix;
@@ -53,7 +54,9 @@ void main() {
   vZ = position.z;
   vGloss = glossOf(aGloss);
   vPos = position;
-  gl_Position = projectionMatrix * viewMatrix * m * vec4(position, 1.0);
+  vec4 wp = m * vec4(position, 1.0);
+  vWPos = vec3(wp.x, wp.z, wp.y / uS);
+  gl_Position = projectionMatrix * viewMatrix * wp;
 }`;
 
 const VS_FADE = `
@@ -66,6 +69,7 @@ varying float vZ;
 varying float vFade;
 varying vec2 vGloss;
 varying vec3 vPos;
+varying vec3 vWPos;
 ${GLOSS_VS_GLSL}
 void main() {
   mat4 m = modelMatrix * instanceMatrix;
@@ -76,7 +80,9 @@ void main() {
   vFade = aFade;
   vGloss = glossOf(aGloss);
   vPos = position;
-  gl_Position = projectionMatrix * viewMatrix * m * vec4(position, 1.0);
+  vec4 wp = m * vec4(position, 1.0);
+  vWPos = vec3(wp.x, wp.z, wp.y / uS);
+  gl_Position = projectionMatrix * viewMatrix * wp;
 }`;
 
 // Verkohlt matt mit einzelnen blanken Kanten: nur Metallteile an streifenden Kanten und stellenweise (deterministisch in Modellkoordinaten)
@@ -95,6 +101,7 @@ varying vec3 vCol;
 varying float vZ;
 varying vec2 vGloss;
 varying vec3 vPos;
+varying vec3 vWPos;
 ${SHADE_GLSL}
 ${WRECK_EDGE_GLSL}
 void main() {
@@ -102,7 +109,8 @@ void main() {
   vec3 n = normalize(vN);
   vec3 eye = eyeDir();
   vec2 gm = wreckGloss(vGloss, n, eye, vPos);
-  gl_FragColor = glossOut(shadeGloss(vCol, n, uLight, gm) * ao, shadeSpec(vCol, n, uLight, eye, gm) * ao); // Licht und Glanz: shade3d.js
+  vec3 pt = shadePoints(vCol, n, vWPos, eye, gm);
+  gl_FragColor = glossOut(shadeGloss(vCol, n, uLight, gm) * ao, shadeSpec(vCol, n, uLight, eye, gm) * ao + pt); // Licht, Glanz und Gefechtslicht: shade3d.js
 }`;
 
 const FS_FADE = `
@@ -113,6 +121,7 @@ varying float vZ;
 varying float vFade;
 varying vec2 vGloss;
 varying vec3 vPos;
+varying vec3 vWPos;
 ${SHADE_GLSL}
 ${WRECK_EDGE_GLSL}
 void main() {
@@ -120,7 +129,8 @@ void main() {
   vec3 n = normalize(vN);
   vec3 eye = eyeDir();
   vec2 gm = wreckGloss(vGloss, n, eye, vPos);
-  gl_FragColor = vec4(min(shadeGloss(vCol, n, uLight, gm) * ao + shadeSpec(vCol, n, uLight, eye, gm) * ao, vec3(1.0)), vFade);
+  vec3 pt = shadePoints(vCol, n, vWPos, eye, gm);
+  gl_FragColor = vec4(min(shadeGloss(vCol, n, uLight, gm) * ao + shadeSpec(vCol, n, uLight, eye, gm) * ao + pt, vec3(1.0)), vFade);
 }`;
 
 const _mat = new THREE.Matrix4();
@@ -182,7 +192,7 @@ export function wreckPose(w, hasTurret = true) {
 export class Wrecks3D {
   constructor() {
     this.uLight = { value: new THREE.Vector3(0, 0, 1) };
-    const uniforms = { uLight: this.uLight, uS: { value: HEIGHT_SCALE }, ...GLOSS_UNIFORMS };
+    const uniforms = { uLight: this.uLight, uS: { value: HEIGHT_SCALE }, ...GLOSS_UNIFORMS, ...POINT_LIGHT_UNIFORMS };
     this.material = new THREE.ShaderMaterial({
       uniforms,
       vertexShader: VS_OPAQUE,

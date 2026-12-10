@@ -1,8 +1,21 @@
 // Tag und Nacht 3D (render3d/lights3d.js): Lichtquellen aus der Objektliste, Werte je Lichtstimmung.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lightSources, glowOf, nightOf, elevOf, Lights3D, flashSources, flashOf } from '../js/render3d/lights3d.js';
+import { lightSources, glowOf, nightOf, elevOf, Lights3D, flashSources, fireSources, selectCombatLights, flashOf } from '../js/render3d/lights3d.js';
 import { BALANCE } from '../js/data/balance.js';
+import { MAX_POINT_LIGHTS, POINT_LIGHT_UNIFORMS, SHADE_GLSL, setPointLights, shadePointsJs } from '../js/render3d/shade3d.js';
+import { Units3D } from '../js/render3d/units3d.js';
+import { Wrecks3D } from '../js/render3d/wrecks3d.js';
+import { Props3D } from '../js/render3d/props3d.js';
+import { Bridge3D } from '../js/render3d/bridge3d.js';
+import { Trees3D } from '../js/render3d/trees3d.js';
+import { Nature3D } from '../js/render3d/nature3d.js';
+import { Ground3D, FS_GROUND3D, FS_WATER } from '../js/render3d/ground3d.js';
+import { Ways3D, FS_TILE } from '../js/render3d/ways3d.js';
+import { makeKitMaterial } from '../js/render3d/kit3d.js';
+import { Game } from '../js/game/game.js';
+import { Camera } from '../js/render/camera.js';
+import { makeRenderer3D } from '../tools/node3d.mjs';
 
 test('Lichtquellen: Laternen (nicht zerstört) und Häuser mit Fenstern, sonst nichts', () => {
   const items = [
@@ -128,4 +141,187 @@ test('Leuchtende Quellen: Kriegsnebel dämpft Fenster und Köpfe weiter im Shade
   const fs = src.slice(src.indexOf('const FS = `'), src.indexOf('/** Stärke des Lichter'));
   assert.ok(fs.indexOf('vec3 c = vCol.rgb * f;') < fs.indexOf('c *= 1.0 - (1.0 - vis)'), 'Stärke (mit Faktor) vor der Nebelmaske');
   assert.ok(fs.indexOf('c *= 1.0 - (1.0 - vis)') < fs.indexOf('gl_FragColor'), 'Maske multipliziert zuletzt');
+});
+
+test('Gefechtslicht: Werte in BALANCE.lights3d.flash und Schalter je Detailstufe (low aus, mid/high an)', () => {
+  const F = BALANCE.lights3d.flash;
+  assert.ok(Number.isInteger(F.pointMax) && F.pointMax >= 1 && F.pointMax === MAX_POINT_LIGHTS);
+  assert.ok(F.pointHeight > 0 && F.boomHeight >= F.pointHeight);
+  assert.ok(F.pointDiffuse > 0 && F.pointSpec > 0 && F.pointHdr >= 1);
+  assert.ok(F.fire && F.fire.r > 0 && F.fire.k > 0 && F.fire.houseR >= F.fire.r && F.fire.houseK >= F.fire.k);
+  assert.equal(F.fire.color.length, 3);
+  assert.ok(F.fire.flicker > 0 && F.fire.flicker < 0.5 && F.fire.speed > 0);
+  const L = BALANCE.detail3d.levels;
+  assert.equal(L.low.pointLights, false, 'Stufe low unverändert (keine Punktlicht-Schleife)');
+  assert.equal(L.mid.pointLights, true);
+  assert.equal(L.high.pointLights, true);
+});
+
+test('Gefechtslicht: selectCombatLights wählt stärkste N Quellen nahe der Bildmitte, Rest bleibt als Bodenfleck', () => {
+  const mk = (id, x, y, r, k) => ({ id, x, y, r, k, color: [255, 180, 90] });
+  const list = [
+    mk('weakNear', 10, 0, 30, 0.3),
+    mk('boomMid', 120, 0, 120, 1.1),
+    mk('cannonNear', 40, 0, 72, 0.9),
+    mk('cannonFar', 1800, 0, 72, 0.9),
+    mk('zero', 0, 0, 50, 0),
+  ];
+  const { points, spots } = selectCombatLights(list, 0, 0, 2);
+  assert.equal(points.length, 2);
+  assert.equal(spots.length, 2, 'ungültige Quelle (k = 0) verworfen, Rest als Bodenflecken');
+  assert.equal(points[0].id, 'boomMid', 'starke Explosion schlägt schwaches Gewehr');
+  assert.equal(points[1].id, 'cannonNear', 'nähere Kanone schlägt ferne Kanone');
+  assert.ok(spots.some((p) => p.id === 'cannonFar') && spots.some((p) => p.id === 'weakNear'));
+  // Bei gleicher Stärke gewinnt immer die nähere Quelle
+  const eq = Array.from({ length: 12 }, (_, i) => mk(`e${i}`, i * 100, 0, 70, 0.8));
+  const sel = selectCombatLights(eq, 0, 0, 4);
+  assert.deepEqual(sel.points.map((p) => p.id), ['e0', 'e1', 'e2', 'e3']);
+  assert.equal(sel.spots.length, 8);
+  // max = 0 (Stufe low): keine Punktlichter, alle gültigen Quellen als Bodenflecken
+  const off = selectCombatLights(eq, 0, 0, 0);
+  assert.equal(off.points.length, 0);
+  assert.equal(off.spots.length, 12);
+});
+
+test('Gefechtslicht: fireSources liefert ruhig flackernde Brände aus Wracks, Häusern, Gebäuden und Fahrzeugen', () => {
+  const game = {
+    time: 100,
+    wrecks: [
+      { id: 1, x: 100, y: 100, t0: 95, kind: 'unit' }, // brennt (Alter 5 s < 20 s)
+      { id: 2, x: 200, y: 100, t0: 70, kind: 'unit' }, // zu alt (30 s)
+      { id: 3, x: 300, y: 100, t0: 98, kind: 'unit', small: true }, // klein, kein Brand
+      { id: 4, x: 400, y: 100, t0: 95, kind: 'building' }, // Gebäudewrack (größer)
+    ],
+    houses: [
+      { id: 10, x: 500, y: 100, alive: true, ruined: false, hp: 20, maxHp: 100, team: 1, pw: 60, ph: 50 }, // brennt
+      { id: 11, x: 600, y: 100, alive: true, ruined: false, hp: 90, maxHp: 100, team: 0 }, // gesund
+      { id: 12, x: 700, y: 100, alive: true, ruined: true, hp: 0, maxHp: 100, team: 0 }, // Ruine
+    ],
+    buildings: [
+      { id: 20, x: 800, y: 100, alive: true, built: true, hp: 10, maxHp: 100, team: 0, def: {} }, // brennt
+    ],
+    units: [
+      { id: 30, x: 900, y: 100, alive: true, hp: 10, maxHp: 100, team: 0, def: { armor: 'heavy' } }, // brennt (< 15 %)
+      { id: 31, x: 950, y: 100, alive: true, hp: 5, maxHp: 100, team: 0, def: { armor: 'inf' } }, // Infanterie brennt nicht
+    ],
+  };
+  const allSeen = () => true;
+  const f1 = fireSources(game, 0, allSeen, 10.0);
+  const f2 = fireSources(game, 0, allSeen, 10.5);
+  assert.equal(f1.length, 5, 'Wrack, Gebäudewrack, Haus, Militärgebäude, Fahrzeug');
+  assert.deepEqual(f1.map((p) => p.x), [100, 400, 500, 800, 900]);
+  assert.ok(f1[1].r > f1[0].r, 'Gebäudewrack größer als Fahrzeugwrack');
+  assert.ok(f1.every((p) => p.fire && p.k > 0 && p.r > 0));
+  // Deterministisches ruhiges Flackern: gleicher Zeitpunkt = gleicher Wert, leichter Unterschied über 0,5 s
+  assert.deepEqual(fireSources(game, 0, allSeen, 10.0), f1);
+  assert.ok(f1.some((p, i) => Math.abs(p.k - f2[i].k) > 1e-4 && Math.abs(p.k - f2[i].k) < p.k * 0.25));
+  // Sichtprüfung: verdecktes gegnerisches Wrack und Haus leuchten nicht
+  const noneSeen = () => false;
+  const ownOnly = fireSources(game, 0, noneSeen, 10.0);
+  assert.deepEqual(ownOnly.map((p) => p.x), [800, 900], 'nur eigene brennende Gebäude/Fahrzeuge ohne Sicht');
+});
+
+test('Gefechtslicht: shadePoints (GLSL und JS-Spiegel) mit Abfall, Ausrichtung, Glanz und ohne Texturzugriff', () => {
+  assert.ok(SHADE_GLSL.includes('vec3 shadePoints(') && SHADE_GLSL.includes('vec3 specLobe('));
+  assert.ok(SHADE_GLSL.includes(`uniform vec4 uPtPos[${MAX_POINT_LIGHTS}]`) && SHADE_GLSL.includes('uniform int uPtN;'));
+  assert.ok(!/texture/.test(SHADE_GLSL), 'SHADE_GLSL ohne Texturzugriff');
+  assert.ok(FS_GROUND3D.includes('shadePoints(') && FS_WATER.includes('shadePoints(') && FS_TILE.includes('shadePoints('));
+
+  const light = { pos: [0, 0, 20], r: 100, col: [1, 0.6, 0.25] };
+  const eye = [0, -0.8, 0.6];
+  const nUp = [0, 0, 1];
+  const nDown = [0, 0, -1];
+  const near = shadePointsJs([0.5, 0.5, 0.5], nUp, [10, 0, 0], eye, [0, 0], [light]);
+  const mid = shadePointsJs([0.5, 0.5, 0.5], nUp, [50, 0, 0], eye, [0, 0], [light]);
+  const out = shadePointsJs([0.5, 0.5, 0.5], nUp, [120, 0, 0], eye, [0, 0], [light]);
+  const back = shadePointsJs([0.5, 0.5, 0.5], nDown, [10, 0, 0], eye, [0, 0], [light]);
+  assert.ok(near[0] > mid[0] && mid[0] > 0, 'Abfall mit Entfernung');
+  assert.deepEqual(out, [0, 0, 0], 'außerhalb des Radius 0');
+  assert.deepEqual(back, [0, 0, 0], 'abgewandte Fläche 0');
+  // Glanzfläche bekommt zusätzlichen Glanz (specLobe): Punkt auf der Spiegelachse gegenüber eye
+  const eyeSpec = [0, -0.6, 0.8];
+  const matte = shadePointsJs([0.4, 0.4, 0.4], nUp, [0, -15, 0], eyeSpec, [0, 0], [light]);
+  const glossy = shadePointsJs([0.4, 0.4, 0.4], nUp, [0, -15, 0], eyeSpec, [0.8, 0.9], [light]);
+  assert.ok(glossy[0] > matte[0], 'Metallglanz hebt die Glanzspitze an');
+});
+
+test('Gefechtslicht: gemeinsame POINT_LIGHT_UNIFORMS in allen Materialien und setPointLights (Nacht, HDR, low)', () => {
+  const gl = { capabilities: { getMaxAnisotropy: () => 4 }, initTexture() {} };
+  const u3 = new Units3D();
+  const w3 = new Wrecks3D();
+  const p3 = new Props3D();
+  const b3 = new Bridge3D();
+  const t3 = new Trees3D();
+  const n3 = new Nature3D();
+  const g3 = new Ground3D(gl);
+  const wy3 = new Ways3D(gl, g3);
+  const kitMat = makeKitMaterial();
+  const tile = wy3.makeTile(0, 0);
+  try {
+    const mats = [u3.material, w3.material, w3.fadeMaterial, p3.mats.get('o'), b3.mat, t3.material, n3.bushMat, n3.solidMat, g3.groundMat, g3.water.material, tile.mesh.material, kitMat];
+    for (const m of mats) {
+      for (const k of Object.keys(POINT_LIGHT_UNIFORMS)) assert.equal(m.uniforms[k], POINT_LIGHT_UNIFORMS[k], `Uniform ${k} geteilt`);
+    }
+    const src = [{ x: 100, y: 200, z: 20, r: 100, k: 1, color: [255, 160, 72] }];
+    // low / aus
+    assert.equal(setPointLights(src, () => 5, 'night', true, false), 0);
+    assert.equal(POINT_LIGHT_UNIFORMS.uPtN.value, 0);
+    // Nacht ohne HDR vs mit HDR (Stimmungsausgleich hebt Rot gegenüber Blau an, HDR verstärkt um pointHdr)
+    assert.equal(setPointLights(src, () => 5, 'night', false, true), 1);
+    assert.equal(POINT_LIGHT_UNIFORMS.uPtN.value, 1);
+    assert.deepEqual(POINT_LIGHT_UNIFORMS.uPtPos.value[0].toArray(), [100, 200, 25, 0.01]);
+    const ldrR = POINT_LIGHT_UNIFORMS.uPtCol.value[0].x;
+    const ldrB = POINT_LIGHT_UNIFORMS.uPtCol.value[0].z;
+    assert.ok(ldrR > ldrB * 4, 'Nacht-Stimmungsausgleich hält Gefechtslicht warm-orange');
+    assert.equal(setPointLights(src, () => 5, 'night', true, true), 1);
+    assert.ok(Math.abs(POINT_LIGHT_UNIFORMS.uPtCol.value[0].x - ldrR * BALANCE.lights3d.flash.pointHdr) < 1e-6, 'HDR verstärkt um pointHdr');
+  } finally {
+    setPointLights(null, null, null, false, false);
+    u3.dispose();
+    w3.dispose();
+    p3.dispose();
+    b3.dispose();
+    t3.dispose();
+    n3.dispose();
+    g3.dispose();
+    wy3.dispose();
+    kitMat.dispose();
+  }
+});
+
+test('Gefechtslicht im Renderer3D: Stufe low unverändert (uPtN = 0, alle Flecken), mid/high N Punktlichter + Restflecken', () => {
+  const g = new Game({ seed: 3 });
+  const cam = new Camera(BALANCE.map.width, BALANCE.map.height);
+  cam.resize(800, 600);
+  cam.centerOn(1000, 1000);
+  // 12 Explosionen + 2 brennende Wracks um die Bildmitte
+  for (let i = 0; i < 12; i++) {
+    g.effects.push({ type: 'explosion', x: 950 + i * 20, y: 1000, x2: 950 + i * 20, y2: 1000, team: 0, t: 0.05, snd: null, life: 0.5 });
+  }
+  g.wrecks.push({ id: 901, x: 1000, y: 1020, t0: g.time - 2, kind: 'unit', type: 'tank', angle: 0 });
+  g.wrecks.push({ id: 902, x: 1040, y: 1020, t0: g.time - 3, kind: 'building', as: 'house', w: 60, h: 60, hgt: 24 });
+  const r = makeRenderer3D(g, cam, { detail: 'low' });
+  try {
+    r.revealAll = true;
+    r.mood = 'night';
+    r.render();
+    assert.equal(r.pointLightCount, 0, 'Stufe low: keine 3D-Punktlichter');
+    assert.equal(POINT_LIGHT_UNIFORMS.uPtN.value, 0, 'Stufe low: uPtN = 0');
+    assert.equal(r.flashCount, 12, 'Stufe low: alle 12 Explosionen als Bodenflecken, keine Brände dazu');
+
+    r.setDetail('high');
+    r.render();
+    const N = BALANCE.lights3d.flash.pointMax;
+    assert.equal(r.pointLightCount, N, 'Stufe high: stärkste N als Punktlichter');
+    assert.equal(POINT_LIGHT_UNIFORMS.uPtN.value, N);
+    assert.equal(r.flashCount, 14 - N, 'Stufe high: nur Quellen jenseits von N als additive Bodenflecken');
+
+    r.setDetail('mid');
+    r.render();
+    assert.equal(r.pointLightCount, N, 'Stufe mid: ebenfalls N Punktlichter');
+    assert.equal(r.flashCount, 14 - N);
+  } finally {
+    setPointLights(null, null, null, false, false);
+    r.dispose();
+  }
 });

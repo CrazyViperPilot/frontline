@@ -1,0 +1,1 @@
+**Gefechtslicht** (§7 „Wetter und Jahreszeiten“, nur Bild, 3D Mittel/Hoch): Die stärksten 8 Lichtquellen aus Explosionen, Mündungsfeuer und ruhig flackernden Bränden (Wracks, Häuser) beleuchten Boden, Wasser, Fahrzeuge und Natur als echte 3D-Punktlichter mit Abfall, Glanz und HDR; nur Quellen darüber bleiben additive Bodenflecken, Detailstufe „Niedrig“ bleibt unverändert.

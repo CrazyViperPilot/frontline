@@ -34,14 +34,13 @@ function scene() {
   return { g, c, a, hall, m };
 }
 
-test('Lager: eines im Radius des Rathauses (das Hauptlager) und je eines im Radius jeder vorderen FOB; die Lagerhalle ist stillgelegt', () => {
+test('Lager: im gesamten Stadtgebiet frei baubar und je eines im Radius jeder vorderen FOB; die Lagerhalle ist stillgelegt', () => {
   const g = new Game({ seed: 3, startMoney: 5000 });
   const c = g.city[0];
   const m = g.mainFob(0);
   const p = spot(g, 2, 2);
   const home = g.issue(0, { type: 'city', kind: 'depot', c0: p.c, r0: p.r, c1: p.c + 1, r1: p.r + 1 });
-  assert.equal(home.ok, false);
-  assert.match(home.reason, /schon ein Lager/, 'am Rathaus steht das Hauptlager');
+  assert.equal(home.ok, true, home.reason);
   assert.match(g.issue(0, { type: 'city', kind: 'warehouse', c0: p.c, r0: p.r, c1: p.c + 1, r1: p.r + 1 }).reason, /nicht mehr baubar/);
   const f = fobAt(g, 0, m.x, m.y);
   const q = spot(g, 2, 2, 0, f);

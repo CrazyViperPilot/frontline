@@ -3,6 +3,7 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
+- v5.404: **Lager im gesamten Stadtgebiet** (§15 „Stadt“ / „Straßentransport“): Lager sind im gesamten eigenen Stadtgebiet frei baubar, nicht mehr nur im Radius der Hauptstadt; im Radius jeder vorderen FOB bleibt die Grenze von einem Lager bestehen. Cache v411.
 - v5.403: **Weiche Schatten** (Ansicht 3D, nur Bild): Auf „Hoch“ werden Schatten am Fuß des Werfers scharf und mit Abstand weicher (PCSS), auf „Mittel“ sorgt feste Poisson-Filterung für weiche Kanten ohne Flimmern (`BALANCE.shadows3d.soft`). Cache v410.
 - v5.402: **Spuren** – Fahrzeuge hinterlassen Ketten- und Reifenspuren, Einschläge Brandringe und Asche; auf verbranntem Boden wächst vorübergehend kein Gras (3D-Detail „Mittel“ und „Hoch“). Cache v410.
 - v5.401: **Kamerawackeln und Feuerschein** (nur Bild): Große Einschläge nahe der Bildmitte lassen das Bild kurz wackeln (Pausenmenü „Bildschirmwackeln“ An/Aus, bei `prefers-reduced-motion` standardmäßig aus, `?shake=0`, Klicks und Minikarte bleiben unberührt); weicher Rauch über Feuer, brennenden Wracks und Häusern leuchtet von unten orange (nachts deutlich, bei HDR über `BALANCE.post3d.emit.fire`). Cache v410.

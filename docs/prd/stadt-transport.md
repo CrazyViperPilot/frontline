@@ -83,8 +83,9 @@ Wege und Lasten liegen in einer WeakMap je Stadt und werden nicht gespeichert, d
   Außenlager mit Weg zum Hauptlager, zählt der kürzere der beiden Wege (Entfernung, Stau und Last auf ihm); das Infofeld nennt dann
   „Weg zum Außenlager“. Eine Kaserne neben einem Lager an der Front bildet also mit voller Versorgung aus.
 - **Außenlager (Pakete „Lagerhalle 1“, „Ein Lagertyp“, Werte `CITY.warehouse`):** Seit dem Paket „Ein Lagertyp“ gibt es nur noch das
-  **Lager** (Großbau 2 × 2, 300 Geld, Strom 2); die Lagerhalle ist stillgelegt. Je eines darf im Bau- und Sichtradius des Rathauses (das
-  **Hauptlager**, §15 „Stadt“) und jeder eigenen fertigen vorderen FOB stehen (`perFob`). Jedes Lager außer dem Hauptlager ist ein
+  **Lager** (Großbau 2 × 2, 300 Geld, Strom 2); die Lagerhalle ist stillgelegt. Lager sind im gesamten eigenen Stadtgebiet frei baubar
+  (nicht mehr auf den Radius des Rathauses beschränkt); im Bau- und Sichtradius jeder eigenen fertigen vorderen FOB bleibt die Grenze von
+  höchstens einem Lager (`perFob`). Jedes Lager außer dem Hauptlager (§15 „Stadt“) ist ein
   **Außenlager**: Wie jede Stadtzelle nur im Baugebiet, also nicht in der Konfliktzone; es braucht eine Straße zum Hauptlager.
   Über seinen Straßenweg füllt es sich je Sorte (Baumaterial, Munition, Treibstoff) aus dem Hauptlager (Paket „Zulauf nach Straße“):
   so viel, wie der Weg nach allen anderen Flüssen frei hat (kleinste Restkapazität seiner Zellen, ohne Stau zu machen), mindestens aber

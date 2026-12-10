@@ -204,7 +204,7 @@ export const KEYS = [
     `nach jedem Start und jeder Landung ist der Luftraum ${AIR.heli.sep} s gesperrt, mit Tower ${AIR.heli.sepAtc} s; ` +
     `bei knappem Treibstoff oder leeren Waffen fliegt er selbst heim · gebaut an einer Straße oder einem Rollfeld mit Bahn; ` +
     `ausgebildet über eine Straße zum Lager oder einen Kerosintank bzw. ein Munitionslager mit Straße im Umkreis`],
-  ['Außenlager', `Jedes Lager außer dem Hauptlager (je eines im Radius jeder vorderen FOB, ersetzt die frühere Lagerhalle): füllt sich über die ` +
+  ['Außenlager', `Jedes Lager außer dem Hauptlager (im gesamten Stadtgebiet frei baubar sowie je eines im Radius jeder vorderen FOB, ersetzt die frühere Lagerhalle): füllt sich über die ` +
     `Straße aus dem Hauptlager mit Baumaterial, Munition und Treibstoff (bis ${BALANCE.logistics.capitalCap} je Sorte; im Hauptlager bleiben ${CITY.warehouse.keep}); ` +
     `LKW laden dort (Laden und Lager anklicken oder Rechtsklick) · Einheiten im Umkreis von ${CITY.warehouse.radius} px füllen nach. Das Lager füllt auch vordere FOBs bis ${CITY.warehouse.feed.reach} px selbst auf (nahe zuerst) · ` +
     `Kaserne, Fabrikhalle und Heliport in seiner Nähe werden über es versorgt (kürzerer Weg als zum Hauptlager) · zerstört ist sein Vorrat verloren`],

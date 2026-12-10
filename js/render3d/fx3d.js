@@ -14,6 +14,13 @@
 // Gruppen werden von hinten nach vorn sortiert, innerhalb einer Gruppe bleibt die Malreihenfolge der gemalten Fassung.
 // Lichtblitz: Leuchtfleck in der Luft, der gemalte Feuerschein am Boden; ein echtes Punktlicht bräuchte Lichtquellen in allen
 // Shadern (Baukasten, Natur, Props, Einheiten, Boden) und gehört zum Paket „Tag und Nacht 3D“.
+//
+// Leuchtende Quellen (HDR-Bildkette, Paket „Grafik HDR – Leuchtende Quellen“): Was glüht, schreibt bei renderer.hdr Werte über 1 ins
+// Zwischenbild (Tonkurve und Bloom machen daraus weißgelbe Kerne und Schein). Jedes Teilchen trägt eine Leuchtart (EMIT: Feuer, Blitz,
+// Leuchtspur) und ein Gewicht 0 … 1 (heiße Kerne 1, Schein und Abkühlendes weniger); der Fragment-Shader multipliziert nur die Farbe
+// (nie die Deckkraft, die Mischung ist vormultipliziert) mit 1 + (Faktor − 1) · Gewicht. Faktoren: BALANCE.post3d.emit.{fire, flash,
+// tracer} als Uniform uEmit; ohne hdr (Stufe Niedrig, Geräte ohne Fließkomma-Zwischenbild) immer 1, das Bild bleibt pixelgleich.
+// Rauch, Staub, Erdklumpen, Brocken und Nebelwände haben Leuchtart 0 und bleiben bei 1.
 import * as THREE from '../vendor/three/three.module.min.js';
 import { clamp } from '../render/color.js';
 import { ease, SIZE, partsOf, scarRng, fireCol, smokeIn, MISSILE, FLAK, GUN_H, HIT_H, AIRBURST_H, ARC } from '../render/fx.js';
@@ -30,6 +37,8 @@ const LINE = 5; // Strich mit runden Enden, Breite von A nach B verlaufend
 export const DISC = 6; // Scheibe mit hartem Rand (Glut, Funken des Feuers)
 export const SMOKE = 7; // weiche Rauchwolke mit Rauschrand und Licht von der Sonne (Detail „Mittel“/„Hoch“, softFx); Drehung = Muster
 const FX = BALANCE.fx3d;
+// Leuchtarten (Attribut aEmit.x; Faktor je Art aus BALANCE.post3d.emit): 0 leuchtet nicht (Rauch, Staub, Erdklumpen, Brocken, Nebelwände)
+export const EMIT = { none: 0, fire: 1, flash: 2, tracer: 3 };
 
 const START = 4096; // Teilchen zu Beginn (50 Explosionen ≈ 1 500); wächst bei Bedarf (verdoppelt, neue Geometrie)
 // Tiefenversatz zum Betrachter (Welt-px) je Effekt: Feuerball vor der getroffenen Einheit, Rauch vor dem eigenen Dach
@@ -43,6 +52,7 @@ attribute vec4 aOff; // Versatz in der Bildebene (Welt-px, y nach oben) an A (xy
 attribute vec4 aW;   // Halbbreite an A, an B, Verlängerung über die Enden, Drehung (Fleck ohne Länge)
 attribute vec4 aCol; // Farbe 0–1, Deckkraft
 attribute vec2 aKind; // Form, Tiefenversatz zum Betrachter (Welt-px)
+attribute vec2 aEmit; // Leuchtart (EMIT), Gewicht 0 … 1
 uniform vec2 uL;     // Sonne in der Bildebene (Einheitsvektor, y nach oben)
 uniform float uPx;   // ein Gerätepixel in Welt-px (Kantenglättung)
 varying vec2 vUv;
@@ -55,8 +65,10 @@ varying float vLen;
 varying float vKind;
 varying float vA0;
 varying float vSeed;
+varying vec2 vEmit;
 void main() {
   vSeed = aW.w;
+  vEmit = aEmit;
   vec4 a = modelViewMatrix * vec4(aA.xyz, 1.0);
   a.xy += aOff.xy;
   vec4 b = modelViewMatrix * vec4(aB, 1.0);
@@ -86,6 +98,7 @@ void main() {
 
 const FS = `
 uniform float uPx;
+uniform vec4 uEmit; // Helligkeitsfaktor je Leuchtart: x (keine) 1, y Feuer, z Blitz, w Leuchtspur; ohne HDR alle 1
 varying vec2 vUv;
 varying vec2 vL;
 varying vec2 vW;
@@ -96,6 +109,7 @@ varying float vLen;
 varying float vKind;
 varying float vA0;
 varying float vSeed;
+varying vec2 vEmit;
 float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) {
   vec2 i = floor(p);
@@ -153,6 +167,8 @@ void main() {
   }
   a *= vCol.a;
   if (a < 0.004) discard;
+  float em = vEmit.x < 0.5 ? 1.0 : vEmit.x < 1.5 ? uEmit.y : vEmit.x < 2.5 ? uEmit.z : uEmit.w;
+  c *= 1.0 + (em - 1.0) * vEmit.y; // Leuchten: nur die Farbe über 1 heben, nie die Deckkraft (ohne HDR em = 1: exakt c)
   gl_FragColor = vec4(c * a, a); // vormultipliert, Mischung ONE, ONE_MINUS_SRC_ALPHA
 }`;
 
@@ -170,7 +186,7 @@ function rgb01(col) {
 }
 
 // Felder je Teilchen (Reihenfolge wie die Attribute)
-const LAYOUT = [['aA', 4], ['aB', 3], ['aOff', 4], ['aW', 4], ['aCol', 4], ['aKind', 2]];
+const LAYOUT = [['aA', 4], ['aB', 3], ['aOff', 4], ['aW', 4], ['aCol', 4], ['aKind', 2], ['aEmit', 2]];
 const STRIDE = LAYOUT.reduce((s, [, n]) => s + n, 0);
 
 export class Fx3D {
@@ -187,10 +203,13 @@ export class Fx3D {
     this.M = new THREE.Matrix4(); // Welt (x, y, Höhe) → Bildraum der Kamera
     this.ax = this.ay = this.ah = 0; // Fußpunkt der aktuellen Gruppe
     this.bias = 0;
+    this.hdr = false; // je Bild vom Renderer gesetzt (renderer.hdr): nur dann heben die Leuchtarten über 1
+    this.emit = 0; // Leuchtart (EMIT) der folgenden Teilchen, glow() setzt sie, group() löscht sie
+    this.emitW = 1; // Gewicht 0 … 1 der Leuchtart
     this.zoom = 1;
     this.box = [0, 0, 0, 0]; // Umriss aller Teilchen in der Bildebene (Welt-px): links, unten, rechts, oben
     this.material = new THREE.ShaderMaterial({
-      uniforms: { uL: { value: new THREE.Vector2(0.6, 0.8) }, uPx: { value: 1 } },
+      uniforms: { uL: { value: new THREE.Vector2(0.6, 0.8) }, uPx: { value: 1 }, uEmit: { value: new THREE.Vector4(1, 1, 1, 1) } },
       vertexShader: VS,
       fragmentShader: FS,
       transparent: true,
@@ -243,6 +262,9 @@ export class Fx3D {
     this.zoom = zoom || 1;
     this.n = 0;
     this.groups.length = 0;
+    this.emit = 0;
+    const E = BALANCE.post3d.emit;
+    this.material.uniforms.uEmit.value.set(1, this.hdr ? E.fire : 1, this.hdr ? E.flash : 1, this.hdr ? E.tracer : 1);
     this.box = [Infinity, Infinity, -Infinity, -Infinity];
     this.material.uniforms.uPx.value = 1 / (this.zoom * (dpr || 1));
     if (light) {
@@ -263,7 +285,14 @@ export class Fx3D {
   group(x, y, h, bias = 0) {
     this.anchor(x, y, h);
     this.bias = bias;
+    this.glow(EMIT.none);
     this.groups.push({ z: this.view(x, y, h)[2] + bias, start: this.n });
+  }
+
+  /** Leuchtart (EMIT) und Gewicht 0 … 1 für die folgenden Teilchen (bis zum nächsten glow oder group); EMIT.none = nicht leuchtend. */
+  glow(kind, w = 1) {
+    this.emit = kind;
+    this.emitW = kind ? w : 0;
   }
 
   /** Fußpunkt für die folgenden Flecken und Striche wechseln, ohne neue Gruppe. */
@@ -295,6 +324,7 @@ export class Fx3D {
     s[i++] = w0; s[i++] = w1; s[i++] = ext; s[i++] = rot;
     s[i++] = c[0]; s[i++] = c[1]; s[i++] = c[2]; s[i++] = Math.min(1, a);
     s[i++] = kind; s[i++] = this.bias;
+    s[i++] = this.emit; s[i++] = this.emitW;
     this.n++;
   }
 
@@ -393,12 +423,16 @@ function explosion3d(fx, e, k, h) {
     const soft = fx.soft;
     fx.blob('#3b3733', Math.cos(s.a) * d + k * S * 7, cy + S * (5 + 16 * k) * (0.4 + s.up * 0.6) - Math.sin(s.a) * d * 0.45, S * (7 + 14 * q) * s.s * (soft ? 1.3 : 1), smokeIn(k), soft ? SMOKE : PUFF, s.a);
   }
+  fx.glow(EMIT.flash); // Blitz
   if (k < 0.25) fx.blob('#fff6d8', 0, cy, S * (16 + 20 * k), 1 - k / 0.25);
   P.fire.forEach((fl, i) => {
     const d = S * (2 + 10 * q) * fl.d;
+    fx.glow(EMIT.fire, clamp(1 - (k * 5 + (i % 3) * 0.5) / 4, 0, 1)); // Feuerball: heiße Stufen der Farbleiter leuchten, abgekühlte nicht
     fx.blob(fireCol(k, i), Math.cos(fl.a) * d, cy - Math.sin(fl.a) * d * 0.6 + fl.up * S * 5 * q, S * (4.5 + 7 * q) * fl.s, 0.95 * Math.pow(1 - k, 1.2), PUFF);
   });
+  fx.glow(EMIT.fire); // heißer Kern
   if (k < 0.4) fx.blob('#fff3c0', 0, cy, S * (5 + 5 * k), 1 - k / 0.4);
+  fx.glow(EMIT.none); // Brocken
   if (S >= 1) {
     const a = Math.min(1, (1 - k) * 2.5) * clamp((k - 0.06) * 12, 0, 1); // erst nach dem Blitz sichtbar
     for (const d of P.debris) {
@@ -410,6 +444,7 @@ function explosion3d(fx, e, k, h) {
     const w = wpx(fx, Math.max(0.6, 1.1 * S)) / 2;
     const a = (1 - k / 0.85) * 0.95;
     const t0 = Math.max(0, k - 0.08);
+    fx.glow(EMIT.flash); // Funken
     for (const sp of P.sparks) {
       const [ax, ay] = arc(sp, sp.up, t0, 52, S);
       const [bx, by] = arc(sp, sp.up, k, 52, S);
@@ -424,7 +459,9 @@ function tracer3d(fx, P, Q, k, pw, flak) {
   const t0 = Math.max(0, h - 0.45);
   const A = lerp3(P, Q, t0);
   const B = lerp3(P, Q, h);
+  fx.glow(EMIT.tracer, 0.6); // Schweif
   fx.seg(flak ? [255, 96, 40] : [255, 176, 64], A, B, 1.7 * pw, 1.7 * pw, 0.38);
+  fx.glow(EMIT.tracer); // glühender Kopf
   fx.seg(flak ? [255, 206, 160] : [255, 248, 214], lerp3(P, Q, t0 + (h - t0) * 0.45), B, 0.65 * pw, 0.65 * pw, flak ? 0.95 : 0.97);
 }
 
@@ -451,6 +488,7 @@ function projectile3d(fx, P, Q, k, pw, snd) {
   const h = Math.min(1, k * 1.15);
   ribbon3d(fx, [lerp3(P, Q, Math.max(0, h - 0.8)), lerp3(P, Q, Math.max(0, h - 0.35)), lerp3(P, Q, h)], 7 * pw, 1.6 * pw, 0.75 * (1 - k * 0.5));
   const H = lerp3(P, Q, h);
+  fx.glow(EMIT.tracer); // Raketenflamme und Kopf
   fx.seg([255, 170, 60], lerp3(P, Q, Math.max(0, h - 0.06)), H, 1.1 * pw, 1.1 * pw, 0.9);
   fx.anchor(H[0], H[1], H[2]);
   fx.blob('#fff0c0', 0, 0, 3.4 * pw, 1);
@@ -459,7 +497,9 @@ function projectile3d(fx, P, Q, k, pw, snd) {
 /** Mündungsfeuer (muzzle): Schein, Stern aus Flammenspitzen in Schussrichtung (vx, vy in der Bildebene, null = nach oben), Kern. */
 function muzzle3d(fx, k, s, vx, vy) {
   const a = 1 - k;
+  fx.glow(EMIT.flash, 0.6); // Schein
   fx.blob('#ffcf70', 0, 0, s * 2.2, 0.55 * a);
+  fx.glow(EMIT.flash);
   const ang = vx === null ? Math.PI / 2 : Math.atan2(vy, vx);
   const L = s * (1.7 - 0.6 * k);
   for (const [g, l] of [[ang, 1.8], [ang + 0.75, 0.8], [ang - 0.75, 0.8], [ang + 2, 0.45], [ang - 2, 0.45]]) {
@@ -473,6 +513,7 @@ function intercept3d(fx, k, s, pw) {
   const a = 1 - k;
   const g = ease(Math.min(1, k * 2));
   fx.blob('#34312e', k * s * 0.5, k * s * 0.4, s * (0.7 + 1.1 * g), 0.85 * clamp(k * 6, 0, 1) * Math.pow(a, 0.6), PUFF);
+  fx.glow(EMIT.flash); // Blitz, Kern und Splitter (die Flakwolke davor leuchtet nicht)
   if (k < 0.35) fx.blob('#fff6d8', 0, 0, s * (1.1 + k * 1.4), 1 - k / 0.35);
   if (k < 0.2) fx.blob('#ffc65a', 0, 0, s * 0.55, 1 - k / 0.2);
   for (let i = 0; i < 7; i++) {
@@ -548,8 +589,11 @@ function flare3d(fx, k, seed, pw) {
     const y = Math.sin(ang) * spread * 0.45 - 60 * k * k; // fächert aus, sinkt immer schneller
     // Rauchspur zurück zum Ausstoßpunkt
     fx.line([236, 233, 226], x * 0.2, -5 * k * k, x, y, 1 * pw, 5 * pw, 0.55 * a, LINE, 0);
+    fx.glow(EMIT.tracer, 0.6);
     fx.blob('#ffd98a', x, y, 14 * pw * (0.6 + 0.4 * a), 0.55 * a); // Schein
+    fx.glow(EMIT.tracer);
     fx.blob('#fffbe8', x, y, 4 * pw, Math.min(1, a * 1.4)); // glühender Kern
+    fx.glow(EMIT.none);
   }
 }
 
@@ -567,9 +611,12 @@ export function missile3d(fx, m, ground, lift, tailLift = lift) {
   const T = [tx, ty, ground(tx, ty) + tailLift];
   fx.group(H[0], H[1], H[2], BIAS.shell);
   ribbon3d(fx, [T, lerp3(T, H, 0.55), lerp3(T, H, 0.93)], 10 * pw, 2.2 * pw, 0.8);
+  fx.glow(EMIT.tracer); // Feuerstrahl und Kopf
   fx.seg([255, 170, 60], lerp3(T, H, back > 0 ? 1 - Math.min(1, 14 / back) : 1), H, 1.8 * pw, 1.4 * pw, 0.95);
   fx.anchor(H[0], H[1], H[2]);
+  fx.glow(EMIT.tracer, 0.6);
   fx.blob('#ffcf70', 0, 0, 10 * pw, 0.5);
+  fx.glow(EMIT.tracer);
   fx.blob('#fff0c0', 0, 0, 4 * pw, 1);
 }
 
@@ -600,7 +647,11 @@ export function shell3d(fx, s, ground) {
   const nx = -cy; // senkrecht dazu (nach oben gedreht)
   const ny = cx;
   fx.anchor(H[0], H[1], H[2]);
-  if (!s.bomb) fx.blob('#ffc35c', -cx * 2.2 * u, -cy * 2.2 * u, 3.4 * u, 0.9);
+  if (!s.bomb) {
+    fx.glow(EMIT.tracer, 0.8); // Glut hinter dem Kopf (der dunkle Körper darunter leuchtet nicht)
+    fx.blob('#ffc35c', -cx * 2.2 * u, -cy * 2.2 * u, 3.4 * u, 0.9);
+    fx.glow(EMIT.none);
+  }
   const body = (ox, oy, half, w, col, a) => fx.line(col, ox - cx * half, oy - cy * half, ox + cx * half, oy + cy * half, w, w, a, LINE, w);
   body(0, 0, 1.65 * u, 1.35 * u + wpx(fx, 0.4), [0, 0, 0], 0.65); // Umriss
   body(0, 0, 1.65 * u, 1.35 * u, '#2e302b', 1);
@@ -716,6 +767,7 @@ function screen3d(fx, s, k, t, seed) {
 /** Feuer (drawFire): Lichtschein, vier flackernde Flammenzungen (rot, orange, gelb), aufsteigende Glut. s = Größe in Welt-px. */
 function fire3d(fx, s, t, seed) {
   const off = (Math.abs(seed) % 101) * 0.7;
+  fx.glow(EMIT.fire, 0.5); // Schein
   fx.blob('#ff9a3c', 0, s * 0.5, s * 2.1, 0.26 + 0.07 * Math.sin(t * 13 + off));
   for (let i = 0; i < 4; i++) {
     const c = Math.abs(i - 1.5);
@@ -724,15 +776,20 @@ function fire3d(fx, s, t, seed) {
     const w = s * (0.34 - c * 0.06);
     const x = (i - 1.5) * s * 0.3;
     const sway = Math.sin(t * 7 + i * 1.3 + off) * s * 0.14;
+    fx.glow(EMIT.fire, 0.6); // außen rot, innen heißer
     fx.line('#d2401a', x, 0, x + sway, h, w, w, 0.85, FLAME);
+    fx.glow(EMIT.fire, 0.85);
     fx.line('#f2862a', x, 0, x + sway * 0.8, h * 0.74, w * 0.72, w * 0.72, 0.85, FLAME);
+    fx.glow(EMIT.fire);
     fx.line('#ffd66e', x, 0, x + sway * 0.6, h * 0.46, w * 0.42, w * 0.42, 0.9, FLAME);
   }
+  fx.glow(EMIT.fire); // Glut
   for (let j = 0; j < 4; j++) {
     const ph = (t * 0.55 + j / 4 + off) % 1;
     const r = Math.max(wpx(fx, 0.35), s * 0.07) * (1 - ph * 0.6);
     fx.blob('#ffb347', Math.sin(j * 2.3 + off + ph * 3) * s * 0.5 + ph * s * 0.4, s * (1 + 3 * ph), r, (1 - ph) * 0.9, DISC);
   }
+  fx.glow(EMIT.none); // die Rauchsäule danach (gleiche Gruppe) leuchtet nicht
 }
 
 /**

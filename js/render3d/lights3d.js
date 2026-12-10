@@ -8,6 +8,12 @@
 //   3. Maske aus dem Kriegsnebel: das Nebel-Netz (fog3d.js, gleiche Uniforms) multipliziert das Lichterbild mit 1 − Deckkraft des Nebels,
 //      damit im Unerkundeten nichts leuchtet und im Erkundeten nur gedämpft.
 // Echte Lichtquellen in allen Shadern (Boden, Einheiten, Bäume) wären teurer; die Flecken geben den Schein der Laternen auf allem darunter.
+//
+// Leuchtende Quellen (HDR-Bildkette, Paket „Grafik HDR – Leuchtende Quellen“): Bei renderer.hdr (Lights3D.hdr, je Bild gesetzt) schreiben
+// leuchtende Fenster und Lampen der Gebäude (Faktor BALANCE.post3d.emit.windows, Stärke über windowGlow) und die Leuchtköpfe der
+// Laternen und Lichterketten (emit.lamps) Werte über 1 ins Zwischenbild; die Tonkurve macht daraus helle Kerne, der Bloom den Schein.
+// Die Lichtflecken am Boden (Schein, Mündungsfeuer und Explosionen als Licht) sind Beleuchtung, keine Quelle: sie bleiben bei 1.
+// Ohne hdr ist jeder Faktor 1, das Bild bleibt pixelgleich. Die Kriegsnebel-Dämpfung multipliziert danach (Unerkundetes bleibt dunkel).
 import * as THREE from '../vendor/three/three.module.min.js';
 import { BALANCE } from '../data/balance.js';
 import { FOG_EXPLORED_ALPHA } from '../render/ground.js';
@@ -195,6 +201,17 @@ export class Lights3D {
     this.group.name = 'lichter';
     this.group.add(this.mesh);
     this.count = 0;
+    this.hdr = false; // je Bild vom Renderer gesetzt (renderer.hdr): nur dann heben die Faktoren der leuchtenden Quellen über 1
+  }
+
+  /** Helligkeitsfaktor einer leuchtenden Quelle (BALANCE.post3d.emit.windows | lamps): bei hdr der Wert aus den Daten, sonst 1. */
+  emit(kind) {
+    return this.hdr ? BALANCE.post3d.emit[kind] ?? 1 : 1;
+  }
+
+  /** Stärke der leuchtenden Fenster und Lampen der Gebäude (setKitGlow) bei Lichter-Stärke k der Stimmung. */
+  windowGlow(k) {
+    return CFG.windows * k * this.emit('windows');
   }
 
   /**
@@ -205,8 +222,10 @@ export class Lights3D {
     const L = this.aLight.array;
     const C = this.aCol.array;
     let n = 0;
+    const lamps = this.emit('lamps'); // Leuchtköpfe über 1 (nur bei hdr)
     const put = (x, y, z, r, col, s, head) => {
       if (n >= CAP) return;
+      if (head) s *= lamps;
       L.set([x, y, z, r], n * 4);
       C.set([(col[0] / 255) * s, (col[1] / 255) * s, (col[2] / 255) * s, head ? 1 : 0], n * 4);
       n++;

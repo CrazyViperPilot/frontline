@@ -265,6 +265,10 @@
     mit einem Fließkomma-Zwischenbild, wenn das Gerät es kann (sonst 8 Bit wie bisher); Lichter dürfen dann heller als Weiß werden, eine weiche
     Tonkurve (`BALANCE.post3d.hdr`) bringt sie zurück, statt hart abzuschneiden. „Hoch“ und „Mittel“ glätten Kanten nach, „Hoch“ lässt helle
     Lichter leuchten (Bloom); beide sind bis zu ihren Paketen neutral. Vergleich: `?hdr=0`, `?bloom=0`, `?aa=0`.
+    Leuchtende Quellen (`BALANCE.post3d.emit`, nur mit Fließkomma-Zwischenbild): Feuerball und heißer Kern, Flammen, Blitz und Funken der
+    Explosion, Mündungsfeuer, Leuchtspur, Raketenflamme und Täuschkörper sowie nachts die Fenster und Lampen der Gebäude und die Leuchtköpfe
+    der Laternen schreiben Werte über 1 ins Bild und erscheinen als hellere, weißgelbe Kerne. Rauch, Staub, Erdklumpen, Brocken und
+    Nebelwände leuchten nie; im Unerkundeten leuchtet nichts.
     Kampfeffekte (`js/render3d/fx3d.js`, `BALANCE.fx3d`, Schalter `softFx` und `after` je Stufe): Auf „Hoch“ und „Mittel“ ist Rauch
     weich und wolkig (Rand und Dichte aus Rauschen, zur Sonne hin hell), Rauchsäulen breiten sich beim Aufsteigen weiter aus. Nach einem
     Einschlag fliegen Erdklumpen im Bogen und bleiben kurz liegen, ein Staubring breitet sich am Boden aus und Nachrauch steigt einige

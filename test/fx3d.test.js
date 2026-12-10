@@ -4,7 +4,8 @@
 // das Kopier-Rechteck umfasst alle Teilchen. Läuft in Node ohne DOM. Fotos und Verdeckung im Browser: node tools/smoke-fx3d.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Fx3D, effect3d, shell3d, smoke3d, aftermath3d, SOFT, SMOKE } from '../js/render3d/fx3d.js';
+import { Fx3D, effect3d, shell3d, missile3d, smoke3d, steam3d, aftermath3d, SOFT, SMOKE, EMIT } from '../js/render3d/fx3d.js';
+import { BALANCE } from '../js/data/balance.js';
 import { makeWorldRoot, makeIsoCamera, syncIsoCamera } from '../js/render3d/camera3d.js';
 
 const CAM = { x: 1000, y: 1000, zoom: 1, rot: 0, viewW: 1280, viewH: 800 };
@@ -189,4 +190,152 @@ test('Nachwirkungen eines Einschlags (Staub, Erdklumpen, Nachrauch): erscheinen,
   frame(a, 11.3, false);
   frame(b, 11.3, false);
   assert.deepEqual(Array.from(a.attrs[0].array.subarray(0, a.count * 4)), Array.from(b.attrs[0].array.subarray(0, b.count * 4)));
+});
+
+// ---------- Leuchtende Quellen (HDR, BALANCE.post3d.emit) ----------
+
+const E = BALANCE.post3d.emit;
+/** Faktor, mit dem der Shader die Farbe eines Teilchens malnimmt (1 + (Faktor − 1) · Gewicht), bei hdr ein oder aus. */
+function boost(fx, i, hdr) {
+  const [cls, w] = [fx.attrs[6].array[i * 2], fx.attrs[6].array[i * 2 + 1]];
+  const f = !hdr || cls === EMIT.none ? 1 : [1, E.fire, E.flash, E.tracer][cls];
+  return 1 + (f - 1) * w;
+}
+const kindOf = (fx, i) => fx.attrs[5].array[i * 2];
+const emitOf = (fx, i) => fx.attrs[6].array[i * 2];
+
+test('Leuchtende Quellen: ohne hdr alle Faktoren der Uniform 1, mit hdr die Werte aus BALANCE.post3d.emit', () => {
+  const { fx } = setup();
+  assert.deepEqual(fx.material.uniforms.uEmit.value.toArray(), [1, 1, 1, 1], 'Standard: hdr aus, pixelgleich zu früher');
+  fx.hdr = true;
+  fx.begin(makeIsoCamera(), makeWorldRoot(), 1, 2, null);
+  assert.deepEqual(fx.material.uniforms.uEmit.value.toArray(), [1, E.fire, E.flash, E.tracer]);
+  fx.hdr = false;
+  fx.begin(makeIsoCamera(), makeWorldRoot(), 1, 2, null);
+  assert.deepEqual(fx.material.uniforms.uEmit.value.toArray(), [1, 1, 1, 1], 'hdr wieder aus: Faktor 1 (Stufe Niedrig, kein Fließkomma-Bild)');
+});
+
+test('Leuchtende Quellen: Shader hebt nur die Farbe, nie die Deckkraft (vormultipliert)', () => {
+  const fs = new Fx3D().material.fragmentShader;
+  assert.match(fs, /c \*= 1\.0 \+ \(em - 1\.0\) \* vEmit\.y;/);
+  assert.match(fs, /gl_FragColor = vec4\(c \* a, a\);/);
+  assert.doesNotMatch(fs, /a \*= .*em/);
+});
+
+test('Leuchtende Quellen: Rauch, Staub, Erdklumpen, Brocken, Nebelwände und Dampf leuchten nie (Faktor 1, auch mit hdr)', () => {
+  const quiet = (fx, name) => {
+    assert.ok(fx.count > 0, name);
+    for (let i = 0; i < fx.count; i++) {
+      assert.equal(emitOf(fx, i), EMIT.none, `${name}: Teilchen ${i} leuchtet`);
+      assert.equal(boost(fx, i, true), 1, `${name}: Faktor über 1`);
+    }
+  };
+  for (const q of [
+    { x: 1000, y: 1000, lift: 4, s: 24, k: 1, fire: false, seed: 11, dust: true },
+    { x: 1000, y: 1000, lift: 8, s: 40, k: 0.6, fire: false, seed: 31, screen: true },
+    { x: 1000, y: 1000, lift: 8, s: 14, k: 0.7, fire: false, seed: 5 },
+  ]) {
+    for (const soft of [true, false]) {
+      const { fx } = setup();
+      fx.soft = soft;
+      smoke3d(fx, q, 3.3, ground);
+      fx.end();
+      quiet(fx, `Rauchquelle ${JSON.stringify(q)} soft=${soft}`);
+    }
+  }
+  const { fx: st } = setup();
+  steam3d(st, { x: 1000, y: 1000, h: 0, s: 10, seed: 3 }, 2);
+  st.end();
+  quiet(st, 'Dampf');
+  // Nachwirkungen (Nachrauch, Staubring, Erdklumpen) eines Einschlags
+  const { cam } = setup();
+  const cam3 = makeIsoCamera();
+  syncIsoCamera(cam3, cam);
+  const root = makeWorldRoot();
+  root.updateMatrixWorld();
+  const fx = new Fx3D();
+  fx.begin(cam3, root, 1, 2, [0.5, -0.6, 0.62], 10);
+  effect3d(fx, { type: 'explosion', x: 1000, y: 1000, t: 0.1, life: 0.5, snd: 'cannon', team: 1 }, ground);
+  fx.begin(cam3, root, 1, 2, [0.5, -0.6, 0.62], 10.8);
+  aftermath3d(fx);
+  fx.end();
+  quiet(fx, 'Nachwirkungen');
+});
+
+test('Leuchtende Quellen: Rauch, Wolken, Brocken und Schwaden in jeder Explosion und jedem Feuer bleiben bei Faktor 1, Glühendes hebt', () => {
+  for (const k of [0, 0.05, 0.2, 0.4, 0.7, 0.95]) {
+    const { fx } = setup();
+    effect3d(fx, { type: 'explosion', x: 1000, y: 1000, team: 0, t: k * 0.9, life: 0.9, snd: 'building' }, ground);
+    fx.end();
+    let lit = 0;
+    for (let i = 0; i < fx.count; i++) {
+      const kind = kindOf(fx, i);
+      if (kind === SMOKE || kind === 1 || kind === 4) assert.equal(emitOf(fx, i), EMIT.none, `Explosion k=${k}: Rauch oder Brocken (Form ${kind}) leuchtet`);
+      const b = boost(fx, i, true);
+      assert.ok(b >= 1 && b <= Math.max(E.fire, E.flash), `Faktor ${b}`);
+      if (b > 1) lit++;
+    }
+    if (k <= 0.7) assert.ok(lit > 0, `Explosion k=${k}: Feuerball, Blitz oder Funken leuchten`);
+    else assert.equal(lit, 0, `Explosion k=${k}: abgekühlt, nichts leuchtet mehr`);
+  }
+  // Feuer: Flammenzungen und Glut leuchten, die Rauchsäule im selben Bild nicht
+  const { fx } = setup();
+  smoke3d(fx, { x: 1000, y: 1000, lift: 30, s: 14, k: 0.7, fire: true, seed: 13 }, 1.3, ground);
+  fx.end();
+  const kinds = new Set();
+  for (let i = 0; i < fx.count; i++) {
+    const kind = kindOf(fx, i);
+    if (boost(fx, i, true) > 1) kinds.add(kind);
+    else if (kind === 3) assert.fail('Flammenzunge ohne Leuchten');
+    if (kind === SMOKE || kind === 1) assert.equal(emitOf(fx, i), EMIT.none, 'Rauchsäule über dem Feuer leuchtet');
+  }
+  assert.ok(kinds.has(3) && kinds.has(6), 'Flammenzunge (3) und Glut (6) leuchten');
+});
+
+test('Leuchtende Quellen: Leuchtspur, Raketenflamme, Mündungsfeuer, Abfangblitz und Täuschkörper leuchten, ohne hdr bleibt alles bei 1', () => {
+  const cases = [
+    ['tracer', { type: 'tracer', life: 0.25, x2: 1150, y2: 1080 }, E.tracer],
+    ['flak', { type: 'tracer', life: 0.25, x2: 1150, y2: 1080, snd: 'flak' }, E.tracer],
+    ['rocket', { type: 'shell', life: 0.3, x2: 1200, y2: 1100, snd: 'rocket' }, E.tracer],
+    ['muzzle', { type: 'muzzle', life: 0.12, x2: 1200, y2: 1100 }, E.flash],
+    ['intercept', { type: 'intercept', life: 0.5 }, E.flash],
+    ['flare', { type: 'flare', life: 3 }, E.tracer],
+  ];
+  for (const [name, e, factor] of cases) {
+    const { fx } = setup();
+    effect3d(fx, { x: 1000, y: 1000, team: 0, t: 0.05 * e.life, ...e }, ground);
+    fx.end();
+    let top = 1;
+    for (let i = 0; i < fx.count; i++) {
+      assert.equal(boost(fx, i, false), 1, `${name}: ohne hdr Faktor 1`);
+      top = Math.max(top, boost(fx, i, true));
+    }
+    assert.equal(top, factor, `${name}: der hellste Teil trägt den vollen Faktor`);
+  }
+  const { fx } = setup();
+  missile3d(fx, { x: 1000, y: 1000, vx: 1, vy: 0, run: 80 }, ground, 20);
+  fx.end();
+  let top = 1;
+  for (let i = 0; i < fx.count; i++) top = Math.max(top, boost(fx, i, true));
+  assert.equal(top, E.tracer, 'Wärmesuchrakete: Flamme und Kopf leuchten');
+  let ribbons = 0;
+  for (let i = 0; i < fx.count; i++) if (emitOf(fx, i) === EMIT.none) ribbons++;
+  assert.ok(ribbons > 0, 'Rauchspur der Rakete leuchtet nicht');
+});
+
+test('Leuchtende Quellen: Gruppen erben keine Leuchtart der vorigen Gruppe, Gewichte bleiben in 0 … 1', () => {
+  const { fx } = setup();
+  fx.group(1000, 1000, 0);
+  fx.glow(EMIT.flash);
+  fx.blob('#ffffff', 0, 0, 5, 1);
+  fx.group(1010, 1000, 0);
+  fx.blob('#444444', 0, 0, 5, 1);
+  fx.glow(EMIT.fire, 7); // Gewicht begrenzen? nein: der Aufrufer liefert 0 … 1; EMIT.none setzt es auf 0
+  fx.glow(EMIT.none, 1);
+  fx.blob('#444444', 0, 0, 5, 1);
+  fx.end();
+  const w = fx.attrs[6].array;
+  const seen = [];
+  for (let i = 0; i < fx.count; i++) seen.push([w[i * 2], w[i * 2 + 1]]);
+  assert.deepEqual(seen.sort(), [[0, 0], [0, 0], [2, 1]]);
 });

@@ -76,14 +76,15 @@ test('Tonkurve: GLSL aus denselben Werten', () => {
   assert.match(toneMapGlsl({ knee: 1, whiten: 0 }), /m <= 1\.0\)/, 'ganze Zahlen als GLSL-Fließkomma');
 });
 
-test('HDR-Werte: Blöcke hdr, bloom, aa, emit vorhanden und neutral', () => {
+test('HDR-Werte: Blöcke hdr, bloom, aa, emit vorhanden (Bloom aus, Leuchtfaktoren ≥ 1)', () => {
   const P = BALANCE.post3d;
   assert.deepEqual(Object.keys(P.hdr).sort(), ['knee', 'whiten']);
   assert.ok(P.hdr.knee > 0 && P.hdr.knee < 1 && P.hdr.whiten >= 0 && P.hdr.whiten <= 1);
   assert.deepEqual(Object.keys(P.bloom).sort(), ['k', 'levels', 'radius', 'scale', 'threshold']);
   assert.equal(P.bloom.k, 0, 'Bloom aus, bis das Folgepaket ihn einstellt');
   assert.deepEqual(Object.keys(P.aa).sort(), ['edge', 'edgeMin', 'sub']);
-  assert.deepEqual(P.emit, { fire: 1, flash: 1, tracer: 1, windows: 1, lamps: 1 });
+  assert.deepEqual(Object.keys(P.emit).sort(), ['fire', 'flash', 'lamps', 'tracer', 'windows']);
+  for (const v of Object.values(P.emit)) assert.ok(v >= 1 && v <= 6, `Leuchtfaktor ${v}: ≥ 1 (heller, nie dunkler) und mäßig`);
 });
 
 test('HDR-Schalter je Detailstufe: Niedrig aus, Mittel hdr und aa, Hoch alles; bloom nur mit hdr, beide nur mit post', () => {

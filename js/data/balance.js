@@ -563,9 +563,14 @@ export const BALANCE = {
     // Kantenglättung (render3d/aa3d.js, Folgepaket „Kantenglättung“): edge Kontrastschwelle relativ zur Helligkeit, edgeMin Schwelle in
     // dunklen Bereichen, sub Stärke der Glättung innerhalb eines Pixels (0 … 1)
     aa: { edge: 0.125, edgeMin: 0.0312, sub: 0.75 },
-    // Leuchtende Quellen (render3d/fx3d.js, lights3d.js, Folgepaket „Leuchtende Quellen“): Helligkeitsfaktor je Quelle, wirkt nur mit HDR
-    // (Werte über 1 bleiben erhalten statt abgeschnitten); 1 = wie ohne HDR
-    emit: { fire: 1, flash: 1, tracer: 1, windows: 1, lamps: 1 },
+    // Leuchtende Quellen (render3d/fx3d.js, lights3d.js, Paket „Grafik HDR – Leuchtende Quellen“): Helligkeitsfaktor je Quelle, wirkt nur
+    // mit HDR (Werte über 1 bleiben erhalten statt abgeschnitten); 1 = wie ohne HDR. Er multipliziert nur die Farbe, nie die Deckkraft.
+    // fire: Feuerball, heißer Kern, Flammen, Glut und Schein des Feuers; flash: Blitz und Funken der Explosion, Mündungsfeuer, Abfangblitz;
+    // tracer: Leuchtspur, Raketenflamme und -kopf, Glut der Granate, Täuschkörper; windows: leuchtende Fenster und Lampen der Gebäude bei
+    // Nacht; lamps: Leuchtköpfe der Laternen und Lichterketten. Rauch, Staub, Erdklumpen, Brocken und Nebelwände leuchten nie.
+    // Die Tonkurve (hdr) drückt alles über knee 0,95 auf höchstens 1 zusammen und lässt den Farbton: über etwa 1,3 bleibt vom Faktor nur
+    // noch die Aufhellung dunklerer Ränder und der Bloom; zu große Werte brennen die weichen Ränder der Flecken zu harten Scheiben aus.
+    emit: { fire: 1.6, flash: 2, tracer: 2, windows: 2, lamps: 2.5 },
   },
   // Bildrate (Pausenmenü „Bildrate“, nur Darstellung): höchstens so viele Bilder je Sekunde (0 = frei, so schnell wie der Bildschirm).
   // 60 reichen für ein Echtzeit-Strategiespiel und schonen Grafikkarte, Lüfter und Akku auf 120- bis 144-Hz-Bildschirmen.

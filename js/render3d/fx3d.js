@@ -23,10 +23,13 @@
 // Rauch, Staub, Erdklumpen, Brocken und Nebelwände haben Leuchtart 0 und bleiben bei 1.
 // Feuerschein im Rauch (Paket „Kamerawackeln und Feuerschein“): weicher Rauch (Form SMOKE) über Feuer, brennenden Wracks und Häusern
 // wird von unten orange angeleuchtet (Gewicht in aA.w über fireLitWeight, Stärke BALANCE.fx3d.fireLit nach fx.night, bei HDR × uEmit.y).
+// Wasser (Paket „Wasser“): Einschläge im Wasser (isWaterImpact) werfen Fontäne, Gischt und Wellenring statt Erdklumpen und Staub
+// (BALANCE.water3d.splash); fahrende Bodenfahrzeuge in Furten (fordVehicles, fordWake3d) ziehen V-Kielwelle und Spritzer (BALANCE.water3d.ford).
 import * as THREE from '../vendor/three/three.module.min.js';
 import { clamp } from '../render/color.js';
 import { ease, SIZE, partsOf, scarRng, fireCol, smokeIn, MISSILE, FLAK, GUN_H, HIT_H, AIRBURST_H, ARC } from '../render/fx.js';
 import { BALANCE } from '../data/balance.js';
+import { RELIEF } from '../game/relief.js';
 
 const TAU = Math.PI * 2;
 // Formen (Fragment-Shader)
@@ -34,12 +37,13 @@ export const SOFT = 0; // weich, gleichmäßig (Licht, Blitz, Schein)
 const LIT = 1; // weiche Schwade, zur Sonne hin hell (Rauchsäulen)
 const PUFF = 2; // Wolke mit festerem Rand (Feuerball, Explosionsrauch, Flakwolke)
 const FLAME = 3; // Flammenzunge vom Fuß A zur Spitze B
-const CHUNK = 4; // Brocken: Rechteck 2r × 1,2r
+export const CHUNK = 4; // Brocken: Rechteck 2r × 1,2r
 const LINE = 5; // Strich mit runden Enden, Breite von A nach B verlaufend
 export const DISC = 6; // Scheibe mit hartem Rand (Glut, Funken des Feuers)
 export const SMOKE = 7; // weiche Rauchwolke mit Rauschrand und Licht von der Sonne (Detail „Mittel“/„Hoch“, softFx); Drehung = Muster
 const FX = BALANCE.fx3d;
-// Leuchtarten (Attribut aEmit.x; Faktor je Art aus BALANCE.post3d.emit): 0 leuchtet nicht (Rauch, Staub, Erdklumpen, Brocken, Nebelwände)
+const WATER_FX = BALANCE.water3d;
+// Leuchtarten (Attribut aEmit.x; Faktor je Art aus BALANCE.post3d.emit): 0 leuchtet nicht (Rauch, Staub, Erdklumpen, Brocken, Nebelwände, Gischt)
 export const EMIT = { none: 0, fire: 1, flash: 2, tracer: 3 };
 
 const START = 4096; // Teilchen zu Beginn (50 Explosionen ≈ 1 500); wächst bei Bedarf (verdoppelt, neue Geometrie)
@@ -435,14 +439,53 @@ const wpx = (fx, px) => px / fx.zoom;
 /** Flugbahn von Funken und Brocken wie arc in explosionUp: [rechts, oben] nach t (0–1). */
 const arc = (v, up, t, sp, S) => [Math.cos(v.a) * v.v * t * sp * S, -(-up * t * 46 + 40 * t * t) * S];
 
-/** Explosion (explosionUp): Rauch, Blitz, Feuerball, heißer Kern, Brocken, Funken; Fußpunkt bei Höhe h. */
-function explosion3d(fx, e, k, h) {
+/** Liegt der Einschlagort (x, y) im Wasser (unter dem Wasserspiegel und nicht auf einer intakten Brücke)? */
+export function isWaterImpact(relief, x, y, onBridge = false) {
+  return !onBridge && !!relief && relief.heightAt(x, y) < RELIEF.water;
+}
+
+/** Art der Einschlagswirkung: 'splash' (Fontäne und Gischt) im Wasser, sonst 'land' (Erdklumpen und Staub). */
+export function impactKind(relief, x, y, onBridge = false) {
+  return isWaterImpact(relief, x, y, onBridge) ? 'splash' : 'land';
+}
+
+/** Explosion (explosionUp): an Land Rauch, Blitz, Feuerball, Brocken, Funken; im Wasser Fontäne und Gischt statt Brocken und Staub. */
+function explosion3d(fx, e, k, h, wet = false) {
   const S = SIZE[e.snd] ?? 1;
   const P = partsOf(e);
   const q = ease(k);
   fx.group(e.x, e.y, h, BIAS.explosion * S);
   const cy = S * (5 + 15 * q); // Mitte des Feuerballs über dem Boden
-  if (fx.after > 0 && !fx.mem.has(e)) fx.mem.set(e, { x: e.x, y: e.y, h, S, t0: fx.time - e.t, seed: hashSeed(e.x, e.y) });
+  if (fx.after > 0 && !fx.mem.has(e)) fx.mem.set(e, { x: e.x, y: e.y, h, S, t0: fx.time - e.t, seed: hashSeed(e.x, e.y), water: wet });
+  if (wet) {
+    // Einschlag im Wasser: kurzes Aufblitzen, hohe weiße Wasserfontäne und Gischt statt dunklem Rauch und Erdbrocken
+    const kind = fx.soft ? SMOKE : LIT;
+    const baseA = Math.pow(1 - k, 0.85) * Math.min(1, k * 8 + 0.25);
+    fx.glow(EMIT.none);
+    for (let i = 0; i < P.smoke.length; i++) {
+      const s = P.smoke[i];
+      const d = S * (4 + 18 * q) * s.d;
+      const lift = S * (8 + 26 * q) * (0.45 + s.up * 0.55);
+      fx.blob(i % 2 ? '#d9edf4' : '#eef7fa', Math.cos(s.a) * d, lift - Math.sin(s.a) * d * 0.35, S * (6 + 12 * q) * s.s, 0.62 * baseA, kind, s.a);
+    }
+    // zentrale Fontänensäule aus aufsteigenden Wasserstrahlen und Tropfen
+    const w = wpx(fx, Math.max(0.9, 1.8 * S)) / 2;
+    const t0 = Math.max(0, k - 0.14);
+    for (let i = 0; i < P.sparks.length; i++) {
+      const sp = P.sparks[i];
+      const spUp = (0.85 + sp.up * 0.9) * 1.45;
+      const [ax, ay] = arc(sp, spUp, t0, 22, S);
+      const [bx, by] = arc(sp, spUp, k, 22, S);
+      const ayc = Math.max(0, ay);
+      const byc = Math.max(0, by);
+      fx.line(i % 2 ? [232, 246, 252] : [202, 232, 242], ax, ayc, bx, byc, w * 1.5, w * 0.8, 0.88 * (1 - k * 0.75), LINE, null, 0.35);
+      if (by > 2) fx.blob('#f2fafd', bx, byc, S * (1.5 + sp.v * 1.4) * (1 - k * 0.4), 0.82 * (1 - k * 0.7), DISC);
+    }
+    fx.glow(EMIT.flash, 0.55);
+    if (k < 0.18) fx.blob('#eef9ff', 0, S * 8, S * (11 + 12 * k), (1 - k / 0.18) * 0.85);
+    fx.glow(EMIT.none);
+    return;
+  }
   for (const s of P.smoke) {
     const d = S * (4 + 13 * q) * s.d;
     const soft = fx.soft;
@@ -552,16 +595,18 @@ function intercept3d(fx, k, s, pw) {
 
 /**
  * Ein Effekt aus game.effects (wie drawEffectUp): explosion, tracer, shell, intercept, muzzle. ground(x, y) = Höhe des Bodens
- * (Gelände, auf einer Brücke ihre Fahrbahn), wie screenAt der gemalten Fassung.
+ * (Gelände, auf einer Brücke ihre Fahrbahn), isWater(x, y) = true, wenn der Einschlagort im Wasser liegt (Fontäne statt Klumpen).
  */
-export function effect3d(fx, e, ground) {
+export function effect3d(fx, e, ground, isWater = null) {
   const k = clamp(e.t / e.life, 0, 1);
   const f = fx.zoom;
   const h = ground(e.x, e.y);
   switch (e.type) {
-    case 'explosion':
-      explosion3d(fx, e, k, h);
+    case 'explosion': {
+      const wet = typeof isWater === 'function' ? !!isWater(e.x, e.y) : !!isWater;
+      explosion3d(fx, e, k, h, wet);
       break;
+    }
     case 'tracer':
     case 'shell': {
       const x2 = e.x2 ?? e.x;
@@ -685,18 +730,80 @@ export function shell3d(fx, s, ground) {
 
 const hashSeed = (x, y) => (Math.imul(Math.round(x) | 0, 73856093) ^ Math.imul(Math.round(y) | 0, 19349663)) >>> 0;
 
+/** Nachwirkungen eines Wassereinschlags: Fontäne aus aufsteigenden Tropfen, Gischt-Wolke und sich ausbreitender Wellenring (nie leuchtend). */
+function waterSplashAftermath(fx, m, age, kind) {
+  const SP = WATER_FX.splash;
+  const S = m.S;
+  fx.group(m.x, m.y, m.h, BIAS.column * S);
+  // Fontäne: Wasserstrahlen und fallende Tropfen (statt Erdklumpen)
+  if (age < SP.life) {
+    const rnd = scarRng(m.seed + 1);
+    const nj = Math.max(1, Math.round(SP.jets * fx.after));
+    const w = wpx(fx, Math.max(0.8, 1.4 * S)) / 2;
+    for (let i = 0; i < nj; i++) {
+      const a = rnd() * TAU;
+      const v = (0.35 + rnd() * 0.75) * S;
+      const up = (0.65 + rnd() * 0.65) * SP.up * S;
+      const tl = (up / (SP.fall * S)) * 2;
+      if (age >= tl) continue;
+      const t0 = Math.max(0, age - 0.06);
+      const ox0 = Math.cos(a) * v * SP.speed * t0;
+      const oy0 = Math.max(0, up * t0 - 0.5 * SP.fall * S * t0 * t0) - Math.sin(a) * v * SP.speed * t0 * 0.35;
+      const ox1 = Math.cos(a) * v * SP.speed * age;
+      const oy1 = Math.max(0, up * age - 0.5 * SP.fall * S * age * age) - Math.sin(a) * v * SP.speed * age * 0.35;
+      const al = Math.min(1, (1 - age / tl) * 2.2) * Math.min(1, (SP.life - age) * 2.5);
+      fx.line(i % 2 ? [236, 248, 252] : [196, 228, 240], ox0, Math.max(0, oy0), ox1, Math.max(0, oy1), w * 1.4, w * 0.9, al * 0.85, LINE, null, 0.25);
+      fx.blob(i % 3 ? '#eef8fc' : '#cbe6f0', ox1, Math.max(0, oy1), (1.0 + rnd() * 1.1) * Math.min(S, 1.7), al * 0.9, DISC);
+    }
+  }
+  // Gischt-Wolke (statt Nachrauch und Staub)
+  const um = age / SP.mistLife;
+  if (um < 1) {
+    const rnd = scarRng(m.seed);
+    const nm = Math.max(1, Math.round(SP.mistPuffs * fx.after));
+    const g = ease(um);
+    for (let i = 0; i < nm; i++) {
+      const a = (i / nm) * TAU + rnd() * 0.9;
+      const dist = S * SP.mistReach * g * (0.45 + 0.55 * rnd());
+      const up = S * (10 + 26 * g) * (0.5 + 0.5 * rnd());
+      const al = SP.mistK * Math.pow(1 - um, 1.35) * Math.min(1, age * 6);
+      fx.blob(i % 2 ? '#e3f2f7' : '#f2f9fb', Math.cos(a) * dist, up - Math.sin(a) * dist * 0.4, S * (6 + 11 * g) * (0.75 + 0.45 * rnd()), al, kind, a);
+    }
+  }
+  // Wellen- und Schaumring auf der Wasseroberfläche (flache Gruppe wie Staubring)
+  const ur = age / SP.ringLife;
+  if (ur < 1) {
+    fx.group(m.x, m.y, m.h, BIAS.low);
+    const rnd = scarRng(m.seed + 2);
+    const nr = Math.max(4, Math.round(8 * fx.after));
+    const g = ease(ur);
+    for (let i = 0; i < nr; i++) {
+      const a = (i / nr) * TAU + rnd() * 0.35;
+      const dist = S * (5 + SP.ringReach * g);
+      const al = 0.55 * Math.pow(1 - ur, 1.25) * Math.min(1, age * 8);
+      fx.blob('#e8f6fa', Math.cos(a) * dist, -Math.sin(a) * dist * 0.5, S * (3.5 + 5.5 * (1 - ur * 0.4)), al, SOFT, a);
+    }
+  }
+}
+
 /**
- * Nachwirkungen der gemerkten Einschläge (nur Bild, Spielzeit fx.time): Erdklumpen fliegen im Bogen und bleiben kurz liegen, ein
- * Staubring breitet sich am Boden aus, Rauch steigt auf, wird größer, heller und durchsichtiger. Anzahl × fx.after (Detailstufe).
+ * Nachwirkungen der gemerkten Einschläge (nur Bild, Spielzeit fx.time): an Land Erdklumpen, Staubring und Nachrauch;
+ * im Wasser (m.water) Fontäne, Gischt und Wellenring (BALANCE.water3d.splash). Anzahl × fx.after (Detailstufe).
  */
 export function aftermath3d(fx) {
   const M = fx.mem;
-  const total = Math.max(FX.smoke.life, FX.dust.life, FX.clods.life);
-  for (const [e, m] of M) if (fx.time - m.t0 > total || fx.after <= 0) M.delete(e);
+  const SP = WATER_FX.splash;
+  const totalLand = Math.max(FX.smoke.life, FX.dust.life, FX.clods.life);
+  const totalWater = Math.max(SP.life, SP.mistLife, SP.ringLife);
+  for (const [e, m] of M) if (fx.time - m.t0 > (m.water ? totalWater : totalLand) || fx.after <= 0) M.delete(e);
   while (M.size > FX.max) M.delete(M.keys().next().value);
   const kind = fx.soft ? SMOKE : LIT;
   for (const m of M.values()) {
     const age = fx.time - m.t0;
+    if (m.water) {
+      waterSplashAftermath(fx, m, age, kind);
+      continue;
+    }
     const S = m.S;
     fx.group(m.x, m.y, m.h, BIAS.column * S);
     // Nachrauch: Schwaden nacheinander, steigen und treiben ab
@@ -861,4 +968,84 @@ export function citySmoke3d(fx, q, t) {
   fx.group(q.x, q.y, q.h, 10 * BIAS.column);
   column3d(fx, 9.5, k, t, q.seed || 1);
 }
+
+const fordVehicleOk = (u) => !!(u && u.alive && u.def && !u.def.air && !u.house && (u.def.armor === 'light' || u.def.armor === 'heavy'));
+
+/**
+ * Sichtbare, fahrende Bodenfahrzeuge in einer Furt (seichtes Wasser unter dem Wasserspiegel, nicht auf einer intakten Brücke).
+ * Reine Funktion ohne Spieländerung (Regel 2).
+ */
+export function fordVehicles(units, grid, relief = null, onBridge = null, shown = null, cfg = WATER_FX.ford) {
+  if (!grid?.ford || !units?.length) return [];
+  const out = [];
+  for (const u of units) {
+    if (!fordVehicleOk(u) || (u.speedNow ?? 0) < cfg.minSpeed) continue;
+    if (shown && !shown(u)) continue;
+    if (!grid.isFord(grid.toCell(u.x), grid.toCell(u.y))) continue;
+    if (relief && relief.heightAt(u.x, u.y) >= RELIEF.water) continue;
+    if (onBridge && onBridge(u.x, u.y)) continue;
+    out.push(u);
+  }
+  return out;
+}
+
+/**
+ * Kielwelle (V-förmiger Schaumstreifen) und Spritzer eines fahrenden Fahrzeugs in einer Furt (BALANCE.water3d.ford).
+ * Arbeitet in Weltkoordinaten (passt bei jeder Drehung und Neigung), deterministisch über Zeit t und u.id, nie leuchtend.
+ */
+export function fordWake3d(fx, u, waterH = RELIEF.water, t = 0, cfg = WATER_FX.ford) {
+  const spd = u.speedNow ?? 0;
+  if (spd < cfg.minSpeed) return;
+  const k = clamp((spd - cfg.minSpeed) / 35, 0.25, 1);
+  const R = u.def?.radius ?? 14;
+  const ang = u.angle ?? 0;
+  const hx = Math.cos(ang);
+  const hy = Math.sin(ang);
+  const sx = -hy;
+  const sy = hx;
+  const z0 = waterH + 0.6;
+  const len = cfg.wakeLen * (0.65 + 0.35 * k);
+  const spread = R * 0.62 + len * cfg.wakeSpread;
+  const off = (Math.abs(u.id || 1) * 0.371) % 1;
+
+  // V-Kielwelle auf der Wasseroberfläche (niedriger Tiefenversatz, bleibt unter dem Fahrzeug)
+  fx.group(u.x, u.y, z0, BIAS.low);
+  for (const side of [-1, 1]) {
+    const B = [u.x + hx * R * 0.45 + sx * side * R * 0.56, u.y + hy * R * 0.45 + sy * side * R * 0.56, z0];
+    const T = [u.x - hx * len + sx * side * spread, u.y - hy * len + sy * side * spread, z0];
+    fx.seg([220, 239, 246], T, B, 4.2 * k, 1.4, cfg.wakeAlpha * 0.55 * k, 0, 0);
+    fx.seg([244, 252, 255], T, B, 1.9 * k, 0.85, cfg.wakeAlpha * k, 0, 0);
+  }
+  // Ziehende Schaumflecken entlang der Kielwelle und hinter den Ketten/Rädern
+  for (let i = 0; i < 4; i++) {
+    const ph = (((t * 1.4 + i / 4 + off) % 1) + 1) % 1;
+    const side = i % 2 ? 1 : -1;
+    const back = R * 0.2 + len * 0.9 * ph;
+    const lat = side * (R * 0.45 + len * cfg.wakeSpread * 0.72 * ph);
+    fx.anchor(u.x - hx * back + sx * lat, u.y - hy * back + sy * lat, z0);
+    fx.blob('#e6f4f8', 0, 0, (2.2 + 3.8 * ph) * (0.7 + 0.3 * k), cfg.wakeAlpha * 0.75 * k * (1 - ph) * Math.min(1, ph * 6), SOFT);
+  }
+
+  // Spritzer an Bug und Flanken: bogenförmige Strahlen und Tropfen im Weltkoordinatensystem
+  fx.group(u.x, u.y, z0 + 1, BIAS.low * 2);
+  const ns = Math.max(2, Math.round(cfg.splashes * (0.5 + 0.5 * fx.smoke)));
+  const sw = wpx(fx, Math.max(0.7, 1.15 * fx.zoom)) / 2;
+  for (let i = 0; i < ns; i++) {
+    const ph = (((t * 2.5 + i / ns + off * 1.7) % 1) + 1) % 1;
+    const p0 = Math.max(0, ph - 0.16);
+    const side = i % 2 ? 1 : -1;
+    const fore = (0.35 - ((i % 3) * 0.35)) * R;
+    const out0 = R * 0.55 + (5 + 11 * k) * p0;
+    const out1 = R * 0.55 + (5 + 11 * k) * ph;
+    const h0 = cfg.splashH * k * (4 * p0 * (1 - p0));
+    const h1 = cfg.splashH * k * (4 * ph * (1 - ph));
+    const P = [u.x + hx * (fore - 6 * p0) + sx * side * out0, u.y + hy * (fore - 6 * p0) + sy * side * out0, z0 + h0];
+    const Q = [u.x + hx * (fore - 6 * ph) + sx * side * out1, u.y + hy * (fore - 6 * ph) + sy * side * out1, z0 + h1];
+    const al = cfg.splashAlpha * k * Math.sin(ph * Math.PI);
+    fx.seg(i % 2 ? [238, 249, 253] : [206, 234, 244], P, Q, sw * 1.2, sw * 0.85, al, 0, 0.3);
+    fx.anchor(Q[0], Q[1], Q[2]);
+    fx.blob('#f2fafd', 0, 0, 1.2 + 0.9 * k, al, DISC);
+  }
+}
+
 

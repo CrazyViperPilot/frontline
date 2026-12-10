@@ -23,7 +23,7 @@ import { setKitWet, setKitGlow, setKitWear } from './kit3d.js';
 import { Lights3D, GLOW, glowOf, nightOf, elevOf, lightSources, flashSources, flashOf } from './lights3d.js';
 import { Screen3D } from './screen3d.js';
 import { Post3D } from './post3d.js';
-import { Fx3D, aftermath3d, effect3d, shell3d, missile3d, MISSILE_TRAIL, smoke3d, steam3d, citySmoke3d } from './fx3d.js';
+import { Fx3D, aftermath3d, effect3d, shell3d, missile3d, MISSILE_TRAIL, smoke3d, steam3d, citySmoke3d, isWaterImpact, fordVehicles, fordWake3d } from './fx3d.js';
 import { drawMine } from '../render/fx.js';
 import { bridgeUnder } from '../game/river.js';
 import { Sun3D, CATCH } from './sun3d.js';
@@ -629,7 +629,8 @@ export class Renderer3D extends Renderer {
     }
     if (!this.terrainGL) this.terrainGL = seasonal(buildTerrain(f.g.map, 'gl'), this.season);
     if (this.tracksOn && !this.cubes) this.tracks3d.update(this.gl, f.g, f.shown, f.seen);
-    this.ground3d.update(relief, this.terrainGL, this.lightVec(), f.now / 1000, this.season === 'winter' ? 1 : 0, this.cam3, this.mood, this.wet); // Wasser: Blick und Stimmung; Nässe bei Regen
+    setGlossFrame(this.mood, this.hdr, this.glossOn !== false); // Himmel (envColor), Sonne und HDR auch fürs Wasser (FS_WATER)
+    this.ground3d.update(relief, this.terrainGL, this.lightVec(), f.now / 1000, this.season === 'winter' ? 1 : 0, this.cam3, this.mood, this.wet, f.g.map?.flow ?? null); // Wasser: Blick, Stimmung, Flussrichtung; Nässe bei Regen
     this.ways3dShown = !this.cubes;
     this.ways3d.group.visible = this.ways3dShown;
     if (this.ways3dShown) this.ways3d.update(this, f); // Kacheln im Bild nachmalen (nur bei Änderung), Schienen
@@ -1333,10 +1334,12 @@ export class Renderer3D extends Renderer {
     this.sync3d();
     const g = this.game;
     const relief = f.relief;
+    const onBridge = g.bridges?.length ? (x, y) => !!bridgeUnder(g, x, y) : null;
     const ground = (x, y) => {
       const br = g.bridges?.length ? bridgeUnder(g, x, y) : null; // auf einer Brücke: ihre Fahrbahn (wie screenAt)
       return br ? br.deckH : relief.displayAt(x, y);
     };
+    const waterAt = (x, y) => isWaterImpact(relief, x, y, onBridge ? onBridge(x, y) : false);
     const { shells, ups } = f._fxGround ?? this.isoFxGround(f);
     f._fxGround = null;
     const smokes = this.isoSmokes(f);
@@ -1349,7 +1352,12 @@ export class Renderer3D extends Renderer {
     aftermath3d(fx);
     for (const p of shells) shell3d(fx, p, ground);
     for (const m of this.visibleMissiles(f)) missile3d(fx, m, ground, this.missileLift(m), this.missileLift(m, MISSILE_TRAIL));
-    for (const e of ups) effect3d(fx, e, ground);
+    for (const e of ups) effect3d(fx, e, ground, waterAt);
+    if (g.grid?.ford) {
+      for (const u of fordVehicles(g.units, g.grid, relief, onBridge, f.shown)) {
+        if (f.inRect(u.x, u.y, 60)) fordWake3d(fx, u, RELIEF.water, g.time);
+      }
+    }
     const t = f.now / 1000;
     for (const q of smokes) smoke3d(fx, q, t, ground);
     for (const q of this.fxExtra) (q.kind === 'steam' ? steam3d : citySmoke3d)(fx, q, t);

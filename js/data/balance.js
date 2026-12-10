@@ -10,7 +10,7 @@
 //   KI-Schwierigkeit difficulty (weitere KI-Werte: ai.js)
 //   Kampf, Gelände   height, slope, airFire, sightHeight, fogInterval, stealth, garrison, fortress, commander, formation, jets
 //   Wetter, Technik  weather, river (Forschung: js/data/research.js)
-//   Nur Optik        scars, animals, effects, graphics, detail3d, shadows3d, lights3d, wrecks3d, gloss3d
+//   Nur Optik        scars, animals, effects, graphics, detail3d, shadows3d, lights3d, wrecks3d, gloss3d, water3d
 //   Bewegung, Sicht  move, path (Wegsuche), fog, formation, scanStagger, spawnRing, shellSpeed, combat, notify (Meldedauern)
 //   Startmenü        menuDefaults
 //   Texte, Farben    resNames, teamNames, teamColors
@@ -644,6 +644,70 @@ export const BALANCE = {
       night: { h: [22, 28, 44], z: [8, 11, 22] },
     },
     hdrMax: 1,
+  },
+  // Wasser der Ansicht 3D (rein optisch, Paket „Wasser“, render3d/ground3d.js FS_WATER, render3d/fx3d.js):
+  // Spiegelung des Himmels über envColor (shade3d.js) mit Fresnel, Sonnenglitzern (bei HDR über 1 für Bloom),
+  // zwei wandernde Wellen-Rauschlagen (Flussrichtung oder Wind), Farbe nach Tiefe mit durchscheinendem Grund,
+  // weicher Uferschaum, Einschlag-Fontäne und Gischt im Wasser sowie Spritzer und Kielwelle für Fahrzeuge in Furten.
+  water3d: {
+    // Wellen: zwei wandernde Rauschlagen; wind = Windrichtung [x, y] (wenn keine Flussrichtung vorliegt),
+    // scale1/2 = Kachelgröße des Rauschens, speed1/2 = Geschwindigkeit (Welt-px/s), angle2 = Winkel der zweiten Lage (rad),
+    // warp = leichte Wellenkrümmung (Welt-px), normal = Neigungsstärke für Spiegelung und Glitzern, calmDepth = Tiefe bis volle Wellen
+    wave: {
+      wind: [0.9, 0.43],
+      scale1: 2.5,
+      speed1: 24,
+      scale2: 1.45,
+      speed2: 17,
+      angle2: 0.55,
+      warp: 8,
+      normal: 1.55,
+      calmDepth: 3.5,
+    },
+    // Tiefe und Grund: shallow/deep = Wasserfarbe [r, g, b] 0…1, bed = durchscheinender Grund (Sand/Kies) im Flachen,
+    // bedDepth = Tiefe (px) für den Grund, bedAlpha = Sichtbarkeit des Grundes, deepDepth = Tiefe bis volles Tiefwasser,
+    // deepDark = Abdunklung im tiefen Wasser
+    depth: {
+      shallow: [0.3, 0.51, 0.5],
+      deep: [0.09, 0.2, 0.3],
+      bed: [0.48, 0.52, 0.4],
+      bedDepth: 12,
+      bedAlpha: 0.45,
+      deepDepth: 48,
+      deepDark: 0.38,
+    },
+    // Fresnel-Spiegelung des Himmels (envColor): f0 = senkrechter Anteil, pow = Steilheit, strength = Stärke,
+    // shallowMul = Anteil im flachen Wasser (tief = 1)
+    fresnel: { f0: 0.05, pow: 3.5, strength: 0.85, shallowMul: 0.42 },
+    // Sonnenglitzern (Blinn-Phong, bei HDR bis 1 + gloss3d.hdrMax über Weiß für Bloom):
+    // broadPow/broadK = breiter Schimmer, sharpPow/sharpK = scharfes Funkeln, winterMul = Abschwächung im Winter
+    glint: { broadPow: 18, broadK: 0.11, sharpPow: 260, sharpK: 1.65, winterMul: 0.5 },
+    // Uferschaum: width = Grundbreite (px Tiefe), vary = Rausch-Streuung, edge = weicher heller Ufersaum, k = Deckkraft
+    foam: { width: 3.4, vary: 2.0, edge: 2.0, k: 0.72 },
+    // Einschlag im Wasser (render3d/fx3d.js): Fontäne, Gischt und Wellenring statt Erdklumpen und Staub
+    splash: {
+      life: 1.6, // Flugdauer der Wasserfontäne (s)
+      jets: 12, // aufsteigende Wasserstrahlen und Tropfen
+      up: 145, // Aufwärtsgeschwindigkeit (Welt-px/s)
+      speed: 42, // seitliche Streuung (Welt-px/s)
+      fall: 230, // Fallbeschleunigung (Welt-px/s²)
+      mistLife: 2.2, // Dauer der Gischt-Wolke (s)
+      mistPuffs: 8, // Gischt-Schwaden
+      mistReach: 34, // Ausbreitung der Gischt (Welt-px)
+      mistK: 0.62, // Deckkraft der Gischt
+      ringLife: 2.0, // Dauer des Wellenrings am Einschlagort (s)
+      ringReach: 44, // größter Radius des Wellenrings (Welt-px)
+    },
+    // Fahrzeuge in Furten (render3d/fx3d.js): Spritzer und V-Kielwelle bei Bewegung durch seichtes Wasser
+    ford: {
+      minSpeed: 8, // Mindestbewegung (Welt-px/s), ab der Kielwelle und Spritzer entstehen
+      wakeLen: 38, // Länge der V-Kielwelle hinter dem Fahrzeug (Welt-px)
+      wakeSpread: 0.52, // Öffnung der V-Kielwelle (Breite / Länge)
+      wakeAlpha: 0.58, // Deckkraft der Kielwelle
+      splashes: 5, // Spritzer je Fahrzeug (skaliert mit Detailstufe)
+      splashH: 13, // maximale Spritzhöhe (Welt-px)
+      splashAlpha: 0.72, // Deckkraft der Spritzer
+    },
   },
   // Bildrate (Pausenmenü „Bildrate“, nur Darstellung): höchstens so viele Bilder je Sekunde (0 = frei, so schnell wie der Bildschirm).
   // 60 reichen für ein Echtzeit-Strategiespiel und schonen Grafikkarte, Lüfter und Akku auf 120- bis 144-Hz-Bildschirmen.

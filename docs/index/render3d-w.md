@@ -3,6 +3,7 @@
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render3d/`. Pfade relativ zu `js/render3d/`.
 
 ## wrecks3d.js (Fortsetzung)
+- wreckPose(w, hasTurret) – Deterministische Lage des Wrack-Turms aus w.id (kein Zufall je Bild, nie Math.r…
 - class Wrecks3D
   - constructor()
   - begin(light) – Bildanfang: Sonne (Welt, z oben)

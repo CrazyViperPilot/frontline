@@ -1,0 +1,1 @@
+**Weiche Schatten** (Ansicht 3D, nur Bild): Auf „Hoch“ werden Schatten am Fuß des Werfers scharf und mit Abstand weicher (PCSS), auf „Mittel“ sorgt feste Poisson-Filterung für weiche Kanten ohne Flimmern (`BALANCE.shadows3d.soft`).

@@ -158,6 +158,6 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - modelTeamGeometry(key, solidsByTeam, palettes, opts) – Gemeinsame Team-Geometrie eines Modells mit Zwischenspeicher je key (ohne Team)…
 - clearModelCache() – Zwischenspeicher leeren (Geometrien freigeben)
 
-## sun3d.js (10 KB)
+## sun3d.js (16 KB)
 - CATCH – Ebenen der three-Kamera: CATCH = Schattenfänger, CAST = wirft Schatten (Einheit…
 - CAST

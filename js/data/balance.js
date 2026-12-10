@@ -637,7 +637,7 @@ export const BALANCE = {
     weak: '60',
   },
   shadows3d: {
-    levels: { off: null, mid: { size: 1024, radius: 1 }, high: { size: 2048, radius: 2 } },
+    levels: { off: null, mid: { size: 1024, radius: 1.5 }, high: { size: 2048, radius: 2 } },
     phone: 'mid',
     desktop: 'high',
     weak: 'off', // schwaches Gerät (BALANCE.graphics.weak): Standard ohne Schattenkarte
@@ -645,6 +645,20 @@ export const BALANCE = {
     snap: 128,
     opacity: { none: 0.4, day: 0.42, morning: 0.36, evening: 0.36, night: 0.2 },
     bias: -0.0005,
+    // Weiche Schatten (Paket „Weiche Schatten“, sun3d.js passt THREE.ShaderChunk.shadowmap_pars_fragment zentral an):
+    // Stufe high nutzt PCSS (Blockersuche + Halbschatten nach Abstand Empfänger–Blocker und Sonnengröße),
+    // Stufe mid feste weiche Poisson-Filterung (billiger, ohne Rauschen je Bildpixel).
+    // sunSize: scheinbare Sonnengröße (Schattenkarten-Breiten je Tiefeneinheit, größer = weicherer Halbschatten mit Abstand)
+    // blockerSamples: Proben der Blockersuche auf Stufe high (PCSS, zusätzlich zum Mittelpunkt gegen schmale Werfer)
+    // filterSamples: Poisson-Proben der Filterung je Stufe (mid fest auf Hardware-PCF, high variabel nach Halbschattenbreite)
+    // minPenumbra / maxPenumbra: kleinste und größte Halbschattenbreite in Texeln der Schattenkarte (high)
+    soft: {
+      sunSize: 0.05,
+      blockerSamples: 12,
+      filterSamples: { mid: 8, high: 16 },
+      minPenumbra: 1.0,
+      maxPenumbra: 10.0,
+    },
     // Kleinkram ohne Schatten (Paket „Schattenwerfer und Fernform 3D“): Arten, deren ganze Sätze auf dieser Stufe nicht in die
     // Schattenkarte kommen (Ebene CAST aus, im Bild unverändert, kein zusätzlicher Draw-Call). bench Parkbank, bale Heuballen, crate
     // Versorgungskiste (Props3D), fern Farn (Nature3D). Stufe fehlt: alles wirft. Auf Mittel (1024 Texel) sind ihre Schatten nur ein

@@ -3,7 +3,7 @@
 Laufender Plan (Stand 2026-12-10). Jede Sitzung liest nur die Übersicht und ihren eigenen Auftrag. Erledigt → nach `docs/archiv/`
 (macht die Gesamtabnahme, Welle 9).
 
-## Stand (2026-12-10, 15:40 UTC)
+## Stand (2026-12-10, 15:50 UTC)
 
 Wer was baut, in welcher Umgebung. Fremd = ohne Release, nur Zweig; kommt über „Fremde Zweige zusammenführen“ nach `main`.
 
@@ -18,11 +18,11 @@ Wer was baut, in welcher Umgebung. Fremd = ohne Release, nur Zweig; kommt über 
 | 4→5 | Fremde Zweige zusammenführen (Spuren, Kamerawackeln, Weiche Schatten) | Antigravity | auf main, v5.401–v5.403 |
 | 5 | Glanz – Fahrzeuge | Neon (Gemini), medium | auf main, v5.400 (direkt, ohne Abnahme) |
 | 5 | Glanz – Gebäude | Opus, medium | gepusht: `claude/bold-feynman-rnaxc7` |
-| 5 | Glanz – Nässe | Opus, medium | läuft, noch kein Zweig |
+| 5 | Glanz – Nässe | Opus, medium | gepusht: `claude/sleepy-darwin-4f34hc` |
 | 5 | Wasser | fremd: Neon (Gemini), high | auf main, v5.407 |
 | 5 | Bodennebel und Lichtschächte | Claude Code Opus, high | beide Schritte auf `claude/great-hopper-1zt3tj`, Release steht aus |
 | 6 | Fremde Zweige zusammenführen (nur Wasser) | – | erledigt (v5.407 direkt auf main) |
-| 6 | Glanz – Abnahme | Claude Opus, medium | wartet auf Nässe; führt Gebäude und Nässe zusammen, prüft Fahrzeuge auf main mit |
+| 6 | Glanz – Abnahme | Claude Opus, medium | startklar; führt Gebäude und Nässe zusammen, prüft Fahrzeuge auf main mit |
 | 7 | Gefechtslicht, Zerstörung – Grundlage | Claude Sonnet high / Opus high | wartet auf Glanz – Abnahme |
 
 ```mermaid
@@ -46,12 +46,12 @@ flowchart TD
   subgraph W5["Welle 5"]
     GF["Glanz – Fahrzeuge<br/>✔ v5.400"]:::done
     GB["Glanz – Gebäude<br/>Opus medium<br/>Zweig gepusht"]:::pushed
-    GN["Glanz – Nässe<br/>Opus medium<br/>läuft"]:::run
+    GN["Glanz – Nässe<br/>Opus medium<br/>Zweig gepusht"]:::pushed
     WA["Wasser<br/>✔ v5.407"]:::done
     BN["Bodennebel + Lichtschächte<br/>Claude Code Opus high<br/>Release steht aus"]:::run
   end
   subgraph W6["Welle 6"]
-    GA["Glanz – Abnahme<br/>Claude Opus medium<br/>Gebäude + Nässe"]:::wait
+    GA["Glanz – Abnahme<br/>Claude Opus medium<br/>startklar"]:::run
   end
   subgraph W7["Welle 7"]
     GL["Gefechtslicht<br/>Sonnet high"]:::wait
@@ -64,7 +64,7 @@ flowchart TD
     GES["Grafik – Gesamtabnahme<br/>Opus high"]:::wait
   end
   HERE(("Wir<br/>stehen hier")):::here
-  HERE -.-> W5
+  HERE -.-> W6
 
   HDR --> TS & GG & KW
   GG --> GF & GB & GN

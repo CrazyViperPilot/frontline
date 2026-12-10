@@ -26,7 +26,7 @@ Wer was baut, in welcher Umgebung. Fremd = ohne Release, nur Zweig; kommt über 
 | 7 | Gefechtslicht | fremd: Neon (Gemini), high | auf main, v5.411 |
 | 7 | Zerstörung – Grundlage | Claude Code Opus, high | auf main, v5.412 |
 | 7→8 | Fremde Zweige zusammenführen (Gefechtslicht) | – | entfällt: Antigravity hat selbst nach main gebracht (v5.411); Messung von `pointMax` (8) geht an die Gesamtabnahme |
-| 8 | Zerstörung – Trümmer und Brand | Claude Code Sonnet, high | startklar |
+| 8 | Zerstörung – Trümmer und Brand | fremd: Neon (Gemini), high | läuft, nur Zweig; Zusammenführen macht die Gesamtabnahme als ersten Schritt |
 
 ```mermaid
 flowchart TD
@@ -61,7 +61,7 @@ flowchart TD
     ZG["Zerstörung – Grundlage<br/>✔ v5.412"]:::done
   end
   subgraph W8["Welle 8"]
-    ZT["Zerstörung – Trümmer + Brand<br/>Sonnet high<br/>startklar"]:::run
+    ZT["Zerstörung – Trümmer + Brand<br/>Neon high<br/>läuft, nur Zweig"]:::run
   end
   subgraph W9["Welle 9"]
     GES["Grafik – Gesamtabnahme<br/>Opus high"]:::wait

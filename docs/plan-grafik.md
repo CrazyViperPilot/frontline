@@ -3,7 +3,7 @@
 Laufender Plan (Stand 2026-12-10). Jede Sitzung liest nur die Übersicht und ihren eigenen Auftrag. Erledigt → nach `docs/archiv/`
 (macht die Gesamtabnahme, Welle 9).
 
-## Stand (2026-12-10, 17:45 UTC)
+## Stand (2026-12-10, 18:10 UTC)
 
 Wer was baut, in welcher Umgebung. Fremd = ohne Release, nur Zweig; kommt über „Fremde Zweige zusammenführen“ nach `main`.
 
@@ -25,7 +25,8 @@ Wer was baut, in welcher Umgebung. Fremd = ohne Release, nur Zweig; kommt über 
 | 6 | Glanz – Abnahme | Claude Opus, medium | auf main, v5.409–v5.410 |
 | 7 | Gefechtslicht | fremd: Neon (Gemini), high | auf main, v5.411 |
 | 7 | Zerstörung – Grundlage | Claude Code Opus, high | auf main, v5.412 |
-| 7→8 | Fremde Zweige zusammenführen (Gefechtslicht; N der Lichtquellen messen und festlegen) | Claude Opus, high | wartet auf den Zweig |
+| 7→8 | Fremde Zweige zusammenführen (Gefechtslicht) | – | entfällt: Antigravity hat selbst nach main gebracht (v5.411); Messung von `pointMax` (8) geht an die Gesamtabnahme |
+| 8 | Zerstörung – Trümmer und Brand | Claude Code Sonnet, high | startklar |
 
 ```mermaid
 flowchart TD
@@ -59,15 +60,14 @@ flowchart TD
     GL["Gefechtslicht<br/>✔ v5.411"]:::done
     ZG["Zerstörung – Grundlage<br/>✔ v5.412"]:::done
   end
-  FZ3["Fremde Zweige zusammenführen<br/>Claude Opus high<br/>Gefechtslicht, N messen"]:::wait
   subgraph W8["Welle 8"]
-    ZT["Zerstörung – Trümmer + Brand<br/>Sonnet high"]:::wait
+    ZT["Zerstörung – Trümmer + Brand<br/>Sonnet high<br/>startklar"]:::run
   end
   subgraph W9["Welle 9"]
     GES["Grafik – Gesamtabnahme<br/>Opus high"]:::wait
   end
   HERE(("Wir<br/>stehen hier")):::here
-  HERE -.-> W7
+  HERE -.-> W8
 
   HDR --> TS & GG & KW
   GG --> GF & GB & GN
@@ -78,7 +78,7 @@ flowchart TD
   GA --> GL & ZG
   SP --> GL
   ZG --> ZT
-  GL --> FZ3 --> ZT
+  GL --> ZT
   ZT & BN & WA & WS --> GES
 ```
 
@@ -675,7 +675,8 @@ Abschluss: npm test grün, docs/changes/, PRD, Feature-Landkarte; nach CLAUDE.md
 ```
 Paket „Grafik – Gesamtabnahme“ (Frontline). Lies CLAUDE.md, js/render3d/CLAUDE.md, docs/architektur/render3d.md, docs/plan-grafik.md. git pull origin main.
 Ziel: Alle Grafik-Pakete (HDR, Weiche Schatten, Tilt-Shift, Glanz, Spuren, Kamerawackeln, Wasser, Bodennebel, Gefechtslicht, Zerstörung) zusammen bewerten.
-1. Leistung: bench3d und node tools/smoke-3d.mjs --only rundgang --devices desktop,tablet,phone, dazu npm run smoke -- --long 20
+1. Leistung: Gefechtslicht kam ohne Browser-Messung nach main: Kosten der Punktlicht-Schleife (BALANCE.lights3d.flash.pointMax, 8)
+   je Stufe messen und pointMax danach festlegen. bench3d und node tools/smoke-3d.mjs --only rundgang --devices desktop,tablet,phone, dazu npm run smoke -- --long 20
    (Einfrieren, Browserfehler, Speicher). Vergleich mit dem Release vor „Grafik HDR – Grundlage“ (git worktree).
 2. Voreinstellungen je Gerät festlegen (BALANCE.detail3d.levels und phone/desktop/weak), mit Zahlen begründet; weak bleibt schnell.
 3. Stimmigkeit: Fotos Tag, Morgen, Abend, Nacht, Regen, Winter, Gefecht, Stadt, nah und fern; Einheiten und Teamfarben überall lesbar.

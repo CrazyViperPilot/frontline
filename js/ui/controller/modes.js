@@ -39,7 +39,7 @@ export const MODES = {
   },
   loadFob: {
     target: true,
-    hint: () => 'LKW laden: eigene fertige FOB anklicken · Esc bricht ab',
+    hint: () => 'Zum Laden ein eigenes Lager oder eine eigene fertige FOB anklicken · Esc bricht ab',
     click: (c, wx, wy) => c.confirmTruckFob('load', wx, wy),
   },
   unloadFob: {

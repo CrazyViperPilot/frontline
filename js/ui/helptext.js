@@ -110,7 +110,7 @@ export const KEYS = [
     `Rechenzentren beschleunigen sie · Antippen zeigt Wirkung, Preis und Voraussetzung, „Erforschen“ bzw. „Einreihen“ startet · Esc schließt`],
   ['N / Z', 'Fahrzeuge gewählt, Nebelwerfer erforscht: N legt eine Nebelwand (eigene Einheiten darin nehmen halb so viel Schaden) · Baufahrzeug, Minen erforscht: ' +
     'Z legt eine Mine (trifft Bodeneinheiten des Gegners)'],
-  ['L / U / T', 'LKW gewählt: Laden (dann FOB anklicken) · Entladen (FOB anklicken) · Pendeln (Start: FOB oder Werk mit Ausgangslager, dann Ziel-FOB)'],
+  ['L / U / T', 'LKW gewählt: Laden (eigenes Lager oder fertige FOB anklicken) · Entladen (FOB anklicken) · Pendeln (Start: FOB oder Werk mit Ausgangslager, dann Ziel-FOB)'],
   ['O (U-2)', 'Stellplatz gewählt: O bildet eine U-2 aus (Höhenaufklärer, belegt den ganzen Stellplatz allein). ' +
     `In der Luft sieht sie ${UNITS.u2.airSight} px weit (am Boden normal) und ist nur von der F-22 angreifbar; Flak, SAM, F-16 und Gebäude treffen sie nicht · Befehl Ziel auf der Karte: ` +
     'sie kreist dort, bis der Treibstoff knapp wird, dann Heimflug'],
@@ -206,7 +206,7 @@ export const KEYS = [
     `ausgebildet über eine Straße zum Lager oder einen Kerosintank bzw. ein Munitionslager mit Straße im Umkreis`],
   ['Außenlager', `Jedes Lager außer dem Hauptlager (je eines im Radius jeder vorderen FOB, ersetzt die frühere Lagerhalle): füllt sich über die ` +
     `Straße aus dem Hauptlager mit Baumaterial, Munition und Treibstoff (bis ${BALANCE.logistics.capitalCap} je Sorte; im Hauptlager bleiben ${CITY.warehouse.keep}); ` +
-    `LKW laden dort (Rechtsklick), Einheiten im Umkreis von ${CITY.warehouse.radius} px füllen nach; es füllt auch vordere FOBs bis ${CITY.warehouse.feed.reach} px selbst auf (nahe zuerst); ` +
+    `LKW laden dort (Laden und Lager anklicken oder Rechtsklick) · Einheiten im Umkreis von ${CITY.warehouse.radius} px füllen nach. Das Lager füllt auch vordere FOBs bis ${CITY.warehouse.feed.reach} px selbst auf (nahe zuerst) · ` +
     `Kaserne, Fabrikhalle und Heliport in seiner Nähe werden über es versorgt (kürzerer Weg als zum Hauptlager) · zerstört ist sein Vorrat verloren`],
   ['Straße zum Lager', `Stadtgebäude ohne Straße zum Lager (Werk, Kaserne, Kerosintank …): Knopf „Straße zum Lager“ in seiner Befehlskarte legt ` +
     `den kürzesten freien Weg (höchstens ${CITY.playerConnect} Zellen) und bezahlt ihn wie Straßen; Länge und Kosten zeigt der Tipp`],

@@ -13,7 +13,7 @@ import { hasWebGL2, showNoWebGL2 } from '../ui/menu/nowebgl.js';
 import { setIsoGround } from '../render/iso.js';
 import { readShadows, readDetail } from '../ui/menu/prefs.js';
 import { Game } from '../game/game.js';
-import { createEmptyMap, normalizeMap, checkMap, accessRoutes, describeMap, isFixedMap, MAX_SPAWNS, MAX_FLAGS, PYLON_LINES, MAX_CRATES, MAX_FIELDS, FIELD_CROPS, HOUSE_STYLES, MAX_FORDS, MAX_BRIDGES, BRIDGE_LEN, MAX_PAVING, PLAZA_SIZE, WALK_W, MAX_PROPS } from '../game/mapdata.js';
+import { createEmptyMap, normalizeMap, checkMap, accessRoutes, describeMap, isFixedMap, MAX_SPAWNS, MAX_FLAGS, PYLON_LINES, MAX_CRATES, MAX_FIELDS, FIELD_CROPS, HOUSE_STYLES, CLASSIC_HOUSE_STYLES, CITY_HOUSE_STYLES, CITY_HOUSE_MAP, HOUSE_STYLE_GROUPS, MAX_FORDS, MAX_BRIDGES, BRIDGE_LEN, MAX_PAVING, PLAZA_SIZE, WALK_W, MAX_PROPS } from '../game/mapdata.js';
 import { loadMap, saveMap } from '../ui/mapstore.js';
 import { spriteMissed } from '../render/spritecache.js';
 import { RIVER_SIZE, riverHeight } from '../game/landscape.js';
@@ -1745,16 +1745,24 @@ const SEL_NAMES = {
 };
 const FIELD_NAMES = { wheat: 'Weizenfeld', green: 'Junge Saat', soil: 'Acker (gepflügt)', rape: 'Rapsfeld', pasture: 'Weide' };
 const FIELD_ORDER = [...FIELD_CROPS, 'pasture']; // „Frucht“ schaltet der Reihe nach weiter
-// Haustypen der Kartenstadt (Paket „Haustypen“): Namen und Grundmaß beim Setzen (sonst 90 × 70)
+// Haustypen der Kartenstadt (Klassik + zeitgenössische Wohn-, Gewerbe- und Großgebäude): Namen und Grundmaß beim Setzen
 const HOUSE_NAMES = {
-  alt: 'Altbau mit Hof', kamienica: 'Mietshaus', klinker: 'Klinkerhaus', fach: 'Fachwerkhaus', neu: 'Neubau', platte5: 'Plattenbau (5 Geschosse)',
-  platte10: 'Hochhaus (10 Geschosse)', villa: 'Stadtvilla', reihe: 'Reihenhäuser', holz: 'Holzhaus', farm: 'Gehöft',
+  alt: 'Altbau mit Hof', kamienica: 'Mietshaus', klinker: 'Klinkerhaus', fach: 'Fachwerkhaus', neu: 'Neubau', platte5: 'Plattenbau (5G)',
+  platte10: 'Hochhaus (10G)', villa: 'Stadtvilla', reihe: 'Reihenhäuser', holz: 'Holzhaus', farm: 'Gehöft',
+  ...Object.fromEntries(CITY_HOUSE_STYLES.map((s) => [s.id, s.name])),
 };
-const HOUSE_SIZE = { reihe: [104, 64], villa: [96, 80], platte10: [88, 80], farm: [104, 72] };
-/** Knöpfe der Haustypen; attr: Attribut des Knopfs (data-hs fürs Werkzeug, data-i für ein gewähltes Haus), cur: gewählter Typ. */
+const HOUSE_SIZE = {
+  reihe: [104, 64], villa: [96, 80], platte10: [88, 80], farm: [104, 72],
+  ...Object.fromEntries(CITY_HOUSE_STYLES.map((s) => [s.id, [s.w, s.h]])),
+};
+/** Knöpfe der Haustypen nach Gruppen; attr: Attribut des Knopfs (data-hs fürs Werkzeug, data-i für ein gewähltes Haus), cur: gewählter Typ. */
 function houseStyleButtons(attr, cur, prefix = '') {
   const btn = (id, name) => `<button ${attr}="${prefix}${id}" aria-pressed="${id === cur}">${name}</button>`;
-  return `<div class="row wrap">${btn('', 'Zufällig')}${HOUSE_STYLES.map((id) => btn(id, HOUSE_NAMES[id])).join('')}</div>`;
+  return HOUSE_STYLE_GROUPS.map(([gk, gname]) => {
+    const ids = gk === 'classic' ? CLASSIC_HOUSE_STYLES : CITY_HOUSE_STYLES.filter((s) => s.group === gk).map((s) => s.id);
+    const head = gk === 'classic' ? btn('', 'Zufällig') : '';
+    return `<div class="muted small">${gname}</div><div class="row wrap">${head}${ids.map((id) => btn(id, HOUSE_NAMES[id])).join('')}</div>`;
+  }).join('');
 }
 const KIND_NAMES = { house: 'Haus', factory: 'Fabrik', hall: 'Halle', tower: 'Wachturm', train: 'Zugteil', station: 'Bahnhof', platform: 'Bahnsteig', plant: 'Große Fabrikhalle', pylon: 'Strommast' };
 
@@ -1777,8 +1785,7 @@ function showInspector() {
   if (!s && st.tool === 'house') {
     el.innerHTML =
       `<h3>Haus: ${HOUSE_NAMES[st.houseStyle] ?? 'Zufällig'}</h3>` +
-      '<div class="muted small">Typ für die nächsten Häuser. „Zufällig“ wählt nach der Lage wie auf Zufallskarten: in der Stadt gemischt, ' +
-      'draußen Fachwerk, Klinker oder Holz, an Feldern Gehöfte. Nur Aussehen, im Spiel ist jedes Haus gleich.</div>' +
+      '<div class="muted small">Gebäudetyp für die Konfliktzone (Klassik, Wohnen, Gewerbe und Einkaufszentren). „Zufällig“ mischt nach Lage. Große Gebäude (ab 2×2) bieten mehr Schutz und Plätze.</div>' +
       houseStyleButtons('data-hs', st.houseStyle);
     el.hidden = false;
     return;
@@ -1941,8 +1948,11 @@ function inspectorAction(a) {
     if (o.kind !== 'house') delete o.style;
   } else if (a.startsWith('hs:')) {
     const id = a.slice(3);
+    const vert = o.h > o.w;
     if (HOUSE_STYLES.includes(id)) o.style = id;
     else delete o.style;
+    const sz = HOUSE_SIZE[id] ?? [90, 70];
+    [o.w, o.h] = vert && sz[0] !== sz[1] ? [sz[1], sz[0]] : [sz[0], sz[1]];
     st.houseStyle = id; // die nächsten Häuser bekommen denselben Typ
   } else if (a === 'color') o.color = CAR_COLORS[(CAR_COLORS.indexOf(o.color) + 1) % CAR_COLORS.length];
   else if (a === 'crop') {

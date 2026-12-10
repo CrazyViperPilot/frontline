@@ -18,7 +18,11 @@ import { circle, rectF, polyF } from './isokit.js';
 import { hashXY } from './color.js';
 import { pylonNet } from './landmarks.js';
 import { TOWN_H } from './iso.js';
-import { HOUSE_STYLES } from '../game/mapdata.js';
+import { HOUSE_STYLES, CITY_HOUSE_MAP } from '../game/mapdata.js';
+
+const TOWN_RES1 = ['bauhaus', 'stadthaus', 'siedlung', 'sozialbau', 'stadtvilla_mod', 'gruenderzeit', 'platte_hoch', 'klinkerturm', 'terrassenhaus'];
+const TOWN_COM1 = ['baeckerei', 'praxis', 'bistro', 'buero', 'hotel_klein', 'loft', 'terrassenturm', 'glasturm', 'finanzturm'];
+const RURAL_MOD = ['bauhaus', 'stadthaus', 'siedlung', 'baeckerei', 'bistro'];
 
 // ---------- Farben ----------
 
@@ -222,12 +226,16 @@ function infoOf(b) {
     const near = fields.some((f) => Math.abs(f.x - b.x) < f.w / 2 + b.w / 2 + 140 && Math.abs(f.y - b.y) < f.h / 2 + b.h / 2 + 140);
     const inTown = Math.hypot(b.x - BALANCE.map.width / 2, b.y - BALANCE.map.height / 2) < BALANCE.zone.r + 60;
     const r = (seed >>> 4) % 100;
+    const pick = (seed >>> 11) % 997;
     if (near && !inTown) o.style = 'farm';
-    else if (!inTown) o.style = r < 48 ? 'fach' : r < 82 ? 'klinker' : 'holz';
-    // Neubauten (64 … 84) seit Paket „Plattenbau“ zum größten Teil Plattenbauten mit 5 oder 10 Geschossen; seit Paket „Haustypen“
-    // statt eines Teils der Altbauten und Klinkerhäuser auch Mietshäuser, Villen und Reihenhäuser (nur Bild, Karten bleiben gleich)
-    else {
-      o.style = r < 22 ? 'alt' : r < 34 ? 'kamienica' : r < 52 ? 'klinker' : r < 58 ? 'villa' : r < 64 ? 'reihe' : r < 70 ? 'neu' : r < 80 ? 'platte5' : r < 84 ? 'platte10' : 'fach';
+    else if (!inTown) o.style = r < 42 ? 'fach' : r < 74 ? 'klinker' : r < 88 ? 'holz' : RURAL_MOD[pick % RURAL_MOD.length];
+    // Klassische Kartenhäuser bleiben prägend (~76 %), aufgelockert durch einzelne zeitgenössische Wohn- und Gewerbebauten (~24 %)
+    else if (r < 76) {
+      o.style = r < 17 ? 'alt' : r < 27 ? 'kamienica' : r < 41 ? 'klinker' : r < 46 ? 'villa' : r < 51 ? 'reihe' : r < 56 ? 'neu' : r < 65 ? 'platte5' : r < 69 ? 'platte10' : 'fach';
+    } else if (r < 90) {
+      o.style = TOWN_RES1[pick % TOWN_RES1.length];
+    } else {
+      o.style = TOWN_COM1[pick % TOWN_COM1.length];
     }
   }
   infos.set(b, o);
@@ -236,12 +244,13 @@ function infoOf(b) {
 
 /**
  * Höhe eines Gebäudes der Kartenstadt (Welt-Pixel) für Klick aufs Dach, Fahne und Feuerbereich besetzter Häuser, Rauch: Plattenbau nach
- * Geschossen, sonst TOWN_H je Art. h: Haus des Spiels (h.src = Gebäude der Karte) oder das Gebäude selbst.
+ * Geschossen, zeitgenössische Stadt-Stile nach CITY_HOUSE_MAP, sonst TOWN_H je Art.
  */
 export function houseTall(h) {
   const b = h.src ?? h;
   if (b.kind === 'house') {
     const st = infoOf(b).style;
+    if (CITY_HOUSE_MAP[st]) return CITY_HOUSE_MAP[st].tall;
     if (PLATTE_FLOORS[st]) return platteTop(PLATTE_FLOORS[st]) * HOUSE_TALL;
     if (HOUSE_TOP[st]) return HOUSE_TOP[st] * HOUSE_TALL;
   }

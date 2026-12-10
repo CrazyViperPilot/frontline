@@ -18,6 +18,12 @@ import {
   FACT_ROOF, SKY, CONC, YARD, CONTAINER, ALT_WALL, ALT_ROOF, ALT_STONE, ALT_QUOIN, ALT_H, ALT_RH, altPlan, spots,
 } from '../render/maptown.js';
 import { PLANT_BRICK, PLANT_CLAD, PLANT_ROOF, PLANT_SKY, PLANT_STEEL, PY, PYLON_WIRES } from '../render/landmarks.js';
+import { CITY_HOUSE_MAP } from '../game/mapdata.js';
+import { townStyleBuilder } from './townstyles3d.js';
+import { townPlotGeometry, townPlotKey } from './townplots3d.js';
+
+// Neutrale zeitgenössische Akzentfarben für Fahnen und Zierbänder in der Konfliktzone (ohne Blau/Rot-Teamverwechslung)
+const MODERN_ACCENT = ['#3c6e8c', '#b85c3a', '#3d7d5a', '#c49232', '#5c6670', '#7c5268'];
 
 // ---------- Rahmen ----------
 
@@ -1360,6 +1366,22 @@ function computePlan(b) {
     const qa = Math.max(q8(b.w), q8(b.h));
     const qb = Math.min(q8(b.w), q8(b.h));
     const st = info.style;
+    const spec = CITY_HOUSE_MAP[st];
+    if (spec) {
+      // Zeitgenössische Wohn-, Gewerbe- und Großgebäude (DE/PL) aus townstyles3d.js / townplots3d.js
+      const v = info.c % 3;
+      const color = MODERN_ACCENT[info.c % MODERN_ACCENT.length];
+      const sx = qa / spec.bw;
+      const sy = qb / spec.bh;
+      if (spec.pw > 1 || spec.ph > 1) {
+        const key = `mplot|${townPlotKey(spec.ck, spec.lv, spec.pw, spec.ph, spec.style, v)}`;
+        return { key, yaw, sx, sy, scaleZ: 1, color, geo: (coarse) => townPlotGeometry(spec.ck, spec.lv, spec.pw, spec.ph, spec.style, v, coarse) };
+      }
+      const key = `mcity|${st}|v${v}`;
+      const fn = townStyleBuilder(spec.ck, spec.lv, spec.style);
+      const seed = v * 29 + spec.lv * 13 + spec.style * 7;
+      return { key, yaw, sx, sy, scaleZ: 1, color, build: (kit) => fn(kit, { lv: spec.lv, v, seed }) };
+    }
     // Wandfarbe über instanceColor (TINT_WIN in kit3d.js): 8 statt 30 Hausgeometrien (alt: Schiefer/Ziegel, neu: 3 Dächer, sonst 1 je Stil)
     // Plattenbau: Zeile mit (vc 0, jede dritte) oder ohne Wandbild, Hochhaus eine Form; Farbe der Loggien wechselt je Treppenhaus
     const vc = st === 'alt' ? info.c & 1 : st === 'neu' ? info.c % 3 : st === 'platte5' ? +(info.c % 3 !== 0) : 0;
@@ -1430,13 +1452,14 @@ export function mapTownScale(b) {
   return p.sx ? [p.sx, p.sy] : null;
 }
 
-/** Höhenfaktor der Instanz: Häuser HOUSE_TALL, sonst undefined (Höhe wie gebaut). */
-export const mapTownScaleZ = (b) => (b.kind === 'house' ? HOUSE_TALL : undefined);
+/** Höhenfaktor der Instanz: klassische Kartenhäuser HOUSE_TALL, Stadt-Stile 1, sonst undefined (Höhe wie gebaut). */
+export const mapTownScaleZ = (b) => (b.kind === 'house' ? (planOf(b).scaleZ ?? HOUSE_TALL) : undefined);
 
 /** Geometrie (Ankerpunkt = Mitte am Boden) des Gebäudes b der Karte, je Schlüssel einmal gebaut; coarse = grobe Fernform; null, wenn es keine gibt. */
 export function mapTownGeometry(b, coarse = false) {
   if (!hasMapTown3d(b)) return null;
   const pl = planOf(b);
+  if (pl.geo) return pl.geo(coarse);
   const ck = coarse ? `${pl.key}|c` : pl.key;
   let g = cache.get(ck);
   if (!g) {

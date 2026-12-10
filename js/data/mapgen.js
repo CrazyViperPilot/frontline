@@ -257,6 +257,21 @@ export const MAPGEN = {
       { at: [2, -3], empty: false },
       { at: [5, -2], empty: false },
     ],
+    // Moderne Beimischung in der Konfliktzone (map.js, eigener Zufallsstrom je Seed): einzelne neue Häuser, gelegentliche 2×1/2×2/4×4-Quartiere & 8×4-Einkaufszentrum
+    modern: {
+      salt: 13397, // eigener Zufallsstrom (ändert Gelände, Straßen, Wälder und bestehende Zufallszahlen nicht)
+      singleChance: 0.2, // Anteil bestehender Konfliktzonen-Häuser, die je Seed einen der neuen Wohn- oder Gewerbe-Stile erhalten
+      blockChance: 0.16, // Anteil der normalen Häuserblöcke, die als modernes Quartier (2×1 / 2×2 / 4×4) eingestreut werden
+      mall4Chance: 0.2, // Anteil der modernen Blöcke mit einem 4×4-Einkaufszentrum oder Fachmarktzentrum
+      comChance: 0.5, // Anteil der übrigen modernen Blöcke mit Gewerbe (sonst modernes Wohnen)
+      bigMallChance: 0.55, // Wahrscheinlichkeit je Seed, dass ein bebauter Großblock ein großes 8×4-Einkaufszentrum trägt
+      bigMallOffset: 110, // Versatz (px) des 8×4-Einkaufszentrums im großen Block nach oben (darunter Platz für 2×2-Gebäude)
+      bigSideX: 145, // seitlicher Versatz (px) der zwei 2×2-Gebäude unterhalb des großen Einkaufszentrums
+      bigSideY: 165, // Versatz (px) dieser Gebäude nach unten
+      pairOffset: 76, // Versatz (px) zweier 2×2-Gebäude im normalen 320×320-Block
+      rowOffsetY: 92, // Versatz (px) einer 2×1-Zeile unterhalb zweier Gebäude im Block
+      rimClear: 420, // Mindestabstand (px) eines großen Einkaufszentrum-Blocks vom Zonenrand
+    },
   },
   // Gebäude außerhalb der Zone
   outposts: {

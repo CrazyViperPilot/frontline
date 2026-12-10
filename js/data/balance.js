@@ -232,6 +232,12 @@ export const BALANCE = {
       station: { cap: 8, hp: 1200, name: 'Bahnhof' },
       plant: { cap: 16, hp: 3000, name: 'Große Fabrikhalle' }, // feste Karten (East Europe Railway): Festung an Flagge F
     },
+    // Große Gebäude der Kartenstadt (kind 'house' ab 2×2, z. B. Bürokomplex, Supermarkt, Einkaufszentrum): mehr HP und Plätze
+    largeHouse: [
+      { area: 100000, hp: 2800, cap: 14 }, // 8×4 Einkaufszentrum (512 × 256)
+      { area: 50000, hp: 2000, cap: 10 }, // 4×4 Einkaufszentrum / Fachmarktzentrum (256 × 256)
+      { area: 14000, hp: 1200, cap: 6 }, // 2×2 Gebäude (128 × 128)
+    ],
     minSize: 40,
     floor: 24,
     ejectDamage: 0.35,

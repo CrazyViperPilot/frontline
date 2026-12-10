@@ -2,6 +2,7 @@
 // Schwere Waffen zerstören das Haus; dann fallen die Besatzer verletzt heraus und es bleibt eine Ruine (PRD §7). Ein Teil jedes
 // Hausschadens trifft die Besatzer, Infanterie kann ein besetztes Haus stürmen, und Besatzer bauen es zur Stellung aus. Kein DOM.
 import { BALANCE } from '../data/balance.js';
+import { CITY_HOUSE_MAP } from './mapdata.js';
 import { driveTo, setIdle, exitHouse } from './movement.js';
 import { segDist } from './roads.js';
 
@@ -49,12 +50,18 @@ export function createHouses(game) {
   for (const b of game.map.town?.buildings ?? []) {
     const k = G.kinds[b.kind];
     if (!k || b.angle || b.w < G.minSize || b.h < G.minSize) continue;
+    const area = b.w * b.h;
+    const tier = b.kind === 'house' ? G.largeHouse?.find((t) => area >= t.area) : null;
+    const hp = tier ? tier.hp : k.hp;
+    const cap = tier ? tier.cap : k.cap;
+    const meta = b.kind === 'house' && b.style ? CITY_HOUSE_MAP[b.style] : null;
+    const name = meta ? meta.name.replace(/\s*\([^)]*\)$/, '') : k.name;
     const h = {
       id: id--,
       kind: 'house',
       type: b.kind,
       team: -1,
-      def: { name: k.name, armor: 'struct', hp: k.hp, cap: k.cap },
+      def: { name, armor: 'struct', hp, cap },
       x: b.x,
       y: b.y,
       pw: b.w,
@@ -64,8 +71,8 @@ export function createHouses(game) {
       w: b.w / TILE,
       h: b.h / TILE,
       reach: (b.w + b.h) / 4,
-      hp: k.hp,
-      maxHp: k.hp,
+      hp,
+      maxHp: hp,
       alive: true,
       ruined: false,
       occupants: [],

@@ -59,6 +59,33 @@ Eigenständige Pakete führen sich selbst nach `main` zusammen (CLAUDE.md, Zusam
 Haiku baut nirgends selbst: in jedem Paket nur Hilfsagent für Testläufe, Fotos, Messungen (Aufwand high).
 Kürzen: größter Gewinn HDR, Weiche Schatten, Tilt-Shift, Glanz, Zerstörung; Kamerawackeln, Wasser, Nebel sind verzichtbar.
 
+## So startest du ein Paket
+
+Eine neue Sitzung je Paket; Modell und Aufwand beim Start nach der Tabelle oben einstellen (ein Prompt kann das nicht). Kurzprompt:
+
+```
+Lies docs/plan-grafik.md (Übersicht und deinen Auftrag) und führe den Auftrag „<Paketname>“ genau so aus, als stünde er hier.
+```
+
+Für die drei Glanz-Teilpakete: „… samt gemeinsamem Anfang der Glanz-Teilpakete“ anhängen. Nicht „weiter im Plan“ schreiben:
+Eine Sitzung weiß nicht, was fertig ist oder parallel läuft.
+
+| Welle | Paketnamen (je eine Sitzung, innerhalb einer Welle parallel) |
+|---|---|
+| 1 | „Grafik HDR – Grundlage“, „Weiche Schatten“ |
+| 2 | „Grafik HDR – Bloom“, „Grafik HDR – Kantenglättung“, „Grafik HDR – Leuchtende Quellen“ |
+| 3 | „Grafik HDR – Abnahme“ |
+| 4 | „Tilt-Shift“, „Glanz – Grundlage“, „Spuren“, „Kamerawackeln und Feuerschein“ |
+| 5 | „Glanz – Fahrzeuge“, „Glanz – Gebäude“, „Glanz – Nässe“, „Wasser“, „Bodennebel und Lichtschächte“ |
+| 6 | „Glanz – Abnahme“ |
+| 7 | „Gefechtslicht“, „Zerstörung – Grundlage“ |
+| 8 | „Zerstörung – Trümmer und Brand“ |
+| 9 | „Grafik – Gesamtabnahme“ |
+
+Nächste Welle: wenn die Berichte einen Commit auf main nennen; nach Teilpaketen (Welle 2, Glanz-Teile in Welle 5), wenn alle ihre
+Zweige gepusht haben. Zu früh gestartet ist harmlos: Jeder Auftrag prüft seine Voraussetzung und bricht sonst ab.
+„Weiche Schatten“ und „Spuren“ hängen an keiner Welle und können jederzeit laufen.
+
 ---
 
 ## Aufträge
@@ -229,7 +256,8 @@ Bericht (≤ 200 Wörter): Zweigname, Werte je Art, was bewusst nicht leuchtet.
 ```
 Paket „Grafik HDR – Abnahme“ (Frontline). Lies CLAUDE.md, js/render3d/CLAUDE.md, in docs/architektur/render3d.md den Abschnitt
 „HDR-Bildkette“. git pull origin main (enthält „Grafik HDR – Grundlage“).
-Zweige selbst finden: git fetch origin 'refs/heads/claude/*:refs/remotes/origin/claude/*'. Kandidaten sind Zweige, die den Commit
+Zweige selbst finden: git fetch --unshallow origin (die Kopie ist flach, sonst kein merge-base), dann
+git fetch origin 'refs/heads/claude/*:refs/remotes/origin/claude/*'. Kandidaten sind Zweige, die den Commit
 „Grafik HDR – Grundlage“ enthalten (git merge-base --is-ancestor) und noch nicht in origin/main sind. Zuordnung über
 git diff --name-only origin/main...<zweig>: Bloom ändert js/render3d/bloom3d.js, Kantenglättung js/render3d/aa3d.js,
 Leuchtende Quellen js/render3d/fx3d.js und lights3d.js. Je Paket genau ein Treffer: nehmen. Kein Treffer oder mehrere:
@@ -437,7 +465,8 @@ Bericht: Commit, Kosten je Schritt, Entscheidung zu Schritt 2.
 
 ```
 Paket „Glanz – Abnahme“ (Frontline). Lies CLAUDE.md, js/render3d/CLAUDE.md, in docs/architektur/render3d.md den Abschnitt „Glanz“. git pull origin main.
-Zweige selbst finden: git fetch origin 'refs/heads/claude/*:refs/remotes/origin/claude/*'. Kandidaten sind Zweige, die den Commit
+Zweige selbst finden: git fetch --unshallow origin (die Kopie ist flach, sonst kein merge-base), dann
+git fetch origin 'refs/heads/claude/*:refs/remotes/origin/claude/*'. Kandidaten sind Zweige, die den Commit
 „Glanz – Grundlage“ enthalten (git merge-base --is-ancestor) und noch nicht in origin/main sind. Zuordnung über
 git diff --name-only origin/main...<zweig>: Fahrzeuge ändern js/render3d/units3d.js, Gebäude js/render3d/kit3d.js,
 Nässe js/render3d/weather3d.js. Je Paket genau ein Treffer: nehmen. Kein Treffer oder mehrere: nichts zusammenführen,

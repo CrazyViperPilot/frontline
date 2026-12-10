@@ -1,0 +1,1 @@
+**Leuchtschein um helle Stellen (Bloom)** (§ Darstellung 3D, nur Bild): Auf „Hoch“ strahlen Bildteile über Weiß (Explosionen, Mündungsfeuer, Feuer, Lichter bei Nacht) weich in die Umgebung; Vergleich mit `?bloom=0`.

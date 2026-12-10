@@ -80,8 +80,8 @@ test('HDR-Werte: Blöcke hdr, bloom, aa, emit vorhanden und neutral', () => {
   const P = BALANCE.post3d;
   assert.deepEqual(Object.keys(P.hdr).sort(), ['knee', 'whiten']);
   assert.ok(P.hdr.knee > 0 && P.hdr.knee < 1 && P.hdr.whiten >= 0 && P.hdr.whiten <= 1);
-  assert.deepEqual(Object.keys(P.bloom).sort(), ['k', 'levels', 'radius', 'scale', 'threshold']);
-  assert.equal(P.bloom.k, 0, 'Bloom aus, bis das Folgepaket ihn einstellt');
+  assert.deepEqual(Object.keys(P.bloom).sort(), ['k', 'knee', 'levels', 'radius', 'scale', 'threshold']);
+  assert.ok(P.bloom.k >= 0 && P.bloom.levels >= 1 && P.bloom.scale > 0 && P.bloom.scale <= 1);
   assert.deepEqual(Object.keys(P.aa).sort(), ['edge', 'edgeMin', 'sub']);
   assert.deepEqual(P.emit, { fire: 1, flash: 1, tracer: 1, windows: 1, lamps: 1 });
 });
@@ -98,9 +98,9 @@ test('HDR-Schalter je Detailstufe: Niedrig aus, Mittel hdr und aa, Hoch alles; b
   assert.deepEqual([high.hdr, high.bloom, high.aa], [true, true, true]);
 });
 
-test('Stummel: Bloom3D liefert null, Aa3D zeichnet die Quelle 1 : 1 ins aktuelle Ziel', () => {
+test('Bloom3D mit k = 0 liefert null (kein Durchlauf), Aa3D zeichnet die Quelle 1 : 1 ins aktuelle Ziel', () => {
   const b = new Bloom3D();
-  assert.equal(b.render({}, null, 4, 4, BALANCE.post3d.bloom), null);
+  assert.equal(b.render({}, new THREE.Texture(), 4, 4, { ...BALANCE.post3d.bloom, k: 0 }), null);
   b.dispose();
   const a = new Aa3D();
   const tex = new THREE.Texture();

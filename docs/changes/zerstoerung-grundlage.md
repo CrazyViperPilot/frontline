@@ -1,1 +1,0 @@
-**Schaden in Stufen** (§ „Schaden in Stufen“ in `stadt-aussehen`, nur Bild): Stadtgebäude, Häuser der Kartenstadt und Militärgebäude zeigen ab 25, 50 und 75 % Schaden Einschüsse und Ruß, dann Löcher in Wand und Dach (auch im Schatten), zuletzt verkohlte Ruinen; keine zusätzlichen Draw-Calls.

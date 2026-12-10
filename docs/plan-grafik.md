@@ -3,7 +3,7 @@
 Laufender Plan (Stand 2026-12-10). Jede Sitzung liest nur die Übersicht und ihren eigenen Auftrag. Erledigt → nach `docs/archiv/`
 (macht die Gesamtabnahme, Welle 9).
 
-## Stand (2026-12-10, 16:35 UTC)
+## Stand (2026-12-10, 17:45 UTC)
 
 Wer was baut, in welcher Umgebung. Fremd = ohne Release, nur Zweig; kommt über „Fremde Zweige zusammenführen“ nach `main`.
 
@@ -24,7 +24,7 @@ Wer was baut, in welcher Umgebung. Fremd = ohne Release, nur Zweig; kommt über 
 | 6 | Fremde Zweige zusammenführen (nur Wasser) | – | erledigt (v5.407 direkt auf main) |
 | 6 | Glanz – Abnahme | Claude Opus, medium | auf main, v5.409–v5.410 |
 | 7 | Gefechtslicht | fremd: Neon (Gemini), high | läuft, nur Zweig |
-| 7 | Zerstörung – Grundlage | Claude Code Opus, high | läuft, Release selbst |
+| 7 | Zerstörung – Grundlage | Claude Code Opus, high | auf main, v5.411 |
 | 7→8 | Fremde Zweige zusammenführen (Gefechtslicht; N der Lichtquellen messen und festlegen) | Claude Opus, high | wartet auf den Zweig |
 
 ```mermaid
@@ -57,7 +57,7 @@ flowchart TD
   end
   subgraph W7["Welle 7"]
     GL["Gefechtslicht<br/>Neon high<br/>läuft, nur Zweig"]:::run
-    ZG["Zerstörung – Grundlage<br/>Claude Code Opus high<br/>läuft"]:::run
+    ZG["Zerstörung – Grundlage<br/>✔ v5.411"]:::done
   end
   FZ3["Fremde Zweige zusammenführen<br/>Claude Opus high<br/>Gefechtslicht, N messen"]:::wait
   subgraph W8["Welle 8"]

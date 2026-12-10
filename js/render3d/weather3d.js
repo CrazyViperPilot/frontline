@@ -304,6 +304,7 @@ export const WET_GRASS = 0.3; // Glanz auf Wiese und Feldern, Anteil
 const WET_SPEC = 1.6; // Verstärkung von shadeSpec (Himmelsspiegelung ist aus der Draufsicht schwach: Fresnel bei steilem Blick)
 const WET_RIPPLE = 0.18; // Regenringe: Störung der Normale in Pfützen (0 = glatt)
 const WET_STREAK = 0.3; // Glanzstreifen der tiefen Sonne (Abend, Morgen), mal Sonnenfarbe uSunSpec
+const WET_STREAK_AT = 0.72; // Rauschschwelle der Streifen (höher = seltener)
 const WET_STREAK_LEN = 800; // Länge der Streifen entlang der Sonnenrichtung (px, Rauschmaßstab)
 const WET_STREAK_W = 70; // Breite der Streifen quer dazu (px)
 const WET_SUN_LOW = [0.6, 0.4]; // Sonnenhöhe (uLight.z): ab dem ersten Wert beginnt der Streifen, beim zweiten volle Stärke
@@ -351,8 +352,8 @@ vec3 wetLook(vec3 col, vec3 n, vec3 L, vec3 eye, vec2 p, float wk, float gk, flo
   if (low > 0.0 && gm.x > 0.0) {
     vec2 s = normalize(L.xy + vec2(1e-5, 0.0));
     vec2 q = vec2(dot(p, s) / ${WET_STREAK_LEN.toFixed(1)}, dot(p, vec2(-s.y, s.x)) / ${WET_STREAK_W.toFixed(1)});
-    float st = smoothstep(0.66, 0.9, texture2D(uNoise, q).a) * (0.6 + 0.4 * max(0.0, -dot(eye.xy, s)));
-    c += uSunSpec * (${n2(WET_STREAK)} * low * st * gm.x);
+    float st = smoothstep(${n2(WET_STREAK_AT)}, 0.92, texture2D(uNoise, q).a) * (0.6 + 0.4 * max(0.0, -dot(eye.xy, s)));
+    c += uSunSpec * (${n2(WET_STREAK)} * low * st * gm.x * gm.x); // quadratisch: Straßen und Pfützen, Wiese und Felder kaum (Glanz – Abnahme)
   }
   return min(c, 1.0);
 }`;

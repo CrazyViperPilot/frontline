@@ -84,11 +84,11 @@ export const commandMethods = {
     this.cmdEl.dataset.rows = entries.some((e) => e.group === 'train') ? '2' : '1';
     const key = [...this.controller.view.selection].join(',');
     if (html !== this.cmdHtml) {
-      const x = this.cmdEl.scrollLeft; // Wischposition: bleibt beim Neuaufbau, solange dasselbe Gebäude gewählt ist
+      const y = this.cmdEl.scrollTop; // Scrollposition: bleibt beim Neuaufbau, solange dasselbe Gebäude gewählt ist
       this.cmdHtml = html;
       this.cmdEl.innerHTML = html;
       this.hideCmdTip(); // alter Knopf ist weg
-      this.cmdEl.scrollLeft = key === this.cmdKey ? x : 0;
+      this.cmdEl.scrollTop = key === this.cmdKey ? y : 0;
     }
     this.cmdKey = key;
     this.cmdHints();

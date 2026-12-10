@@ -316,17 +316,24 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .bar i { display: block; height: 100%; background: #7dd38b; }
 .bar.prog i { background: var(--accent); }
 
-.cmd-wrap { display: flex; flex: none; min-width: 0; position: relative; }
+/* Desktop ohne Touch: wächst vom unteren Rand nach oben, damit lange Baumenüs (z. B. Fabrikhalle) ganz sichtbar bleiben;
+   nur bei sehr geringer Fensterhöhe als Sicherheitsnetz vertikal scrollbar. */
+.cmd-wrap { display: flex; flex: none; align-self: flex-end; min-width: 0; position: relative; }
 .cmd {
   flex: none;
-  align-self: stretch;
+  align-self: flex-end;
   display: grid;
   grid-template-columns: repeat(5, 56px); /* LKW-Karte hat 10 Befehle: 5 × 2 statt 4 × 3 (passt in 190 px Höhe) */
   grid-auto-rows: 56px;
   gap: 6px;
   align-content: start;
+  min-height: 190px;
+  max-height: calc(100dvh - var(--top-h) - 16px);
+  box-sizing: border-box;
   padding: 8px;
-  overflow: visible;
+  overflow-x: visible;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .cbtn {
@@ -585,10 +592,10 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
    „hover“ melden kann, der Touchscreen aber bleibt. Das Telefon quer (max-height: 520px) hat eigene Regeln unten. */
 @media (hover: none) and (min-height: 521px), (any-pointer: coarse) and (min-height: 521px) {
   .bottom { padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
-  .sel, .cmd { overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; }
+  .sel, .cmd { overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; scrollbar-width: thin; scrollbar-color: #d9a86599 transparent; }
   .sel { min-width: 200px; }
-  .cmd-wrap { flex: 0 1 auto; }
-  .cmd { flex: 0 1 auto; min-width: 0; min-height: 0; max-height: 100%; box-sizing: border-box; }
+  .cmd-wrap { flex: 0 1 auto; align-self: stretch; max-height: 100%; }
+  .cmd { flex: 0 1 auto; align-self: stretch; min-width: 0; min-height: 0; max-height: 100%; box-sizing: border-box; }
 }
 
 /* ---- Telefon quer (z. B. Pixel 8a, 915 × 412): wenig Höhe, das Spielfeld soll sichtbar bleiben ---------------------------------
@@ -627,7 +634,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .cmd-wrap::before { left: 0; border-radius: 8px 0 0 8px; background: linear-gradient(to right, #1d231d, #1d231d00); }
   .cmd-wrap::after { right: 0; border-radius: 0 8px 8px 0; background: linear-gradient(to left, #1d231d, #1d231d00); }
   .cmd-wrap[data-hint-l="1"]::before, .cmd-wrap[data-hint-r="1"]::after { opacity: 1; }
-  .cmd { flex: 1 1 auto; min-width: 0; grid-template-columns: none; grid-auto-flow: column dense; grid-auto-columns: 50px; grid-template-rows: auto auto; grid-auto-rows: auto; gap: 3px; padding: 4px; background: #1d231dd9; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; touch-action: pan-x; scrollbar-width: none; }
+  .cmd { flex: 1 1 auto; min-width: 0; min-height: 0; max-height: none; grid-template-columns: none; grid-auto-flow: column dense; grid-auto-columns: 50px; grid-template-rows: auto auto; grid-auto-rows: auto; gap: 3px; padding: 4px; background: #1d231dd9; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; touch-action: pan-x; scrollbar-width: none; }
   .cmd::-webkit-scrollbar { display: none; }
   .cmd .cbtn { scroll-snap-align: start; }
   .cmd .cbtn[data-g="t"] { grid-row: 1; } /* Ausbildung: genau eine Zeile (ohne feste Zeile fließen die Knöpfe spaltenweise in beide Zeilen) */

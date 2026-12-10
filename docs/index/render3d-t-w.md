@@ -15,6 +15,17 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - stats(name) – Gebäude, sichtbare Varianten (= Draw-Calls ohne Schattenkarte) und Dreiecke im…
   - dispose()
 
+## tracks3d.js (8.8 KB)
+- trackMapSize(width, height, limit)
+- movementStamps(units, previous) – Zwei parallele Streifen je gefahrener Strecke, mit der Bewegungsrichtung statt…
+- class Tracks3D
+  - constructor()
+  - update(gl, game, shown, seen)
+  - draw(gl, game, stamps)
+  - fill(stamps)
+  - reset()
+  - dispose()
+
 ## trees3d.js (27 KB)
 - TREE_SHAPES – Formen je Art in 3D (die Drehung je Baum sorgt für weitere Vielfalt)
 - TREE_SPECIES

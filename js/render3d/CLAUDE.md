@@ -5,7 +5,7 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 
 - `renderer3d.js` – `Renderer3D` (Unterklasse von `Renderer`), `make3D` (null ohne WebGL2)
 - `ground3d.js` – 3D-Boden: 512-px-Kacheln (`tileIndex`), Erdschnitt, Wasser. `Ground3D`
-- `fog3d.js` – 3D-Nebel: Kriegsnebel (`FS_FOG`) auf den Boden-Kacheln, Textur aus `fogData`. `Fog3D`
+- `fog3d.js` – 3D-Nebel: Kriegsnebel auf den Boden-Kacheln. `Fog3D`
 - `fx3d.js` – Effekte als Teilchen. `Fx3D`, `effect3d`, `smoke3d`, `aftermath3d`
 - `units3d.js` – Einheiten als InstancedMesh (Teamfarbe je Instanz, Lackfoto). `Units3D`
 - `wrecks3d.js` – Fahrzeugwracks (verkohlt, Turm verdreht, sinkend). `Wrecks3D`
@@ -39,6 +39,8 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `aa3d.js` – Kantenglättung des fertigen Bildes (ebenso). `Aa3D`
 - `screen3d.js` – Bodenmarken, Wetterschleier, Lichtstimmung. `Screen3D`, `composeVeil`
 - `maptown3d.js` – Kartenstadt (Instanzfarbe, LOD), Leitungen. `mapTownGeometry`, `mapTownColor`, `Wires3D`
+
+- `tracks3d.js` – Spuren und Brand. `Tracks3D`
 
 ## Besonderheiten
 - Aussehen nur hier (Regel 12). Hooks (`house3d`, `mil3d` …) im Durchlauf „Objekte“ (`layers/isoitems.js`).

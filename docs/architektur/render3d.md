@@ -128,3 +128,13 @@ Schnittstellen und Reihenfolge so lassen; jedes Paket ändert nur seine Dateien 
   Wahl gemalter Bilder), Neigung `tilt` 30° … 60° (`tiltNow`, Boden `squash` = sin, Höhen `heightK` = cos · `HEIGHT_SCALE`, `heightPx(h)`); Bild → Welt mit Gelände
   über den Sichtstrahl (`rayToGround`, vorderste Fläche). Bei turn 0 und 30° rechnet der Boden bitgleich wie vorher (Test `test/freecam.test.js`).
 - Pixeldichte: `gl.setPixelRatio(dpr)`.
+
+
+## Spuren
+
+`Tracks3D` liest sichtbare Fahrzeugbewegungen und neue Einschläge aus dem Spiel. Die CPU liefert Vierecke in Weltkoordinaten.
+Die GPU stempelt sie ohne Rücklesen per Max-Mischung in eine RGBA8-Textur (Spur, Brand, Asche, Frische). Bei 11.072 × 11.072
+Weltpixeln sind das 1.846 × 1.846 Texel bzw. 13.630.864 Byte ohne Tiefenpuffer und Mipmaps. Alle acht Spielsekunden zieht ein
+Durchlauf pro Kanal ganze 8-Bit-Stufen ab. Bodenfarbe mischt die Spuren vor der Nässe ein, die Straßenebene deckt die meisten Spuren ab.
+Grasspitzen und Wurzeln bleiben auf verbrannten Flächen ausgeblendet. Die Textur entsteht beim ersten Stempel und beginnt nach Laden
+eines Spielstands leer. „Niedrig“ gibt sie frei.

@@ -15,7 +15,8 @@ import { renderMapBox, mapChange, mapClick } from './start-maps.js';
  * Die Kasse (Geld von Runde zu Runde) kommt aus dem Konto (ui/saves.js, accountWallet); Gäste sehen den Startbetrag und den Hinweis.
  * Gewertete Partien (Tokens, ui/match.js) zeigt die Kasszeile: wie viele bereit sind und ob ein Endstand noch auf Netz wartet.
  */
-export function showStartMenu(root, onStart, { resume = null } = {}) {
+export function showStartMenu(root, onStart, { resume = null, replay = null } = {}) {
+  // replay: () → Datei wählen und abspielen (Knopf „Replay ansehen …“, Paket „Replays“); das Menü bleibt offen, bis eine Datei läuft
   // resume: { find(): Promise<{ text, source } | null>, onResume(), onDiscard() } – gespeicherte Partie (Gerät oder Webspace), siehe ui/saves.js
   const s = readStartState(); // Zustand der Schalter (menu/start-state.js); die Handler lesen ihn erst beim Aufruf
   show(root, 'start', startHtml());
@@ -64,6 +65,9 @@ export function showStartMenu(root, onStart, { resume = null } = {}) {
         const box = root.querySelector('[data-resume]');
         box.hidden = true;
         resume.onDiscard();
+      } else if (b.dataset.act === 'replay') {
+        replay?.();
+        return;
       } else if (b.dataset.act === 'resetWallet') {
         wallet.reset();
       } else if (b.dataset.act === 'start') {

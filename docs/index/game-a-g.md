@@ -156,5 +156,5 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## fpv.js (1.2 KB)
 - updateFpv(game, dt) – Ein Schritt: jede lebende Kamikazedrohne im Angriffsbefehl prüft ihr Ziel und e…
 
-## game.js (39 KB)
+## game.js (40 KB)
 - newStats() – Zähler je Team für den Endbildschirm

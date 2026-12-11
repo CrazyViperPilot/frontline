@@ -1,8 +1,24 @@
-# Symbol-Index game (Teil 4 von 4, research.js bis zonegeo.js)
+# Symbol-Index game (Teil 4 von 4, replay.js bis zonegeo.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/game/`. Pfade relativ zu `js/game/`.
 
-## research.js (Fortsetzung)
+## replay.js (Fortsetzung)
+- checkBody(body) – Aufbau einer Datei prüfen (nach replayError): wirft eine Meldung bei kaputtem I…
+
+## replayplay.js (3.5 KB)
+- createPlayback(body) – Abspielen vorbereiten
+
+## research.js (16 KB)
+- RESEARCH_KEYS
+- researchEffect(key) – Wirkung einer Forschung in Worten (Menü, Meldung), z. B. „Kampfpanzer: Waffenre…
+- unitBlock(game, team, unit) – Warum das Team die Einheit nicht ausbilden darf, weil eine Forschung fehlt (RES…
+- unitOpen(game, team, unit) – Darf das Team die Einheit ausbilden (Forschung)?
+- trainType(game, team, unit) – Was das Team statt `unit` ausbildet: die freie Ausbaustufe (Kampfpanzer A2 stat…
+- unitShown(game, team, unit) – Zeigt die Befehlskarte die Einheit? Eine Ausbaustufe erst, wenn sie frei ist, u…
+- unitSoon(game, team, unit) – Frei oder ihre Forschung läuft bzw. wartet schon (KI: Bauten für die Einheit vo…
+- createResearch(game, on) – Legt game.research und team.tech an (on: Forschung eingeschaltet)
+- migrateResearch(game) – Spielstand aus einer älteren Fassung des Baums (Paket „Forschungsbaum nach Einh…
+- hasUnlock(game, team, what) – Hat das Team die Fähigkeit (unlock) freigeschaltet?
 - researchBlock(game, team, key) – Warum die Forschung jetzt nicht eingereiht werden kann (ohne Geld); '' = möglich
 - researchSpeed(game, team) – Forschungstempo des Teams: (1 + Rechenzentren) × Strom, ohne Universität 0.
 - cmdResearch(game, team, cmd) – { type: 'research', buildingId, key }: nur die Hauptstadt; läuft nichts, starte…
@@ -50,7 +66,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - cmdClearRubble(game, team, cmd) – Befehl `{ type: 'clearRubble', ids, c0, r0, c1?, r1? }`: gewählte Baufahrzeuge…
 - updateRoadWar(game, dt) – Ein Schritt: Einheiten beim Beschuss von Straßen und Baufahrzeuge beim Räumen (…
 
-## savegame.js (6.2 KB)
+## savegame.js (6.4 KB)
 - SAVE_FORMAT – 2 seit v5.14: größere Karte (11072 px)
 - snapshotGame(game, ai) – Spielstand als JSON-Abbild
 - restoreGame(data)

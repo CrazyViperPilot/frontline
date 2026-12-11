@@ -66,7 +66,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Stadtstraßen der Karte | `stadt-transport` | `game/roads.js` | Bild `render/citylayer.js` | `roads` |
 | Straßentransport, Stau, Pendler, Versorgung der Ausbildung | `stadt-transport` | `game/transport.js` | Bild `render/citylayer.js` | `transport`, `supply` |
 | Straße zum Lager (Knopf am Stadtgebäude) | `stadt-transport` | `game/city/commands.js` | Weg `game/city/roadnet.js` `connectPath` | `cityconnect` |
-| Außenlager (Lager außer dem Hauptlager, früher Lagerhalle: füllt sich über die Straße, LKW laden, Nachfüllen) | `stadt-transport` | `game/city/economy.js` `fillWarehouses` | `game/logistics.js`; Bild `render/bigbuild.js` | `warehouse` |
+| Außenlager (außer dem Hauptlager: füllt sich über die Straße, LKW laden) | `stadt-transport` | `game/city/economy.js` `fillWarehouses` | `game/logistics.js`; Bild `render/bigbuild.js` | `warehouse` |
 | Lager (Waren der Stadt, Startlager, Verlust bei Zerstörung) | `stadt` | `game/city/economy.js` `syncDepot`, `game.depotOf` | `ai/city/warehouse.js` `aiDepot` | `city-lager` |
 | Straßen zerstören und räumen | `stadt-transport` | `game/roadwar.js` | `game/excavator.js`; KI `ai/army/logistics.js` | `roadwar` |
 | Wirtschaftsanzeige (Reiter Ressourcen, Geld) | `stadt-wirtschaft` | `game/flow.js` | UI `ui/flowpanel.js` | `flow`, `ledger` |
@@ -92,6 +92,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Ton, Musik, Lautstärke | `ton-speichern` | `audio/sound.js`, `audio/engines.js`, `audio/engine-scene.js` | `audio/music.js` | `sound`, `music` |
 | Schneller Einstieg im Startmenü | `steuerung-oberflaeche` | `ui/menu/start.js` | `start-html.js`, `start-state.js`, `tools/smoke.mjs` | – |
 | Spielstand speichern und laden | `ton-speichern` | `game/savegame.js` | `core/snapshot.js`; `ui/saves.js` | `save`, `saves` |
+| Replays (§16a) | `ton-speichern` | `game/replay.js` | `game/replayplay.js`, `ui/replayfile.js` | `replay` |
 | Offline, Installation | `PRD.md` | `sw.js` | `manifest.json` | `assets` |
 | Benutzerkonten, Konto-Bereich | `konto` | `api/auth.php` | `api/lib/konto.php`; UI `ui/menu/account-html.js` | `konto` |
 | Kasse am Konto | `konto` | `api/auth.php` | UI `ui/menu/start-saves.js` | `kasse` |
@@ -106,7 +107,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Militärgebäude 3D (FOB, Mauer, Tor, Mörser, Flak, Phalanx, Turm, Bohrer, Baustellen, Ausbauten) | – | `render3d/mil3d.js` | `town3d.js` | `mil3d` |
 | Nur 3D (Regel 12; Typen, Höhen, Pläne; WebGL2-Meldung `ui/menu/nowebgl.js`) | – | `render/milspec.js`, `cityspec.js`, `bigplan.js` | `mil3d.js` `BUILD3D` | `gebaeude-spec`, `nur3d` |
 | Fliegerhorst 3D (Stellplatz, Tower, Kerosintank, Munitionslager; Dach und Shelter halb durchsichtig) | `stadt-luft` | `render3d/airbase3d.js` | `town3d.js`, `render/bigplan.js` | `airbase3d` |
-| Baustellen und Ruinen 3D (Baustellen der Stadt in 5 Abschnitten, Schutt der Kartenstadt, Stadtruinen, Gebäude-Wracks) | – | `render3d/site3d.js`, `rubble3d.js` | `town3d.js`, `render/citysite.js`, `render/isobuild.js` `rubblePlan` | `site3d` |
+| Baustellen und Ruinen 3D (Baustellen in 5 Abschnitten, Schutt, Ruinen, Wracks) | – | `render3d/site3d.js`, `rubble3d.js` | `town3d.js`, `render/citysite.js`, `render/isobuild.js` `rubblePlan` | `site3d` |
 | Schadensstufen 3D (Einschüsse, Ruß, Löcher, verkohlt; Ereignis Stufenwechsel) | `stadt-aussehen` | `render3d/damage3d.js` | `kit3d.js`, `town3d.js`, `renderer3d.js` | `zerstoerung3d` |
 | Zerstörung – Trümmer und Brand (Staub, Trümmer, Staubwalze, Wackeln, Stufe-3-Brand) | `stadt-aussehen` | `render3d/fx3d.js` `ruinBursts3d`, `stage3Fire3d` | `lights3d.js`, `camera3d.js`, `renderer3d.js` | `zerstoerung-truemmer` |
 | Props in 3D (Zäune, Mauern, Militär, Industrie, Autos, Bänke, Ballen, Kisten) | – | `render3d/props3d.js` | `renderer3d.js` `prop3d` | `props3d` |

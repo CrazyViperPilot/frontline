@@ -87,6 +87,8 @@ export function restoreGame(data) {
   if (!game.city) throw new Error('Spielstand ohne Stadt wird nicht mehr unterstützt'); // Plan „Stadt ist Kern“ (S2f)
   for (const a of [ai].flat()) a?.restoreMemory?.(); // Stände vor dem KI-Gedächtnis (cooldown.js): fehlende Felder ergänzen
   game.sapperMines ??= []; // Stände vor Paket E8 haben keine Pionier-Minen
+  game.steps ??= Math.round(game.time * BALANCE.tickRate); // Stände vor Paket „Replays“: Schrittzähler aus der Spielzeit
+  game.replay ??= null; // Stände vor Paket „Replays“: ohne Aufzeichnung
   const rd = game.relief;
   game.relief = rd ? new Relief(rd.coarse) : reliefOf(game.map);
   if (rd) keepRelief(game.map, game.relief); // Darstellung (reliefOf) zeigt dasselbe Gelände wie die Simulation

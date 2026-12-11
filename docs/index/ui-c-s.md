@@ -146,6 +146,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - showPause (aus pause.js)
 - showHelp (aus help.js)
 - showEnd (aus end.js)
+- showReplayEnd (aus end.js)
 
 ## perfmeter.js (6.9 KB)
 - WINDOW_MS – Fenster der Mittelwerte (ms)
@@ -167,6 +168,19 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - update(now)
   - destroy()
 - watchInput(meter, target) – Eingaben auf dem Fenster melden (pointerdown, keydown ohne Wiederholung)
+
+## replaybar.js (2.8 KB)
+- class ReplayBar
+  - constructor(parent, ctl) – parent: Elternelement; ctl: { status() → { paused, speed, time, total, view },…
+  - update() – Anzeige nachziehen (jedes Bild; schreibt das DOM nur bei Änderung)
+  - destroy()
+
+## replayfile.js (4.1 KB)
+- replayFileName(date, version) – frontline-replay-JJJJ-MM-TT-HHMM-v<Version>.flreplay (Ortszeit des Aufnahmebegi…
+- describeReplay(head) – Kopf einer Replay-Datei als Text (Meldung beim Öffnen): Datum, Dauer, Teams mit…
+- offerReplay(body, name) – Inhalt packen und als Datei anbieten
+- pickReplayFile() – Dateiauswahl öffnen; liefert die gewählte Datei oder null (abgebrochen)
+- readReplayFile(file) – Datei lesen und auspacken; wirft eine verständliche Meldung, wenn sie kein gepa…
 
 ## researchpanel.js (13 KB)
 - class ResearchPanel
@@ -198,11 +212,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - remoteEnabled() – Ist der Webspace eingeschaltet (angemeldet oder noch nicht geprüft)?
 - apiRequest(url, body) – Anfrage an eine API-Adresse (Cookie wird mitgeschickt), z. B. ACCOUNT_URL mit {…
 - accountRequest(body) – Anfrage an api/auth.php (Konto)
-- setNickname(nickname) – Nickname im Konto setzen (leer oder null = keiner; seit KO4)
-- premiumHistory() – Premium-Historie des angemeldeten Kontos (seit KO4), neueste zuerst: [{ plan, p…
-- requestDeactivate() – „Konto löschen“ (seit KO4): schickt die Bestätigungsmail, das Konto wird erst n…
-- accountUser() – Wer ist angemeldet? Fragt api/auth.php „me“ und stellt den Webspace entsprechen…
-- accountEmail() – E-Mail des angemeldeten Kontos (null ohne Anmeldung)
-- noteWallet(value) – Kassenstand, den ein Vorgang gemeldet hat (Wertung, Vorrat): ganzzahlig, 0 bis…
-- setAccount(user) – Anmelden (user aus auth.php) oder Abmelden (null): merkt die Kasse und schaltet…
-- accountWallet() – Kasse des angemeldeten Kontos in Geld; null für Gäste (und solange die Anmeldun…

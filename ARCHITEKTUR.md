@@ -186,7 +186,7 @@ Besonderheiten des Ordners). Claude Code lädt sie, sobald im Ordner gelesen wir
 
 Kleine Ordner ohne eigene Datei:
 - `js/main.js` startet die Partie (`startGame`), Spielstände und Messanzeige; `js/version.js` (`GAME_VERSION`, schreibt `npm run release`).
-- `js/core/`: `loop.js` feste Schrittweite und Frames, `rng.js` Zufall je Seed (mulberry32), `snapshot.js` Objektgraph ↔ JSON (§8).
+- `js/core/`: `loop.js` feste Schrittweite und Frames, `rng.js` Zufall je Seed (mulberry32), `snapshot.js` Objektgraph ↔ JSON (§8), `digest.js` Prüfsumme über einen Wert (Replays).
 - `js/editor/editor.js` + `editor.html`: Karteneditor; Kartenformat `js/game/mapdata.js`, Speichern im `localStorage` über `js/ui/mapstore.js`; `space.js` Platzprüfung.
 - Sonstiges: `sw.js` Service Worker (network-first, Präfix `frontline-`), `manifest.json`, `css/`, `icons/` (keine weiteren Bilddateien,
   alles gemalt), `tools/doc-tables.mjs` (Wertetabellen der PRD, `npm run docs`), `test/` (node --test), `api/` und `admin/` (PHP, Feature-Landkarte).

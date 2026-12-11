@@ -972,3 +972,29 @@ body.flow-open .flow-fab { background: #2e372e; }
   .mm.iso { width: 140px; height: 71px; }
   .mm.iso canvas { width: 138px; height: 69px; }
 }
+
+/* Replay ansehen (Paket „Replays“, js/ui/replaybar.js): Leiste unter der Kopfleiste, mittig */
+.replay-bar {
+  position: fixed;
+  top: calc(var(--top-h) + env(safe-area-inset-top, 0px) + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  color: var(--text);
+  font-size: 12px;
+  max-width: calc(100vw - 16px);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.replay-bar .rp-tag { color: var(--accent); letter-spacing: 0.05em; text-transform: uppercase; }
+.replay-bar .rp-time { font-variant-numeric: tabular-nums; min-width: 92px; text-align: center; }
+.replay-bar .rp-view { height: 26px; background: var(--panel-2); color: var(--text); border: 1px solid var(--line-2); border-radius: 6px; font-size: 12px; }
+/* Beim Ansehen eines Replays keine Knöpfe, die Befehle geben oder Befehlsfenster öffnen (main.js setzt .watch am HUD) */
+#hud.watch [data-act="city"], #hud.watch [data-act="research"], #hud.watch [data-act="flow"], #hud.watch [data-act="strike"], #hud.watch .cmd-wrap { display: none !important; }

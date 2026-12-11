@@ -1,0 +1,1 @@
+**Replays** (§16a): Jede Partie zeichnet Start und Spielerbefehle mit Spielschritt auf; „Replay speichern“ im Pausenmenü und auf dem Endbildschirm lädt sie als Datei (.flreplay) herunter, „Replay ansehen …“ im Startmenü spielt sie in derselben Spielversion neu ab (Pause, Tempo, Blick je Team oder alles sichtbar, Prüfsummen gegen Abweichung).

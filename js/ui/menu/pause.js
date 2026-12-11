@@ -1,4 +1,4 @@
-// Pausenmenü: Weiter, Speichern unter …, Konto (kompakt), Grafik (Bildauflösung, Schatten und Detail der Ansicht 3D, Tiefenschärfe, Bildrate, Messanzeige), Lautstärke, Vollbild. pauseHtml baut den Dialog,
+// Pausenmenü: Weiter, Speichern unter …, Replay speichern, Konto (kompakt), Grafik (Bildauflösung, Schatten und Detail der Ansicht 3D, Tiefenschärfe, Bildrate, Messanzeige), Lautstärke, Vollbild. pauseHtml baut den Dialog,
 // makeCopyAct das „Speichern unter …“; showPause verdrahtet beides. Reines DOM, keine Spiellogik. Exporte: showPause, pauseHtml (Tests).
 import { NAME_MAX, accountEmail } from '../saves.js';
 import { matchSync } from '../match.js';
@@ -7,14 +7,16 @@ import { writeLowRes, writeShadows, writeDetail, writeFrameCap, writeDof, writeS
 import { wireAccount } from './account.js';
 
 /** Das HTML des Pausenmenüs; saveAs, account, display und audio wie bei showPause (leer = Abschnitt entfällt). */
-export function pauseHtml(saveAs, account, display, audio) {
+export function pauseHtml(saveAs, account, display, audio, extra = null) {
   return `<section class="menu small-menu">
       <h2>Pause</h2>
       <div class="stack">
         <button type="button" class="primary" data-act="resume">Weiter (P)</button>
         ${saveAs ? '<button type="button" data-pact="copy">Speichern unter …</button>' : ''}
         <button type="button" data-act="quit">Speichern und zum Startmenü</button>
+        ${extra?.replay ? '<button type="button" data-ract="replay" title="Die Partie bis jetzt als Datei speichern und später ansehen (Startmenü „Replay ansehen …“); die Aufzeichnung läuft weiter">Replay speichern</button>' : ''}
       </div>
+      ${extra?.replay ? '<p class="muted small center" data-replaystate></p>' : ''}
       ${saveAs ? `<p class="small center">Stand: <b data-curname></b></p>
       <div class="copybox" data-copybox hidden>
         <span class="flabel">Name der Kopie</span>
@@ -107,9 +109,10 @@ function makeCopyAct(root, saveAs, setName) {
  * nur wenn die Ansicht 3D möglich ist): { get() → 'off' | 'mid' | 'high', set(level) } für „Schatten (3D)“, wirkt sofort; ebenso
  * `display.detail` ({ get() → 'low' | 'mid' | 'high', set(level) }, „Detail (3D)“) und `display.dof` ({ get() → bool, set(on) }, „Tiefenschärfe“) und `display.fps` ({ get() → '30' | '60' | 'off',
  * set(level) }, „Bildrate“); `display.perf` ({ get() → bool, set(on) }, „Messanzeige“ wie F3).
+ * `extra.replay` (optional, Paket „Replays“): () → Promise<Text>, Knopf „Replay speichern“; der Text steht unter den Knöpfen.
  */
-export function showPause(root, onResume, onQuit, onSave = null, audio = null, saveAs = null, account = null, display = null) {
-  show(root, 'pause', pauseHtml(saveAs, account, display, audio));
+export function showPause(root, onResume, onQuit, onSave = null, audio = null, saveAs = null, account = null, display = null, extra = null) {
+  show(root, 'pause', pauseHtml(saveAs, account, display, audio, extra));
   const setName = () => {
     const el = root.querySelector('[data-curname]');
     if (el && saveAs) el.textContent = saveAs.name() ?? 'noch kein Stand (ab 20 s Spielzeit)';
@@ -226,6 +229,17 @@ export function showPause(root, onResume, onQuit, onSave = null, audio = null, s
     }
     const p = e.target.closest('[data-pact]');
     if (p) return copyAct(p.dataset.pact);
+    const rp = e.target.closest('[data-ract]');
+    if (rp && extra?.replay) {
+      const out = root.querySelector('[data-replaystate]');
+      rp.disabled = true;
+      if (out) out.textContent = 'Replay wird gepackt …';
+      extra.replay().then((t) => {
+        if (out) out.textContent = t;
+        rp.disabled = false;
+      });
+      return;
+    }
     const b = e.target.closest('[data-act]');
     if (!b) return;
     hideOverlay(root);

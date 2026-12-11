@@ -59,6 +59,7 @@ export class Controller {
     this.lastGroup = null;
     this.lastEvent = null; // Position der letzten Meldung (Leertaste)
     this.formation = 'loose'; // Formation für Marsch- und Angriffsbefehle (F schaltet weiter)
+    this.watchOnly = false; // Replay ansehen (main.js): auswählen und ansehen ja, Befehle nein
     this.onMessage = null; // Callback für HUD-Meldungen (text)
     this.onMarket = null; // () => Marktmenü öffnen (main.js), Aktion „Handel“ eines gewählten Markts
     this.onCity = null; // () => Baumodus der Stadt an/aus (main.js)
@@ -69,8 +70,9 @@ export class Controller {
     if (this.onMessage) this.onMessage(text);
   }
 
-  /** Befehl an game.issue; bei Fehler Grund als Meldung. */
+  /** Befehl an game.issue; bei Fehler Grund als Meldung. Beim Ansehen eines Replays (watchOnly) kein Befehl und keine Meldung. */
   issue(cmd) {
+    if (this.watchOnly) return { ok: false, reason: 'Replay' };
     const r = this.game.issue(this.team, cmd);
     if (!r.ok) this.message(r.reason);
     else if (commandOf(cmd.type)?.sound) this.onOrder?.(cmd); // Befehlston (Befehlsregister); Ausbildung und Forschung melden sich über ihre Meldungen

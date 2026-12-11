@@ -49,6 +49,7 @@ import { updateRoadWar } from './roadwar.js';
 import { commandOf, OWN_DRIVERS } from './commands.js';
 import { STOCK_KEYS, covers, canPlace, gatePreview, deploySpot } from './cmd/build.js';
 import { earn, spend } from './ledger.js';
+import { noteCommand, noteStep } from './replay.js';
 
 const TILE = BALANCE.map.tile;
 const W = BALANCE.map.width;
@@ -143,6 +144,8 @@ export class Game {
     createProps(this); // Zustand der Props (Zäune, Mauern …): Trefferpunkte, heil/Trümmer/weg (props.js)
 
     this.time = 0;
+    this.steps = 0; // ganzzahliger Zähler der Spielschritte (Replays: Befehle und Prüfsummen je Schritt, replay.js)
+    this.replay = null; // laufende Aufzeichnung (replay.js) oder null (Tests, Belastungstest, Abspielen)
     this.nextId = 1;
     this.entities = new Map();
     this.units = [];
@@ -604,6 +607,7 @@ export class Game {
 
   /** Befehl ausführen. Liefert { ok: true, … } oder { ok: false, reason }. */
   issue(team, cmd) {
+    if (this.replay) noteCommand(this, team, cmd); // Replay: Befehle der Spieler-Teams, auch abgelehnte (replay.js)
     if (!cmd || !this.teams[team]) return fail('Unbekannter Befehl');
     if (this.winner !== null) return fail('Partie ist beendet');
     const c = commandOf(cmd.type); // Befehlsregister js/game/commands.js
@@ -787,6 +791,7 @@ export class Game {
       return;
     }
     this.time += dt;
+    this.steps += 1;
     // Reihenfolge: Wetter zuerst (Sicht und Tempo), dann Forschung; Wirtschaft setzt team.rate zurück; Bewegung, Logistik, Bau und Brückenbau fahren; Kampf, Zone,
     // Einkommen zuletzt
     updateWeather(this, dt);
@@ -853,5 +858,6 @@ export class Game {
     updateScars(this);
     if (this.winner === null) this.checkElimination();
     this.pathWork = 0; // Wegbudget (pathplan.js): gilt für KI-Befehle und Simulation bis zum Ende des nächsten Schritts
+    if (this.replay) noteStep(this); // Replay: Prüfsumme in festem Abstand (replay.js)
   }
 }

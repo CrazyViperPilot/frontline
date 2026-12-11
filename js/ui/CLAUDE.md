@@ -22,6 +22,7 @@
 - `helptext.js` – Tastenliste der Hilfe, Zahlen aus den Daten, kein DOM. `KEYS`
 - `status.js` – lesende Texthilfen (Auftragstext, FOB-Namen); Bauzustand liegt in `game/construction.js`. `orderText`, `fobLabel`
 - `saves.js` – Spielstände lokal (IndexedDB) und auf dem Webspace, Konto-Anfragen, Kasse. `listSaves`, `storeSave`, `loadSave`, `apiRequest`
+- `replayfile.js`, `replaybar.js` – Replay-Datei (Name, Download, Öffnen); Leiste beim Ansehen. `offerReplay`, `readReplayFile`, `ReplayBar`
 - `mapstore.js` – eigene Karten des Editors im Browser (localStorage); feste Karten über `game/mapdata.js`. `listMaps`, `loadMap`, `saveMap`, `deleteMap`
 - `match.js` – signierter Match-Start und Endstand (Token, kein DOM). `matchStart`, `finishMatch`, `matchSync`
 - `stats.js` – Spielstatistik des Kontos als HTML, kein DOM. `statsHtml`, `hm`

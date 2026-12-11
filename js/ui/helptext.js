@@ -153,7 +153,9 @@ export const KEYS = [
   [', / .', 'Ansicht drehen: gedrückt halten = stufenlos, die Knöpfe ⟲ ⟳ oben drehen um 90°, zwei Finger drehen mit'],
   ['Umschalt + Mausrad', 'Blick neigen, von 30° (flach) bis 60° (steiler von oben)'],
   ['Mittlere oder Alt + rechte Taste ziehen', 'links/rechts dreht die Ansicht, hoch/runter neigt sie (wie zwei Finger)'],
-  ['P', 'Pause · im Pausenmenü legt „Speichern unter …“ eine Kopie der Partie als neuen Stand mit eigenem Namen an; die Partie spielt darin weiter'],
+  ['P', 'Pause · im Pausenmenü legt „Speichern unter …“ eine Kopie der Partie als neuen Stand mit eigenem Namen an; die Partie spielt darin weiter · ' +
+    '„Replay speichern“ (auch auf dem Endbildschirm) lädt die Partie bis jetzt als Datei (.flreplay) herunter; ansehen im Startmenü mit „Replay ansehen …“ (nur gleiche Spielversion): ' +
+    'Pause, Tempo und Blick je Team oder alles sichtbar, keine Befehle'],
   ['Y', `Baumodus der Stadt an/aus: Werkzeug rechts wählen (gruppiert: Grundlagen, Wohnen & Gewerbe, Ressourcen, Einheiten, Stadt, Fliegerhorst), ` +
     `auf der Karte ein Rechteck ziehen (mit der Maus zeigt die Vorschau unter dem Zeiger schon vorher, wo gebaut würde, rot = hier nicht) (wo nichts im Weg steht; mit Baugebiet im Startmenü (Standard an) nur im eigenen Gebiet (in der Eroberung immer nur im eigenen Viertel, ` +
     `auch ohne Baugebiet), dort mit dünner Linie in Teamfarbe markiert: um die Hauptstadt, um FOBs (${CITY.build.fobClaim} Felder) und um fertige Gebäude; ` +

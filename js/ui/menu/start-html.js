@@ -37,6 +37,8 @@ function howtoHtml() {
         `Kerosintank und Munitionslager in der Nähe). Der Bomber B-2 wirft mit „Bombenteppich“ (Taste G) seine Bomben auf einen Punkt, sie fallen aus der Flughöhe. Jets mit Luft-Luft-Waffe stehen in Alarmbereitschaft (Taste Q): Sie starten von selbst gegen feindliche Flugzeuge am Fliegerhorst. F-16, F-22, Su-27, SAM-Startrampe und MANPADS schießen Wärmesuchraketen, die ihr Ziel verfolgen; jedes Flugzeug wirft bis zu 5 Flares, die eine solche Rakete ablenken können.</li>
         <li>Spielstände: Die Liste oben zeigt alle Partien (Spielzeit, Punkte, Schwierigkeit, Version); je Zeile laden, umbenennen oder löschen. ` +
         `Beendete Partien bleiben zum Ansehen in der Liste.</li>
+        <li>Replays: Jede Partie wird mitgeschrieben; „Replay speichern“ im Pausenmenü oder auf dem Endbildschirm lädt sie als Datei herunter. ` +
+        `„Replay ansehen …“ öffnet eine solche Datei (nur aus derselben Spielversion): Die Partie läuft neu ab, mit Pause, Tempo und dem Blick jedes Teams oder alles sichtbar, ohne Eingriffe.</li>
         <li>Konto (oben, optional): Ohne Konto bleiben Spielstände auf diesem Gerät, und jede Partie startet mit dem Startbetrag und zählt nicht für eine Kasse. ` +
         `Anmelden und Abmelden geht auch im Pausenmenü (P): Die laufende Partie bleibt, wie sie begonnen hat; ` +
         `eine gewertete Partie lässt sich dort erst nach dem Endstand wechseln. Mit Konto (E-Mail und Passwort, ` +
@@ -156,6 +158,7 @@ export function startHtml() {
         <h3>Spielstände</h3>
         <ul class="save-list" data-savelist></ul>
       </section>
+      <div class="stack"><button type="button" data-act="replay" title="Eine gespeicherte Replay-Datei (.flreplay) öffnen und die Partie ansehen; nur aus derselben Spielversion">Replay ansehen …</button></div>
       <section class="account" data-account aria-label="Konto"></section>
       <p class="muted small center" data-wallet></p>
       <details class="start-details">

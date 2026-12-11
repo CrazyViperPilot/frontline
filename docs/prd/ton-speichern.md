@@ -114,3 +114,33 @@ Ein Schuss, Mündungsblitz oder Einschlag kann zusätzlich `shotSound` (bzw. `im
   Keine Migrationen bauen: bricht ein Stand, `SAVE_FORMAT` erhöhen.
   Neue Klassen mit Instanzen im Spielzustand in `CLASSES` (`savegame.js`) eintragen, sonst meldet `test/save.test.js` einen Fehler.
   Funktionen oder Getter im Zustand werden nicht gespeichert (Beispiel `ammo`: `Game.restoreAccessors`).
+
+## 16a. Replays
+- **Was:** Eine Partie lässt sich als Datei speichern und später ansehen, auch auf einem anderen Gerät oder zum Nachstellen eines Fehlers.
+  Ein Replay ist kein Video: Es enthält den Start (Seed und alle Optionen von `new Game` samt `startMoney`, `debug`, `tickets`, `players`,
+  die Schwierigkeiten der KIs, die Karte als Text, wenn sie nicht aus dem Seed entsteht) und alle Befehle der Spieler-Teams (heute Blau)
+  mit ganzzahligem Spielschritt (`game.steps`), auch abgelehnte. KI-Befehle fehlen: Beim Abspielen rechnen Simulation und KIs alles neu
+  (Regeln 2 und 4: deterministisch je Seed, jeder Eingriff über `game.issue`). Kein Replay im Belastungstest (`?stress`).
+- **Aufnahme** (`js/game/replay.js`): läuft in jeder Partie mit und liegt im Spielzustand (`game.replay`), wird also mit dem Spielstand (§16)
+  gespeichert. Alle `BALANCE.replay.sumEvery` Spielsekunden (60) eine Prüfsumme des Zustands (`stateSum`, dieselbe Auswahl wie
+  `test/golden.test.js`, Hash `js/core/digest.js`), eine am Ende. Befehle zwischen zwei Schritten gehen vor den KIs und `game.update` ein,
+  wie im Spiel.
+- **Fortsetzen:** Ein Stand mit Aufzeichnung aus derselben Version zeichnet weiter, der Start bleibt der ursprüngliche. Ein Stand ohne
+  Aufzeichnung (älter) oder aus einer anderen Version beginnt eine neue Aufzeichnung, deren Start der geladene Spielstand selbst ist
+  (Kopf `fromSave`, Datei um den Stand größer). `SAVE_FORMAT` bleibt: fehlende Felder bekommen beim Laden eine Vorgabe (`steps` aus der Spielzeit).
+- **Speichern nur auf Wunsch:** „Replay speichern“ im Pausenmenü (Stand bis jetzt, die Aufzeichnung läuft weiter) und auf dem Endbildschirm.
+  Datei: gzip-gepacktes JSON wie die Spielstände, `frontline-replay-JJJJ-MM-TT-HHMM-v<Version>.flreplay` (Beginn der Aufnahme),
+  Kopf mit `REPLAY_FORMAT`, Version, Datum, Dauer, Ergebnis, Teams und Schwierigkeiten. Download über einen Link; in der installierten
+  App über das Teilen-Menü, wenn das Gerät Dateien teilen kann. Keine Ablage auf dem Server, keine Liste im Startmenü.
+  Größe gemessen: 30 min Eroberung mit 2 358 Befehlen 12 KB; mit Spielstand als Start (15 min) rund 300 KB.
+- **Ansehen:** Startmenü „Replay ansehen …“ öffnet eine Datei. Nur genau dieselbe Spielversion (`js/version.js`) und dasselbe
+  `REPLAY_FORMAT` spielen; sonst eine Meldung mit beiden Versionsnummern und dem Kopf (Datum, Dauer, Teams, Ergebnis). Kaputte oder
+  fremde Dateien geben eine Meldung, kein Absturz.
+  Beim Ansehen keine Eingriffe: der Controller gibt keine Befehle (`watchOnly`), `game.issue` der Oberfläche ist für die Spieler-Teams
+  gesperrt, Stadt-, Markt-, Forschungs- und Wirtschaftsfenster und die Befehlskarte fehlen; Auswählen und Ansehen bleibt.
+  Kein Speichern, keine Wertung, kein Match-Token, keine Kasse. Leiste unter der Kopfleiste: Pause/Weiter (auch P), Tempo
+  (Stufen des Spieltempos, auch + / −), Spielzeit/Gesamtdauer, Blick (Nebel eines Teams der Partie oder „Alles sichtbar“), Beenden.
+  Kein Zurückspringen. Weicht eine Prüfsumme ab, meldet das Spiel einmal „Replay weicht ab Spielzeit … ab“ und spielt weiter.
+  Am Ende „Replay zu Ende“ mit Ergebnis und „Zurück zum Startmenü“.
+- **Prüfen:** `test/replay.test.js` (klassisch, Eroberung mit allen Schaltern und 3 KIs, feste Karte, Fortsetzen mit und ohne Aufzeichnung,
+  Abweichung, Ablehnung, keine Befehle beim Ansehen).

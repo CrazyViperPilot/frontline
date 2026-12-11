@@ -10,7 +10,7 @@
 //     Konto im Startmenü (Rücksprung-Link, Kasse)      start-account.js
 //     Kartenwahl (Zufall, gespeichert, Import)         start-maps.js
 //   Pausenmenü (showPause, Speichern unter, Konto)     pause.js
-//   Hilfe (showHelp), Endbildschirm (showEnd)          help.js, end.js
+//   Hilfe (showHelp), Endbildschirm (showEnd, showReplayEnd) help.js, end.js
 //   Konto (wireAccount, takeAccountLink)               account.js (HTML account-html.js, Abläufe account-flow.js)
 //   Gemerkte Einstellungen (readFlag, readLowRes …)    prefs.js
 //   Gemeinsames (show/hideOverlay, esc, Vollbild …)    common.js
@@ -20,4 +20,4 @@ export { takeAccountLink, wireAccount } from './menu/account.js';
 export { showStartMenu } from './menu/start.js';
 export { showPause } from './menu/pause.js';
 export { showHelp } from './menu/help.js';
-export { showEnd } from './menu/end.js';
+export { showEnd, showReplayEnd } from './menu/end.js';

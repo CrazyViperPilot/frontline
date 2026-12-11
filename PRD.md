@@ -24,7 +24,7 @@ Der Änderungsverlauf steht in [docs/changelog.md](docs/changelog.md) (nur bei B
 | 10 | KI-Gegner: Luft, Stadt | [ki-luft-stadt.md](docs/prd/ki-luft-stadt.md) | Luft (Drohnen, Hubschrauber, Jets, Fliegerhorst), Truppentransport, Stadt-KI |
 | 10 | KI-Konstanten | [ki-konstanten.md](docs/prd/ki-konstanten.md) | Alle Stellwerte der KI mit Wert und Bedeutung (erzeugt mit `npm run docs`): `js/data/ai.js`, `CITY.ai`, `BALANCE.difficulty`; nicht in der Suche (`.ignore`) |
 | 13 | Geparkte Ideen | [ideen.md](docs/prd/ideen.md) | Ideen, die nur festgehalten werden (nicht bauen, Regel 8 in CLAUDE.md) |
-| 14, 16 | Ton, Musik, Spielstand | [ton-speichern.md](docs/prd/ton-speichern.md) | Synthetisierte Geräusche und Musik, Lautstärke; Speichern und Laden |
+| 14, 16 | Ton, Musik, Spielstand, Replays | [ton-speichern.md](docs/prd/ton-speichern.md) | Synthetisierte Geräusche und Musik, Lautstärke; Speichern und Laden; Replays (§16a) |
 | 17 | Benutzerkonten | [konto.md](docs/prd/konto.md) | Gast spielt ohne Konto; (weiter unten) |
 | 15 | Stadt (Kern) | [stadt.md](docs/prd/stadt.md) | Zonenstadt: Startviertel, Ausbildung in Kaserne/Fabrikhalle/Heliport, (weiter unten) |
 | 15 | Stadt: Wirtschaft | [stadt-wirtschaft.md](docs/prd/stadt-wirtschaft.md) | Rohwaren und Import (Einfuhr am Kartenrand und über Güterbahnhof mit Gleis, Preise), Werke als 2 × 2-Großbauten, Ertrag, Stahl, Markt, Straßenkosten, Steuern, Ressourcenanzeige |

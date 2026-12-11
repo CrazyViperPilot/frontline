@@ -13,6 +13,7 @@
 //   Nur Optik        scars, animals, effects, graphics, detail3d, shadows3d, lights3d, wrecks3d, gloss3d, water3d, ruin3d
 //   Bewegung, Sicht  move, path (Wegsuche), fog, formation, scanStagger, spawnRing, shellSpeed, combat, notify (Meldedauern)
 //   Startmenü        menuDefaults
+//   Replays          replay (Prüfsummen, Dateiendung)
 //   Texte, Farben    resNames, teamNames, teamColors
 
 // == SCHNELLEINSTELLUNGEN ==
@@ -897,6 +898,11 @@ export const BALANCE = {
     noUni: 30, // „Forschung ruht: keine Universität“
   },
   // Standards im Startmenü (das Menü merkt sich die letzte Wahl je Gerät). new Game() ohne Angabe schaltet alles aus (Tests).
+  // Replays (Paket „Replays“, PRD §16a): Aufzeichnung der Spielerbefehle, Abspielen rechnet die Partie neu
+  replay: {
+    sumEvery: 60, // Abstand der Prüfsummen in Spielsekunden (Abweichung beim Abspielen wird ab dieser Minute gemeldet)
+    ext: '.flreplay', // Dateiendung der Replay-Dateien (gzip-gepacktes JSON)
+  },
   menuDefaults: { conquest: true, opponents: 1, difficulty: 'normal', weather: 'random', research: true, river: true, buildRules: true }, // buildRules: Baugebiet der Stadt (seit v5.78)
   resNames: { money: 'Geld', bm: 'Baumaterial', mun: 'Munition', fuel: 'Treibstoff' },
   teamNames: ['Blau', 'Rot', 'Grün', 'Gelb'], // Team 2 und 3 nur im Modus Eroberung (bis zu 4 Spieler)

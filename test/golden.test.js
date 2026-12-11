@@ -8,7 +8,7 @@
 //   start  Startzustand einer Partie mit allen Menü-Schaltern an (Stadt, Fluss, Wetter, Forschung).
 //   play   KI gegen KI (normal) mit allen Schaltern, Prüfsumme alle 30 s bis PLAY_S. Eine Abweichung zeigt den Zeitpunkt.
 //          Markiert „[KI-Partie]“: läuft in der CI im Workflow „KI-Partien“ und hält den Deploy nicht auf (docs/testen.md).
-// Die Zustandssumme (stateDigest) liest nur sichtbare Spielgrößen (Einheiten, Gebäude, Kassen, Lager, Punkte, Zone, Stadtzellen,
+// Die Zustandssumme (stateDigest, Auswahl `stateValue` in js/game/replay.js) liest nur sichtbare Spielgrößen (Einheiten, Gebäude, Kassen, Lager, Punkte, Zone, Stadtzellen,
 // Zufallszustände), nicht die Form der Objekte: Umbenennen innerer Felder oder ein anderes Speicherformat ändert sie nicht.
 //
 // Neu setzen (nur bei GEWOLLTER Regel- oder Kartenänderung, z. B. Balance-Wert, KI-Verhalten, P8 Wegsuche):
@@ -25,6 +25,7 @@ import { createHash } from 'node:crypto';
 import { Game } from '../js/game/game.js';
 import { AI } from '../js/ai/ai.js';
 import { generateMap } from '../js/game/map.js';
+import { stateValue } from '../js/game/replay.js';
 
 const PRINT = process.env.GOLDEN === 'print';
 const SEEDS = [2, 3, 7];
@@ -75,26 +76,9 @@ function digest(value) {
   return h.digest('hex').slice(0, 12);
 }
 
-const RES = ['money', 'bm', 'mun', 'fuel'];
-
-/** Sichtbare Spielgrößen eines Zustands (siehe Kopf); `ais` optional (Zufallszustand der KI). */
+/** Sichtbare Spielgrößen eines Zustands (Auswahl in js/game/replay.js `stateValue`, dieselbe wie die Replay-Prüfsummen); `ais` optional. */
 function stateDigest(game, ais = []) {
-  const units = game.units.map((u) => [u.id, u.type, u.team, u.x, u.y, u.hp, u.alive, u.fuel, u.ammo, u.order?.type, u.cargo, u.house, u.crate]);
-  const blds = game.buildings.map((b) => [b.id, b.type, b.team, b.x, b.y, b.hp, b.alive, b.built, b.store ?? null]);
-  const teams = game.teams.map((t) => [RES.map((r) => t.res[r]), t.points, t.pointProgress]);
-  const city = (game.city ?? []).map((c) => [c.kind, c.level, c.part, c.timer, c.flee, c.claim, c.popF, c.drafted, c.metal, c.kero]);
-  return digest({
-    time: game.time,
-    nextId: game.nextId,
-    rng: game.rng.getState(),
-    ai: ais.map((a) => a.rng.getState()),
-    winner: game.winner,
-    zone: [game.zone.owner, game.zone.contested, game.zone.counts],
-    units,
-    blds,
-    teams,
-    city,
-  });
+  return digest(stateValue(game, ais));
 }
 
 /** KI gegen KI über `seconds`; Prüfsumme alle EVERY_S Sekunden. */

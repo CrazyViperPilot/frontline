@@ -17,7 +17,7 @@ import { Hud } from './ui/hud.js';
 import { CityPanel, MarketPanel } from './ui/citypanel.js';
 import { ResearchPanel } from './ui/researchpanel.js';
 import { FlowPanel } from './ui/flowpanel.js';
-import { showStartMenu, showPause, showHelp, showEnd, hideOverlay, readLowRes, readShadows, readDetail, readFrameCap, readDof, readShake } from './ui/menu.js';
+import { showStartMenu, showPause, showHelp, showEnd, showReplayEnd, hideOverlay, readLowRes, readShadows, readDetail, readFrameCap, readDof, readShake } from './ui/menu.js';
 import { pickMood, MOOD_SETTINGS } from './render/mood.js';
 import { snapshotGame, restoreGame, SAVE_FORMAT } from './game/savegame.js';
 import { pack, unpack } from './core/snapshot.js';
@@ -28,6 +28,11 @@ import { WEATHER_NAMES, WEATHER_SETTINGS } from './game/weather.js';
 import { strikeJets } from './game/airstrike.js';
 import { PerfMeter, PerfPanel, watchInput } from './ui/perfmeter.js';
 import { hasWebGL2, showNoWebGL2 } from './ui/menu/nowebgl.js';
+import { startReplay, canContinue, replayBody, replayError } from './game/replay.js';
+import { createPlayback } from './game/replayplay.js';
+import { replayFileName, describeReplay, offerReplay, pickReplayFile, readReplayFile } from './ui/replayfile.js';
+import { ReplayBar } from './ui/replaybar.js';
+import { fmtTime } from './ui/menu/common.js';
 
 const params = new URLSearchParams(location.search);
 const DEBUG = params.get('debug') === '1';
@@ -182,14 +187,21 @@ function stopSession() {
   s.market?.destroy();
   s.research?.destroy();
   s.flow?.destroy();
+  s.replayBar?.destroy();
+  hudRoot.classList.remove('watch');
   s.hud.destroy();
   s.renderer.dispose?.(); // 3D: three-Leinwand und WebGL freigeben
   clearCanvas();
 }
 
+/** Startmenü mit Spielständen und „Replay ansehen …“. */
+function showMenu() {
+  showStartMenu(overlay, startGame, { resume: resumeOffer, replay: openReplay });
+}
+
 function quitToMenu() {
   stopSession();
-  showStartMenu(overlay, startGame, { resume: resumeOffer });
+  showMenu();
 }
 
 // ---- Spielstand (Gerät + Webspace, ui/saves.js) ----------------------------------------------------------------
@@ -249,6 +261,7 @@ async function captureSave(s, ended = false, copyName = null) {
  */
 function saveNow(s, ended = false, copyName = null) {
   if (s.stress) return Promise.resolve('Belastungstest: wird nicht gespeichert');
+  if (s.playback) return Promise.resolve('Replay: wird nicht gespeichert');
   s.pendingSaves = (s.pendingSaves ?? 0) + 1;
   const job = (s.saveChain ?? Promise.resolve()).then(() => doSave(s, ended, copyName)).finally(() => {
     s.pendingSaves -= 1;
@@ -335,7 +348,7 @@ function loadStand(id) {
       return resumeGame(rec);
     })
     .catch((err) => {
-      showStartMenu(overlay, startGame, { resume: resumeOffer });
+      showMenu();
       alert(`Spielstand lässt sich nicht laden: ${err.message ?? err}`);
     });
 }
@@ -345,6 +358,12 @@ async function resumeGame(rec) {
   if (body.format !== SAVE_FORMAT) throw new Error('Stand stammt von einer anderen Version');
   const { game, ai: saved } = restoreGame(body.snap);
   const ai = Array.isArray(saved) ? saved : [saved]; // Stände vor der Eroberung: eine einzelne KI
+  // Replay (PRD §16a): Aufzeichnung derselben Version läuft weiter; sonst (älterer Stand, andere Version) beginnt sie neu mit dem
+  // geladenen Stand als Start
+  if (!canContinue(game, GAME_VERSION)) {
+    game.replay = null;
+    startReplay(game, { version: GAME_VERSION, saveFormat: SAVE_FORMAT, ais: ai, human: [HUMAN], reveal: REVEAL, snap: JSON.stringify(snapshotGame(game, ai)), date: Date.now() });
+  }
   stopSession();
   hideOverlay(overlay);
   settings = body.settings ?? settings;
@@ -358,8 +377,91 @@ async function resumeGame(rec) {
   Object.assign(session, { saveId: rec.meta.id, saveName: rec.meta.name, createdAt: rec.meta.createdAt });
   // Beim Fortsetzen erst pausiert: Zeit zum Umsehen
   session.loop.paused = true;
-  showPause(overlay, resume, quitToMenu, () => {}, levelCtl, pauseSaveAs(session), { rated: !!session.match }, displayCtl);
+  showPause(overlay, resume, quitToMenu, () => {}, levelCtl, pauseSaveAs(session), { rated: !!session.match }, displayCtl, pauseExtra(session));
 }
+
+// ---- Replays (PRD §16a): Datei speichern und ansehen ------------------------------------------------------------------
+
+/** Aufzeichnung der Partie als Datei anbieten (Pausenmenü, Endbildschirm). Liefert einen Text für die Anzeige. */
+async function saveReplay(s) {
+  const g = s.game;
+  if (!g.replay) return 'Diese Partie wird nicht aufgezeichnet';
+  try {
+    return await offerReplay(replayBody(g), replayFileName(g.replay.date || Date.now(), g.replay.version));
+  } catch (err) {
+    return `Replay speichern fehlgeschlagen: ${err.message ?? err}`;
+  }
+}
+
+/** Zusätze des Pausenmenüs: „Replay speichern“. */
+function pauseExtra(s) {
+  return { replay: () => saveReplay(s) };
+}
+
+/** Startmenü „Replay ansehen …“: Datei wählen, prüfen (Version, Format, Inhalt), abspielen; Fehler als Meldung, kein Absturz. */
+async function openReplay() {
+  const file = await pickReplayFile();
+  if (!file) return;
+  let body;
+  try {
+    body = await readReplayFile(file);
+    const err = replayError(body.head, GAME_VERSION);
+    if (err) throw new Error(err);
+    const pb = createPlayback(body);
+    startReplaySession(pb, body);
+  } catch (err) {
+    const about = describeReplay(body?.head);
+    alert(`Replay lässt sich nicht abspielen: ${err.message ?? err}${about ? `\n\n${about}` : ''}`);
+    if (!session) showMenu();
+  }
+}
+
+/** Sitzung im Modus „Replay“: keine Eingriffe, kein Speichern, keine Wertung; Leiste mit Pause, Tempo, Zeit und Blick. */
+function startReplaySession(pb, body) {
+  stopSession();
+  hideOverlay(overlay);
+  buildSession(pb.game, pb.ais, { mood: settings.mood ?? 'random' }, null, pb);
+  if (!session) return; // ohne WebGL2 kein Spiel (Meldung steht)
+  const s = session;
+  hudRoot.classList.add('watch'); // Knöpfe für Befehle ausblenden (css/style.css)
+  s.view = body.human[0] ?? HUMAN;
+  const setView = (v) => {
+    s.view = v;
+    const all = v === 'all';
+    s.renderer.revealAll = all;
+    s.minimap.revealAll = all;
+    if (!all) {
+      s.renderer.team = v;
+      s.minimap.team = v;
+    }
+  };
+  setView(REVEAL ? 'all' : s.view);
+  s.replayBar = new ReplayBar(hudRoot.parentElement ?? document.body, {
+    teams: pb.game.teams.map((t) => t.id),
+    status: () => ({ paused: s.loop.paused, speed: s.loop.speed, time: pb.game.time, total: pb.endTime, view: s.view }),
+    togglePause: () => app.togglePause(),
+    cycleSpeed: () => app.cycleSpeed(),
+    setView,
+    quit: quitToMenu,
+  });
+  s.hud.pushMessage(`Replay: ${describeReplay(body.head)}`);
+}
+
+/** Ein Bild im Replay: Abweichung einmal melden, am Ende „Replay zu Ende“. */
+function replayFrame(s) {
+  const pb = s.playback;
+  s.replayBar?.update();
+  if (pb.mismatch !== null && !s.mismatchShown) {
+    s.mismatchShown = true;
+    s.hud.pushMessage(`Replay weicht ab Spielzeit ${fmtTime(pb.mismatchFrom)} ab (Prüfsumme); es läuft weiter, zeigt aber nicht mehr genau die Partie.`);
+  }
+  if (pb.done && !s.ended) {
+    s.ended = true;
+    const g = s.game;
+    showReplayEnd(overlay, { winner: g.winner, reason: g.winReason, time: g.time, mismatch: pb.mismatch === null ? null : pb.mismatchFrom }, quitToMenu);
+  }
+}
+
 
 async function quitAndSave() {
   const s = session;
@@ -441,6 +543,10 @@ const app = {
   togglePause() {
     const s = session;
     if (!s || s.ended) return;
+    if (s.playback) {
+      s.loop.paused = !s.loop.paused; // Replay: Pause ohne Menü (Leiste und Kopfleiste)
+      return;
+    }
     if (s.loop.paused) {
       hideOverlay(overlay);
       resume();
@@ -452,7 +558,7 @@ const app = {
           if (t) setText(t);
           setName();
         });
-      }, levelCtl, pauseSaveAs(s2), { rated: !!s2.match }, displayCtl);
+      }, levelCtl, pauseSaveAs(s2), { rated: !!s2.match }, displayCtl, pauseExtra(s2));
     }
   },
   rotateView(dir) {
@@ -595,7 +701,7 @@ function frame(s) {
   s.market?.update();
   s.research?.update();
   s.flow?.update();
-  if (!s.loop.paused && !s.ended && !s.pendingSaves && now - s.lastSave > AUTOSAVE_MS) saveNow(s);
+  if (!s.playback && !s.loop.paused && !s.ended && !s.pendingSaves && now - s.lastSave > AUTOSAVE_MS) saveNow(s);
 
   for (const ev of s.game.drainEvents()) {
     if (ev.type !== 'message' || (ev.team !== HUMAN && ev.team !== -1)) continue;
@@ -610,6 +716,7 @@ function frame(s) {
   s.hud.update();
 
   const g = s.game;
+  if (s.playback) return replayFrame(s);
   if (g.winner !== null && !s.ended) {
     s.ended = true;
     if (!DEBUG && s.match) finishMatch(s.match.token, g.teams[HUMAN].res.money, gameInfo(g, s.settings?.difficulty, HUMAN)); // gewertete Partie: Endstand und Partie-Infos (Statistik) an den Server
@@ -631,6 +738,7 @@ function frame(s) {
       },
       () => startGame(settings),
       quitToMenu,
+      () => saveReplay(s),
     );
   }
 }
@@ -652,12 +760,16 @@ function startGame(start) {
   const conquest = opts.conquest !== false;
   const diffs = (opts.difficulties?.length ? opts.difficulties : [opts.difficulty ?? 'normal']).slice(0, conquest ? 3 : 1);
   if (map && map.spawns.length < diffs.length + 1) diffs.length = Math.max(1, map.spawns.length - 1);
-  const game = new Game({ conquest, tickets: opts.tickets, players: diffs.length + 1, seed, winPoints: opts.winPoints, startMoney: match ? match.w0 : BALANCE.startRes.money, map, weather, research: opts.research !== false, river, buildRules: opts.buildRules !== false, debug: DEBUG });
+  const mapJson = map ? JSON.stringify(map) : null; // Replay: Karte vor dem Spiel festhalten (das Spiel ändert Listen der Karte)
+  const gameOpts = { conquest, tickets: opts.tickets ?? null, players: diffs.length + 1, seed, winPoints: opts.winPoints ?? BALANCE.winPoints, startMoney: match ? match.w0 : BALANCE.startRes.money, weather, research: opts.research !== false, river, buildRules: opts.buildRules !== false, debug: DEBUG };
+  const game = new Game({ ...gameOpts, map });
+  const ai = diffs.map((d, i) => new AI(game, AI_TEAM + i, d)); // eine KI je Computergegner
+  // Replay (PRD §16a): Start und alle Befehle des Spielers aufzeichnen; die KIs rechnen beim Abspielen selbst
+  startReplay(game, { version: GAME_VERSION, saveFormat: SAVE_FORMAT, opts: gameOpts, map: mapJson, ais: ai, human: [HUMAN], reveal: REVEAL, date: Date.now() });
   if (DEBUG && WEATHER_NAMES[params.get('wx')]) {
     const wx = params.get('wx');
     game.issue(HUMAN, { type: 'debug', weather: wx, season: wx === 'snow' ? 'winter' : game.weather.season, hold: true }); // Schnee nur im Winter; bleibt so (Grafik prüfen)
   }
-  const ai = diffs.map((d, i) => new AI(game, AI_TEAM + i, d)); // eine KI je Computergegner
   buildSession(game, ai, opts, null);
   if (!session) return; // ohne WebGL2 kein Spiel (Meldung steht)
   session.match = match;
@@ -694,8 +806,12 @@ async function startStress() {
   session.hud.pushMessage(`Belastungstest: ${STRESS_MIN} Spielminuten in ${secs} s vorgespult, ${game.units.length} Einheiten, ${game.buildings.length} Gebäude; Messanzeige F3`);
 }
 
-/** Oberfläche und Schleife um ein (neues oder geladenes) Spiel aufbauen. view = gespeicherte Kameraansicht oder null. */
-function buildSession(game, ai, opts, view) {
+/**
+ * Oberfläche und Schleife um ein (neues oder geladenes) Spiel aufbauen. view = gespeicherte Kameraansicht oder null.
+ * playback (Replay, game/replayplay.js): die Schleife spielt die Aufzeichnung ab; der Controller gibt keine Befehle, ohne Stadt-,
+ * Markt-, Forschungs- und Ressourcenfenster.
+ */
+function buildSession(game, ai, opts, view, playback = null) {
   const seed = game.seed;
   const camera = new Camera(BALANCE.map.width, BALANCE.map.height);
   if (view) {
@@ -709,6 +825,7 @@ function buildSession(game, ai, opts, view) {
   const moodSetting = DEBUG && MOOD_SETTINGS.includes(params.get('mood')) ? params.get('mood') : opts.mood ?? 'off';
   renderer.mood = pickMood(moodSetting, seed, game.weather.christmas ? 'christmas' : game.weather.season); // nur Optik, ?debug=1&mood=night
   const controller = new Controller(game, HUMAN, camera);
+  controller.watchOnly = !!playback; // Replay: auswählen und ansehen, keine Befehle
   const hud = new Hud(hudRoot, game, HUMAN, controller, app);
   controller.onMessage = (text) => hud.pushMessage(text);
   controller.onOrder = () => sound.order();
@@ -732,7 +849,7 @@ function buildSession(game, ai, opts, view) {
     camera.y = view.y;
     camera.clamp();
   } else if (home) camera.centerOn(home.x, home.y);
-  const reveal = REVEAL || !!opts.stress; // Belastungstest: alles sichtbar, also alles zu zeichnen
+  const reveal = !playback && (REVEAL || !!opts.stress); // Belastungstest: alles sichtbar, also alles zu zeichnen; Replay: Blick in der Leiste
   if (reveal) {
     renderer.revealAll = true;
     minimap.revealAll = true;
@@ -745,18 +862,20 @@ function buildSession(game, ai, opts, view) {
   };
   window.addEventListener('resize', onResize);
 
-  const cityPanel = game.city ? new CityPanel(hudRoot.parentElement ?? document.body, game, HUMAN, (t) => hud.pushMessage(t), (x, y) => camera.centerOn(x, y), () => app.toggleMarket()) : null;
+  const panels = game.city && !playback; // Replay: keine Fenster, die Befehle geben
+  const cityPanel = panels ? new CityPanel(hudRoot.parentElement ?? document.body, game, HUMAN, (t) => hud.pushMessage(t), (x, y) => camera.centerOn(x, y), () => app.toggleMarket()) : null;
   renderer.cityUi = cityPanel; // Baumodus: Gebiet und gezogenes Rechteck zeichnen (nur lesen)
-  const market = game.city ? new MarketPanel(hudRoot.parentElement ?? document.body, game, HUMAN, (t) => hud.pushMessage(t)) : null;
+  const market = panels ? new MarketPanel(hudRoot.parentElement ?? document.body, game, HUMAN, (t) => hud.pushMessage(t)) : null;
   controller.onMarket = () => app.toggleMarket();
   controller.onCity = () => app.toggleCity();
-  const research = game.research ? new ResearchPanel(hudRoot.parentElement ?? document.body, game, HUMAN, (t) => hud.pushMessage(t)) : null;
-  const flow = game.city ? new FlowPanel(hudRoot.parentElement ?? document.body, game, HUMAN) : null;
+  const research = game.research && !playback ? new ResearchPanel(hudRoot.parentElement ?? document.body, game, HUMAN, (t) => hud.pushMessage(t)) : null;
+  const flow = panels ? new FlowPanel(hudRoot.parentElement ?? document.body, game, HUMAN) : null;
   controller.onResearch = (key) => app.toggleResearch(key); // key: an dieser Forschung öffnen (gesperrte Einheit)
-  const s = { game, ai, camera, renderer, minimap, controller, hud, input, cityPanel, market, research, flow, onResize, loop: null, ended: false, last: null, settings: opts, pendingSaves: 0, saveChain: null, lastSave: performance.now() };
+  const s = { game, ai, camera, renderer, minimap, controller, hud, input, cityPanel, market, research, flow, onResize, loop: null, ended: false, last: null, settings: opts, pendingSaves: 0, saveChain: null, lastSave: performance.now(), playback };
   s.loop = createLoop({
     tickRate: BALANCE.tickRate,
     update(dt) {
+      if (playback) return playback.step(); // Replay: Befehle zum Schritt, KIs, Spielschritt (game/replayplay.js)
       for (const a of ai) a.update(dt);
       game.update(dt);
       if (reveal) game.fog[HUMAN].revealAll(); // Simulation setzt den Nebel alle 0,25 s neu
@@ -775,11 +894,11 @@ function buildSession(game, ai, opts, view) {
 if (perfOn) showPerf(true); // ?perf=1 oder gemerkt: Messfeld gleich beim Start
 if (noGL) showNoWebGL2(overlay, noGL); // ohne WebGL2 kein Spiel (ui/menu/nowebgl.js)
 else if (STRESS_MIN) startStress();
-else showStartMenu(overlay, startGame, { resume: resumeOffer });
+else showMenu();
 
 // Beim Verlassen/Wegwischen der App sichern (lokal sicher, Webspace, wenn die Zeit reicht)
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && session && !session.loop.paused) saveNow(session);
+  if (document.hidden && session && !session.loop.paused && !session.playback) saveNow(session);
 });
 
 if ('serviceWorker' in navigator) {

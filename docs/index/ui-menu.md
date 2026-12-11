@@ -30,8 +30,9 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - show(root, kind, html)
 - hideOverlay(root)
 
-## end.js (3.2 KB)
-- showEnd(root, { winner, team, reason, stats }, onRestart, onMenu) – Endbildschirm
+## end.js (5.5 KB)
+- showEnd(root, { winner, team, reason, stats }, onRestart, onMenu, onReplay) – Endbildschirm
+- showReplayEnd(root, { winner, reason, time, mismatch = null }, onMenu) – Ende eines abgespielten Replays (Paket „Replays“): Ergebnis (Sieger und Grund o…
 
 ## help.js (0.7 KB)
 - showHelp(root) – Hilfe mit allen Tasten
@@ -40,9 +41,9 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - hasWebGL2() – Kann der Browser WebGL2 anlegen? (Eigene Prüfleinwand, wird sofort wieder freig…
 - showNoWebGL2(root, why) – Meldung „3D-Grafik nicht verfügbar“ im Overlay root; why = kurzer technischer G…
 
-## pause.js (13 KB)
-- pauseHtml(saveAs, account, display, audio) – Das HTML des Pausenmenüs; saveAs, account, display und audio wie bei showPause…
-- showPause(root, onResume, onQuit, onSave, audio, saveAs, account, display) – Pausenmenü: onResume() bei „Weiter“, onQuit() bei „Zum Startmenü“
+## pause.js (14 KB)
+- pauseHtml(saveAs, account, display, audio, extra) – Das HTML des Pausenmenüs; saveAs, account, display und audio wie bei showPause…
+- showPause(root, onResume, onQuit, onSave, audio, saveAs, account, display, extra) – Pausenmenü: onResume() bei „Weiter“, onQuit() bei „Zum Startmenü“
 
 ## prefs.js (6.8 KB)
 - MOOD_KEY – Startmenü: Lichtstimmung (nur Optik)
@@ -83,7 +84,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## start-account.js (1.7 KB)
 - wireStartAccount(root, wallet, saves) – Konto im Startmenü: `wallet` und `saves` sind createWallet/createSaves aus star…
 
-## start-html.js (14 KB)
+## start-html.js (15 KB)
 - startHtml() – Das ganze Startmenü (Abschnitt „menu start“)
 
 ## start-maps.js (6.1 KB)
@@ -100,5 +101,5 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - markStart(root, s) – Knöpfe und Felder des Startmenüs an den Zustand `s` anpassen
 - applySetting(s, b) – Eine Schalter-Wahl nach einem Klick übernehmen und merken
 
-## start.js (3.9 KB)
-- showStartMenu(root, onStart, { resume = null }) – Startmenü: onStart({conquest, difficulty, difficulties (je Computergegner), win…
+## start.js (4.2 KB)
+- showStartMenu(root, onStart, { resume = null, replay = null }) – Startmenü: onStart({conquest, difficulty, difficulties (je Computergegner), win…

@@ -1,13 +1,15 @@
-// Endbildschirm (Sieg oder Niederlage mit Spielzeit, Punkten bzw. Tickets und Statistik je Team). Reines DOM. Export: showEnd.
+// Endbildschirm (Sieg oder Niederlage mit Spielzeit, Punkten bzw. Tickets und Statistik je Team, „Replay speichern“) und Ende eines
+// abgespielten Replays. Reines DOM. Exporte: showEnd, showReplayEnd.
 import { BALANCE } from '../../data/balance.js';
 import { esc, fmtTime, show, hideOverlay } from './common.js';
 
 /**
  * Endbildschirm. info = { winner, team (eigenes Team), reason ('points' | 'eliminated' | 'tickets'),
  * stats: { time, points: [a, b], winPoints, teams? } }. `teams` (seit v5.65): je Team die Zähler aus game.js (newStats),
- * earned und used; fehlt es, bleiben nur Spielzeit und Siegpunkte.
+ * earned und used; fehlt es, bleiben nur Spielzeit und Siegpunkte. onReplay (optional): () → Promise<Text>, Knopf „Replay speichern“
+ * (Paket „Replays“); der Bildschirm bleibt offen und zeigt den Text.
  */
-export function showEnd(root, { winner, team, reason, stats }, onRestart, onMenu = null) {
+export function showEnd(root, { winner, team, reason, stats }, onRestart, onMenu = null, onReplay = null) {
   const won = winner === team;
   const who = BALANCE.teamNames[winner];
   let why;
@@ -53,14 +55,57 @@ export function showEnd(root, { winner, team, reason, stats }, onRestart, onMenu
       <div class="stack">
         <button type="button" class="primary" data-act="again">Nochmal</button>
         ${onMenu ? '<button type="button" data-act="menu">Hauptmenü</button>' : ''}
+        ${onReplay ? '<button type="button" data-act="replay" title="Die Partie als Datei speichern und später ansehen (Startmenü „Replay ansehen …“)">Replay speichern</button>' : ''}
       </div>
+      <p class="muted small center" data-replaystate></p>
     </section>`,
   );
   root.onclick = (e) => {
     const b = e.target.closest('[data-act]');
     if (!b) return;
+    if (b.dataset.act === 'replay') return void replayClick(root, b, onReplay);
     hideOverlay(root);
     if (b.dataset.act === 'again') onRestart();
     else if (b.dataset.act === 'menu') onMenu?.();
+  };
+}
+
+/** „Replay speichern“: Knopf sperren, solange gepackt wird; das Ergebnis steht unter den Knöpfen. */
+function replayClick(root, btn, onReplay) {
+  const out = root.querySelector('[data-replaystate]');
+  btn.disabled = true;
+  if (out) out.textContent = 'Replay wird gepackt …';
+  Promise.resolve(onReplay?.())
+    .then((t) => {
+      if (out) out.textContent = t ?? '';
+    })
+    .finally(() => {
+      btn.disabled = false;
+    });
+}
+
+/**
+ * Ende eines abgespielten Replays (Paket „Replays“): Ergebnis (Sieger und Grund oder „Aufnahme endet“), Spielzeit, ein Hinweis bei
+ * abweichender Prüfsumme (mismatch: Spielzeit, ab der es abweicht, oder null) und „Zurück zum Startmenü“.
+ */
+export function showReplayEnd(root, { winner, reason, time, mismatch = null }, onMenu) {
+  const who = winner !== null && winner !== undefined ? BALANCE.teamNames[winner] : null;
+  const why = { tickets: 'nach Tickets', points: 'nach Siegpunkten', eliminated: 'alle Gegner ausgeschieden' }[reason] ?? '';
+  const result = who ? `${who} gewinnt${why ? ` (${why})` : ''}.` : 'Die Aufnahme endet hier; die Partie lief noch.';
+  show(
+    root,
+    'end',
+    `<section class="menu end small-menu">
+      <h2 class="end-title">Replay zu Ende</h2>
+      <p class="center">${esc(result)}</p>
+      <table class="keys"><tr><th>Spielzeit</th><td>${fmtTime(time)}</td></tr></table>
+      ${mismatch !== null ? `<p class="bad small center">Das Replay wich ab Spielzeit ${fmtTime(mismatch)} von der aufgenommenen Partie ab.</p>` : ''}
+      <div class="stack"><button type="button" class="primary" data-act="menu">Zurück zum Startmenü</button></div>
+    </section>`,
+  );
+  root.onclick = (e) => {
+    if (!e.target.closest('[data-act="menu"]')) return;
+    hideOverlay(root);
+    onMenu();
   };
 }

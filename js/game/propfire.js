@@ -78,7 +78,7 @@ export function updatePropFire(game, dt) {
     w.rounds -= 1;
     w.cd = w.spec.cooldown;
     game.teams[u.team].used.mun += w.spec.munCost;
-    game.addEffect(w.spec.shell ? 'shell' : 'tracer', u.x, u.y, u.team, p.x, p.y, w.spec.id);
+    game.addEffect(w.spec.shell ? 'shell' : 'tracer', u.x, u.y, u.team, p.x, p.y, w.spec.id, w.spec.shotSound);
     damageProp(game, o.prop, w.spec.damage[K.armor]);
   }
 }

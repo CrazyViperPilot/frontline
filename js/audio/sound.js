@@ -57,6 +57,14 @@ const ENGINES_EVERY = 0.08; // s zwischen zwei räumlichen Fahrzeugmischungen
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const rnd = (a, b) => a + Math.random() * (b - a);
 
+/** Kurzer MG-Schlag mit einem metallischen Ausklang. */
+function mountedMg(a, t, d, snapHz, bodyHz) {
+  const r = a.rv();
+  a.noise(t, 0.058, { type: 'bandpass', f0: snapHz * r, f1: snapHz * 0.43, q: 0.72, gain: 0.72, atk: 0.0015, dest: d });
+  a.tone(t, 0.075, { f0: bodyHz * r, f1: bodyHz * 0.42, gain: 0.48, atk: 0.002, dest: d });
+  a.noise(t + 0.017, 0.041, { type: 'bandpass', f0: snapHz * 1.48 * r, f1: snapHz * 0.79, q: 1.6, gain: 0.23, dest: d });
+}
+
 /**
  * Geräusche: Name → { vol, gap (kleinster Abstand gleicher Geräusche in s), play(sound, t, dest) }.
  * dest ist der Ausgang mit Lautstärke und Stereo-Position; t die Startzeit im AudioContext.
@@ -66,8 +74,9 @@ const SFX = {
     vol: 0.8, gap: 0.04,
     play(a, t, d) {
       const r = a.rv();
-      a.noise(t, 0.09, { type: 'bandpass', f0: 2600 * r, f1: 1100, q: 0.7, gain: 0.7, dest: d });
-      a.tone(t, 0.07, { f0: 190 * r, f1: 70, gain: 0.6, dest: d });
+      a.noise(t, 0.038, { type: 'highpass', f0: 2300 * r, f1: 1250, q: 0.65, gain: 0.63, atk: 0.001, dest: d });
+      a.noise(t, 0.093, { type: 'bandpass', f0: 1370 * r, f1: 510, q: 0.8, gain: 0.69, atk: 0.0018, dest: d });
+      a.tone(t, 0.065, { f0: 190 * r, f1: 82, gain: 0.35, atk: 0.0016, dest: d });
     },
   },
   smg: {
@@ -86,6 +95,14 @@ const SFX = {
       a.tone(t, 0.09, { f0: 140 * r, f1: 55, gain: 0.7, dest: d });
     },
   },
+  tankMg: {
+    vol: 0.8, gap: 0.05,
+    play(a, t, d) { mountedMg(a, t, d, 1600, 144); },
+  },
+  ifvMg: {
+    vol: 0.8, gap: 0.05,
+    play(a, t, d) { mountedMg(a, t, d, 2350, 178); },
+  },
   sniper: {
     vol: 0.85, gap: 0.2,
     play(a, t, d) {
@@ -102,11 +119,23 @@ const SFX = {
       a.noise(t, 0.05, { type: 'highpass', f0: 2000, q: 0.5, gain: 0.5, dest: d });
     },
   },
-  grenade: {
-    vol: 0.6, gap: 0.1,
+  tankCannon: {
+    vol: 0.96, gap: 0.1,
     play(a, t, d) {
-      a.tone(t, 0.2, { f0: 140, f1: 48, gain: 0.9, dest: d });
-      a.noise(t, 0.16, { type: 'lowpass', f0: 900, f1: 200, q: 0.7, gain: 0.7, dest: d });
+      const r = a.rv();
+      a.noise(t, 0.061, { type: 'highpass', f0: 1140 * r, f1: 640, q: 0.62, gain: 0.68, atk: 0.001, dest: d });
+      a.noise(t, 0.47, { type: 'lowpass', f0: 1760 * r, f1: 145, q: 0.64, gain: 0.86, atk: 0.003, dest: d });
+      a.tone(t, 0.42, { f0: 100 * r, f1: 36, gain: 0.67, atk: 0.006, dest: d });
+      a.noise(t + 0.105, 0.59, { type: 'bandpass', f0: 520 * r, f1: 132, q: 0.58, gain: 0.34, atk: 0.022, dest: d });
+    },
+  },
+  grenade: {
+    vol: 0.72, gap: 0.085,
+    play(a, t, d) {
+      const r = a.rv();
+      a.noise(t, 0.075, { type: 'bandpass', f0: 1670 * r, f1: 680, q: 0.75, gain: 0.69, atk: 0.0015, dest: d });
+      a.tone(t, 0.153, { f0: 142 * r, f1: 58, gain: 0.59, atk: 0.003, dest: d });
+      a.noise(t + 0.021, 0.165, { type: 'lowpass', f0: 790 * r, f1: 240, q: 0.65, gain: 0.44, atk: 0.006, dest: d });
     },
   },
   rpg: {
@@ -578,9 +607,11 @@ export class Sound {
         this.at('flare', e.x, e.y, e.team);
         break;
       case 'tracer':
-      case 'shell':
-        this.at(SFX[e.snd] ? e.snd : 'rifle', e.x, e.y, e.team);
+      case 'shell': {
+        const name = SFX[e.shotSound] ? e.shotSound : e.snd;
+        this.at(SFX[name] ? name : 'rifle', e.x, e.y, e.team);
         break;
+      }
       case 'muzzle':
         this.at('mortar', e.x, e.y, e.team);
         break;

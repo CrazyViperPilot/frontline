@@ -319,9 +319,11 @@ export class Game {
     return ev;
   }
 
-  /** `snd`: Hinweis für den Ton (ui/Sound): Waffen-ID, Rüstungsklasse eines Gefallenen oder 'building'; die Simulation wertet ihn nicht aus. */
-  addEffect(type, x, y, team = -1, x2 = x, y2 = y, snd = null) {
-    this.effects.push({ type, x, y, x2, y2, team, snd, t: 0, life: EFFECT_LIFE[type] ?? BALANCE.effects.lifeDefault });
+  /** Effekt mit Waffen- oder Einschlagshinweis `snd` und optionaler Klangvariante `shotSound`. */
+  addEffect(type, x, y, team = -1, x2 = x, y2 = y, snd = null, shotSound = null) {
+    const effect = { type, x, y, x2, y2, team, snd, t: 0, life: EFFECT_LIFE[type] ?? BALANCE.effects.lifeDefault };
+    if (shotSound) effect.shotSound = shotSound;
+    this.effects.push(effect);
     if (NOISY.has(type)) {
       cityNoise(this, x, y); // Stadt: Bewohner der Konfliktzone fliehen vor Schüssen und Einschlägen
       if (x2 !== x || y2 !== y) cityNoise(this, x2, y2);

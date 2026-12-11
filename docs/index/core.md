@@ -34,7 +34,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - chime(freq, t) – Glockenspiel/Celesta (Weihnachtsmelodie): Sinus-Grundton mit hellem Oktav-Obert…
   - sleigh(t, accent) – Schellenkranz (Weihnachtsgefecht): kurzes helles Rauschen durch das hohe Bandfi…
 
-## audio/sound.js (24 KB)
+## audio/sound.js (25 KB)
 - SOUND_KEY
 - loadLevel(kind) – Lautstärke-Regler 0–1 aus dem Speicher (Standard: Geräusche 80 %, Musik 50 %)
 - saveLevel(kind, v) – Regler 0–1 speichern (als Prozent)

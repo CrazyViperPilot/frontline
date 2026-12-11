@@ -8,6 +8,7 @@
 Alle Geräusche werden im Browser mit WebAudio **selbst erzeugt** (Rauschen und Schwingungen, `js/audio/sound.js`): keine Audiodateien, keine fremden Lizenzen, sofort offline da.
 Der Ton liest `game.effects`, Meldungen, Wetter und Einheiten.
 Die Simulation hängt Effekten den Hinweis `snd` an (Waffen-ID, Rüstungsklasse eines Gefallenen oder `building`).
+Ein Schuss kann zusätzlich `shotSound` für den Klang seiner konkreten Waffe tragen.
 
 - **Schalter:** Lautsprecher-Knopf oben (🔊/🔇), Taste **F2** und im Startmenü „Ton“ An/Aus; gemerkt unter `frontline-ton`, Standard An.
   Aus = der AudioContext schläft, kein Rechenaufwand (auch die Musik schweigt).
@@ -15,8 +16,10 @@ Die Simulation hängt Effekten den Hinweis `snd` an (Waffen-ID, Rüstungsklasse 
 - **Lautstärke:** zwei Regler 0–100 % im Startmenü und im Pausenmenü (wirkt dort sofort):
   **Geräusche** (Standard 80 %, gemerkt unter `frontline-ton-laut`) und **Musik** (Standard 50 %, `frontline-musik-laut`).
   Die Werte speichert `js/audio/sound.js` (`loadLevel`, `saveLevel`, `LEVEL_KEYS`).
-- **Waffen:** eigener Klang je Waffe (Gewehr, MP, MG, Scharfschützengewehr, Kanone, Granatwerfer, RPG, Raketen, Flak, SAM, Basis-MG, Mörser), Tonhöhe leicht zufällig,
-  damit Salven nicht nach Maschine klingen.
+- Das Gewehr der Infanterie knallt kurz und scharf. Die Hauptkanone des Kampfpanzers hat einen tiefen Druckschlag und einen langen, dumpfen Nachklang.
+  Beim Schützenpanzer klingt der Granatwerfer kompakter. Die Bord-MGs beider Fahrzeuge haben je einen eigenen metallischen Schlag.
+  MP, Scharfschützengewehr, RPG, Raketen, Flak, SAM, Basis-MG und Mörser haben ebenfalls eigene Klänge.
+  Leichte Tonhöhenschwankungen sorgen für Abwechslung bei wiederholten Schüssen.
 - **Einschläge und Gefallene:** kleine, mittlere und große Explosion (Treffer einer Panzerabwehrwaffe, Fahrzeug, Einschlag/Gebäude), Soldaten leise, abgeschossene Hubschrauber mit Absturzpfeifen,
   abgefangene Granate als Zing.
 - Regen und Wind (Schnee, Winter) blenden weich über. Im Regen donnert es gelegentlich.

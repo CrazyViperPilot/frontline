@@ -316,10 +316,10 @@ function fireWeapon(game, u, w, t) {
     return;
   }
   if ((w.spec.damage.light || 0) >= BALANCE.combat.cannonDamage) {
-    game.addEffect('shell', u.x, u.y, u.team, t.x, t.y, w.spec.id);
+    game.addEffect('shell', u.x, u.y, u.team, t.x, t.y, w.spec.id, w.spec.shotSound);
     game.addEffect('explosion', t.x, t.y, u.team, t.x, t.y, 'hit');
   } else {
-    game.addEffect('tracer', u.x, u.y, u.team, t.x, t.y, w.spec.id);
+    game.addEffect('tracer', u.x, u.y, u.team, t.x, t.y, w.spec.id, w.spec.shotSound);
   }
   if (u.def.stealth || u.def.stillCamo) u.revealedUntil = game.time + revealFor(u); // ein Schuss verrät die Stellung (liegend nur kurz)
   // Flak und SAM: Treffer nur mit Wurf (Trefferchance, siehe unitHitChance); daneben geht der Schuss, der Schaden bleibt aus
@@ -337,7 +337,7 @@ const revealFor = (u) => (u.prone ? BALANCE.stealth.proneReveal : BALANCE.stealt
 /** Schuss von u mit Waffe w in die Mauer bl (fireBlocker): Bild an der Mauer, Schaden der Klasse wall (Torkachel: gateMul). */
 function wallHit(game, u, w, bl) {
   const p = bl.b ?? game.map.props[bl.prop];
-  game.addEffect((w.spec.damage.light || 0) >= BALANCE.combat.cannonDamage ? 'shell' : 'tracer', u.x, u.y, u.team, p.x, p.y, w.spec.id);
+  game.addEffect((w.spec.damage.light || 0) >= BALANCE.combat.cannonDamage ? 'shell' : 'tracer', u.x, u.y, u.team, p.x, p.y, w.spec.id, w.spec.shotSound);
   game.addEffect('explosion', p.x, p.y, u.team, p.x, p.y, 'hit');
   if (u.def.stealth || u.def.stillCamo) u.revealedUntil = game.time + revealFor(u);
   const dmg = wallDamage(w.spec.damage) * modOf(game, u, 'dmg');

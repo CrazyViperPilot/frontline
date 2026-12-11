@@ -5,7 +5,7 @@ import { CITY } from '../../data/city.js';
 import { WORKS, SUPPLIER_KINDS, WORKPLACE_KINDS, KINDS } from '../../data/citykinds.js';
 import { GOOD_SHORT, GOOD_COLOR, GOODS, IMPORTS, STORED_GOODS } from '../../data/goods.js';
 import { BALANCE } from '../../data/balance.js';
-import { growLinked, depotCell, plotSize, plotCount } from '../../game/city/cells.js';
+import { growLinked, depotCell, plotSize, plotCount, isMega } from '../../game/city/cells.js';
 import { careOf } from '../../game/city/care.js';
 import { transportInfo, transportOf, supplyOf } from '../../game/transport.js';
 import { standRoute, runwaysOf, runwayBusy, freeSpace } from '../../game/aircraft.js';
@@ -45,7 +45,8 @@ export const cityInfoMethods = {
     const f = b.hp / b.def.hp;
     const [pw, ph] = plotSize(c, i);
     const mul = plotCount(c, i);
-    const sz = mul > 1 ? ` · ${pw} × ${ph}` : '';
+    const mega = isMega(c, i);
+    const sz = mega ? ` · ${CITY.mega.size} × ${CITY.mega.size} · ×${CITY.mega.mul}` : mul > 1 ? ` · ${pw} × ${ph}` : '';
     let h =
       `<div class="title">${esc(b.def.name)} <small class="muted">Stufe ${lv} von ${CITY.maxLevel}${sz}</small></div>${bar(f, 'hp', hpColor(f))}` +
       `<div class="muted small">${Math.ceil(b.hp)} / ${b.def.hp} HP</div>`;
@@ -54,9 +55,12 @@ export const cityInfoMethods = {
     else if (k === 'com') h += line(`Arbeitsplätze ${CITY.jobsCom[lv] * mul} · zahlt Steuern, macht die Stadt zufriedener`);
     else if (k === 'market') h += line(`Arbeitsplätze ${CITY.jobsCom[lv]} · Handel: Knopf „Handel“ oder Geldanzeige oben antippen`);
     else if (made) {
-      h += line(`Arbeitsplätze ${CITY.jobs[lv]} · Stadt gesamt +${fmtRate(s[made])} ${GOOD_SHORT[made]}/s`);
+      const workJobs = CITY.jobs[lv] * (mega ? CITY.mega.works : 1);
+      const megaTag = mega ? `Megawerk (×${CITY.mega.mul}) · ` : '';
+      h += line(`${megaTag}Arbeitsplätze ${workJobs} · Stadt gesamt +${fmtRate(s[made])} ${GOOD_SHORT[made]}/s`);
       // Ausgangslager (seit v5.69): LKW holen die Ware hier ab
-      if (CITY.pickup.kinds.includes(k)) h += line(`Abholbereit: ${Math.floor(c.out?.[i] ?? 0)} / ${CITY.pickup.cap} ${GOOD_SHORT[made]} (LKW: Rechtsklick)`);
+      const pickCap = mega ? CITY.mega.pickupCap : CITY.pickup.cap;
+      if (CITY.pickup.kinds.includes(k)) h += line(`Abholbereit: ${Math.floor(c.out?.[i] ?? 0)} / ${pickCap} ${GOOD_SHORT[made]} (LKW: Rechtsklick)`);
       h += this.importText(c, i, k, lv, s);
     }
     else if (k === 'station') {
@@ -190,7 +194,7 @@ export const cityInfoMethods = {
     const L = CITY.chain[k];
     const Y = CITY.yield[L.to];
     const out = c.workOut?.[i] ?? 0;
-    const full = CITY.jobs[lv] * Y;
+    const full = CITY.jobs[lv] * Y * (isMega(c, i) ? CITY.mega.mul : 1);
     const needs = Object.entries(L.need);
     const parts = needs.map(([gd, n]) => `${IMPORTS[gd].name} ${fmtDe(fmtRate(out * n))}/s von ${fmtDe(fmtRate(full * n))}/s`);
     const cost = needs.reduce((a, [gd, n]) => a + out * n * CITY.import.price[gd], 0);

@@ -83,6 +83,7 @@ function createTeamCity(game, team, shared) {
     kind: new Uint8Array(n), // Zellenart (KIND_ID), 0 leer
     level: new Uint8Array(n), // 0 = ausgewiesen, 1..maxLevel = Gebäude
     part: new Int32Array(n), // Großbau (seit v5.00): Mittelzelle + 1 für jede seiner Zellen, 0 = Einzelzelle
+    mega: new Uint8Array(n), // Megawerk (4 × 4 verschmolzene Werke): 1 auf allen Zellen des Megawerks, 0 sonst
     plot: new Int32Array(n), // zusammengelegtes Wohn-/Gewerbegrundstück: Anker (links oben) + 1 für jede seiner Zellen, 0 = Einzelzelle
     plotW: new Uint8Array(n), // Breite (Zellen) am Anker eines zusammengelegten Grundstücks
     plotH: new Uint8Array(n), // Höhe (Zellen) am Anker eines zusammengelegten Grundstücks

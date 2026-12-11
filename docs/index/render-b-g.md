@@ -101,10 +101,11 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - siteWall – Farbe des Rohbaus je Zellenart und Variante (Wohnen meist Kalksandstein, manchm…
 - SITE_DIM – Maße und Farben der Baustelle für die Ansicht 3D (render3d/site3d.js, Paket „Ba…
 
-## cityspec.js (1.3 KB)
+## cityspec.js (1.5 KB)
 - TOWN_TALL – 1 × 1-Gebäude (townhouses.js, town3d.js BUILD); Arten ohne Eintrag nehmen 40.
 - WORKS_TALL – Werke 2 × 2 samt Kraftwerk (works.js, works3d.js BUILD): Art → Höhe je Stufe
 - WORKS_KINDS – Arten, die als Werk (Fläche 2 × 2 mit Anlagen) gezeigt werden
+- MEGA_TALL – Megawerke 4 × 4 (megaworks3d.js): Art → Höhe des höchsten Punkts (Weltpixel, Sc…
 
 ## civprops.js (14 KB)
 - isCivSingle(kind) – Gibt es ein eigenes Modell dieser Art hier?
@@ -167,5 +168,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - drawQuarterGround(ctx, cam, b, color, season, dpr) – Boden des Viertels zeichnen: dpr gesetzt, das Bild wird mit drei Ecken aufs Gel…
 - quarterMask(grid, b) – Bitmaske der Gruppen, die gezeichnet werden (Bit gi gesetzt = frei)
 - quarterItems(grid, b) – Iso: die Gruppen der Hauptstadt b als Objekte für die Tiefensortierung { x, y,…
-- _quarter – Für Tests: Plan, Gruppen und Hilfen
-- QUARTER_PAL – Farben für die 3D-Ansicht (render3d/gov3d.js)

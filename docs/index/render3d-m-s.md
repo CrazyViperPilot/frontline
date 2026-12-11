@@ -1,8 +1,17 @@
-# Symbol-Index render3d (Teil 4 von 6, mil3d.js bis site3d.js)
+# Symbol-Index render3d (Teil 4 von 6, megaworks3d.js bis shade3d.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render3d/`. Pfade relativ zu `js/render3d/`.
 
-## mil3d.js (Fortsetzung)
+## megaworks3d.js (Fortsetzung)
+- megaWorksKey(kind) – Cache-Schlüssel der Geometrie (Teamfarbe kommt je Instanz über instanceColor)
+- megaWorksGeometry(kind, coarse) – 3D-Geometrie eines 4 × 4-Megawerks (Art aus WORKS), einmal je Art und Detailstu…
+- megaWorksFx(kind)
+
+## mil3d.js (35 KB)
+- isMilBuilding
+- worksMask
+- milKey(b) – Schlüssel der Variante eines Militärgebäudes b (game.buildings): Art, Variante…
+- MIL3D_TYPES – Militärgebäude mit 3D-Geometrie
 - milGeometry(type, v) – Geometrie eines Militärgebäudes: type (fob, wall, gate, mortar, aa, phalanx, to…
 - milGeometryOf(b) – Geometrie des Militärgebäudes b (game.buildings) in seinem jetzigen Zustand (fe…
 - fortGeometry(W, D, mask) – Ausbauten eines besetzten Hauses (Weltachsen, Mitte des Hauses = Ursprung): mas…
@@ -70,7 +79,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - stats() – Props im Bild je Art und sichtbare Sätze (= Draw-Calls ohne Schattenkarte), Dre…
   - dispose()
 
-## renderer3d.js (74 KB)
+## renderer3d.js (75 KB)
 - STATIC_CACHE_MARGIN – Puffer-Rand um den sichtbaren Ausschnitt (Welt-px) für statische Instanzen
 - class Renderer3D
   - constructor(canvas, game, camera, team, gl, opts) – gl: fertiger THREE.WebGLRenderer (make3D)
@@ -149,9 +158,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - envColorJs(d, m) – envColor wie im Shader; m = glossMood(…)
 - shadeSpecJs(c, n, L, eye, gm, m) – shadeSpec wie im Shader; gm = [gloss, metal], m = glossMood(…)
 - shadeKdJs(n, eye, gm) – shadeKd wie im Shader
-- shadePointsJs(c, n, pos, eye, gm, lights) – shadePoints wie im Shader; lights = [{ pos: [x, y, z], r, col: [r, g, b] }] (hö…
-- glossOutJs(d, s, hdr) – glossOut wie im Shader; hdr = uGlossHdr (hdrMax oder 0)
-- glossLift(gl) – Nach post3d.clamp (nur mit HDR und Glanz): Vollbild-Viereck addiert uLift · (1…
-
-## site3d.js (16 KB)
-- siteKey(b) – Schlüssel der Geometrie: nur, wovon das gemalte Bild abhängt (Größe, Bauabschni…

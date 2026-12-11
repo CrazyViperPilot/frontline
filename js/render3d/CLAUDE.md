@@ -24,8 +24,9 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `town3d.js` – Gebäudefamilien als InstancedMesh. `townGeometry`, `FAMILIES`, `Town3D`
 - `townstyles3d.js` – 1×1-Stile (Wohnen/Gewerbe). `townStyleBuilder`
 - `townplots3d.js` – Mehrzell-Gebäude. `townPlotGeometry`, `townPlotKey`, `glassBox`
-- `skyline3d.js` – Wolkenkratzer, Bürobauten (Office City). `skylineGeometry`
-- `works3d.js` – Werke aus dem Baukasten, Teamfarbe je Instanz. `worksGeometry`, `worksKey`
+- `skyline3d.js` – Wolkenkratzer, Büros (Office City). `skylineGeometry`
+- `works3d.js` – 2×2-Werke, Teamfarbe je Instanz. `worksGeometry`, `worksKey`
+- `megaworks3d.js` – 4×4-Megawerke, Teamfarbe, FX. `megaWorksGeometry`, `megaWorksKey`, `megaWorksFx`
 - `bigbuild3d.js` – Kaserne, Fabrikhalle, Bahnhof, Lager, Uni. `bigGeometry`, `uniGeometry`
 - `gov3d.js` – Regierungsgebäude und -viertel. `hallGeometry`, `quarterGeometry`
 - `mil3d.js` – Militärgebäude (FOB, Mauer, Flak …). `milGeometry`, `fortGeometry`
@@ -34,19 +35,18 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `rubble3d.js` – Schutt (Kartenstadt, Stadt, Wracks). `rubbleGeometry`, `rubbleKey`
 - `bridge3d.js` – Brücken (auch zerstört, im Bau), Furtstangen. `Bridge3D`, `bridgeSolids`
 - `ways3d.js` – Bodenschicht: Straßen, Wege, Gleise, Felder, Pflaster. `Ways3D`, `railGeometry`
-- `weather3d.js` – Wetter in 3D: Regen, Schnee, nasser Boden. `Weather3D`, `weatherShares`, `wetGround`
-- `lights3d.js` – Durchlauf „Lichter“ (Fenster, Laternen, Schein). `Lights3D`, `lightSources`, `flashSources`, `GLOW`
-- `shade3d.js` – Licht und Glanz der Objekte (GLSL). `SHADE_GLSL`, `setGlossFrame`
+- `weather3d.js` – Wetter in 3D: Regen, Schnee, Nässe. `Weather3D`, `weatherShares`, `wetGround`
+- `lights3d.js` – Lichter (Fenster, Laternen, Schein). `Lights3D`, `lightSources`, `flashSources`, `GLOW`
+- `shade3d.js` – Licht und Glanz (GLSL). `SHADE_GLSL`, `setGlossFrame`
 - `outline3d.js` – Tiefenbild, Umrisslinien. `Outline3D`
-- `post3d.js` – Nachbearbeitung, HDR-Bildkette. `Post3D`, `toneMap`
-- `fog3dpost.js` – Höhennebel und Lichtschächte. `fogDepth`, `Shafts3D`
-- `bloom3d.js` – Bloom aus dem HDR-Bild. `Bloom3D`
+- `post3d.js` – Nachbearbeitung, HDR-Kette. `Post3D`, `toneMap`
+- `fog3dpost.js` – Höhennebel, Lichtschächte. `fogDepth`, `Shafts3D`
+- `bloom3d.js` – Bloom aus HDR. `Bloom3D`
 - `aa3d.js` – Kantenglättung. `Aa3D`
-- `dof3d.js` – Tilt-Shift (Unschärfe zu Rändern). `Dof3D`, `dofCoc`
-- `screen3d.js` – Bodenmarken, Wetterschleier, Lichtstimmung. `Screen3D`, `composeVeil`
+- `dof3d.js` – Tilt-Shift (Unschärfe). `Dof3D`, `dofCoc`
+- `screen3d.js` – Bodenmarken, Schleier, Stimmung. `Screen3D`, `composeVeil`
 - `maptown3d.js` – Kartenstadt (Instanzfarbe, LOD), Leitungen. `mapTownGeometry`, `Wires3D`
 - `tracks3d.js` – Spuren und Brand. `Tracks3D`
 
 ## Besonderheiten
-- Aussehen nur hier (Regel 12). Hooks (`house3d`, `mil3d` …) im Durchlauf „Objekte“ (`layers/isoitems.js`).
-- Schichtung, Hooks, Licht/Schatten, Achsen: `docs/architektur/render3d.md`.
+- Aussehen nur hier (Regel 12); Hooks in `layers/isoitems.js`; Details: `docs/architektur/render3d.md`.

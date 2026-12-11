@@ -6,11 +6,12 @@ import { KIND, KINDS, KIND_ID, WORKS } from '../../data/citykinds.js';
 import { STORED_GOODS, GOODS, CITY_STORE_GOODS } from '../../data/goods.js';
 import { transportOf, pathEff, addLoad, beginLoads, settleLoads, minFactor, supplyOf } from '../transport.js';
 import { updateCare } from './care.js';
-import { isFlat, isPart, cellsOf, cellFree, releaseCell, growLinked, depotReady, isHall, plotCount } from './cells.js';
+import { isFlat, isPart, cellsOf, cellFree, releaseCell, growLinked, depotReady, isHall, plotCount, isMega } from './cells.js';
 import { draftedCount, freePop, trainersOf } from './query.js';
 import { UNITS } from '../../data/units.js';
 import { zeroGoods, zeroStats, updateClaim, occupyCell, totals, syncEntity, dropEntity } from './state.js';
 import { mergePlots } from './plots.js';
+import { mergeMegaWorks, splitMegaRuin } from './mega.js';
 import { earn, spend } from '../ledger.js';
 
 /** Arbeitsspeicher je Stadt (einmal angelegt, kein Allokieren im Schritt): Eingang und Wirkung je Gebäude, Liste der fertigen Gebäude. */
@@ -34,11 +35,12 @@ const PICKUP = new Set(CITY.pickup.kinds);
 
 /**
  * Ausgangslager eines Werks (seit v5.69): share des Ausstoßes dieses Schritts geht ohne Straßenweg ins Lager des Werks, höchstens bis
- * cap, nur solange dem Werk ein eigener LKW zugeteilt ist (pickClaim). Liefert die Menge je s, die dort landet (0 ohne Ausstoß oder bei vollem Lager). Zählt als Erzeugung der Ware.
+ * cap (bei Megawerken CITY.mega.pickupCap), nur solange dem Werk ein eigener LKW zugeteilt ist (pickClaim). Liefert die Menge je s, die dort landet (0 ohne Ausstoß oder bei vollem Lager). Zählt als Erzeugung der Ware.
  */
 function stockAtWork(c, i, prod, out, dt) {
   if (!c.pickClaim[i] || !(dt > 0) || !(out > 0)) return 0; // ohne zugeteilten LKW zweigt das Werk nichts ab (seit v5.69)
-  const put = Math.min(out * CITY.pickup.share * dt, Math.max(0, CITY.pickup.cap - c.out[i]));
+  const cap = isMega(c, i) ? CITY.mega.pickupCap : CITY.pickup.cap;
+  const put = Math.min(out * CITY.pickup.share * dt, Math.max(0, cap - c.out[i]));
   if (!(put > 0)) return 0;
   c.out[i] += put;
   const made = (c.made ??= zeroGoods(STORED_GOODS));
@@ -46,10 +48,10 @@ function stockAtWork(c, i, prod, out, dt) {
   return put / dt;
 }
 
-/** Arbeitsplätze eines fertigen Gebäudes (wie totals; zusammengelegte Gewerbegrundstücke zählen je Zelle). */
+/** Arbeitsplätze eines fertigen Gebäudes (wie totals; zusammengelegte Gewerbegrundstücke zählen je Zelle, Megawerke × CITY.mega.works). */
 function jobsOf(c, i, k, lv) {
   const table = KIND[k]?.jobs; // Register: Tabelle der Arbeitsplätze je Stufe
-  return table ? CITY[table][lv] * plotCount(c, i) : 0;
+  return table ? CITY[table][lv] * plotCount(c, i) * (isMega(c, i) ? CITY.mega.works : 1) : 0;
 }
 
 /** Markt-Aufschläge je Ware klingen ab (CITY.market.calm je s; unter 0,001 fällt der Rest weg). Paket „Knappes Geld“. */
@@ -139,12 +141,13 @@ function refreshClaim(game, c, dt) {
   }
 }
 
-/** Zerstörte Gebäude werden Ruinen: Zelle frei, nach CITY.ruinTime wächst sie neu (Wiederaufbau). Fällt ein zusammengelegtes Gebäude, stürzen alle seine Zellen ein. */
+/** Zerstörte Gebäude werden Ruinen: Zelle frei, nach CITY.ruinTime wächst sie neu (Wiederaufbau). Fällt ein zusammengelegtes Gebäude oder Megawerk, stürzen alle seine Zellen ein. */
 function clearRuins(game, c, id) {
   for (const [i, e] of c.ents) {
     if (e.alive && e.hp > 0) continue;
     const all = cellsOf(c, i);
     const merged = c.plot?.[i] === i + 1;
+    const mega = isMega(c, i);
     dropEntity(game, c, i);
     for (const j of all) {
       const col = j % c.cols;
@@ -158,11 +161,12 @@ function clearRuins(game, c, id) {
         c.plotStyle[j] = 0;
       }
     }
-    if (!merged) c.timer[i] = -CITY.ruinTime; // Großbau: die Mitte zählt die Zeit für alle Zellen
+    if (mega) splitMegaRuin(c, i); // ganzes 4 × 4 wird Ruine (vier 2 × 2-Ruinen), wächst später normal ab Stufe 1 neu
+    else if (!merged) c.timer[i] = -CITY.ruinTime; // Großbau: die Mitte zählt die Zeit für alle Zellen
     c.ver++;
     game.addEffect('explosion', e.x, e.y, id, e.x, e.y, 'building'); // Team des Besitzers (wie game.cleanup): Gegner sehen sie nur mit Sicht
     const blasts = CITY.plots.collapseBlasts;
-    if (merged && all.length >= blasts) {
+    if ((merged || mega) && all.length >= blasts) {
       const step = Math.max(1, Math.floor(all.length / blasts));
       for (let k = 0; k < all.length; k += step) {
         const j = all[k];
@@ -211,6 +215,7 @@ function growCells(game, c, P, dt) {
   const { t, jobs, pool } = P;
   let built = false;
   let plotChanged = false;
+  let megaChanged = false;
   for (const i of c.list) {
     if (isPart(c, i)) continue; // Großbau / zusammengelegtes Grundstück wächst über seinen Anker
     const kind = KINDS[c.kind[i] - 1];
@@ -236,9 +241,11 @@ function growCells(game, c, P, dt) {
       c.ver++;
       syncEntity(game, c, i);
       if (kind === 'res' || kind === 'com') plotChanged = true;
+      if (WORKS.includes(kind)) megaChanged = true;
     }
   }
   if (plotChanged) mergePlots(game, c);
+  if (megaChanged && mergeMegaWorks(game, c) > 0) built = true;
   if (built) updateClaim(game, c);
 }
 
@@ -411,7 +418,8 @@ function runWorks(x) {
     for (let m = 0; m < nA; m++) {
       const i = anchors[m];
       if (c.kind[i] !== kid) continue;
-      const cap = CITY.jobs[c.level[i]] * eff[i] * Y[prod]; // Leistung je s
+      const workMul = isMega(c, i) ? CITY.mega.mul : 1; // Megawerk: mul × Leistung eines Stufe-3-Werks (Rohwarenbedarf wächst mit)
+      const cap = CITY.jobs[c.level[i]] * eff[i] * Y[prod] * workMul; // Leistung je s
       s.cap[prod] += cap;
       c.workOut[i] = 0; // Ausstoß je s am Anker (seit v5.70, Pendlerquelle der KI); unten gesetzt
       const im = tr.imports.get(i) ?? null;

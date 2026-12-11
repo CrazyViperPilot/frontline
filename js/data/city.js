@@ -339,6 +339,20 @@ export const CITY = {
     ],
   },
 
+  // Megawerk (PRD §15 „Megawerk“): vier fertige, unbeschädigte Stufe-3-Werke derselben Art (WORKS) im lückenlosen 4 × 4-Quadrat
+  // verschmelzen deterministisch zu einem 4 × 4-Großwerk. Leistung = mul × einzelnes Stufe-3-Werk (Rohwarenbedarf wächst mit);
+  // Arbeitsplätze, Strombedarf und Trefferpunkte bleiben die Summe der vier Einzelwerke.
+  mega: {
+    size: 4, // Kantenlänge des Megawerks in Zellen (2 × 2 Werke à 2 × 2 Zellen)
+    works: 4, // Zahl der verschmolzenen Einzelwerke (Arbeitsplätze und Strombedarf = works × Einzelwerk)
+    mul: 8, // Leistungsfaktor gegenüber einem einzelnen Stufe-3-Werk (doppelt so viel wie vier getrennt)
+    hpMul: 4, // Trefferpunkte = hpMul × Trefferpunkte eines Stufe-3-Werks (4 × 1600 = 6400)
+    pickupCap: 1600, // Ausgangslager (CITY.pickup) eines Megawerks (4 × Einzelwerk)
+    bountyMul: 4, // Abschussprämie = bountyMul × Einzelwerk
+    level: 3, // erforderliche Stufe aller vier Werke
+    damageEps: 0.99, // Mindestanteil der Trefferpunkte (unbeschädigt, wie bei plots.js)
+  },
+
   // ---- KI ----
   ai: {
     interval: { easy: 12, normal: 8, hard: 5 }, // Takt (s)

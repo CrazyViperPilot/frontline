@@ -6,7 +6,7 @@ import { KINDS, KIND_ID, KIND_NAME, WORKS } from '../../data/citykinds.js';
 import { UNITS } from '../../data/units.js';
 import { IMPORT_GOODS } from '../../data/goods.js';
 import { nearestPassable } from '../movement.js';
-import { isFlat, cellAt, sizeOf, isPart, bigCenter, bigCells, fitBig, cellRect, eachTile, cellFree, isBayCell, anchorOf, cellsOf, plotSize, plotCount, plotCenter, plotName } from './cells.js';
+import { isFlat, cellAt, sizeOf, isPart, bigCenter, bigCells, fitBig, cellRect, eachTile, cellFree, isBayCell, anchorOf, cellsOf, plotSize, plotCount, plotCenter, plotName, isMega, bigSizeAt } from './cells.js';
 import { trainersOf, trainSlotsOf } from './query.js';
 
 /** Waren, die Werke erzeugen (Ertrag CITY.yield): je eine Rate in den Stadtzahlen und in cap/inp/gross. */
@@ -85,7 +85,7 @@ export function updateClaim(game, c) {
       stampAt(m.x, m.y, (game.buildRules ? CITY.build.buildingClaim : TR.building) + span / 2);
       continue;
     }
-    const n = sizeOf(KINDS[c.kind[i] - 1]);
+    const n = bigSizeAt(c, i);
     if (game.buildRules) {
       // Baugebiet (seit v5.90): Kreis um die echte Mitte des Gebäudes (bei geraden Großbauten liegt sie auf einer Zellecke), Radius
       // CITY.build.buildingClaim ab dem Rand – sonst passte z. B. ein 2 × 2-Kraftwerk nur genau neben, nicht schräg neben ein Gebäude
@@ -161,8 +161,9 @@ export function totals(c) {
     if (!lv || isPart(c, i)) continue; // ein Großbau zählt einmal (über seine Mitte); zusammengelegte Wohn-/Gewerbegrundstücke mit Zellzahl
     const k = KINDS[c.kind[i] - 1];
     const mul = plotCount(c, i);
+    const megaMul = isMega(c, i) ? CITY.mega.works : 1; // Megawerk: 4 × Arbeitsplätze und Strombedarf, zählt aber als 1 Gebäude
     if (k in t.n) t.n[k]++;
-    t.use += (CITY.power.use[k] ?? 0) * lv * mul; // Strombedarf
+    t.use += (CITY.power.use[k] ?? 0) * lv * mul * megaMul; // Strombedarf
     if (k === 'station') t.jobsOther += CITY.jobs[lv]; // Güterbahnhof (Paket „Import“): Arbeitsplätze wie ein Werk
     else if (k === 'power') {
       t.power += CITY.power.supply[lv];
@@ -181,7 +182,7 @@ export function totals(c) {
     else if (k === 'market') {
       t.jobsCom += CITY.jobsCom[lv]; // der Markt arbeitet und zahlt Steuern wie Gewerbe
       t.market = Math.max(t.market, lv);
-    } else if (WORKS.includes(k)) t[k] += CITY.jobs[lv];
+    } else if (WORKS.includes(k)) t[k] += CITY.jobs[lv] * megaMul;
   }
   return t;
 }
@@ -196,12 +197,13 @@ export function syncEntity(game, c, i) {
     return;
   }
   const merged = c.plot?.[i] === i + 1;
+  const mega = isMega(c, i);
   const [pw, ph] = merged ? plotSize(c, i) : [1, 1];
-  const n = c.part?.[i] ? sizeOf(k) : 1; // Großbau: ein Ziel über das ganze Quadrat
-  const hpMul = merged ? Math.pow(pw * ph, CITY.plots?.hpExp ?? 0.5) : n;
+  const n = c.part?.[i] ? bigSizeAt(c, i) : 1; // Großbau / Megawerk (4 × 4): ein Ziel über das ganze Quadrat
+  const hpMul = merged ? Math.pow(pw * ph, CITY.plots?.hpExp ?? 0.5) : mega ? sizeOf(k) * CITY.mega.hpMul : n;
   const hp = Math.round(CITY.hp[lv] * hpMul);
-  const name = (merged && plotName(k, lv, pw, ph, c.plotStyle?.[i] ?? 0)) || KIND_NAME[k];
-  const bountyMul = merged ? Math.max(1, Math.round(Math.sqrt(pw * ph))) : 1;
+  const name = (merged && plotName(k, lv, pw, ph, c.plotStyle?.[i] ?? 0)) || (mega ? `Megawerk · ${KIND_NAME[k]}` : KIND_NAME[k]);
+  const bountyMul = merged ? Math.max(1, Math.round(Math.sqrt(pw * ph))) : mega ? CITY.mega.bountyMul : 1;
   if (!e) {
     const col = i % c.cols;
     const r = merged ? plotCenter(c, i) : n > 1 ? bigCenter(c, i, n) : cellRect(c, col, (i - col) / c.cols);

@@ -1,10 +1,11 @@
 // Stadt auf der Karte (PRD §15): Straßen, ausgewiesene Zonen, Gebäude, Gebietsgrenzen und im Baumodus das gezogene Rechteck.
 // Liest nur game.city (und ren.cityUi, die Stadtleiste). 2D: flach von oben; isometrisch: Boden hier, Gebäude als Stadthäuser
 // über drawTownBuilding (render/layers/isoitems.js).
-import { cellRect, buildAllowed, growLinked, sizeOf, fitBig, bigCenter, bigSpan, cellsOf, plotCenter } from '../game/city/cells.js';
+import { cellRect, buildAllowed, growLinked, sizeOf, bigSizeAt, isMega, fitBig, bigCenter, bigSpan, cellsOf, plotCenter } from '../game/city/cells.js';
 import { drawBigGround } from './bigbuild.js';
 import { BIG_KINDS, bigPlan, partFoot, bigTop, stationBit } from './bigplan.js';
 import { worksLift, WORKS_GROUND, WORKS_KINDS } from './works.js';
+import { MEGA_TALL } from './cityspec.js';
 import { CITY } from '../data/city.js';
 import { KIND_COLOR as CITY_COLORS, KIND_ICON as CITY_ICON, FLAT_KINDS as FLAT_LIST, SUPPLIER_KINDS as SUPPLIERS, KINDS, KIND_ID } from '../data/citykinds.js'; // Register (seit v5.59), nicht mehr aus der UI
 import { UNI_LAWNS } from './university.js';
@@ -41,10 +42,12 @@ function* cells(game, team, known) {
       const pl = !p && c.plot?.[i];
       const a = p ? p - 1 : pl ? pl - 1 : i;
       const big = p ? (a === i ? 'anchor' : 'part') : pl && a !== i ? 'part' : null;
+      const mega = big === 'anchor' && isMega(c, i);
+      const size = big === 'anchor' ? bigSizeAt(c, i) : 1;
       const plot = pl && a === i ? { w: c.plotW?.[i] || 1, h: c.plotH?.[i] || 1, style: c.plotStyle?.[i] || 0 } : null;
-      // ctr: Mitte des ganzen Gebäudes (Großbau mit gerader Kantenlänge oder zusammengelegtes Rechteck)
-      const ctr = big === 'anchor' ? bigCenter(c, i, sizeOf(k)) : plot ? plotCenter(c, i) : r;
-      yield { c, k, lv: c.level[i], r, i, big, plot, ctr, ruin: !c.level[i] && c.timer[a] < 0 };
+      // ctr: Mitte des ganzen Gebäudes (Großbau / Megawerk mit gerader Kantenlänge oder zusammengelegtes Rechteck)
+      const ctr = big === 'anchor' ? bigCenter(c, i, size) : plot ? plotCenter(c, i) : r;
+      yield { c, k, lv: c.level[i], r, i, big, mega, size, plot, ctr, ruin: !c.level[i] && c.timer[a] < 0 };
     }
   }
 }
@@ -103,12 +106,12 @@ const ruinObj = (c, k, i, ctr, n) => {
 /** Gebäude als Stadthaus-Objekte { x, y, w, h, kind, … } für die Iso-Ansicht (1 × 1 und zusammengelegte Wohn-/Gewerbegrundstücke: kind 'town'). */
 export function cityBuildings(game, team, known, inRect) {
   const out = [];
-  for (const { c, k, lv, r, i, big, plot, ctr, ruin } of cells(game, team, known)) {
-    const pad = big ? (sizeOf(k) * c.cell) / 2 : plot ? (Math.max(plot.w, plot.h) * c.cell) / 2 : 0;
+  for (const { c, k, lv, r, i, big, mega, size, plot, ctr, ruin } of cells(game, team, known)) {
+    const pad = big ? (size * c.cell) / 2 : plot ? (Math.max(plot.w, plot.h) * c.cell) / 2 : 0;
     if (FLAT_KINDS.has(k) || big === 'part' || !inRect(ctr.x, ctr.y, pad)) continue;
     if (!lv) {
       // noch nicht fertig: Ruine (Schutt) oder Baustelle (seit v5.45)
-      const n = big ? sizeOf(k) : 1;
+      const n = big ? size : 1;
       out.push(ruin ? ruinObj(c, k, i, ctr, n) : siteObj(c, k, i, ctr, n));
       continue;
     }
@@ -117,14 +120,14 @@ export function cityBuildings(game, team, known, inRect) {
     const damage = e ? 1 - e.hp / e.def.hp : 0;
     if (big && BIG_KINDS.has(k)) {
       // Großbau (seit v5.03): jeder Körper ein eigenes Objekt, damit die Tiefenordnung auch große Anlagen richtig zeigt (bigbuild.js)
-      const plan = { k, lv, x: ctr.x, y: ctr.y, size: sizeOf(k) * c.cell, color, damage }; // ganze Anlage: die Ansicht 3D zeigt sie einmal (render3d/bigbuild3d.js, Schaden als Stufe)
+      const plan = { k, lv, x: ctr.x, y: ctr.y, size: size * c.cell, color, damage }; // ganze Anlage: die Ansicht 3D zeigt sie einmal (render3d/bigbuild3d.js, Schaden als Stufe)
       bigPlan(k, lv, ctr.x, ctr.y, plan.size, openOf(c, k, i)).bodies.forEach((p, n) => out.push({ ...partFoot(p), kind: 'bigpart', part: p, color, damage: n ? 0 : damage, plan }));
       continue;
     }
     if (big) {
-      // Großbau: ein Objekt über das ganze Quadrat (eigenes Bild über isobuild.js: Universität university.js, Werke works.js seit v5.08)
-      const w = sizeOf(k) * c.cell;
-      out.push({ x: ctr.x, y: ctr.y, w, h: w, kind: k, level: lv, color, damage });
+      // Großbau oder Megawerk (4 × 4): ein Objekt über das ganze Quadrat (eigenes 3D-Modell in works3d.js / megaworks3d.js)
+      const w = size * c.cell;
+      out.push(mega ? { x: ctr.x, y: ctr.y, w, h: w, kind: k, level: lv, mega: true, color, damage } : { x: ctr.x, y: ctr.y, w, h: w, kind: k, level: lv, color, damage });
       continue;
     }
     out.push(townObj(c, k, lv, plot ? ctr : r, i, color, damage, plot));
@@ -160,14 +163,14 @@ export function drawCityGround(ren, ctx, team, known, inRect) {
   ctx.save();
   if (ren.draping()) ctx.setTransform(ren.dpr, 0, 0, ren.dpr, 0, 0);
   drawClearings(ren, ctx, known);
-  for (const { c, k, lv, r, i, ruin, big, plot, ctr } of cells(g, team, known)) {
-    const pad = big ? (sizeOf(k) * c.cell) / 2 + 32 : plot ? (Math.max(plot.w, plot.h) * c.cell) / 2 + 32 : 64;
+  for (const { c, k, lv, r, i, ruin, big, size, plot, ctr } of cells(g, team, known)) {
+    const pad = big ? (size * c.cell) / 2 + 32 : plot ? (Math.max(plot.w, plot.h) * c.cell) / 2 + 32 : 64;
     if (!inRect(ctr.x, ctr.y, pad)) continue;
     if (ruin) continue; // Ruine: Schutt mit eigenem Boden (seit v5.45: Iso drawRubble, 2D drawWreckRubble), bis die Zelle neu wächst
     if (k === 'runway' || k === 'taxi') continue; // Bahn und Rollfeld danach in einem Zug (drawAirfield, seit v5.37)
     if (k === 'road' || k === 'rail' || big === 'part') continue; // Straßen und Gleise danach in einem Zug (drawRoads, drawCityRailTracks); Großbau/Grundstück zeichnet sein Anker
     if (big) {
-      drawBigLot(ren, ctx, c, k, lv, r, ctr, i);
+      drawBigLot(ren, ctx, c, k, lv, r, ctr, i, size);
       continue;
     }
     if (plot) {
@@ -403,8 +406,8 @@ function drawLoads(ren, ctx, team, known, inRect) {
  * Grundstück eines Großbaus: ausgewiesen blass mit Fortschritt; gebaut die Universität als Pflaster mit vier Rasenflächen, die
  * anderen (Kraftwerk, Kaserne, Fabrikhalle, Fliegerhorst) mit ihrem Boden aus bigbuild.js (Bahnen, Höfe, Plätze). r: Ankerzelle, m: Mitte.
  */
-function drawBigLot(ren, ctx, c, k, lv, r, m, i) {
-  const h = (sizeOf(k) * c.cell) / 2;
+function drawBigLot(ren, ctx, c, k, lv, r, m, i, size = sizeOf(k)) {
+  const h = (size * c.cell) / 2;
   const x0 = m.x - h;
   const y0 = m.y - h;
   if (lv && BIG_KINDS.has(k)) {
@@ -1485,10 +1488,10 @@ export function drawCityBadges(ren, ctx, team, known, inRect, iso) {
   // Baumodus: Warnzeichen (rotes X) an Gebäuden ohne Lieferweg oder Pendlerweg der eigenen Stadt
   const tr = ren.cityUi?.open && g.city[team] ? transportOf(g, g.city[team]) : null;
   const warnImg = tr ? warnImage() : null;
-  for (const { c, k, lv, r: cell, i, big: whole, plot, ctr, ruin } of cells(g, team, known)) {
-    const r = whole || plot ? ctr : cell; // Großbau oder zusammengelegtes Grundstück: Schild über der Mitte
-    const pad = plot ? Math.max(plot.w, plot.h) * c.cell * 0.5 + 64 : 64;
-    if (!lv && !ruin && c.team === team && !FLAT_KINDS.has(k) && whole !== 'part' && inRect(r.x, r.y, pad)) siteBar(ren, ctx, c, i, r, whole ? sizeOf(k) : 1, iso);
+  for (const { c, k, lv, r: cell, i, big: whole, mega, size, plot, ctr, ruin } of cells(g, team, known)) {
+    const r = whole || plot ? ctr : cell; // Großbau, Megawerk oder zusammengelegtes Grundstück: Schild über der Mitte
+    const pad = whole ? size * c.cell * 0.5 + 64 : plot ? Math.max(plot.w, plot.h) * c.cell * 0.5 + 64 : 64;
+    if (!lv && !ruin && c.team === team && !FLAT_KINDS.has(k) && whole !== 'part' && inRect(r.x, r.y, pad)) siteBar(ren, ctx, c, i, r, whole ? size : 1, iso);
     if (k === 'road' || !lv || whole === 'part' || !inRect(r.x, r.y, pad)) continue;
     const sm = !!SMALL[k];
     const img = badgeImage(sm || SHAPED_BADGE.has(k) ? k : CITY_ICON[k], CITY_COLORS[k], sm);
@@ -1497,7 +1500,7 @@ export function drawCityBadges(ren, ctx, team, known, inRect, iso) {
     let by;
     let bw;
     if (iso) {
-      const lift = whole ? (BIG_KINDS.has(k) ? Math.min(150, bigTop(k, lv) * 0.7) + 14 : WORKS_KINDS.includes(k) ? worksLift(k, lv) : BIG_LIFT[lv] ?? 110) : townLift(k, lv, plot?.w ?? 1, plot?.h ?? 1);
+      const lift = mega ? (MEGA_TALL[k] ?? 120) + 10 : whole ? (BIG_KINDS.has(k) ? Math.min(150, bigTop(k, lv) * 0.7) + 14 : WORKS_KINDS.includes(k) ? worksLift(k, lv) : BIG_LIFT[lv] ?? 110) : townLift(k, lv, plot?.w ?? 1, plot?.h ?? 1);
       const p = cam.projectUp(r.x, r.y, lift); // mit Perspektive die echte Lage über dem Dach
       bx = p.x - px / 2;
       by = p.y - px;

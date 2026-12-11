@@ -13,6 +13,7 @@ import { Fog } from './fog.js';
 import { Relief, reliefOf, keepRelief } from './relief.js';
 import { terrainGrid } from './mapdata.js';
 import { migrateResearch } from './research.js';
+import { ensureMega } from './city/mega.js';
 import { AI } from '../ai/ai.js';
 
 /** Feste Spielwerte: Verweise darauf werden nicht kopiert. */
@@ -99,6 +100,7 @@ export function restoreGame(data) {
   }
   // Paket „Ein Lagertyp“: die Lagerhalle (Nummer 28) ist stillgelegt, ihre Zellen hätten keine Größe mehr
   if (game.city.some((c) => c.kind.includes(KIND_ID.warehouse))) throw new Error('Spielstand mit Lagerhalle wird nicht mehr unterstützt');
+  for (const c of game.city) ensureMega(c); // ältere Spielstände ohne Megawerk-Feld
   migrateResearch(game); // Stände vor dem Baum nach Einheiten: Forschung erstattet, neu ab Stufe 1
   return { game, ai };
 }

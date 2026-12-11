@@ -178,11 +178,23 @@ export function bigCells(c, a, n) {
   return out;
 }
 
+/** Gehört Zelle i zu einem Megawerk (4 × 4 verschmolzene Werke)? */
+export function isMega(c, i) {
+  return !!c?.mega?.[i];
+}
+
+/** Kantenlänge (Zellen) des konkreten Gebäudes in Zelle i: bei Megawerken CITY.mega.size (4), sonst sizeOf(Art). */
+export function bigSizeAt(c, i) {
+  const a = anchorOf(c, i);
+  if (c?.mega?.[a]) return CITY.mega.size;
+  return sizeOf(KINDS[c.kind[a] - 1]);
+}
+
 /** Alle Zellen des Gebäudes in Zelle i (Großbau: das ganze Quadrat, zusammengelegtes Grundstück: das Rechteck, sonst nur i). */
 export function cellsOf(c, i) {
   if (c.part?.[i]) {
     const a = c.part[i] - 1;
-    return bigCells(c, a, sizeOf(KINDS[c.kind[a] - 1]));
+    return bigCells(c, a, bigSizeAt(c, a));
   }
   if (c.plot?.[i]) return plotCells(c, c.plot[i] - 1);
   return [i];

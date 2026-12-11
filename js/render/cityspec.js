@@ -25,3 +25,12 @@ export const WORKS_TALL = {
 };
 /** Arten, die als Werk (Fläche 2 × 2 mit Anlagen) gezeigt werden. */
 export const WORKS_KINDS = Object.keys(WORKS_TALL);
+
+/** Megawerke 4 × 4 (megaworks3d.js): Art → Höhe des höchsten Punkts (Weltpixel, Schild darüber). */
+export const MEGA_TALL = {
+  bm: 132,
+  steel: 148,
+  mun: 96,
+  fuel: 144,
+  kero: 140,
+};

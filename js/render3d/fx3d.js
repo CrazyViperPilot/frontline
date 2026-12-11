@@ -34,7 +34,7 @@ import { clamp } from '../render/color.js';
 import { ease, SIZE, partsOf, scarRng, fireCol, smokeIn, MISSILE, FLAK, GUN_H, HIT_H, AIRBURST_H, ARC } from '../render/fx.js';
 import { BALANCE } from '../data/balance.js';
 import { KINDS, FLAT_KINDS } from '../data/citykinds.js';
-import { cellRect, bigCenter, sizeOf } from '../game/city/cells.js';
+import { cellRect, bigCenter, bigSizeAt } from '../game/city/cells.js';
 import { RELIEF } from '../game/relief.js';
 import { damageStage, hpDamage, RUINED } from './damage3d.js';
 
@@ -958,7 +958,7 @@ export function smoke3d(fx, q, t, ground) {
   column3d(fx, q.s, q.k, t, q.seed, !!q.fire);
 }
 
-/** Dampffahne eines Kühlturms (Paket „Restliche Billboards“, ersetzt works.drawWorksSteam): helle beleuchtete Schwaden steigen auf. */
+/** Dampffahne eines Kühlturms oder Megawerks (Paket „Restliche Billboards“): helle beleuchtete Schwaden steigen auf. */
 export function steam3d(fx, q, t) {
   const s = q.s;
   const n = Math.max(2, Math.round(9 * fx.smoke));
@@ -972,6 +972,39 @@ export function steam3d(fx, q, t) {
     const a = 0.52 * Math.pow(1 - ph, 0.95) * Math.min(1, ph * 6);
     const col = ph < 0.35 ? '#eef2f5' : ph < 0.7 ? '#dde3e9' : '#cfd7df';
     fx.blob(col, -s * (2.2 * ph + 0.35 * Math.sin(ph * 5 + off * 31)), s * (0.3 + 3.4 * ph), r * 1.15, a, LIT);
+  }
+}
+
+/** Dunkler Industriequalm (Megawerk: Hochofen, Konverter, Fackel): grauschwarze Schwaden steigen schräg auf. */
+export function megaSmoke3d(fx, q, t) {
+  const s = q.s;
+  const n = Math.max(2, Math.round(8 * fx.smoke));
+  const off = (Math.abs(q.seed || 0) % 997) / 997;
+  fx.group(q.x, q.y, q.h, s * BIAS.column);
+  const list = [];
+  for (let i = 0; i < n; i++) list.push((t * 0.14 + i / n + off) % 1);
+  list.sort((a, b) => b - a);
+  for (const ph of list) {
+    const r = s * (0.68 + 1.15 * ph);
+    const a = 0.44 * Math.pow(1 - ph, 1.05) * Math.min(1, ph * 6);
+    const col = ph < 0.3 ? '#4b4d50' : ph < 0.65 ? '#66696e' : '#85898f';
+    fx.blob(col, -s * (2.5 * ph + 0.3 * Math.sin(ph * 4 + off * 23)), s * (0.3 + 3.6 * ph), r * 1.1, a, LIT);
+  }
+}
+
+/** Aufsteigende Funken und Glutschein (Hüttenwerk-Megawerk: Konverter, Abstich): leuchtend über HDR-Bloom. */
+export function megaSpark3d(fx, q, t) {
+  const s = q.s;
+  const n = Math.max(3, Math.round(7 * fx.smoke));
+  const off = (Math.abs(q.seed || 0) % 997) / 997;
+  fx.group(q.x, q.y, q.h, s * BIAS.column);
+  fx.glow(EMIT.fire, 0.7);
+  for (let i = 0; i < n; i++) {
+    const ph = (t * 0.55 + i / n + off) % 1;
+    const dx = Math.sin(i * 11.7 + ph * 6 + off * 41) * s * (0.35 + 1.2 * ph);
+    const dz = s * (0.4 + 3.8 * ph);
+    const col = ph < 0.4 ? '#fff1a6' : ph < 0.75 ? '#ff9c38' : '#e05018';
+    fx.blob(col, dx, dz, s * (0.24 - 0.12 * ph), 0.85 * (1 - ph));
   }
 }
 
@@ -1339,7 +1372,7 @@ export function stage3Buildings(game, team, seen, inRect = () => true, cx = null
       let x = e.x;
       let y = e.y;
       const p = c.part?.[i];
-      const n = p && kind ? sizeOf(kind) : 1;
+      const n = p && kind ? bigSizeAt(c, i) : 1;
       if (x == null || y == null) {
         const col = i % c.cols;
         const ctr = p ? bigCenter(c, i, n) : cellRect(c, col, (i - col) / c.cols);

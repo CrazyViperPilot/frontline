@@ -37,4 +37,4 @@ Regeln: PRD.md und `docs/prd/`, Werte `js/data/`. Stadt: `city/CLAUDE.md`. Jede 
 - Importe ohne Zyklus (`test/imports.test.js`); Zone und Teams: nie eigene Kreisrechnung oder `1 - team` (`zonegeo.js`, `teams.js`).
 - Abgeleiteter Zustand, neuer Befehl, Sicht und Straßenkrieg: `docs/architektur/game.md`.
 
-Exporte dieses Ordners: `docs/index/game-*.md`, nach Anfangsbuchstaben geteilt, Unterordner `game-cmd.md`, `game-city.md` (erzeugt; nach Änderungen an Exporten `npm run index`).
+Exporte dieses Ordners: `docs/index/game-*.md`, nach Anfangsbuchstaben geteilt, Unterordner `game-cmd.md`, `game-city-*.md` (erzeugt; nach Änderungen an Exporten `npm run index`).

@@ -41,7 +41,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Natur: Bäume, Büsche, Felsen | `zone-gelaende` | `render/nature.js` | `render/layers/relief.js` | `nature` |
 | Versorgungskisten | `zone-objekte` | `game/crates.js` | KI `ai/army/logistics.js`; Bild `render/props.js` | `crates` |
 | Props: Zäune, Militär, Industrie, Raffinerie, Zivil, Kriegsspuren (Sperren je Klasse, Deckung, Sicht) | `zone-objekte` | `game/props.js` | Werte `data/props.js`; Bild `render/mapprops.js` u. a. | `mapprops` |
-| Hohe Mauern halten Direktfeuer auf (Betonmauer, Hesco, Mauer, Tor; Steilfeuer darüber, Panzer und Panzerabwehr brechen durch) | `zone-objekte` | `game/walls.js` | `game/combat.js`, `game/props.js` | `walls` |
+| Hohe Mauern halten Direktfeuer auf (Beton, Hesco, Mauer, Tor) | `zone-objekte` | `game/walls.js` | `game/combat.js`, `game/props.js` | `walls` |
 | Feldstellungen bauen, KI gräbt sich ein | `zone-objekte`, `ki` | `game/fieldwork.js` | KI `ai/army/cover.js`; Werte `PROPS.field`, `FIELD_*` | `fieldwork` |
 | Häuserkampf | `haeuserkampf` | `game/garrison.js` | KI `ai/army/combat.js`; Bild `render/layers/garrison.js` | `garrison`, `housefight` |
 | Festung: Gefechtsturm, Dachaufbau | `ressourcen-bau` | `game/tower.js` | KI `ai/army/build.js` | `tower`, `fortress-ai` |
@@ -126,10 +126,11 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Landschaft 3D: Bodenflecken, Wegsaum, Gras im Wind, Baumvielfalt (Detailstufe) | `steuerung-oberflaeche` | `render3d/grass3d.js`, `ground3d.js`, `ways3d.js` | `renderer3d.js` `setDetail` | `grass3d` |
 | Leuchtende Quellen: Feuer, Blitz, Leuchtspur, Fenster, Lampen über 1 (HDR, `post3d.emit`) | `steuerung-oberflaeche` | `render3d/fx3d.js` `EMIT`, `lights3d.js` `windowGlow` | `renderer3d.js` `fx3dPass`, `lights3dPass` | `fx3d`, `lights3d` |
 | Glanz: Sonnenglanz, Himmelsspiegelung, Klassen (`gloss3d`, aGloss); Fahrzeuge, Gebäude | `steuerung-oberflaeche` | `render3d/shade3d.js`, `solids3d.js`, `kit3d.js` | `renderer3d.js` `setGlossFrame` | `glanz3d`, `glanzgebaeude3d` |
-| HDR-Bildkette: Fließkomma-Zwischenbild, Tonkurve, Bloom (Hoch), Kantenglättung FXAA (Mittel, Hoch) | `steuerung-oberflaeche` | `render3d/post3d.js`, `bloom3d.js`, `aa3d.js` | `renderer3d.js` `render` | `hdr3d`, `bloom3d`, `aa3d` |
-| Tilt-Shift: Unschärfe zu den Bildrändern aus der Tiefe (Hoch), Pausenmenü „Tiefenschärfe“, `?dof=0` | `steuerung-oberflaeche` | `render3d/dof3d.js` | `post3d.js` `end` | `dof3d` |
-| Kamerawackeln und Feuerschein im Rauch (Pausenmenü „Bildschirmwackeln“, `?shake=0`) | `steuerung-oberflaeche` | `render3d/camera3d.js` `shakeOffset`, `render3d/fx3d.js` | `ui/menu/prefs.js` | `fx3d`, `grafik` |
-| Höhennebel in Senken und über Wasser (Hoch, Mittel), Lichtschächte (Hoch), `?fog=0` | `steuerung-oberflaeche` | `render3d/fog3dpost.js` `Shafts3D` | `post3d.js` `end` | `fog3dpost` |
-| Modelle aus Dateien (freie .glb, `?modelle=glb`, Probe: Kampfpanzer) | – | `render/units/meshunit.js`, `tools/glb2mesh.mjs` | `unitpaint.js` `setUnitStyle` | `meshunit` |
-| Wasser 3D: Fresnel (`envColor`), HDR-Glitzern, Wellen, Tiefe, Schaum, Fontäne im Wasser, Furt-Kielwelle | `zone-gelaende` | `render3d/ground3d.js` `FS_WATER`, `render3d/fx3d.js` | `renderer3d.js` `terrain3d`, `fx3dPass` | `water3d` |
-| Gefechtslicht: 3D-Punktlichter von Feuer und Explosionen (Mittel 4, Hoch 8) | `wetter-forschung` | `shade3d.js` `shadePoints`, `lights3d.js`, `kit3d.js` | `renderer3d.js` `lights3dPass` | `lights3d` |
+| HDR-Bildkette: Fließkomma-Bild, Tonkurve, Bloom (Hoch), FXAA (Mittel, Hoch) | `steuerung-oberflaeche` | `render3d/post3d.js`, `bloom3d.js`, `aa3d.js` | `renderer3d.js` `render` | `hdr3d`, `bloom3d`, `aa3d` |
+| Tilt-Shift: Randunschärfe (Hoch), Pausenmenü „Tiefenschärfe“, `?dof=0` | `steuerung-oberflaeche` | `render3d/dof3d.js` | `post3d.js` `end` | `dof3d` |
+| Kamerawackeln & Feuerschein im Rauch (Pausenmenü „Bildschirmwackeln“, `?shake=0`) | `steuerung-oberflaeche` | `render3d/camera3d.js` `shakeOffset`, `render3d/fx3d.js` | `ui/menu/prefs.js` | `fx3d`, `grafik` |
+| Höhennebel (Hoch, Mittel), Lichtschächte (Hoch), `?fog=0` | `steuerung-oberflaeche` | `render3d/fog3dpost.js` `Shafts3D` | `post3d.js` `end` | `fog3dpost` |
+| Modelle aus Dateien (.glb, `?modelle=glb`, Kampfpanzer) | – | `render/units/meshunit.js`, `tools/glb2mesh.mjs` | `unitpaint.js` `setUnitStyle` | `meshunit` |
+| Wasser 3D: Fresnel, HDR-Glitzern, Wellen, Tiefe, Schaum, Fontäne, Furt-Kielwelle | `zone-gelaende` | `render3d/ground3d.js` `FS_WATER`, `render3d/fx3d.js` | `renderer3d.js` `terrain3d`, `fx3dPass` | `water3d` |
+| Gefechtslicht: 3D-Punktlichter von Feuer & Explosionen (Mittel 4, Hoch 8) | `wetter-forschung` | `shade3d.js` `shadePoints`, `lights3d.js`, `kit3d.js` | `renderer3d.js` `lights3dPass` | `lights3d` |
+| Megawerk (4 × 4-Großwerk, ×8, 5 3D-Modelle) | `stadt-wirtschaft` | `game/city/mega.js`, `render3d/megaworks3d.js` | `economy.js`, `town3d.js` | `megawerk` |

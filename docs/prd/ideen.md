@@ -100,3 +100,8 @@ Ideen von Daniel, die festgehalten, aber **noch nicht umgesetzt** werden. Gebaut
 - **Taste „untätige LKW“** (2026-12-06, Daniels Wahl aus dem Vergleich mit Age of Empires IV, dort der Knopf für untätige Dorfbewohner; **gebaut im Paket „Untätige LKW“**, Taste V, §8):
   Knopf im HUD mit Zahl und Taste, die nacheinander die eigenen LKW ohne Auftrag (`order.type === 'idle'`) wählt und die Kamera hinfährt;
   vielleicht auch für Baufahrzeuge. Nur Oberfläche (liest den Zustand, Regel 2), kein neuer Befehl.
+- **KI plant Megawerke** (2026-12-11, Befund im Paket „Megawerk“): Die Stadt-KI bildet bisher zufällig nie ein Megawerk
+  (gemessen über 25 min KI gegen KI auf Seeds 3, 7, 11: 0 zufällige 4 × 4-Quadrate gleicher Stufe-3-Werke;
+  `CITY.parkPlan` stellt die Werke 2 × 4 entlang des Güterbahnhofs statt 2 × 2).
+  Später könnte die Stadt-KI eigene 4 × 4-Blöcke aus vier gleichen Werken neben einem Güterbahnhof mit zweispuriger Anbindung planen.
+

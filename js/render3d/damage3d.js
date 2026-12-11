@@ -8,7 +8,7 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 import { BALANCE } from '../data/balance.js';
 import { KINDS, FLAT_KINDS } from '../data/citykinds.js';
-import { cellRect, bigCenter, sizeOf } from '../game/city/cells.js';
+import { cellRect, bigCenter, bigSizeAt } from '../game/city/cells.js';
 
 const R = BALANCE.ruin3d;
 const TILE = BALANCE.map.tile;
@@ -271,7 +271,7 @@ export function scanDamage(g, watch) {
           continue;
         }
         const col = i % c.cols;
-        const n = p ? sizeOf(kind) : 1;
+        const n = p ? bigSizeAt(c, i) : 1;
         const ctr = p ? bigCenter(c, i, n) : cellRect(c, col, (i - col) / c.cols);
         watch.see(key, stage, 'city', c, ctr.x, ctr.y, n * c.cell, n * c.cell);
       }

@@ -1,6 +1,10 @@
-# Symbol-Index render (Teil 2 von 3, ground.js bis mood.js)
+# Symbol-Index render (Teil 2 von 3, govquarter.js bis mood.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render/`. Pfade relativ zu `js/render/`.
+
+## govquarter.js (Fortsetzung)
+- _quarter – Für Tests: Plan, Gruppen und Hilfen
+- QUARTER_PAL – Farben für die 3D-Ansicht (render3d/gov3d.js)
 
 ## ground.js (14 KB)
 - SKIRT_BOTTOM – Unterkante des Erdschnitts am Kartenrand
@@ -238,4 +242,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## mood.js (3.5 KB)
 - MOOD_SETTINGS – Einstellungen des Startmenüs: aus, Zufall (aus dem Seed, nach Jahreszeit gewich…
 - MOODS – mult: Farbe der Multiplikation (255 = unverändert) · glow: Lichtschein [r, g, b…
-- pickMood(setting, seed, season) – Stimmung für diese Partie: setting 'off' | 'random' | feste Stimmung; Zufall de…

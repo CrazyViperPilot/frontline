@@ -1,4 +1,4 @@
-# Symbol-Index render3d (Teil 3 von 6, kit3d.js bis mil3d.js)
+# Symbol-Index render3d (Teil 3 von 6, kit3d.js bis megaworks3d.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render3d/`. Pfade relativ zu `js/render3d/`.
 
@@ -115,8 +115,6 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - update(net, groundAt, inView, reliefVer) – Bildanfang: net = mapPylons(map) (Mast → { ang, next }), groundAt(x, y) = Boden…
   - dispose()
 
-## mil3d.js (35 KB)
-- isMilBuilding
-- worksMask
-- milKey(b) – Schlüssel der Variante eines Militärgebäudes b (game.buildings): Art, Variante…
-- MIL3D_TYPES – Militärgebäude mit 3D-Geometrie
+## megaworks3d.js (43 KB)
+- MEGA_WORKS_KINDS
+- hasMegaWorks3d(kind) – Gibt es ein 3D-Megawerk für diese Werkart?

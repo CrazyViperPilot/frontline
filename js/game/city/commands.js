@@ -25,6 +25,7 @@ function clearBig(game, team, c, a) {
     c.level[j] = 0;
     c.timer[j] = 0;
     c.part[j] = 0;
+    if (c.mega) c.mega[j] = 0;
   }
 }
 

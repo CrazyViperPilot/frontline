@@ -167,7 +167,8 @@ export const KEYS = [
     `Infos und Aktionen (Markt: Handel, T; Abreißen, Entf) · Mit fertigem Markt öffnet Tippen auf die Geldanzeige oben das Marktmenü · ` +
     `Gegnerische Stadtgebäude per Rechtsklick angreifen, Ruinen wachsen nach ${CITY.ruinTime} s neu · Kraftwerk (${sz('power')} Zellen): ` +
     `Strom für Werke und Forschung (oben Angebot/Verbrauch) · Die Straßen der Konfliktzone und die Brücken sind Stadtstraßen für beide Teams: ` +
-    `dort gebaute Häuser und Läden haben Straßenanschluss, eigene Straßen schließen an · Werke (BM, Munition, Raffinerie, Stahl) sind Großbauten über ${sz('bm')} Zellen · ` +
+    `dort gebaute Häuser und Läden haben Straßenanschluss, eigene Straßen schließen an · Werke (BM, Munition, Raffinerie, Stahl, Kerosin) sind Großbauten über ${sz('bm')} Zellen · ` +
+    `Megawerk: vier fertige, unbeschädigte Stufe-${CITY.mega.level}-Werke derselben Art im lückenlosen ${CITY.mega.size} × ${CITY.mega.size}-Quadrat verschmelzen zu einem Großwerk mit ${CITY.mega.mul}-facher Leistung (bei ${CITY.mega.works}-fachem Personal und Strom; Rohwarenbedarf wächst mit) · ` +
     `Universität (Großbau ${sz('uni')} Zellen): ohne sie ruht jede Forschung · Rechenzentrum: ` +
     `jede Stufe jedes Rechenzentrums forscht ${pct(CITY.research.dcSpeed)} % schneller (höchstens ${CITY.research.maxSpeed}-fach) · Zufriedenheit (Gewerbe, Sicherheit, ` +
     `Strom) steigert Erträge · Truppen bilden mit Stadt nur Kaserne (${sz('barracks')}, Soldaten), Fabrikhalle (${sz('factory')}, alle Fahrzeuge), ` +

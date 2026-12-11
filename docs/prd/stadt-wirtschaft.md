@@ -34,6 +34,31 @@
     Nur Bild, Spielregeln unverändert.
     Code: `js/render/works.js` mit den gemeinsamen Bauteilen aus `js/render/isokit.js` (auch von `townhouses.js` genutzt).
   - **Startviertel:** die Raffinerie unter der Straße ist ein fertiges 2 × 2-Werk (rechts daneben Wohnen).
+  - **Megawerk (Paket „Megawerk“):** Stehen vier fertige, unbeschädigte Werke derselben Art aus `WORKS`
+    (`bm`, `steel`, `mun`, `fuel`, `kero`; nicht Kraftwerk, Güterbahnhof oder Lager) desselben Teams auf Stufe 3
+    lückenlos in einem 4 × 4-Quadrat (2 × 2 Werke à 2 × 2 Zellen; andere Formen wie 8 × 2 oder versetzte Lagen
+    zählen nicht), verschmelzen sie deterministisch ohne Zufall beim Fertigwerden oder Ausbau eines Werks zu einem
+    **Megawerk** (`js/game/city/mega.js`, Werte `CITY.mega`).
+    Ein Megawerk ist ein Ziel und ein Gebäude (`c.mega`, eine Entity am 4 × 4-Anker, übrige 15 Zellen `isPart`),
+    hat vierfache Trefferpunkte (`4 × 1600 = 6400 HP`), vierfache Arbeitsplätze (`160`) und vierfachen Strombedarf,
+    produziert aber das **8-fache** eines einzelnen Stufe-3-Werks (`CITY.mega.mul = 8`, also doppelt so viel wie
+    die vier getrennt) bei 8-fachem Rohwarenbedarf (`CITY.chain`) und großem Ausgangslager (`CITY.mega.pickupCap = 1600`).
+    Das Auswahlfeld zeigt „Megawerk“, Werkart und Faktor ×8; die Ressourcenanzeige (`flow.js`) rechnet mit dem echten Ausstoß.
+    Zerstört wird das ganze 4 × 4-Quadrat Ruine (vier 2 × 2-Ruinen, die später ab Stufe 1 neu wachsen);
+    Abriss einer beliebigen Zelle entfernt das ganze Megawerk; Reparatur wie bei Werken.
+    Jede Werkart hat ein eigenes 4 × 4-Industriekombinat in 3D (`js/render3d/megaworks3d.js`, Teamfarbe je Instanz,
+    beleuchtete Fenster und Flutlichtmasten nachts, rote Flugwarnlichter, Dampf/Rauch/Funken, Schadensstufen,
+    Schnee im Winter, Schild über dem höchsten Punkt):
+    - **BM-Baustoffkombinat:** zwei Tunnelöfen mit glühenden Ofentoren und Stahlkaminen, Hochregallager mit
+      Dachoberlichtern, Förderbandnetz, Kalk-/Zementsilos, Tongrube mit Bagger, Portalkran, Bahnverladung.
+    - **Integriertes Hüttenwerk:** zwei Hochöfen mit Verbindungsbrücke und sechs Winderhitzern, glühende
+      Konverterhalle mit Funken, Sheddach-Walzstraße mit Coil-Lager, Koksbatterie mit Löschturm, Gasometer.
+    - **Rüstungskombinat:** sechs begrünte Erdbunker mit Splitterschutzwällen, zwei Sheddach-Montagehallen,
+      gepanzerter Prüfstand, hoher Wasserturm mit Antenne, Bahnverladung, Zaun mit vier Eck-Wachtürmen.
+    - **Großraffinerie:** hoher FCC-Crackturm mit fünf Bühnen, Sechser-Kolonnenbatterie, doppelte Tankfarm in
+      Auffangwannen, zwei Fackeln, verzweigte zweistöckige Rohrbrücken, doppelte Verladebrücken.
+    - **Flugkraftstoff-Terminal:** fünf weiße Kugeltanks mit blauen Gürteln, Hydrotreater-Kolonnen mit Fackel,
+      Pipeline-Pumpstation mit Drucktanks, Tankwagenhalle mit Tonnendach und blauem Band, Tankwagen.
 
 ### Rohwaren und Import (Paket „Import“)
 

@@ -4,7 +4,7 @@ import { CITY } from '../data/city.js';
 import { KINDS } from '../data/citykinds.js';
 import { driveTo, setIdle, nearestPassable } from './movement.js';
 import { addAmmo, fobRadius } from './entities.js';
-import { anchorOf, sizeOf, isHall } from './city/cells.js';
+import { anchorOf, sizeOf, bigSizeAt, isHall } from './city/cells.js';
 
 const L = BALANCE.logistics;
 const CARGO = ['bm', 'mun', 'fuel'];
@@ -109,10 +109,10 @@ export function ownWork(game, team, i) {
   return game.getEntity(c.ents.get(a)?.id);
 }
 
-/** Ankunftsabstand am Werk: wie an der FOB plus halbe Kantenlänge des Werks (Mitte). */
+/** Ankunftsabstand am Werk: wie an der FOB plus halbe Kantenlänge des Werks (Mitte; Megawerk 4 × 4). */
 function workReach(game, u, a) {
   const c = game.city[u.team];
-  return L.transferReach + (c.cell * sizeOf(KINDS[c.kind[a] - 1])) / 2;
+  return L.transferReach + (c.cell * bigSizeAt(c, a)) / 2;
 }
 
 // ---- Befehle --------------------------------------------------------------------

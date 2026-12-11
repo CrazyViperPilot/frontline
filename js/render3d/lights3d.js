@@ -22,7 +22,7 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 import { BALANCE } from '../data/balance.js';
 import { KINDS, FLAT_KINDS } from '../data/citykinds.js';
-import { cellRect, bigCenter, sizeOf } from '../game/city/cells.js';
+import { cellRect, bigCenter, bigSizeAt } from '../game/city/cells.js';
 import { FOG_EXPLORED_ALPHA } from '../render/ground.js';
 import { HEIGHT_SCALE } from './camera3d.js';
 import { FLAK, SIZE } from '../render/fx.js';
@@ -166,7 +166,7 @@ export function fireSources(game, team, seen, time = game?.time ?? 0, inRect = (
       let x = e.x;
       let y = e.y;
       const p = c.part?.[i];
-      const n = p && kind ? sizeOf(kind) : 1;
+      const n = p && kind ? bigSizeAt(c, i) : 1;
       if (x == null || y == null) {
         const col = i % c.cols;
         const ctr = p ? bigCenter(c, i, n) : cellRect(c, col, (i - col) / c.cols);
@@ -213,8 +213,8 @@ export const nightOf = (mood) => CFG.night[mood] ?? 0;
 export const elevOf = (mood) => CFG.elev[mood] ?? null;
 
 /**
- * Lichtquellen eines Bildes aus der Objektliste (f.items, isoItems): Laternen der Karte (t 16, street_lamp, nicht zerstört) und Häuser
- * mit Fenstern (t 0: Stadthäuser kind 'town', Häuser und Bahnhof der Kartenstadt). house(o) entscheidet, ob ein Haus als 3D-Körper steht.
+ * Lichtquellen eines Bildes aus der Objektliste (f.items, isoItems): Laternen der Karte (t 16, street_lamp, nicht zerstört), Häuser
+ * mit Fenstern (t 0: Stadthäuser kind 'town', Häuser und Bahnhof der Kartenstadt) und Megawerke (o.mega: Arbeitslichter). house(o) entscheidet, ob ein Haus als 3D-Körper steht.
  * Rückgabe [{ x, y, r, k, color, head? }], nach Abstand zur Mitte (cx, cy) gekürzt auf max.
  */
 export function lightSources(items, cx, cy, house = () => true, max = CFG.max) {
@@ -225,9 +225,9 @@ export function lightSources(items, cx, cy, house = () => true, max = CFG.max) {
       const a = o.a ?? 0;
       const L = CFG.lamp;
       out.push({ x: o.x + Math.cos(a) * 7.25, y: o.y + Math.sin(a) * 7.25, r: L.r, k: L.k, color: L.color, head: true });
-    } else if (it.t === 0 && (o.kind === 'town' || (!o.ck && (o.kind === 'house' || o.kind === 'station'))) && house(o)) {
+    } else if (it.t === 0 && (o.kind === 'town' || o.mega || (!o.ck && (o.kind === 'house' || o.kind === 'station'))) && house(o)) {
       const H = CFG.house;
-      out.push({ x: o.x, y: o.y, r: H.r + 0.5 * Math.max(o.w ?? 56, o.h ?? 56), k: H.k, color: H.color }); // reicht über die Grundfläche hinaus
+      out.push({ x: o.x, y: o.y, r: H.r + 0.5 * Math.max(o.w ?? 56, o.h ?? 56), k: o.mega ? H.k * 1.35 : H.k, color: H.color }); // reicht über die Grundfläche hinaus
     }
   }
   if (out.length > max) {

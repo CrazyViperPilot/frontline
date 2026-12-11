@@ -23,7 +23,8 @@ import { setKitWet, setKitGlow, setKitWear } from './kit3d.js';
 import { Lights3D, GLOW, glowOf, nightOf, elevOf, lightSources, flashSources, fireSources, selectCombatLights, flashOf } from './lights3d.js';
 import { Screen3D } from './screen3d.js';
 import { Post3D } from './post3d.js';
-import { Fx3D, aftermath3d, effect3d, shell3d, missile3d, MISSILE_TRAIL, smoke3d, steam3d, citySmoke3d, isWaterImpact, fordVehicles, fordWake3d, ruinBurstsFromEvents, pruneRuinBursts, ruinBursts3d, collapseShakeEvents, stage3Buildings, stage3Fire3d } from './fx3d.js';
+import { Fx3D, aftermath3d, effect3d, shell3d, missile3d, MISSILE_TRAIL, smoke3d, steam3d, megaSmoke3d, megaSpark3d, citySmoke3d, isWaterImpact, fordVehicles, fordWake3d, ruinBurstsFromEvents, pruneRuinBursts, ruinBursts3d, collapseShakeEvents, stage3Buildings, stage3Fire3d } from './fx3d.js';
+import { megaWorksFx } from './megaworks3d.js';
 import { drawMine } from '../render/fx.js';
 import { bridgeUnder } from '../game/river.js';
 import { Sun3D, CATCH } from './sun3d.js';
@@ -374,7 +375,11 @@ export class Renderer3D extends Renderer {
     };
     this._steam3d = (o) => {
       const base = this._curH;
-      for (const [u, v, h, s] of worksSteam(o.kind, o.level)) this.fxExtra.push({ kind: 'steam', x: o.x + u, y: o.y + v, h: base + h, s, seed: (o.x * 13 + o.y * 7 + u) | 0 });
+      if (o.mega) {
+        for (const p of megaWorksFx(o.kind)) this.fxExtra.push({ kind: p.kind === 'smoke' ? 'megasmoke' : p.kind === 'spark' ? 'megaspark' : 'steam', x: o.x + p.u, y: o.y + p.v, h: base + p.h, s: p.s, seed: (o.x * 13 + o.y * 7 + p.u) | 0 });
+      } else {
+        for (const [u, v, h, s] of worksSteam(o.kind, o.level)) this.fxExtra.push({ kind: 'steam', x: o.x + u, y: o.y + v, h: base + h, s, seed: (o.x * 13 + o.y * 7 + u) | 0 });
+      }
       return true;
     };
     this._citySmoke3d = (o) => {
@@ -798,6 +803,7 @@ export class Renderer3D extends Renderer {
             extra = c.timer[a] < 0 ? 7 : siteStep(Math.max(0, Math.min(1, c.timer[i] / CITY.growTime)));
           }
           h = mixH(h, (i << 11) | ((c.kind[i] & 31) << 6) | ((lv & 7) << 3) | (extra & 7));
+          if (c.mega?.[i]) h = mixH(h, (i << 4) | 9);
           if (c.plot?.[i]) h = mixH(h, (c.plot[i] << 10) | ((c.plotW?.[i] ?? 0) << 6) | ((c.plotH?.[i] ?? 0) << 2) | (c.plotStyle?.[i] ?? 0));
         }
       }
@@ -982,7 +988,11 @@ export class Renderer3D extends Renderer {
       if (fort) this._fort3d(fort);
       const mesh = this._house3d(o);
       if (mesh && relief && WORKS_KINDS.includes(o.kind)) {
-        for (const [u, v, uh, s] of worksSteam(o.kind, o.level)) sc.fxExtra.push({ kind: 'steam', x: o.x + u, y: o.y + v, h: h + uh, s, seed: (o.x * 13 + o.y * 7 + u) | 0 });
+        if (o.mega) {
+          for (const p of megaWorksFx(o.kind)) sc.fxExtra.push({ kind: p.kind === 'smoke' ? 'megasmoke' : p.kind === 'spark' ? 'megaspark' : 'steam', x: o.x + p.u, y: o.y + p.v, h: h + p.h, s: p.s, seed: (o.x * 13 + o.y * 7 + p.u) | 0 });
+        } else {
+          for (const [u, v, uh, s] of worksSteam(o.kind, o.level)) sc.fxExtra.push({ kind: 'steam', x: o.x + u, y: o.y + v, h: h + uh, s, seed: (o.x * 13 + o.y * 7 + u) | 0 });
+        }
       }
       if (!mesh && o.part?.t === 'unit') sc.showUnits.push({ u: showUnit(o.part), h });
       if (fort && fort.occupants.length && fort.team >= 0) sc.flags.push({ fort, color: g.teams[fort.team]?.color ?? '#888', h });
@@ -1425,6 +1435,8 @@ export class Renderer3D extends Renderer {
     for (const q of smokes) smoke3d(fx, q, t, ground);
     for (const q of this.fxExtra) {
       if (q.kind === 'steam') steam3d(fx, q, t);
+      else if (q.kind === 'megasmoke') megaSmoke3d(fx, q, t);
+      else if (q.kind === 'megaspark') megaSpark3d(fx, q, t);
       else if (damageStage(q.damage) < 3) citySmoke3d(fx, q, t);
     }
     if (ruinBudget.left > 0) {

@@ -19,6 +19,7 @@ import {
 import { CAR_COLORS, HEDGE, LAWN, LAWN2, PATH, PAVE, PLAZA, ASPH, DECK, shade, tint, clampLv, k3, rnd } from '../render/isokit.js';
 import { mix, rgbOf } from '../render/color.js';
 import { hasWorks3d, worksGeometry, worksKey } from './works3d.js';
+import { hasMegaWorks3d, megaWorksGeometry, megaWorksKey } from './megaworks3d.js';
 import { hasBig3d, bigGeometry, bigKey, uniGeometry, uniKey, isBig3dPart } from './bigbuild3d.js';
 import { hallGeometry, quarterGeometry, quarterKey } from './gov3d.js';
 import { milGeometryOf, milKey, fortGeometry, houseFlagGeometry } from './mil3d.js';
@@ -816,8 +817,16 @@ export const FAMILIES = [
     lod: true,
   },
   {
+    name: 'megaworks',
+    has: (b) => !!b.mega && hasMegaWorks3d(b.kind),
+    key: (b) => megaWorksKey(b.kind),
+    geometry: (b, coarse) => megaWorksGeometry(b.kind, coarse),
+    team: true,
+    lod: true,
+  },
+  {
     name: 'works',
-    has: (b) => hasWorks3d(b.kind),
+    has: (b) => !b.mega && hasWorks3d(b.kind),
     key: (b) => worksKey(b.kind, b.level),
     geometry: (b, coarse) => worksGeometry(b.kind, b.level, coarse),
     team: true,

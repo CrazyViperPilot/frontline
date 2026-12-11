@@ -3,6 +3,8 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
+- v5.422: **Schussgeräusche** (§14 „Ton“): Infanteriegewehr, Hauptkanone, Granatwerfer und Bord-MGs von Kampf- und Schützenpanzern haben deutlicher unterscheidbare Schussklänge mit eigenem Knall und Nachklang. Cache v425.
+- v5.421: **Kettenrasseln** (§14 „Ton“): Versetzte Schläge der linken und rechten Kette geben Kettenfahrzeugen ein deutliches metallisches Laufgeräusch, das beim Anrollen, in Kurven und je nach Untergrund hörbar variiert. Cache v425.
 - v5.420: **Fahrzeugklang** (§14 „Ton“): Diesel, Kettenfahrzeuge, Jets und Hubschrauber haben eigene räumliche Motorgeräusche, die auf Fahrt, Flugphase, Kameraposition und Zoom reagieren. Turboprops und kleine Drohnen sind am eigenen Klang erkennbar. Cache v424.
 - v5.419: **Untergrund und Jet-Überflüge** (§14 „Ton“): Fahrwerke klingen auf Asphalt, Pflaster, Feldwegen und natürlichem Boden unterschiedlich. Jets wechseln beim Vorbeiflug hörbar die Tonhöhe und bekommen über Häusern kurze Fassadenreflexionen. Cache v424.
 - v5.418: **Tests wieder grün nach Gebäudevielfalt und Konfliktzone** (Stadt-Aussehen, nur Technik): Dachhöhen der neuen Haustypen passen zum 3D-Modell (Fahne, Rauch, Klick aufs Dach), Werte der Kartenstadt-Quartiere und Stadtgrundstücke liegen in `js/data/`, Grenzwerte und Referenzwerte der Tests sind an die gewollte Vielfalt angepasst. Cache v423.

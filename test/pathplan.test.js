@@ -142,8 +142,9 @@ test('Laden mitten in einer langen Suche: Weiterspielen bleibt bitgleich', () =>
 });
 
 // Benchmark: KI gegen KI mit allen Schaltern. Vor v5.61 kostete hier ein Schritt bei 182 s 260 ms (Wegsuchen zu versperrten Zielen).
-// Geprüft wird (1) die Arbeit der Wegsuche je Schritt (untersuchte Zellen, fest je Seed, flackert nie) und (2) großzügig die Uhr:
-// kein Schritt nach dem Aufwärmen über 100 ms (gemessen ≈ 13 ms).
+// Geprüft wird die Arbeit der Wegsuche je Schritt (untersuchte Zellen, fest je Seed, flackert nie). Die Uhr (kein Schritt nach dem
+// Aufwärmen über 100 ms, lokal ≈ 25 ms) ist nur ein Hinweis: Auf geteilten CI-Rechnern und in Cloud-Sitzungen ohne GPU schwankt sie
+// (CI zweimal 109 und 122 ms ohne echten Fehler), langsame Rechner sind in Ordnung (Daniel, Paket „Main grün“).
 test('Benchmark: kein Simulationsschritt sprengt das Wegbudget (Seed 3, 200 s KI gegen KI) [langsam]', () => {
   const g = new Game({ seed: 3, weather: 'random', research: true, river: true });
   const ais = [new AI(g, 0, 'normal'), new AI(g, 1, 'normal')];
@@ -162,7 +163,10 @@ test('Benchmark: kein Simulationsschritt sprengt das Wegbudget (Seed 3, 200 s KI
   }
   console.log(`längster Schritt ${worst.toFixed(1)} ms, Wegsuche höchstens ${maxNodes} Zellen je Schritt`);
   assert.ok(maxNodes <= bound, `Wegsuche ${maxNodes} Zellen in einem Schritt (Grenze ${bound})`);
-  assert.ok(worst < 100, `längster Schritt ${worst.toFixed(1)} ms`);
+  if (worst >= 100) {
+    const note = `längster Schritt ${worst.toFixed(1)} ms (Hinweis über 100 ms, kein Fehler: Rechner langsam oder ausgelastet)`;
+    console.log(process.env.CI ? `::warning::${note}` : note);
+  }
 });
 
 test('Direkte Sichtlinie: findUnitPath liefert sofort den Zielpunkt ohne A*- oder Flutungsarbeit', () => {

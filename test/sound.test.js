@@ -75,7 +75,7 @@ test('gleiche Geräusche werden gedrosselt, Schalter schaltet alles ab', () => {
 
 test('alle Geräusche laufen durch (Attrappe), Meldungen wählen den passenden Ton', () => {
   const { s } = make();
-  for (const n of ['rifle', 'smg', 'mg', 'sniper', 'cannon', 'grenade', 'rpg', 'rocket', 'flak', 'sam', 'base', 'mortar', 'boomS', 'boomM', 'boomL', 'dieInf', 'dieAir', 'intercept', 'click', 'order', 'ready', 'built', 'alarm', 'coin', 'note', 'win', 'lose', 'thunder']) {
+  for (const n of ['rifle', 'smg', 'mg', 'tankMg', 'ifvMg', 'sniper', 'cannon', 'tankCannon', 'grenade', 'rpg', 'rocket', 'flak', 'sam', 'base', 'mortar', 'howitzerShot', 'howitzerIncoming', 'howitzerImpact', 'mlrsShot', 'mlrsIncoming', 'mlrsImpact', 'boomS', 'boomM', 'boomL', 'dieInf', 'dieAir', 'intercept', 'click', 'order', 'ready', 'built', 'alarm', 'coin', 'note', 'win', 'lose', 'thunder']) {
     s.lastAt = {};
     assert.doesNotThrow(() => s.play(n, 1, 0), n);
   }
@@ -83,6 +83,23 @@ test('alle Geräusche laufen durch (Attrappe), Meldungen wählen den passenden T
   s.play = (n) => played.push(n);
   for (const text of ['Schütze bereit', 'FOB fertig', 'Basis wird angegriffen', '+25 Geld: Abschuss', 'Mörser zerstört', 'Kein Weg']) s.message({ text });
   assert.deepEqual(played, ['ready', 'built', 'alarm', 'coin', 'note']);
+});
+
+test('Panzerhaubitze und Raketenwerfer spielen eigene Abschuss-, Anflug- und Einschlagsklänge', () => {
+  const { g, s } = make();
+  const played = [];
+  s.play = (name) => played.push(name);
+  g.addEffect('muzzle', 400, 300, 0, 600, 300, 'mortar', 'howitzerShot');
+  g.addEffect('muzzle', 400, 300, 0, 600, 300, 'mortar', 'mlrsShot');
+  g.projectiles.push(
+    { alive: true, team: 0, tx: 400, ty: 300, t: 1.7, duration: 2.0, impactSound: 'howitzerImpact' },
+    { alive: true, team: 0, tx: 400, ty: 300, t: 1.8, duration: 2.0, impactSound: 'mlrsImpact' },
+  );
+  g.addEffect('explosion', 400, 300, 0, 400, 300, null, 'howitzerImpact');
+  g.addEffect('explosion', 400, 300, 0, 400, 300, null, 'mlrsImpact');
+  s.update(DT);
+  s.update(DT);
+  assert.deepEqual(played, ['howitzerShot', 'mlrsShot', 'howitzerImpact', 'mlrsImpact', 'howitzerIncoming', 'mlrsIncoming']);
 });
 
 function setScene(g, s) {

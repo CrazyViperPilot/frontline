@@ -151,7 +151,7 @@ export function createBuilding(id, type, team, cx, cy, tile) {
  */
 export function createShell(id, team, sx, sy, tx, ty, def) {
   const d = Math.hypot(tx - sx, ty - sy);
-  return {
+  const shell = {
     id,
     team,
     sx,
@@ -166,6 +166,8 @@ export function createShell(id, team, sx, sy, tx, ty, def) {
     splash: def.splash,
     alive: true,
   };
+  if (def.impactSound) shell.impactSound = def.impactSound;
+  return shell;
 }
 
 /** Gegner von `team`? Leere Stadthäuser (team −1) sind niemandes Gegner. */

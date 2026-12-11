@@ -1,0 +1,1 @@
+**Artillerie- und Raketenwerfer-Klänge** (§14 „Ton“): Panzerhaubitze (155 mm) und Raketenwerferfahrzeug (MLRS 227 mm) erhalten eigene WebAudio-Klänge für Abschuss, Endanflug-Pfeifen sowie Einschlag und Explosion.

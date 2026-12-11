@@ -202,7 +202,7 @@ function shellStep(game, u, o, dt) {
   w.cd = w.spec.cooldown;
   game.teams[u.team].used.mun += w.spec.munCost;
   game.addEffect('shell', u.x, u.y, u.team, x, y, w.spec.id, w.spec.shotSound);
-  game.addEffect('explosion', x, y, u.team, x, y, 'hit');
+  game.addEffect('explosion', x, y, u.team, x, y, 'hit', w.spec.impactSound);
   if (damageRoad(game, i, w.spec.damage.struct)) o.idx++;
 }
 

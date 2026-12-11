@@ -805,7 +805,7 @@ export const UNITS = {
     sight: 280,
     indirect: true, // Zielsuche über die Reichweite (Sicht des Teams), nicht über die eigene Sicht
     weapons: [
-      { id: 'howitzer', name: 'Haubitze 155 mm', range: 1400, minRange: 260, cooldown: 7, rounds: 30, munCost: 25, shell: true, splash: 75, spread: 70, shellSpeed: 480, damage: { inf: 90, light: 110, heavy: 80, struct: 140, wall: 140 } },
+      { id: 'howitzer', shotSound: 'howitzerShot', impactSound: 'howitzerImpact', name: 'Haubitze 155 mm', range: 1400, minRange: 260, cooldown: 7, rounds: 30, munCost: 25, shell: true, splash: 75, spread: 70, shellSpeed: 480, damage: { inf: 90, light: 110, heavy: 80, struct: 140, wall: 140 } },
     ],
     cost: { money: 1500 }, // seit Paket Balance-Preise (vorher 900)
     buildTime: 22,
@@ -828,7 +828,7 @@ export const UNITS = {
     sight: 280,
     indirect: true, // Zielsuche über die Reichweite (Sicht des Teams), wie die Panzerhaubitze
     weapons: [
-      { id: 'rockets', name: 'Raketenwerfer 227 mm', range: 1600, minRange: 400, cooldown: 30, rounds: 36, munCost: 15, shell: true, splash: 60, spread: 120, shellSpeed: 480, salvo: { count: 12, gap: 0.25, reload: 30 }, damage: { inf: 70, light: 90, heavy: 60, struct: 110, wall: 110 } },
+      { id: 'rockets', shotSound: 'mlrsShot', impactSound: 'mlrsImpact', name: 'Raketenwerfer 227 mm', range: 1600, minRange: 400, cooldown: 30, rounds: 36, munCost: 15, shell: true, splash: 60, spread: 120, shellSpeed: 480, salvo: { count: 12, gap: 0.25, reload: 30 }, damage: { inf: 70, light: 90, heavy: 60, struct: 110, wall: 110 } },
     ],
     cost: { money: 1700 }, // seit Paket Balance-Preise (vorher 1000)
     buildTime: 26,

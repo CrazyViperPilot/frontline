@@ -188,7 +188,50 @@ const SFX = {
       a.tone(t + 0.08, 0.25, { f0: 700, f1: 260, gain: 0.18, dest: d }); // Heulen der Granate
     },
   },
-  // Explosionen: klein (Treffer einer Panzerabwehrwaffe), mittel (Fahrzeug), groß (Einschlag, Gebäude)
+  // Panzerhaubitze (155 mm): wuchtiger Mündungsriss, tiefer Druckschlag, Rohrklang und langes Tal-Echo
+  howitzerShot: {
+    vol: 1, gap: 0.14,
+    play(a, t, d) {
+      const r = a.rv();
+      a.noise(t, 0.075, { type: 'highpass', f0: 1380 * r, f1: 520, q: 0.6, gain: 0.72, atk: 0.001, dest: d });
+      a.noise(t, 0.68, { type: 'lowpass', f0: 1520 * r, f1: 105, q: 0.66, gain: 0.94, atk: 0.0025, dest: d });
+      a.tone(t, 0.56, { f0: 82 * r, f1: 24, gain: 0.84, atk: 0.004, dest: d });
+      a.tone(t + 0.015, 0.19, { type: 'triangle', f0: 156 * r, f1: 48, gain: 0.22, atk: 0.003, dest: d }); // Verschluss-/Rohrstoß
+      a.noise(t + 0.045, 0.22, { type: 'bandpass', f0: 860 * r, f1: 360, q: 2.1, gain: 0.16, atk: 0.008, dest: d });
+      a.noise(t + 0.14, 1.05, { type: 'bandpass', f0: 440 * r, f1: 98, q: 0.54, gain: 0.42, atk: 0.038, dest: d }); // Artillerie-Nachhall
+    },
+  },
+  // Endanflug einer 155-mm-Artilleriegranate: anschwellendes Luftstrom-Pfeifen bis zum Aufschlag
+  howitzerIncoming: {
+    vol: 0.58, gap: 0.26,
+    play(a, t, d) {
+      const r = a.rv();
+      a.noise(t, 0.37, { type: 'bandpass', f0: 1550 * r, f1: 520, q: 1.7, gain: 0.48, atk: 0.29, dest: d });
+      a.tone(t, 0.36, { f0: 980 * r, f1: 390, gain: 0.18, atk: 0.28, dest: d });
+    },
+  },
+  // Raketenwerferfahrzeug (MLRS 227 mm): Zündstoß im Werferrohr, reißendes Feststoff-Fauchen und tiefes Schubgrollen
+  mlrsShot: {
+    vol: 0.92, gap: 0.14,
+    play(a, t, d) {
+      const r = a.rv();
+      a.tone(t, 0.12, { type: 'triangle', f0: 148 * r, f1: 48, gain: 0.58, atk: 0.002, dest: d }); // Zündstoß
+      a.noise(t, 0.055, { type: 'bandpass', f0: 1850 * r, f1: 780, q: 1.8, gain: 0.54, atk: 0.0015, dest: d }); // Werferrohr-Klack
+      a.noise(t + 0.015, 0.68, { type: 'bandpass', f0: 360 * r, f1: 2600 * r, q: 0.72, gain: 0.88, atk: 0.075, dest: d }); // Raketenfauchen
+      a.noise(t + 0.02, 0.54, { type: 'highpass', f0: 2600 * r, f1: 1250, q: 0.6, gain: 0.44, atk: 0.045, dest: d }); // heißes Treibstoffprasseln
+      a.noise(t + 0.01, 0.74, { type: 'lowpass', f0: 540 * r, f1: 135, q: 0.56, gain: 0.7, atk: 0.055, dest: d }); // Schubgrollen
+    },
+  },
+  // Endanflug einer 227-mm-Rakete: kurzes, scharfes Heranzischen vor dem Einschlag
+  mlrsIncoming: {
+    vol: 0.48, gap: 0.18,
+    play(a, t, d) {
+      const r = a.rv();
+      a.noise(t, 0.27, { type: 'bandpass', f0: 2200 * r, f1: 620, q: 1.35, gain: 0.46, atk: 0.21, dest: d });
+      a.tone(t, 0.25, { f0: 1240 * r, f1: 460, gain: 0.14, atk: 0.19, dest: d });
+    },
+  },
+  // Explosionen: klein (Treffer einer Panzerabwehrwaffe), mittel (Fahrzeug), groß (Einschlag, Gebäude), Artillerie & MLRS
   boomS: {
     vol: 0.6, gap: 0.06,
     play(a, t, d) {
@@ -211,6 +254,30 @@ const SFX = {
       a.tone(t, 1.0, { f0: 65, f1: 22, gain: 1, dest: d });
       a.noise(t + 0.15, 0.7, { type: 'lowpass', f0: 600, f1: 90, q: 0.5, gain: 0.5, dest: d }); // Nachrollen
       a.noise(t, 0.1, { type: 'highpass', f0: 2500, q: 0.5, gain: 0.6, dest: d });
+    },
+  },
+  // 155-mm-Artillerieeinschlag: harter Aufschlagriss, schwere Druckwelle, seismischer Tiefbass, Splitterauswurf und langes Grollen
+  howitzerImpact: {
+    vol: 1, gap: 0.12,
+    play(a, t, d) {
+      const r = a.rv();
+      a.noise(t, 0.095, { type: 'highpass', f0: 2200 * r, f1: 680, q: 0.58, gain: 0.82, atk: 0.001, dest: d }); // Aufschlagknall
+      a.noise(t, 1.15, { type: 'lowpass', f0: 1950 * r, f1: 88, q: 0.62, gain: 1, atk: 0.002, dest: d }); // Sprengdruckwelle
+      a.tone(t, 1.05, { f0: 74 * r, f1: 21, gain: 0.96, atk: 0.0025, dest: d }); // tiefer Bodenschlag
+      a.noise(t + 0.055, 0.58, { type: 'bandpass', f0: 2700 * r, f1: 720, q: 0.95, gain: 0.36, atk: 0.025, dest: d }); // Splitter & Erdauswurf
+      a.noise(t + 0.18, 1.25, { type: 'lowpass', f0: 540 * r, f1: 75, q: 0.52, gain: 0.54, atk: 0.06, dest: d }); // langes Nachrollen
+    },
+  },
+  // 227-mm-MLRS-Einschlag: scharfer Überschall-Knall, bissige Sprengkopf-Detonation, Splitter-/Brandprasseln (straff für 12er-Salven)
+  mlrsImpact: {
+    vol: 0.96, gap: 0.11,
+    play(a, t, d) {
+      const r = a.rv();
+      a.noise(t, 0.068, { type: 'highpass', f0: 2600 * r, f1: 920, q: 0.62, gain: 0.84, atk: 0.001, dest: d }); // scharfer Einschlagriss
+      a.noise(t, 0.68, { type: 'lowpass', f0: 2450 * r, f1: 130, q: 0.65, gain: 0.94, atk: 0.002, dest: d }); // Sprengkopf-Druckwelle
+      a.tone(t, 0.52, { f0: 94 * r, f1: 28, gain: 0.88, atk: 0.002, dest: d }); // straffer Tiefbass-Stoß
+      a.noise(t + 0.035, 0.46, { type: 'bandpass', f0: 3400 * r, f1: 1050, q: 1.15, gain: 0.4, atk: 0.016, dest: d }); // Splitter- und Brandprasseln
+      a.noise(t + 0.12, 0.72, { type: 'lowpass', f0: 580 * r, f1: 95, q: 0.55, gain: 0.44, atk: 0.03, dest: d }); // Nachrollen
     },
   },
   // Gefallene: Soldat, Fahrzeug (mit Explosion), Hubschrauber (mit Absturzpfeifen)
@@ -309,6 +376,11 @@ const SFX = {
 
 /** Explosion je Hinweis des Effekts (game.effects[].snd): Treffer einer Panzerabwehrwaffe klein, alles andere (Einschlag, Gebäude) groß. */
 const EXPLOSION = { hit: 'boomS' };
+/** Endanflug-Klang je Einschlags-Klangvariante (game.projectiles[].impactSound) und Vorlaufzeit in s bis zum Aufschlag. */
+const INCOMING = {
+  howitzerImpact: { sfx: 'howitzerIncoming', lead: 0.36 },
+  mlrsImpact: { sfx: 'mlrsIncoming', lead: 0.26 },
+};
 /** Todesgeräusch je Rüstungsklasse; Soldaten leise, Fahrzeuge mit Explosion, Hubschrauber mit Absturz. */
 const DEATH = { inf: 'dieInf', light: 'boomM', heavy: 'boomL', air: 'dieAir' };
 
@@ -612,12 +684,16 @@ export class Sound {
         this.at(SFX[name] ? name : 'rifle', e.x, e.y, e.team);
         break;
       }
-      case 'muzzle':
-        this.at('mortar', e.x, e.y, e.team);
+      case 'muzzle': {
+        const name = SFX[e.shotSound] ? e.shotSound : e.snd;
+        this.at(SFX[name] ? name : 'mortar', e.x, e.y, e.team);
         break;
-      case 'explosion':
-        this.at(EXPLOSION[e.snd] ?? 'boomL', e.x, e.y, e.team, e.snd === 'hit' ? 0.1 : 0); // Treffer nach kurzer Flugzeit
+      }
+      case 'explosion': {
+        const name = SFX[e.shotSound] ? e.shotSound : (EXPLOSION[e.snd] ?? 'boomL');
+        this.at(name, e.x, e.y, e.team, e.snd === 'hit' ? 0.1 : 0); // Treffer nach kurzer Flugzeit
         break;
+      }
       case 'intercept':
         this.at('intercept', e.x, e.y, e.team);
         break;
@@ -674,6 +750,15 @@ export class Sound {
       this.seen.add(e);
       this.effect(e);
       if (BATTLE_TYPES.has(e.type) && this.nearBattle(e)) this.music.hit(game.time);
+    }
+    for (const p of game.projectiles ?? []) {
+      if (!p.alive || this.seen.has(p)) continue;
+      const inc = INCOMING[p.impactSound];
+      if (!inc) continue;
+      const left = p.duration - p.t;
+      if (left > inc.lead || left <= 0) continue;
+      this.seen.add(p);
+      this.at(inc.sfx, p.tx, p.ty, p.team);
     }
     if (game.winner !== null) return;
     this.enginesIn -= dt;

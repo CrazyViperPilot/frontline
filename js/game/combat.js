@@ -250,7 +250,7 @@ function fireUnitShell(game, u, w, tx, ty) {
     p.bomb = true;
     return;
   }
-  game.addEffect('muzzle', u.x, u.y, u.team, tx, ty, 'mortar');
+  game.addEffect('muzzle', u.x, u.y, u.team, tx, ty, 'mortar', w.spec.shotSound);
 }
 
 /**
@@ -533,7 +533,7 @@ function interceptShells(game) {
 /** Einschlag: Flächenschaden mit linearem Abfall über `splash` an alle gegnerischen Entities (Besatzer schützt ihr Haus) und an Brücken. */
 export function impact(game, p) {
   p.alive = false;
-  game.addEffect('explosion', p.tx, p.ty, p.team);
+  game.addEffect('explosion', p.tx, p.ty, p.team, p.tx, p.ty, null, p.impactSound);
   addCrater(game, p.tx, p.ty);
   const R = p.splash || 1;
   for (const h of game.garrisoned) {

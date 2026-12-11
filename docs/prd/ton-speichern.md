@@ -8,7 +8,7 @@
 Alle Geräusche werden im Browser mit WebAudio **selbst erzeugt** (Rauschen und Schwingungen, `js/audio/sound.js`): keine Audiodateien, keine fremden Lizenzen, sofort offline da.
 Der Ton liest `game.effects`, Meldungen, Wetter und Einheiten.
 Die Simulation hängt Effekten den Hinweis `snd` an (Waffen-ID, Rüstungsklasse eines Gefallenen oder `building`).
-Ein Schuss kann zusätzlich `shotSound` für den Klang seiner konkreten Waffe tragen.
+Ein Schuss, Mündungsblitz oder Einschlag kann zusätzlich `shotSound` (bzw. `impactSound` an der Granate) für den Klang seiner konkreten Waffe tragen.
 
 - **Schalter:** Lautsprecher-Knopf oben (🔊/🔇), Taste **F2** und im Startmenü „Ton“ An/Aus; gemerkt unter `frontline-ton`, Standard An.
   Aus = der AudioContext schläft, kein Rechenaufwand (auch die Musik schweigt).
@@ -18,10 +18,14 @@ Ein Schuss kann zusätzlich `shotSound` für den Klang seiner konkreten Waffe tr
   Die Werte speichert `js/audio/sound.js` (`loadLevel`, `saveLevel`, `LEVEL_KEYS`).
 - Das Gewehr der Infanterie knallt kurz und scharf. Die Hauptkanone des Kampfpanzers hat einen tiefen Druckschlag und einen langen, dumpfen Nachklang.
   Beim Schützenpanzer klingt der Granatwerfer kompakter. Die Bord-MGs beider Fahrzeuge haben je einen eigenen metallischen Schlag.
+  Die Panzerhaubitze (155 mm) feuert mit wuchtigem Mündungsriss, tiefem Druckschlag, Rohrklang und langem Artillerie-Nachhall.
+  Das Raketenwerferfahrzeug (MLRS 227 mm) startet jede Rakete der Salve mit Zündstoß im Werferrohr, reißendem Feststoff-Fauchen und tiefem Schubgrollen.
   MP, Scharfschützengewehr, RPG, Raketen, Flak, SAM, Basis-MG und Mörser haben ebenfalls eigene Klänge.
   Leichte Tonhöhenschwankungen sorgen für Abwechslung bei wiederholten Schüssen.
-- **Einschläge und Gefallene:** kleine, mittlere und große Explosion (Treffer einer Panzerabwehrwaffe, Fahrzeug, Einschlag/Gebäude), Soldaten leise, abgeschossene Hubschrauber mit Absturzpfeifen,
-  abgefangene Granate als Zing.
+- **Einschläge und Gefallene:** kleine, mittlere und große Explosion (Treffer einer Panzerabwehrwaffe, Fahrzeug, Einschlag/Gebäude);
+  155-mm-Granaten der Panzerhaubitze kündigen sich im Endanflug mit anschwellendem Pfeifen an und schlagen mit hartem Aufschlagknall, seismischer Druckwelle, Splitterauswurf und langem Grollen ein;
+  227-mm-Raketen des Raketenwerfers zischen kurz heran und detonieren mit scharfem Einschlagriss, straffer Sprengkopf-Druckwelle und Splitterprasseln passend zur 12er-Salve;
+  Soldaten leise, abgeschossene Hubschrauber mit Absturzpfeifen, abgefangene Granate als Zing.
 - Regen und Wind (Schnee, Winter) blenden weich über. Im Regen donnert es gelegentlich.
 - Fahrzeugmotoren erzeugen Grundklang und eine zweite Schicht für Last und Bewegung (`js/audio/engines.js`).
   Diesel klingt im Stand leise und wird beim Anfahren kräftiger. Bei Kettenfahrzeugen schlagen linke und rechte Kette leicht versetzt.

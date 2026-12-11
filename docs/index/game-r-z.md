@@ -3,6 +3,7 @@
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/game/`. Pfade relativ zu `js/game/`.
 
 ## research.js (Fortsetzung)
+- researchBlock(game, team, key) – Warum die Forschung jetzt nicht eingereiht werden kann (ohne Geld); '' = möglich
 - researchSpeed(game, team) – Forschungstempo des Teams: (1 + Rechenzentren) × Strom, ohne Universität 0.
 - cmdResearch(game, team, cmd) – { type: 'research', buildingId, key }: nur die Hauptstadt; läuft nichts, starte…
 - cmdCancelResearch(game, team, cmd) – { type: 'cancelResearch', key? }: Forschung abbrechen (ohne key die laufende),…

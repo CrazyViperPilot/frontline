@@ -38,6 +38,7 @@ const ASSETS = [
   './js/main.js',
   './js/audio/sound.js',
   './js/audio/engines.js',
+  './js/audio/engine-scene.js',
   './js/audio/music.js',
   './js/core/loop.js',
   './js/core/rng.js',

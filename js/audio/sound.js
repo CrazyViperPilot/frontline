@@ -4,6 +4,8 @@
 
 import { Music, BATTLE_TYPES } from './music.js';
 import { Engines } from './engines.js';
+import { BALANCE } from '../data/balance.js';
+import { jetAlt } from '../game/aircraft.js';
 
 export const SOUND_KEY = 'frontline-ton';
 /** Lautstärke-Regler in Prozent (0–100) im Speicher: 'sfx' Geräusche, 'music' Musik (seit v5.68). */
@@ -542,11 +544,11 @@ export class Sound {
   // ---- Spiel ---------------------------------------------------------------------------
 
   /** Pegel, Stereo-Position und Klarheit eines Weltpunkts. Außer Reichweite oder im Gegnernebel gibt es keinen Klangort. */
-  where(x, y, team) {
+  where(x, y, team, up = 0) {
     const cam = this.camera;
     if (!cam) return { vol: 1, pan: 0, clarity: 1 };
     if (team !== this.team && team !== -1 && !this.game.isVisible(this.team, x, y)) return null;
-    const p = cam.worldToScreen(x, y);
+    const p = (up && cam.projectUp?.(x, y, up)) || cam.worldToScreen(x, y);
     const hw = (cam.viewW || 800) / 2;
     const hh = (cam.viewH || 600) / 2;
     const dx = (p.x - hw) / hw;
@@ -646,7 +648,8 @@ export class Sound {
     this.enginesIn -= dt;
     if (this.enginesIn <= 0) {
       this.enginesIn = Math.max(0, this.enginesIn + ENGINES_EVERY);
-      this.engines.update(game.units, (u) => this.where(u.x, u.y, u.team));
+      const locate = (u) => this.where(u.x, u.y, u.team, u.def.jet ? jetAlt(u) * BALANCE.jets.lift : 0);
+      this.engines.update(game.units, locate, { game, camera: this.camera });
     }
     this.ambIn -= dt;
     if (this.ambIn > 0) return;

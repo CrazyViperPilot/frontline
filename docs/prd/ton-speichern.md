@@ -27,6 +27,12 @@ Die Simulation hängt Effekten den Hinweis `snd` an (Waffen-ID, Rüstungsklasse 
   Die C-130 hat einen Turboprop-Klang, kleine Drohnen ein leises Surren.
   Pro Hauptgruppe werden die zwei lautesten Fahrzeuge als einzelne Stereoquellen gemischt, bei Turboprops und Drohnen je eines.
   Am Bildrand und beim Herauszoomen klingen sie leiser und dumpfer. Bei vielen lauten Fahrzeugen drosselt die Mischung die Motoren, damit Meldungen und Effekte hörbar bleiben.
+- Das Fahrwerk rollt auf Asphalt, klackert auf Pflaster und knirscht auf Schotter. Auf trockenem Boden rumpelt es weicher und bei Regen
+  oder in einer Furt kommt ein dumpfes Schmatzen dazu. Pflasterplätze, Gehwege, Kartenstraßen und gebaute Straßen folgen der Karte.
+  Abgetragene Straßen klingen nach Boden. Eine zusätzliche Kontaktspur blendet beim Übergang weich über und verstummt im Stand.
+- Im Flug ändert sich die Tonhöhe der Düsenjets mit ihrem Tempo in Richtung Kamerafokus (Doppler-Effekt).
+  Über bebautem Boden hallt das Triebwerk kurz und dumpf zwischen den Fassaden. Die Dichte der Gebäude steuert den Anteil.
+  In tiefen Überflügen ist das stärker hörbar. Rollende Jets und weites Land haben keinen Stadthall.
 - **Meldungen:** Ausbildung fertig (zwei Töne), Bau fertig, Alarm bei „Basis wird angegriffen“, Münze bei Prämien, leiser Hinweiston für übrige Meldungen;
   Klick auf HUD-Knöpfe, Bestätigung von Marsch-, Angriffs- und Baubefehlen; Fanfare bei Sieg, Trauermarsch bei Niederlage.
 - **Musik (`js/audio/music.js`):** ein Stück in d-Moll, 96 BPM, Akkordfolge Dm – B♭ – F – C (je ein Takt, endlos).

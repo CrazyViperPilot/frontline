@@ -1,0 +1,1 @@
+**Untergrund und Jet-Überflüge** (§14 „Ton“): Fahrwerke klingen auf Asphalt, Pflaster, Feldwegen und natürlichem Boden unterschiedlich. Jets wechseln beim Vorbeiflug hörbar die Tonhöhe und bekommen über Häusern kurze Fassadenreflexionen.

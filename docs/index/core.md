@@ -2,10 +2,14 @@
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/`, `js/audio/`, `js/core/`, `js/editor/`. Pfade relativ zu `js/`.
 
-## audio/engines.js (9.6 KB)
+## audio/engine-scene.js (3.3 KB)
+- surfaceAt(game, x, y) – Hörbarer Untergrund am Kontaktpunkt
+- jetAcoustics(game, camera, u) – Tonhöhenfaktor aus der Bewegung zum Kamerafokus und Reflexionsanteil über bebau…
+
+## audio/engines.js (14 KB)
 - class Engines – Positionsgebundene Fahrzeugstimmen mit begrenzter Zahl je Bauart
   - constructor(ctx, out)
-  - update(units, locate) – Die im Ausschnitt lautesten Einheiten auswählen und bestehende Stimmen möglichs…
+  - update(units, locate, scene) – Die im Ausschnitt lautesten Einheiten auswählen und bestehende Stimmen möglichs…
   - silence(immediate) – Dauertöne beim Unterbrechen der Partie ausblenden
 
 ## audio/music.js (15 KB)
@@ -30,7 +34,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - chime(freq, t) – Glockenspiel/Celesta (Weihnachtsmelodie): Sinus-Grundton mit hellem Oktav-Obert…
   - sleigh(t, accent) – Schellenkranz (Weihnachtsgefecht): kurzes helles Rauschen durch das hohe Bandfi…
 
-## audio/sound.js (23 KB)
+## audio/sound.js (24 KB)
 - SOUND_KEY
 - loadLevel(kind) – Lautstärke-Regler 0–1 aus dem Speicher (Standard: Geräusche 80 %, Musik 50 %)
 - saveLevel(kind, v) – Regler 0–1 speichern (als Prozent)
@@ -53,7 +57,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - noise(t, dur, { type = 'lowpass', f0 = 1000, f1 = 0, q = 0.7, gain = 1, atk = 0.004, dest })
   - tone(t, dur, { type = 'sine', f0 = 440, f1 = 0, gain = 1, atk = 0.004, dest })
   - play(name, vol, pan, delay) – Spielt ein Geräusch
-  - where(x, y, team) – Pegel, Stereo-Position und Klarheit eines Weltpunkts
+  - where(x, y, team, up) – Pegel, Stereo-Position und Klarheit eines Weltpunkts
   - at(name, x, y, team, delay, boost) – Ort-Geräusch am Weltpunkt (x, y)
   - effect(e) – Neue Effekte des Spiels (Schüsse, Einschläge, Gefallene) in Geräusche übersetzen
   - message(ev) – Meldung für den Spieler (Text aus game.message)

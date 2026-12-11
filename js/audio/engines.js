@@ -2,12 +2,13 @@
 import { makeRng } from '../core/rng.js';
 import { hasTracks } from '../data/units.js';
 import { jetGrounded } from '../game/aircraft.js';
+import { jetAcoustics, surfaceAt } from './engine-scene.js';
 
 const RATE = 24000;
 const LOOP = RATE * 2;
 const OVERLAP = RATE * 0.055;
 const MIN_GAIN = 0.005;
-const MIX_LIMIT = 0.48; // Leistungsgrenze für dichte Fahrzeuggruppen, damit andere Effekte Platz behalten
+const MIX_LIMIT = 0.43; // Leistungsgrenze für dichte Fahrzeuggruppen, damit andere Effekte Platz behalten
 const clamp = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
 const tone = (t, hz) => Math.sin(2 * Math.PI * hz * t);
 
@@ -94,16 +95,48 @@ const PROFILES = {
   },
 };
 
+// Kontakt mit dem Boden: durchgehendes Reifenrauschen, Fugen, einzelne Steine und weiches Einsinken.
+const SURFACES = {
+  asphalt: { metal: 0.85, layer: (t, low, body, grit, hiss) => [0.26 * body + 0.30 * grit + 0.37 * hiss] },
+  paving: {
+    metal: 1.08,
+    layer(t, low, body, grit) {
+      const joint = pulse(t, 11, 0.35) + 0.55 * pulse(t, 11, 0.25, 0.65);
+      return [0.3 * body + joint * (0.66 * grit + 0.15 * tone(t, 490) + 0.12 * tone(t, 803))];
+    },
+  },
+  gravel: {
+    metal: 0.80,
+    layer(t, low, body, grit, hiss) {
+      const chips = 0.11 + 0.90 * pulse(t, 17.5, 0.42) + 0.46 * pulse(t, 11, 0.30, 0.18);
+      return [0.22 * body + chips * (0.78 * grit + 0.63 * hiss + 0.095 * tone(t, 2107))];
+    },
+  },
+  earth: {
+    metal: 0.62,
+    layer(t, low, body, grit) {
+      return [(0.48 + 0.44 * pulse(t, 8.5, 0.72)) * (0.42 * low + 0.53 * body + 0.10 * grit)];
+    },
+  },
+  mud: {
+    metal: 0.43,
+    layer(t, low, body, grit) {
+      const slap = pulse(t, 6.5, 0.68) + 0.48 * pulse(t, 9.5, 0.53, 0.31);
+      return [0.19 * low + slap * (0.81 * low + 0.44 * body + 0.12 * grit + 0.1 * tone(t, 146))];
+    },
+  },
+};
+
 function profileOf(u) {
   if (u.def.jet) return u.type === 'c130' ? 'prop' : 'jet';
   if (u.def.air) return u.type === 'drone' || u.type === 'fpv' ? 'drone' : 'heli';
   return hasTracks(u) ? 'tracks' : 'diesel';
 }
 
-/** Motor und Lastschicht teilen sich gefiltertes Rauschen. Den Schleifenstoß überblenden. */
-function renderLoops(ctx, layers) {
-  const buffers = [ctx.createBuffer(1, LOOP, RATE), ctx.createBuffer(1, LOOP, RATE)];
-  const [motor, detail] = buffers.map((buf) => buf.getChannelData(0));
+/** Die Schleifen teilen sich Farbrauschen und bekommen einen weichen Übergang am Ende. */
+function renderLoops(ctx, layers, count = 2) {
+  const buffers = Array.from({ length: count }, () => ctx.createBuffer(1, LOOP, RATE));
+  const data = buffers.map((buf) => buf.getChannelData(0));
   const rng = makeRng(3071);
   let low = 0;
   let body = 0;
@@ -115,21 +148,50 @@ function renderLoops(ctx, layers) {
     body += 0.115 * (white - body);
     grit += 0.37 * (white - grit);
     hiss += 0.73 * (white - hiss);
-    const [a, b] = layers(i / RATE, low * 4, (body - low) * 2.4, (grit - body) * 1.8, (hiss - grit) * 1.6);
-    if (i < LOOP) {
-      motor[i] = a;
-      detail[i] = b;
-    } else {
-      const j = i - LOOP;
-      const mix = j / OVERLAP;
-      motor[j] = a + (motor[j] - a) * mix;
-      detail[j] = b + (detail[j] - b) * mix;
+    const sample = layers(i / RATE, low * 4, (body - low) * 2.4, (grit - body) * 1.8, (hiss - grit) * 1.6);
+    for (let k = 0; k < count; k++) {
+      if (i < LOOP) data[k][i] = sample[k];
+      else {
+        const j = i - LOOP;
+        data[k][j] = sample[k] + (data[k][j] - sample[k]) * (j / OVERLAP);
+      }
     }
   }
   return buffers;
 }
 
-function makeVoice(ctx, out, buffers) {
+function connectStereo(ctx, from, out, position = 0) {
+  const pan = ctx.createStereoPanner?.();
+  if (!pan) {
+    from.connect(out);
+    return null;
+  }
+  pan.pan.value = position;
+  from.connect(pan);
+  pan.connect(out);
+  return pan;
+}
+
+/** Zwei dunkle, leicht versetzte Fassadenreflexionen hinter dem direkten Jetklang. */
+function makeEcho(ctx, amp, out) {
+  const wet = ctx.createGain();
+  wet.gain.value = 0;
+  wet.connect(out);
+  const dark = ctx.createBiquadFilter();
+  dark.type = 'lowpass';
+  dark.frequency.value = 1450;
+  dark.Q.value = 0;
+  amp.connect(dark);
+  for (const [seconds, position] of [[0.106, -0.55], [0.187, 0.55]]) {
+    const early = ctx.createDelay(0.25);
+    early.delayTime.value = seconds;
+    dark.connect(early);
+    connectStereo(ctx, early, wet, position);
+  }
+  return wet;
+}
+
+function makeVoice(ctx, out, buffers, kind) {
   const amp = ctx.createGain();
   amp.gain.value = 0;
   const detail = ctx.createGain();
@@ -139,11 +201,9 @@ function makeVoice(ctx, out, buffers) {
   filter.Q.value = 0;
   filter.connect(amp);
   detail.connect(filter);
-  const pan = ctx.createStereoPanner?.();
-  if (pan) {
-    amp.connect(pan);
-    pan.connect(out);
-  } else amp.connect(out);
+  const pan = connectStereo(ctx, amp, out);
+  const echo = kind === 'jet' ? makeEcho(ctx, amp, out) : null;
+  const ground = kind === 'tracks' || kind === 'diesel';
   const offset = Math.random(); // unabhängige Phase bei zwei Fahrzeugen derselben Bauart
   const sources = buffers.map((buffer, i) => {
     const src = ctx.createBufferSource();
@@ -153,26 +213,78 @@ function makeVoice(ctx, out, buffers) {
     src.start(0, offset);
     return src;
   });
-  return { unit: null, amp, detail, filter, pan, sources };
+  return { unit: null, amp, detail, filter, pan, sources, echo, ground, tracks: kind === 'tracks', contact: null, heading: null };
 }
 
-function follow(voice, target, time, mix) {
+function fadeContact(voice, time, immediate = false) {
+  if (!voice.contact) return;
+  const { src, gain } = voice.contact;
+  gain.gain.setTargetAtTime(0, time, 0.032);
+  src.stop(time + (immediate ? 0 : 0.15));
+  voice.contact = null;
+}
+
+function followSurface(ctx, buffers, voice, target, game, time) {
+  if (!game || !target.speed) {
+    fadeContact(voice, time);
+    return 1;
+  }
+  const u = target.unit;
+  const kind = surfaceAt(game, u.x, u.y);
+  const profile = SURFACES[kind];
+  if (kind !== voice.contact?.kind) {
+    fadeContact(voice, time);
+    if (!buffers[kind]) [buffers[kind]] = renderLoops(ctx, profile.layer, 1);
+    const src = ctx.createBufferSource();
+    src.buffer = buffers[kind];
+    src.loop = true;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    src.connect(gain);
+    gain.connect(voice.filter);
+    src.onended = () => { src.disconnect(); gain.disconnect(); };
+    src.start(0, Math.random());
+    voice.contact = { kind, src, gain };
+  }
+  const heading = u.angle ?? 0;
+  const delta = heading - (voice.heading ?? heading);
+  const turn = voice.tracks ? clamp(Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta))) * 1.35) : 0;
+  voice.heading = heading;
+  const { src, gain } = voice.contact;
+  src.playbackRate.setTargetAtTime(0.48 + 0.94 * target.speed + 0.12 * turn, time, 0.09);
+  gain.gain.setTargetAtTime(Math.sqrt(target.speed) * (voice.tracks ? 0.84 + 0.28 * turn : 0.76), time, 0.055);
+  return voice.tracks ? profile.metal : 1;
+}
+
+function follow(ctx, buffers, voice, target, time, mix, scene) {
   const variance = 1 + (target.unit.id % 13 - 6) * 0.006;
+  const air = voice.echo && scene ? jetAcoustics(scene.game, scene.camera, target.unit) : null;
+  const pitch = (air?.pitch ?? 1) * variance;
+  const metal = voice.ground ? followSurface(ctx, buffers, voice, target, scene?.game, time) : 1;
   voice.unit = target.unit;
   voice.amp.gain.setTargetAtTime(target.gain * mix, time, 0.055);
   voice.pan?.pan.setTargetAtTime(target.pan, time, 0.045);
   voice.filter.frequency.setTargetAtTime(580 + 6800 * target.clarity ** 2, time, 0.08);
-  voice.detail.gain.setTargetAtTime(target.detail, time, 0.09);
-  voice.sources[0].playbackRate.setTargetAtTime(target.rpm * variance, time, 0.1);
-  voice.sources[1].playbackRate.setTargetAtTime((target.detailRpm ?? target.rpm) * variance, time, 0.1);
+  voice.detail.gain.setTargetAtTime(target.detail * metal, time, 0.09);
+  voice.sources[0].playbackRate.setTargetAtTime(target.rpm * pitch, time, 0.1);
+  voice.sources[1].playbackRate.setTargetAtTime((target.detailRpm ?? target.rpm) * pitch, time, 0.1);
+  voice.echo?.gain.setTargetAtTime(air?.echo ?? 0, time, 0.14);
 }
 
 function release(voice, time, immediate) {
   voice.unit = null;
+  voice.heading = null;
+  fadeContact(voice, time, immediate);
   if (immediate) {
-    voice.amp.gain.cancelScheduledValues(time);
-    voice.amp.gain.setValueAtTime(0, time);
-  } else voice.amp.gain.setTargetAtTime(0, time, 0.022);
+    for (const node of [voice.amp, voice.echo]) {
+      if (!node) continue;
+      node.gain.cancelScheduledValues(time);
+      node.gain.setValueAtTime(0, time);
+    }
+  } else {
+    voice.amp.gain.setTargetAtTime(0, time, 0.022);
+    voice.echo?.gain.setTargetAtTime(0, time, 0.12);
+  }
 }
 
 /** Positionsgebundene Fahrzeugstimmen mit begrenzter Zahl je Bauart. */
@@ -180,27 +292,29 @@ export class Engines {
   constructor(ctx, out) {
     this.ctx = ctx;
     this.out = out;
+    this.surfaceBuffers = {};
     this.banks = Object.fromEntries(Object.keys(PROFILES).map((kind) => [kind, { voices: [], buffers: null }]));
   }
 
   /** Die im Ausschnitt lautesten Einheiten auswählen und bestehende Stimmen möglichst am Fahrzeug lassen. */
-  update(units, locate) {
+  update(units, locate, scene = null) {
     const candidates = Object.fromEntries(Object.keys(PROFILES).map((kind) => [kind, []]));
     for (const u of units) {
       if (!u.alive || u.def.armor === 'inf' || u.parked || u.heli?.phase === 'landed') continue;
-      const speed = clamp((u.speedNow ?? 0) / u.def.speed);
-      if (!u.def.air && speed < 0.025 && u.fuel <= 0) continue;
+      const relativeSpeed = clamp((u.speedNow ?? 0) / u.def.speed);
+      const speed = relativeSpeed < 0.025 ? 0 : relativeSpeed;
+      if (!u.def.air && !speed && u.fuel <= 0) continue;
       const loc = locate(u);
       if (!loc) continue;
       const kind = profileOf(u);
       const profile = PROFILES[kind];
       // Kamerazentrum, Bildschirmrand und Zoom wirken auch innerhalb des Bilds auf den Klang.
       const clarity = loc.clarity;
-      const drive = profile.drive(speed < 0.025 ? 0 : speed, u);
+      const drive = profile.drive(speed, u);
       const gain = profile.volume * drive.level * loc.vol * clarity;
       if (gain < MIN_GAIN) continue;
       const retained = this.banks[kind].voices.some((voice) => voice.unit === u);
-      candidates[kind].push({ ...drive, unit: u, gain, pan: loc.pan, clarity, rank: gain * (retained ? 1.15 : 1) });
+      candidates[kind].push({ ...drive, unit: u, gain, pan: loc.pan, clarity, speed, rank: gain * (retained ? 1.15 : 1) });
     }
     let power = 0;
     for (const [kind, targets] of Object.entries(candidates)) {
@@ -220,7 +334,7 @@ export class Engines {
           continue;
         }
         const index = targets.findIndex((target) => target.unit === voice.unit);
-        if (index >= 0) follow(voice, targets.splice(index, 1)[0], time, mix);
+        if (index >= 0) follow(this.ctx, this.surfaceBuffers, voice, targets.splice(index, 1)[0], time, mix, scene);
         else release(voice, time, false); // erst im nächsten Takt neu belegen, damit der alte Ort ausblendet
       }
       for (const target of targets) {
@@ -228,10 +342,10 @@ export class Engines {
         if (!voice) {
           if (bank.voices.length >= profile.voices) break;
           bank.buffers ??= renderLoops(this.ctx, profile.layers);
-          voice = makeVoice(this.ctx, this.out, bank.buffers);
+          voice = makeVoice(this.ctx, this.out, bank.buffers, kind);
           bank.voices.push(voice);
         }
-        follow(voice, target, time, mix);
+        follow(this.ctx, this.surfaceBuffers, voice, target, time, mix, scene);
       }
     }
   }

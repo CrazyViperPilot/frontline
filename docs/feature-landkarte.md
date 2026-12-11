@@ -89,7 +89,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Grafik-Einstellungen (Bildauflösung, Schatten, Detail 3D, Bildrate, schwache Geräte) | `steuerung-oberflaeche` | `ui/menu/pause.js` | `ui/menu/prefs.js`, `render3d/renderer3d.js`, `core/loop.js` | `grafik` |
 | Belastungstest `?stress` (4 KIs, vorgespult) | `docs/testen.md` | `main.js` | – | – |
 | Messanzeige | `steuerung-oberflaeche` | `ui/perfmeter.js` | `core/loop.js` | `perfmeter` |
-| Ton, Musik, Lautstärke | `ton-speichern` | `audio/sound.js`, `audio/engines.js` | `audio/music.js` | `sound`, `music` |
+| Ton, Musik, Lautstärke | `ton-speichern` | `audio/sound.js`, `audio/engines.js`, `audio/engine-scene.js` | `audio/music.js` | `sound`, `music` |
 | Schneller Einstieg im Startmenü | `steuerung-oberflaeche` | `ui/menu/start.js` | `start-html.js`, `start-state.js`, `tools/smoke.mjs` | – |
 | Spielstand speichern und laden | `ton-speichern` | `game/savegame.js` | `core/snapshot.js`; `ui/saves.js` | `save`, `saves` |
 | Offline, Installation | `PRD.md` | `sw.js` | `manifest.json` | `assets` |

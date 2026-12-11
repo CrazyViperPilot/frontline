@@ -1,8 +1,9 @@
 // Ton (PRD §14): alle Geräusche werden mit WebAudio selbst erzeugt (Rauschen und Schwingungen), es gibt keine Audiodateien
-// und damit keine Lizenzfragen; offline sofort da. Reines Browser-Modul, nicht Teil der Simulation: liest game.effects,
-// Meldungen und das Wetter und ändert nichts am Spiel. Ein Schalter (HUD, Taste F2, Startmenü) schaltet alles ein oder aus.
+// und damit keine Lizenzfragen; offline sofort da. Das Browser-Modul liest Effekte, Meldungen, Wetter und Einheiten.
+// Ein Schalter (HUD, Taste F2, Startmenü) schaltet alles ein oder aus.
 
 import { Music, BATTLE_TYPES } from './music.js';
+import { Engines } from './engines.js';
 
 export const SOUND_KEY = 'frontline-ton';
 /** Lautstärke-Regler in Prozent (0–100) im Speicher: 'sfx' Geräusche, 'music' Musik (seit v5.68). */
@@ -49,7 +50,8 @@ function saveSoundOn(on) {
 
 const MASTER = 2; // Gesamtlautstärke
 const MAX_VOICES = 26; // gleichzeitige Einzelgeräusche (danach werden leise Schüsse verworfen)
-const AMBIENCE_EVERY = 0.25; // s zwischen zwei Ambiente-Berechnungen
+const AMBIENCE_EVERY = 0.25; // s zwischen zwei Wetterberechnungen
+const ENGINES_EVERY = 0.08; // s zwischen zwei räumlichen Fahrzeugmischungen
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -289,6 +291,7 @@ export class Sound {
     this.music = null;
     this.noiseBuf = null;
     this.amb = null;
+    this.engines = null;
     this.game = null;
     this.camera = null;
     this.team = 0;
@@ -297,6 +300,7 @@ export class Sound {
     this.voices = 0;
     this.held = false;
     this.ambIn = 0;
+    this.enginesIn = 0;
     this.thunderIn = 30;
     this.supported = !!ctx || typeof window !== 'undefined' && !!(window.AudioContext || window.webkitAudioContext);
     if (ctx) this.build();
@@ -323,6 +327,8 @@ export class Sound {
 
   /** Spiel anbinden (Kamera für Stereo-Position und Entfernung). */
   attach(game, camera, team) {
+    this.stopAmbience(true);
+    this.held = false;
     this.game = game;
     this.camera = camera;
     this.team = team;
@@ -337,7 +343,7 @@ export class Sound {
   detach() {
     this.game = null;
     this.camera = null;
-    this.setLevels(0, 0, 0, 0);
+    this.stopAmbience(true);
     this.music?.silence();
   }
 
@@ -346,7 +352,7 @@ export class Sound {
     if (save) saveSoundOn(this.on);
     if (this.on) this.unlock();
     else {
-      this.setLevels(0, 0, 0, 0);
+      this.stopAmbience(true);
       this.music?.silence();
       this.ctx?.suspend?.().catch?.(() => {});
     }
@@ -394,9 +400,13 @@ export class Sound {
     this.noiseBuf = buf;
     this.music = new Music(ctx, buf, this.levels.music);
     this.buildAmbience();
+    const engineMix = ctx.createGain();
+    engineMix.gain.value = 0.75; // Reserve für Meldungen und Effekte, wenn mehrere Motoren gleichzeitig laufen
+    engineMix.connect(this.master);
+    this.engines = new Engines(ctx, engineMix);
   }
 
-  /** Dauergeräusche (Regen, Wind, Hubschrauber, Fahrzeuge, Düsenjets): laufen immer, nur die Pegel ändern sich. */
+  /** Wettergeräusche für Regen und Wind, deren Pegel weich überblenden. */
   buildAmbience() {
     const ctx = this.ctx;
     const loop = (type, freq, q = 0.7) => {
@@ -438,80 +448,23 @@ export class Sound {
     const wf = loop('lowpass', 420);
     wf.connect(wind);
     lfo(0.13, 160, wf.frequency);
-    // Hubschrauber: dumpfes Rauschen im Rotortakt plus tiefer Ton
-    const heli = level();
-    const hAm = ctx.createGain();
-    hAm.gain.value = 0.55;
-    loop('lowpass', 360).connect(hAm);
-    hAm.connect(heli);
-    lfo(11, 0.45, hAm.gain);
-    const hOsc = ctx.createOscillator();
-    hOsc.frequency.value = 58;
-    const hg = ctx.createGain();
-    hg.gain.value = 0.2;
-    hOsc.connect(hg);
-    hg.connect(heli);
-    hOsc.start();
-    // Fahrzeuge: Dieselbrummen
-    const veh = level();
-    loop('lowpass', 160).connect(veh);
-    const vOsc = ctx.createOscillator();
-    vOsc.type = 'sawtooth';
-    vOsc.frequency.value = 46;
-    const vf = ctx.createBiquadFilter();
-    vf.type = 'lowpass';
-    vf.frequency.value = 120;
-    const vAm = ctx.createGain();
-    vAm.gain.value = 0.6;
-    vOsc.connect(vf);
-    vf.connect(vAm);
-    vAm.connect(veh);
-    lfo(8, 0.35, vAm.gain);
-    vOsc.start();
-    // Düsenjets (F-16, F-22, U-2): kein Rotortakt, sondern gleichmäßiges Strahltriebwerk. Tiefes Grollen (breites Rauschen bis
-    // 260 Hz), fauchender Schubstrahl (Bandpass um 1,1 kHz, langsam wandernd), dazu ein leiser Turbinenpfeifton (zwei leicht
-    // verstimmte Sinustöne, Höhe folgt dem Tempo, siehe setLevels).
-    const jet = level();
-    const jLow = ctx.createGain();
-    jLow.gain.value = 0.7;
-    loop('lowpass', 260).connect(jLow);
-    jLow.connect(jet);
-    const jHiss = loop('bandpass', 1100, 0.6);
-    const jHg = ctx.createGain();
-    jHg.gain.value = 0.55;
-    jHiss.connect(jHg);
-    jHg.connect(jet);
-    lfo(0.21, 180, jHiss.frequency); // Schub schwankt leicht, wirkt wie ein vorbeiziehender Strahl
-    const whine = [];
-    for (const f of [2600, 2614]) {
-      const o = ctx.createOscillator();
-      o.frequency.value = f;
-      const g = ctx.createGain();
-      g.gain.value = 0.035;
-      o.connect(g);
-      g.connect(jet);
-      o.start();
-      whine.push(o);
-    }
-    this.amb = { rain, wind, heli, veh, jet, whine };
+    this.amb = { rain, wind };
   }
 
-  /**
-   * Pegel der Dauergeräusche (0–1 je Art), weich überblendet. jet: Düsenjets; pitch (0–1): Anteil des Höchsttempos, hebt den
-   * Turbinenpfeifton (Rollen tief, Flug hoch).
-   */
-  setLevels(rain, wind, heli, veh, jet = 0, pitch = 0) {
+  /** Pegel der Wettergeräusche weich überblenden. */
+  setLevels(rain, wind) {
     if (!this.amb) return;
     const t = this.ctx.currentTime;
-    const set = (g, v) => g.gain.setTargetAtTime(v, t, 0.4);
-    set(this.amb.rain, rain);
-    set(this.amb.wind, wind);
-    set(this.amb.heli, heli);
-    set(this.amb.veh, veh);
-    if (this.amb.jet) {
-      set(this.amb.jet, jet);
-      this.amb.whine.forEach((o, k) => o.frequency.setTargetAtTime(1700 + 1300 * pitch + k * 14, t, 0.8));
-    }
+    this.amb.rain.gain.setTargetAtTime(rain, t, 0.4);
+    this.amb.wind.gain.setTargetAtTime(wind, t, 0.4);
+  }
+
+  /** Dauergeräusche ausblenden und beim nächsten laufenden Bild neu berechnen. */
+  stopAmbience(immediate = false) {
+    this.setLevels(0, 0);
+    this.engines?.silence(immediate);
+    this.ambIn = 0;
+    this.enginesIn = 0;
   }
 
   rv() {
@@ -588,10 +541,10 @@ export class Sound {
 
   // ---- Spiel ---------------------------------------------------------------------------
 
-  /** Entfernung und Stereo-Position eines Weltpunkts: { vol, pan } oder null, wenn zu weit weg oder im Nebel eines Gegners. */
+  /** Pegel, Stereo-Position und Klarheit eines Weltpunkts. Außer Reichweite oder im Gegnernebel gibt es keinen Klangort. */
   where(x, y, team) {
     const cam = this.camera;
-    if (!cam) return { vol: 1, pan: 0 };
+    if (!cam) return { vol: 1, pan: 0, clarity: 1 };
     if (team !== this.team && team !== -1 && !this.game.isVisible(this.team, x, y)) return null;
     const p = cam.worldToScreen(x, y);
     const hw = (cam.viewW || 800) / 2;
@@ -599,9 +552,11 @@ export class Sound {
     const dx = (p.x - hw) / hw;
     const dy = (p.y - hh) / hh;
     const off = Math.max(Math.abs(dx) - 1, Math.abs(dy) - 1, 0); // Abstand vom Bildrand in halben Bildbreiten
-    if (off > 1.2) return null;
+    if (!Number.isFinite(off) || off > 1.2) return null;
     const near = clamp(0.55 + 0.45 * (cam.zoom || 1), 0.55, 1.1);
-    return { vol: (1 - off / 1.2) * near, pan: clamp(dx, -1, 1) * 0.8 };
+    const focus = clamp(1 - Math.hypot(dx, dy) / 1.4, 0, 1);
+    const clarity = (0.62 + 0.38 * focus) * Math.min(1, near) * (1 - 0.65 * off / 1.2);
+    return { vol: (1 - off / 1.2) * near, pan: clamp(dx, -1, 1) * 0.8, clarity };
   }
 
   /** Ort-Geräusch am Weltpunkt (x, y). */
@@ -667,16 +622,17 @@ export class Sound {
 
   /** Spielende: Fanfare oder Trauermarsch. */
   end(won) {
+    this.stopAmbience();
     this.play(won ? 'win' : 'lose');
   }
 
-  /** Einmal je Bild: neue Effekte abholen, alle 0,25 s Dauergeräusche (Wetter, Hubschrauber, Fahrzeuge) und Donner nachführen. */
+  /** Neue Effekte je Bild abholen und die Wetter- und Fahrzeuggeräusche in ihren eigenen Takten nachführen. */
   update(dt, paused = false) {
     const game = this.game;
     if (!game || !this.on || !this.ctx) return;
     if (paused !== this.held) {
       this.held = paused;
-      if (paused) this.setLevels(0, 0, 0, 0);
+      if (paused) this.stopAmbience();
     }
     this.music.update(dt, game, paused); // Musik läuft auch in der Pause, nur leiser
     if (paused) return;
@@ -685,6 +641,12 @@ export class Sound {
       this.seen.add(e);
       this.effect(e);
       if (BATTLE_TYPES.has(e.type) && this.nearBattle(e)) this.music.hit(game.time);
+    }
+    if (game.winner !== null) return;
+    this.enginesIn -= dt;
+    if (this.enginesIn <= 0) {
+      this.enginesIn = Math.max(0, this.enginesIn + ENGINES_EVERY);
+      this.engines.update(game.units, (u) => this.where(u.x, u.y, u.team));
     }
     this.ambIn -= dt;
     if (this.ambIn > 0) return;
@@ -735,22 +697,6 @@ export class Sound {
         }
       }
     }
-    // Hubschrauber, Düsenjets und Fahrzeuge in Bildnähe, die sich bewegen (Jets rollend leiser als im Flug)
-    let heli = 0;
-    let veh = 0;
-    let jet = 0;
-    let pitch = 0;
-    for (const u of game.units) {
-      if (!u.alive || u.def.armor === 'inf' || !(u.speedNow > 4)) continue;
-      const loc = this.where(u.x, u.y, u.team);
-      if (!loc) continue;
-      if (u.def.jet) {
-        const p = Math.min(1, u.speedNow / u.def.speed);
-        jet += loc.vol * (0.35 + 0.65 * p);
-        pitch = Math.max(pitch, p);
-      } else if (u.def.air) heli += loc.vol;
-      else veh += loc.vol;
-    }
-    this.setLevels(rain * 0.2, wind * 0.16, Math.min(1, heli * 0.6) * 0.3, Math.min(1, veh * 0.25) * 0.28, Math.min(1, jet * 0.6) * 0.32, pitch);
+    this.setLevels(rain * 0.2, wind * 0.16);
   }
 }

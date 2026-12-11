@@ -2,6 +2,12 @@
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/`, `js/audio/`, `js/core/`, `js/editor/`. Pfade relativ zu `js/`.
 
+## audio/engines.js (9.6 KB)
+- class Engines – Positionsgebundene Fahrzeugstimmen mit begrenzter Zahl je Bauart
+  - constructor(ctx, out)
+  - update(units, locate) – Die im Ausschnitt lautesten Einheiten auswählen und bestehende Stimmen möglichs…
+  - silence(immediate) – Dauertöne beim Unterbrechen der Partie ausblenden
+
 ## audio/music.js (15 KB)
 - BATTLE_TYPES – Kampfeffekte (game.effects), die als Gefecht zählen: Schuss, Mündung, Einschlag…
 - class Music
@@ -24,7 +30,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - chime(freq, t) – Glockenspiel/Celesta (Weihnachtsmelodie): Sinus-Grundton mit hellem Oktav-Obert…
   - sleigh(t, accent) – Schellenkranz (Weihnachtsgefecht): kurzes helles Rauschen durch das hohe Bandfi…
 
-## audio/sound.js (25 KB)
+## audio/sound.js (23 KB)
 - SOUND_KEY
 - loadLevel(kind) – Lautstärke-Regler 0–1 aus dem Speicher (Standard: Geräusche 80 %, Musik 50 %)
 - saveLevel(kind, v) – Regler 0–1 speichern (als Prozent)
@@ -39,21 +45,22 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - applyLevels() – Regler auf die Ausgänge legen (Geräusche: Hauptpegel = MASTER × Regler; Musik:…
   - toggle()
   - build()
-  - buildAmbience() – Dauergeräusche (Regen, Wind, Hubschrauber, Fahrzeuge, Düsenjets): laufen immer,…
-  - setLevels(rain, wind, heli, veh, jet, pitch) – Pegel der Dauergeräusche (0–1 je Art), weich überblendet
+  - buildAmbience() – Wettergeräusche für Regen und Wind, deren Pegel weich überblenden
+  - setLevels(rain, wind) – Pegel der Wettergeräusche weich überblenden
+  - stopAmbience(immediate) – Dauergeräusche ausblenden und beim nächsten laufenden Bild neu berechnen
   - rv()
   - bus(vol, pan) – Ausgang mit Lautstärke und Stereo-Position
   - noise(t, dur, { type = 'lowpass', f0 = 1000, f1 = 0, q = 0.7, gain = 1, atk = 0.004, dest })
   - tone(t, dur, { type = 'sine', f0 = 440, f1 = 0, gain = 1, atk = 0.004, dest })
   - play(name, vol, pan, delay) – Spielt ein Geräusch
-  - where(x, y, team) – Entfernung und Stereo-Position eines Weltpunkts: { vol, pan } oder null, wenn z…
+  - where(x, y, team) – Pegel, Stereo-Position und Klarheit eines Weltpunkts
   - at(name, x, y, team, delay, boost) – Ort-Geräusch am Weltpunkt (x, y)
   - effect(e) – Neue Effekte des Spiels (Schüsse, Einschläge, Gefallene) in Geräusche übersetzen
   - message(ev) – Meldung für den Spieler (Text aus game.message)
   - order() – Bestätigung eines gegebenen Befehls (Marsch, Angriff …)
   - click()
   - end(won) – Spielende: Fanfare oder Trauermarsch
-  - update(dt, paused) – Einmal je Bild: neue Effekte abholen, alle 0,25 s Dauergeräusche (Wetter, Hubsc…
+  - update(dt, paused) – Neue Effekte je Bild abholen und die Wetter- und Fahrzeuggeräusche in ihren eig…
   - nearBattle(e) – Kampfeffekt im Bild der Kamera oder nahe eigener Einheiten/Gebäude (nur für die…
   - ambience()
 

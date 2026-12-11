@@ -1,0 +1,1 @@
+**Fahrzeugklang** (§14 „Ton“): Diesel, Kettenfahrzeuge, Jets und Hubschrauber haben eigene räumliche Motorgeräusche, die auf Fahrt, Flugphase, Kameraposition und Zoom reagieren. Turboprops und kleine Drohnen sind am eigenen Klang erkennbar.

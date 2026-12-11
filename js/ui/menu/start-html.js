@@ -117,7 +117,7 @@ function optionsHtml() {
         <div class="seg"><button type="button" data-sound="1">An</button><button type="button" data-sound="0">Aus</button></div>
       </div>
       <div class="field">
-        <span class="flabel" title="Lautstärke der Schüsse, Explosionen, Fahrzeuge und Meldungen; wirkt sofort">Geräusche</span>
+        <span class="flabel" title="Lautstärke für Schüsse, Explosionen, Motoren und Meldungen. Motorgeräusche wandern mit den Fahrzeugen durchs Stereobild.">Geräusche</span>
         ${volRow('sfx', loadLevel('sfx'))}
       </div>
       <div class="field">

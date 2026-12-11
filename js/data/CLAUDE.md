@@ -4,7 +4,7 @@ Nur Daten, kein DOM, jeder Wert mit deutschem Kommentar, was er bewirkt. Keine n
 Nach jeder Änderung `npm run docs` und `npm run test:quick`; PRD-Text und Hilfetexte auf die alte Zahl durchsuchen.
 
 - `balance.js` – alle globalen Spielzahlen; oben `QUICK` (Schnelleinstellungen), darunter `BALANCE` mit Inhaltsverzeichnis. `QUICK`, `BALANCE`
-- `units.js` – Einheiten und Waffen (Kosten, Ausbildungszeit, HP, Tempo, Sicht, `weapons[]`; Ausbaustufen mit `replaces`). `UNITS`
+- `units.js` – Einheiten und Waffen (Kosten, Ausbildungszeit, HP, Tempo, Sicht, `weapons[]`; Ausbaustufen mit `replaces`) und Kettenmodelle. `UNITS`, `hasTracks`
 - `buildings.js` – Gebäude (Größe, HP, Kosten, Bauzeit, Waffe, Flugabwehr, Taste im Baumenü). `BUILDINGS`
 - `research.js` – Forschungsbaum: Stufen, Stränge nach Einheiten, Preise, Zeiten, Wirkung je Einheitengruppe, Freischaltung von Einheiten (`unitReq`). `RESEARCH`
 - `ai.js` – Armee-KI-Werte (Wellen, Späher, Expansion, Kisten, Eroberung `CQ_*`), eine Konstante je Zeile. `MAX_PLACE`, `THREAT_RANGE`, `RESERVE`

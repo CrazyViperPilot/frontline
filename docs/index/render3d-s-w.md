@@ -72,7 +72,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## townstyles3d.js (43 KB)
 - townStyleBuilder(ck, level, style) – Bau-Funktion für 1 × 1-Stil >= 1, oder null (dann nutzt town3d.js sein Original)
 
-## tracks3d.js (8.8 KB)
+## tracks3d.js (8.7 KB)
 - trackMapSize(width, height, limit)
 - movementStamps(units, previous) – Zwei parallele Streifen je gefahrener Strecke, mit der Bewegungsrichtung statt…
 - class Tracks3D

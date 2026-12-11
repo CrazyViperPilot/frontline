@@ -6,7 +6,8 @@
 ## 14. Ton
 
 Alle Geräusche werden im Browser mit WebAudio **selbst erzeugt** (Rauschen und Schwingungen, `js/audio/sound.js`): keine Audiodateien, keine fremden Lizenzen, sofort offline da.
-Der Ton liest nur (`game.effects`, Meldungen, Wetter) und ändert nichts am Spiel; die Simulation hängt Effekten nur einen Hinweis `snd` an (Waffen-ID, Rüstungsklasse eines Gefallenen oder `building`).
+Der Ton liest `game.effects`, Meldungen, Wetter und Einheiten.
+Die Simulation hängt Effekten den Hinweis `snd` an (Waffen-ID, Rüstungsklasse eines Gefallenen oder `building`).
 
 - **Schalter:** Lautsprecher-Knopf oben (🔊/🔇), Taste **F2** und im Startmenü „Ton“ An/Aus; gemerkt unter `frontline-ton`, Standard An.
   Aus = der AudioContext schläft, kein Rechenaufwand (auch die Musik schweigt).
@@ -18,10 +19,14 @@ Der Ton liest nur (`game.effects`, Meldungen, Wetter) und ändert nichts am Spie
   damit Salven nicht nach Maschine klingen.
 - **Einschläge und Gefallene:** kleine, mittlere und große Explosion (Treffer einer Panzerabwehrwaffe, Fahrzeug, Einschlag/Gebäude), Soldaten leise, abgeschossene Hubschrauber mit Absturzpfeifen,
   abgefangene Granate als Zing.
-- **Dauergeräusche:** Regen, Wind (Schnee, Winter), Hubschrauber-Rotor,
-  Düsentriebwerk der Jets (F-16, F-22, U-2: tiefes Grollen, fauchender Schubstrahl und Turbinenpfeifen, das mit dem Tempo steigt;
-  rollend leiser als im Flug, kein Rotortakt) und Dieselbrummen fahrender Fahrzeuge im Bild; dazu im Regen gelegentlich Donner.
-  Pegel blenden weich über.
+- Regen und Wind (Schnee, Winter) blenden weich über. Im Regen donnert es gelegentlich.
+- Fahrzeugmotoren erzeugen Grundklang und eine zweite Schicht für Last und Bewegung (`js/audio/engines.js`).
+  Diesel klingt im Stand leise und wird beim Anfahren kräftiger. Kettenfahrzeuge bekommen mit der Fahrt ein metallisches Rasseln.
+  Jets pfeifen beim Rollen leise und fauchen beim Startlauf und im Flug. Hubschrauber haben im Schwebeflug einen hörbaren Rotortakt und
+  blenden beim Abheben und Landen weich über. Geparkte Flugzeuge und gelandete Hubschrauber sind stumm.
+  Die C-130 hat einen Turboprop-Klang, kleine Drohnen ein leises Surren.
+  Pro Hauptgruppe werden die zwei lautesten Fahrzeuge als einzelne Stereoquellen gemischt, bei Turboprops und Drohnen je eines.
+  Am Bildrand und beim Herauszoomen klingen sie leiser und dumpfer. Bei vielen lauten Fahrzeugen drosselt die Mischung die Motoren, damit Meldungen und Effekte hörbar bleiben.
 - **Meldungen:** Ausbildung fertig (zwei Töne), Bau fertig, Alarm bei „Basis wird angegriffen“, Münze bei Prämien, leiser Hinweiston für übrige Meldungen;
   Klick auf HUD-Knöpfe, Bestätigung von Marsch-, Angriffs- und Baubefehlen; Fanfare bei Sieg, Trauermarsch bei Niederlage.
 - **Musik (`js/audio/music.js`):** ein Stück in d-Moll, 96 BPM, Akkordfolge Dm – B♭ – F – C (je ein Takt, endlos).

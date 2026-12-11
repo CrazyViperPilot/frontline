@@ -180,14 +180,13 @@ Besonderheiten des Ordners). Claude Code lädt sie, sobald im Ordner gelesen wir
 | [`js/data/`](js/data/CLAUDE.md) | Spielwerte und Register (`QUICK`, `BALANCE`, `UNITS`, `CITY`, …) |
 | [`js/render/`](js/render/CLAUDE.md) | Darstellung, liest nur: gemalte Bilder, Iso, WebGL-Boden, Minimap |
 | [`js/render/layers/`](js/render/layers/CLAUDE.md) | Ebenen der Klasse `Renderer` (2D, Iso, Nebel, Overlays); Durchläufe als Listen in `passes.js` |
+| [`js/audio/`](js/audio/CLAUDE.md) | Geräusche, Fahrzeugmotoren und Musik per WebAudio |
 | [`js/ui/`](js/ui/CLAUDE.md) | Steuerung (`controller/`), HUD (`hud/`), Fenster, Spielstände |
 | [`js/ui/menu/`](js/ui/menu/CLAUDE.md) | Overlay-Menüs: Start, Pause, Hilfe, Ende, Konto |
 
 Kleine Ordner ohne eigene Datei:
 - `js/main.js` startet die Partie (`startGame`), Spielstände und Messanzeige; `js/version.js` (`GAME_VERSION`, schreibt `npm run release`).
 - `js/core/`: `loop.js` feste Schrittweite und Frames, `rng.js` Zufall je Seed (mulberry32), `snapshot.js` Objektgraph ↔ JSON (§8).
-- `js/audio/`: `sound.js` Ton per WebAudio (liest `game.effects`, Meldungen, Wetter; ein `Sound` für alle Partien in `main.js`),
-  `music.js` Hintergrundmusik, von `Sound` erzeugt und gesteuert. Beide ändern nichts an der Partie.
 - `js/editor/editor.js` + `editor.html`: Karteneditor; Kartenformat `js/game/mapdata.js`, Speichern im `localStorage` über `js/ui/mapstore.js`; `space.js` Platzprüfung.
 - Sonstiges: `sw.js` Service Worker (network-first, Präfix `frontline-`), `manifest.json`, `css/`, `icons/` (keine weiteren Bilddateien,
   alles gemalt), `tools/doc-tables.mjs` (Wertetabellen der PRD, `npm run docs`), `test/` (node --test), `api/` und `admin/` (PHP, Feature-Landkarte).

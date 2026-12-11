@@ -852,6 +852,12 @@ UNITS.tank2 = {
   cost: { money: 1200 }, // A1: 1000
 };
 
+// Fahrwerk der 3D-Modelle, gemeinsam für Bodenspuren und Fahrzeugklang.
+const TRACKED_MODELS = new Set(['tank', 'ifv', 'flak', 'sam', 'gepard', 'pzh', 'mlrs', 'recovery', 'bridgelayer', 'engineer', 'excavator']);
+
+/** Hat das sichtbare Modell der Einheit Ketten? */
+export const hasTracks = (u) => TRACKED_MODELS.has(u.def.model ?? u.type);
+
 // Abgeleitete Gesamtwerte aus den Waffen: größte Reichweite, bester Schaden je Klasse, Munitionswert des vollen Vorrats.
 for (const def of Object.values(UNITS)) {
   if (!def.weapons) continue;

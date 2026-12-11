@@ -24,13 +24,15 @@ test('Leistungs-Wache 3D: Kartenstadt (Seed 3) Draw-Calls, Dreiecke und grobe Fe
   t3.end();
   const fine = t3.stats('maptown');
   assert.ok(fine.houses >= 500, `erwartet ≥ 500 Kartenstadt-Gebäude, bekam ${fine.houses}`);
-  assert.ok(fine.calls <= 70, `Kartenstadt Draw-Calls ${fine.calls} über Grenze 70`);
+  // Grenzen seit Paket „Main grün“: zeitgenössische Stadt-Stile auf Zufallskarten (je Stil und Variante eine Geometrie), Daniel hat
+  // die volle Vielfalt gewählt; Seed 3 hat 127 Draw-Calls (vorher ≤ 70) und Schattenwerfer mit 318 000 Dreiecken (58 %)
+  assert.ok(fine.calls <= 135, `Kartenstadt Draw-Calls ${fine.calls} über Grenze 135`);
   assert.ok(fine.tris <= 620000, `Kartenstadt Dreiecke ${fine.tris} über Grenze 620 000`);
   // Schattenkarte (Paket „Schattenwerfer und Fernform 3D“): grobe Werfer, gleich viele Draw-Calls, gut die Hälfte weniger Dreiecke
   assert.ok(fine.casters >= 40, `nur ${fine.casters} grobe Werfer`);
   assert.ok(fine.shadowCalls <= fine.calls, `Schatten-Draw-Calls ${fine.shadowCalls} > ${fine.calls}`);
-  assert.ok(fine.shadowTris <= 300000, `Kartenstadt Schatten-Dreiecke ${fine.shadowTris} über Grenze 300 000`);
-  assert.ok(fine.shadowTris < fine.tris * 0.55, `grobe Werfer sparen zu wenig: ${fine.shadowTris} gegen ${fine.tris}`);
+  assert.ok(fine.shadowTris <= 340000, `Kartenstadt Schatten-Dreiecke ${fine.shadowTris} über Grenze 340 000`);
+  assert.ok(fine.shadowTris < fine.tris * 0.62, `grobe Werfer sparen zu wenig: ${fine.shadowTris} gegen ${fine.tris}`);
 
   // Grob (Zoom 0,4 < buildLod)
   t3.begin(FRAME, 0.4);

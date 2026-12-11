@@ -1,6 +1,7 @@
 // Kartendaten für Karteneditor und gespeicherte Karten: Format, Prüfung, feste Karten. Kein DOM, kein Speicher (Browser-Speicher: js/ui/mapstore.js).
 import { BALANCE } from '../data/balance.js';
 import { MAPGEN } from '../data/mapgen.js';
+import { CITY_HOUSE_STYLES } from '../data/housestyles.js';
 import { Grid } from './grid.js';
 import { findPath } from './pathfinding.js';
 import { Relief, reliefOf, reliefSize, shiftRelief } from './relief.js';
@@ -25,71 +26,7 @@ export const FIELD_CROPS = ['wheat', 'green', 'soil', 'rape']; // Ackerarten: We
 // alt Altbau, klinker Klinkerhaus, fach Fachwerkhaus, neu Neubau, platte5/platte10 Plattenbau, kamienica Mietshaus, villa Stadtvilla,
 // reihe Reihenhäuser, holz Holzhaus, farm Gehöft
 export const CLASSIC_HOUSE_STYLES = ['alt', 'kamienica', 'klinker', 'fach', 'neu', 'platte5', 'platte10', 'villa', 'reihe', 'holz', 'farm'];
-// Zeitgenössische Wohn- und Gewerbegebäude (DE/PL, 1×1 bis 8×4) aus der Spielerstadt (townstyles3d.js & townplots3d.js),
-// auch für Kartenstadt, Zufallskarten und Karteneditor: id, Name, Gruppe, Grundmaß w×h, Modell-Nennmaß bw×bh, Bauplan, Höhe tall.
-// Gruppen sky/office (Wolkenkratzer, Bürogebäude): Bauplan im Feld sky statt ck/lv/pw/ph/style.
-export const CITY_HOUSE_STYLES = [
-  // Wohnen kompakt (1×1)
-  { id: 'bauhaus', name: 'Bauhaus-Villa', group: 'res1', w: 80, h: 80, bw: 64, bh: 64, ck: 'res', lv: 1, pw: 1, ph: 1, style: 1, tall: 24 },
-  { id: 'stadthaus', name: 'Toskanahaus', group: 'res1', w: 80, h: 80, bw: 64, bh: 64, ck: 'res', lv: 1, pw: 1, ph: 1, style: 2, tall: 26 },
-  { id: 'siedlung', name: 'Siedlungshaus', group: 'res1', w: 80, h: 80, bw: 64, bh: 64, ck: 'res', lv: 1, pw: 1, ph: 1, style: 3, tall: 25 },
-  { id: 'sozialbau', name: 'Sozialbau (4G)', group: 'res1', w: 80, h: 80, bw: 64, bh: 64, ck: 'res', lv: 2, pw: 1, ph: 1, style: 1, tall: 44 },
-  { id: 'stadtvilla_mod', name: 'Stadtvilla (mod.)', group: 'res1', w: 80, h: 80, bw: 64, bh: 64, ck: 'res', lv: 2, pw: 1, ph: 1, style: 2, tall: 42 },
-  { id: 'gruenderzeit', name: 'Gründerzeit', group: 'res1', w: 80, h: 80, bw: 64, bh: 64, ck: 'res', lv: 2, pw: 1, ph: 1, style: 3, tall: 48 },
-  { id: 'platte_hoch', name: 'Sozialbau-Hochhaus', group: 'res1', w: 80, h: 80, bw: 64, bh: 64, ck: 'res', lv: 3, pw: 1, ph: 1, style: 1, tall: 74 },
-  { id: 'klinkerturm', name: 'Klinker-Wohnturm', group: 'res1', w: 80, h: 80, bw: 64, bh: 64, ck: 'res', lv: 3, pw: 1, ph: 1, style: 2, tall: 76 },
-  { id: 'terrassenhaus', name: 'Terrassen-Wohnhaus', group: 'res1', w: 80, h: 80, bw: 64, bh: 64, ck: 'res', lv: 3, pw: 1, ph: 1, style: 3, tall: 68 },
-  // Wohnen groß (2×1 & 2×2)
-  { id: 'parkvilla', name: 'Park-Villa (2×2)', group: 'resBig', w: 128, h: 128, bw: 128, bh: 128, ck: 'res', lv: 1, pw: 2, ph: 2, style: 0, tall: 34 },
-  { id: 'landhaus', name: 'Landhaus (2×2)', group: 'resBig', w: 128, h: 128, bw: 128, bh: 128, ck: 'res', lv: 1, pw: 2, ph: 2, style: 1, tall: 34 },
-  { id: 'reihenzeile', name: 'Reihenhaus-Zeile', group: 'resBig', w: 128, h: 64, bw: 128, bh: 64, ck: 'res', lv: 1, pw: 2, ph: 1, style: 0, tall: 28 },
-  { id: 'doppelvilla', name: 'Doppel-Stadtvillen', group: 'resBig', w: 128, h: 64, bw: 128, bh: 64, ck: 'res', lv: 1, pw: 2, ph: 1, style: 1, tall: 28 },
-  { id: 'wohnanlage', name: 'Wohnanlage (2×2)', group: 'resBig', w: 128, h: 128, bw: 128, bh: 128, ck: 'res', lv: 2, pw: 2, ph: 2, style: 0, tall: 44 },
-  { id: 'hofblock', name: 'Klinker-Hofblock (2×2)', group: 'resBig', w: 128, h: 128, bw: 128, bh: 128, ck: 'res', lv: 2, pw: 2, ph: 2, style: 1, tall: 44 },
-  { id: 'sozialriegel', name: 'Sozialbau-Riegel', group: 'resBig', w: 128, h: 64, bw: 128, bh: 64, ck: 'res', lv: 2, pw: 2, ph: 1, style: 0, tall: 46 },
-  { id: 'klinkerzeile', name: 'Klinker-Wohnzeile', group: 'resBig', w: 128, h: 64, bw: 128, bh: 64, ck: 'res', lv: 2, pw: 2, ph: 1, style: 1, tall: 46 },
-  { id: 'winkelplatte', name: 'Winkel-Plattenbau (2×2)', group: 'resBig', w: 128, h: 128, bw: 128, bh: 128, ck: 'res', lv: 3, pw: 2, ph: 2, style: 0, tall: 80 },
-  { id: 'wohntuerme', name: 'Wohnturm-Ensemble (2×2)', group: 'resBig', w: 128, h: 128, bw: 128, bh: 128, ck: 'res', lv: 3, pw: 2, ph: 2, style: 1, tall: 82 },
-  { id: 'platteriegel', name: 'Plattenbau-Riegel', group: 'resBig', w: 128, h: 64, bw: 128, bh: 64, ck: 'res', lv: 3, pw: 2, ph: 1, style: 0, tall: 78 },
-  { id: 'wohnriegel', name: 'Moderner Wohnriegel', group: 'resBig', w: 128, h: 64, bw: 128, bh: 64, ck: 'res', lv: 3, pw: 2, ph: 1, style: 1, tall: 76 },
-  // Gewerbe kompakt (1×1)
-  { id: 'baeckerei', name: 'Bäckerei / Pavillon', group: 'com1', w: 80, h: 80, bw: 64, bh: 64, ck: 'com', lv: 1, pw: 1, ph: 1, style: 1, tall: 20 },
-  { id: 'praxis', name: 'Büro-/Praxishaus', group: 'com1', w: 80, h: 80, bw: 64, bh: 64, ck: 'com', lv: 1, pw: 1, ph: 1, style: 2, tall: 26 },
-  { id: 'bistro', name: 'Klinker-Bistro', group: 'com1', w: 80, h: 80, bw: 64, bh: 64, ck: 'com', lv: 1, pw: 1, ph: 1, style: 3, tall: 24 },
-  { id: 'buero', name: 'Naturstein-Büro', group: 'com1', w: 80, h: 80, bw: 64, bh: 64, ck: 'com', lv: 2, pw: 1, ph: 1, style: 1, tall: 48 },
-  { id: 'hotel_klein', name: 'Boutique-Hotel', group: 'com1', w: 80, h: 80, bw: 64, bh: 64, ck: 'com', lv: 2, pw: 1, ph: 1, style: 2, tall: 48 },
-  { id: 'loft', name: 'Klinker-Loft', group: 'com1', w: 80, h: 80, bw: 64, bh: 64, ck: 'com', lv: 2, pw: 1, ph: 1, style: 3, tall: 46 },
-  { id: 'terrassenturm', name: 'Terrassen-Hochhaus', group: 'com1', w: 80, h: 80, bw: 64, bh: 64, ck: 'com', lv: 3, pw: 1, ph: 1, style: 1, tall: 112 },
-  { id: 'glasturm', name: 'Anthrazit-Glasturm', group: 'com1', w: 80, h: 80, bw: 64, bh: 64, ck: 'com', lv: 3, pw: 1, ph: 1, style: 2, tall: 118 },
-  { id: 'finanzturm', name: 'Finanzturm', group: 'com1', w: 80, h: 80, bw: 64, bh: 64, ck: 'com', lv: 3, pw: 1, ph: 1, style: 3, tall: 116 },
-  // Gewerbe groß & Einkaufszentren (2×1, 2×2, 4×4, 8×4)
-  { id: 'ladenzeile', name: 'Ladenzeile (2×1)', group: 'comBig', w: 128, h: 64, bw: 128, bh: 64, ck: 'com', lv: 1, pw: 2, ph: 1, style: 0, tall: 24 },
-  { id: 'tankstelle', name: 'Tankstelle (2×1)', group: 'comBig', w: 128, h: 64, bw: 128, bh: 64, ck: 'com', lv: 1, pw: 2, ph: 1, style: 1, tall: 24 },
-  { id: 'supermarkt', name: 'Supermarkt (2×2)', group: 'comBig', w: 128, h: 128, bw: 128, bh: 128, ck: 'com', lv: 1, pw: 2, ph: 2, style: 0, tall: 24 },
-  { id: 'autohaus', name: 'Autohaus (2×2)', group: 'comBig', w: 128, h: 128, bw: 128, bh: 128, ck: 'com', lv: 1, pw: 2, ph: 2, style: 1, tall: 24 },
-  { id: 'geschaeftshaus', name: 'Geschäftshaus (2×1)', group: 'comBig', w: 128, h: 64, bw: 128, bh: 64, ck: 'com', lv: 2, pw: 2, ph: 1, style: 0, tall: 48 },
-  { id: 'gewerbehof', name: 'Klinker-Gewerbehof', group: 'comBig', w: 128, h: 64, bw: 128, bh: 64, ck: 'com', lv: 2, pw: 2, ph: 1, style: 1, tall: 48 },
-  { id: 'buerokomplex', name: 'Bürokomplex (2×2)', group: 'comBig', w: 128, h: 128, bw: 128, bh: 128, ck: 'com', lv: 2, pw: 2, ph: 2, style: 0, tall: 58 },
-  { id: 'stadthotel', name: 'Stadthotel (2×2)', group: 'comBig', w: 128, h: 128, bw: 128, bh: 128, ck: 'com', lv: 2, pw: 2, ph: 2, style: 1, tall: 58 },
-  { id: 'bankzentrale', name: 'Bankzentrale (2×1)', group: 'comBig', w: 128, h: 64, bw: 128, bh: 64, ck: 'com', lv: 3, pw: 2, ph: 1, style: 0, tall: 110 },
-  { id: 'bueroblock', name: 'Terrassen-Büroblock', group: 'comBig', w: 128, h: 64, bw: 128, bh: 64, ck: 'com', lv: 3, pw: 2, ph: 1, style: 1, tall: 110 },
-  { id: 'doppelturm', name: 'Büro-Doppelturm (2×2)', group: 'comBig', w: 128, h: 128, bw: 128, bh: 128, ck: 'com', lv: 3, pw: 2, ph: 2, style: 0, tall: 134 },
-  { id: 'businessturm', name: 'Business-Turm (2×2)', group: 'comBig', w: 128, h: 128, bw: 128, bh: 128, ck: 'com', lv: 3, pw: 2, ph: 2, style: 1, tall: 134 },
-  { id: 'ekz_kompakt', name: 'Einkaufszentrum (4×4)', group: 'comBig', w: 256, h: 256, bw: 256, bh: 256, ck: 'com', lv: 2, pw: 4, ph: 4, style: 0, tall: 42 },
-  { id: 'fachmarkt', name: 'Fachmarktzentrum (4×4)', group: 'comBig', w: 256, h: 256, bw: 256, bh: 256, ck: 'com', lv: 1, pw: 4, ph: 4, style: 1, tall: 32 },
-  { id: 'galeria', name: 'Einkaufszentrum Galeria (8×4)', group: 'comBig', w: 512, h: 256, bw: 512, bh: 256, ck: 'com', lv: 2, pw: 8, ph: 4, style: 0, tall: 48 },
-  { id: 'citycenter', name: 'City Center (8×4)', group: 'comBig', w: 512, h: 256, bw: 512, bh: 256, ck: 'com', lv: 3, pw: 8, ph: 4, style: 1, tall: 58 },
-  // Großstadt (Paket „Office City“): nur Kartenstadt und Karteneditor, eigene Modelle (render3d/skyline3d.js, Bauplan sky), nie auf Zufallskarten
-  { id: 'wk_glas', name: 'Glas-Wolkenkratzer (2×2)', group: 'sky', w: 128, h: 128, bw: 128, bh: 128, ck: 'com', sky: 'glas', tall: 202 },
-  { id: 'wk_deco', name: 'Art-déco-Hochhaus (2×2)', group: 'sky', w: 128, h: 128, bw: 128, bh: 128, ck: 'com', sky: 'deco', tall: 200 },
-  { id: 'wk_prisma', name: 'Prisma-Turm (2×2)', group: 'sky', w: 128, h: 128, bw: 128, bh: 128, ck: 'com', sky: 'prisma', tall: 212 },
-  { id: 'wk_nadel', name: 'Nadelturm (1×1)', group: 'sky', w: 80, h: 80, bw: 64, bh: 64, ck: 'com', sky: 'nadel', tall: 168 },
-  { id: 'bu_riegel', name: 'Büroriegel (2×1)', group: 'office', w: 128, h: 64, bw: 128, bh: 64, ck: 'com', sky: 'riegel', tall: 56 },
-  { id: 'bu_kontor', name: 'Kontorhaus (2×1)', group: 'office', w: 128, h: 64, bw: 128, bh: 64, ck: 'com', sky: 'kontor', tall: 54 },
-  { id: 'bu_campus', name: 'Büro-Campus (2×2)', group: 'office', w: 128, h: 128, bw: 128, bh: 128, ck: 'com', sky: 'campus', tall: 37 },
-  { id: 'bu_wuerfel', name: 'Bürowürfel (1×1)', group: 'office', w: 80, h: 80, bw: 64, bh: 64, ck: 'com', sky: 'wuerfel', tall: 40 },
-  { id: 'bu_parkhaus', name: 'Parkhaus (2×1)', group: 'office', w: 128, h: 64, bw: 128, bh: 64, ck: 'com', sky: 'parkhaus', tall: 30 },
-];
+export { CITY_HOUSE_STYLES }; // Tabelle in js/data/housestyles.js (Regel 3)
 export const CITY_HOUSE_MAP = Object.fromEntries(CITY_HOUSE_STYLES.map((s) => [s.id, s]));
 export const HOUSE_STYLE_GROUPS = [
   ['classic', 'Klassik (Kartenstadt)'],

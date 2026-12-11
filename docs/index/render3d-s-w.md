@@ -59,20 +59,17 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - stats(name) – Gebäude, sichtbare Varianten (= Draw-Calls ohne Schattenkarte) und Dreiecke im…
   - dispose()
 
-## townplots3d.js (63 KB)
+## townplots3d.js (62 KB)
 - frame(long)
 - flatRoof(k, u0, u1, v0, v1, h, t, rim, deck)
 - winBand(k, face, plane, a0, a1, h0, h1, seed, { glass = '#3d617d', mullion = '#353c42', step = 4 })
 - glassBox(k, u0, u1, v0, v1, h0, h1, gl, seed, { fl = 7.4, mullion = null, band = '#d8e0e6', step = 3.8 })
 - line(k, u0, v0, u1, v1, col, w, h)
 - parkingRow(k, f, a0, a1, b0, b1, seed, { step = 11.5, skip = null, fill = … – Parkplatzreihe entlang Achse a (zwischen a0 und a1, Tiefe b0..b1) mit weißen Li…
-- townPlotTall(ck, level, pw, ph) – Höhe für Schild und Rauch über einem zusammengelegten Gebäude
 - townPlotKey(ck, level, pw, ph, style, variant)
 - townPlotGeometry(ck, level, pw, ph, style, variant, coarse)
 
 ## townstyles3d.js (43 KB)
-- TOWN_STYLES
-- TOWN_STYLE_COUNT – Anzahl der 1 × 1-Stile (inkl. Original 0) für eine Zellenart
 - townStyleBuilder(ck, level, style) – Bau-Funktion für 1 × 1-Stil >= 1, oder null (dann nutzt town3d.js sein Original)
 
 ## tracks3d.js (8.8 KB)
@@ -173,3 +170,4 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - weatherShares(w) – Anteile der Wetterarten am Bild (Übergang: das alte blendet aus, das neue ein)…
 - viewFrame(cam) – Bildachsen der Ansicht: Mitte (cx, cy), a = rechts im Bild, b = zum Betrachter…
 - heightRange(frame, heightAt, n) – Geländehöhe (Mindest- und Höchstwert) im Bildausschnitt: Raster aus Stichproben…
+- tileFor(frame, zLo, zHi, margin) – Kachel der Teilchen in Bildachsen: [a0, b0, Länge a, Länge b] so, dass jeder Pu…

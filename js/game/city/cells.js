@@ -70,11 +70,6 @@ export function isPart(c, i) {
   return !!p && p - 1 !== i;
 }
 
-/** Gehört Zelle i zu einem zusammengelegten Wohn- oder Gewerbegrundstück (mehr als eine Zelle)? */
-export function isPlot(c, i) {
-  return !!c.plot?.[i];
-}
-
 /** Breite und Höhe (Zellen) eines zusammengelegten Grundstücks am Anker a; [1, 1] sonst. */
 export function plotSize(c, a) {
   if (c.plot?.[a] !== a + 1) return [1, 1];

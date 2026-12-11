@@ -51,6 +51,7 @@ const ASSETS = [
   './js/data/buildings.js',
   './js/data/ai.js',
   './js/data/mapgen.js',
+  './js/data/housestyles.js',
   './js/data/props.js',
   './js/data/maps/index.js',
   './js/data/maps/east-europe-railway.js',

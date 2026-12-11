@@ -487,6 +487,11 @@ const MOD_RES_1X1 = ['bauhaus', 'stadthaus', 'siedlung', 'sozialbau', 'stadtvill
 function enrichModernTown(buildings, trees, parks, span, seed) {
   const M = TOWN.modern;
   if (!M || seed === undefined) return;
+  const [MW8, MH8] = M.mall8;
+  const [W21, H21] = M.b21;
+  const S22 = M.b22;
+  const S11 = M.b11;
+  const S44 = M.mall4;
   const mrng = makeRng((seed + M.salt) >>> 0);
   const pick = (arr) => arr[mrng.int(0, arr.length - 1)];
   const towers = TOWER_AT.flatMap((t) => [t, { x: W - t.x, y: H - t.y }]);
@@ -515,11 +520,11 @@ function enrichModernTown(buildings, trees, parks, span, seed) {
       const mx = (r.x0 + r.x1) / 2;
       const my = (r.y0 + r.y1) / 2;
       if (dist(mx, my, CX, CY) > ZONE_R - M.rimClear) continue;
-      if (blocked(mx, my - M.bigMallOffset, 512, 256)) continue;
-      clearRect(r.x0 + 8, r.x1 - 8, r.y0 + 8, r.y1 - 8);
-      addSym(mx, my - M.bigMallOffset, 512, 256, pick(MOD_COM_MALL8));
-      addSym(mx - M.bigSideX, my + M.bigSideY, 128, 128, pick(MOD_COM_2X2));
-      addSym(mx + M.bigSideX, my + M.bigSideY, 128, 128, pick(MOD_COM_2X2));
+      if (blocked(mx, my - M.bigMallOffset, MW8, MH8)) continue;
+      clearRect(r.x0 + M.bigInset, r.x1 - M.bigInset, r.y0 + M.bigInset, r.y1 - M.bigInset);
+      addSym(mx, my - M.bigMallOffset, MW8, MH8, pick(MOD_COM_MALL8));
+      addSym(mx - M.bigSideX, my + M.bigSideY, S22, S22, pick(MOD_COM_2X2));
+      addSym(mx + M.bigSideX, my + M.bigSideY, S22, S22, pick(MOD_COM_2X2));
       break;
     }
   }
@@ -528,6 +533,7 @@ function enrichModernTown(buildings, trees, parks, span, seed) {
   const inBig = (i, j) => BIG_BLOCKS.some((g) => i >= g.i && i <= g.i + 1 && j >= g.j && j <= g.j + 1);
   const P = M.pairOffset;
   const R = M.rowOffsetY;
+  const C = M.cornerOffset;
   for (let i = -span; i <= span; i++) {
     for (let j = -span; j <= span; j++) {
       if (i < 0 || (i === 0 && j <= 0)) continue;
@@ -535,31 +541,31 @@ function enrichModernTown(buildings, trees, parks, span, seed) {
       const bx = CX + i * BLOCK;
       const by = CY + j * BLOCK;
       if (dist(bx, by, CX, CY) > ZONE_R - TOWN.lotRim) continue;
-      if (inRail(by, 160)) continue;
-      if (parks.some((p) => Math.abs(p.x - bx) < 150 && Math.abs(p.y - by) < 150)) continue;
-      if (towers.some((t) => Math.abs(t.x - bx) < 220 && Math.abs(t.y - by) < 220)) continue;
+      if (inRail(by, M.railClear)) continue;
+      if (parks.some((p) => Math.abs(p.x - bx) < M.parkClear && Math.abs(p.y - by) < M.parkClear)) continue;
+      if (towers.some((t) => Math.abs(t.x - bx) < M.towerBlockClear && Math.abs(t.y - by) < M.towerBlockClear)) continue;
       if (mrng.next() >= M.blockChance) continue;
-      clearRect(bx - 156, bx + 156, by - 156, by + 156);
+      clearRect(bx - M.blockClear, bx + M.blockClear, by - M.blockClear, by + M.blockClear);
       const roll = mrng.next();
       if (roll < M.mall4Chance) {
-        addSym(bx, by, 256, 256, pick(MOD_COM_MALL4));
+        addSym(bx, by, S44, S44, pick(MOD_COM_MALL4));
       } else {
         const com = mrng.next() < M.comChance;
         const b22 = com ? MOD_COM_2X2 : MOD_RES_2X2;
         const b21 = com ? MOD_COM_2X1 : MOD_RES_2X1;
         const b11 = com ? MOD_COM_1X1 : MOD_RES_1X1;
-        if (mrng.next() < 0.55) {
+        if (mrng.next() < M.rowLayoutChance) {
           // 2×2-Hauptbau + 1×2-Riegel + 2×1-Zeile + 1×1-Eckhaus mit 56–72 px breiten Gassen
-          addSym(bx - P, by - P, 128, 128, pick(b22));
-          addSym(bx + R, by - P, 64, 128, pick(b21));
-          addSym(bx - P, by + R, 128, 64, pick(b21));
-          addSym(bx + 84, by + 84, 80, 80, pick(b11));
+          addSym(bx - P, by - P, S22, S22, pick(b22));
+          addSym(bx + R, by - P, H21, W21, pick(b21));
+          addSym(bx - P, by + R, W21, H21, pick(b21));
+          addSym(bx + C, by + C, S11, S11, pick(b11));
         } else {
           // Zwei diagonale 2×2-Bauten + zwei kompakte 1×1-Eckhäuser
-          addSym(bx - P, by - P, 128, 128, pick(b22));
-          addSym(bx + P, by + P, 128, 128, pick(b22));
-          addSym(bx + 84, by - 84, 80, 80, pick(b11));
-          addSym(bx - 84, by + 84, 80, 80, pick(b11));
+          addSym(bx - P, by - P, S22, S22, pick(b22));
+          addSym(bx + P, by + P, S22, S22, pick(b22));
+          addSym(bx + C, by - C, S11, S11, pick(b11));
+          addSym(bx - C, by + C, S11, S11, pick(b11));
         }
       }
     }

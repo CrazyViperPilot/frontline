@@ -16,12 +16,32 @@
   In 2D haben Gewerbe-Dächer Blau statt Grau.
   Kaserne (zwei Blöcke mit Satteldach und Fahne), Fabrikhalle (Halle mit Toren) und Heliport (Landeplatz mit „H“ und Turm) haben eigene Modelle.
   Die Symbole stimmen mit der Werkzeugleiste überein.
-- **Aussehen der Wohn- und Gewerbegebäude (1 × 1 und zusammengelegte Grundstücke):** Jedes Stadtgebäude hat je Ausbaustufe eigene 3D-Modelle (zeitgenössische Architektur wie in Deutschland und Polen, je drei Farbvarianten):
-  - **Wohnen 1 × 1** (vier Bauarten je Stufe, gemischt je Zelle): Stufe 1 Einfamilienhaus mit Satteldach und Garage, moderne Bauhaus-Villa mit Gartenpool, Stadthaus/Toskanahaus, Klinker-Siedlungshaus; Stufe 2 Doppelhaus mit Walmdach, Sozialbau-Wohnblock (sanierter Plattenbau, vier Geschosse), Mehrfamilien-Stadtvilla mit Staffelgeschoss, Gründerzeit-Mietshaus; Stufe 3 fünfgeschossiger Wohnblock, sieben­geschossiges Sozialbau-Plattenbau-Hochhaus, Klinker-Wohnturm, Terrassen-Wohnhaus.
-  - **Gewerbe 1 × 1** (vier Bauarten je Stufe, gemischt je Zelle): Stufe 1 Laden mit Markise und Café-Tischen, Nahversorger-/Bäckerei-Pavillon, modernes Büro-/Praxishaus, Klinker-Bistro; Stufe 2 Geschäftshaus mit zwei Läden und Werbetafel, Naturstein-&-Glas-Bürohaus, Boutique-Stadthotel, Klinker-Loft; Stufe 3 Bürohochhaus aus Glas, gestuftes Terrassen-Hochhaus, Anthrazit-Glas-&-Stahl-Turm, Naturstein-Finanzturm.
-  - **Zusammengelegte Grundstücke (`CITY.plots`, `js/game/city/plots.js`, `js/render3d/townplots3d.js`):** Benachbarte unbeschädigte Wohn- oder Gewerbezellen derselben Stufe wachsen deterministisch mit Zufallsstreuung zu größeren Gebäuden zusammen – bei **Gewerbe** u. a. `2 × 1`/`1 × 2` (Ladenzeile, Tankstelle, Geschäftshaus, Bankzentrale), `2 × 2` (Supermarkt mit Parkplatz, Autohaus, Bürokomplex mit Innenhof, Stadthotel, Büro-Doppelturm mit Skybridge, Business-Turm), `4 × 4` (Einkaufs-/Fachmarktzentrum) und `4 × 8`/`8 × 4` (großes Einkaufszentrum/Galeria mit Glas-Atrium und Parkplatz); bei **Wohnen** `2 × 1`/`1 × 2` (Reihenhaus-Zeile, Doppel-Stadtvillen, Sozialbau-Riegel, großer Plattenbau-Riegel) und `2 × 2` (Park-Villa mit Pool, Landhaus-Anwesen, Wohnanlage mit Innenhof, Winkel-Plattenbau, Wohnturm-Ensemble).
-    Wohnplätze, Arbeitsplätze, Strombedarf und Steuern entsprechen weiter der Zahl der belegten Zellen; als gemeinsames Ziel tragen sie `hp[Stufe] × (Breite × Höhe)^hpExp` Trefferpunkte. Wird ein solches Gebäude im Kampf zerstört, stürzen alle seine Zellen gleichzeitig zu Ruinen ein (bewusster Schwachpunkt); beim eigenen Räumen einer Einzelzelle trennt sich das Grundstück und die übrigen Zellen bleiben erhalten.
-  - **Konfliktzone & Karteneditor (`CITY_HOUSE_STYLES` in `js/game/mapdata.js`, `js/game/map.js`, `js/render3d/maptown3d.js`, `js/editor/editor.js`):** Alle zeitgenössischen Wohn-, Gewerbe- und Großgebäude (1 × 1 bis 8 × 4-Einkaufszentrum) sind im Karteneditor gruppiert wählbar und werden auf Zufallskarten punktsymmetrisch in moderne Quartiere und bebaute Großblöcke der Konfliktzone eingestreut (mit eigenen Besatzungs-HP und Plätzen ab 2 × 2 über `BALANCE.garrison.largeHouse`).
+- **Aussehen der Wohn- und Gewerbegebäude (1 × 1 und zusammengelegte Grundstücke):** Jedes Stadtgebäude hat je Ausbaustufe eigene 3D-Modelle
+  (zeitgenössische Architektur wie in Deutschland und Polen, je drei Farbvarianten):
+  - **Wohnen 1 × 1** (vier Bauarten je Stufe, gemischt je Zelle):
+    Stufe 1 Einfamilienhaus mit Satteldach und Garage, moderne Bauhaus-Villa mit Gartenpool, Stadthaus/Toskanahaus, Klinker-Siedlungshaus;
+    Stufe 2 Doppelhaus mit Walmdach, Sozialbau-Wohnblock (sanierter Plattenbau, vier Geschosse), Mehrfamilien-Stadtvilla mit Staffelgeschoss,
+    Gründerzeit-Mietshaus;
+    Stufe 3 fünfgeschossiger Wohnblock, sieben­geschossiges Sozialbau-Plattenbau-Hochhaus, Klinker-Wohnturm, Terrassen-Wohnhaus.
+  - **Gewerbe 1 × 1** (vier Bauarten je Stufe, gemischt je Zelle):
+    Stufe 1 Laden mit Markise und Café-Tischen, Nahversorger-/Bäckerei-Pavillon, modernes Büro-/Praxishaus, Klinker-Bistro;
+    Stufe 2 Geschäftshaus mit zwei Läden und Werbetafel, Naturstein-&-Glas-Bürohaus, Boutique-Stadthotel, Klinker-Loft;
+    Stufe 3 Bürohochhaus aus Glas, gestuftes Terrassen-Hochhaus, Anthrazit-Glas-&-Stahl-Turm, Naturstein-Finanzturm.
+  - **Zusammengelegte Grundstücke (`CITY.plots`, `js/game/city/plots.js`, `js/render3d/townplots3d.js`):**
+    Benachbarte unbeschädigte Wohn- oder Gewerbezellen derselben Stufe wachsen deterministisch mit Zufallsstreuung zu größeren Gebäuden zusammen.
+    Bei **Gewerbe** u. a. `2 × 1`/`1 × 2` (Ladenzeile, Tankstelle, Geschäftshaus, Bankzentrale),
+    `2 × 2` (Supermarkt mit Parkplatz, Autohaus, Bürokomplex mit Innenhof, Stadthotel, Büro-Doppelturm mit Skybridge, Business-Turm),
+    `4 × 4` (Einkaufs-/Fachmarktzentrum) und `4 × 8`/`8 × 4` (großes Einkaufszentrum/Galeria mit Glas-Atrium und Parkplatz).
+    Bei **Wohnen** `2 × 1`/`1 × 2` (Reihenhaus-Zeile, Doppel-Stadtvillen, Sozialbau-Riegel, großer Plattenbau-Riegel)
+    und `2 × 2` (Park-Villa mit Pool, Landhaus-Anwesen, Wohnanlage mit Innenhof, Winkel-Plattenbau, Wohnturm-Ensemble).
+    Wohnplätze, Arbeitsplätze, Strombedarf und Steuern entsprechen weiter der Zahl der belegten Zellen;
+    als gemeinsames Ziel tragen sie `hp[Stufe] × (Breite × Höhe)^hpExp` Trefferpunkte.
+    Wird ein solches Gebäude im Kampf zerstört, stürzen alle seine Zellen gleichzeitig zu Ruinen ein (bewusster Schwachpunkt);
+    beim eigenen Räumen einer Einzelzelle trennt sich das Grundstück und die übrigen Zellen bleiben erhalten.
+  - **Konfliktzone & Karteneditor (`CITY_HOUSE_STYLES` in `js/game/mapdata.js`, `js/game/map.js`, `js/render3d/maptown3d.js`, `js/editor/editor.js`):**
+    Alle zeitgenössischen Wohn-, Gewerbe- und Großgebäude (1 × 1 bis 8 × 4-Einkaufszentrum) sind im Karteneditor gruppiert wählbar.
+    Auf Zufallskarten werden sie punktsymmetrisch in moderne Quartiere und bebaute Großblöcke der Konfliktzone eingestreut,
+    mit eigenen Besatzungs-HP und Plätzen ab 2 × 2 über `BALANCE.garrison.largeHouse`.
   **Markt** Wochenmarkt mit Ständen um einen Brunnen → Markthalle mit Tonnendach (Kupfer mit Patina), Rundbogenfenstern und Fächerfenster → dazu Uhrturm mit goldener Kugel und Fahne.
   **Rechenzentrum** Datenhalle mit Leuchtband, Lüftern, Notstrom und Zaun → mit Antenne und Rückkühlern → mit gläsernem Leitstand (Band in Teamfarbe), Gittermast und Dieseltanks.
   **Krankenhaus** Klinik mit Fensterbändern, rotem Kreuz und Krankenwagen → drei Geschosse mit gläserner Eingangshalle → vier Geschosse mit Hubschrauber-Landeplatz auf dem Dach.

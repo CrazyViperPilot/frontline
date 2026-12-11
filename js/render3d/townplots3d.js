@@ -1106,23 +1106,6 @@ function pickBuilder(ck, lv, pw, ph) {
   return null;
 }
 
-/** Höhe für Schild und Rauch über einem zusammengelegten Gebäude. */
-export function townPlotTall(ck, level, pw, ph) {
-  const lv = clampLv(level);
-  const area = pw * ph;
-  if (ck === 'com') {
-    if (area >= 32) return [0, 38, 48, 58][lv];
-    if (area >= 16) return [0, 32, 42, 52][lv];
-    if (area >= 4) return [0, 24, 58, 134][lv];
-    return [0, 24, 48, 110][lv];
-  }
-  if (ck === 'res') {
-    if (area >= 4) return [0, 34, 44, 80][lv];
-    return [0, 28, 46, 78][lv];
-  }
-  return 44;
-}
-
 export function townPlotKey(ck, level, pw, ph, style, variant) {
   return `${ck}|${clampLv(level)}|${pw}x${ph}|s${style & 1}|v${variant % 3}`;
 }

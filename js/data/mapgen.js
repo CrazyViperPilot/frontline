@@ -271,6 +271,19 @@ export const MAPGEN = {
       pairOffset: 76, // Versatz (px) zweier 2×2-Gebäude im normalen 320×320-Block
       rowOffsetY: 92, // Versatz (px) einer 2×1-Zeile unterhalb zweier Gebäude im Block
       rimClear: 420, // Mindestabstand (px) eines großen Einkaufszentrum-Blocks vom Zonenrand
+      bigInset: 8, // Rand (px) innerhalb des Großblocks, der beim Räumen stehen bleibt
+      cornerOffset: 84, // Versatz (px) der 1×1-Eckhäuser von der Blockmitte
+      rowLayoutChance: 0.55, // Anteil moderner Blöcke mit Hauptbau, Riegel, Zeile und Eckhaus (sonst zwei diagonale 2×2-Bauten)
+      railClear: 160, // halbe Breite (px) des Bahnkorridors, in dem kein moderner Block entsteht
+      parkClear: 150, // Mindestabstand (px, je Achse) eines modernen Blocks von einem Park
+      towerBlockClear: 220, // Mindestabstand (px, je Achse) eines modernen Blocks von einem Wachturm
+      blockClear: 156, // halbe Kantenlänge (px) der Fläche, die ein moderner Block vorher räumt
+      // Grundmaße (px) der eingestreuten Gebäude wie CITY_HOUSE_STYLES (js/game/mapdata.js)
+      b11: 80, // 1×1
+      b21: [128, 64], // 2×1 (quer gestellt 1×2)
+      b22: 128, // 2×2
+      mall4: 256, // 4×4-Einkaufszentrum
+      mall8: [512, 256], // 8×4-Einkaufszentrum
     },
   },
   // Gebäude außerhalb der Zone

@@ -760,7 +760,7 @@ function com3Naturstein(k, o) {
 
 // ---------- Zuordnung (Stil 1 … 3; Stil 0 bleibt das Original in town3d.js) ----------
 
-export const TOWN_STYLES = {
+const TOWN_STYLES = {
   res: [
     [res1Villa, res1Stadthaus, res1Klinker],
     [res2Sozialbau, res2Stadtvilla, res2Mietshaus],
@@ -772,9 +772,6 @@ export const TOWN_STYLES = {
     [com3Gestuft, com3Anthrazit, com3Naturstein],
   ],
 };
-
-/** Anzahl der 1 × 1-Stile (inkl. Original 0) für eine Zellenart. */
-export const TOWN_STYLE_COUNT = { res: 4, com: 4 };
 
 /** Bau-Funktion für 1 × 1-Stil >= 1, oder null (dann nutzt town3d.js sein Original). */
 export function townStyleBuilder(ck, level, style) {

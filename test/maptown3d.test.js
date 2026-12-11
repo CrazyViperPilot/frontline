@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { generateMap } from '../js/game/map.js';
 import { FIXED_MAPS } from '../js/data/maps/index.js';
 import { setMapTown, mapPylons, q8, platteTop, PLATTE_FLOORS, HOUSE_TOP, HOUSE_TALL, houseTall, mapInfo } from '../js/render/maptown.js';
-import { HOUSE_STYLES } from '../js/game/mapdata.js';
+import { HOUSE_STYLES, CITY_HOUSE_MAP } from '../js/game/mapdata.js';
 import { TOWN_H } from '../js/render/iso.js';
 import { PYLON_TALL, PLANT_TALL } from '../js/render/landmarks.js';
 import { hasMapTown3d, mapTownGeometry, mapTownKey, mapTownScale, mapTownYaw, mapTownColor, Wires3D, MAP_KINDS } from '../js/render3d/maptown3d.js';
@@ -17,7 +17,9 @@ import { flat, trisOf } from './geohelp.js';
 // Bildhöhen der gemalten Bilder (maptown.js HOUSE_TALL, TALL; Wachturm 115 · k, Zug 36)
 const TALL = { alt: 52, klinker: 53, fach: 46, neu: 46, farm: 48, hall: 44, factory: 122, wall: 22, station: 60, platform: 34, plant: PLANT_TALL, tower: 115, train: 36, pylon: PYLON_TALL,
   platte5: platteTop(PLATTE_FLOORS.platte5), platte10: platteTop(PLATTE_FLOORS.platte10), ...HOUSE_TOP };
-const MAX_TRIS = { house: 3200, hall: 2000, factory: 2600, wall: 1200, train: 700, station: 3200, platform: 600, plant: 3600, tower: 1800, pylon: 1800 };
+// mall: Einkaufszentren ab 4 × 4 Zellen (MALL_AREA, 256 × 256 px) decken 16 bis 32 Häuser ab
+const MALL_AREA = 256 * 256;
+const MAX_TRIS = { house: 3200, mall: 6000, hall: 2000, factory: 2600, wall: 1200, train: 700, station: 3200, platform: 600, plant: 3600, tower: 1800, pylon: 1800 };
 
 const maps = [
   ['Seed 3', generateMap(3)],
@@ -89,7 +91,8 @@ test('Kartenstadt 3D: jede Variante ist gültige Geometrie, begrenzt in Dreiecke
     check(key, g);
     const tris = trisOf(g);
     const kind = b.kind;
-    assert.ok(tris <= MAX_TRIS[kind], `${key}: ${tris} Dreiecke (Grenze ${MAX_TRIS[kind]})`);
+    const maxTris = kind === 'house' && b.w * b.h >= MALL_AREA ? MAX_TRIS.mall : MAX_TRIS[kind];
+    assert.ok(tris <= maxTris, `${key}: ${tris} Dreiecke (Grenze ${maxTris})`);
     // Maße nach Streckung der Instanz (Häuser) im Maß des gemalten Bilds
     const sc = mapTownScale(b) ?? [1, 1];
     const bb = g.boundingBox;
@@ -97,14 +100,16 @@ test('Kartenstadt 3D: jede Variante ist gültige Geometrie, begrenzt in Dreiecke
     const z = bb.max.z;
     let style = kind;
     if (kind === 'house') style = key.split('|')[1];
-    const tall = TALL[style];
+    // zeitgenössische Stadt-Stile (CITY_HOUSE_STYLES, Schlüssel mcity|… und mplot|…): Dachhöhe aus mapdata.js
+    const tall = kind === 'house' && CITY_HOUSE_MAP[mapInfo(b).style] ? houseTall(b) : TALL[style];
     assert.ok(z <= tall + 3, `${key}: höchster Punkt ${z.toFixed(1)} über Bildhöhe ${tall}`);
     assert.ok(z >= tall * 0.55, `${key}: höchster Punkt ${z.toFixed(1)} weit unter Bildhöhe ${tall}`);
     if (kind === 'house') {
       const A = Math.max(q8(b.w), q8(b.h));
       const B = Math.min(q8(b.w), q8(b.h));
       assert.ok(ext[0] <= A / 2 + 3 && ext[1] <= B / 2 + 5, `${key}: Grundriss ${ext.map((v) => v.toFixed(1))} gegen ${A} × ${B}`);
-      assert.ok(ext[0] >= A / 2 - 8 && ext[1] >= B / 2 - 10, `${key}: Grundriss zu klein ${ext.map((v) => v.toFixed(1))} gegen ${A} × ${B}`);
+      // Stadt-Stile stehen wie in der Spielerstadt auf ihrem Grundstück mit Hof und Rand: nur die Obergrenze gilt
+      if (!CITY_HOUSE_MAP[mapInfo(b).style]) assert.ok(ext[0] >= A / 2 - 8 && ext[1] >= B / 2 - 10, `${key}: Grundriss zu klein ${ext.map((v) => v.toFixed(1))} gegen ${A} × ${B}`);
     } else if (['hall', 'factory', 'wall', 'station', 'platform', 'plant'].includes(kind)) {
       const A = Math.max(b.w, b.h);
       const B = Math.min(b.w, b.h);
@@ -114,20 +119,28 @@ test('Kartenstadt 3D: jede Variante ist gültige Geometrie, begrenzt in Dreiecke
   }
 });
 
-test('Kartenstadt 3D: Häuser teilen ≤ 15 Geometrien über Instanzfarbe, grobe Fernform spart Dreiecke', () => {
+test('Kartenstadt 3D: klassische Häuser teilen ≤ 15 Geometrien über Instanzfarbe, grobe Fernform spart Dreiecke', () => {
   const [, map] = maps[0];
   setMapTown(map);
   const houses = map.town.buildings.filter((b) => b.kind === 'house');
-  const keys = new Set(houses.map(mapTownKey));
+  // Klassische Kartenhäuser: wenige geteilte Geometrien, Vielfalt über die Instanzfarbe
+  const classic = houses.filter((b) => !CITY_HOUSE_MAP[mapInfo(b).style]);
+  const keys = new Set(classic.map(mapTownKey));
   assert.ok(keys.size <= 15, `${keys.size} Hausgeometrien (erwartet ≤ 15: 8, Plattenbau mit/ohne Wandbild, Hochhaus, Mietshaus, Villa, Reihe, Holz)`);
-  assert.ok(houses.length > keys.size * 15, 'zu wenig geteilt');
+  assert.ok(classic.length > keys.size * 10, 'zu wenig geteilt');
+  // Zeitgenössische Stadt-Stile (Paket „Konfliktzone & Karteneditor“) bringen je Stil und Variante eine eigene Geometrie:
+  // Daniel hat die volle Vielfalt gewählt (Paket „Main grün“), Seed 3 hat 79 Hausgeometrien; die Grenze fängt weiteres Wachstum ab
+  const all = new Set(houses.map(mapTownKey));
+  assert.ok(all.size <= 90, `${all.size} Hausgeometrien mit Stadt-Stilen (Grenze 90)`);
   const cols = new Set(houses.map(mapTownColor));
   assert.ok(cols.size >= 8, `nur ${cols.size} Hausfarben`);
   let fine = 0;
   let coarse = 0;
   for (const b of houses) {
     const [sx, sy] = mapTownScale(b);
-    assert.ok(sx > 0.7 && sx < 1.2 && sy > 0.7 && sy < 1.2, `Streckung ${sx} ${sy}`);
+    // Stadt-Stile: Modell-Nennmaß bw × bh (1 × 1: 64 px) auf dem Hausgrundstück der Karte (bis 96 px), also bis 1,5 gestreckt
+    const hi = CITY_HOUSE_MAP[mapInfo(b).style] ? 1.55 : 1.2;
+    assert.ok(sx > 0.7 && sx < hi && sy > 0.7 && sy < hi, `Streckung ${sx} ${sy}`);
     assert.equal(mapTownYaw(b), b.w >= b.h ? 0 : -Math.PI / 2);
     fine += trisOf(mapTownGeometry(b, false));
     const gc = mapTownGeometry(b, true);

@@ -7,7 +7,7 @@ import { plotSize, plotCells } from './cells.js';
 import { syncEntity, dropEntity } from './state.js';
 
 /** Stellt sicher, dass die Grundstücks-Felder auf Stadt c vorhanden sind (auch nach älteren Spielständen). */
-export function ensurePlots(c) {
+function ensurePlots(c) {
   const n = c.cols * c.rows;
   c.plot ??= new Int32Array(n);
   c.plotW ??= new Uint8Array(n);
@@ -46,11 +46,11 @@ function canFormPlot(c, q0, r0, w, h, kid, lv) {
           const er = (a - eq) / c.cols;
           if (eq < q0 || er < r0 || eq + ew > q0 + w || er + eh > r0 + h) return false; // kein teilweises Überlappen
           const ent = c.ents.get(a);
-          if (ent && ent.hp < ent.def.hp * 0.99) return false; // beschädigte Gebäude nie heimlich heilen
+          if (ent && ent.hp < ent.def.hp * CITY.plots.intactHp) return false; // beschädigte Gebäude nie heimlich heilen
         }
       } else {
         const ent = c.ents.get(j);
-        if (ent && ent.hp < ent.def.hp * 0.99) return false;
+        if (ent && ent.hp < ent.def.hp * CITY.plots.intactHp) return false;
       }
     }
   }
@@ -69,7 +69,7 @@ function isSoloRect(c, q0, r0, w, h, kid, lv) {
  * Zusammengelegtes Grundstück (q0, r0, w, h) anlegen: alle bisherigen Entities darin entfernen, Grundstücks-Arrays setzen,
  * gemeinsame Ziel-Entity am Anker (linke obere Ecke) anlegen.
  */
-export function formPlot(game, c, q0, r0, w, h, style = 0) {
+function formPlot(game, c, q0, r0, w, h, style = 0) {
   ensurePlots(c);
   const a = r0 * c.cols + q0;
   const oldAnchors = new Set();
@@ -103,7 +103,7 @@ export function unmergePlot(game, c, anchor) {
   if (!c.plot || c.plot[anchor] !== anchor + 1) return;
   const all = plotCells(c, anchor);
   const old = c.ents.get(anchor);
-  const frac = old && old.def.hp > 0 ? Math.max(0.01, Math.min(1, old.hp / old.def.hp)) : 1;
+  const frac = old && old.def.hp > 0 ? Math.max(CITY.plots.minHpFrac, Math.min(1, old.hp / old.def.hp)) : 1;
   dropEntity(game, c, anchor);
   for (const j of all) {
     c.plot[j] = 0;

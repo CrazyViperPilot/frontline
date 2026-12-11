@@ -15,6 +15,8 @@ const ALLOWED = {
   'ai/city/park.js': ['3', '3'], // Geometrie: Werksplätze 2 × 2 rund um den Bahnhof 3 × 3 (parkSlots)
   'game/aircraft.js': ['1e-6', '1e-6', '1e-6', '1e-6', '1e-6', '1e-6', '1e-6', '1e-9', '1e-9'], // Rechengenauigkeit
   'game/animals.js': ['2246822519'], // Seed-Mischung
+  'game/city/cells.js': ['16', '32', '4', '4'], // Grundstücksgrößen in Zellen (2 × 2, 4 × 4, 8 × 4) für den Anzeigenamen (plotName)
+  'game/city/plots.js': ['1274126177', '1274126177', '13', '1597334677', '16', '2147483647', '2246822519', '2654435761', '374761393', '4294967296', '668265263'], // Hash der Grundstücks-Streuung: Mischkonstanten, Verschiebungen, 2^32
   'game/city/economy.js': ['1e-6', '1e-6'], // Rechengenauigkeit
   'game/city/query.js': ['1e-6', '4'], // Rechengenauigkeit, Abfrage-Heuristik (Raster statt Liste)
   'game/city/state.js': ['1e9'], // „lange her“

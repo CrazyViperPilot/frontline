@@ -161,8 +161,9 @@ function clearRuins(game, c, id) {
     if (!merged) c.timer[i] = -CITY.ruinTime; // Großbau: die Mitte zählt die Zeit für alle Zellen
     c.ver++;
     game.addEffect('explosion', e.x, e.y, id, e.x, e.y, 'building'); // Team des Besitzers (wie game.cleanup): Gegner sehen sie nur mit Sicht
-    if (merged && all.length >= 4) {
-      const step = Math.max(1, Math.floor(all.length / 4));
+    const blasts = CITY.plots.collapseBlasts;
+    if (merged && all.length >= blasts) {
+      const step = Math.max(1, Math.floor(all.length / blasts));
       for (let k = 0; k < all.length; k += step) {
         const j = all[k];
         const col = j % c.cols;

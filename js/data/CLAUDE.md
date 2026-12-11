@@ -10,6 +10,7 @@ Nach jeder Änderung `npm run docs` und `npm run test:quick`; PRD-Text und Hilfe
 - `ai.js` – Armee-KI-Werte (Wellen, Späher, Expansion, Kisten, Eroberung `CQ_*`), eine Konstante je Zeile. `MAX_PLACE`, `THREAT_RANGE`, `RESERVE`
 - `props.js` – Props der Karte (Zäune, Mauern …): je Art Sperren, Überfahren, Deckung, Sicht, Trefferpunkte, Trümmer. `PROPS`
 - `mapgen.js` – Kartengenerator (Hügel, Seen, Fluss, Stadt, Häuser, Felder, Kisten-Abstände). `MAPGEN`
+- `housestyles.js` – Haustypen der Kartenstadt aus Spielerstadt und Großstadt (Maße, Bauplan, Dachhöhe). `CITY_HOUSE_STYLES`
 - `maps/index.js`, `east-europe-railway.js`, `village.js`, `office-city.js` – feste Karten (Startmenü), je Karte eine Datei aus `tools/maps/`. `FIXED_MAPS`
 - `city.js` – Stadt: Gebiet, Einwohner, Wachstum, Transport, Markt, Fliegerhorst, Ressourcenkette, Stadt-KI. `CITY` (`CITY.chain`, `CITY.ai`)
 - `citykinds.js` – Register der Stadtzellenarten (feste `id`, Name, Werkzeug, Farbe, Preis, Größe, Strom, Rolle); importiert nichts. `CITY_KINDS`, `KINDS`, `KIND_ID`, `WORKS`

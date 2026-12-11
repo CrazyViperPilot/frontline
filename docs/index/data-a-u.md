@@ -134,7 +134,10 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - IMPORTS – Rohwaren (Paket „Import“): kommen von außerhalb der Karte über eine eigene Stra…
 - IMPORT_GOODS – Rohwaren in der Reihenfolge des Registers
 
-## mapgen.js (30 KB)
+## housestyles.js (9.0 KB)
+- CITY_HOUSE_STYLES – Haustypen der Kartenstadt aus der Spielerstadt und der Großstadt (Karteneditor,…
+
+## mapgen.js (31 KB)
 - MAPGEN – Werte des Kartengenerators (js/game/map.js, landscape.js, relief.js, river.js,…
 
 ## props.js (24 KB)

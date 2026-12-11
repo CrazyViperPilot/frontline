@@ -12,11 +12,11 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - generateMap(seed, { river = false, players = 2 }) – Erzeugt eine Karte
 - townBigBlocks() – Innenflächen der großen Blöcke der Zonenstadt in px {x0, y0, x1, y1, empty} (Te…
 
-## mapdata.js (31 KB)
+## mapdata.js (23 KB)
 - MAX_CRATES – Versorgungskisten je Karte
 - FIELD_CROPS – Ackerarten: Weizen, junge Saat, gepflügt, Raps
 - CLASSIC_HOUSE_STYLES – Haustypen der Kartenstadt, im Karteneditor einzeln wählbar (Feld style eines Ha…
-- CITY_HOUSE_STYLES – Zeitgenössische Wohn- und Gewerbegebäude (DE/PL, 1×1 bis 8×4) aus der Spielerst…
+- CITY_HOUSE_STYLES – Tabelle in js/data/housestyles.js (Regel 3)
 - CITY_HOUSE_MAP
 - HOUSE_STYLE_GROUPS
 - HOUSE_STYLES

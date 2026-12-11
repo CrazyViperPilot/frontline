@@ -121,7 +121,7 @@ npm run bench3d -- --scene wald --frames 30 --by   # eine Szene, kürzer, Upload
 - Doku-Wächter (`test/docs.test.js`, `test/featuremap.test.js`): Bezeichner in Backticks der Ordner-CLAUDE.md, von docs/architektur/ und
   docs/rezepte/ gibt es im Code, Datenpfade (`BALANCE.…`, Platzhalter `<…>` und `*`) lösen sich auf, genannte Testdateien, Index-Dateien
   und die Spalten der Feature-Landkarte existieren. Bei einem Fund die Doku korrigieren, nicht den Code.
-- `test/perf3d.test.js` (Leistungs-Wache 3D): prüft deterministisch in Node ohne Browser die Grenzwerte fester 3D-Szenen (Seed-3-Kartenstadt ≤ 70 Draw-Calls / ≤ 620 000 Dreiecke, grob < 65 %, Schattenkarte mit groben Werfern ≤ 300 000 Dreiecke und < 55 %; 200 Einheiten ≤ 12 Draw-Calls / ≤ 160 000 Dreiecke; 40 Wracks ≤ 20 Draw-Calls; Stadthäuser/Werke grob < 78 %).
+- `test/perf3d.test.js` (Leistungs-Wache 3D): prüft deterministisch in Node ohne Browser die Grenzwerte fester 3D-Szenen (Seed-3-Kartenstadt ≤ 135 Draw-Calls / ≤ 620 000 Dreiecke, grob < 65 %, Schattenkarte mit groben Werfern ≤ 340 000 Dreiecke und < 62 %; 200 Einheiten ≤ 12 Draw-Calls / ≤ 160 000 Dreiecke; 40 Wracks ≤ 20 Draw-Calls; Stadthäuser/Werke grob < 78 %).
 - `test/schattenwerfer3d.test.js` (Schattenwerfer und Fernform 3D): grober Gebäude-Werfer nur auf `CAST` mit geteilter Matrix, Kleinkram ohne Schatten auf Mittel, Busch-Fernform und Natur-Cache, Schatten-Signatur.
 - `test/bench3d.test.js` (Leistungsmessung 3D): Billboards und Brücken laden bei gleichem Zustand nichts hoch, Rauchtest von `tools/bench3d.mjs`.
 - `test/altlasten.test.js` (Altlasten-Bremse): zählt „seit v…“-Vermerke (js/; tools/ + test/) und Exporte ohne Nutzer (`npm run deadcode`) gegen Obergrenzen; nach dem Aufräumen die Konstanten im Testkopf senken.

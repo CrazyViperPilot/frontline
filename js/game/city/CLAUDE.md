@@ -10,7 +10,7 @@ Regeln: PRD §15 (`docs/prd/stadt*.md`), Werte `js/data/city.js`, `citykinds.js`
 - `create.js` – Erzeugung und Startviertel. `createCity`, `ownCells`
 - `clearing.js` – Bäume fällen, Abriss. `demolish`, `treeGone`, `clearableAt`
 - `commands.js` – Befehle `city`, `cityUpgrade`, `trade`. `cmdCity`, `digCityCell`, `cmdCityUpgrade`, `cmdTrade`
-- `plots.js` – Zusammengelegte Wohn-/Gewerbegrundstücke (2 × 1 bis 4 × 8). `mergePlots`, `formPlot`, `unmergePlot`
+- `plots.js` – Zusammengelegte Wohn-/Gewerbegrundstücke (2 × 1 bis 4 × 8). `mergePlots`, `unmergePlot`
 - `economy.js` – Wirtschaftsschritt mit Einfuhr und Werken. `updateCity`
 - `care.js` – Heilen und Reparieren. `careOf`, `updateCare`
 

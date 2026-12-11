@@ -320,6 +320,9 @@ export const CITY = {
   // größeres Gebäude (z. B. 2 × 2 Supermarkt/Bürokomplex/Park-Villa, 4 × 8 Einkaufszentrum). Fällt es, stürzen alle seine Zellen ein.
   // chance: Grundwahrscheinlichkeit je Kandidat (deterministisch aus Lage und Seed), solo: wenn der Block genau frei steht; styles: Varianten je Größe.
   plots: {
+    intactHp: 0.99, // ab diesem Anteil der vollen Trefferpunkte gilt eine Zelle als unbeschädigt und darf zusammenwachsen
+    minHpFrac: 0.01, // kleinster Anteil der Trefferpunkte, den ein neu zusammengelegtes oder getrenntes Gebäude übernimmt
+    collapseBlasts: 4, // Explosionen beim Einsturz eines zusammengelegten Gebäudes (über seine Zellen verteilt)
     hpExp: 0.5, // Trefferpunkte = hp[Stufe] × (Breite × Höhe)^hpExp (2 × 2 = 2×, 4 × 8 ≈ 5,7×; bewusster Schwachpunkt gegenüber Einzelhäusern)
     com: [
       { w: 8, h: 4, chance: 0.95, solo: 1, styles: 2 }, // Großes Einkaufszentrum (waagrecht)

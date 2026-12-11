@@ -162,8 +162,9 @@ const SFX = {
   flak: {
     vol: 0.8, gap: 0.08,
     play(a, t, d) {
-      a.noise(t, 0.12, { type: 'bandpass', f0: 1500, f1: 600, q: 1.2, gain: 0.8, dest: d });
-      a.tone(t, 0.1, { type: 'square', f0: 260, f1: 90, gain: 0.25, dest: d });
+      const r = a.rv();
+      a.noise(t, 0.12, { type: 'bandpass', f0: 1500 * r, f1: 600, q: 1.2, gain: 0.8, dest: d });
+      a.tone(t, 0.1, { type: 'square', f0: 260 * r, f1: 90, gain: 0.25, dest: d });
     },
   },
   sam: {
@@ -176,8 +177,9 @@ const SFX = {
   base: {
     vol: 0.7, gap: 0.05,
     play(a, t, d) {
-      a.noise(t, 0.08, { type: 'bandpass', f0: 2200, f1: 1000, q: 0.7, gain: 0.7, dest: d });
-      a.tone(t, 0.06, { f0: 170, f1: 70, gain: 0.5, dest: d });
+      const r = a.rv();
+      a.noise(t, 0.08, { type: 'bandpass', f0: 2200 * r, f1: 1000, q: 0.7, gain: 0.7, dest: d });
+      a.tone(t, 0.06, { f0: 170 * r, f1: 70, gain: 0.5, dest: d });
     },
   },
   mortar: {
@@ -190,7 +192,7 @@ const SFX = {
   },
   // Panzerhaubitze (155 mm): wuchtiger Mündungsriss, tiefer Druckschlag, Rohrklang und langes Tal-Echo
   howitzerShot: {
-    vol: 1, gap: 0.14,
+    vol: 1, gap: 0.14, dur: 0.9,
     play(a, t, d) {
       const r = a.rv();
       a.noise(t, 0.075, { type: 'highpass', f0: 1380 * r, f1: 520, q: 0.6, gain: 0.72, atk: 0.001, dest: d });
@@ -203,7 +205,7 @@ const SFX = {
   },
   // Endanflug einer 155-mm-Artilleriegranate: anschwellendes Luftstrom-Pfeifen bis zum Aufschlag
   howitzerIncoming: {
-    vol: 0.58, gap: 0.26,
+    vol: 0.58, gap: 0.26, dur: 0.37,
     play(a, t, d) {
       const r = a.rv();
       a.noise(t, 0.37, { type: 'bandpass', f0: 1550 * r, f1: 520, q: 1.7, gain: 0.48, atk: 0.29, dest: d });
@@ -212,7 +214,7 @@ const SFX = {
   },
   // Raketenwerferfahrzeug (MLRS 227 mm): Zündstoß im Werferrohr, reißendes Feststoff-Fauchen und tiefes Schubgrollen
   mlrsShot: {
-    vol: 0.92, gap: 0.14,
+    vol: 0.92, gap: 0.14, dur: 0.7,
     play(a, t, d) {
       const r = a.rv();
       a.tone(t, 0.12, { type: 'triangle', f0: 148 * r, f1: 48, gain: 0.58, atk: 0.002, dest: d }); // Zündstoß
@@ -224,7 +226,7 @@ const SFX = {
   },
   // Endanflug einer 227-mm-Rakete: kurzes, scharfes Heranzischen vor dem Einschlag
   mlrsIncoming: {
-    vol: 0.48, gap: 0.18,
+    vol: 0.48, gap: 0.18, dur: 0.27,
     play(a, t, d) {
       const r = a.rv();
       a.noise(t, 0.27, { type: 'bandpass', f0: 2200 * r, f1: 620, q: 1.35, gain: 0.46, atk: 0.21, dest: d });
@@ -233,14 +235,14 @@ const SFX = {
   },
   // Explosionen: klein (Treffer einer Panzerabwehrwaffe), mittel (Fahrzeug), groß (Einschlag, Gebäude), Artillerie & MLRS
   boomS: {
-    vol: 0.6, gap: 0.06,
+    vol: 0.6, gap: 0.06, dur: 0.35,
     play(a, t, d) {
       a.noise(t, 0.3, { type: 'lowpass', f0: 2500, f1: 200, q: 0.6, gain: 0.9, dest: d });
       a.tone(t, 0.3, { f0: 95, f1: 35, gain: 0.8, dest: d });
     },
   },
   boomM: {
-    vol: 0.8, gap: 0.08,
+    vol: 0.8, gap: 0.08, dur: 0.65,
     play(a, t, d) {
       a.noise(t, 0.6, { type: 'lowpass', f0: 2200, f1: 150, q: 0.6, gain: 1, dest: d });
       a.tone(t, 0.6, { f0: 80, f1: 26, gain: 1, dest: d });
@@ -258,7 +260,7 @@ const SFX = {
   },
   // 155-mm-Artillerieeinschlag: harter Aufschlagriss, schwere Druckwelle, seismischer Tiefbass, Splitterauswurf und langes Grollen
   howitzerImpact: {
-    vol: 1, gap: 0.12,
+    vol: 1, gap: 0.12, dur: 1.2,
     play(a, t, d) {
       const r = a.rv();
       a.noise(t, 0.095, { type: 'highpass', f0: 2200 * r, f1: 680, q: 0.58, gain: 0.82, atk: 0.001, dest: d }); // Aufschlagknall
@@ -383,6 +385,14 @@ const INCOMING = {
 };
 /** Todesgeräusch je Rüstungsklasse; Soldaten leise, Fahrzeuge mit Explosion, Hubschrauber mit Absturz. */
 const DEATH = { inf: 'dieInf', light: 'boomM', heavy: 'boomL', air: 'dieAir' };
+/** Polyphonie-Kategorien für Gefechtsgeräusche: begrenzt gleichzeitige Stimmen je Klasse, damit der Mix in großen Schlachten klar bleibt. */
+const CATEGORY = {
+  boomS: 'explosion', boomM: 'explosion', boomL: 'explosion', howitzerImpact: 'explosion', mlrsImpact: 'explosion', dieAir: 'explosion',
+  rifle: 'rapid', smg: 'rapid', mg: 'rapid', tankMg: 'rapid', ifvMg: 'rapid', flak: 'rapid', base: 'rapid',
+  cannon: 'heavy', tankCannon: 'heavy', grenade: 'heavy', rpg: 'heavy', rocket: 'heavy', sam: 'heavy', mortar: 'heavy', howitzerShot: 'heavy', mlrsShot: 'heavy', sniper: 'heavy',
+};
+const CAT_LIMIT = { explosion: 5, rapid: 6, heavy: 6 };
+const CAT_HOLD = { explosion: 0.9, rapid: 0.14, heavy: 0.55 };
 
 export class Sound {
   /** `ctx`: nur für Tests (fertiger AudioContext, z. B. OfflineAudioContext). */
@@ -391,6 +401,7 @@ export class Sound {
     this.levels = { sfx: loadLevel('sfx'), music: loadLevel('music') };
     this.ctx = ctx;
     this.master = null;
+    this.worldFilter = null;
     this.music = null;
     this.noiseBuf = null;
     this.amb = null;
@@ -399,8 +410,9 @@ export class Sound {
     this.camera = null;
     this.team = 0;
     this.seen = new WeakSet();
+    this.busNodes = new WeakMap();
     this.lastAt = {};
-    this.voices = 0;
+    this.active = [];
     this.held = false;
     this.ambIn = 0;
     this.enginesIn = 0;
@@ -436,6 +448,8 @@ export class Sound {
     this.camera = camera;
     this.team = team;
     this.seen = new WeakSet();
+    this.lastAt = {};
+    this.active = [];
     this.thunderIn = rnd(15, 45);
     this.levels = { sfx: loadLevel('sfx'), music: loadLevel('music') };
     this.applyLevels();
@@ -490,12 +504,17 @@ export class Sound {
     this.master = ctx.createGain();
     this.master.gain.value = MASTER * this.levels.sfx;
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -12;
+    comp.threshold.value = -16;
     comp.ratio.value = 6;
-    comp.attack.value = 0.003;
-    comp.release.value = 0.2;
+    comp.attack.value = 0.004;
+    comp.release.value = 0.16;
     this.master.connect(comp);
     comp.connect(ctx.destination);
+    this.worldFilter = ctx.createBiquadFilter();
+    this.worldFilter.type = 'lowpass';
+    this.worldFilter.frequency.value = 18000;
+    this.worldFilter.Q.value = 0;
+    this.worldFilter.connect(this.master);
     const len = Math.floor(ctx.sampleRate * 3);
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const data = buf.getChannelData(0);
@@ -574,18 +593,45 @@ export class Sound {
     return rnd(0.92, 1.08); // kleine Tonhöhenschwankung, damit Salven nicht nach Maschine klingen
   }
 
-  /** Ausgang mit Lautstärke und Stereo-Position. */
-  bus(vol, pan) {
+  /** Ausgang mit Lautstärke, Stereo-Position und optionaler Entfernungsdämpfung. */
+  bus(vol, pan, clarity = 1, world = false) {
     const ctx = this.ctx;
     const g = ctx.createGain();
     g.gain.value = vol;
+    const nodes = [g];
+    let tail = g;
+    if (world && clarity < 0.96) {
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 1400 * (18000 / 1400) ** clamp(clarity, 0, 1);
+      lp.Q.value = 0;
+      tail.connect(lp);
+      tail = lp;
+      nodes.push(lp);
+    }
     if (ctx.createStereoPanner) {
       const p = ctx.createStereoPanner();
       p.pan.value = pan;
-      g.connect(p);
-      p.connect(this.master);
-    } else g.connect(this.master);
+      tail.connect(p);
+      tail = p;
+      nodes.push(p);
+    }
+    tail.connect(world && this.worldFilter ? this.worldFilter : this.master);
+    this.busNodes.set(g, { refs: 0, nodes });
     return g;
+  }
+
+  /** Beendete One-Shot-Knoten (und ihren Ausgangs-Bus nach der letzten Schicht) sauber trennen. */
+  trackEnd(src, nodes, dest) {
+    const bus = this.busNodes.get(dest);
+    if (bus) bus.refs++;
+    src.onended = () => {
+      for (const n of nodes) n.disconnect();
+      if (bus && --bus.refs <= 0) {
+        this.busNodes.delete(dest);
+        for (const n of bus.nodes) n.disconnect();
+      }
+    };
   }
 
   noise(t, dur, { type = 'lowpass', f0 = 1000, f1 = 0, q = 0.7, gain = 1, atk = 0.004, dest }) {
@@ -604,6 +650,7 @@ export class Sound {
     src.connect(f);
     f.connect(g);
     g.connect(dest);
+    this.trackEnd(src, [src, f, g], dest);
     src.start(t, rnd(0, Math.max(0, 3 - dur - 0.1)));
     src.stop(t + dur + 0.05);
   }
@@ -620,26 +667,33 @@ export class Sound {
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g);
     g.connect(dest);
+    this.trackEnd(o, [o, g], dest);
     o.start(t);
     o.stop(t + dur + 0.05);
   }
 
   /**
-   * Spielt ein Geräusch. `vol` = Entfernungsfaktor 0–1, `pan` −1…1, `delay` s. Gleiche Geräusche dichter als `gap` und mehr als
-   * MAX_VOICES gleichzeitige Geräusche werden verworfen (Gefechtslärm bleibt schlank, Explosionen haben Vorrang).
+   * Spielt ein Geräusch. `vol` = Entfernungsfaktor 0–1, `pan` −1…1, `delay` s, `clarity` 0–1 (Höhenklarheit nach Abstand).
+   * Gleiche Geräusche dichter als `gap`, volle Kategorien (Explosionen, Dauerfeuer, schwere Waffen) und mehr als MAX_VOICES
+   * gleichzeitige Geräusche werden verworfen (Gefechtslärm bleibt klar, schwere Explosionen haben Vorrang).
    */
-  play(name, vol = 1, pan = 0, delay = 0) {
+  play(name, vol = 1, pan = 0, delay = 0, clarity = 1, world = false) {
     const def = SFX[name];
     if (!def || !this.on || !this.ctx || vol < 0.02) return;
     const now = this.ctx.currentTime;
     const t0 = now + delay;
     if (t0 - (this.lastAt[name] ?? -1e9) < def.gap) return;
+    this.active = this.active.filter((v) => v.until > now);
     const loud = def.vol >= 0.8;
-    if (this.voices >= (loud ? MAX_VOICES + 10 : MAX_VOICES)) return;
+    if (this.active.length >= (loud ? MAX_VOICES + 10 : MAX_VOICES)) return;
+    const cat = CATEGORY[name];
+    if (cat) {
+      const cap = CAT_LIMIT[cat] + (cat === 'explosion' && def.vol >= 0.95 ? 1 : 0);
+      if (this.active.filter((v) => v.cat === cat).length >= cap) return;
+    }
     this.lastAt[name] = t0;
-    this.voices++;
-    setTimeout(() => this.voices--, (delay + 1.6) * 1000);
-    def.play(this, t0, this.bus(vol * def.vol, pan));
+    this.active.push({ cat, until: t0 + (def.dur ?? CAT_HOLD[cat] ?? 0.4) });
+    def.play(this, t0, this.bus(vol * def.vol, pan, clarity, world));
   }
 
   // ---- Spiel ---------------------------------------------------------------------------
@@ -666,7 +720,7 @@ export class Sound {
   at(name, x, y, team = -1, delay = 0, boost = 1) {
     if (!this.on || !this.ctx) return;
     const w = this.where(x, y, team);
-    if (w) this.play(name, w.vol * boost, w.pan, delay);
+    if (w) this.play(name, w.vol * boost, w.pan, delay, w.clarity, true);
   }
 
   /** Neue Effekte des Spiels (Schüsse, Einschläge, Gefallene) in Geräusche übersetzen. */
@@ -745,6 +799,10 @@ export class Sound {
     }
     this.music.update(dt, game, paused); // Musik läuft auch in der Pause, nur leiser
     if (paused) return;
+    if (this.worldFilter && this.camera) {
+      const z = clamp(((this.camera.zoom || 1) - 0.25) / 0.85, 0, 1);
+      this.worldFilter.frequency.setTargetAtTime(2000 * 9 ** z, this.ctx.currentTime, 0.08);
+    }
     for (const e of game.effects) {
       if (this.seen.has(e)) continue;
       this.seen.add(e);

@@ -77,6 +77,7 @@ test('alle Geräusche laufen durch (Attrappe), Meldungen wählen den passenden T
   const { s } = make();
   for (const n of ['rifle', 'smg', 'mg', 'tankMg', 'ifvMg', 'sniper', 'cannon', 'tankCannon', 'grenade', 'rpg', 'rocket', 'flak', 'sam', 'base', 'mortar', 'howitzerShot', 'howitzerIncoming', 'howitzerImpact', 'mlrsShot', 'mlrsIncoming', 'mlrsImpact', 'boomS', 'boomM', 'boomL', 'dieInf', 'dieAir', 'intercept', 'click', 'order', 'ready', 'built', 'alarm', 'coin', 'note', 'win', 'lose', 'thunder']) {
     s.lastAt = {};
+    s.active = [];
     assert.doesNotThrow(() => s.play(n, 1, 0), n);
   }
   const played = [];
@@ -100,6 +101,61 @@ test('Panzerhaubitze und Raketenwerfer spielen eigene Abschuss-, Anflug- und Ein
   s.update(DT);
   s.update(DT);
   assert.deepEqual(played, ['howitzerShot', 'mlrsShot', 'howitzerImpact', 'mlrsImpact', 'howitzerIncoming', 'mlrsIncoming']);
+});
+
+test('Kategorie-Polyphonie begrenzt parallele Explosionen und Dauerfeuer, Zeitablauf gibt Plätze frei', () => {
+  const { s } = make();
+  let made = 0;
+  s.bus = () => {
+    made++;
+    return node();
+  };
+  for (const n of ['rifle', 'smg', 'mg', 'tankMg', 'ifvMg', 'flak', 'base']) s.play(n, 1, 0);
+  assert.equal(made, 6, 'maximal 6 gleichzeitige Dauerfeuer-Stimmen');
+  s.ctx.currentTime += 0.2;
+  s.play('base', 1, 0);
+  assert.equal(made, 7, 'abgelaufene Stimmen geben Plätze frei');
+  made = 0;
+  for (let i = 0; i < 6; i++) {
+    s.lastAt = {};
+    s.play('boomS', 1, 0);
+  }
+  assert.equal(made, 5, 'kleine Explosionen bei 5 gedeckelt');
+  s.lastAt = {};
+  s.play('howitzerImpact', 1, 0);
+  assert.equal(made, 6, 'schwere Einschläge bekommen einen Vorrangplatz');
+});
+
+test('Zoom- und Entfernungs-Tiefpass dämpft ferne Effekte, onended trennt One-Shot-Knoten', () => {
+  const { s } = make();
+  const freqs = [];
+  s.worldFilter = { frequency: { setTargetAtTime: (f) => freqs.push(f) } };
+  s.camera = { ...cam, zoom: 1.2 };
+  s.update(DT);
+  s.camera = { ...cam, zoom: 0.35 };
+  s.update(DT);
+  assert.ok(freqs[0] > 15000 && freqs[1] < 3500, `Zoom-Tiefpass erwartet: ${freqs}`);
+  const filtersBefore = s.ctx.created.createBiquadFilter ?? 0;
+  const ended = [];
+  const origBuf = s.ctx.createBufferSource;
+  const origOsc = s.ctx.createOscillator;
+  let disconnected = 0;
+  const wrap = (fn) => () => {
+    const n = {
+      buffer: null, type: 'sine', frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+      connect() {}, start() {}, stop() {},
+      disconnect() { disconnected++; },
+      set onended(cb) { ended.push(cb); },
+    };
+    fn();
+    return n;
+  };
+  s.ctx.createBufferSource = wrap(origBuf);
+  s.ctx.createOscillator = wrap(origOsc);
+  s.at('rifle', 950, 300, 0);
+  assert.ok((s.ctx.created.createBiquadFilter ?? 0) > filtersBefore + 2, 'Entfernungs-Tiefpass am Bus');
+  for (const cb of ended) cb();
+  assert.equal(disconnected, ended.length, 'alle One-Shot-Quellen bei onended getrennt');
 });
 
 function setScene(g, s) {

@@ -3,6 +3,8 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
+- v5.424: **Artillerie- und Raketenwerfer-Klänge** (§14 „Ton“): Panzerhaubitze (155 mm) und Raketenwerferfahrzeug (MLRS 227 mm) erhalten eigene WebAudio-Klänge für Abschuss, Endanflug-Pfeifen sowie Einschlag und Explosion. Cache v426.
+- v5.423: **Megawerk** (§15 „Werke“): Vier unbeschädigte Stufe-3-Werke gleicher Art im lückenlosen 4 × 4-Quadrat verschmelzen deterministisch zu einem 4 × 4-Megawerk mit eigenem 3D-Kombinat-Modell und 8-facher Leistung bei 4-fachem Personal- und Strombedarf. Cache v426.
 - v5.422: **Schussgeräusche** (§14 „Ton“): Infanteriegewehr, Hauptkanone, Granatwerfer und Bord-MGs von Kampf- und Schützenpanzern haben deutlicher unterscheidbare Schussklänge mit eigenem Knall und Nachklang. Cache v425.
 - v5.421: **Kettenrasseln** (§14 „Ton“): Versetzte Schläge der linken und rechten Kette geben Kettenfahrzeugen ein deutliches metallisches Laufgeräusch, das beim Anrollen, in Kurven und je nach Untergrund hörbar variiert. Cache v425.
 - v5.420: **Fahrzeugklang** (§14 „Ton“): Diesel, Kettenfahrzeuge, Jets und Hubschrauber haben eigene räumliche Motorgeräusche, die auf Fahrt, Flugphase, Kameraposition und Zoom reagieren. Turboprops und kleine Drohnen sind am eigenen Klang erkennbar. Cache v424.

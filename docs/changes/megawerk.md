@@ -1,1 +1,0 @@
-**Megawerk** (§15 „Werke“): Vier unbeschädigte Stufe-3-Werke gleicher Art im lückenlosen 4 × 4-Quadrat verschmelzen deterministisch zu einem 4 × 4-Megawerk mit eigenem 3D-Kombinat-Modell und 8-facher Leistung bei 4-fachem Personal- und Strombedarf.

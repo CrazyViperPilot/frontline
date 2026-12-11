@@ -2,11 +2,10 @@
 // Der Renderer liest Einheiten, Effekte und Krater. Seine Textur und Positionsproben gehören nicht zum Spielstand.
 import * as THREE from '../vendor/three/three.module.min.js';
 import { BALANCE } from '../data/balance.js';
+import { hasTracks } from '../data/units.js';
 import { SIZE } from '../render/fx.js';
 
 const CFG = BALANCE.tracks3d;
-// Fahrwerke der Modelle in render/units/{armor,heavy,wheeled}.js.
-const TRACKED = new Set(['tank', 'ifv', 'flak', 'sam', 'gepard', 'pzh', 'mlrs', 'recovery', 'bridgelayer', 'engineer', 'excavator']);
 
 export function trackMapSize(width, height, limit = CFG.maxSize) {
   limit = Math.min(limit, CFG.maxSize);
@@ -29,7 +28,7 @@ export function movementStamps(units, previous) {
     if (length < CFG.minMove || length > CFG.maxMove) continue;
     const nx = -dy / length;
     const ny = dx / length;
-    const tracked = TRACKED.has(u.def.model ?? u.type);
+    const tracked = hasTracks(u);
     const offset = u.def.radius * (tracked ? CFG.trackOffset : CFG.wheelOffset);
     const width = tracked ? CFG.trackWidth : CFG.wheelWidth;
     const angle = Math.atan2(dy, dx);

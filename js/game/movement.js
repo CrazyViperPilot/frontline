@@ -6,6 +6,7 @@ import { planUnitPath, pathPending, planPending } from './pathplan.js';
 import { inRange, resolveTarget, isFoe, canAttack } from './entities.js';
 import { weatherSpeed } from './weather.js';
 import { rangeMul, modOf } from './research.js';
+import { segDist } from './roads.js';
 
 const M = BALANCE.move;
 const REPATH = M.repath; // Neuplanung bei Verfolgung (s)
@@ -465,30 +466,26 @@ export function separate(game) {
 
 const groundVehicle = (u) => !u.def.air && u.def.armor !== 'inf' && (u.def.fuelPerSec || 0) > 0;
 
-/** Liegt der Punkt auf einer Straße oder einem Feldweg der Karte (game.map.town.roads, Breite w)? */
-function onRoad(game, x, y) {
+/** Kartenstraße oder Feldweg unter einem Weltpunkt. Abgetragene Straßen zählen als Boden. */
+export function mapRoadAt(game, x, y) {
   const R = game.roads;
   if (R?.dug) {
     const i = Math.floor(y / R.cell) * R.cols + Math.floor(x / R.cell);
-    if (R.dug[i]) return false; // vom Bagger abgetragen (excavator.js)
+    if (R.dug[i]) return null; // vom Bagger abgetragen (excavator.js)
   }
   const idx = roadIndex(game);
-  if (!idx) return false;
+  if (!idx) return null;
   const q = Math.floor(x / ROAD_BUCKET);
   const rr = Math.floor(y / ROAD_BUCKET);
-  if (q < 0 || rr < 0 || q >= idx.cols || rr >= idx.rows) return false;
+  if (q < 0 || rr < 0 || q >= idx.cols || rr >= idx.rows) return null;
   for (const r of idx.cells[rr * idx.cols + q]) {
-    const dx = r.x2 - r.x1;
-    const dy = r.y2 - r.y1;
-    const t = Math.max(0, Math.min(1, ((x - r.x1) * dx + (y - r.y1) * dy) / (dx * dx + dy * dy || 1)));
-    if (Math.hypot(x - (r.x1 + dx * t), y - (r.y1 + dy * t)) <= (r.w ?? BALANCE.roads.defaultWidth) / 2) return true;
+    if (segDist(x, y, r.x1, r.y1, r.x2, r.y2) <= (r.w ?? BALANCE.roads.defaultWidth) / 2) return r;
   }
-  return false;
+  return null;
 }
 
-// Rasterindex der Straßen und Feldwege der Karte für onRoad (seit v5.92, reine Rechenhilfe): je Feld von ROAD_BUCKET px die Strecken,
-// deren Band (halbe Breite) das Feld berührt, in der Reihenfolge der Karte. onRoad prüft nur diese statt aller Strecken – gleiches
-// Ergebnis (die Karte ändert ihre Straßen nicht; vom Bagger abgetragene Zellen prüft onRoad vorher über roads.dug). Nicht im Spielstand.
+// Rasterindex für mapRoadAt: je Feld von ROAD_BUCKET px die überlappenden Strecken in Kartenreihenfolge.
+// Die Straßen der Karte sind fest. Abgetragene Zellen prüft mapRoadAt über roads.dug. Der Index gehört nicht zum Spielstand.
 const ROAD_BUCKET = 256;
 const ROAD_INDEX = new WeakMap(); // Liste der Kartenstraßen → Index
 function roadIndex(game) {
@@ -528,7 +525,7 @@ export function updateMovement(game, dt, ownDrivers) {
     u.speedMul = (u.def.fuelPerSec || 0) > 0 && u.fuel <= 0 ? BALANCE.fuelSlowMul : 1;
     if (u.crate) u.speedMul *= BALANCE.crates.carrySpeed; // Kistenträger gehen langsamer
     u.speedMul *= weatherSpeed(game, u); // Schnee und Winterboden (weather.js)
-    u.onRoad = groundVehicle(u) ? onRoad(game, u.x, u.y) : null; // Straße der Karte: schneller, sparsamer
+    u.onRoad = groundVehicle(u) ? !!mapRoadAt(game, u.x, u.y) : null; // Straße der Karte: schneller, sparsamer
     if (u.onRoad) u.speedMul *= BALANCE.roads.speedMul;
     u.speedMul *= modOf(game, u, 'speed'); // Forschung: Turbine, Reifen, Gepäck, Allrad …
     if (grid.ford && !u.def.air && grid.isFord(grid.toCell(u.x), grid.toCell(u.y))) u.speedMul *= BALANCE.river.ford; // durchs seichte Wasser

@@ -23,7 +23,7 @@ export function fakeCtx() {
     created,
     createBuffer: (c, n) => ({ getChannelData: () => new Float32Array(n) }),
   };
-  for (const m of ['createGain', 'createDynamicsCompressor', 'createBufferSource', 'createBiquadFilter', 'createOscillator', 'createStereoPanner']) {
+  for (const m of ['createGain', 'createDynamicsCompressor', 'createBufferSource', 'createBiquadFilter', 'createOscillator', 'createStereoPanner', 'createDelay']) {
     ctx[m] = () => {
       created[m] = (created[m] ?? 0) + 1;
       return node();

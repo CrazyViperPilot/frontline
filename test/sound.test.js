@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../js/game/game.js';
 import { BALANCE } from '../js/data/balance.js';
+import { FIXED_MAPS } from '../js/data/maps/index.js';
+import { jetAcoustics, surfaceAt } from '../js/audio/engine-scene.js';
 import { Sound } from '../js/audio/sound.js';
 import { node, fakeCtx } from './audiofake.js';
 
@@ -83,32 +85,165 @@ test('alle Geräusche laufen durch (Attrappe), Meldungen wählen den passenden T
   assert.deepEqual(played, ['ready', 'built', 'alarm', 'coin', 'note']);
 });
 
-test('Dauergeräusche: ein fliegender Jet klingt nach Düse (eigener Kanal), nicht nach Hubschrauber', () => {
+function setScene(g, s) {
+  g.units = [];
+  s.camera = { ...cam, worldToScreen: (x, y) => ({ x, y }) };
+}
+
+const heard = (s, kind) => s.engines.banks[kind].voices.flatMap(({ unit }) => unit ? [unit] : []);
+
+test('Fahrzeuge haben getrennte Stimmen, Helis bleiben beim Schweben hörbar', () => {
   const { g, s } = make();
-  let lv = null;
-  s.setLevels = (...a) => (lv = a);
-  for (const u of g.units) u.speedNow = 0;
-  const jet = g.spawnUnit('f16', 0, 500, 500);
-  jet.speedNow = jet.def.speed;
-  cam.worldToScreen = () => ({ x: 400, y: 300 });
-  s.ambience();
-  cam.worldToScreen = (x, y) => ({ x, y });
-  assert.equal(lv[2], 0, 'kein Hubschrauberklang');
-  assert.ok(lv[4] > 0, 'Düsenklang');
-  assert.ok(lv[5] > 0.9, 'Pfeifton hoch im Flug');
+  setScene(g, s);
+  const truck = g.spawnUnit('truck', 0, 280, 300);
+  const sam = g.spawnUnit('sam', 0, 520, 300); // Ketten wie am sichtbaren Modell
+  const tank = g.spawnUnit('tank2', 0, 620, 300);
+  const heli = g.spawnUnit('gunship', 0, 400, 300);
+  const jet = g.spawnUnit('f16', 0, 400, 300);
+  const prop = g.spawnUnit('c130', 0, 330, 300);
+  const drone = g.spawnUnit('drone', 0, 370, 300);
+  sam.speedNow = tank.speedNow = jet.speedNow = prop.speedNow = 50;
+  s.update(0.1);
+  assert.deepEqual(heard(s, 'diesel'), [truck]);
+  assert.deepEqual(heard(s, 'tracks'), [sam, tank]);
+  assert.deepEqual(heard(s, 'heli'), [heli]);
+  assert.deepEqual(heard(s, 'jet'), [jet]);
+  assert.deepEqual(heard(s, 'prop'), [prop]);
+  assert.deepEqual(heard(s, 'drone'), [drone]);
+  assert.ok(s.where(truck.x, truck.y, 0).pan < 0 && s.where(tank.x, tank.y, 0).pan > 0);
+  assert.ok(s.where(400, 300, 0).clarity > s.where(1000, 300, 0).clarity);
 });
 
-test('Dauergeräusche: Regen und Fahrzeuge in Bildnähe heben den Pegel, Pause senkt ihn', () => {
+test('Geparkte, gelandete oder verdeckte Einheiten erhalten keine Fahrzeugstimme', () => {
   const { g, s } = make();
+  setScene(g, s);
+  const jet = g.spawnUnit('f16', 0, 400, 300);
+  jet.parked = true;
+  const heli = g.spawnUnit('gunship', 0, 400, 300);
+  heli.heli = { phase: 'landed', alt: 0 };
+  g.spawnUnit('tank', 1, 400, 300).speedNow = 50;
+  g.spawnUnit('truck', 0, 2000, 300).speedNow = 50;
+  g.isVisible = () => false;
+  s.update(0.1);
+  assert.ok(Object.keys(s.engines.banks).every((kind) => heard(s, kind).length === 0));
+  jet.parked = false;
+  jet.jet = { phase: 'roll' };
+  heli.heli.phase = 'takeoff';
+  s.update(0.1);
+  assert.deepEqual(heard(s, 'jet'), [jet]);
+  assert.deepEqual(heard(s, 'heli'), [heli]);
+});
+
+test('Die lautesten Fahrzeuge belegen begrenzte Stimmen, Pause und Stummschalten geben sie frei', () => {
+  const { g, s } = make();
+  setScene(g, s);
+  const far = g.spawnUnit('truck', 0, 1100, 300);
+  const near = g.spawnUnit('truck', 0, 350, 300);
+  const middle = g.spawnUnit('truck', 0, 740, 300);
+  far.speedNow = near.speedNow = middle.speedNow = 60;
+  s.update(0.1);
+  assert.deepEqual(heard(s, 'diesel'), [near, middle]);
+  near.alive = false;
+  s.update(0.1);
+  assert.deepEqual(heard(s, 'diesel'), [middle], 'alte Stimme blendet erst aus');
+  s.update(0.1);
+  assert.deepEqual(heard(s, 'diesel'), [far, middle]);
+  assert.equal(s.engines.banks.diesel.voices.length, 2);
+  s.update(DT, true);
+  assert.deepEqual(heard(s, 'diesel'), []);
+  s.update(DT);
+  assert.deepEqual(heard(s, 'diesel'), [middle, far]);
+  s.setOn(false);
+  assert.deepEqual(heard(s, 'diesel'), []);
+});
+
+test('Wettergeräusche und Motoren blenden bei Pause und Spielende aus', () => {
+  const { g, s } = make();
+  setScene(g, s);
   let lv = null;
   s.setLevels = (...a) => (lv = a);
+  s.play = () => {};
   g.weather = { on: true, kind: 'rain', prev: 'rain', mix: 1, season: 'summer' };
-  const tank = g.units.find((u) => u.team === 0 && u.type === 'tank');
+  const tank = g.spawnUnit('tank', 0, 400, 300);
   tank.speedNow = 30;
-  cam.worldToScreen = () => ({ x: 400, y: 300 });
-  s.ambience();
-  cam.worldToScreen = (x, y) => ({ x, y });
-  assert.ok(lv[0] > 0 && lv[3] > 0, 'Regen und Fahrzeuge hörbar');
+  s.update(DT);
+  assert.ok(lv[0] > 0);
+  assert.deepEqual(heard(s, 'tracks'), [tank]);
   s.update(DT, true);
-  assert.deepEqual(lv, [0, 0, 0, 0]);
+  assert.deepEqual(lv, [0, 0]);
+  s.update(DT);
+  assert.deepEqual(heard(s, 'tracks'), [tank]);
+  g.winner = 0;
+  s.end(true);
+  s.update(DT);
+  assert.deepEqual(heard(s, 'tracks'), []);
+  assert.deepEqual(lv, [0, 0]);
+});
+
+test('Fahrwerk unterscheidet harte Beläge, Schotter, trockenen Boden und Schlamm', () => {
+  const { g, s } = make();
+  setScene(g, s);
+  g.map.town = {
+    roads: [
+      { x1: 200, y1: 200, x2: 680, y2: 200, w: 38 },
+      { x1: 200, y1: 300, x2: 680, y2: 300, w: 32, dirt: true },
+    ],
+    plazas: [{ x: 440, y: 380, w: 78, h: 60, angle: Math.PI / 4 }],
+    walks: [{ x1: 500, y1: 410, x2: 650, y2: 410, w: 20 }],
+  };
+  const cells = 20 * 20;
+  g.roads = { cell: 64, cols: 20, rows: 20, kind: new Uint8Array(cells), dug: new Uint8Array(cells) };
+  const tank = g.spawnUnit('tank', 0, 400, 200);
+  tank.speedNow = tank.def.speed / 2;
+  s.update(0.1);
+  const [voice] = s.engines.banks.tracks.voices;
+  assert.equal(voice.contact.kind, 'asphalt');
+  g.roads.dug[3 * 20 + 6] = 1;
+  assert.equal(surfaceAt(g, 400, 200), 'earth');
+  tank.y = 300;
+  s.update(0.1);
+  assert.equal(voice.contact.kind, 'gravel');
+  tank.x = 440;
+  tank.y = 380;
+  s.update(0.1);
+  assert.equal(voice.contact.kind, 'paving');
+  assert.equal(surfaceAt(g, 550, 410), 'paving');
+  tank.y = 460;
+  s.update(0.1);
+  assert.equal(voice.contact.kind, 'earth');
+  g.weather = { on: true, kind: 'rain', prev: 'clear', mix: 0.2 };
+  assert.equal(surfaceAt(g, tank.x, tank.y), 'earth');
+  g.weather.mix = 0.7;
+  s.update(0.1);
+  assert.equal(voice.contact.kind, 'mud');
+  assert.equal(surfaceAt(g, 550, 410), 'paving');
+  tank.speedNow = 0;
+  s.update(0.1);
+  assert.equal(voice.contact, null);
+  assert.deepEqual(heard(s, 'tracks'), [tank], 'Motor bleibt im Leerlauf hörbar');
+});
+
+test('Doppler folgt der Flugrichtung, Fassadenreflexionen der tatsächlichen Bebauung', () => {
+  const map = FIXED_MAPS.find(({ name }) => name === 'Office City').map;
+  const g = new Game({ seed: 3, map });
+  const { x } = map.zone;
+  const y = map.zone.y - 512; // Häuserblocks nördlich des Zentralplatzes
+  const u = g.spawnUnit('f16', 0, x - 300, y);
+  u.jet = { phase: 'air', alt: 1 };
+  u.angle = 0;
+  u.speedNow = u.def.speed;
+  const approaching = jetAcoustics(g, { x, y }, u);
+  u.x = x + 300;
+  const leaving = jetAcoustics(g, { x, y }, u);
+  assert.ok(approaching.pitch > 1.15 && leaving.pitch < 0.87);
+  assert.ok(approaching.echo > 0.1 && leaving.echo > 0.1);
+  u.jet.alt = 0.2;
+  assert.ok(jetAcoustics(g, { x, y }, u).echo > leaving.echo);
+  u.x = 550;
+  u.y = 550;
+  assert.equal(jetAcoustics(g, { x, y }, u).echo, 0);
+  u.x = x;
+  u.y = y;
+  u.jet.phase = 'taxiOut';
+  assert.deepEqual(jetAcoustics(g, { x, y }, u), { pitch: 1, echo: 0 });
 });

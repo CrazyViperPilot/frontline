@@ -12,7 +12,7 @@ Regeln: PRD.md und `docs/prd/`, Werte `js/data/`. Stadt: `city/CLAUDE.md`. Jede 
 - `conquest.js` – Modus Eroberung: Flaggen, Viertel, Tickets, Sperre. `lockedFor`, `eliminate`, `quarterAt`, `CONQUEST_MODE`
 - `modes.js` – Modus-Register mit Haken je Spielart. `MODES`, `modeOf`
 - `zonegeo.js`, `teams.js` – Zonengeometrie und Beziehungen der Teams. `inZone`, `zoneDist`, `hostile`, `aliveTeams`, `enemiesOf`
-- `movement.js`, `pathfinding.js`, `pathplan.js`, `grid.js`, `formation.js` – Bewegung, A*, Wegbudget, Raster, Formationen. `driveTo`, `findUnitPath`, `planUnitPath`
+- `movement.js`, `pathfinding.js`, `pathplan.js`, `grid.js`, `formation.js` – Bewegung, A*, Wegbudget, Raster, Formationen. `driveTo`, `mapRoadAt`, `findUnitPath`, `planUnitPath`
 - `combat.js` – Zielsuche, Direktfeuer, Mörser, Flugabwehr, Schaden. `hit`, `impact`, `updateCombat`
 - `logistics.js`, `construction.js` – LKW, Nachfüllen; Bauen, Reparieren. `updateLogistics`, `canBuild`
 - `garrison.js`, `tower.js`, `crates.js`, `commander.js` – Häuserkampf, Festung, Kisten, Kommandeur

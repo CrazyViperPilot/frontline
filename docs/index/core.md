@@ -6,7 +6,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - surfaceAt(game, x, y) – Hörbarer Untergrund am Kontaktpunkt
 - jetAcoustics(game, camera, u) – Tonhöhenfaktor aus der Bewegung zum Kamerafokus und Reflexionsanteil über bebau…
 
-## audio/engines.js (14 KB)
+## audio/engines.js (15 KB)
 - class Engines – Positionsgebundene Fahrzeugstimmen mit begrenzter Zahl je Bauart
   - constructor(ctx, out)
   - update(units, locate, scene) – Die im Ausschnitt lautesten Einheiten auswählen und bestehende Stimmen möglichs…

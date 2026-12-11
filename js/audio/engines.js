@@ -18,6 +18,16 @@ function pulse(t, hz, width, offset = 0) {
   return phase < width ? Math.sin(Math.PI * phase / width) ** 2 : 0;
 }
 
+/** Aufschlag eines Kettenglieds mit einem kurzen, unharmonischen Stahlklang. */
+function trackLink(clock, rate, steel, grit, hiss) {
+  const phase = clock - Math.floor(clock);
+  const age = phase / rate;
+  const envelope = clamp(age / 0.0009) * clamp((1 - phase) * 12);
+  const knock = Math.exp(-age * 195) * (0.76 * grit + 0.40 * tone(age, 335 * steel) + 0.36 * hiss);
+  const ring = Math.exp(-age * 104) * (0.50 * tone(age, 708 * steel) + 0.32 * tone(age, 1169 * steel) + 0.19 * tone(age, 1927 * steel));
+  return envelope * (knock + ring);
+}
+
 const PROFILES = {
   diesel: {
     volume: 0.32, voices: 2,
@@ -32,14 +42,26 @@ const PROFILES = {
   },
   tracks: {
     volume: 0.37, voices: 2,
-    layers(t, low, body, grit) {
-      const link = pulse(t, 22, 0.48) + 0.42 * pulse(t, 22, 0.36, 0.48);
+    layers(t, low, body, grit, hiss) {
+      // Linke und rechte Kette schlagen leicht versetzt, mit wechselnder Belastung am Antriebsrad.
+      const flutter = 0.068 * tone(t, 3.5) + 0.035 * tone(t, 7);
+      const left = trackLink(20 * t + flutter, 20, 1, grit, hiss);
+      const right = trackLink(21.5 * t + 0.43 - flutter, 21.5, 0.89, grit, hiss);
+      const load = 0.89 + 0.13 * tone(t, 3) + 0.07 * tone(t, 5.5);
+      const clatter = load * (left + 0.76 * right);
       return [
         0.23 * tone(t, 31) + 0.19 * tone(t, 62) + 0.11 * tone(t, 93) + 0.64 * low + 0.22 * body,
-        0.3 * body + link * (0.95 * grit + 0.15 * tone(t, 573) + 0.08 * tone(t, 917)),
+        0.11 * body + clatter / (1 + 0.29 * Math.abs(clatter)),
       ];
     },
-    drive: (speed) => ({ level: 0.1 + 0.9 * Math.sqrt(speed), rpm: 0.76 + 0.51 * speed, detail: Math.sqrt(speed), detailRpm: 0.46 + 0.82 * speed }),
+    drive(speed) {
+      return {
+        level: 0.1 + 0.9 * Math.sqrt(speed),
+        rpm: 0.76 + 0.51 * speed,
+        detail: speed ? 0.46 + 1.04 * Math.sqrt(speed) : 0,
+        detailRpm: 0.30 + 0.96 * speed,
+      };
+    },
   },
   jet: {
     volume: 0.41, voices: 2,
@@ -97,29 +119,29 @@ const PROFILES = {
 
 // Kontakt mit dem Boden: durchgehendes Reifenrauschen, Fugen, einzelne Steine und weiches Einsinken.
 const SURFACES = {
-  asphalt: { metal: 0.85, layer: (t, low, body, grit, hiss) => [0.26 * body + 0.30 * grit + 0.37 * hiss] },
+  asphalt: { metal: 0.94, trackHz: 4050, layer: (t, low, body, grit, hiss) => [0.26 * body + 0.30 * grit + 0.37 * hiss] },
   paving: {
-    metal: 1.08,
+    metal: 1.12, trackHz: 5950,
     layer(t, low, body, grit) {
       const joint = pulse(t, 11, 0.35) + 0.55 * pulse(t, 11, 0.25, 0.65);
       return [0.3 * body + joint * (0.66 * grit + 0.15 * tone(t, 490) + 0.12 * tone(t, 803))];
     },
   },
   gravel: {
-    metal: 0.80,
+    metal: 0.86, trackHz: 3250,
     layer(t, low, body, grit, hiss) {
       const chips = 0.11 + 0.90 * pulse(t, 17.5, 0.42) + 0.46 * pulse(t, 11, 0.30, 0.18);
       return [0.22 * body + chips * (0.78 * grit + 0.63 * hiss + 0.095 * tone(t, 2107))];
     },
   },
   earth: {
-    metal: 0.62,
+    metal: 0.75, trackHz: 2450,
     layer(t, low, body, grit) {
       return [(0.48 + 0.44 * pulse(t, 8.5, 0.72)) * (0.42 * low + 0.53 * body + 0.10 * grit)];
     },
   },
   mud: {
-    metal: 0.43,
+    metal: 0.59, trackHz: 1220,
     layer(t, low, body, grit) {
       const slap = pulse(t, 6.5, 0.68) + 0.48 * pulse(t, 9.5, 0.53, 0.31);
       return [0.19 * low + slap * (0.81 * low + 0.44 * body + 0.12 * grit + 0.1 * tone(t, 146))];
@@ -200,7 +222,13 @@ function makeVoice(ctx, out, buffers, kind) {
   filter.type = 'lowpass';
   filter.Q.value = 0;
   filter.connect(amp);
-  detail.connect(filter);
+  const trackFilter = kind === 'tracks' ? ctx.createBiquadFilter() : null;
+  if (trackFilter) {
+    trackFilter.type = 'lowpass';
+    trackFilter.Q.value = 0;
+    trackFilter.connect(filter);
+  }
+  detail.connect(trackFilter ?? filter);
   const pan = connectStereo(ctx, amp, out);
   const echo = kind === 'jet' ? makeEcho(ctx, amp, out) : null;
   const ground = kind === 'tracks' || kind === 'diesel';
@@ -213,7 +241,7 @@ function makeVoice(ctx, out, buffers, kind) {
     src.start(0, offset);
     return src;
   });
-  return { unit: null, amp, detail, filter, pan, sources, echo, ground, tracks: kind === 'tracks', contact: null, heading: null };
+  return { unit: null, amp, detail, filter, pan, sources, echo, ground, trackFilter, contact: null, heading: null };
 }
 
 function fadeContact(voice, time, immediate = false) {
@@ -224,10 +252,10 @@ function fadeContact(voice, time, immediate = false) {
   voice.contact = null;
 }
 
-function followSurface(ctx, buffers, voice, target, game, time) {
+function followSurface(ctx, buffers, voice, target, game, time, turn) {
   if (!game || !target.speed) {
     fadeContact(voice, time);
-    return 1;
+    return null;
   }
   const u = target.unit;
   const kind = surfaceAt(game, u.x, u.y);
@@ -246,26 +274,28 @@ function followSurface(ctx, buffers, voice, target, game, time) {
     src.start(0, Math.random());
     voice.contact = { kind, src, gain };
   }
-  const heading = u.angle ?? 0;
-  const delta = heading - (voice.heading ?? heading);
-  const turn = voice.tracks ? clamp(Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta))) * 1.35) : 0;
-  voice.heading = heading;
   const { src, gain } = voice.contact;
   src.playbackRate.setTargetAtTime(0.48 + 0.94 * target.speed + 0.12 * turn, time, 0.09);
-  gain.gain.setTargetAtTime(Math.sqrt(target.speed) * (voice.tracks ? 0.84 + 0.28 * turn : 0.76), time, 0.055);
-  return voice.tracks ? profile.metal : 1;
+  gain.gain.setTargetAtTime(Math.sqrt(target.speed) * (voice.trackFilter ? 0.84 + 0.28 * turn : 0.76), time, 0.055);
+  return profile;
 }
 
 function follow(ctx, buffers, voice, target, time, mix, scene) {
   const variance = 1 + (target.unit.id % 13 - 6) * 0.006;
   const air = voice.echo && scene ? jetAcoustics(scene.game, scene.camera, target.unit) : null;
   const pitch = (air?.pitch ?? 1) * variance;
-  const metal = voice.ground ? followSurface(ctx, buffers, voice, target, scene?.game, time) : 1;
+  const heading = target.unit.angle ?? 0;
+  const delta = heading - (voice.heading ?? heading);
+  const turn = voice.trackFilter ? clamp(Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta))) * 1.35) : 0;
+  const surface = voice.ground ? followSurface(ctx, buffers, voice, target, scene?.game, time, turn) : null;
+  const metal = voice.trackFilter ? (surface?.metal ?? 1) * (1 + 0.28 * turn) : 1;
   voice.unit = target.unit;
+  voice.heading = heading;
   voice.amp.gain.setTargetAtTime(target.gain * mix, time, 0.055);
   voice.pan?.pan.setTargetAtTime(target.pan, time, 0.045);
   voice.filter.frequency.setTargetAtTime(580 + 6800 * target.clarity ** 2, time, 0.08);
-  voice.detail.gain.setTargetAtTime(target.detail * metal, time, 0.09);
+  voice.trackFilter?.frequency.setTargetAtTime(surface?.trackHz ?? 4900, time, 0.065);
+  voice.detail.gain.setTargetAtTime(target.detail * metal, time, 0.065);
   voice.sources[0].playbackRate.setTargetAtTime(target.rpm * pitch, time, 0.1);
   voice.sources[1].playbackRate.setTargetAtTime((target.detailRpm ?? target.rpm) * pitch, time, 0.1);
   voice.echo?.gain.setTargetAtTime(air?.echo ?? 0, time, 0.14);

@@ -21,7 +21,8 @@ Die Simulation hängt Effekten den Hinweis `snd` an (Waffen-ID, Rüstungsklasse 
   abgefangene Granate als Zing.
 - Regen und Wind (Schnee, Winter) blenden weich über. Im Regen donnert es gelegentlich.
 - Fahrzeugmotoren erzeugen Grundklang und eine zweite Schicht für Last und Bewegung (`js/audio/engines.js`).
-  Diesel klingt im Stand leise und wird beim Anfahren kräftiger. Kettenfahrzeuge bekommen mit der Fahrt ein metallisches Rasseln.
+  Diesel klingt im Stand leise und wird beim Anfahren kräftiger. Bei Kettenfahrzeugen schlagen linke und rechte Kette leicht versetzt.
+  Beim Anrollen hört man einzelne Glieder, mit dem Tempo verdichtet sich der Takt. In Kurven scheppert das Laufwerk stärker.
   Jets pfeifen beim Rollen leise und fauchen beim Startlauf und im Flug. Hubschrauber haben im Schwebeflug einen hörbaren Rotortakt und
   blenden beim Abheben und Landen weich über. Geparkte Flugzeuge und gelandete Hubschrauber sind stumm.
   Die C-130 hat einen Turboprop-Klang, kleine Drohnen ein leises Surren.
@@ -30,6 +31,7 @@ Die Simulation hängt Effekten den Hinweis `snd` an (Waffen-ID, Rüstungsklasse 
 - Das Fahrwerk rollt auf Asphalt, klackert auf Pflaster und knirscht auf Schotter. Auf trockenem Boden rumpelt es weicher und bei Regen
   oder in einer Furt kommt ein dumpfes Schmatzen dazu. Pflasterplätze, Gehwege, Kartenstraßen und gebaute Straßen folgen der Karte.
   Abgetragene Straßen klingen nach Boden. Eine zusätzliche Kontaktspur blendet beim Übergang weich über und verstummt im Stand.
+  Pflaster lässt die Kettenglieder hell klacken, auf Schlamm ist ihr Schlag deutlich dumpfer.
 - Im Flug ändert sich die Tonhöhe der Düsenjets mit ihrem Tempo in Richtung Kamerafokus (Doppler-Effekt).
   Über bebautem Boden hallt das Triebwerk kurz und dumpf zwischen den Fassaden. Die Dichte der Gebäude steuert den Anteil.
   In tiefen Überflügen ist das stärker hörbar. Rollende Jets und weites Land haben keinen Stadthall.

@@ -1,0 +1,1 @@
+**Kettenrasseln** (§14 „Ton“): Versetzte Schläge der linken und rechten Kette geben Kettenfahrzeugen ein deutliches metallisches Laufgeräusch, das beim Anrollen, in Kurven und je nach Untergrund hörbar variiert.

@@ -1,1 +1,0 @@
-**Tests wieder grün nach Gebäudevielfalt und Konfliktzone** (Stadt-Aussehen, nur Technik): Dachhöhen der neuen Haustypen passen zum 3D-Modell (Fahne, Rauch, Klick aufs Dach), Werte der Kartenstadt-Quartiere und Stadtgrundstücke liegen in `js/data/`, Grenzwerte und Referenzwerte der Tests sind an die gewollte Vielfalt angepasst.

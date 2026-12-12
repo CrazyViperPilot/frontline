@@ -144,71 +144,58 @@ test('Megawerk bildet sich bei 4 gleichen Stufe-3-Werken im 4 × 4-Quadrat (beim
   assert.equal(t.bm, CITY.jobs[3] * CITY.mega.works, '4 × 40 Arbeitsplätze');
 });
 
-test('Megawerk bildet sich NICHT bei 3 Werken, gemischten Arten, Stufe 2, Lücke, Versatz, Schaden oder Kraftwerk', () => {
-  const checkNoMerge = (setup, msg) => {
-    const g = new Game({ seed: 3 });
-    const c = g.city[0];
-    const [q0, r0] = freeArea(c, 10, 10);
-    setup(g, c, q0, r0);
-    rebuildList(c);
-    assert.equal(mergeMegaWorks(g, c), 0, msg);
-  };
-
-  // Nur 3 Werke
-  checkNoMerge((g, c, q, r) => {
+// Fälle, in denen sich KEIN Megawerk bildet: je Fall ein Test mit eigener Partie (vorher einer über alle Fälle, 5–9 s)
+const NO_MERGE = {
+  'bei 3 Werken': (g, c, q, r) => {
     put(g, c, q, r, 'steel', 3);
     put(g, c, q + 2, r, 'steel', 3);
     put(g, c, q, r + 2, 'steel', 3);
-  }, 'nicht bei 3 Werken');
-
-  // Gemischte Arten
-  checkNoMerge((g, c, q, r) => {
+  },
+  'bei gemischten Arten': (g, c, q, r) => {
     put(g, c, q, r, 'steel', 3);
     put(g, c, q + 2, r, 'steel', 3);
     put(g, c, q, r + 2, 'steel', 3);
     put(g, c, q + 2, r + 2, 'bm', 3);
-  }, 'nicht bei gemischten Arten');
-
-  // Stufe 2
-  checkNoMerge((g, c, q, r) => {
+  },
+  'auf Stufe 2': (g, c, q, r) => {
     for (const [dq, dr] of [[0, 0], [2, 0], [0, 2], [2, 2]]) put(g, c, q + dq, r + dr, 'fuel', 2);
-  }, 'nicht auf Stufe 2');
-
-  // Lücke (1 Zelle Abstand)
-  checkNoMerge((g, c, q, r) => {
+  },
+  'bei Lücke (1 Zelle Abstand)': (g, c, q, r) => {
     put(g, c, q, r, 'mun', 3);
     put(g, c, q + 3, r, 'mun', 3);
     put(g, c, q, r + 2, 'mun', 3);
     put(g, c, q + 3, r + 2, 'mun', 3);
-  }, 'nicht bei Lücke');
-
-  // Versetzte Lage (untere Reihe um 1 Zelle verschoben)
-  checkNoMerge((g, c, q, r) => {
+  },
+  'bei versetzter Lage (untere Reihe um 1 Zelle verschoben)': (g, c, q, r) => {
     put(g, c, q, r, 'kero', 3);
     put(g, c, q + 2, r, 'kero', 3);
     put(g, c, q + 1, r + 2, 'kero', 3);
     put(g, c, q + 3, r + 2, 'kero', 3);
-  }, 'nicht bei versetzter Lage');
-
-  // 8 × 2-Reihe statt 4 × 4-Quadrat
-  checkNoMerge((g, c, q, r) => {
+  },
+  'bei 8 × 2-Reihe statt 4 × 4-Quadrat': (g, c, q, r) => {
     for (let k = 0; k < 4; k++) put(g, c, q + k * 2, r, 'bm', 3);
-  }, 'nicht bei 8 × 2-Reihe');
-
-  // Beschädigtes Werk
-  checkNoMerge((g, c, q, r) => {
+  },
+  'bei beschädigtem Werk': (g, c, q, r) => {
     const a = put(g, c, q, r, 'bm', 3);
     put(g, c, q + 2, r, 'bm', 3);
     put(g, c, q, r + 2, 'bm', 3);
     put(g, c, q + 2, r + 2, 'bm', 3);
     c.ents.get(a).hp *= 0.85;
-  }, 'nicht bei beschädigtem Werk');
-
-  // Kraftwerk (nicht in WORKS)
-  checkNoMerge((g, c, q, r) => {
+  },
+  'bei Kraftwerken (nicht in WORKS)': (g, c, q, r) => {
     for (const [dq, dr] of [[0, 0], [2, 0], [0, 2], [2, 2]]) put(g, c, q + dq, r + dr, 'power', 3);
-  }, 'nicht bei Kraftwerken');
-});
+  },
+};
+for (const [when, setup] of Object.entries(NO_MERGE)) {
+  test(`Megawerk bildet sich NICHT ${when}`, () => {
+    const g = new Game({ seed: 3 });
+    const c = g.city[0];
+    const [q0, r0] = freeArea(c, 10, 10);
+    setup(g, c, q0, r0);
+    rebuildList(c);
+    assert.equal(mergeMegaWorks(g, c), 0);
+  });
+}
 
 // Je Werkart ein Test (vorher einer über alle Arten, 11 s): zwei Partien je Art, die Meldung nennt die Art.
 for (const kind of WORKS) {

@@ -2,7 +2,7 @@
 
 Gehört zu [frontline6immersion.md](frontline6immersion.md). Stand 2026-12-12, geprüft gegen `main` (v5.428).
 Teil 1 ist die Review des Plans, Teil 2 die Regeln für jede Sitzung, Teil 3 die Prompts, die Daniel pro Paket in eine neue Sitzung gibt.
-Die Prompts setzen die Empfehlungen aus Teil 1 schon um, ändern den Plan aber nicht: Das entscheidet Daniel.
+Die Empfehlungen aus Teil 1 sind am 2026-12-12 in den Plan übernommen; der LLM-Pilot ist zurückgestellt.
 
 ## Teil 1: Review
 
@@ -64,7 +64,7 @@ erzeugen. Mit den Korrekturen unten wird der Plan kürzer und verlässlicher.
 | 1 | ERR, ART (mit Licht-Basis), AIREF, UX, SND, REPLAY-Prüfung, TRUST-Prüfung, WORK-Gate |
 | 2 | GEO, BLD, MAT, FX, GLB-Bewertung; GRP; AISTR |
 | 3 | GRADE; AUTO, ZOOM, STYLE |
-| 4 | FRONT (nach AISTR, ZOOM, Entwurf mit Daniel); LLM (nach STYLE); WORK nur bei Go |
+| 4 | FRONT (nach AISTR, ZOOM, Entwurf mit Daniel); WORK nur bei Go (LLM zurückgestellt) |
 | 5–6 | QA, REL |
 
 ## Teil 2: Für jedes Paket (gilt in jeder Sitzung)
@@ -75,8 +75,8 @@ erzeugen. Mit den Korrekturen unten wird der Plan kürzer und verlässlicher.
    und melden.
 3. **Claim:** Zeile auf GESTARTET setzen (Rolle laut CLAUDE.md-Tabelle, keine Modell-ID; Branch; Datum), im Fortschrittsprotokoll eine
    Zeile mit den Dateien, die du schreiben wirst. Commit „Plan: <ID> gestartet“, nach `main` pushen. **Daniel erlaubt mit diesem
-   Auftrag Pushes nach `main` für Status-Commits und die Zusammenführung.** Diagramme nur ändern, wenn Daniel die Status-Spalte dort
-   beibehalten hat.
+   Auftrag Pushes nach `main` für Status-Commits und die Zusammenführung.** Diagramme enthalten keinen Status und
+   bleiben beim Statuswechsel unverändert.
 4. Arbeiten auf dem Branch der Sitzung. Vor jeder Änderung messen (an echten Seeds, gegen die Baseline aus BAS in
    `docs/superpowers/plans/frontline6immersion-baseline.md`). Keine erfundenen Zahlen.
 5. Repo-Regeln: Werte nach `js/data/` mit deutschem Kommentar, neue Browserdateien in `sw.js` `ASSETS` und in die `CLAUDE.md` des
@@ -104,7 +104,7 @@ Jeder Prompt beginnt mit diesem Kopf (hier einmal ausgeschrieben, in jedem Promp
 ```
 [Kopf mit BAS]
 Ziel: Messbasis und verbindliche Zielbudgets für Frontline 6 in docs/superpowers/plans/frontline6immersion-baseline.md.
-1. Bestandsaufnahme: Für jedes der 24 Pakete in docs/feature-landkarte.md und im Code nachsehen, was schon existiert. Tabelle
+1. Bestandsaufnahme: Für jedes der 23 Pakete in docs/feature-landkarte.md und im Code nachsehen, was schon existiert. Tabelle
    „Paket | vorhanden (Datei, PRD) | echte Lücke | Empfehlung: bauen / kürzen / streichen“. Teil 1 der Prompt-Datei ist der Startpunkt,
    prüfe ihn nach.
 2. Grafik: npm run bench3d -- --json für alle Szenen, Schatten mid und high; Ergebnisse als Tabelle (Draw, Schatten, Dreiecke, KB,
@@ -291,7 +291,7 @@ Ziel: Prüfen, ob die Kriterien des Plans erfüllt sind, und nur Lücken schlie�
 1. Je Kriterium (Seed, Version, Startsnapshot, tickgenaue externe Befehle, Prüfsummen, KI rechnet neu, keine doppelten Befehle,
    Versionskompatibilität, offline abspielen) Fundstelle in Code oder Test nennen oder als Lücke markieren.
 2. Lücken nur schließen, wenn klein (S); größere als Vorschlag an Daniel.
-3. Aufzeichnung externer KI-Entscheidungen gehört zum LLM-Paket: hier nur notieren, wo sie anschließen müsste.
+3. Aufzeichnung externer KI-Entscheidungen (für einen späteren LLM-Pilot): hier nur notieren, wo sie anschließen müsste.
 Abnahme: Tabelle Kriterium → Nachweis im Fortschrittsprotokoll. Ohne Lücken als FERTIG („bereits vorhanden“) abschließen.
 ```
 
@@ -405,21 +405,8 @@ Zuerst das Worker-Gate aus der Baseline lesen.
   Ergebnis als Go/No-Go-Vorlage an Daniel, nicht auf main übernehmen ohne seine Freigabe.
 ```
 
-### LLM – LLM-General-Pilot (Opus Entwurf, Sonnet Umsetzung)
-```
-[Kopf mit LLM]
-Ausgangslage: Idee in docs/prd/ideen.md (2026-10-27). Das Spiel ist offline und lädt nichts von außen; Replays zeichnen nur
-Spieler-Befehle auf (game/replay.js noteCommand), KI-Teams rechnen beim Abspielen neu.
-Zuerst Entscheidungsvorlage an Daniel, kein Code:
-- Wo läuft das Modell: lokal (z. B. lokaler Server auf dem Rechner des Spielers) oder über eine API mit eigenem Schlüssel des
-  Spielers? Folgen für Offline, Datenschutz, Schlüsselspeicher, CORS. Keine Schlüssel im Repo, keine CDNs.
-- Rolle: nur Strategieberatung für die Strategieebene (AISTR/STYLE), validiertes JSON (Schema mit Ziel, Gewichten), Zeitlimit,
-  bei Fehler oder Zeitüberschreitung regelbasierte KI. Keine direkten Spielbefehle.
-- Replay: jeder angenommene Ratschlag wird tickgenau aufgezeichnet und beim Abspielen statt des Modells eingespielt
-  (sonst weicht das Replay ab).
-Nach Freigabe: Opt-in-Schalter (Standard aus), Adapter mit Testattrappe statt echtem Modell in den Tests, Replay-Test mit
-aufgezeichneten Ratschlägen, PRD und Hilfe. Ein No-Go nach dem Entwurf ist ein gültiger Abschluss.
-```
+### LLM – zurückgestellt
+Der LLM-General-Pilot ist am 2026-12-12 auf Daniels Wunsch aus dem Plan genommen (siehe Plan, Abschnitt „Zurückgestellt“). Bei Wiederaufnahme zuerst eine Entscheidungsvorlage: Laufort des Modells, Offline-Regel, nur validierte Strategieratschläge, tickgenaue Aufzeichnung im Replay.
 
 ### QA – Integration und Abnahme (Opus, Testläufe Haiku)
 ```

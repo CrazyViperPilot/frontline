@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Kit3D, KIT_MATS } from '../js/render3d/kit3d.js';
 import { townGeometry, hasTown3d, townKey, FAMILIES } from '../js/render3d/town3d.js';
+import { MAP_KINDS } from '../js/render3d/maptown3d.js';
 import { worksGeometry, worksKey, hasWorks3d } from '../js/render3d/works3d.js';
 import { WORKS_KINDS, WORKS_TALL } from '../js/render/cityspec.js';
 import { clampLv } from '../js/render/isokit.js';
@@ -249,28 +250,75 @@ test('Werke 3D: alle Arten und Stufen, sparsam, gültig und im Iso-Umriss wie da
   }
 });
 
-test('Gebäudefamilien: Stadthäuser, Werke und Großbauten (und Kartenstadt) teilen sich Town3D, Werke und Großbauten tönt die Instanz', () => {
-  assert.deepEqual(FAMILIES.map((f) => f.name), ['town', 'works', 'big', 'big', 'big', 'big', 'airbase', 'mil', 'mil', 'mil', 'site', 'ruin', 'maptown']); // Kartenstadt: test/maptown3d.test.js, Baustellen und Schutt: test/site3d.test.js
-  const [town, works, big, uni, hall, quarter] = FAMILIES;
-  assert.ok(town.has({ kind: 'town' }) && !town.has({ kind: 'power' }));
-  assert.ok(works.has({ kind: 'power' }) && !works.has({ kind: 'town' }) && !works.has({ kind: 'uni' }));
+// Gebäudefamilien (Paket „Aussagekräftige Tests“): geprüft werden Eigenschaften, keine abgeschriebene Liste der Familien. Eine neue
+// Familie (z. B. Megawerk) lässt den Test grün, solange jedes Objekt genau eine Familie findet; Town3D.familyOf nimmt die erste
+// passende, eine zweite würde stumm verdeckt.
+const famsOf = (b) => FAMILIES.filter((f) => f.has(b));
+const famOf = (b, what) => {
+  const fs = famsOf(b);
+  assert.equal(fs.length, 1, `${what}: ${fs.length} Familien (${fs.map((f) => f.name).join(', ')}) statt genau einer`);
+  return fs[0];
+};
+
+test('Gebäudefamilien: jede Familie vollständig, jedes Objekt der Tiefenliste gehört zu genau einer Familie', () => {
+  for (const f of FAMILIES) {
+    assert.ok(typeof f.name === 'string' && f.name, 'Name für stats');
+    for (const k of ['has', 'key', 'geometry']) assert.equal(typeof f[k], 'function', `${f.name}.${k}`);
+    assert.equal(typeof f.team, 'boolean', `${f.name}.team`);
+  }
+  const plan = { k: 'barracks', lv: 3, x: 500, y: 600, size: 256, color: '#c8423a' };
+  const probes = {
+    Stadthaus: { kind: 'town', ck: 'res', level: 1, variant: 0 },
+    Werk: { kind: 'steel', level: 2 },
+    Megawerk: { kind: 'steel', level: 3, mega: true },
+    'Körper eines Großbaus': { kind: 'bigpart', part: { t: 'box' }, plan },
+    Universität: { kind: 'uni', level: 2 },
+    Rathaus: { kind: 'cityhall' },
+    Regierungsviertel: { kind: 'quarter', turn: 1, mask: 5, src: plan },
+    Fliegerhorst: { kind: 'bigpart', part: { t: 'ab' }, plan: { k: 'airbase', lv: 1 } },
+    Militärgebäude: { kind: 'mil', b: { type: 'tower', team: 0 } },
+    'Ausbau eines Hauses': { kind: 'fort', W: 64, D: 56, mask: 7 },
+    Hausfahne: { kind: 'flag', poleH: 20 },
+    Baustelle: { kind: 'site' },
+    Stadtschutt: { kind: 'cityruin' },
+    'Schutt der Kartenstadt': { kind: 'ruin3d' },
+    Wrack: { kind: 'wreckruin' },
+  };
+  for (const k of MAP_KINDS) probes[`Kartenstadt ${k}`] = { kind: k };
+  for (const [what, b] of Object.entries(probes)) famOf(b, what);
+  // gemalt bleiben: Bäume und Ausstellungsstücke eines Großbaus, Stände, Kraftwerk als Megawerk
+  for (const [what, b] of Object.entries({
+    Baum: { kind: 'bigpart', part: { t: 'tree' }, plan },
+    Ausstellungsstück: { kind: 'bigpart', part: { t: 'unit' }, plan },
+    Stand: { kind: 'bigpart', part: { t: 'box' }, plan: { ...plan, k: 'stand' } },
+    'Großbau ohne Plan': { kind: 'bigpart', part: { t: 'box' } },
+    'Megawerk ohne 3D': { kind: 'power', level: 3, mega: true },
+  })) assert.equal(famsOf(b).length, 0, `${what} bleibt gemalt`);
+});
+
+test('Gebäudefamilien: Stadthäuser, Werke und Großbauten teilen sich je Variante eine Geometrie, die Teamfarbe kommt von der Instanz', () => {
+  const town = famOf({ kind: 'town' }, 'Stadthaus');
+  const works = famOf({ kind: 'steel', level: 2 }, 'Werk');
+  assert.ok(!works.has({ kind: 'town' }) && !works.has({ kind: 'uni' }) && !town.has({ kind: 'power' }));
   assert.ok(works.team && town.team);
   // eine Geometrie für alle Teams
   assert.equal(works.geometry({ kind: 'steel', level: 2, color: '#c8423a' }), works.geometry({ kind: 'steel', level: 2, color: '#3a6fb3' }));
   assert.equal(works.key({ kind: 'steel', level: 2, color: '#c8423a' }), works.key({ kind: 'steel', level: 2, color: '#3a6fb3' }));
-  // Großbauten: nur Körper der 3D-Arten (Bäume, Ausstellungsstücke, Fliegerhorst bleiben gemalt), alle Körper einer Anlage teilen ein Gegenstück
+  // Großbauten: alle Körper einer Anlage teilen ein Gegenstück
   const plan = { k: 'barracks', lv: 3, x: 500, y: 600, size: 256, color: '#c8423a' };
   const body = { kind: 'bigpart', part: { t: 'box' }, plan };
-  assert.ok(big.has(body) && !big.has({ ...body, part: { t: 'tree' } }) && !big.has({ ...body, part: { t: 'unit' } }));
-  assert.ok(!big.has({ ...body, plan: { ...plan, k: 'stand' } }) && !big.has({ kind: 'bigpart', part: { t: 'box' } }));
+  const big = famOf(body, 'Körper eines Großbaus');
   assert.equal(big.at(body), plan);
   assert.equal(big.key(body), bigKey('barracks', 3));
   assert.equal(big.geometry(body), bigGeometry('barracks', 3));
-  assert.ok(uni.has({ kind: 'uni' }) && !uni.at && uni.key({ kind: 'uni', level: 2 }) === uniKey(2));
-  assert.ok(hall.has({ kind: 'cityhall' }) && !hall.has({ kind: 'hall' }) && quarter.has({ kind: 'quarter' }) && quarter.at({ src: plan }) === plan);
+  const uni = famOf({ kind: 'uni' }, 'Universität');
+  assert.ok(!uni.at && uni.key({ kind: 'uni', level: 2 }) === uniKey(2));
+  const hall = famOf({ kind: 'cityhall' }, 'Rathaus');
+  assert.equal(hall.geometry({ kind: 'cityhall' }), hallGeometry());
+  const quarter = famOf({ kind: 'quarter' }, 'Regierungsviertel');
+  assert.equal(quarter.at({ src: plan }), plan);
   assert.equal(quarter.key({ turn: 1, mask: 5 }), quarterKey(1, 5));
   assert.ok([big, uni, hall, quarter].every((f) => f.team));
-  for (const f of FAMILIES.slice(0, 6)) assert.ok([town, works, big, uni, hall, quarter].includes(f)); // „mil“: test/mil3d.test.js
   assert.ok(!hasBig3d('stand') && !hasBig3d('atc') && !hasBig3d('ktank') && !hasBig3d('mdepot') && !hasBig3d('uni'));
 });
 

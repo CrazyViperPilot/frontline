@@ -98,8 +98,13 @@ nächste zum Hauptlager und bringt seinen Vorrat mit.
      um jede fertige FOB (`CITY.build.fobClaim` = 6 Zellen, ohne Schalter 4) und um jedes fertige Stadtgebäude (`CITY.build.buildingClaim` = 3 Zellen ab dem Gebäuderand, gemessen von der echten Mitte;
      ohne Schalter 2 Zellen um die Ankerzelle).
      Damit passt auch schräg neben ein Gebäude noch ein 2 × 2-Großbau.
-     Großbauten (Werke 2 × 2, Kaserne, Fabrikhalle …) dürfen am Rand über die Grenze ragen:
-     jede Zelle des Quadrats muss höchstens ⌊n/2⌋ Zellen vom Gebiet entfernt liegen (Fabrikhalle 5 × 5 bis 2 Zellen, Werk 2 × 2 bis 1 Zelle).
+     Großbauten (Werke 2 × 2, Universität …) dürfen am Rand über die Grenze ragen:
+     jede Zelle des Quadrats muss höchstens ⌊n/2⌋ Zellen vom Gebiet entfernt liegen (Universität 3 × 3 und Werk 2 × 2 bis 1 Zelle).
+     **Kaserne und Fabrikhalle** (`CITY.build.anyClaim`, Paket „Großbau am Gebietsrand“) dürfen gesetzt werden,
+     sobald **eine einzige Zelle** ihrer Fläche im Gebiet liegt;
+     die übrigen Zellen dürfen beliebig weit hinausragen.
+     Die Regeln 2 bis 4 (erkundet, Feind, Konfliktzone) und das eigene Viertel gelten weiter für jede Zelle, der Anschluss (5) wie bei allen Großbauten
+     (Prüfung `claimWhy` in `fitBig`; die KI nutzt dieselbe Prüfung, auch für die Kaserne an der Lagerhalle).
      Bahn und Rollfeld sind wie Straßen vom Gebiet frei.
      Im Baumodus zeichnet das Spiel die Grenze des Gebiets als dünne Linie in der Teamfarbe.
   2. **Erkundet:** Das Team hat die Zelle schon einmal aufgedeckt (Kriegsnebel, „unerkundetes Gelände: erst aufklären“).

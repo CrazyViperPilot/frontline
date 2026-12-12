@@ -4,10 +4,10 @@
 // Aufruf: npm test (alle), npm run test:fast (ohne „[langsam]“); weitere Angaben gehen an node --test, z. B. npm test -- test/scramble.test.js
 //
 // Wächter für „[langsam]“ (Paket „Testlauf“): ein zweiter Reporter (tools/slowreporter.mjs) schreibt die Dauer jedes Tests in eine
-// Datei; danach zeigt der Lauf die langsamsten Tests und schlägt fehl, wenn ein Test ohne „[langsam]“ länger als FAIL_S rechnet
-// (test:fast bliebe sonst nicht schnell). Zwischen WARN_S und FAIL_S nur ein Hinweis. Grenzen mit Abstand, weil die Dauer im
-// parallelen Lauf und in der CI schwankt. In der CI (Umgebung CI gesetzt, GitHub Actions) nur eine Warnung, kein Fehler: Die Rechner
-// dort schwanken so stark (lokal 5,8 s, CI 8,9 s), dass der Wächter sonst Deploys ohne echten Fehler aufhielt (Paket „Testlauf in der CI“).
+// Datei; danach zeigt der Lauf die langsamsten Tests und warnt, wenn ein Test ohne „[langsam]“ länger als WARN_S rechnet (deutlich
+// ab FAIL_S: kürzen, teilen oder markieren, sonst bleibt test:fast nicht schnell). Nur Warnungen, nie ein roter Lauf: Die Dauer
+// schwankt je Rechner und Auslastung (lokal 5,8 s, CI 8,9 s) und sagt nichts darüber, ob das Spiel richtig rechnet (Pakete „Testlauf
+// in der CI“ und „Aussagekräftige Tests“). In der CI als ::warning::.
 // In der CI schreibt der Lauf außerdem die roten Tests in die Zusammenfassung des Jobs (GITHUB_STEP_SUMMARY).
 import { spawnSync } from 'node:child_process';
 import { availableParallelism, tmpdir } from 'node:os';
@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 const WARN_S = 5;
 const FAIL_S = 8;
 const SHOW = 8; // so viele langsamste Tests zeigen
-const CI = !!process.env.CI; // in der CI: Zeitwächter nur als Warnung
+const CI = !!process.env.CI; // in der CI: Warnungen als ::warning::
 
 const args = process.argv.slice(2);
 const own = args.some((a) => a.startsWith('--test-concurrency'));
@@ -43,7 +43,6 @@ const r = spawnSync(
   { stdio: 'inherit' },
 );
 
-let tooSlow = 0;
 if (existsSync(report)) {
   const tests = readFileSync(report, 'utf8')
     .split('\n')
@@ -59,20 +58,18 @@ if (existsSync(report)) {
     for (const t of tests.slice(0, SHOW)) console.log(s(t));
   }
   const unmarked = tests.filter((t) => !t.slow && t.ms > WARN_S * 1000);
+  let tooSlow = 0;
   for (const t of unmarked) {
     const bad = t.ms > FAIL_S * 1000;
-    if (bad && CI) {
-      console.log(`::warning::Test ohne [langsam] über ${FAIL_S} s (nur Hinweis in der CI): ${s(t).trim()}`);
-      continue;
-    }
     if (bad) tooSlow++;
-    console.log(`${bad ? '✖ ohne [langsam] über ' + FAIL_S : '⚠ ohne [langsam] über ' + WARN_S} s: ${s(t).trim()}`);
+    const msg = `ohne [langsam] über ${bad ? FAIL_S : WARN_S} s: ${s(t).trim()}`;
+    console.log(CI && bad ? `::warning::Test ${msg}` : `⚠ ${msg}`);
   }
-  if (tooSlow) console.log(`${tooSlow} Test(s) ohne „[langsam]“ über ${FAIL_S} s: kürzer machen oder „[langsam]“ in den Namen (docs/testen.md).`);
+  if (tooSlow) console.log(`${tooSlow} Test(s) ohne „[langsam]“ über ${FAIL_S} s: kürzen, teilen oder „[langsam]“ in den Namen (docs/testen.md).`);
   const failed = tests.filter((t) => t.fail);
   if (process.env.GITHUB_STEP_SUMMARY && failed.length) {
     const lines = failed.map((t) => `- \`${file(t)}\`: ${t.name.replace(/\s+/g, ' ')}`);
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${failed.length} rote(r) Test(s)\n\n${lines.join('\n')}\n`);
   }
 }
-process.exit(r.status || (tooSlow ? 1 : 0));
+process.exit(r.status ?? 1);

@@ -1,5 +1,5 @@
-# Tests für Frontline, auf die der Deploy wartet (Deploy-Tor): bei jedem Push und Pull Request alle Tests ohne „[langsam]“ und
-# ohne „[KI-Partie]“ (npm run test:tor). Die langsamen Tests, die KI-Partien und die KI-Kennzahlen laufen parallel im Workflow
+# Tests für Frontline, auf die der Deploy wartet (Deploy-Tor): bei jedem Push und Pull Request alle Tests ohne „[langsam]“,
+# „[KI-Partie]“, „[Referenz]“ und „[Form]“ (npm run test:tor). Die übrigen Tests und die KI-Kennzahlen laufen parallel im Workflow
 # „KI-Partien“ (.github/workflows/ki-partien.yml): rot ist dort nur ein Hinweis und hält den Deploy nicht auf.
 name: Test
 

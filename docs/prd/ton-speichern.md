@@ -56,8 +56,11 @@ Ein Schuss, Mündungsblitz oder Einschlag kann zusätzlich `shotSound` (bzw. `im
   Im Weihnachtsmodus (`game.weather.christmas`) spielt stattdessen ein gemeinfreies Weihnachtsmedley in C-Dur (Jingle Bells, O Tannenbaum, We Wish You a Merry Christmas,
   Leise rieselt der Schnee) mit warmen Dreiklang-Flächen und Glockenspiel (ruhig) sowie Schellenkranz, Pauke und Bass im Gefecht.
   Die Werte stehen als Konstanten oben in `music.js`; sie wirken nicht auf die Partie.
-- **Raumklang:** Stereo-Position und Lautstärke nach der Lage auf dem Bildschirm; außerhalb des Bilds leiser, weit weg stumm; Gegner im Nebel bleiben stumm (wie in der Grafik).
-  Gleiche Geräusche werden gedrosselt und die Zahl gleichzeitiger Geräusche begrenzt (große Schlachten bleiben schlank, Explosionen haben Vorrang); ein Kompressor verhindert Übersteuern.
+- **Raumklang:** Stereo-Position, Lautstärke und Höhenklarheit nach Lage und Zoom; in der strategischen Übersicht und am Bildrand
+  dämpft ein Tiefpassfilter Schüsse und Explosionen weich, während Meldungen und UI-Töne klar bleiben; außerhalb des Bilds leiser,
+  weit weg stumm; Gegner im Nebel bleiben stumm (wie in der Grafik).
+  Gleiche Geräusche werden gedrosselt, gleichzeitige Stimmen zusätzlich je Kategorie begrenzt (Explosionen, Dauerfeuer, schwere Waffen;
+  schwere Einschläge behalten Vorrang) und beendete Knoten über `onended` sauber getrennt; ein Kompressor verhindert Übersteuern.
   Pause, Tabwechsel und Spielende halten die Dauergeräusche an.
 
 ## 16. Spielstand speichern

@@ -2,7 +2,7 @@
 // Lesen ganzer 40–90-KB-Dateien kostet viel Kontext. Darum hat jede Datei unter docs/prd/ und PRD.md höchstens 40 000 Bytes.
 // Ausgenommen sind nur erzeugte Nachschlagedateien (Bereiche <!-- auto:… -->), die in .ignore stehen und damit nicht in der Suche
 // auftauchen (ki-konstanten.md: Wert und Bedeutung jeder KI-Konstante stehen auch als Kommentar in der Datendatei).
-import test from 'node:test';
+import test from './formtest.js';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 

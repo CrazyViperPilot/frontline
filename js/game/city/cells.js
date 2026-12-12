@@ -233,10 +233,11 @@ export function fitBig(game, c, col, row, kind, free, ok) {
     const y = row + dy;
     if (x < 0 || y < 0 || x >= c.cols || y >= c.rows) continue;
     if (!bigFits(game, c, y * c.cols + x, n, free, ok)) continue;
-    // Mit Prüfung `ok` und Baugebiet: Anschlusspflicht des ganzen Großbaus (eine Randzelle an einer Straße zum Lager genügt)
+    // Mit Prüfung `ok` und Baugebiet: Gebiet (Kaserne, Fabrikhalle: eine Zelle genügt) und Anschlusspflicht des ganzen Großbaus (eine
+    // Randzelle an einer Straße zum Lager genügt)
     if (ok) {
       const cs = bigCells(c, y * c.cols + x, n);
-      if (roadLinkWhy(game, c, cs, kind) || airLinkWhy(c, cs, kind)) continue;
+      if (claimWhy(game, c, cs, kind) || roadLinkWhy(game, c, cs, kind) || airLinkWhy(c, cs, kind)) continue;
     }
     return y * c.cols + x;
   }
@@ -593,8 +594,9 @@ function enemyNear(game, c) {
 
 /**
  * Gebiet für Zelle i einer Zellenart (seit v5.91): Einzelzellen müssen selbst im Gebiet liegen. Großbauten (n × n) dürfen über die Grenze
- * ragen: eine Zelle zählt, wenn höchstens ⌊n/2⌋ Zellen entfernt Gebiet liegt (Fabrikhalle 5 × 5 bis 2 Zellen, Werk 2 × 2 bis 1 Zelle), so
+ * ragen: eine Zelle zählt, wenn höchstens ⌊n/2⌋ Zellen entfernt Gebiet liegt (Werk 2 × 2 bis 1 Zelle, Universität 3 × 3 bis 1 Zelle), so
  * dass am Gebietsrand Platz für Großbauten bleibt; die Mitte liegt dabei im oder am Gebiet. Andere Regeln gelten für jede Zelle.
+ * Kaserne und Fabrikhalle (CITY.build.anyClaim) prüft buildWhy hier nicht: für sie genügt eine Zelle im Gebiet (claimWhy).
  */
 export function inClaim(c, i, kind) {
   if (c.claim[i]) return true;
@@ -608,16 +610,32 @@ export function inClaim(c, i, kind) {
   return false;
 }
 
+/** Zählt das Gebiet für `kind` nur als ganze Fläche (CITY.build.anyClaim: Kaserne, Fabrikhalle)? */
+function claimAny(kind) {
+  return !!kind && CITY.build.anyClaim.includes(kind);
+}
+
+/**
+ * Gebiet eines ganzen Großbaus aus den Zellen `cells` (Paket „Großbau am Gebietsrand“): für die Arten in CITY.build.anyClaim 'territory',
+ * wenn keine Zelle im Gebiet liegt, sonst (andere Arten, ohne Baugebiet) null. buildWhy lässt für diese Arten das Gebiet je Zelle aus;
+ * fitBig (mit Prüfung `ok`) und die Fehlermeldung von placeBig prüfen es hier.
+ */
+export function claimWhy(game, c, cells, kind) {
+  if (!game.buildRules || !claimAny(kind)) return null;
+  return cells.some((j) => c.claim[j]) ? null : 'territory';
+}
+
 /**
  * Baugebiet (seit v5.78, nur mit game.buildRules): Grund, warum Zelle i für eine Zellenart `kind` gesperrt ist, oder null.
- * Gründe (Schlüssel von BUILD_BLOCK): `territory` nicht im eigenen Gebiet (c.claim; Straßen `kind` 'road' dürfen außerhalb liegen),
+ * Gründe (Schlüssel von BUILD_BLOCK): `territory` nicht im eigenen Gebiet (c.claim; Straßen `kind` 'road' dürfen außerhalb liegen;
+ * Kaserne und Fabrikhalle prüft claimWhy als ganze Fläche),
  * `unexplored` nie aufgedeckt, `zone` in der Konfliktzone (CITY.build.noZone), `enemy` nahe (CITY.build.enemyR) einer sichtbaren
  * gegnerischen Bodeneinheit oder eines gegnerischen Gebäudes, `road` (Paket „Straßen“) nicht an einer Straße zum Lager der Hauptstadt
  * (Einzelzellen; Großbauten über fitBig/roadLinkWhy; nicht für flache Zellen). Ohne Regel immer null. Kein Zufall, nur lesen.
  */
 export function buildWhy(game, c, i, kind) {
   if (!game.buildRules) return null;
-  if (kind !== 'road' && kind !== 'runway' && kind !== 'taxi' && kind !== 'rail' && !inClaim(c, i, kind)) return 'territory'; // Bahn und Rollfeld wie Straßen (seit v5.91), Gleis ebenso (Paket „Import“: es muss bis zum Kartenrand reichen)
+  if (kind !== 'road' && kind !== 'runway' && kind !== 'taxi' && kind !== 'rail' && !claimAny(kind) && !inClaim(c, i, kind)) return 'territory'; // Kaserne, Fabrikhalle: Gebiet als ganze Fläche (claimWhy); Bahn und Rollfeld wie Straßen (seit v5.91), Gleis ebenso (Paket „Import“: es muss bis zum Kartenrand reichen)
   const col = i % c.cols;
   const x = c.x0 + (col + 0.5) * c.cell;
   const y = c.y0 + ((i - col) / c.cols + 0.5) * c.cell;

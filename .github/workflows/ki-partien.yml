@@ -1,6 +1,7 @@
 # Langsame Tests, KI-Partien und KI-Kennzahlen: bei jedem Push und Pull Request, parallel zum Workflow „Test“.
 # Nur ein Hinweis: Der Deploy wartet NICHT auf diesen Workflow (er hört nur auf „Test“, .github/workflows/deploy.yml).
-# Rot heißt: Eine KI-Partie, eine Prüfsumme der KI-Partien, ein „[langsam]“-Test oder die KI-Kennzahlen weichen ab.
+# Rot heißt: Eine KI-Partie, ein Referenzwert („[Referenz]“, Prüfsummen), ein „[langsam]“-Test, eine Form-Regel der Doku („[Form]“)
+# oder die KI-Kennzahlen weichen ab.
 # Die roten Tests stehen in der Zusammenfassung des Laufs; Daniel entscheidet, ob ein Paket sie behebt (docs/testen.md).
 name: KI-Partien
 
@@ -36,6 +37,66 @@ jobs:
         run: |
           echo "::warning::KI-Partien oder langsame Tests rot: nur ein Hinweis, der Deploy läuft trotzdem."
           echo "Hält den Deploy nicht auf. Ob ein Paket das behebt, entscheidet Daniel." >> "$GITHUB_STEP_SUMMARY"
+      - name: Pause 3 s # Wartezeit nach jedem Schritt (Daniel, 2026-11-26)
+        run: sleep 3
+
+  # Form-Regeln der Doku (test/formtest.js, „[Form]“): Zeilenlängen, Dateigrößen, Symbol-Index, PRD-Tabellen, Verweise. Nicht im
+  # Deploy-Tor, weil sie nichts darüber sagen, ob das Spiel läuft; Index und Tabellen erzeugt npm run release neu.
+  form:
+    runs-on: ubuntu-latest
+    name: Form-Regeln der Doku
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pause 3 s # Wartezeit nach jedem Schritt (Daniel, 2026-11-26)
+        run: sleep 3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pause 3 s # Wartezeit nach jedem Schritt (Daniel, 2026-11-26)
+        run: sleep 3
+      - run: npm run test:form
+      - name: Hinweis
+        if: failure()
+        run: |
+          echo "::warning::Form-Regeln der Doku rot: nur ein Hinweis, der Deploy läuft trotzdem."
+          echo "Form-Regeln der Doku rot (Zeilenlänge, Größe, Index, Tabellen): beim nächsten Paket mit beheben." >> "$GITHUB_STEP_SUMMARY"
+      - name: Pause 3 s # Wartezeit nach jedem Schritt (Daniel, 2026-11-26)
+        run: sleep 3
+
+  # Browser-Rundgang (tools/smoke.mjs, Paket „Aussagekräftige Tests“): Spiel im Chromium starten, Rundgang durch Hilfe, Pause,
+  # Baumodus, Ausbildung, 10 s Spiel; rot bei Browserfehlern oder stehendem Spiel. Prüft als einziger Test das echte Spiel im Browser
+  # (3D, Oberfläche). Erst als Hinweis; bleibt er über Wochen stabil grün, gehört er ins Deploy-Tor (Workflow „Test“).
+  smoke:
+    runs-on: ubuntu-latest
+    name: Browser-Rundgang
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pause 3 s # Wartezeit nach jedem Schritt (Daniel, 2026-11-26)
+        run: sleep 3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pause 3 s # Wartezeit nach jedem Schritt (Daniel, 2026-11-26)
+        run: sleep 3
+      - name: Playwright mit Chromium
+        run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - name: Pause 3 s # Wartezeit nach jedem Schritt (Daniel, 2026-11-26)
+        run: sleep 3
+      # ohne GPU zeichnet Chromium in Software (0,7 fps, Klicks warten dann bis zum Zeitlimit): Glanz und Nachbearbeitung aus
+      # (?detail=low&post=0, lokal 1,0 → 2,4 fps); die Bildkette prüft der Rundgang auf dem eigenen Rechner (npm run smoke)
+      - run: npm run smoke -- --query "detail=low&post=0"
+      - name: Fotos des Rundgangs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-fotos
+          path: .smoke/
+          retention-days: 7
+      - name: Hinweis
+        if: failure()
+        run: |
+          echo "::warning::Browser-Rundgang rot: nur ein Hinweis, der Deploy läuft trotzdem."
+          echo "Browser-Rundgang rot (Browserfehler oder Spiel steht): Fotos im Artefakt smoke-fotos." >> "$GITHUB_STEP_SUMMARY"
       - name: Pause 3 s # Wartezeit nach jedem Schritt (Daniel, 2026-11-26)
         run: sleep 3
 

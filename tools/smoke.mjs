@@ -244,10 +244,14 @@ export async function smoke(opts = {}) {
       await g.shot('08-iso-3x');
     });
     await step('10 s Spiel bei 10× Tempo', async () => {
+      // Fehler nur, wenn die Spielzeit steht; wie weit sie kommt, hängt an der Bildrate des Rechners (ohne GPU, z. B. in der CI,
+      // 1 fps statt 60) und ist nur ein Hinweis (Paket „Aussagekräftige Tests“, vorher „über 40 s“)
+      const t0 = await g.run(() => window.__frontline.session().game.time);
       await setSpeed(10);
       await page.waitForTimeout(10000);
       const t = await g.run(() => window.__frontline.session().game.time);
-      if (!(t > 40)) throw new Error(`Spielzeit steht (${t} s)`);
+      if (!(t > t0)) throw new Error(`Spielzeit steht (${t} s)`);
+      if (t - t0 < 50) notes.push(`10 s bei 10× Tempo: nur ${(t - t0).toFixed(0)} s Spielzeit (Rechner langsam, kein Fehler)`);
       await g.shot('09-nach-160s');
     });
   } finally {

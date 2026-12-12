@@ -158,7 +158,7 @@ export const KEYS = [
     'Pause, Tempo und Blick je Team oder alles sichtbar, keine Befehle'],
   ['Y', `Baumodus der Stadt an/aus: Werkzeug rechts wählen (gruppiert: Grundlagen, Wohnen & Gewerbe, Ressourcen, Einheiten, Stadt, Fliegerhorst), ` +
     `auf der Karte ein Rechteck ziehen (mit der Maus zeigt die Vorschau unter dem Zeiger schon vorher, wo gebaut würde, rot = hier nicht) (wo nichts im Weg steht; mit Baugebiet im Startmenü (Standard an) nur im eigenen Gebiet (in der Eroberung immer nur im eigenen Viertel, ` +
-    `auch ohne Baugebiet), dort mit dünner Linie in Teamfarbe markiert: um die Hauptstadt, um FOBs (${CITY.build.fobClaim} Felder) und um fertige Gebäude; ` +
+    `auch ohne Baugebiet), dort mit dünner Linie in Teamfarbe markiert: um die Hauptstadt, um FOBs (${CITY.build.fobClaim} Felder) und um fertige Gebäude; Kaserne und Fabrikhalle brauchen nur ein Feld im Gebiet; ` +
     `nur auf erkundetem Gelände, nicht näher als ${CITY.build.enemyR} px an sichtbaren Feinden oder gegnerischen Gebäuden, nicht in der Konfliktzone; Gebäude nur an einer Straße, ` +
     `die mit dem Lager der Hauptstadt verbunden ist (Großbau: eine Randzelle genügt; Gleise, Bahn und Rollfeld zählen dafür nicht, Waren fahren nur auf Straßen; Stellplatz: ` +
     `an der Bahn, Tower steht frei, Heliport: an einer Straße oder einem Rollfeld mit Bahn), also erst Straßen ziehen; Straßen dürfen auch außerhalb liegen; ` +

@@ -194,6 +194,48 @@ test('mit Schalter (seit v5.91): Fabrikhalle 5 × 5 passt an den Gebietsrand, Ba
   assert.equal(buildWhy(g, c, out, 'res'), 'territory', 'Wohnen außerhalb nicht');
 }));
 
+for (const kind of ['barracks', 'factory']) {
+  test(`mit Schalter (Paket „Großbau am Gebietsrand“): ${kind} braucht nur eine Zelle im Gebiet, keine Zelle reicht nicht`, () => withValue(CITY.build, 'needRoad', false, () => {
+    const g = rules();
+    reveal(g);
+    rich(g);
+    const c = g.city[0];
+    const n = CITY.size[kind];
+    const ok = (j) => buildAllowed(g, c, j, kind);
+    // Quadrat mit genau einer Zelle im Gebiet und einer Zelle weiter als ⌊n/2⌋ außerhalb (nach der alten Regel verboten)
+    let a = -1;
+    for (let k = 0; k < c.kind.length && a < 0; k++) {
+      const q = k % c.cols;
+      if (q < 3 || q > c.cols - 8 || k < 3 * c.cols || k > c.kind.length - 8 * c.cols) continue;
+      const cs = bigCells(c, k, n);
+      if (cs.filter((j) => c.claim[j]).length !== 1 || cs.every((j) => near(c, j, Math.floor(n / 2)))) continue;
+      if (fitBig(g, c, q, (k - q) / c.cols, kind, undefined, ok) === k) a = k;
+    }
+    assert.ok(a >= 0, 'Platz mit genau einer Zelle im Gebiet gefunden');
+    const cs = bigCells(c, a, n);
+    const qs = cs.map((j) => j % c.cols);
+    const rs = cs.map((j) => Math.floor(j / c.cols));
+    const r = g.issue(0, { type: 'city', kind, c0: Math.min(...qs), r0: Math.min(...rs), c1: Math.max(...qs), r1: Math.max(...rs) });
+    assert.ok(r.ok, r.reason);
+    assert.equal(r.anchor, a);
+    // Zelle ohne Gebiet in n Zellen Umkreis: kein Quadrat um sie hat eine Zelle im Gebiet
+    const far = find(c, (i) => {
+      const q = i % c.cols;
+      if (q < n || q > c.cols - n - 1 || i < n * c.cols || i > c.kind.length - (n + 1) * c.cols || near(c, i, n) || !canZone(g, c, i) || buildWhy(g, c, i, kind)) return false;
+      return fitBig(g, c, q, (i - q) / c.cols, kind) >= 0;
+    });
+    assert.ok(far >= 0, 'freie Zelle fern vom Gebiet');
+    const r2 = cmd(g, 0, kind, far);
+    assert.equal(r2.ok, false);
+    assert.equal(r2.reason, BUILD_BLOCK.territory);
+    // Andere Regeln gelten weiter je Zelle: unerkundetes Gelände sperrt auch für diese Großbauten
+    const g2 = rules();
+    const c2 = g2.city[0];
+    const dark = find(c2, (i) => !c2.claim[i] && canZone(g2, c2, i) && !g2.fog[0].isExplored(...cellXY(c2, i)));
+    assert.equal(buildWhy(g2, c2, dark, kind), 'unexplored');
+  }));
+}
+
 // ---- Anschlusspflicht (Paket „Straßen“, Teil 1) ----------------------------------------------------------------------------
 
 /** Spiel mit Baugebiet, alles erkundet, viel Geld und Baumaterial; Paar (i an einer Straße zum Lager, k daneben ohne Anschluss). */

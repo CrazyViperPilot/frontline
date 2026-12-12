@@ -99,7 +99,7 @@ function optionsHtml() {
         <div class="seg"><button type="button" data-research="1">An</button><button type="button" data-research="0">Aus</button></div>
       </div>
       <div class="field">
-        <span class="flabel" title="Baugebiet der Stadt: Stadtgebäude nur im eigenen Gebiet (um die Hauptstadt, FOBs und Gebäude), nur auf erkundetem Gelände, ` +
+        <span class="flabel" title="Baugebiet der Stadt: Stadtgebäude nur im eigenen Gebiet (um die Hauptstadt, FOBs und Gebäude; Kaserne und Fabrikhalle: ein Feld im Gebiet genügt), nur auf erkundetem Gelände, ` +
         `nicht nahe sichtbaren Feinden und nicht in der Konfliktzone; Straßen dürfen auch außerhalb liegen. ` +
         `Aus: überall bauen wie bisher (Eroberung: immer nur im eigenen Viertel)">Baugebiet</span>
         <div class="seg"><button type="button" data-build="1">An</button><button type="button" data-build="0">Aus</button></div>

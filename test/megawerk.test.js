@@ -210,8 +210,9 @@ test('Megawerk bildet sich NICHT bei 3 Werken, gemischten Arten, Stufe 2, Lücke
   }, 'nicht bei Kraftwerken');
 });
 
-test('Ausstoß = mul × Stufe-3-Werk, Rohwarenbedarf ×8 und Flussanzeige (flow.js) stimmt überein', () => {
-  for (const kind of WORKS) {
+// Je Werkart ein Test (vorher einer über alle Arten, 11 s): zwei Partien je Art, die Meldung nennt die Art.
+for (const kind of WORKS) {
+  test(`Ausstoß ${kind}: mul × Stufe-3-Werk, Rohwarenbedarf ×8 und Flussanzeige (flow.js) stimmt überein`, () => {
     const prod = CITY.chain[kind].to;
     const needSum = Object.values(CITY.chain[kind].need).reduce((a, n) => a + n, 0);
     const sep = setupWorkCity(kind, { merge: false });
@@ -241,8 +242,8 @@ test('Ausstoß = mul × Stufe-3-Werk, Rohwarenbedarf ×8 und Flussanzeige (flow.
     const wn = fl.nodes[`works:${kind}`];
     assert.equal(wn.count, 1, `${kind}: flow zählt 1 Gebäude`);
     assert.ok(Math.abs(wn.cap - sM.cap[prod]) < 1e-6 && Math.abs(wn.out - sM.gross[prod]) < 1e-6, `${kind}: flow.js stimmt mit stats überein`);
-  }
-});
+  });
+}
 
 test('Zerstörung → ganzes 4 × 4 wird Ruine; Abriss einer beliebigen Zelle entfernt alles', () => {
   // 1. Zerstörung

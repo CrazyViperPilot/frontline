@@ -6,7 +6,7 @@
 // neu bauen, wenn es fehlt (Paket „Rathaus und Lager“). Nur über game.issue.
 import { CITY } from '../../data/city.js';
 import { KIND_ID, KINDS } from '../../data/citykinds.js';
-import { isPart, isHall, cellAt, cellFree, buildAllowed, buildWhy, bigCells, nbrsOf, roadAt } from '../../game/city/cells.js';
+import { isPart, isHall, cellAt, cellFree, buildAllowed, buildWhy, claimWhy, bigCells, nbrsOf, roadAt } from '../../game/city/cells.js';
 import { fobRadius } from '../../game/entities.js';
 import { connectCells, connectPath } from '../../game/city/roadnet.js';
 import { block, ready } from '../cooldown.js';
@@ -114,6 +114,7 @@ export function aiHallTrainer(game, c, main, money, reserve, difficulty, mem) {
   for (const { a } of cand) {
     const cells = bigCells(c, a, n);
     if (cells.some((j) => j < 0 || j >= c.kind.length || Math.abs((j % c.cols) - (a % c.cols)) > n) || !cells.every(free)) continue;
+    if (claimWhy(game, c, cells, kind)) continue; // Kaserne: eine Zelle im Gebiet genügt (buildAllowed prüft das Gebiet für sie nicht je Zelle)
     if (++tries > A.hallTries) break;
     if (connectCells(game, c, cells, true, null, undefined, A.hallConnect) < 0) continue;
     const qs = cells.map((j) => j % c.cols);

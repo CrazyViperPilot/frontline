@@ -1,5 +1,5 @@
 // Die Wertetabellen des PRD (docs/prd/, seit v5.79) müssen zur Config passen (erzeugt mit `npm run docs`, tools/doc-tables.mjs).
-import test from 'node:test';
+import test from './formtest.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { applyAll } from '../tools/doc-tables.mjs';

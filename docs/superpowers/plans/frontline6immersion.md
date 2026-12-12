@@ -1,6 +1,6 @@
 # frontline6immersion – Frontline 6.0 / Immersive Warfare
 
-Stand: 2026-12-12 · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (0/23 fertig).
+Stand: 2026-12-13 · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (0/23 fertig).
 Dieser Plan ist keine Implementierungsfreigabe für einzelne Features. Daniel startet die Pakete ausdrücklich. Bestehende geparkte Ideen bleiben bis dahin geparkt.
 
 ## Ziel und Grenzen
@@ -9,7 +9,7 @@ Realistischere Grafik und Atmosphäre, größere Armeen ohne unnötiges Mikroman
 ## Status und Agenten
 Die Tabelle „Arbeitspakete“ ist die **einzige** Statusquelle. Das Diagramm zeigt nur Abhängigkeiten und ändert sich beim Statuswechsel nicht.
 - OFFEN: nicht begonnen (auch wenn durch Abhängigkeiten blockiert).
-- GESTARTET: Modellrolle laut CLAUDE.md-Tabelle (Opus/Sonnet/Haiku bzw. Anbieter und Rolle, keine genaue Modell-ID), Sitzung, Branch, Startdatum, aktueller Fortschritt. Kein behaupteter Start nur durch Planung.
+- GESTARTET: Modellrolle laut CLAUDE.md-Tabelle (Opus/Sonnet/Haiku bzw. Anbieter und Rolle, konkrete Modellbezeichnung optional, sofern bekannt und zur Offenlegung freigegeben; keine internen IDs, nichts raten), Sitzung, Branch, Startdatum, aktueller Fortschritt. Kein behaupteter Start nur durch Planung.
 - FERTIG: Abnahmebedingungen erfüllt, Tests bestanden, auf main integriert; Commit und Testnachweis eintragen. Bei Prüf-, Gate- und Pilotpaketen ist eine dokumentierte No-Go-Entscheidung bzw. „bereits vorhanden“ mit Nachweis ebenfalls ein Abschluss.
 - Claim vor der Implementierung: main aktualisieren, Status prüfen, Paket und exklusive Schreibdateien im Fortschrittsprotokoll reservieren, Status-Commit auf main. Ein Paket pro Sitzung, eigene Branches. Statusänderungen und Integration seriell; keine parallelen Änderungen derselben Dateien.
 - Abhängigkeit bedeutet FERTIG, nicht nur GESTARTET. Wellen sind frühestmögliche Startgruppen, keine Kalendertermine.
@@ -18,38 +18,38 @@ Die Tabelle „Arbeitspakete“ ist die **einzige** Statusquelle. Das Diagramm z
 ## Arbeitspakete
 S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review vom 2026-12-12 (Bestand geprüft, Abhängigkeiten bereinigt).
 
-| ID | Welle | Paket | Abhängig von | Modell-Empfehlung | Umfang | Status | Modellrolle / Sitzung / Branch / Datum | Nachweis |
+| ID | Welle | Paket | Abhängig von | Modell-Empfehlung | Umfang | Status | Modellrolle (optional Modellname) / Sitzung / Branch / Datum | Nachweis |
 |---|---:|---|---|---|---|---|---|---|
 | BAS | 0 | Baseline, Bestandsaufnahme, Abnahmeziele | — | Opus + Haiku | S | OFFEN | — | — |
 | ERR | 1 | Simulationsfehler sicher behandeln | BAS | Sonnet | S | OFFEN | — | — |
 | ART | 1 | Art Direction, Referenzszene, Licht-Basis | BAS | Opus + Sonnet | S | OFFEN | — | — |
 | AIREF | 1 | Kampf-KI modularisieren | BAS | Sonnet | M | OFFEN | — | — |
-| UX | 1 | Bedienkonzept und Informationshierarchie | BAS | Opus | S | OFFEN | — | — |
+| UX | 1 | Bedienkonzept und fachlicher Frontlinienentwurf | BAS | Opus | S | OFFEN | — | — |
 | SND | 1 | Sound und Atmosphäre | BAS | Sonnet | M | OFFEN | — | — |
 | REPLAY | 1 | Replay-Lückenprüfung | BAS | Sonnet/Haiku | S | OFFEN | — | — |
 | TRUST | 1 | Vertrauensgrenze der Kontowirtschaft prüfen | BAS | Sonnet + Opus | S | OFFEN | — | — |
-| WORK | 1 | Web-Worker-Gate (Prototyp nur bei Go) | BAS | Opus + Haiku | S (Go: L) | OFFEN | — | — |
+| WORK | 1 | Web-Worker-Gate und Architekturvertrag (Prototyp nur bei Go) | BAS | Opus + Haiku | S (Go: L) | OFFEN | — | — |
 | GEO | 2 | Terrain und Landschaft | ART | Sonnet | M | OFFEN | — | — |
 | BLD | 2 | Gebäude und Stadt | ART | Sonnet | M | OFFEN | — | — |
 | MAT | 2 | Einheiten und Materialien | ART | Sonnet | M | OFFEN | — | — |
 | FX | 2 | Gefechtsatmosphäre | ART | Sonnet | M | OFFEN | — | — |
 | GLB | 2 | Vorhandenen GLB-Piloten bewerten | ART | Sonnet | S | OFFEN | — | — |
-| GRP | 2 | Persistente Verbände | UX | Sonnet | L | OFFEN | — | — |
-| AISTR | 2 | Strategische KI-Ebene | AIREF | Opus + Sonnet | L | OFFEN | — | — |
+| GRP | 2 | Persistente Verbände | UX, WORK, REPLAY | Sonnet | L | OFFEN | — | — |
+| AISTR | 2 | Strategische KI-Ebene | AIREF, UX, WORK, REPLAY | Opus + Sonnet | L | OFFEN | — | — |
 | GRADE | 3 | Grafik-Feinabstimmung | GEO, BLD, MAT, FX | Sonnet | M | OFFEN | — | — |
 | AUTO | 3 | Optionale Routineautomatisierung | GRP | Sonnet | L | OFFEN | — | — |
 | ZOOM | 3 | Strategische Zoomstufen | GRP, UX | Sonnet | M | OFFEN | — | — |
 | STYLE | 3 | KI-Persönlichkeiten | AISTR | Sonnet | M | OFFEN | — | — |
-| FRONT | 4 | Dynamische Frontlinie (Entwurf mit Daniel zuerst) | AISTR, ZOOM | Opus + Sonnet | L | OFFEN | — | — |
+| FRONT | 4 | Dynamische Frontlinie (freigegebenen Entwurf umsetzen) | AISTR, ZOOM | Opus + Sonnet | L | OFFEN | — | — |
 | QA | 5 | Integration und Abnahme | ERR, SND, REPLAY, TRUST, WORK, GLB, GRADE, AUTO, STYLE, FRONT | Opus + Haiku | L | OFFEN | — | — |
 | REL | 6 | Frontline 6.0 Release | QA | Opus | S | OFFEN | — | — |
 
 ## Umfang und Abnahmekriterien je Paket
 ### BAS – Baseline, Bestandsaufnahme, Abnahmeziele
-Bestandsaufnahme je Paket (was existiert schon, echte Lücke). Feste Seeds, Referenzbilder bei Tag/Nacht/Wetter, Desktop/iPad/Android, KI- und Wirtschaftsmetriken, bench3d, Simulationszeit je Schritt bis zum Einheitenlimit (Worker-Gate). Messwerte und verbindliche Zielbudgets in `frontline6immersion-baseline.md`. Frage an Daniel: Heißt „größere Armeen“ Einheitenlimit erhöhen (eigenes Paket) oder nur weniger Mikromanagement?
+Bestandsaufnahme je Paket (was existiert schon, echte Lücke). Feste Seeds, Referenzbilder bei Tag/Nacht/Wetter, Desktop/iPad/Android, KI- und Wirtschaftsmetriken, bench3d, Simulationszeit je Schritt bis zum Einheitenlimit (Worker-Gate). Messwerte und verbindliche Zielbudgets in `frontline6immersion-baseline.md`. Kleine kuratierte Referenzbildauswahl dauerhaft in `docs/superpowers/plans/frontline6immersion-references/` sichern (nur eigene Spielszenen, komprimiert, mit Seed/Kamera/Version/Wetter/Detailstufe und relativen Links); übrige Smoke-Artefakte nicht committen. ART ergänzt freigegebene Sollbilder im selben Ordner. Frage an Daniel: Heißt „größere Armeen“ Einheitenlimit erhöhen (eigenes Paket) oder nur weniger Mikromanagement?
 
 ### ERR – Simulationsfehler sicher behandeln
-`core/loop.js` fängt Fehler heute ab und lässt das Spiel bewusst weiterlaufen. Neu: Simulationsfehler pausieren, Diagnose mit Version/Seed/Schritt/Zustand und Replay-Export; Renderfehler weiter wie bisher (einmal melden), mit Zähler; Regressionstests.
+`core/loop.js` fängt Fehler heute ab und lässt das Spiel bewusst weiterlaufen. Neu: beim ersten Simulationsfehler laufende Tick-Schleife sofort abbrechen (auch bei mehreren fälligen Schritten), Partie pausieren und als inkonsistent markieren; Diagnose mit Version/Seed/Schritt/Zustand und Replay-Export bis zum letzten vollständig abgeschlossenen Tick, sofern verlässlich; Fehlerzustand nur getrennt als Diagnose exportieren, niemals regulären Spielstand oder Cloud-/Autosave überschreiben, keine Match-Wertung. Letzten gültigen Stand laden oder neu starten; Weiterlaufen ausschließlich explizit im Debug-Modus, ohne Wertung oder reguläres Speichern des fehlerhaften Laufs. Renderfehler weiter wie bisher (einmal melden), mit Zähler; Regressionstests.
 
 ### ART – Art Direction, Referenzszene, Licht-Basis
 Palette, Teammarkierungen (vier Teams, weit herausgezoomt, Rot-Grün-Schwäche), Material- und Lichtreferenz; Panzer/F-16 als erhaltenswerte Referenz. Legt die Licht- und Tonkurven-Basis fest, damit GEO/BLD/MAT/FX unter dem endgültigen Licht abgestimmt werden. Je Grafikpaket prüfbare Ziele. Daniel nimmt Vergleichsbilder ab.
@@ -58,19 +58,19 @@ Palette, Teammarkierungen (vier Teams, weit herausgezoomt, Rot-Grün-Schwäche),
 `ai/army/combat.js` nach Verantwortlichkeiten aufteilen; Verhalten, Golden-Prüfsummen, `npm run metrics` und öffentliche Schnittstellen exakt unverändert.
 
 ### UX – Bedienkonzept und Informationshierarchie
-UI-Vertrag für Verbandskarte, Automatik-Schalter, Zoomstufen und Frontlinie; Maus/Touch, progressive Offenlegung; baut auf Kontrollgruppen, Formationen, Befehlskarte und Detailstufen auf.
+UI-Vertrag für Verbandskarte, Automatik-Schalter, Zoomstufen und Frontlinie; Maus/Touch, progressive Offenlegung; baut auf Kontrollgruppen, Formationen, Befehlskarte und Detailstufen auf. Zusätzlich fachlicher Frontlinienentwurf mit Daniel in `docs/superpowers/specs/frontline6-front.md`: Abgrenzung zu bestehenden Gebietsregeln, Versorgung/Wirtschaft, KI-Zielvertrag, Darstellung, Sicht und Save/Replay-Vertrag. Daniel gibt beide Entwürfe frei, bevor GRP/AISTR starten; FRONT implementiert später.
 
 ### SND – Sound und Atmosphäre
 `audio/`: Distanzfilter, Umgebungs- und Motorgeräusche, Übergänge der dynamischen Musik. Ton bleibt mit WebAudio erzeugt (keine Audiodateien, PRD §14); Funkmeldungen mit Stimme nur nach Daniels Entscheidung.
 
 ### REPLAY – Replay-Lückenprüfung
-Replays gibt es (PRD §16a, `game/replay.js`). Je Kriterium (Seed, Version, Start, tickgenaue Befehle, Prüfsummen, KI rechnet neu, offline) Nachweis oder Lücke; nur kleine Lücken schließen. Ohne Lücken: FERTIG „bereits vorhanden“.
+Replays gibt es (PRD §16a, `game/replay.js`). Je Kriterium (Seed, Version, Start, tickgenaue Befehle, Prüfsummen, KI rechnet neu, offline) Nachweis oder Lücke; nur kleine Lücken schließen. Zusätzlich verbindlichen Vertrag für Prüfsummen, neue Simulationszustände, Replay-/Save-Versionierung und alte Dateien definieren (GRP/AISTR/AUTO/FRONT/STYLE); Tests müssen Zustandsabweichungen gezielt erkennen. Ohne Implementierungslücke: FERTIG „bereits vorhanden“, mit dokumentiertem Vertrag.
 
 ### TRUST – Vertrauensgrenze prüfen
 `api/match.php`, `docs/prd/konto.md` („Ehrlichkeit“, „Grenzen des Schutzes“): Bedrohungsmodell vervollständigen, Token-Grenzen testen, nirgends „geprüft“ anzeigen. Keine neue Serverlogik; Rangliste erst mit serverseitiger Prüfung als eigenes Paket.
 
 ### WORK – Web-Worker-Gate
-Entscheidung mit den Messwerten aus BAS. No-Go: begründet abschließen. Go: Prototyp mit Snapshot/Deltas, gleiche Prüfsummen, Latenz/Transferkosten; Übernahme nur nach Daniels Freigabe.
+Entscheidung mit den Messwerten aus BAS. No-Go: begründet abschließen; Main-Thread-Architektur bleibt. Go: isolierter Prototyp mit Snapshot/Deltas, gleiche Prüfsummen, Latenz/Transferkosten; verbindlicher Vertrag für Befehle, Zustandsbesitz, Snapshot/Deltas, Save/Replay und Fehlerbehandlung vor GRP/AISTR festlegen. Entscheidung über Übernahme mit Daniel; ein produktiver Umbau braucht ausdrücklich freigegebenes, separat geplantes Paket mit Abhängigkeiten vor den betroffenen Implementierungen. WORK erst nach dokumentierter Architekturentscheidung FERTIG; kein unfertiger Prototyp auf main.
 
 ### GEO – Terrain und Landschaft
 `ground3d.js`, `grass3d.js`, `nature3d.js`: ART-Ziele (Farbvariation, Übergänge, Bodendetails) auf vorhandenen Bodenflecken, Gras, Bäumen; Draw-Call-Budget einhalten.
@@ -106,10 +106,10 @@ Nah, taktisch, strategisch auf den vorhandenen Detailstufen; Symbolaggregation j
 Aggressor, Verteidiger, Ökonom, Technologe, Luftwaffe, Opportunist als Gewichtssätze der Strategieebene; getrennt von Schwierigkeit, je Seed reproduzierbar, messbar unterschiedlich.
 
 ### FRONT – Dynamische Frontlinie
-Zuerst Entwurf mit Daniel: Abgrenzung zu Konfliktzone, Flaggen/Tickets, Stadtgebiet, Baugebieten, Viertel-Sperre. Dann Gebietskontrolle mit stabiler Berechnung, umkämpften Zonen, Versorgungswirkung ohne Doppelwertung, KI-Reaktion über AISTR, Anzeige über ZOOM; Save-Migration.
+Freigegebenen fachlichen Entwurf aus UX prüfen und bei Abweichungen erneut mit Daniel abstimmen. Gebietskontrolle mit stabiler Berechnung, umkämpften Zonen, Versorgungswirkung ohne Doppelwertung, KI-Reaktion über AISTR, Anzeige über ZOOM; Save-Migration.
 
 ### QA – Integration und Abnahme
-Gesamttests, KI-/Wirtschaftsmetriken und bench3d gegen BAS, Browser-Smoke und lange Läufe, Laden alter Spielstände, Replay, PWA, visuelle Abnahme, Balancing mit KI-Profilen; Daniel prüft reale Geräte; Blocker beheben.
+Gesamttests, KI-/Wirtschaftsmetriken und bench3d gegen BAS, Browser-Smoke und lange Läufe, Laden alter Spielstände, Replay einschließlich gezielter Abweichungstests für neue Zustände, PWA, visuelle Abnahme, Balancing mit KI-Profilen; Daniel prüft reale Geräte; Blocker beheben.
 
 ### REL – Frontline 6.0 Release
 Daniel nimmt ab. `tools/release.mjs` um `--major` ergänzen (mit Test), dann Release-Mechanik gemäß CLAUDE.md, vollständige Tests, main/Deploy prüfen; keine manuelle Versionsänderung.
@@ -122,13 +122,13 @@ Daniel nimmt ab. `tools/release.mjs` um `--major` ergänzen (mit Test), dann Rel
 | Welle | Parallel ausführbare Stränge (nach Freigabe und Dateireservierung) |
 |---|---|
 | 0 | BAS zuerst: Bestandsaufnahme, Messung, Zieldefinition, Worker-Gate. |
-| 1 | ERR, ART, AIREF, UX, SND; kurze Prüfpakete REPLAY, TRUST, WORK-Gate. |
+| 1 | ERR, ART, AIREF, UX inkl. Frontlinienentwurf, SND; REPLAY-Vertrag, TRUST, WORK-Gate inkl. bedingtem Prototyp und Architekturentscheidung. |
 | 2 | GEO, BLD, MAT, FX, GLB (Grafik, getrennte Dateien); GRP; AISTR. |
 | 3 | GRADE; AUTO, ZOOM, STYLE. |
-| 4 | FRONT (nach Entwurf mit Daniel); WORK-Prototyp nur bei Go. |
+| 4 | FRONT (Umsetzung des in UX freigegebenen Entwurfs). |
 | 5–6 | QA als Integrations-Gate, danach REL. |
 
-Empfohlen: höchstens drei implementierende Agents gleichzeitig plus ein Mess-/Testagent. Grafik-Pakete bearbeiten getrennte Dateien, koordinieren aber gemeinsame Shader (`shade3d.js`, `post3d.js`), Renderer, BALANCE und sw.js über das Fortschrittsprotokoll. AUTO und ZOOM teilen Controller/HUD-Dateien: nur seriell schreiben. GRP und FRONT ändern beide den Spielstand: Migrationen seriell. Gemeinsame Integration (PRD, Hilfe, Feature-Landkarte, sw.js, Release) seriell. Keine Parallelität erzwingen, wenn die Schreibmengen kollidieren.
+Empfohlen: höchstens drei implementierende Agents gleichzeitig plus ein Mess-/Testagent. Grafik-Pakete bearbeiten getrennte Dateien, koordinieren aber gemeinsame Shader (`shade3d.js`, `post3d.js`), Renderer, BALANCE und sw.js über das Fortschrittsprotokoll. AUTO und ZOOM teilen Controller/HUD-Dateien: nur seriell schreiben. GRP und FRONT ändern beide den Spielstand: Migrationen seriell. Gemeinsame Integration (PRD, Hilfe, Feature-Landkarte, sw.js, Release) seriell. Keine Parallelität erzwingen, wenn die Schreibmengen kollidieren. WORK und REPLAY müssen vor GRP/AISTR abgeschlossen sein (bei WORK ist dokumentiertes No-Go ausreichend); AUTO/ZOOM erben die GRP-Abhängigkeiten. Gemeinsame Schnittstellen und Prüfsummenänderungen seriell integrieren. Bei konkurrierenden Claims: kein Force-Push, nach abgelehntem Push main neu lesen und Reservierung erneut prüfen.
 
 ## Abhängigkeitsdiagramm
 Eigenständige Quelle: [frontline6immersion.mmd](frontline6immersion.mmd). Nur Abhängigkeiten, kein Status; bei Planänderungen beide gleich halten.
@@ -139,11 +139,11 @@ flowchart TD
   ERR["ERR: Simulationsfehler sicher behandeln"]
   ART["ART: Art Direction, Referenzszene, Licht-Basis"]
   AIREF["AIREF: Kampf-KI modularisieren"]
-  UX["UX: Bedienkonzept und Informationshierarchie"]
+  UX["UX: Bedienkonzept und Frontlinienentwurf"]
   SND["SND: Sound und Atmosphäre"]
   REPLAY["REPLAY: Replay-Lückenprüfung"]
   TRUST["TRUST: Vertrauensgrenze prüfen"]
-  WORK["WORK: Web-Worker-Gate und Pilot"]
+  WORK["WORK: Worker-Gate und Architekturvertrag"]
   GEO["GEO: Terrain und Landschaft"]
   BLD["BLD: Gebäude und Stadt"]
   MAT["MAT: Einheiten und Materialien"]
@@ -172,7 +172,12 @@ flowchart TD
   ART --> FX
   ART --> GLB
   UX --> GRP
+  WORK --> GRP
+  REPLAY --> GRP
   AIREF --> AISTR
+  UX --> AISTR
+  WORK --> AISTR
+  REPLAY --> AISTR
   GEO --> GRADE
   BLD --> GRADE
   MAT --> GRADE
@@ -202,7 +207,7 @@ flowchart TD
 - Simulation DOM-frei und deterministisch, Spieler/KI nur über game.issue, Renderer liest nur; Konfigurationswerte in js/data. Keine CDNs; Browserdateien im Service Worker registrieren.
 - Änderungen an PRD, Hilfe, Feature-Landkarte, Modulindex und docs/changes gemäß Repo-Regeln; npm run docs/index wo erforderlich. Versionsvergabe ausschließlich npm run release beim Zusammenführen.
 - Pakettests, npm run test:quick, npm test vor Push; bei KI/Wirtschaft npm run metrics/econ, bei Grafik npm run bench3d und npm run smoke -- --device all. Reale Zielgeräte prüft Daniel (Checkliste aus BAS). Testergebnisse und Commit im Statusnachweis.
-- Golden-Prüfsummen: AIREF und Grafikpakete ändern sie nicht; KI-Pakete (AISTR, STYLE, FRONT, AUTO) nur begründet mit npm run metrics -- --update.
+- Golden-Prüfsummen: AIREF und Grafikpakete ändern sie nicht. GRP, AISTR, STYLE, AUTO und FRONT erweitern Save/Replay und `stateValue`/`stateSum` um alle neuen relevanten deterministischen Zustände (inkl. Sollstärken, Mitgliedschaft, Strategie-/Automatikzustand, KI-Gedächtnis soweit erforderlich und Gebietskontrolle); KI-Zustand muss bei Aufnahme und Wiedergabe konsistent verfügbar sein. Prüfsummenformat und Versionskompatibilität ausdrücklich prüfen, gezielte Negativtests für geänderte Zustände ergänzen. Golden-Referenzen nur bei begründeter Regel-/Prüfschemaänderung aktualisieren; `npm run metrics -- --update` nur für Metrikreferenzen, nicht als Ersatz für Golden-Tests.
 - Baseline legt quantitative Framezeit-, Speicher-, KI- und Wirtschaftstoleranzen fest; keine erfundenen Messwerte. Kein Paket fertig bei ungeklärter Regression.
 - Worker- und GLB-Pilot: Go/No-Go nach Messung; kein verpflichtender Umbau ohne Nutzen. Keine Rangliste oder kompetitive Kontowirtschaft ohne serverseitige Vertrauensprüfung.
 - Release-Gate: alle Pakete fertig oder als begründete No-Go-Entscheidung abgeschlossen, keine offenen Release-Blocker, Daniel hat Grafik/Gameplay abgenommen.
@@ -212,3 +217,4 @@ flowchart TD
 |---|---|---|---|---|
 | 2026-12-12 | PLAN | Plan erstellt; keine Implementierung begonnen | GPT-6.2 (Planung) | — |
 | 2026-12-12 | PLAN | Review übernommen: REPLAY, TRUST, GLB, WORK gekürzt; Abhängigkeiten GRP, FRONT, QA korrigiert; Licht-Basis zu ART; Status nur in der Tabelle; LLM zurückgestellt | Opus-Rolle (Review) | frontline6immersion-prompts.md |
+| 2026-12-13 | PLAN | Zweitreview: Replay-Vertrag, frühes Worker-Gate mit Architekturentscheidung, sichere Fehlerbehandlung, früher Frontlinienentwurf, dauerhafte Bildreferenzen, optionaler Modellname; Abnahme durch Daniel/Review-Agent ausstehend | GPT-6.2 (Planung) | — |

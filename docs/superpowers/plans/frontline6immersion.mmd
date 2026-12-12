@@ -3,11 +3,11 @@ flowchart TD
   ERR["ERR: Simulationsfehler sicher behandeln"]
   ART["ART: Art Direction, Referenzszene, Licht-Basis"]
   AIREF["AIREF: Kampf-KI modularisieren"]
-  UX["UX: Bedienkonzept und Informationshierarchie"]
+  UX["UX: Bedienkonzept und Frontlinienentwurf"]
   SND["SND: Sound und Atmosphäre"]
   REPLAY["REPLAY: Replay-Lückenprüfung"]
   TRUST["TRUST: Vertrauensgrenze prüfen"]
-  WORK["WORK: Web-Worker-Gate und Pilot"]
+  WORK["WORK: Worker-Gate und Architekturvertrag"]
   GEO["GEO: Terrain und Landschaft"]
   BLD["BLD: Gebäude und Stadt"]
   MAT["MAT: Einheiten und Materialien"]
@@ -36,7 +36,12 @@ flowchart TD
   ART --> FX
   ART --> GLB
   UX --> GRP
+  WORK --> GRP
+  REPLAY --> GRP
   AIREF --> AISTR
+  UX --> AISTR
+  WORK --> AISTR
+  REPLAY --> AISTR
   GEO --> GRADE
   BLD --> GRADE
   MAT --> GRADE

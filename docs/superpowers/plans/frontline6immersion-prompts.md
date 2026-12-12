@@ -2,7 +2,7 @@
 
 Gehört zu [frontline6immersion.md](frontline6immersion.md). Stand 2026-12-12, geprüft gegen `main` (v5.428).
 Teil 1 ist die Review des Plans, Teil 2 die Regeln für jede Sitzung, Teil 3 die Prompts, die Daniel pro Paket in eine neue Sitzung gibt.
-Die Empfehlungen aus Teil 1 sind am 2026-12-12 in den Plan übernommen; der LLM-Pilot ist zurückgestellt.
+Die Empfehlungen aus Teil 1 sind am 2026-12-12 in den Plan übernommen; der LLM-Pilot ist zurückgestellt. Zweitreview vom 2026-12-13: Die ergänzten Regeln in Teil 2/3 und im aktuellen Plan haben Vorrang vor historischen Empfehlungen in Teil 1.
 
 ## Teil 1: Review
 
@@ -67,16 +67,24 @@ erzeugen. Mit den Korrekturen unten wird der Plan kürzer und verlässlicher.
 | 4 | FRONT (nach AISTR, ZOOM, Entwurf mit Daniel); WORK nur bei Go (LLM zurückgestellt) |
 | 5–6 | QA, REL |
 
+## Ergänzung zum Review (2026-12-13)
+
+- Replay-Prüfsummen müssen neue deterministische Zustände tatsächlich erfassen; Golden- und Metrikreferenzen getrennt behandeln.
+- WORK und REPLAY sind vor GRP/AISTR verbindliche Architektur-/Vertrags-Gates; ein begründetes No-Go ist ausreichend. Produktive Worker-Migration nur nach gesonderter Freigabe und Anpassung des Plans.
+- ERR stoppt sofort und schützt reguläre Spielstände und Wertung; Debug-Fortsetzung nur ausdrücklich.
+- Fachlicher Frontlinienentwurf in UX vor GRP/AISTR, Umsetzung später in FRONT.
+- Kuratierte Referenzbilder dauerhaft sichern; optionale bekannte Modellbezeichnung zusätzlich zur Rolle.
+
 ## Teil 2: Für jedes Paket (gilt in jeder Sitzung)
 
 1. `CLAUDE.md` lesen, `git pull origin main`. Letzten Lauf des Workflows „Test“ auf `main` prüfen (`gh api`); ist er rot, zuerst das
    reparieren oder Daniel melden.
 2. Statustabelle in `docs/superpowers/plans/frontline6immersion.md` prüfen: Paket OFFEN, alle Abhängigkeiten FERTIG. Sonst abbrechen
    und melden.
-3. **Claim:** Zeile auf GESTARTET setzen (Rolle laut CLAUDE.md-Tabelle, keine Modell-ID; Branch; Datum), im Fortschrittsprotokoll eine
+3. **Claim:** Zeile auf GESTARTET setzen (Rolle laut CLAUDE.md-Tabelle, optional bekannte und freigegebene Modellbezeichnung (keine internen IDs, nichts raten); Sitzung; Branch; Datum), im Fortschrittsprotokoll eine
    Zeile mit den Dateien, die du schreiben wirst. Commit „Plan: <ID> gestartet“, nach `main` pushen. **Daniel erlaubt mit diesem
    Auftrag Pushes nach `main` für Status-Commits und die Zusammenführung.** Diagramme enthalten keinen Status und
-   bleiben beim Statuswechsel unverändert.
+   bleiben beim Statuswechsel unverändert. Bei konkurrierendem Status-Commit niemals Force-Push: main neu lesen, Claims und Schreibdateien erneut prüfen.
 4. Arbeiten auf dem Branch der Sitzung. Vor jeder Änderung messen (an echten Seeds, gegen die Baseline aus BAS in
    `docs/superpowers/plans/frontline6immersion-baseline.md`). Keine erfundenen Zahlen.
 5. Repo-Regeln: Werte nach `js/data/` mit deutschem Kommentar, neue Browserdateien in `sw.js` `ASSETS` und in die `CLAUDE.md` des
@@ -84,7 +92,7 @@ erzeugen. Mit den Korrekturen unten wird der Plan kürzer und verlässlicher.
    Feature-Landkarte, `npm run docs`, `npm run index` wo nötig.
 6. Tests: Pakettests, `npm run test:quick`, vor dem Push `npm test`. KI/Wirtschaft zusätzlich `npm run metrics` und `npm run econ`.
    Grafik zusätzlich `npm run bench3d -- --json` und `npm run smoke -- --device all`, Vorher-/Nachher-Fotos der Referenzszene.
-   Golden-Prüfsummen nur bei gewollter Regeländerung neu setzen, im Commit begründen.
+   Golden-Prüfsummen nur bei begründeter Regel- oder Prüfschemaänderung neu setzen, im Commit begründen. GRP/AISTR/STYLE/AUTO/FRONT müssen neue relevante deterministische Zustände in Save/Replay und Prüfsummen erfassen; gezielte Negativtests ergänzen. KI-Zustand bei Aufnahme und Wiedergabe konsistent erfassen. Replay-/Save-Format und alte Dateien nach dem REPLAY-Vertrag behandeln. Metrikreferenzen und Golden-Prüfsummen getrennt aktualisieren.
 7. Zusammenführen: `git pull origin main`, `npm run release`, `npm test`, committen, nach `main` pushen. Danach Status FERTIG mit
    Commit-Hash und Testnachweis (z. B. „npm test grün, 0 Fehlschläge“; Kennzahlen vorher/nachher).
 8. Anhalten und Daniel fragen bei: neuer Spielregel, die der Plan nicht nennt; Dateien mit Lizenz (Modelle, Töne, Texturen); Umfang
@@ -109,7 +117,7 @@ Ziel: Messbasis und verbindliche Zielbudgets für Frontline 6 in docs/superpower
    prüfe ihn nach.
 2. Grafik: npm run bench3d -- --json für alle Szenen, Schatten mid und high; Ergebnisse als Tabelle (Draw, Schatten, Dreiecke, KB,
    Upl/B). Referenzfotos mit npm run smoke -- --device all für Tag, Nacht, Regen, Schnee (URL-Parameter aus docs/testen.md), ein fester
-   Seed und eine feste Kamera, die ART übernimmt. Fotos nach .smoke/, nicht committen; Pfade und Parameter dokumentieren.
+   Seed und eine feste Kamera, die ART übernimmt. Smoke-Fotos nach .smoke/; kleine kuratierte, komprimierte Auswahl eigener Spielszenen nach docs/superpowers/plans/frontline6immersion-references/ committen. Relative Links, Seed, Kamera, Version, Wetter und Detailstufe dokumentieren; übrige Smoke-Artefakte nicht committen.
 3. Simulation: Node-Skript (new Game mit 4 KIs, Eroberung, Seeds 3, 7, 11) misst ms je Spielschritt bei steigender Einheitenzahl bis zum
    Limit (BALANCE.slotCap, Eroberung 500). Daraus das Worker-Gate: Schwelle festlegen und sagen, ob WORK Go oder No-Go ist.
 4. KI und Wirtschaft: npm run metrics und npm run econ, Werte und erlaubte Toleranzen je Kennzahl festhalten.
@@ -126,13 +134,12 @@ Keine Codeänderungen am Spiel.
 Ausgangslage: js/core/loop.js fängt Fehler in update und render in guard() ab, meldet jeden einmal in der Konsole und lässt das Spiel
 weiterlaufen. Ein Fehler mitten im Simulationsschritt lässt aber einen halb gerechneten Zustand zurück.
 Ziel:
-1. Fehler in update (Simulation): Schleife pausiert (loop.paused), ruft einen neuen Rückruf onSimError(err) einmal auf. loop.js bleibt
+1. Fehler in update (Simulation): laufende Tick-Schleife sofort abbrechen (auch bei mehreren fälligen Schritten), pausieren (loop.paused), Zustand als inkonsistent markieren und onSimError(err) einmal aufrufen. loop.js bleibt
    ohne DOM-Zugriff außer requestAnimationFrame.
 2. Fehler in render: Verhalten wie bisher (einmal melden, weiterlaufen), zusätzlich ein Zähler für die Messanzeige (ui/perfmeter.js).
 3. UI (js/ui, neue kleine Datei oder Pausenmenü): Meldung mit GAME_VERSION (js/version.js), Seed, game.steps, game.time, Fehlertext
-   und Stack (gekürzt); Knöpfe „Replay speichern“ (vorhandenes ui/replayfile.js), „Spielstand speichern“, „Fehlerbericht kopieren“,
-   „Trotzdem weiter“. Texte deutsch, Hilfe ergänzen.
-4. Tests in Node: update wirft → pausiert, Rückruf genau einmal; render wirft → läuft weiter; zweiter gleicher Fehler → keine zweite Meldung.
+   und Stack (gekürzt); Diagnosebericht kopieren/exportieren, Replay bis zum letzten vollständig abgeschlossenen Tick exportieren (nur sofern verlässlich), inkonsistenten Zustand getrennt als Diagnose exportieren, letzten gültigen Stand laden oder neu starten. Reguläres Speichern, Autosave/Cloud-Save und Match-Wertung für den fehlerhaften Lauf sperren. „Trotzdem weiter“ ausschließlich im Debug-Modus nach ausdrücklicher Bestätigung, Sperren bleiben bestehen. Texte deutsch, Hilfe ergänzen.
+4. Tests in Node: update wirft → pausiert, Rückruf genau einmal; render wirft → läuft weiter; zweiter gleicher Fehler → keine zweite Meldung; mehrere fällige Schritte → kein weiterer update nach Fehler; fehlerhafter Zustand überschreibt keinen gültigen Stand und wird nicht gewertet.
 5. PRD (steuerung-oberflaeche oder ton-speichern) um einen Absatz ergänzen, Feature-Landkarte eine Zeile.
 Nicht: Simulation in js/game ändern, Fehler verschlucken, Golden-Prüfsummen ändern.
 ```
@@ -151,7 +158,7 @@ Ziel: Eine verbindliche Bildsprache, an der GEO, BLD, MAT, FX und GRADE abgenomm
    setzen, damit GEO/BLD/MAT/FX unter dem endgültigen Licht abgestimmt werden. Vorher/Nachher-Fotos.
 5. Für jedes Grafikpaket 3 bis 5 prüfbare Ziele formulieren (z. B. „Wiese bei Zoom 1 zeigt mindestens zwei Farbtöne, kein sichtbares
    Kachelmuster“), mit Draw-Call-/Dreiecksbudget aus BAS.
-Abnahme: Daniel gibt Dokument und Referenzfotos frei, bevor GEO/BLD/MAT/FX starten. Golden-Prüfsummen unverändert.
+Abnahme: Daniel gibt Dokument und Referenzfotos frei, bevor GEO/BLD/MAT/FX starten. Kuratierte Sollbilder im Referenzordner aus BAS dauerhaft sichern. Golden-Prüfsummen unverändert.
 ```
 
 ### AIREF – Kampf-KI modularisieren (Sonnet)
@@ -173,7 +180,7 @@ keine Datei über ca. 600 Zeilen. Kein docs/changes-Eintrag nötig, wenn sich f�
 ### UX – Bedienkonzept und Informationshierarchie (Opus)
 ```
 [Kopf mit UX]
-Ziel: Ein UI-Vertrag für GRP, AUTO, ZOOM und FRONT, bevor Code entsteht. Keine Codeänderung.
+Ziel: UI-Vertrag für GRP, AUTO, ZOOM und FRONT sowie fachlicher Frontlinienentwurf vor GRP/AISTR. Keine Codeänderung.
 1. Bestand erfassen (docs/prd/steuerung-oberflaeche.md, ui/controller.js, ui/hud/): Kontrollgruppen Strg+0–9, Formationen,
    Befehlskarte und Wischleiste, untätige LKW (V), Minimap, Detailstufen, Pausenmenü, Touch-Gesten.
 2. Entwurf in docs/superpowers/specs/frontline6-ux.md: Verbandskarte (was zeigt sie, wo sitzt sie auf Desktop, iPad, Telefon),
@@ -181,7 +188,8 @@ Ziel: Ein UI-Vertrag für GRP, AUTO, ZOOM und FRONT, bevor Code entsteht. Keine 
    Anzeige der Frontlinie. Progressive Offenlegung: was sieht ein Neuling, was erst auf Wunsch.
 3. Für jede neue Bedienung: Maus, Tastatur, Touch; Konflikte mit bestehenden Tasten prüfen (helptext.js).
 4. Skizzen als ASCII oder kleine HTML-Mockups unter docs/superpowers/specs/ (nicht vom Spiel geladen).
-Abnahme: Daniel gibt den Vertrag frei. Offene Fragen am Ende als Liste.
+5. Fachlicher Frontlinienentwurf in docs/superpowers/specs/frontline6-front.md: bestehende Gebietsregeln abgrenzen, Einfluss/Stabilität/umkämpfte Gebiete, Versorgung/Wirtschaft ohne Doppelwertung, KI-Ziele/Sicht, Darstellung und Save/Replay-Vertrag festlegen. Keine Implementierung.
+Abnahme: Daniel gibt UI-Vertrag und fachlichen Frontlinienentwurf frei. Offene Fragen am Ende als Liste.
 ```
 
 ### SND – Sound und Atmosphäre (Sonnet)
@@ -252,7 +260,7 @@ Abnahme: Fotos/kurze Bildfolgen vorher/nachher, Teilchenzahl im Budget, Golden u
 ### GRP – Persistente Verbände (Sonnet, Entwurf vorab mit Opus prüfen lassen)
 ```
 [Kopf mit GRP]
-Grundlage: UI-Vertrag aus UX (docs/superpowers/specs/frontline6-ux.md). Vorhanden: game/formation.js, Kontrollgruppen Strg+0–9
+Grundlage: UI- und Frontlinienvertrag aus UX (docs/superpowers/specs/frontline6-ux.md), abgeschlossene WORK-Architekturentscheidung und REPLAY-Vertrag. Vorhanden: game/formation.js, Kontrollgruppen Strg+0–9
 (prüfen, ob sie nur im UI oder im Spielzustand liegen).
 Ziel: Verbände als Teil des Spielzustands, damit Spielstand, Replay und später AUTO/ZOOM sie nutzen können.
 1. Datenmodell: game.groups je Team (id, Name, Sollstärke je Einheitentyp, Formation, Status: bereit / im Gefecht / geschwächt /
@@ -264,7 +272,7 @@ Ziel: Verbände als Teil des Spielzustands, damit Spielstand, Replay und später
    game.issue und werden damit aufgezeichnet; Test, dass ein Replay mit Verbandsbefehlen gleiche Prüfsummen ergibt.
 5. UI nach UX-Vertrag; Strg+0–9 weiter nutzbar.
 Tests: Bilden, Verlust, Auflösen, Speichern/Laden, Replay. PRD steuerung-oberflaeche, Hilfe, Feature-Landkarte.
-Golden-Prüfsummen bleiben gleich (KI nutzt keine Verbände).
+Neue Verbandszustände in stateValue/stateSum aufnehmen und Abweichungstests ergänzen; bestehendes KI-Verhalten unverändert. Golden-Referenzen nur bei notwendiger Prüfschemaänderung begründet aktualisieren.
 ```
 
 ### AISTR – Strategische KI-Ebene (Opus Entwurf, Sonnet Umsetzung)
@@ -272,6 +280,7 @@ Golden-Prüfsummen bleiben gleich (KI nutzt keine Verbände).
 [Kopf mit AISTR]
 Ausgangslage: AI.think() (js/ai/ai.js) arbeitet jeden Denkschritt dieselbe Reihenfolge ab (Baustellen, Verteidigung, Rückzug,
 Expansion, Forschung, Produktion, …, Armee); Werte je Schwierigkeit in BALANCE.difficulty, weitere in js/data/ai.js.
+Voraussetzung: AIREF, UX, WORK und REPLAY fertig; Frontlinienentwurf und Architektur-/Replay-Verträge beachten.
 Ziel: Eine Strategieebene darüber, die Ziele und Ressourcenprioritäten setzt; die Fachmodule lesen diese Prioritäten.
 1. Entwurf (Opus, kurz, docs/superpowers/specs/frontline6-aistr.md): Ziele (z. B. ausbauen, Wirtschaft, Forschung, Luft, Angriff auf
    Ziel X, Verteidigen), wie oft neu bewertet wird, welche Fachmodule welche Priorität lesen, welche Information die KI nutzt (gleiche
@@ -292,7 +301,8 @@ Ziel: Prüfen, ob die Kriterien des Plans erfüllt sind, und nur Lücken schlie�
    Versionskompatibilität, offline abspielen) Fundstelle in Code oder Test nennen oder als Lücke markieren.
 2. Lücken nur schließen, wenn klein (S); größere als Vorschlag an Daniel.
 3. Aufzeichnung externer KI-Entscheidungen (für einen späteren LLM-Pilot): hier nur notieren, wo sie anschließen müsste.
-Abnahme: Tabelle Kriterium → Nachweis im Fortschrittsprotokoll. Ohne Lücken als FERTIG („bereits vorhanden“) abschließen.
+4. Verbindlichen Replay-/Save-Vertrag für GRP/AISTR/STYLE/AUTO/FRONT festhalten: stateValue/stateSum um neue relevante deterministische Zustände erweitern, KI-Zustand bei Aufnahme und Wiedergabe konsistent verfügbar machen, Negativtests, Versionierung und Verhalten bei alten Dateien definieren. Keine umfangreiche Vorabimplementierung.
+Abnahme: Tabelle Kriterium → Nachweis und Vertrag im Fortschrittsprotokoll oder verlinkter Spezifikation. Ohne Lücken als FERTIG („bereits vorhanden“) abschließen.
 ```
 
 ### TRUST – Kontowirtschaft und Vertrauensgrenze (Sonnet, Opus liest gegen)
@@ -382,13 +392,7 @@ Abnahme: Kennzahltabelle je Profil im Nachweis, Golden unverändert (ohne Angabe
 ```
 [Kopf mit FRONT]
 Voraussetzung: AISTR und ZOOM fertig (AUTO und STYLE sind keine fachliche Voraussetzung, siehe Review).
-Zuerst Entwurf, kein Code: Es gibt schon Konfliktzone und Zonengeld (game/zone.js), Flaggen und Tickets (game/conquest.js),
-Stadtgebiet, Seiten-Baugebiete, Viertel-Sperre und Nebel. Entwurf in docs/superpowers/specs/frontline6-front.md:
-- Was ist Gebietskontrolle (Einfluss von Einheiten, Gebäuden, Flaggen auf einem groben Raster), wie wird sie stabil berechnet
-  (Glättung, Hysterese, alle N Sekunden), was ist „umkämpft“?
-- Welche Wirkung hat sie (z. B. Nachschub/LKW langsamer im Feindgebiet) und warum ist das keine Doppelwertung mit Tickets und Zonengeld?
-- Wie reagiert die KI (Ziel der Strategieebene)? Wie wird sie gezeigt (strategische Zoomstufe, Minimap)?
-Daniel muss den Entwurf freigeben. Danach: Berechnung in js/game (neues Modul nach docs/rezepte/neues-spielsystem.md), Werte in
+Freigegebenen fachlichen Entwurf aus UX (docs/superpowers/specs/frontline6-front.md) prüfen. Bei Abweichungen Daniel erneut fragen; keinen neuen Entwurf ohne Abstimmung. Umsetzung: Berechnung in js/game (neues Modul nach docs/rezepte/neues-spielsystem.md), Werte in
 js/data, Spielstand-Migration, Prüfsumme in stateSum aufnehmen, Messung der Rechenzeit gegen das Simulationsbudget aus BAS.
 Abnahme: Tests (Stabilität, Wirkung, Speichern/Laden, Replay), metrics/Golden begründet neu, PRD eroberung oder eigene Datei.
 ```
@@ -402,7 +406,7 @@ Zuerst das Worker-Gate aus der Baseline lesen.
 - Ist es Go: Prototyp auf eigenem Branch. Game läuft im Worker, Hauptthread bekommt Zustand als Schnappschuss plus Änderungen;
   Befehle gehen per Nachricht hin. Prüfen: gleiche Prüfsummen (stateSum) wie im Hauptthread über mehrere Seeds, Latenz eines Befehls,
   Übertragungskosten je Bild, Speicher. SharedArrayBuffer nur, wenn der Webspace COOP/COEP-Header setzen kann (docs/betrieb.md prüfen).
-  Ergebnis als Go/No-Go-Vorlage an Daniel, nicht auf main übernehmen ohne seine Freigabe.
+  Ergebnis als Go/No-Go-Vorlage an Daniel. Verbindlichen Architekturvertrag (Befehle, Zustandsbesitz, Snapshot/Deltas, Save/Replay, Fehlerbehandlung) dokumentieren, bevor GRP/AISTR starten. Produktive Übernahme nur nach ausdrücklicher Freigabe und separatem Paket samt aktualisierten Abhängigkeiten; Prototyp nicht auf main übernehmen. WORK erst mit dokumentierter Architekturentscheidung FERTIG.
 ```
 
 ### LLM – zurückgestellt
@@ -415,7 +419,7 @@ Voraussetzung: alle anderen Pakete FERTIG oder als No-Go abgeschlossen.
 1. npm test, npm run metrics, npm run econ, npm run bench3d -- --json gegen die Toleranzen und Budgets der Baseline; Tabelle
    vorher (BAS) / nachher.
 2. npm run smoke -- --device all und --long 20 je Gerät; Konsole ohne Fehler.
-3. Spielstände aus v5.x laden (Migrationen von GRP, FRONT, STYLE), Replay einer neuen Partie abspielen, Prüfsummen gleich.
+3. Spielstände aus v5.x laden (Migrationen von GRP, FRONT, STYLE), Replay einer neuen Partie mit Verbänden, Automatik, KI-Profilen und Frontlinie abspielen, Prüfsummen gleich; Negativtests müssen gezielte Änderungen dieser Zustände erkennen.
 4. PWA: offline starten, test/assets grün, alle neuen Dateien in sw.js.
 5. Hilfe, Startmenü-Texte, PRD und Feature-Landkarte gegen die gebauten Funktionen lesen.
 6. Checkliste für Daniel: echte Geräte, Optik je Stimmung, Bedienbarkeit Touch, Balance mit den KI-Profilen.

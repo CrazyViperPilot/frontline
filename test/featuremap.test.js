@@ -4,7 +4,7 @@
 // ihres Ordners nachtragen. Dazu Größengrenzen, damit die Doku billig zu lesen bleibt: Ordnerdateien höchstens 4 KB und
 // 200 Zeichen je Zeile, ARCHITEKTUR.md unter 30 000 Bytes und 250 Zeichen je Zeile, Feature-Landkarte höchstens 20 000 Bytes.
 // Erklärungen zu einem Ordner gehören nach docs/architektur/<ordner>.md, nicht in die Ordnerdatei.
-import test from 'node:test';
+import test from './formtest.js';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

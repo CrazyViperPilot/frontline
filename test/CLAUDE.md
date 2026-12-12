@@ -33,12 +33,12 @@ test('Wert kurz verstellen: withValue stellt ihn danach zurück', () => {
 ## Regeln
 - Spiel nur über `game.issue(team, cmd)` steuern; Werte aus `js/data/` nur mit `withValue` ändern.
 - Zufall nur über den Seed. `new Game()` ohne Angaben: alle Menü-Schalter aus.
-- Über 5 s: „[langsam]“ im Namen; wie „[KI-Partie]“ nicht im Deploy-Tor.
+- Über 5 s: „[langsam]“; Marker: `docs/testen.md`. Regel prüfen, keine abgeschriebene Zahl oder Liste.
 - Einzeln: `node --test --test-reporter=dot test/<datei>.test.js`.
-- Unabhängig; eine Partie für mehrere Tests: `once`, nur so lang wie gemessen nötig (`docs/testen.md`).
+- Unabhängig; eine Partie für mehrere Tests: `once`, nur so lang wie gemessen nötig.
 
 ## Wohin mit einem neuen Test
-- Meist nach Modul. Stadt, Spielkern, Fliegerhorst nach Thema:
+- Meist nach Modul; Stadt, Spielkern, Fliegerhorst:
 - Stadt: Lager, Bauen, Zonen, Raster, Räumen, Strom, Steuer → `city-bau.test.js`
 - Großbauten, Anschluss, Universität, Startviertel → `city-grossbau.test.js`
 - Markt, Stahl, Flucht, Beschuss der Stadt → `city-markt.test.js`

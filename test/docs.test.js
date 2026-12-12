@@ -1,6 +1,6 @@
 // Doku-Abgleich: ARCHITEKTUR §6 nennt jeden Befehl aus dem Befehlsregister (game.issue), der Änderungsverlauf ist absteigend sortiert,
 // und es gibt nur eine Fassung der Dokumente (PLAN.md liegt historisch in docs/).
-import test from 'node:test';
+import test from './formtest.js';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { COMMANDS } from '../js/game/commands.js';

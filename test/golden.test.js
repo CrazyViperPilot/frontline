@@ -4,7 +4,7 @@
 //
 // Was geprüft wird (je Seed in SEEDS):
 //   map    Karte ohne Fluss (generateMap(seed)): alle Felder des Kartenobjekts. Regel 4, ändert sich praktisch nie.
-//   river  Karte mit Fluss (generateMap(seed, { river: true })).
+//   river  Karte mit Fluss (generateMap(seed, { river: true })). Markiert „[Referenz]“ (nur Hinweis, wie start).
 //   start  Startzustand einer Partie mit allen Menü-Schaltern an (Stadt, Fluss, Wetter, Forschung).
 //   play   KI gegen KI (normal) mit allen Schaltern, Prüfsumme alle 30 s bis PLAY_S. Eine Abweichung zeigt den Zeitpunkt.
 //          Markiert „[KI-Partie]“: läuft in der CI im Workflow „KI-Partien“ und hält den Deploy nicht auf (docs/testen.md).

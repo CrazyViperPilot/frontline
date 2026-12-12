@@ -7,6 +7,7 @@
 //   **Staubwolke am Bagger** (§6 „Bagger“, nur Bild): Solange ein Bagger …
 // Aufruf (im Repo-Wurzelordner, auf dem neuesten main):  npm run release        (nur ansehen: npm run release -- --dry)
 import { readFileSync, writeFileSync, readdirSync, statSync, unlinkSync, existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = (p) => fileURLToPath(new URL(`../${p}`, import.meta.url));
@@ -82,5 +83,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   writeFileSync(SW, newSw);
   writeFileSync(VERSION_JS, versionSource(top));
   for (const c of changes) unlinkSync(c.file);
-  console.log('Eingetragen. Jetzt npm test, committen, nach main pushen.');
+  // Erzeugte Doku gleich mit (Paket „Aussagekräftige Tests“): Symbol-Index und PRD-Tabellen, sonst blieben die Form-Tests rot
+  for (const tool of ['tools/index.mjs', 'tools/doc-tables.mjs']) {
+    const r = spawnSync(process.execPath, [HERE(tool)], { stdio: 'inherit' });
+    if (r.status) process.exit(r.status);
+  }
+  console.log('Eingetragen, Symbol-Index und PRD-Tabellen neu erzeugt. Jetzt npm test, committen, nach main pushen.');
 }

@@ -43,8 +43,8 @@ URL-Parameter, Smoke-Varianten, Prüfsummen und Prüftests: `docs/testen.md`.
 
 ## Zusammenarbeit (mehrere Agenten)
 
-- **Vor jedem Paket** `git pull origin main` (bzw. auf `main` neu aufsetzen). Pakete nach **Thema** benennen (z. B. „Baugebiet“),
-  nicht durchnummerieren (P1, A1 …): zwei Agenten vergeben sonst dieselben Namen.
+- **Vor jedem Paket** `git pull origin main`, Pakete nach **Thema** benennen („Baugebiet“, nicht P1). **Ist `main` rot** (Workflow
+  „Test“), zuerst das reparieren: Wer auf Rot weiterbaut, erbt es, und der Deploy bleibt aus.
 - **Versionen und Cache** vergibt nur `npm run release` (Regel 6, 7): Jedes Paket legt seinen Eintrag als Datei nach `docs/changes/`.
   Beim Zusammenführen: `git pull origin main`, `npm run release`, `npm test`, committen, nach `main` pushen.
 - **Vor dem Plan messen:** Annahmen über das Spiel (wie oft, wie weit, ob die KI etwas tut) vorher an echten Seeds prüfen,

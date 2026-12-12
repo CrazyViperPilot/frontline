@@ -1,6 +1,6 @@
 // Symbol-Index (docs/index/, erzeugt mit `npm run index`, tools/index.mjs) muss zu den Exporten unter js/ passen.
 // Der Test baut den Index im Speicher und vergleicht ihn Datei für Datei; dazu Größengrenzen (12 KB, 160 Zeichen je Zeile).
-import test from 'node:test';
+import test from './formtest.js';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { buildIndex, INDEX_DIR } from '../tools/index.mjs';

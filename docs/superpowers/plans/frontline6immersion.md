@@ -22,7 +22,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 
 | ID | Welle | Paket | Abhängig von | Modell-Empfehlung | Umfang | Status | Modellrolle (optional Modellname) / Sitzung / Branch / Datum | Nachweis |
 |---|---:|---|---|---|---|---|---|---|
-| BAS | 0 | Baseline, Bestandsaufnahme, Abnahmeziele | — | Opus + Haiku | S | OFFEN | — | — |
+| BAS | 0 | Baseline, Bestandsaufnahme, Abnahmeziele | — | Opus + Haiku | S | WARTET | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/busy-mccarthy-y1o3mn / 2026-12-13 | [Baseline](frontline6immersion-baseline.md); Freigabe Daniel ausstehend |
 | ERR | 1 | Simulationsfehler sicher behandeln | BAS | Sonnet | M | OFFEN | — | — |
 | ART | 1 | Art Direction, Referenzszene, Licht-Basis | BAS | Opus + Sonnet | S | OFFEN | — | — |
 | AIREF | 1 | Kampf-KI modularisieren | BAS | Sonnet | M | OFFEN | — | — |
@@ -221,3 +221,4 @@ flowchart TD
 | 2026-12-12 | PLAN | Review übernommen: REPLAY, TRUST, GLB, WORK gekürzt; Abhängigkeiten GRP, FRONT, QA korrigiert; Licht-Basis zu ART; Status nur in der Tabelle; LLM zurückgestellt | Opus-Rolle (Review) | frontline6immersion-prompts.md |
 | 2026-12-13 | PLAN | Zweitreview: Replay-Vertrag, frühes Worker-Gate mit Architekturentscheidung, sichere Fehlerbehandlung, früher Frontlinienentwurf, dauerhafte Bildreferenzen, optionaler Modellname; Abnahme durch Daniel/Review-Agent ausstehend | GPT-6.2 (Planung) | — |
 | 2026-12-13 | PLAN | Drittreview: Koordination für mehrere Werkzeuge (Claim-Dateien, Integrationssperre, Status WARTET, Tabelle nur beim Integrieren); ERR auf M; Zweitreview übernommen | Opus-Rolle (Review) | frontline6immersion-claims/README.md |
+| 2026-12-13 | BAS | Baseline gemessen (bench3d, Referenzbilder, Simulationszeit mit neuem tools/f6-simbench.mjs, metrics, econ), Bestandsaufnahme, Worker-Gate (Vorschlag No-Go), Budgets; WARTET auf Daniels Freigabe der Budgets, Gerätewerte und Antwort zu „größere Armeen“ | Claude Code, Opus-Rolle | npm test 1458 grün, 0 Fehlschläge; test:quick grün |

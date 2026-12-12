@@ -1,0 +1,68 @@
+flowchart TD
+  BAS["BAS: Baseline und Abnahmeziele<br/>OFFEN"]
+  ERR["ERR: Simulationsfehler sicher behandeln<br/>OFFEN"]
+  ART["ART: Art Direction und Referenzszene<br/>OFFEN"]
+  AIREF["AIREF: Kampf-KI modularisieren<br/>OFFEN"]
+  UX["UX: Bedienkonzept und Informationshierarchie<br/>OFFEN"]
+  SND["SND: Sound und Atmosphäre<br/>OFFEN"]
+  GEO["GEO: Terrain und Landschaft<br/>OFFEN"]
+  BLD["BLD: Gebäude und Stadt<br/>OFFEN"]
+  MAT["MAT: Einheiten und Materialien<br/>OFFEN"]
+  FX["FX: Gefechtsatmosphäre<br/>OFFEN"]
+  GRP["GRP: Persistente Verbände<br/>OFFEN"]
+  AISTR["AISTR: Strategische KI-Ebene<br/>OFFEN"]
+  REPLAY["REPLAY: Replay und Diagnose<br/>OFFEN"]
+  TRUST["TRUST: Kontowirtschaft und Vertrauensgrenze<br/>OFFEN"]
+  GRADE["GRADE: Grafik integrieren und abstimmen<br/>OFFEN"]
+  GLB["GLB: GLB-Modell-Pilot<br/>OFFEN"]
+  AUTO["AUTO: Optionale Routineautomatisierung<br/>OFFEN"]
+  ZOOM["ZOOM: Strategische Zoomstufen<br/>OFFEN"]
+  STYLE["STYLE: KI-Persönlichkeiten<br/>OFFEN"]
+  FRONT["FRONT: Dynamische Frontlinie<br/>OFFEN"]
+  WORK["WORK: Web-Worker-Pilot<br/>OFFEN"]
+  LLM["LLM: LLM-General-Pilot<br/>OFFEN"]
+  QA["QA: Integration und Abnahme<br/>OFFEN"]
+  REL["REL: Frontline 6.0 Release<br/>OFFEN"]
+  BAS --> ERR
+  BAS --> ART
+  BAS --> AIREF
+  BAS --> UX
+  BAS --> SND
+  ART --> GEO
+  ART --> BLD
+  ART --> MAT
+  ART --> FX
+  UX --> GRP
+  ERR --> GRP
+  AIREF --> AISTR
+  ERR --> REPLAY
+  BAS --> TRUST
+  GEO --> GRADE
+  BLD --> GRADE
+  MAT --> GRADE
+  FX --> GRADE
+  MAT --> GLB
+  GRP --> AUTO
+  GRP --> ZOOM
+  UX --> ZOOM
+  AISTR --> STYLE
+  AUTO --> FRONT
+  ZOOM --> FRONT
+  STYLE --> FRONT
+  REPLAY --> WORK
+  GRP --> WORK
+  AISTR --> WORK
+  STYLE --> LLM
+  REPLAY --> LLM
+  GRADE --> QA
+  GLB --> QA
+  SND --> QA
+  FRONT --> QA
+  WORK --> QA
+  LLM --> QA
+  TRUST --> QA
+  QA --> REL
+  classDef offen fill:#e5e7eb,stroke:#64748b,color:#111827
+  classDef gestartet fill:#fef3c7,stroke:#b45309,color:#111827
+  classDef fertig fill:#dcfce7,stroke:#15803d,color:#111827
+  class BAS,ERR,ART,AIREF,UX,SND,GEO,BLD,MAT,FX,GRP,AISTR,REPLAY,TRUST,GRADE,GLB,AUTO,ZOOM,STYLE,FRONT,WORK,LLM,QA,REL offen

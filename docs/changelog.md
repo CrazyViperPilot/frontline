@@ -3,6 +3,7 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
+- v5.426: **Kaserne und Fabrikhalle am Gebietsrand** (§15 „Baugebiet“): Mit Baugebiet lassen sich Kaserne und Fabrikhalle setzen, sobald eine einzige Zelle ihrer Fläche im eigenen Gebiet liegt (vorher durfte jede Zelle höchstens 2 Zellen außerhalb liegen); Erkundung, Feindnähe, Konfliktzone, Viertel und Straßenanschluss gelten weiter. Die KI nutzt dieselbe Regel (`CITY.build.anyClaim`). Cache v428.
 - v5.425: **Gefechts-Klangmix** (§14 „Ton“): Zoom- und Entfernungs-Tiefpass für Schüsse und Explosionen, Kategorie-Polyphonie-Limits (Explosionen, Dauerfeuer, schwere Waffen) mit Vorrang für schwere Einschläge sowie sauberes `onended`-Trennen aller One-Shot-Audio-Knoten. Cache v427.
 - v5.424: **Artillerie- und Raketenwerfer-Klänge** (§14 „Ton“): Panzerhaubitze (155 mm) und Raketenwerferfahrzeug (MLRS 227 mm) erhalten eigene WebAudio-Klänge für Abschuss, Endanflug-Pfeifen sowie Einschlag und Explosion. Cache v426.
 - v5.423: **Megawerk** (§15 „Werke“): Vier unbeschädigte Stufe-3-Werke gleicher Art im lückenlosen 4 × 4-Quadrat verschmelzen deterministisch zu einem 4 × 4-Megawerk mit eigenem 3D-Kombinat-Modell und 8-facher Leistung bei 4-fachem Personal- und Strombedarf. Cache v426.

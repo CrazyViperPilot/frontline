@@ -1,1 +1,0 @@
-**Kaserne und Fabrikhalle am Gebietsrand** (§15 „Baugebiet“): Mit Baugebiet lassen sich Kaserne und Fabrikhalle setzen, sobald eine einzige Zelle ihrer Fläche im eigenen Gebiet liegt (vorher durfte jede Zelle höchstens 2 Zellen außerhalb liegen); Erkundung, Feindnähe, Konfliktzone, Viertel und Straßenanschluss gelten weiter. Die KI nutzt dieselbe Regel (`CITY.build.anyClaim`).

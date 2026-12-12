@@ -77,7 +77,7 @@ Darunter listet ein Inhaltsverzeichnis alle weiteren Abschnitte.
 | Standards im Startmenü (Schwierigkeit, Schalter) | js/data/balance.js | `BALANCE.menuDefaults` |
 | Takt, Startaufstellung, Warnabstände (Basis, Engpass) | js/data/balance.js | `BALANCE.tickRate`, `startLayout`, `baseAttackWarn`, `shortageWarn` |
 | Tempo leerer Fahrzeuge, Abrisserstattung, Zielsuche, Ressourcennamen | js/data/balance.js | `BALANCE.fuelSlowMul`, `demolishRefund`, `scanInterval`, `resNames` |
-| Baugebiet der Stadt (Schalter im Startmenü): Radius der FOB-Gebiete, Abstand zum Feind, Konfliktzone | js/data/city.js | `CITY.build` (`fobClaim`, `enemyR`, `noZone`); Regel in `buildWhy` (`js/game/city/cells.js`) |
+| Baugebiet der Stadt (Schalter im Startmenü): Radius der FOB-Gebiete, Abstand zum Feind, Konfliktzone, Großbauten mit einer Zelle im Gebiet | js/data/city.js | `CITY.build` (`fobClaim`, `enemyR`, `noZone`, `anyClaim`); Regel in `buildWhy`, `claimWhy` (`js/game/city/cells.js`) |
 | Baugebiet der Stadt in der Eroberung | js/data/city.js | Eroberung: Stadt immer nur im eigenen Viertel, auch ohne Schalter (`canZone`); `CITY.build`, `buildWhy` (`js/game/city/cells.js`) |
 | Weitere Stadt-Abschnitte (Gebiet, Einwohner, Wachstum, Kosten, Nachfrage, Ruinen, Abriss, Startwerte) | js/data/city.js | `CITY.cell`, `territory`, `flee`, `happy`, `housing`, `jobs*`, `immigration`, `startPop`, `taxPop` |
 | Weitere Stadt-Abschnitte: Wachstum, Nachfrage, Ruinen | js/data/city.js | `CITY.growTime`, `upgradeTime`, `ruinTime`, `maxLevel`, `demand`, `metalCost`, `bountyBm` |

@@ -1,18 +1,20 @@
 # frontline6immersion – Frontline 6.0 / Immersive Warfare
 
-Stand: 2026-12-13 · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (0/23 fertig).
+Stand: 2026-12-13 (Koordination überarbeitet) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (0/23 fertig).
 Dieser Plan ist keine Implementierungsfreigabe für einzelne Features. Daniel startet die Pakete ausdrücklich. Bestehende geparkte Ideen bleiben bis dahin geparkt.
 
 ## Ziel und Grenzen
 Realistischere Grafik und Atmosphäre, größere Armeen ohne unnötiges Mikromanagement, strategisch unterscheidbare KI, zuverlässige und wartbare Simulation. Die zivile Wirtschaft bleibt das Rückgrat der Armee. Browser/PWA, three.js, Singleplayer, Touch und Maus bleiben erhalten; kein Engine-Wechsel, keine neuen Einheitentypen oder Rohstoffe als Selbstzweck. Bestehende Funktionen zuerst prüfen und verbessern statt duplizieren.
 
 ## Status und Agenten
-Die Tabelle „Arbeitspakete“ ist die **einzige** Statusquelle. Das Diagramm zeigt nur Abhängigkeiten und ändert sich beim Statuswechsel nicht.
-- OFFEN: nicht begonnen (auch wenn durch Abhängigkeiten blockiert).
-- GESTARTET: Modellrolle laut CLAUDE.md-Tabelle (Opus/Sonnet/Haiku bzw. Anbieter und Rolle, konkrete Modellbezeichnung optional, sofern bekannt und zur Offenlegung freigegeben; keine internen IDs, nichts raten), Sitzung, Branch, Startdatum, aktueller Fortschritt. Kein behaupteter Start nur durch Planung.
-- FERTIG: Abnahmebedingungen erfüllt, Tests bestanden, auf main integriert; Commit und Testnachweis eintragen. Bei Prüf-, Gate- und Pilotpaketen ist eine dokumentierte No-Go-Entscheidung bzw. „bereits vorhanden“ mit Nachweis ebenfalls ein Abschluss.
-- Claim vor der Implementierung: main aktualisieren, Status prüfen, Paket und exklusive Schreibdateien im Fortschrittsprotokoll reservieren, Status-Commit auf main. Ein Paket pro Sitzung, eigene Branches. Statusänderungen und Integration seriell; keine parallelen Änderungen derselben Dateien.
-- Abhängigkeit bedeutet FERTIG, nicht nur GESTARTET. Wellen sind frühestmögliche Startgruppen, keine Kalendertermine.
+Mehrere Werkzeuge (Claude Code, Codex, Antigravity …) arbeiten gleichzeitig. Darum gibt es genau zwei Quellen, die sich nicht überschneiden:
+- **Laufende Arbeit:** je Paket eine Claim-Datei in [frontline6immersion-claims/](frontline6immersion-claims/README.md). Nur dort wird ein Paket belegt, nur dort stehen Fortschritt und Schreibdateien. Das Anlegen ist über Git exklusiv.
+- **Ergebnis:** die Tabelle „Arbeitspakete“ (OFFEN, WARTET, FERTIG) und das Fortschrittsprotokoll. Beide werden **nur im Integrations-Commit** geändert, der unter der Integrationssperre läuft, also nie von zwei Agenten zugleich.
+- Ein Paket ist GESTARTET, wenn seine Claim-Datei auf main liegt; die Tabelle zeigt dann weiter OFFEN. Das Diagramm zeigt nur Abhängigkeiten.
+- WARTET: Arbeit integriert, aber eine Freigabe durch Daniel fehlt (BAS-Budgets, ART-Bilder, UX-Verträge, WORK/GLB-Entscheidung, Optik). Abhängige Pakete starten erst nach FERTIG. Daniels Freigabe wird mit Datum im Fortschrittsprotokoll vermerkt (durch Daniel oder einen Agenten in seinem Auftrag) und setzt das Paket auf FERTIG.
+- FERTIG: Abnahmebedingungen erfüllt, Tests bestanden, auf main integriert; Commit und Testnachweis im Protokoll. Bei Prüf-, Gate- und Pilotpaketen ist eine dokumentierte No-Go-Entscheidung bzw. „bereits vorhanden“ mit Nachweis ebenfalls ein Abschluss.
+- Modellangabe im Claim: Rolle (Entwurf/Abnahme, Umsetzung, Messung); konkrete Modellbezeichnung optional, sofern bekannt und zur Offenlegung freigegeben; keine internen IDs, nichts raten.
+- Abhängigkeit bedeutet FERTIG. Wellen sind frühestmögliche Startgruppen, keine Kalendertermine. Ein Paket je Sitzung, eigener Branch, nie Force-Push auf main.
 - Prompts je Paket und Regeln für jede Sitzung: [frontline6immersion-prompts.md](frontline6immersion-prompts.md).
 
 ## Arbeitspakete
@@ -21,7 +23,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | ID | Welle | Paket | Abhängig von | Modell-Empfehlung | Umfang | Status | Modellrolle (optional Modellname) / Sitzung / Branch / Datum | Nachweis |
 |---|---:|---|---|---|---|---|---|---|
 | BAS | 0 | Baseline, Bestandsaufnahme, Abnahmeziele | — | Opus + Haiku | S | OFFEN | — | — |
-| ERR | 1 | Simulationsfehler sicher behandeln | BAS | Sonnet | S | OFFEN | — | — |
+| ERR | 1 | Simulationsfehler sicher behandeln | BAS | Sonnet | M | OFFEN | — | — |
 | ART | 1 | Art Direction, Referenzszene, Licht-Basis | BAS | Opus + Sonnet | S | OFFEN | — | — |
 | AIREF | 1 | Kampf-KI modularisieren | BAS | Sonnet | M | OFFEN | — | — |
 | UX | 1 | Bedienkonzept und fachlicher Frontlinienentwurf | BAS | Opus | S | OFFEN | — | — |
@@ -218,3 +220,4 @@ flowchart TD
 | 2026-12-12 | PLAN | Plan erstellt; keine Implementierung begonnen | GPT-6.2 (Planung) | — |
 | 2026-12-12 | PLAN | Review übernommen: REPLAY, TRUST, GLB, WORK gekürzt; Abhängigkeiten GRP, FRONT, QA korrigiert; Licht-Basis zu ART; Status nur in der Tabelle; LLM zurückgestellt | Opus-Rolle (Review) | frontline6immersion-prompts.md |
 | 2026-12-13 | PLAN | Zweitreview: Replay-Vertrag, frühes Worker-Gate mit Architekturentscheidung, sichere Fehlerbehandlung, früher Frontlinienentwurf, dauerhafte Bildreferenzen, optionaler Modellname; Abnahme durch Daniel/Review-Agent ausstehend | GPT-6.2 (Planung) | — |
+| 2026-12-13 | PLAN | Drittreview: Koordination für mehrere Werkzeuge (Claim-Dateien, Integrationssperre, Status WARTET, Tabelle nur beim Integrieren); ERR auf M; Zweitreview übernommen | Opus-Rolle (Review) | frontline6immersion-claims/README.md |

@@ -74,17 +74,17 @@ erzeugen. Mit den Korrekturen unten wird der Plan kürzer und verlässlicher.
 - ERR stoppt sofort und schützt reguläre Spielstände und Wertung; Debug-Fortsetzung nur ausdrücklich.
 - Fachlicher Frontlinienentwurf in UX vor GRP/AISTR, Umsetzung später in FRONT.
 - Kuratierte Referenzbilder dauerhaft sichern; optionale bekannte Modellbezeichnung zusätzlich zur Rolle.
+- Drittreview (2026-12-13): Koordination über Claim-Dateien und Integrationssperre statt Status-Commits in der Tabelle; Status WARTET für ausstehende Freigaben; Referenzbilder höchstens 300 KB je Bild und 5 MB insgesamt (WebP oder JPEG).
 
 ## Teil 2: Für jedes Paket (gilt in jeder Sitzung)
 
-1. `CLAUDE.md` lesen, `git pull origin main`. Letzten Lauf des Workflows „Test“ auf `main` prüfen (`gh api`); ist er rot, zuerst das
-   reparieren oder Daniel melden.
-2. Statustabelle in `docs/superpowers/plans/frontline6immersion.md` prüfen: Paket OFFEN, alle Abhängigkeiten FERTIG. Sonst abbrechen
-   und melden.
-3. **Claim:** Zeile auf GESTARTET setzen (Rolle laut CLAUDE.md-Tabelle, optional bekannte und freigegebene Modellbezeichnung (keine internen IDs, nichts raten); Sitzung; Branch; Datum), im Fortschrittsprotokoll eine
-   Zeile mit den Dateien, die du schreiben wirst. Commit „Plan: <ID> gestartet“, nach `main` pushen. **Daniel erlaubt mit diesem
-   Auftrag Pushes nach `main` für Status-Commits und die Zusammenführung.** Diagramme enthalten keinen Status und
-   bleiben beim Statuswechsel unverändert. Bei konkurrierendem Status-Commit niemals Force-Push: main neu lesen, Claims und Schreibdateien erneut prüfen.
+1. `CLAUDE.md` vollständig lesen (gilt für jedes Werkzeug, siehe `AGENTS.md`), `git fetch origin main`. Letzten Lauf des Workflows
+   „Test“ auf `main` prüfen; ist er rot, nicht integrieren: Reparatur über `_main-rot.md` (Claim-README) oder Daniel melden.
+2. Plantabelle prüfen: Paket OFFEN, alle Abhängigkeiten FERTIG (WARTET reicht nicht). In `frontline6immersion-claims/` prüfen: keine
+   Datei `<ID>.md`, keine Überschneidung deiner Schreibdateien mit fremden Claims. Sonst abbrechen und melden.
+3. **Claim** genau nach `frontline6immersion-claims/README.md`: nur die Datei `<ID>.md` anlegen, committen, nach `main` pushen.
+   Abgewiesener Push → neu lesen; ist das Paket inzwischen belegt, abbrechen. Tabelle und Protokoll jetzt **nicht** ändern.
+   **Daniel erlaubt mit diesem Auftrag Pushes nach `main` für Claim-, Sperr- und Integrations-Commits; Force-Push nie.**
 4. Arbeiten auf dem Branch der Sitzung. Vor jeder Änderung messen (an echten Seeds, gegen die Baseline aus BAS in
    `docs/superpowers/plans/frontline6immersion-baseline.md`). Keine erfundenen Zahlen.
 5. Repo-Regeln: Werte nach `js/data/` mit deutschem Kommentar, neue Browserdateien in `sw.js` `ASSETS` und in die `CLAUDE.md` des
@@ -93,10 +93,13 @@ erzeugen. Mit den Korrekturen unten wird der Plan kürzer und verlässlicher.
 6. Tests: Pakettests, `npm run test:quick`, vor dem Push `npm test`. KI/Wirtschaft zusätzlich `npm run metrics` und `npm run econ`.
    Grafik zusätzlich `npm run bench3d -- --json` und `npm run smoke -- --device all`, Vorher-/Nachher-Fotos der Referenzszene.
    Golden-Prüfsummen nur bei begründeter Regel- oder Prüfschemaänderung neu setzen, im Commit begründen. GRP/AISTR/STYLE/AUTO/FRONT müssen neue relevante deterministische Zustände in Save/Replay und Prüfsummen erfassen; gezielte Negativtests ergänzen. KI-Zustand bei Aufnahme und Wiedergabe konsistent erfassen. Replay-/Save-Format und alte Dateien nach dem REPLAY-Vertrag behandeln. Metrikreferenzen und Golden-Prüfsummen getrennt aktualisieren.
-7. Zusammenführen: `git pull origin main`, `npm run release`, `npm test`, committen, nach `main` pushen. Danach Status FERTIG mit
-   Commit-Hash und Testnachweis (z. B. „npm test grün, 0 Fehlschläge“; Kennzahlen vorher/nachher).
+7. Zusammenführen, nur unter der Integrationssperre (`_integration.md`, Claim-README): `git fetch origin main`, Paket-Branch auf
+   den neuesten `main` bringen (merge, kein Force-Push), `npm run release`, `npm test`; im selben Commit Plantabelle auf FERTIG bzw.
+   WARTET, Fortschrittsprotokoll-Zeile (Commit, Testnachweis, Kennzahlen vorher/nachher), eigene Claim-Datei und `_integration.md`
+   löschen; nach `main` pushen. Wird der Push trotz Sperre abgewiesen: nichts erzwingen, neu holen, Release und Tests wiederholen;
+   nach dem dritten Fehlschlag Sperre lösen und Daniel melden.
 8. Anhalten und Daniel fragen bei: neuer Spielregel, die der Plan nicht nennt; Dateien mit Lizenz (Modelle, Töne, Texturen); Umfang
-   deutlich über der Schätzung; Konflikt mit einem laufenden Paket.
+   deutlich über der Schätzung; Konflikt mit einem laufenden Paket; Schreibdatei, die ein fremder Claim hält.
 9. Abschlussbericht an Daniel (höchstens 150 Wörter): was geändert, Messwerte vorher/nachher, offene Punkte, was Daniel selbst prüfen
    muss (echte Geräte, Optik).
 
@@ -106,7 +109,7 @@ Jeder Prompt beginnt mit diesem Kopf (hier einmal ausgeschrieben, in jedem Promp
 
 > Paket **<ID>** aus dem Plan frontline6immersion. Lies zuerst `CLAUDE.md`, dann in `docs/superpowers/plans/frontline6immersion.md`
 > den Abschnitt zu <ID> und in `docs/superpowers/plans/frontline6immersion-prompts.md` „Teil 1“ und „Teil 2: Für jedes Paket“, und
-> halte dich an Teil 2. Du darfst für den Status-Commit und die Zusammenführung nach `main` pushen.
+> halte dich an Teil 2 und `frontline6immersion-claims/README.md`. Du darfst für Claim-, Sperr- und Integrations-Commits nach `main` pushen, nie mit Force.
 
 ### BAS – Baseline und Abnahmeziele (Opus, Messungen an Haiku-Hilfsagenten)
 ```
@@ -117,7 +120,7 @@ Ziel: Messbasis und verbindliche Zielbudgets für Frontline 6 in docs/superpower
    prüfe ihn nach.
 2. Grafik: npm run bench3d -- --json für alle Szenen, Schatten mid und high; Ergebnisse als Tabelle (Draw, Schatten, Dreiecke, KB,
    Upl/B). Referenzfotos mit npm run smoke -- --device all für Tag, Nacht, Regen, Schnee (URL-Parameter aus docs/testen.md), ein fester
-   Seed und eine feste Kamera, die ART übernimmt. Smoke-Fotos nach .smoke/; kleine kuratierte, komprimierte Auswahl eigener Spielszenen nach docs/superpowers/plans/frontline6immersion-references/ committen. Relative Links, Seed, Kamera, Version, Wetter und Detailstufe dokumentieren; übrige Smoke-Artefakte nicht committen.
+   Seed und eine feste Kamera, die ART übernimmt. Smoke-Fotos nach .smoke/; kleine kuratierte, komprimierte Auswahl eigener Spielszenen nach docs/superpowers/plans/frontline6immersion-references/ committen (WebP/JPEG, höchstens 300 KB je Bild, 5 MB insgesamt). Relative Links, Seed, Kamera, Version, Wetter und Detailstufe dokumentieren; übrige Smoke-Artefakte nicht committen.
 3. Simulation: Node-Skript (new Game mit 4 KIs, Eroberung, Seeds 3, 7, 11) misst ms je Spielschritt bei steigender Einheitenzahl bis zum
    Limit (BALANCE.slotCap, Eroberung 500). Daraus das Worker-Gate: Schwelle festlegen und sagen, ob WORK Go oder No-Go ist.
 4. KI und Wirtschaft: npm run metrics und npm run econ, Werte und erlaubte Toleranzen je Kennzahl festhalten.

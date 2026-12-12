@@ -127,9 +127,14 @@ function check(seed, key, actual) {
   assert.deepEqual(actual, want, `Seed ${seed} ${key}`);
 }
 
+// Im Deploy-Tor nur, was eine Regel festschreibt: die Karte ohne Fluss je Seed (Regel 4) und dass dieselbe Partie zweimal gleich
+// abläuft. Fluss-Karte, Startzustand und Lauf sind Änderungsmelder: Sie werden bei jeder gewollten Regeländerung rot und tragen
+// „[Referenz]“ bzw. „[KI-Partie]“ (Workflow „KI-Partien“, nur Hinweis; Paket „Aussagekräftige Tests“).
 for (const seed of SEEDS) {
-  test(`Referenzwerte Seed ${seed}: Karte ohne und mit Fluss, Startzustand mit allen Schaltern`, () => {
+  test(`Referenzwerte Seed ${seed}: Karte ohne Fluss bleibt je Seed gleich (Regel 4)`, () => {
     check(seed, 'map', digest(generateMap(seed)));
+  });
+  test(`Referenzwerte Seed ${seed}: Karte mit Fluss, Startzustand mit allen Schaltern [Referenz]`, () => {
     check(seed, 'river', digest(generateMap(seed, { river: true })));
     check(seed, 'start', stateDigest(new Game({ seed, ...FULL })));
   });
@@ -137,6 +142,18 @@ for (const seed of SEEDS) {
     check(seed, 'play', play(seed, FULL, PLAY_S));
   });
 }
+
+// Regel 4 ohne Referenzwert: dieselbe Partie (KI gegen KI, alle Schalter) zweimal gerechnet ergibt dieselben Prüfsummen. Wird nur
+// bei echtem Nichtdeterminismus rot (Math.random, Zustand, der zwischen zwei Partien hängen bleibt), nie bei einer Balance-Änderung.
+// Laden mittendrin prüft test/save.test.js.
+const DET_S = 60;
+test(`Determinismus: KI gegen KI ${DET_S} s mit allen Schaltern zweimal gerechnet, gleiche Prüfsummen (Seed 3)`, () => {
+  const a = play(3, FULL, DET_S);
+  const b = play(3, FULL, DET_S);
+  assert.equal(a.length, DET_S / EVERY_S);
+  const at = a.findIndex((x, k) => x !== b[k]);
+  assert.ok(at < 0, `zweiter Lauf weicht ab ${at * EVERY_S}–${(at + 1) * EVERY_S} s Spielzeit`);
+});
 
 if (PRINT) {
   after(() => {

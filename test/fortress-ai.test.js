@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { Game } from '../js/game/game.js';
 import { AI } from '../js/ai/ai.js';
 import { BALANCE } from '../js/data/balance.js';
+import { FORT_BM_MIN, FORT_EVERY } from '../js/data/ai.js';
 
 BALANCE.slotCap = 1000;
 const DT = 0.05;
@@ -23,18 +24,72 @@ function play(seed, level, minutes) {
 
 const of = (g, team, type) => g.buildings.filter((b) => b.alive && b.team === team && b.type === type);
 
-test('KI (schwer) baut die Hauptstadt zur Festung aus: Tore, Mauern, Türme mit Besatzung und Aufbau, Hubschrauber [langsam]', () => {
-  // 12 min (vorher 14): auf Seed 11 stehen Tore, Mauern, besetzte Türme mit Aufbau und der Hubschrauber ab Minute 10 (Paket „Gemeinsame KI-Partien“)
-  // Seed 5 seit Paket „Reichweite Fahrzeuge“: auf Seed 11 steht die Festung weiter ganz (Türme, Besatzung, Aufbau), der Ring hat aber 18 Mauern und 10 Tore
-  // Seed 2 seit Paket „Main grün“ (zusammengelegte Stadtgrundstücke): auf Seed 5 steht die Festung weiter, aber mit 19 Mauern und Hubschrauber erst ab Minute 13
-  const { game: g, heli } = play(2, 'hard', 12); // Seed 2 (vorher 5, 2, 5, 11, 11). Seed 2 hatte seit „Hangabkürzung“ keine Türme: Baufahrzeuge hingen vor Stadtzellen, die nach ihrer Wegplanung entstanden (behoben in „Festung auf Seed 2“, Kurztest in movement.test.js; 2, 5, 7, 11, 13, 17, 19, 23 grün)
+/**
+ * Zellen des Mauerrings um die FOB f (BALANCE.fortress.ring Zellen um die Mitte, wie planFortress in js/game/tower.js) und wie viele
+ * davon noch frei und bebaubar sind (Lücke). Stadtzellen und Gelände auf dem Ring sind keine Lücke: dort baut die KI keine Mauer.
+ */
+function ring(g, f) {
+  const R = BALANCE.fortress.ring;
+  const mc = f.cx + Math.floor(f.w / 2);
+  const mr = f.cy + Math.floor(f.h / 2);
+  const at = new Map();
+  for (const b of g.buildings) if (b.alive && b.team === f.team) for (let c = b.cx; c < b.cx + b.w; c++) for (let r = b.cy; r < b.cy + b.h; r++) at.set(`${c},${r}`, b);
+  const out = { wall: 0, gate: 0, gaps: [] };
+  for (let c = mc - R; c <= mc + R; c++) {
+    for (let r = mr - R; r <= mr + R; r++) {
+      if (Math.max(Math.abs(c - mc), Math.abs(r - mr)) !== R) continue;
+      const b = at.get(`${c},${r}`);
+      if (b?.built && (b.type === 'wall' || b.type === 'gate')) out[b.type]++;
+      else if (!b && g.canPlace(f.team, 'wall', g.grid.center(c), g.grid.center(r)).ok) out.gaps.push(`${c},${r}`);
+    }
+  }
+  return out;
+}
+
+test('KI (schwer) baut die Hauptstadt zur Festung aus: Mauerring ohne Lücke, Tore, Türme mit Besatzung und Aufbau, Hubschrauber [langsam]', () => {
+  // Geprüft wird der Ring selbst, keine Mauerzahl (Paket „Aussagekräftige Tests“): vorher „≥ 20 Mauern“ auf der ganzen Karte, die
+  // Schwelle hing an Seed und Stadtgrundriss (Seed fünfmal gewechselt). Gemessen auf Seed 2, 3, 5, 7, 11: der Ring hat ab Minute 10–12
+  // keine bebaubare Lücke mehr (32 Ringzellen: 11 Mauern, 6 Tore, 15 von der Stadt belegt).
+  const { game: g, heli } = play(2, 'hard', 12);
   const towers = of(g, 0, 'tower').filter((b) => b.built);
-  assert.ok(of(g, 0, 'gate').length >= 6, `Tore ${of(g, 0, 'gate').length}`);
-  assert.ok(of(g, 0, 'wall').length >= 20, `Mauern ${of(g, 0, 'wall').length}`);
+  const rg = ring(g, g.mainFob(0));
+  assert.deepEqual(rg.gaps, [], `Lücken im Mauerring (Mauern ${rg.wall}, Tore ${rg.gate})`);
+  assert.ok(rg.wall > 0 && rg.gate > 0, `Mauern ${rg.wall} und Tore ${rg.gate} auf dem Ring`);
   assert.ok(towers.length >= 1, 'Türme');
   assert.ok(towers.some((b) => b.occupants.length > 0), 'Besatzung');
   assert.ok(towers.some((b) => b.roof), 'Dachaufbau');
   assert.ok(heli, 'Transporthubschrauber');
+});
+
+test('Festung: KI gibt den Ausbau der Hauptstadt erst ab fort.from in Auftrag, mit fort.towers Türmen; „leicht“ nie', () => {
+  // Die Entscheidung der KI ohne lange Partie: Spielzeit kurz vor fort.from gestellt, Baumaterial im Lager über FORT_BM_MIN
+  for (const level of ['hard', 'easy']) {
+    const g = new Game({ seed: 5 });
+    const ai = new AI(g, 0, level);
+    const cfg = BALANCE.difficulty[level].fort;
+    const home = g.mainFob(0);
+    home.store.bm = Math.max(home.store.bm, FORT_BM_MIN * 4);
+    const sent = [];
+    const issue = g.issue.bind(g);
+    g.issue = (team, cmd) => {
+      if (team === 0 && cmd.type === 'fortify') sent.push({ ...cmd, t: g.time });
+      return issue(team, cmd);
+    };
+    const from = Number.isFinite(cfg.from) ? cfg.from : BALANCE.difficulty.hard.fort.from;
+    g.time = from - 3;
+    for (let i = 0; i < Math.round((3 + FORT_EVERY) / DT); i++) {
+      ai.update(DT);
+      g.update(DT);
+    }
+    if (level === 'easy') {
+      assert.equal(sent.length, 0, 'leicht baut keine Festung');
+      continue;
+    }
+    assert.ok(sent.length >= 1, 'Ausbau in Auftrag gegeben');
+    assert.ok(sent.every((c) => c.t >= from), `nicht vor fort.from (${sent[0].t.toFixed(1)} s)`);
+    assert.equal(sent[0].buildingId, home.id, 'zuerst die Hauptstadt');
+    assert.equal(sent[0].towers, cfg.towers);
+  }
 });
 
 test('KI (leicht) baut keine Festung [langsam]', () => {

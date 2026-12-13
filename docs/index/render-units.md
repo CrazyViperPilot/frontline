@@ -93,7 +93,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - lights
 - antenna
 
-## soldier.js (12 KB)
+## soldier.js (13 KB)
 - soldier
 
 ## u2.js (9.0 KB)

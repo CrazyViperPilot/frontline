@@ -153,7 +153,7 @@ function nearKeys(make, sec, n) {
 /** Zustand, der das Bild ändert: Gehbewegung, Raketen und Fahrwerk der F-16, Su-27 und F-22, Fahrwerk der U-2. */
 function lookOf(u, now) {
   if (u.def?.prone) return { frame: !u.prone && (u.speedNow ?? 0) > 3 ? 1 + (Math.floor(now / 140 + u.id * 0.37) % 4) : 0, prone: !!u.prone, camo: camoOf(u) }; // Scharfschütze: Tarnung, liegend
-  if (INFANTRY[u.type]) return { frame: (u.speedNow ?? 0) > 3 ? 1 + (Math.floor(now / 140 + u.id * 0.37) % 4) : 0 };
+  if (INFANTRY[u.type]) return { frame: (u.speedNow ?? 0) > 3 ? 1 + (Math.floor(now / 140 + u.id * 0.37) % 4) : 0, camo: camoOf(u) === 'winter' ? 'winter' : undefined }; // Winteruniform im Schnee (Paket MAT)
   if (u.type === 'f16' || u.type === 'su27') {
     // missiles = Luft-Luft-Raketen + 10 × Luft-Boden-Raketen (je 0 … 2), seit v5.41; die Su-27 wie die F-16 (gleiche Waffen)
     let aim = 0;

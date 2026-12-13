@@ -224,7 +224,7 @@ export function solidsToGeometry(solids, opts = {}) {
 /**
  * Gemeinsame Geometrie für alle Teams (Instancing in units3d.js): position, normal, color (sRGB 0 … 1 Grundfarbe),
  * aPaint (Farbrolle 0 … 6, Mischanteil t zur Grundfarbe), aUv (Modell-px für Lackfotos), aMat (0 ohne, 1 armor, 2 paint, 3 Dachzeichen),
- * aGloss (Glanzklasse: so.gloss, sonst bei Teamfarbe opts.teamGloss[Rolle], sonst 0 = matt).
+ * aDirt (Bodenschmutz 0 … 1 nach Höhe, opts.dirtTop), aGloss (Glanzklasse: so.gloss, sonst bei Teamfarbe opts.teamGloss[Rolle], sonst 0 = matt).
  * solidsByTeam: [S0, S1, S2, S3] der 4 Teams; palettes: [team][role] = [r, g, b] (0 … 255);
  * opts.teamGloss: { Rolle: Klasse } für Flächen in Teamfarbe (Rolle aus UNIT_ROLES, Mischanteil t < 1), z. B. { body: 'paint' }.
  */
@@ -236,7 +236,10 @@ function teamSolidsToGeometry(solidsByTeam, palettes, opts = {}) {
   const uv = [];
   const mat = [];
   const gloss = [];
+  const dirt = [];
   const teamGloss = opts.teamGloss ?? {};
+  const dirtTop = opts.dirtTop ?? 0; // Bodenschmutz bis zu dieser Höhe (Modellpixel), 0 = sauber (Soldaten, Luftfahrzeuge)
+  const dirtAt = (z) => (dirtTop > 0 && !(z > dirtTop) ? Math.min(1, Math.max(0, 1 - z / dirtTop)) ** 0.8 : 0);
   const s0 = solidsByTeam[0];
   for (let si = 0; si < s0.length; si++) {
     const so = s0[si];
@@ -296,6 +299,7 @@ function teamSolidsToGeometry(solidsByTeam, palettes, opts = {}) {
           else uv.push(p[0] * X[0] + p[1] * X[1] + p[2] * X[2], p[0] * Y[0] + p[1] * Y[1] + p[2] * Y[2]);
           mat.push(matIdx);
           gloss.push(gk);
+          dirt.push(emblem ? 0 : dirtAt(p[2]));
         }
       }
     }
@@ -327,6 +331,7 @@ function teamSolidsToGeometry(solidsByTeam, palettes, opts = {}) {
             uv.push(p[0] * X[0] + p[1] * X[1] + p[2] * X[2], p[0] * Y[0] + p[1] * Y[1] + p[2] * Y[2]);
             mat.push(0);
             gloss.push(0);
+            dirt.push(0);
           }
         }
       }
@@ -340,6 +345,7 @@ function teamSolidsToGeometry(solidsByTeam, palettes, opts = {}) {
   g.setAttribute('aUv', new THREE.Float32BufferAttribute(uv, 2));
   g.setAttribute('aMat', new THREE.Float32BufferAttribute(mat, 1));
   g.setAttribute('aGloss', new THREE.Float32BufferAttribute(gloss, 1));
+  g.setAttribute('aDirt', new THREE.Float32BufferAttribute(dirt, 1));
   indexGeometry(g);
   g.computeBoundingBox();
   return g;

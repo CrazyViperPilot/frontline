@@ -81,6 +81,10 @@ export const teamSlotOf = (team) => (team === SHOWROOM ? 5 : team >= 0 && team <
 const EMBLEM_FILL = 0.7; // Anteil des Zeichens in Teamfarbe, der Rest bis zum Rand ist der dunkle Kontrastrand
 const RIM_V = rgbOf(BALANCE.teamMark.rim).map((v) => (v / 255).toFixed(4)).join(', ');
 
+const DIRT = BALANCE.unitDirt;
+const DIRT_V = rgbOf(DIRT.color).map((v) => (v / 255).toFixed(4)).join(', ');
+const HASH_GLSL = 'float hash21(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }';
+
 const VS = `
 uniform float uS;
 uniform vec3 uPal[${PAL_VEC.length}];
@@ -89,6 +93,8 @@ attribute vec2 aPaint;
 attribute vec2 aUv;
 attribute float aMat;
 attribute float aGloss;
+attribute float aDirt;
+varying float vDirt;
 varying vec3 vN;
 varying vec3 vCol;
 varying float vZ;
@@ -109,6 +115,7 @@ void main() {
   vUv = aUv;
   vMat = aMat;
   vTeam = floor(aTeam + 0.5);
+  vDirt = aDirt;
   vGloss = glossOf(aGloss);
   vec4 wp = m * vec4(position, 1.0);
   vWPos = vec3(wp.x, wp.z, wp.y / uS);
@@ -130,6 +137,8 @@ varying float vMat;
 varying vec2 vGloss;
 varying vec3 vWPos;
 varying float vTeam;
+varying float vDirt;
+${HASH_GLSL}
 ${SHADE_GLSL}
 void main() {
   vec3 col = vCol;
@@ -152,10 +161,23 @@ void main() {
     vec3 ov = mix(2.0 * col * t, 1.0 - 2.0 * (1.0 - col) * (1.0 - t), step(0.5, col));
     col = mix(col, ov, a);
   }
+  // Bodenschmutz (Paket MAT): Staub und Schlamm an Ketten, Rädern und Unterwanne, fleckig nach Lage; nimmt Glanz weg
+  float dirt = 0.0;
+  vec2 gloss = vGloss;
+  if (vDirt > 0.0) {
+    vec2 q = vWPos.xy * 0.35 + vWPos.z * 0.2;
+    vec2 i = floor(q);
+    vec2 fr = fract(q);
+    fr = fr * fr * (3.0 - 2.0 * fr);
+    float n = mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), fr.x), mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), fr.x), fr.y);
+    dirt = clamp(vDirt * (1.0 + ${DIRT.grain.toFixed(3)} * (n - 0.5) * 2.0), 0.0, 1.0);
+    col = mix(col, vec3(${DIRT_V}), dirt * ${DIRT.amount.toFixed(3)});
+    gloss *= 1.0 - ${DIRT.glossCut.toFixed(3)} * dirt;
+  }
   float ao = vZ < 7.0 ? 0.8 + 0.2 * max(0.0, vZ) / 7.0 : 1.0; // bodennahe Flächen etwas dunkler
   vec3 n = normalize(vN);
   vec3 eye = eyeDir();
-  vec3 spec = shadeSpec(col, n, uLight, eye, vGloss);
+  vec3 spec = shadeSpec(col, n, uLight, eye, gloss);
   // Senkrechte Fenster spiegeln aus der Draufsicht den Himmel statt des Bodens (Vertrag docs/architektur/render3d.md)
   if (vGloss.x > 0.9 && vGloss.y < 0.05) {
     vec3 r = reflect(-eye, n);
@@ -164,9 +186,9 @@ void main() {
       spec += vGloss.x * (envColor(vec3(r.xy, -r.z)) - envColor(r)) * f * ${G.env.toFixed(4)};
     }
   }
-  vec3 pt = shadePoints(col, n, vWPos, eye, vGloss);
+  vec3 pt = shadePoints(col, n, vWPos, eye, gloss);
   // Licht, Glanz und Gefechtslicht: shade3d.js (matt: wie shade(), deckend, mit HDR Überschuss über 1 im Alpha)
-  gl_FragColor = glossOut(shadeGloss(col, n, uLight, vGloss) * ao, spec * ao + pt);
+  gl_FragColor = glossOut(shadeGloss(col, n, uLight, gloss) * ao, spec * ao + pt);
 }`;
 
 // ---------- Lackfotos (armor, paint; wie kit3d.js, einmal je Browser-Lauf) ----------
@@ -552,7 +574,12 @@ export class Units3D {
       const S = turret ? m.turret.S : m.S;
       return tm === 0 && !isInf ? unitSolids(S, type) : S;
     });
-    return modelTeamGeometry(partKey, solidsByTeam, PAL_RGB, isInf ? {} : { teamGloss: TEAM_GLOSS });
+    if (isInf) return modelTeamGeometry(partKey, solidsByTeam, PAL_RGB, {});
+    // Bodenschmutz bis zu einem Anteil der Wannenhöhe (auch beim Turm gleich gemessen: absolute Höhe der Wanne), nicht an Luftfahrzeugen
+    const zs = unitModel(type, 0, look).S.flatMap((so) => so.faces.flat().map((p) => p[2])).sort((a, b) => a - b);
+    const hullTop = zs[Math.floor(zs.length * 0.9)] ?? 0; // Wannenhöhe ohne Antennen und Rohre (90. Perzentil der Eckhöhen)
+    const dirtTop = UNITS[type]?.air ? 0 : Math.max(0, hullTop) * BALANCE.unitDirt.height;
+    return modelTeamGeometry(partKey, solidsByTeam, PAL_RGB, { teamGloss: TEAM_GLOSS, dirtTop });
   }
 
   /**

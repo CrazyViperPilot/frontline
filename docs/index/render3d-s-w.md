@@ -16,7 +16,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - skylineKey(sky, v) – Schlüssel der Geometrie (gleiche Geometrie, gleicher Draw-Call)
 - skylineGeometry(sky, variant, coarse) – Geometrie eines Großstadt-Gebäudes (Ankerpunkt Mitte am Boden, Nennmaß), je Bau…
 
-## solids3d.js (18 KB)
+## solids3d.js (19 KB)
 - UNIT_MATS – Lackfotos der Einheiten (materials.js) in der Reihenfolge von aMat (1 = armor,…
 - UNIT_ROLES – Farbrollen einer Team-Lackierung (shapes.js TEAM_PAINT) in der Reihenfolge von…
 - trisOf(geo) – Dreiecke einer Geometrie (eine Instanz): Index berücksichtigt (indiziert: index…
@@ -115,7 +115,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - stats() – Sichtbare Formen (= Draw-Calls ohne Schattenkarte) und Bäume, je Art
   - dispose()
 
-## units3d.js (26 KB)
+## units3d.js (27 KB)
 - ISO_SCALE – Übergröße der Modelle gegenüber ihrer Grundfläche (unitpaint.js)
 - unitSolidGloss(so, type) – Glanzklasse eines Fahrzeug-Körpers (Team-0-Farbe): feste Werkstoffe vor Teamlac…
 - teamSlotOf(team) – Teamindex für aTeam (0..3 Team, 4 neutral, 5 Ausstellungsstück)

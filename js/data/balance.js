@@ -919,6 +919,14 @@ export const BALANCE = {
   // Teamfarben (Paket MAT, docs/prd/art-direction.md §4): rot-grün-sicher, Abstand nach Machado-Simulation (Deuteranopie 0,400, Protanopie 0,429),
   // dazu die Form-Codes ▲ ◆ ■ ● (render/sprites.js drawUnitSymbol, render3d/units3d.js Dachzeichen) und der dunkle Rand BALANCE.teamMark.rim.
   teamColors: ['#3b82f6', '#c9362c', '#1ea886', '#f0c946'],
+  // Bodenabnutzung der Bodenfahrzeuge (Paket MAT, render3d/units3d.js + solids3d.js): Staub und Schlamm an Ketten, Rädern und Unterwanne
+  unitDirt: {
+    height: 0.6, // so hoch (Anteil der Wannenhöhe über dem Boden) reicht der Schmutz; darüber ist der Lack sauber
+    amount: 0.75, // Anteil Schmutzfarbe ganz unten (0 … 1)
+    color: '#5f4f3b', // Staub und Schlamm (art-direction §3: Bodenschmutz an Ketten)
+    glossCut: 0.65, // so viel des Glanzes (Lack, Metall) nimmt der Schmutz weg am Boden (0 … 1)
+    grain: 0.45, // Fleckigkeit: Anteil, um den der Schmutz je nach Stelle schwankt (0 gleichmäßig)
+  },
   // Teammarkierung an den 3D-Modellen (Paket MAT, render3d/solids3d.js, units3d.js, render/unitpaint.js)
   teamMark: {
     rim: '#14181c', // dunkler Kontrastrand um jede Markierung und jedes Symbol (art-direction §4)

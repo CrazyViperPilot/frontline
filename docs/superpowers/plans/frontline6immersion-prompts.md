@@ -291,6 +291,9 @@ Ziel: Eine Strategieebene darüber, die Ziele und Ressourcenprioritäten setzt; 
 2. Umsetzung: deterministisch (makeRng/Team), Zustand in snapshot()/restoreMemory(), Werte in js/data/ai.js.
 3. Messen vorher/nachher: npm run metrics, KI gegen KI über mindestens 10 Seeds; neue Kennzahlen für Strategiewechsel in
    tools/metrics.mjs.
+4. Spitzen glätten (aus BAS, Baseline §3, §8): Denkschritte der KI-Teams zeitlich versetzen (fester Versatz je Team, deterministisch,
+   im Spielstand). Vorher/nachher messen: Zeit von game.update und KI getrennt je Schritt (Muster in Baseline §3), Seeds 3, 7, 11,
+   10 Spielminuten; Zahl der Schritte über 16,7 ms durch KI darf nicht steigen (heute Seed 7: 14 von 12 000), Ziel deutlich weniger.
 Abnahme: KI mindestens so stark wie vorher (Siegquote gegen alte KI über die Seeds), sichtbare Zielwechsel in den Kennzahlen,
 Golden und metrics begründet neu gesetzt (npm run metrics -- --update), npm test grün. PRD ki.
 ```
@@ -305,6 +308,9 @@ Ziel: Prüfen, ob die Kriterien des Plans erfüllt sind, und nur Lücken schlie�
 2. Lücken nur schließen, wenn klein (S); größere als Vorschlag an Daniel.
 3. Aufzeichnung externer KI-Entscheidungen (für einen späteren LLM-Pilot): hier nur notieren, wo sie anschließen müsste.
 4. Verbindlichen Replay-/Save-Vertrag für GRP/AISTR/STYLE/AUTO/FRONT festhalten: stateValue/stateSum um neue relevante deterministische Zustände erweitern, KI-Zustand bei Aufnahme und Wiedergabe konsistent verfügbar machen, Negativtests, Versionierung und Verhalten bei alten Dateien definieren. Keine umfangreiche Vorabimplementierung.
+5. Lücke aus BAS schließen (Baseline §1, §8): Passagiere (u.passengers von Hubschraubern und Schützenpanzern, alive = false, nicht in
+   game.units) in stateValue aufnehmen, z. B. je Träger die Liste [id, type, hp, …] der Passagiere. Negativtest: Passagier-hp ändern →
+   andere stateSum. Golden-Prüfsummen begründet neu setzen (Prüfschemaänderung), REPLAY_FORMAT nach dem eigenen Vertrag behandeln.
 Abnahme: Tabelle Kriterium → Nachweis und Vertrag im Fortschrittsprotokoll oder verlinkter Spezifikation. Ohne Lücken als FERTIG („bereits vorhanden“) abschließen.
 ```
 

@@ -66,7 +66,7 @@ UI-Vertrag für Verbandskarte, Automatik-Schalter, Zoomstufen und Frontlinie; Ma
 `audio/`: Distanzfilter, Umgebungs- und Motorgeräusche, Übergänge der dynamischen Musik. Ton bleibt mit WebAudio erzeugt (keine Audiodateien, PRD §14); Funkmeldungen mit Stimme nur nach Daniels Entscheidung.
 
 ### REPLAY – Replay-Lückenprüfung
-Replays gibt es (PRD §16a, `game/replay.js`). Je Kriterium (Seed, Version, Start, tickgenaue Befehle, Prüfsummen, KI rechnet neu, offline) Nachweis oder Lücke; nur kleine Lücken schließen. Zusätzlich verbindlichen Vertrag für Prüfsummen, neue Simulationszustände, Replay-/Save-Versionierung und alte Dateien definieren (GRP/AISTR/AUTO/FRONT/STYLE); Tests müssen Zustandsabweichungen gezielt erkennen. Ohne Implementierungslücke: FERTIG „bereits vorhanden“, mit dokumentiertem Vertrag.
+Replays gibt es (PRD §16a, `game/replay.js`). Je Kriterium (Seed, Version, Start, tickgenaue Befehle, Prüfsummen, KI rechnet neu, offline) Nachweis oder Lücke; nur kleine Lücken schließen. Zusätzlich verbindlichen Vertrag für Prüfsummen, neue Simulationszustände, Replay-/Save-Versionierung und alte Dateien definieren (GRP/AISTR/AUTO/FRONT/STYLE); Tests müssen Zustandsabweichungen gezielt erkennen. Ohne Implementierungslücke: FERTIG „bereits vorhanden“, mit dokumentiertem Vertrag. **Aus BAS (Daniel 2026-12-13):** Eingestiegene Einheiten (Passagiere von Hubschraubern und Schützenpanzern) fallen aus `game.units` und damit aus `stateValue`; sie in die Prüfsumme aufnehmen, mit Negativtest (geänderter Passagier → andere Prüfsumme). Golden-Prüfsummen ändern sich dadurch begründet (Prüfschemaänderung).
 
 ### TRUST – Vertrauensgrenze prüfen
 `api/match.php`, `docs/prd/konto.md` („Ehrlichkeit“, „Grenzen des Schutzes“): Bedrohungsmodell vervollständigen, Token-Grenzen testen, nirgends „geprüft“ anzeigen. Keine neue Serverlogik; Rangliste erst mit serverseitiger Prüfung als eigenes Paket.
@@ -93,7 +93,7 @@ Pilot existiert (`?modelle=glb`, Kampfpanzer, `render/units/meshunit.js`, `tools
 Verbände im Spielzustand (Name, Sollstärke, Status, Formation), Befehle über `game.issue`, Save-Migration, Replay-Test, Tests für Verlust/Auflösung; Kontrollgruppen bleiben.
 
 ### AISTR – Strategische KI-Ebene
-Strategieziele und Ressourcenprioritäten über der bestehenden Fach-KI (`AI.think`); deterministisch, gleiche Regeln, Zustand im Spielstand; KI-vs-KI-Verhaltensmetriken. Golden/metrics begründet neu.
+Strategieziele und Ressourcenprioritäten über der bestehenden Fach-KI (`AI.think`); deterministisch, gleiche Regeln, Zustand im Spielstand; KI-vs-KI-Verhaltensmetriken. Golden/metrics begründet neu. **Aus BAS (Daniel 2026-12-13):** Denkschritte der KIs zeitlich versetzen, damit sie nicht im selben Schritt rechnen; Abnahme mit `tools/f6-simbench.mjs` bzw. der Aufteilung Spiel/KI aus Baseline §3: Zahl der Schritte über 16,7 ms (heute Seed 7, 10 min: 14 durch KI, 2 durch das Spiel) nicht höher als vorher, Ziel deutlich weniger.
 
 ### GRADE – Grafik-Feinabstimmung
 `post3d.js`/`lights3d.js`: Feinabstimmung auf der ART-Licht-Basis über alle Stimmungen und Detailstufen; Vorher/Nachher-Bilder, Lesbarkeit, Performance.
@@ -225,3 +225,4 @@ flowchart TD
 | 2026-12-13 | BAS | Daniel gibt die Budgets (Baseline §6) frei → FERTIG. Gerätewerte (§7) nicht erhoben; Daniel entscheidet ohne sie | Daniel / eingetragen von Claude Code | Baseline |
 | 2026-12-13 | WORK | Daniel: Worker No-Go → FERTIG. Architekturvertrag: Simulation bleibt im Hauptthread; GRP/AISTR bauen auf dem heutigen Spielzustand, Save und Replay auf | Daniel / eingetragen von Claude Code | Baseline §4 |
 | 2026-12-13 | PLAN | Daniel: Ziel „weniger Mikromanagement“ bei heutiger Armeegröße, kein Paket für ein höheres Einheitenlimit | Daniel / eingetragen von Claude Code | Baseline §5 |
+| 2026-12-13 | PLAN | Daniel: Baseline §8 Punkt 2 und 3 übernommen (REPLAY: Passagiere in die Prüfsumme; AISTR: KI-Denkschritte versetzen) | Daniel / eingetragen von Claude Code | Baseline §8 |

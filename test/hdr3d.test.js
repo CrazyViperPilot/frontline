@@ -166,3 +166,15 @@ test('HDR-Kette: HalfFloat nur bei Stufe hdr und Gerät mit EXT_color_buffer_flo
   const nopost = frame('high', { post: false }, true);
   assert.equal(nopost.r.hdr, false, '?post=0 schaltet auch HDR ab');
 });
+
+test('Licht-Basis: Post3D.end setzt uContrast je Stimmung (Nacht flacher gegen Schattenabsaufen, sonst grade.contrast)', () => {
+  const { r } = frame('high', {}, true);
+  const M = BALANCE.post3d.mood;
+  assert.ok(M.night.contrast < M.day.contrast, 'Nacht braucht flachere Kontrastkurve als Tag');
+  r.mood = 'night';
+  r.render();
+  assert.equal(r.post3d.mat.uniforms.uContrast.value, M.night.contrast);
+  r.mood = 'day';
+  r.render();
+  assert.equal(r.post3d.mat.uniforms.uContrast.value, M.day.contrast);
+});

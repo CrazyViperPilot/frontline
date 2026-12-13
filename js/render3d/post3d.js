@@ -260,7 +260,7 @@ export class Post3D {
     u.uHaze.value = depth ? m.hazeK : 0;
     u.uHazeStart.value = P.haze.start;
     u.uHazeEnd.value = P.haze.end;
-    u.uContrast.value = P.grade.contrast;
+    u.uContrast.value = m.contrast ?? P.grade.contrast;
     u.uSat.value = m.sat;
     u.uWarm.value = m.warm;
     const F = P.fog;

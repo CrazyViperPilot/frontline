@@ -32,6 +32,7 @@ Der Änderungsverlauf steht in [docs/changelog.md](docs/changelog.md) (nur bei B
 | 15 | Stadt: Aussehen | [stadt-aussehen.md](docs/prd/stadt-aussehen.md) | Schilder und Farben, gemalte 1 × 1-Gebäude, Baustellen und Ruinen, Universität als Bild, Darstellung auf der Karte |
 | 15 | Stadt: Fliegerhorst, Heliport | [stadt-luft.md](docs/prd/stadt-luft.md) | Bahn, Rollfeld, Stellplätze, Tower, Kerosintank, Munitionslager, F-16; Heliport als Landeplatz |
 | 15 | Stadt: Straßentransport | [stadt-transport.md](docs/prd/stadt-transport.md) | Wege über Straßen zum Lager und zu den Einfuhrpunkten, Kapazität und Stau, Pendler, Gewerbe-Absatz, Kerosin, Werkslager und LKW am Werk |
+| 18 | Bildsprache, Art Direction | [art-direction.md](docs/prd/art-direction.md) | Farbpalette (Hex), Teammarkierungen für 4 Teams (Rot-Grün-Schwäche), Material- und Licht-Basis, Referenzszene und Abnahmeziele für GEO/BLD/MAT/FX/GRADE |
 
 - **Ressourcen, Logistik, FOB, Gebäude, Festung:** Hauptstadt und vordere FOB-Lager, LKW, Nachfüllen, Soldaten-Nachschub; FOB-Fahrzeug und Bauradius;
   Militärgebäude; Festung mit Gefechtstürmen

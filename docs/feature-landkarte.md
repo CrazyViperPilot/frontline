@@ -120,7 +120,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Perspektive in 3D (Bildwinkel, Bodenmarken projiziert) | `steuerung-oberflaeche` | `render/camera.js` `project` | `camera3d.js`, `renderer3d.js` `decalView` | `perspektive` |
 | Straßen, Wege, Gleise, Felder, Pflaster in 3D (Kacheltexturen auf dem Höhennetz, Schienen als Körper) | – | `render3d/ways3d.js` | `renderer3d.js` `terrain3d`, `render/ways.js` | `ways3d` |
 | 3D, Kartenstadt (Häuser in elf Typen, im Editor wählbar, Hallen, Mauern, Turm, Masten, Leitung) | `zone-gelaende` | `render3d/maptown3d.js` | `town3d.js`, `render/maptown.js` | `maptown3d` |
-| Einheiten und Wracks in 3D (Instancing über Teams, Lackfoto, verkohlte Fahrzeugwracks mit Turm) | – | `render3d/units3d.js`, `wrecks3d.js` | `renderer3d.js` `unit3d`, `wreck3d`; `solids3d.js` | `wrecks3d` |
+| Einheiten und Wracks in 3D (Instancing, Lackfoto, Form-Codes ▲◆■●, Schmutz, Wracks) | `einheiten` | `render3d/units3d.js`, `render/units/emblem.js` | `solids3d.js`, `wrecks3d.js` | `mat`, `wrecks3d` |
 | Objektlicht: Himmelslicht, Sonne warm/kühl, Umrisslinien (Detailstufe) | `steuerung-oberflaeche` | `render3d/shade3d.js`, `outline3d.js` | `renderer3d.js` Durchlauf „Objekte“ | `outline3d` |
 | Kampfeffekte 3D: weicher Rauch, Nachrauch, Staubring, Erdklumpen (Detailstufe) | `steuerung-oberflaeche` | `render3d/fx3d.js` `aftermath3d`, `SMOKE` | `renderer3d.js` `fx3dPass` | `fx3d` |
 | Fahrspuren, Brandringe und Asche | `steuerung-oberflaeche` | `render3d/tracks3d.js` | `ground3d.js`, `grass3d.js` | `tracks3d` |

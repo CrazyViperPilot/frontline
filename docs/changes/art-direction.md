@@ -1,1 +1,0 @@
-**Art Direction und Licht-Basis** (§18, nur Bild/Doku): Verbindliche Bildsprache in `docs/prd/art-direction.md`, erweiterte Referenz- und Sollbilder (Zoom 2, Gefecht) sowie angepasste Licht-, Nebel-, Vignette- und Tilt-Shift-Basis für bessere Lesbarkeit bei Nacht und an den Bildrändern.

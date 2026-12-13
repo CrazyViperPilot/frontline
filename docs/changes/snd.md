@@ -1,1 +1,0 @@
-**Räumlicher Ton und Atmosphäre** (§14) – Ferne Gefechte klingen leiser und dumpfer. Wind, Regen, Schnee, Vögel, Grillen und Stadtverkehr folgen der Umgebung. Funkzeichen melden Lagewechsel ohne Stimme. Bis zu acht Motoren und weichere Musikübergänge halten das Klangbild übersichtlich.

@@ -27,7 +27,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | ART | 1 | Art Direction, Referenzszene, Licht-Basis | BAS | Opus + Sonnet | S | FERTIG | Antigravity, Entwurf/Abnahme / Branch antigravity/art-direction / 2026-12-13 | von Daniel freigegeben 2026-12-13; [Art Direction](../../prd/art-direction.md), 10 Bilder in [frontline6immersion-references/](frontline6immersion-references/) (3,14 MB gesamt); Licht-Basis v5.430 (6335c61); bench3d/Golden/metrics/econ zahlengleich; CI Test & KI-Partien grün |
 | AIREF | 1 | Kampf-KI modularisieren | BAS | Sonnet | M | FERTIG | Codex, Umsetzung / codex/airef / 2026-12-13 | [Prüfnachweis](#airef-prüfnachweis) · 56 Methoden, Golden und Kennzahlen gleich |
 | UX | 1 | Bedienkonzept (UI-Vertrag); Frontlinie entfällt | BAS | Opus | S | FERTIG | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/cool-cori-iy42i2 / 2026-12-13 | [UI-Vertrag](../specs/frontline6-ux.md), [Skizze](../specs/frontline6-ux-mockup.html), [Frontlinie entfällt](../specs/frontline6-front.md); von Daniel freigegeben 2026-12-13 (M für die Lagekarte); npm test 1458 grün (a00b3fb) |
-| SND | 1 | Sound und Atmosphäre | BAS | Sonnet | M | OFFEN | — | — |
+| SND | 1 | Sound und Atmosphäre | BAS | Sonnet | M | WARTET | Codex, Umsetzung / Branch codex/snd / 2026-12-13 | v5.433 · 62225ae9, e472ad82 · npm test 1482 grün · 161 von 256 Knoten · Daniels Hörprobe steht aus |
 | REPLAY | 1 | Replay-Lückenprüfung | BAS | Sonnet/Haiku | S | FERTIG | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/youthful-goldberg-as53si / 2026-12-13 | [Replay-Vertrag](../specs/frontline6-replay.md); Passagiere in der Prüfsumme (v5.429); npm test 1461 grün; metrics zahlengleich |
 | TRUST | 1 | Vertrauensgrenze der Kontowirtschaft prüfen | BAS | Sonnet + Opus | S | OFFEN | — | — |
 | WORK | 1 | Web-Worker-Gate und Architekturvertrag (Prototyp nur bei Go) | BAS | Opus + Haiku | S (Go: L) | FERTIG | Entscheidung Daniel, eingetragen von Claude Code / 2026-12-13 | No-Go (Baseline §4): Simulation ≈ 5 ms je Schritt in der KI-Partie, Spitzen aus KI-Denkschritten; Main-Thread-Architektur bleibt, kein Worker-Vertrag nötig |
@@ -232,6 +232,7 @@ flowchart TD
 | 2026-12-13 | AIREF | combat.js von 2335 auf 257 Zeilen, acht neue Module. 56 Methodenkörper und Reihenfolge identisch. | Codex, Umsetzung | 89f978e, b3a32aa, d7f77a0 · [Vorher/Nachher](#airef-prüfnachweis) · npm test 1468 grün |
 | 2026-12-13 | GRP | Daniel gibt GRP frei (Leiste, Chipgröße, Halten 0,5 s) → FERTIG. AUTO und ZOOM können starten | Daniel / eingetragen von Claude Code | — |
 | 2026-12-13 | MAT | Vier Abnahmeziele aus art-direction §7, je ein Commit: **(1) Tarnung** Fahrzeug-Grundtöne nach §3 (Blaugrau, Erd-Anthrazit, Feldgrau-Oliv, Wüstensand), Luftfahrzeuge graue Zelle mit 20 % Teamstich; **(2) Lesbarkeit** `BALANCE.teamColors` auf `#3b82f6 #c9362c #1ea886 #f0c946`, Form-Codes ▲ ◆ ■ ● als Symbol (`drawUnitSymbol`, dunkler Rand, heller Saum, Richtungsstrich) und als Dachzeichen am Fahrzeug (`units/emblem.js`, Shader in `units3d.js`, Geometrie für alle Teams gleich), dunkle Randplatte `#14181c` um jede `P.mark`-Fläche (`solids3d.js`), Werte in `BALANCE.teamMark`; **(3) Infanterie** Uniform `#5a6148` (Winter `#cfd5da`, Schlüssel `camo: 'winter'`), Helmband und Schulterstücke in Teamfarbe; **(4) Schmutz** `BALANCE.unitDirt`, Vertex-Attribut `aDirt`, fleckig und weniger Glanz am Boden. `shade3d.js` unverändert, Panzer- und F-16-Geometrie unverändert. Rot-Grün-Foto (Machado Deuteranopie, Filter im Browser): vorher Rot und Grün gleich, nachher vier Formen; Rot bleibt dort der dunkelste Ton. Nachher-Bilder `mat-…` im Referenzordner (3,7 MB gesamt). Daniel gibt die Bilder frei → FERTIG | Claude Code, Umsetzung (Sonnet-Rolle) | 548f5ab, 4b526ee, a804b07 + Schmutz; bench3d stress Z 1: Draw 110 → 110, Schatten 107 → 107, Dreiecke 491 453 → 495 853 (+0,9 %), S-Drei 337 926 → 342 326, 20,56 → 20,61 MB, Upl/B 28 → 28; Z 0,5: Draw 155,2 → 155,2, Dreiecke 793 087 → 793 647, 27,77 → 27,80 MB, Upl/B 24,19 → 24,19; übrige Szenen Draw und Dreiecke gleich (Budget aus §7 eingehalten); `test/mat.test.js` neu; test:quick 45 grün |
+| 2026-12-13 | SND | WebAudio mit Distanzfilter, Wetter, Tagesstimmung und Stadtverkehr, Funk ohne Stimme (5 s Abstand), höchstens acht Motoren und sanften Musikübergängen. WARTET auf Daniels Hörprobe. | Codex, Umsetzung | v5.433 · 62225ae9, e472ad82 · npm test 1482 und test:quick 45 grün. Golden, metrics und econ zahlengleich. F2 in Chromium geprüft. Beide Langläufe mit Seed 3 ohne Browserfehler. Spitze gleichzeitig belegter Knoten 159 → 161 bei Grenze 256, zusätzlicher Belastungstest 302 → 231. |
 
 ### AIREF-Prüfnachweis
 
@@ -285,3 +286,12 @@ Selten, diesmal nicht genutzt: Befehl mortarTarget
 KI-Abdeckung: 76 Typen und Befehle genutzt; in tools/ai-gaps.mjs 51 selten, 13 nie
 Keine Ausreißer.
 ```
+
+### SND-Prüfnachweis
+
+Beide Messungen liefen in Chromium mit `npm run smoke -- --long 20 --scale 0.5 --query "detail=low&shadows=off&post=0"`.
+Der Vergleich isoliert die Tonänderung vor dem Merge von AIREF und MAT. Der Volltest und die Simulationsvergleiche liefen auf dem zusammengeführten Release-Stand.
+Eine externe Playwright-Messung zählte alle vom Spiel erzeugten AudioNodes ab ihrer Erzeugung, einschließlich geplanter Quellen und stummer Dauerschleifen.
+Beim Quellenende entfielen die Quelle und nicht mehr genutzte Zwischenknoten. Der interne Zähler `frontlineSound.budget.peak` bestätigte die Spitze von 161.
+Kamerafahrten und Bildzeiten unterscheiden sich zwischen Läufen. Die Spitzen sind Einzelmessungen.
+Für den Zusatztest standen Fahrzeuge aller sechs Bauarten nahe der Bildmitte bei Zoom 1 auf Seed 3. Im selben Bild kamen 18 Gefechtsgeräusche hinzu.

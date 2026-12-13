@@ -7,7 +7,7 @@ import { squadAt } from '../../game/squads.js';
 
 const GROUP_DOUBLE_MS = 500; // Gruppentaste zweimal = Kamera hin
 /** Reihenfolge der Plätze in der Leiste: 1 bis 9, dann 0. */
-export const SLOT_ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
+const SLOT_ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
 
 export const squadMethods = {
   /** Verband des eigenen Teams auf Platz n oder null. */

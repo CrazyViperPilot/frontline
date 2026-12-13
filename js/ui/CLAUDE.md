@@ -7,7 +7,7 @@
 - `controller/targets.js` – Bestätigung der Ziele und Platzierung. `targetMethods`
 - `controller/modes.js` – Modustabelle (Hinweis, Klick, Vorschau je Zielmodus); eigene Datei gegen Importzyklen. `MODES`
 - `controller/util.js` – gemeinsame Hilfen der Befehlskarte. `WALL_MAX`, `isCarrier`
-- `controller/squads.js` – Plätze der Verbandsleiste: Gruppen (Oberfläche) und Verbände (über `game.issue`), Tasten. `squadMethods`, `SLOT_ORDER`
+- `controller/squads.js` – Plätze der Verbandsleiste: Gruppen (Oberfläche) und Verbände (über `game.issue`), Tasten. `squadMethods`
 - `input.js` – Maus, Tastatur, Touch. `Input`
 - `hud.js` – Einstieg der DOM-Anzeige, nur Re-Export. `Hud`
 - `hud/core.js` – Aufbau, Klicks und Takt der Anzeige. `Hud`
@@ -16,7 +16,7 @@
 - `hud/cityinfo.js` – Stadt-Infofeld. `cityInfoMethods`
 - `hud/commands.js` – Befehlskarte als Schaltflächen. `commandMethods`
 - `hud/messages.js` – Meldungen am Rand. `messageMethods`
-- `hud/squadbar.js` – Verbandsleiste (Chips, Plus-Chip, Menü, Halten) und Verbandskarte. `squadBarMethods`, `STATUS_GLYPH`
+- `hud/squadbar.js` – Verbandsleiste (Chips, Plus-Chip, Menü, Halten) und Verbandskarte. `squadBarMethods`
 - `hud/common.js` – Konstanten und Helfer der Anzeige. `esc`, `bar`, `gauge`, `fmtRate`
 - `citypanel.js` – Baumodus der Stadt (Werkzeugleiste) und Marktfenster. `CityPanel`, `MarketPanel`
 - `flowpanel.js` – Ressourcenanzeige: zeichnet den Fluss aus `game/flow.js`. `FlowPanel`

@@ -23,7 +23,6 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - MODES – UI-Modi der Steuerung (Review E-04): je Modus der Hinweis oben (hint) und was e…
 
 ## squads.js (7.7 KB)
-- SLOT_ORDER – Reihenfolge der Plätze in der Leiste: 1 bis 9, dann 0.
 - squadMethods
   - squadAt(n) – Verband des eigenen Teams auf Platz n oder null
   - slotUnits(n) – Lebende Einheiten (auf der Karte) des Platzes n: Verband vor Gruppe
@@ -37,7 +36,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - selectGroup(n, add) – Ziffer bzw. Chip: Platz wählen (add: zur Auswahl hinzu)
   - freeSlot() – Nächster freier Platz (weder Gruppe noch Verband) in Leistenfolge oder null
   - plusGroup() – Plus-Chip (Touch, UX §3): Auswahl als Gruppe auf dem nächsten freien Platz
-  - canPlus() – Plus-Chip zeigen? Mindestens plusMin eigene Einheiten gewählt und ein Platz frei
+  - canPlus() – Plus-Chip zeigen? Mindestens plusMin eigene Einheiten gewählt, ein Platz frei,…
   - formSquad(n) – Gruppe → Verband („Verband führen“): Sollstärke = Zusammensetzung jetzt
   - squadToGroup(n) – Verband → Gruppe („Gruppe statt Verband“): Mitglieder bleiben gewählt und als G…
   - disbandSlot(n) – Platz auflösen (Verband und Gruppe), ohne Rückfrage (UX §4)

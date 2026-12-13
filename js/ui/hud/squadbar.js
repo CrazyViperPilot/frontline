@@ -9,7 +9,7 @@ import { FORMATION_NAMES } from '../../game/formation.js';
 import { esc, bar, pct, COLOR } from './common.js';
 
 /** Zeichen je Status (immer mit Farbe zusammen, Rot-Grün-Schwäche; Farben in css/style.css .st-…). */
-export const STATUS_GLYPH = { ready: '✓', combat: '⚔', weak: '▼', refill: '↻' };
+const STATUS_GLYPH = { ready: '✓', combat: '⚔', weak: '▼', refill: '↻' };
 /** Typzeichen der Mehrheit (das endgültige Zeichen legt ART fest). */
 const TYPE_GLYPH = { armor: '◆', inf: '●', air: '✈', mixed: '◈' };
 const MAJORITY = 0.6; // Anteil, ab dem eine Art das Typzeichen bestimmt (sonst gemischt); reine Anzeige

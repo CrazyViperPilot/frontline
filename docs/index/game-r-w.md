@@ -1,4 +1,4 @@
-# Symbol-Index game (Teil 4 von 5, replay.js bis weather.js)
+# Symbol-Index game (Teil 4 von 5, replay.js bis workshop.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/game/`. Pfade relativ zu `js/game/`.
 
@@ -89,12 +89,10 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 
 ## squads.js (12 KB)
 - SQUAD_STATUS – Anzeigenamen der Status (Oberfläche und Hilfe)
-- SQUAD_CMDS – Befehlstypen der Verbände: markieren keine Mitglieder als „manuell“ (noteSquadO…
 - squadName(slot) – Standardname eines Platzes („Verband 2“)
 - squadAt(game, team, slot) – Verband eines Teams auf diesem Platz oder null
 - squadOfUnit(game, id) – Verband, dem die Einheit (Id) angehört, oder null
 - squadMembers(game, sq) – Lebende Mitglieder auf der Karte (ohne Eingestiegene: die stehen nicht in game.…
-- squadStrength(sq, units) – Stärke des Verbands: Summe der Lebensanteile (hp/maxHp) der Mitglieder durch di…
 - cmdSquadForm(game, team, cmd) – { type: 'squadForm', slot, ids, name? }: Verband führen; Sollstärke = Zusammens…
 - cmdSquadMembers(game, team, cmd) – { type: 'squadMembers', slot, ids, op: 'set'|'add'|'remove' }: Mitglieder erset…
 - cmdSquadRename(game, team, cmd) – { type: 'squadRename', slot, name }: umbenennen (leer = Standardname)
@@ -151,3 +149,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - weatherSight(game) – Faktor der Sichtweite (1 ohne Wetter)
 - weatherSpeed(game, u) – Faktor des Tempos dieser Einheit: Bodenfahrzeuge bei Schnee und auf Winterboden…
 - setWeather(game, kind, season, christmas) – Test- und Debug-Hilfe: schaltet sofort auf dieses Wetter (ohne Übergang und Mel…
+
+## workshop.js (4.1 KB)
+- workshopUnit(u) – Fahrzeug, das in die Werkstatt darf: Boden, keine Infanterie
+- isWorkshop(game, e) – Fertige Fabrikhalle der Stadt (Ziel-Entity, Stufe ≥ 1): hat eine Werkstatt

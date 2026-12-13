@@ -79,7 +79,6 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - expire(now)
 
 ## squadbar.js (14 KB)
-- STATUS_GLYPH – Zeichen je Status (immer mit Farbe zusammen, Rot-Grün-Schwäche; Farben in css/s…
 - squadBarMethods
   - initSquadBar()
   - destroySquadBar()

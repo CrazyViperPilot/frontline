@@ -2,8 +2,8 @@
 // Spielzustand (game.squads), damit Spielstand, Replay und später Automatik (AUTO) und Lagekarte (ZOOM) sie kennen. Ein Verband hat
 // Platz (Ziffer), Name, Mitglieder, Sollstärke je Einheitentyp, Formation, „manuell“-Markierung und einen Status, den jeder Schritt neu
 // rechnet. Änderungen nur über game.issue (Befehle squadForm … squadDisband). Kein DOM.
-// Exporte: squadName, squadAt, squadOfUnit, squadMembers, squadStrength, cmdSquadForm, cmdSquadMembers, cmdSquadRename, cmdSquadTarget,
-// cmdSquadFormation, cmdSquadRecall, cmdSquadDisband, noteSquadOrder, updateSquads, squadsValue, SQUAD_CMDS, SQUAD_STATUS.
+// Exporte: squadName, squadAt, squadOfUnit, squadMembers, cmdSquadForm, cmdSquadMembers, cmdSquadRename, cmdSquadTarget,
+// cmdSquadFormation, cmdSquadRecall, cmdSquadDisband, noteSquadOrder, updateSquads, squadsValue, SQUAD_STATUS.
 import { BALANCE } from '../data/balance.js';
 import { UNITS } from '../data/units.js';
 import { FORMATIONS } from './formation.js';
@@ -16,7 +16,7 @@ const fail = (reason) => ({ ok: false, reason });
 export const SQUAD_STATUS = { ready: 'bereit', combat: 'im Gefecht', weak: 'geschwächt', refill: 'füllt auf' };
 
 /** Befehlstypen der Verbände: markieren keine Mitglieder als „manuell“ (noteSquadOrder). */
-export const SQUAD_CMDS = new Set(['squadForm', 'squadMembers', 'squadRename', 'squadTarget', 'squadFormation', 'squadRecall', 'squadDisband']);
+const SQUAD_CMDS = new Set(['squadForm', 'squadMembers', 'squadRename', 'squadTarget', 'squadFormation', 'squadRecall', 'squadDisband']);
 
 /** Standardname eines Platzes („Verband 2“). */
 export const squadName = (slot) => `Verband ${slot}`;
@@ -59,7 +59,7 @@ const targetSum = (sq) => Object.values(sq.target).reduce((a, n) => a + n, 0);
  * Stärke des Verbands: Summe der Lebensanteile (hp/maxHp) der Mitglieder durch die Sollstärke (1 bei Soll 0); `units` sind alle
  * Mitglieder einschließlich Eingestiegener (squadUnits).
  */
-export function squadStrength(sq, units) {
+function squadStrength(sq, units) {
   const n = targetSum(sq);
   if (!n) return 1;
   let s = 0;

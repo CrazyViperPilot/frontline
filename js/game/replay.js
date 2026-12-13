@@ -12,12 +12,19 @@ export const REPLAY_FORMAT = 1;
 
 const RES = ['money', 'bm', 'mun', 'fuel'];
 
+/** Zeile einer Einheit in stateValue. */
+const unitRow = (u) => [u.id, u.type, u.team, u.x, u.y, u.hp, u.alive, u.fuel, u.ammo, u.order?.type, u.cargo, u.house, u.crate];
+
 /**
- * Sichtbare Spielgrößen eines Zustands (dieselbe Auswahl wie die Prüfsummen in test/golden.test.js): Einheiten, Gebäude, Kassen,
- * Lager, Punkte, Zone, Stadtzellen, Zufallszustände; `ais` optional (Zufallszustand der KI).
+ * Sichtbare Spielgrößen eines Zustands (dieselbe Auswahl wie die Prüfsummen in test/golden.test.js): Einheiten samt Passagieren,
+ * Gebäude, Kassen, Lager, Punkte, Zone, Stadtzellen, Zufallszustände; `ais` optional (Zufallszustand der KI).
+ * Neue Zustände nach dem Replay-Vertrag (docs/superpowers/specs/frontline6-replay.md): nur aufnehmen, wenn sie vom Standard abweichen,
+ * damit Partien ohne das neue Merkmal dieselbe Prüfsumme behalten.
  */
 export function stateValue(game, ais = []) {
-  const units = game.units.map((u) => [u.id, u.type, u.team, u.x, u.y, u.hp, u.alive, u.fuel, u.ammo, u.order?.type, u.cargo, u.house, u.crate]);
+  // Passagiere (Hubschrauber, Schützenpanzer, LKW, C-130) stehen nicht in game.units (alive = false bis zum Absetzen): als Liste am
+  // Ende der Zeile ihres Trägers, nur wenn er welche hat
+  const units = game.units.map((u) => (u.passengers?.length ? [...unitRow(u), u.passengers.map(unitRow)] : unitRow(u)));
   const blds = game.buildings.map((b) => [b.id, b.type, b.team, b.x, b.y, b.hp, b.alive, b.built, b.store ?? null]);
   const teams = game.teams.map((t) => [RES.map((r) => t.res[r]), t.points, t.pointProgress]);
   const city = (game.city ?? []).map((c) => [c.kind, c.level, c.part, c.timer, c.flee, c.claim, c.popF, c.drafted, c.metal, c.kero]);

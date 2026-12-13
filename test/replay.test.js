@@ -1,6 +1,7 @@
 // Replays (Paket „Replays“, PRD §16a): Aufnahme und Abspielen ergeben dieselben Prüfsummen, auch nach Fortsetzen aus einem Spielstand
 // mit und ohne Aufzeichnung; andere Version, anderes Format und kaputte Dateien werden abgelehnt; beim Abspielen gibt die Oberfläche
-// keine Befehle aus.
+// keine Befehle aus; Befehle, die ein Befehl selbst auslöst, wirken beim Abspielen genau einmal; die Prüfsumme sieht Passagiere
+// (Vertrag: docs/superpowers/specs/frontline6-replay.md).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../js/game/game.js';
@@ -174,4 +175,38 @@ test('Beim Abspielen gibt der Controller keine Befehle aus, game.issue der Oberf
   assert.equal(stateSum(pb.game), before);
   while (!pb.done) pb.step();
   assert.equal(pb.endSum, true, 'Abspielen selbst gibt die Befehle');
+});
+
+test('Verschachtelte Befehle (Festung gibt Bauaufträge): aufgenommen, beim Abspielen genau einmal wirksam', async () => {
+  const { game, ais } = newGame({ seed: 3 }, ['normal']);
+  play(game, ais, 1);
+  const fob = game.mainFob(0);
+  const ids = game.units.filter((u) => u.team === 0 && u.alive && u.def.builder).map((u) => u.id);
+  const r = game.issue(0, { type: 'fortify', buildingId: fob.id, ids });
+  assert.ok(r.ok && r.count > 1, 'Festung gibt mehrere Bauaufträge');
+  const inner = game.replay.cmds.filter(([, , c]) => c.type === 'build' || c.type === 'buildWall').length;
+  assert.ok(inner > 1, 'die inneren Befehle stehen einzeln in der Aufzeichnung');
+  play(game, ais, 64);
+  const forts = (g) => g.buildings.filter((b) => b.team === 0 && ['tower', 'wall', 'gate'].includes(b.type)).map((b) => b.id);
+  const pb = playBack(await roundTrip(game));
+  assert.equal(pb.mismatch, null);
+  assert.equal(pb.endSum, true);
+  assert.deepEqual(forts(pb.game), forts(game), 'jeder Bauauftrag genau einmal (nicht doppelt aus äußerem und innerem Befehl)');
+});
+
+test('Prüfsumme sieht Passagiere: eingestiegene Einheit (nicht in game.units) ändert stateSum', () => {
+  const game = new Game({ seed: 3 });
+  const ifv = game.spawnUnit('ifv', 0, 1000, 1000);
+  const rider = game.spawnUnit('rifleman', 0, 1010, 1000);
+  assert.ok(game.issue(0, { type: 'board', ids: [rider.id], heliId: ifv.id }).ok);
+  for (let i = 0; i < 60 && !ifv.passengers.length; i++) game.update(DT);
+  assert.deepEqual(ifv.passengers, [rider], 'eingestiegen');
+  assert.ok(!game.units.includes(rider) && !rider.alive, 'Passagier fehlt in game.units');
+  const before = stateSum(game);
+  rider.hp -= 1;
+  assert.notEqual(stateSum(game), before, 'andere Lebenspunkte des Passagiers, andere Prüfsumme');
+  rider.hp += 1;
+  assert.equal(stateSum(game), before);
+  rider.ammo = 0;
+  assert.notEqual(stateSum(game), before, 'andere Munition des Passagiers, andere Prüfsumme');
 });

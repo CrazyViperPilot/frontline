@@ -139,3 +139,19 @@ test('Spielstand mit gebautem Sendemast (vor dem Paket „Ohne Sendemast“) wir
   const old = JSON.parse(JSON.stringify(snapshotGame(g, new AI(g, 1, 'normal'))).replace('"$d":"BUILDINGS\\u0001fob"', '"$d":"BUILDINGS\\u0001radio"'));
   assert.throws(() => restoreGame(old), /Spielstand mit Sendemast wird nicht mehr unterstützt/);
 });
+
+test('Passagiere behalten nach dem Laden ihre Munition als Eigenschaft (ammo liest und setzt die Waffen)', () => {
+  const g = new Game({ seed: 3 });
+  const ifv = g.spawnUnit('ifv', 0, 1000, 1000);
+  const rider = g.spawnUnit('rifleman', 0, 1010, 1000);
+  assert.ok(g.issue(0, { type: 'board', ids: [rider.id], heliId: ifv.id }).ok);
+  for (let i = 0; i < 60 && !ifv.passengers.length; i++) g.update(0.05);
+  assert.equal(ifv.passengers.length, 1, 'eingestiegen');
+  const want = rider.ammo;
+  assert.ok(want > 0);
+  const { game } = restoreGame(JSON.parse(JSON.stringify(snapshotGame(g, []))));
+  const p = game.getEntity(ifv.id).passengers[0];
+  assert.equal(p.ammo, want, 'Summe der Waffen, nicht null');
+  p.ammo = 0;
+  assert.ok(p.weapons.every((w) => w.rounds === 0), 'Setzen leert die Waffen');
+});

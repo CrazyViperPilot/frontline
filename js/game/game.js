@@ -240,7 +240,10 @@ export class Game {
   /** Nach dem Laden eines Spielstands (core/snapshot.js übergeht Getter): Lagersummen und `ammo` der Einheiten wieder anlegen. */
   restoreAccessors() {
     for (const team of this.teams) this.bindStocks(team);
-    for (const u of this.units) defineAmmo(u, u.def);
+    for (const u of this.units) {
+      defineAmmo(u, u.def);
+      for (const p of u.passengers ?? []) defineAmmo(p, p.def); // Passagiere stehen nicht in units (Paket REPLAY: sonst ammo = null nach dem Laden)
+    }
     // Statistik fehlt in Ständen vor v5.65: Felder mit 0 ergänzen (SAVE_FORMAT unverändert)
     for (const team of this.teams) {
       team.stats = { ...newStats(), ...team.stats };

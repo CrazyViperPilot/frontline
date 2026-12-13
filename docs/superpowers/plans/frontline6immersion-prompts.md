@@ -297,6 +297,9 @@ Ziel: Eine Strategieebene darüber, die Ziele und Ressourcenprioritäten setzt; 
    (z. B. Phasen reihum, Stadt-KI nicht im selben Schritt wie die Armee), deterministisch, Zustand in snapshot()/restoreMemory().
    Vorher/nachher: Zeit von game.update und KI getrennt je Schritt (Muster in Baseline §3), Seeds 3, 7, 11, 10 Spielminuten; Zahl der
    Schritte über 16,7 ms durch KI darf nicht steigen (heute Seed 7: 14 von 12 000), Ziel deutlich weniger; KI-Stärke wie in der Abnahme.
+   Kein Gewinn ohne Komplexität: Gibt es keine einzelne teure Phase, die sich mit einer kleinen Änderung (z. B. Phasenzähler in think(),
+   wenige Dutzend Zeilen) verschieben lässt, oder sinken die Spitzen kaum, die Verteilung weglassen und Messwerte samt Begründung ins
+   Fortschrittsprotokoll schreiben. Das ist ein gültiger Abschluss dieses Schritts.
 Abnahme: KI mindestens so stark wie vorher (Siegquote gegen alte KI über die Seeds), sichtbare Zielwechsel in den Kennzahlen,
 Golden und metrics begründet neu gesetzt (npm run metrics -- --update), npm test grün. PRD ki.
 ```

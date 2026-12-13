@@ -572,12 +572,12 @@ export const STRAT_STRONG = 2.5; // eigene Stärke ÷ (Wellenstärke + Gegnerst�
 // fob expand (> 1: eine FOB mehr; < 1: nicht auf das FOB-Fahrzeug sparen), defense fortify (Festung ab fort.from ÷ f),
 // research research (Start und Reserve ÷ f), air gunships/jets (Sparbeginn ÷ f, Sparzeit × f), city Stadt-KI-Takt (÷ f),
 // train produce (lange Warteschlange ab QUEUE_RICH ÷ f). STYLE liefert weitere Profile als solche Sätze.
-export const STRAT_EXPAND = { w: { base: 0.2, fobGap: 1.0, early: 0.4, alarm: -1 }, p: { fob: 1.5, attack: 0.9 } }; // ausbauen: FOBs zuerst
+export const STRAT_EXPAND = { w: { base: 0.2, fobGap: 1.0, early: 0.4, alarm: -1 }, p: { fob: 1.5 } }; // ausbauen: FOBs zuerst
 export const STRAT_ECONOMY = { w: { base: 0.2, cityGap: 0.8, strong: 0.3, alarm: -1 }, p: { city: 1.5, train: 0.8, attack: 0.85 } }; // Wirtschaft: Stadt zuerst
-export const STRAT_TECH = { w: { base: 0.1, techGap: 0.8, rich: 0.4, alarm: -1 }, p: { research: 1.5, train: 0.9 } }; // Forschung früher
+export const STRAT_TECH = { w: { base: 0.1, techGap: 0.8, rich: 0.4, alarm: -1 }, p: { research: 1.15 } }; // Forschung früher
 export const STRAT_AIR = { w: { base: 0, airUse: 1.0, rich: 0.2, alarm: -0.5 }, p: { air: 1.5, train: 0.9 } }; // Luft: länger auf Jets sparen
-export const STRAT_ATTACK = { w: { base: 0.1, strong: 1.0, lostZone: 0.2, early: -0.3 }, p: { attack: 1.15, reserve: 0.75 } }; // Angriff: Wellen früher
-export const STRAT_DEFEND = { w: { base: 0, alarm: 1.5, weak: 0.4, lostZone: 0.2 }, p: { attack: 0.7, reserve: 1.75, defense: 1.5 } }; // verteidigen
+export const STRAT_ATTACK = { w: { base: 0.1, strong: 1.0, lostZone: 0.2, early: -0.3 }, p: { attack: 1.1 } }; // Angriff: Wellen früher
+export const STRAT_DEFEND = { w: { base: 0, alarm: 1.5, weak: 0.4, lostZone: 0.2 }, p: { reserve: 1.5, defense: 1.5 } }; // verteidigen
 // Wellenziel gegnerische FOB (Klassisch, Normal und Schwer; Daniel 2026-12-13): nur im Ziel Angriff, wenn die KI die Zone mit Überzahl hält
 // und eine gesehene gegnerische FOB (nie die Hauptstadt) nahe der Zone steht.
 export const STRAT_FOB_ZONE_ODDS = 2; // Überzahl in der Zone (eigene ÷ stärkstes anderes Team), ab der eine Welle auf eine FOB gehen darf

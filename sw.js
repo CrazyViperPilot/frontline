@@ -174,6 +174,7 @@ const ASSETS = [
   './js/render/units/painter.js',
   './js/render/units/armor.js',
   './js/render/units/camo.js',
+  './js/render/units/emblem.js',
   './js/render/units/heavy.js',
   './js/render/units/wheeled.js',
   './js/render/units/rotor.js',

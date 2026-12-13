@@ -247,10 +247,10 @@ export const isoItemMethods = {
       if (flying(u)) {
         const q = cam.worldToScreen(u.x + Math.cos(a) * 20, u.y + Math.sin(a) * 20);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        drawUnitSymbol(ctx, px, py, Math.atan2(q.y - p.y, q.x - p.x), color, 1, true);
+        drawUnitSymbol(ctx, px, py, Math.atan2(q.y - p.y, q.x - p.x), color, 1, true, u.team);
       } else {
         setIsoAt(ctx, cam, dpr, px, py, u.x, u.y, sc);
-        drawUnitSymbol(ctx, u.x, u.y, a, color, z * sc, false);
+        drawUnitSymbol(ctx, u.x, u.y, a, color, z * sc, false, u.team);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       this.markScratch?.(px - 14, py - 14, px + 14, py + 14);

@@ -2,6 +2,7 @@
 // on, fine) und Fahrzeug-Bauteile (Ketten, Räder, Tarnflecken, Lichter, Antenne). Einstieg und Verzeichnis: ../unitpaint.js.
 import { ISO_K } from '../camera.js';
 import { mix } from '../color.js';
+import { BALANCE } from '../../data/balance.js';
 
 const K = ISO_K;
 const TAU = Math.PI * 2;
@@ -17,10 +18,10 @@ const TAU = Math.PI * 2;
 const AIR_GREY = '#848d94'; // Zelle aller Luftfahrzeuge (art-direction §3)
 const AIR_TINT = 0.2; // Anteil Teamfarbe an der Zelle
 const TEAM_PAINT = [
-  { body: '#5b6a78', dark: '#3f4b57', light: '#758594', camo: '#4a5860', mark: '#3d8bfd', vest: '#3a6fc0', air: mix(AIR_GREY, '#3b82f6', AIR_TINT) },
-  { body: '#695c55', dark: '#4a403b', light: '#83756c', camo: '#574c3f', mark: '#e5484d', vest: '#b8443a', air: mix(AIR_GREY, '#c9362c', AIR_TINT) },
-  { body: '#546458', dark: '#3b473e', light: '#6d7f71', camo: '#44524a', mark: '#3fb950', vest: '#309147', air: mix(AIR_GREY, '#1ea886', AIR_TINT) },
-  { body: '#867c64', dark: '#625a47', light: '#a1967c', camo: '#6b6350', mark: '#e3b341', vest: '#b4872d', air: mix(AIR_GREY, '#f0c946', AIR_TINT) },
+  { body: '#5b6a78', dark: '#3f4b57', light: '#758594', camo: '#4a5860', mark: BALANCE.teamColors[0], vest: '#3a6fc0', air: mix(AIR_GREY, BALANCE.teamColors[0], AIR_TINT) },
+  { body: '#695c55', dark: '#4a403b', light: '#83756c', camo: '#574c3f', mark: BALANCE.teamColors[1], vest: '#b8443a', air: mix(AIR_GREY, BALANCE.teamColors[1], AIR_TINT) },
+  { body: '#546458', dark: '#3b473e', light: '#6d7f71', camo: '#44524a', mark: BALANCE.teamColors[2], vest: '#309147', air: mix(AIR_GREY, BALANCE.teamColors[2], AIR_TINT) },
+  { body: '#867c64', dark: '#625a47', light: '#a1967c', camo: '#6b6350', mark: BALANCE.teamColors[3], vest: '#b4872d', air: mix(AIR_GREY, BALANCE.teamColors[3], AIR_TINT) },
 ];
 // Ausstellungsstücke auf den Höfen der Ausbildungsgebäude (seit v5.40, bigbuild.js): sandfarbene Grundierung ohne Teamfarbe,
 // damit man sie nicht für echte Einheiten hält

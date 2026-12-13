@@ -21,6 +21,9 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - setCamoWorld(game) – Welt des laufenden Bilds (Renderer, je Bild)
 - camoOf(u) – Name der Tarnfarbe (Schlüssel von CAMO) für Einheit u an ihrem Ort
 
+## emblem.js (3.9 KB)
+- addEmblem(m, P) – Hängt ein Dachzeichen (Körper mit emblem = { x0, x1, y0, y1 }, Farbe mark) an d…
+
 ## f22.js (9.1 KB)
 - F22_MISSILES
 - f22
@@ -55,7 +58,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - gunship
 - transporter
 
-## shapes.js (11 KB)
+## shapes.js (12 KB)
 - SHOWROOM – Team-Kennung der Ausstellungsstücke
 - K
 - TAU

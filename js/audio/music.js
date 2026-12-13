@@ -1,8 +1,13 @@
 // Musik (PRD §14, Paket P4 v5.68): wie die Geräusche mit WebAudio selbst erzeugt, keine Audiodateien. Ein Stück in d-Moll mit der
 // Akkordfolge Dm – B♭ – F – C (je ein Takt, endlos). Zwei Schichten laufen immer, nur ihre Pegel ändern sich: ruhig (weiche Flächen
 // und Glocke) und Gefecht (Marschtrommel, Pauke, Bass). Die Lage `intensity` 0…1 folgt den Kampfeffekten der Partie.
-// Reines Browser-Modul wie sound.js: liest das Spiel und ändert es nicht. Math.random ist hier erlaubt (nicht in js/game).
+// Reines Browser-Modul wie sound.js: liest das Spiel und ändert es nicht.
 // Der Vorausplaner erzeugt die Noten nur hier, nie in der Bildschleife selbst.
+
+import { makeRng } from '../core/rng.js';
+import { MIX, NodeBudget } from './mix.js';
+
+const levels = MIX.music;
 
 // ---- Werte der Musik (Geschmackssache, kein Einfluss auf die Partie) --------------------------------------------------------------
 
@@ -10,21 +15,13 @@ const BPM = 96; // Tempo: Viertelnoten je Minute
 const STEP = 60 / BPM / 2; // s je Achtel: das Raster, auf dem geplant wird
 const BAR_STEPS = 8; // ein Takt 4/4 = acht Achtel
 const LOOKAHEAD = 0.25; // s: so weit im Voraus werden Noten geplant
-const MUSIC_MASTER = 0.5; // Grundlautstärke der Musik, vor dem Regler (Standard 50 % → 0,25)
-const PAUSE_MUL = 0.3; // Pause: Musik auf 30 %, nicht stumm
 const END_TC = 0.8; // s: Zeitkonstante beim Spielende; nach 3 s ist die Musik fast stumm
 const BATTLE_EFFECTS = 6; // so viele Kampfeffekte …
 const BATTLE_WINDOW = 6; // … in so vielen Sekunden Spielzeit (oder ein Alarm „Basis wird angegriffen“) bedeuten Gefecht
-const RISE = 2; // s, bis die Lage von ruhig auf Gefecht steht
-const FALL = 8; // s, bis sie wieder ruhig ist
-const QUIET_DUCK = 0.6; // im Gefecht sinkt die ruhige Schicht auf 1 − 0,6 = 0,4
-const PAD_GAIN = 0.05; // Flächen je Oszillator
+const RISE = 3; // s, bis die Lage von ruhig auf Gefecht steht
+const FALL = 10; // s, bis sie wieder ruhig ist
 const PAD_ATTACK = 1.0; // s, langsames Einblenden je Akkord
-const BELL_GAIN = 0.09; // Glocke
 const BELL_DECAY = 1.2; // s
-const KICK_GAIN = 0.5; // Pauke auf 1 und 3
-const SNARE_GAIN = 0.25; // Marschtrommel
-const BASS_GAIN = 0.12; // Bass-Ostinato
 const DRUM_PATTERN = 'x.xxx.x.'; // Trommel je Achtel im Takt: x . x x | x . x . (ein Zeichen je Achtel)
 const BELL_ORDER = [0, 1, 2, 1]; // welcher Glockenton je Halbtakt (zyklisch über vier Halbtakte)
 
@@ -87,9 +84,6 @@ const XMAS_BARS = [
   xm('C', 'C5', 0, 0, 0, 0, 0, 0, 0),
   xm('G', 0, 0, 'G4', 0, 'B4', 0, 'D5', 0),
 ];
-const XMAS_PAD_GAIN = 0.042;
-const XMAS_CHIME_GAIN = 0.085;
-const XMAS_SLEIGH_GAIN = 0.16;
 const XMAS_SLEIGH_PATTERN = 'x.xxx.xx'; // Schellenkranz im Gefecht
 
 /** Kampfeffekte (game.effects), die als Gefecht zählen: Schuss, Mündung, Einschlag, Explosion, Tod. */
@@ -104,7 +98,9 @@ function envelope(g, t, peak, atk, dur) {
 
 export class Music {
   /** `ctx`: AudioContext; `noise`: Rausch-Puffer (von Sound erzeugt). `level`: Musik-Regler 0–1. */
-  constructor(ctx, noise, level = 0.5) {
+  constructor(ctx, noise, level = MIX.defaults.music, budget = new NodeBudget()) {
+    this.budget = budget;
+    this.rng = makeRng(0x4d555349);
     this.ctx = ctx;
     this.noise = noise;
     this.level = level;
@@ -116,6 +112,7 @@ export class Music {
     this.next = 0; // AudioContext-Zeit des nächsten Achtels
     this.step = 0; // laufende Nummer des Achtels (bestimmt Akkord und Takt)
     this.last = { bus: -1, quiet: -1, battle: -1 }; // zuletzt gesetzte Pegel (nur bei Änderung neu setzen)
+    this.budget.take(7); // drei Busse, vier Filter
     this.build();
   }
 
@@ -202,10 +199,12 @@ export class Music {
     this.intensity += Math.sign(d) * Math.min(Math.abs(d), dt / (d > 0 ? RISE : FALL));
     // Pegel: Spielende blendet aus, Pause senkt auf 30 %
     const ended = game.winner !== null;
-    const bus = ended ? 0 : this.level * MUSIC_MASTER * (paused ? PAUSE_MUL : 1);
+    const bus = ended ? 0 : this.level * levels.master * (paused ? levels.pause : 1);
     this.setTo(this.bus.gain, 'bus', bus, now, ended ? END_TC : 0.3);
-    this.setTo(this.quiet.gain, 'quiet', 1 - QUIET_DUCK * this.intensity, now, 0.5);
-    this.setTo(this.battle.gain, 'battle', this.intensity, now, 0.5);
+    // Sanfte S-Kurve mit waagerechten Enden, auch beim Ausklang keine hörbare Stufe.
+    const blend = this.intensity ** 2 * (3 - 2 * this.intensity);
+    this.setTo(this.quiet.gain, 'quiet', 1 - levels.quietDuck * blend, now, 0.5);
+    this.setTo(this.battle.gain, 'battle', blend, now, 0.5);
     // Ohne hörbaren Pegel (Musik 0 %, Spielende) keine Noten; beim Wiederbeginn nichts nachholen
     if (bus < 0.001) {
       this.next = now + 0.05;
@@ -221,7 +220,7 @@ export class Music {
 
   /** Pegel nur setzen, wenn er sich merklich ändert (keine Flut von Automationsereignissen je Bild). */
   setTo(param, key, v, now, tc) {
-    if (Math.abs(v - this.last[key]) < 0.002) return;
+    if (this.last[key] === v || (v > 0 && v < 1 && Math.abs(v - this.last[key]) < 0.002)) return;
     this.last[key] = v;
     param.setTargetAtTime(v, now, tc);
   }
@@ -250,114 +249,132 @@ export class Music {
 
   /** Fläche für einen Takt: zwei verstimmte Sägezahn-Oszillatoren durch den Tiefpass, langsam eingeblendet. */
   pad(chord, t) {
+    if (!this.budget.take(3)) return;
     const ctx = this.ctx;
     const dur = BAR_STEPS * STEP;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(PAD_GAIN, t + PAD_ATTACK);
-    g.gain.setValueAtTime(PAD_GAIN, t + dur);
+    g.gain.linearRampToValueAtTime(levels.pad, t + PAD_ATTACK);
+    g.gain.setValueAtTime(levels.pad, t + dur);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.8);
     g.connect(this.padFilter);
+    const sources = [];
     for (let i = 0; i < 2; i++) {
       const o = ctx.createOscillator();
       o.type = 'sawtooth';
       o.frequency.setValueAtTime(chord.pad[i], t);
       o.detune.setValueAtTime(i === 0 ? -6 : 6, t);
       o.connect(g);
+      sources.push(o);
       o.start(t);
       o.stop(t + dur + 0.9);
     }
+    this.budget.watch(sources, g);
   }
 
   /** Glocke (Sinus) je Halbtakt, ein Ton aus dem Akkord. */
   bell(chord, t, half) {
+    if (!this.budget.take(2)) return;
     const ctx = this.ctx;
     const o = ctx.createOscillator();
     o.type = 'sine';
     o.frequency.setValueAtTime(chord.bell[BELL_ORDER[half & 3]], t);
     const g = ctx.createGain();
-    envelope(g, t, BELL_GAIN, 0.01, BELL_DECAY);
+    envelope(g, t, levels.bell, 0.01, BELL_DECAY);
     o.connect(g);
     g.connect(this.quiet);
+    this.budget.watch([o], g);
     o.start(t);
     o.stop(t + BELL_DECAY + 0.05);
   }
 
   /** Pauke: tiefer Sinus mit fallender Tonhöhe. */
   kick(t) {
+    if (!this.budget.take(2)) return;
     const ctx = this.ctx;
     const o = ctx.createOscillator();
     o.type = 'sine';
     o.frequency.setValueAtTime(90, t);
     o.frequency.exponentialRampToValueAtTime(38, t + 0.3);
     const g = ctx.createGain();
-    envelope(g, t, KICK_GAIN, 0.005, 0.3);
+    envelope(g, t, levels.kick, 0.005, 0.3);
     o.connect(g);
     g.connect(this.battle);
+    this.budget.watch([o], g);
     o.start(t);
     o.stop(t + 0.35);
   }
 
   /** Marschtrommel: kurzes Rauschen durch das Bandfilter. */
   snare(t) {
+    if (!this.budget.take(2)) return;
     const ctx = this.ctx;
     const src = ctx.createBufferSource();
     src.buffer = this.noise;
     const g = ctx.createGain();
-    envelope(g, t, SNARE_GAIN, 0.002, 0.09);
+    envelope(g, t, levels.snare, 0.002, 0.09);
     src.connect(g);
     g.connect(this.drumFilter);
-    src.start(t, Math.random() * 2);
+    this.budget.watch([src], g);
+    src.start(t, this.rng.next() * 2);
     src.stop(t + 0.1);
   }
 
   /** Bass-Ostinato: Grundton in jedem Achtel, Rechteck durch den Tiefpass. */
   bass(chord, t) {
+    if (!this.budget.take(2)) return;
     const ctx = this.ctx;
     const dur = STEP * 0.85;
     const o = ctx.createOscillator();
     o.type = 'square';
     o.frequency.setValueAtTime(chord.root, t);
     const g = ctx.createGain();
-    envelope(g, t, BASS_GAIN, 0.01, dur);
+    envelope(g, t, levels.bass, 0.01, dur);
     o.connect(g);
     g.connect(this.bassFilter);
+    this.budget.watch([o], g);
     o.start(t);
     o.stop(t + dur + 0.05);
   }
 
   /** Weihnachtsfläche: warmer Dreiklang (Dreieck-Oszillatoren) durch den Tiefpass. */
   xmasPad(chord, t) {
+    if (!this.budget.take(chord.pad.length + 1)) return;
     const ctx = this.ctx;
     const dur = BAR_STEPS * STEP;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(XMAS_PAD_GAIN, t + 0.6);
-    g.gain.setValueAtTime(XMAS_PAD_GAIN, t + dur);
+    g.gain.linearRampToValueAtTime(levels.xmasPad, t + 0.6);
+    g.gain.setValueAtTime(levels.xmasPad, t + dur);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.6);
     g.connect(this.padFilter);
+    const sources = [];
     for (let i = 0; i < chord.pad.length; i++) {
       const o = ctx.createOscillator();
       o.type = 'triangle';
       o.frequency.setValueAtTime(chord.pad[i], t);
       o.detune.setValueAtTime((i - 1) * 4, t);
       o.connect(g);
+      sources.push(o);
       o.start(t);
       o.stop(t + dur + 0.7);
     }
+    this.budget.watch(sources, g);
   }
 
   /** Glockenspiel/Celesta (Weihnachtsmelodie): Sinus-Grundton mit hellem Oktav-Oberton. */
   chime(freq, t) {
+    if (!this.budget.take(4)) return;
     const ctx = this.ctx;
     const dur = 0.75;
     const o1 = ctx.createOscillator();
     o1.type = 'sine';
     o1.frequency.setValueAtTime(freq, t);
     const g1 = ctx.createGain();
-    envelope(g1, t, XMAS_CHIME_GAIN, 0.008, dur);
+    envelope(g1, t, levels.xmasChime, 0.008, dur);
     o1.connect(g1);
     g1.connect(this.quiet);
+    this.budget.watch([o1], g1);
     o1.start(t);
     o1.stop(t + dur + 0.05);
 
@@ -365,23 +382,26 @@ export class Music {
     o2.type = 'sine';
     o2.frequency.setValueAtTime(freq * 2, t);
     const g2 = ctx.createGain();
-    envelope(g2, t, XMAS_CHIME_GAIN * 0.28, 0.004, dur * 0.45);
+    envelope(g2, t, levels.xmasChime * 0.28, 0.004, dur * 0.45);
     o2.connect(g2);
     g2.connect(this.quiet);
+    this.budget.watch([o2], g2);
     o2.start(t);
     o2.stop(t + dur * 0.5 + 0.05);
   }
 
   /** Schellenkranz (Weihnachtsgefecht): kurzes helles Rauschen durch das hohe Bandfilter. */
   sleigh(t, accent) {
+    if (!this.budget.take(2)) return;
     const ctx = this.ctx;
     const src = ctx.createBufferSource();
     src.buffer = this.noise;
     const g = ctx.createGain();
-    envelope(g, t, XMAS_SLEIGH_GAIN * (accent ? 1 : 0.65), 0.003, 0.07);
+    envelope(g, t, levels.xmasSleigh * (accent ? 1 : 0.65), 0.003, 0.07);
     src.connect(g);
     g.connect(this.sleighFilter);
-    src.start(t, Math.random() * 2);
+    this.budget.watch([src], g);
+    src.start(t, this.rng.next() * 2);
     src.stop(t + 0.08);
   }
 }

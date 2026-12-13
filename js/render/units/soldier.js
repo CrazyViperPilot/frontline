@@ -5,9 +5,13 @@ import { CAMO } from './camo.js';
 
 // ---------- Modelle: Soldaten ----------
 
+const UNIFORM = '#5a6148'; // gedeckte Uniform (art-direction §4)
+const WINTER_UNIFORM = '#cfd5da'; // Winteruniform
+
 /**
  * Soldat (Schütze, PAK-Schütze, Scharfschütze, Kommandeur) in Bild `frame`: 0 steht, 1–4 Gehbewegung (Beine und Arme schwingen).
- * Höhe gut 14 px, Weste in Teamfarbe, Helm mit Teamband.
+ * Höhe gut 14 px. Seit Paket MAT (art-direction §4): gedeckte Uniform (Winter hell, o.camo = 'winter'), Teamfarbe nur als Helmband und
+ * Schulterstücke (je mit dunklem Rand aus solids3d.js), kein einfarbig gefärbter Spielfigur-Rumpf.
  */
 function soldier(P, o) {
   const S = [];
@@ -16,7 +20,9 @@ function soldier(P, o) {
   if (kind === 'sniper' && o.prone) return proneSniper(P, C);
   const ph = o.frame ? ((o.frame - 1) * Math.PI) / 2 : 0;
   const sw = o.frame ? Math.sin(ph) * 1.5 : 0;
-  const uni = kind === 'sniper' ? C[0] : '#5b6146';
+  const winter = o.camo === 'winter' && kind !== 'sniper'; // Winteruniform der Schützen (Scharfschütze trägt seinen Tarnanzug)
+  const W = (hex) => (winter ? mix(hex, WINTER_UNIFORM, 0.78) : hex);
+  const uni = kind === 'sniper' ? C[0] : winter ? WINTER_UNIFORM : UNIFORM;
   for (const side of [-1, 1]) {
     const k = side < 0 ? sw : -sw;
     S.push(cyl([0, side * 0.95, 6.4], [k, side * 0.95, 1.1], 0.78, 0.7, 4, uni)); // Bein
@@ -26,9 +32,10 @@ function soldier(P, o) {
   // Flammenwerfer, Mörsertrupp, Pionier und Sanitäter: Weste in Uniformfarbe (Teamfarbe nur am Helmband)
   const plainVest = kind === 'flamer' || kind === 'mortar' || kind === 'sapper' || kind === 'medic';
   const RED = '#c8202a'; // Sanitätskreuz
-  const vest = box(-1.25, 1.25, -2, 2, 7.2, 11, kind === 'sniper' ? mix(P.vest, C[0], 0.85) : plainVest ? '#4d5339' : P.vest);
+  const vest = box(-1.25, 1.25, -2, 2, 7.2, 11, kind === 'sniper' ? mix(P.vest, C[0], 0.85) : W(plainVest ? '#4d5339' : P.vest));
   S.push(vest);
-  S.push(fine(on(vest, box(1.25, 1.4, -1.4, 1.4, 8, 9.4, mix(plainVest ? '#4d5339' : P.vest, '#000000', 0.25), { noLine: true })))); // Taschen
+  S.push(fine(on(vest, box(1.25, 1.4, -1.4, 1.4, 8, 9.4, mix(W(plainVest ? '#4d5339' : P.vest), '#000000', 0.25), { noLine: true })))); // Taschen
+  if (kind !== 'sniper') for (const side of [-1, 1]) S.push(fine(on(vest, box(-0.8, 0.8, side * 2, side * 2.45, 9.7, 11.2, P.mark, { noLine: true })))); // Schulterstück in Teamfarbe (Rand: solids3d.js)
   if (kind === 'flamer') {
     // Flammenwerfer-Tornister: zwei aufrechte Druckbehälter nebeneinander, dazwischen ein kleiner Kugel-Drucktank,
     // Schlauch vom Behälter zum Flammrohr (vorn am Hüftgriff)
@@ -39,14 +46,14 @@ function soldier(P, o) {
   } else if (kind === 'medic') {
     // Sanitätsrucksack: großer Kasten auf dem Rücken; die Rückseite trägt ein weißes Feld mit rotem Kreuz (große Teile,
     // bleiben auch herausgezoomt sichtbar)
-    const pack = box(-3.3, -1.25, -2, 2, 6.9, 11, '#4a5038');
+    const pack = box(-3.3, -1.25, -2, 2, 6.9, 11, W('#4a5038'));
     S.push(pack);
     const panel = on(pack, box(-3.45, -3.3, -1.3, 1.3, 7.5, 10.1, WHITE, { noLine: true }));
     S.push(panel);
     S.push(on(panel, box(-3.6, -3.45, -0.35, 0.35, 7.9, 9.7, RED, { noLine: true }))); // Kreuz: senkrechter Balken
     S.push(on(panel, box(-3.6, -3.45, -0.9, 0.9, 8.45, 9.15, RED, { noLine: true }))); // Kreuz: waagerechter Balken
   } else {
-    S.push(box(-2.5, -1.25, -1.55, 1.55, 7.6, 10.6, kind === 'at' || kind === 'manpads' ? '#4b5034' : '#474c37')); // Rucksack
+    S.push(box(-2.5, -1.25, -1.55, 1.55, 7.6, 10.6, W(kind === 'at' || kind === 'manpads' ? '#4b5034' : '#474c37'))); // Rucksack
   }
   S.push(cyl([0, 0, 11], [0, 0, 11.7], 0.6, 0.6, 6, SKIN)); // Hals
   S.push(ball([0.15, 0, 12.6], 1.15, 1.05, 1.25, SKIN, { n: 8, m: 5 }));
@@ -54,7 +61,7 @@ function soldier(P, o) {
     S.push(cyl([0, 0, 13.3], [0, 0, 13.9], 1.45, 1.45, 10, mix(P.mark, '#2a2a2a', 0.35))); // Barett
     S.push(cyl([-2, 1, 10.6], [-2, 1, 18], 0.14, 0.12, 4, '#1b1d1f')); // Funkantenne
   } else {
-    const helmet = ball([0, 0, 12.9], 1.6, 1.5, 1.3, kind === 'sniper' ? C[2] : OLIVE, { n: 10, m: 3, half: true });
+    const helmet = ball([0, 0, 12.9], 1.6, 1.5, 1.3, kind === 'sniper' ? C[2] : W(OLIVE), { n: 10, m: 3, half: true });
     S.push(helmet);
     if (kind === 'medic') {
       // Sanitäter: kleines weißes Feld vorn am Helm (über dem Teamband) mit rotem Kreuz

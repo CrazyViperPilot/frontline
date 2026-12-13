@@ -151,3 +151,28 @@ test('Attrappe: Knoten schluckt Methoden und Felder', () => {
     n.connect(n).start(0);
   });
 });
+
+test('Musik blendet die Gefechtsschicht an beiden Enden sanft ein und wieder ganz aus', () => {
+  const { g, s, ctx } = make();
+  battle(g);
+  s.update(FRAME);
+  const music = s.music;
+  const advance = (dt) => {
+    ctx.currentTime += dt;
+    g.time += dt;
+    s.update(dt);
+    return music.last.battle;
+  };
+  const first = advance(0.3);
+  assert.ok(first > 0 && first < 0.05);
+  const middle = advance(1.2);
+  assert.ok(Math.abs(middle - 0.5) < 0.01);
+  assert.ok(Math.abs(music.last.quiet - 0.7) < 0.01);
+  assert.ok(advance(1.2) > 0.95);
+  assert.equal(advance(0.3), 1);
+  g.time += 7;
+  assert.ok(advance(1) > 0.95);
+  assert.ok(Math.abs(advance(4) - 0.5) < 0.01);
+  assert.equal(advance(5), 0);
+  assert.equal(music.last.quiet, 1);
+});

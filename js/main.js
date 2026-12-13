@@ -823,13 +823,13 @@ function buildSession(game, ai, opts, view, playback = null) {
   const renderer = makeRenderer(game, camera);
   if (!renderer) return void showNoWebGL2(overlay, 'WebGL2-Zeichenfläche ließ sich nicht anlegen'); // Prüfung bestand, Anlegen scheiterte
   const moodSetting = DEBUG && MOOD_SETTINGS.includes(params.get('mood')) ? params.get('mood') : opts.mood ?? 'off';
-  renderer.mood = pickMood(moodSetting, seed, game.weather.christmas ? 'christmas' : game.weather.season); // nur Optik, ?debug=1&mood=night
+  renderer.mood = pickMood(moodSetting, seed, game.weather.christmas ? 'christmas' : game.weather.season); // Bild und Ton, ?debug=1&mood=night
   const controller = new Controller(game, HUMAN, camera);
   controller.watchOnly = !!playback; // Replay: auswählen und ansehen, keine Befehle
   const hud = new Hud(hudRoot, game, HUMAN, controller, app);
   controller.onMessage = (text) => hud.pushMessage(text);
   controller.onOrder = () => sound.order();
-  sound.attach(game, camera, HUMAN);
+  sound.attach(game, camera, HUMAN, renderer.mood);
   const minimap = new Minimap(hud.minimapCanvas, game, camera, HUMAN);
   if (lowRes) {
     renderer.setMaxDpr(pixelCap());

@@ -17,6 +17,7 @@
 //   units/airparts.js  Flugzeug-Bausteine: hull, ring, slab, inset, remap
 //   units/jets.js      f16, su27;  units/f22.js  f22;  units/u2.js  u2 (dazu oval, arch, U2_GLOW)
 //   units/planes.js    a10, b2, c130 (große Flugzeuge)
+//   units/emblem.js    addEmblem: Dachzeichen der Fahrzeuge (Form-Code des Teams, Paket MAT)
 //   units/soldier.js   soldier: alle Infanterie-Arten (INFANTRY bildet Einheitentyp → o.kind ab)
 // Neue Einheit: Modellfunktion in die passende Familie (bei neuer Art eine neue Datei unter units/, höchstens 20 KB, in sw.js
 // und units/CLAUDE.md eintragen), exportieren, hier importieren und in MODELS bzw. INFANTRY eintragen. Rezept: docs/rezept-einheiten.md.
@@ -39,6 +40,8 @@ import { setIsoAt } from './iso.js';
 import { mix } from './color.js';
 import { UNITS } from '../data/units.js';
 import { camoOf } from './units/camo.js';
+import { addEmblem } from './units/emblem.js';
+import { BALANCE } from '../data/balance.js';
 
 /** Übergröße der Einheitenmodelle gegenüber ihrer Grundfläche (gut erkennbar). Bis v5.379 1,35: Panzer fast so groß wie ein Haus der
  * Kartenstadt; 1,1 lässt sie erkennbar und rückt das Verhältnis zu Häusern zurecht (Haus gut zwei Panzerlängen). */
@@ -108,6 +111,7 @@ function modelOf(type, team, o = {}) {
   if (!m) return null;
   if (SIZE[base]) scaleModel(m, SIZE[base]);
   if (!INFANTRY[type]) wear(m, P, UNITS[base]?.air);
+  if (!INFANTRY[type] && !BALANCE.teamMark.emblemSkip.includes(base) && team !== SHOWROOM && team !== -1 && !type.includes('@')) addEmblem(m, P); // Form-Code des Teams (Shader in units3d.js)
   models.set(key, m);
   return m;
 }
@@ -149,7 +153,7 @@ function nearKeys(make, sec, n) {
 /** Zustand, der das Bild ändert: Gehbewegung, Raketen und Fahrwerk der F-16, Su-27 und F-22, Fahrwerk der U-2. */
 function lookOf(u, now) {
   if (u.def?.prone) return { frame: !u.prone && (u.speedNow ?? 0) > 3 ? 1 + (Math.floor(now / 140 + u.id * 0.37) % 4) : 0, prone: !!u.prone, camo: camoOf(u) }; // Scharfschütze: Tarnung, liegend
-  if (INFANTRY[u.type]) return { frame: (u.speedNow ?? 0) > 3 ? 1 + (Math.floor(now / 140 + u.id * 0.37) % 4) : 0 };
+  if (INFANTRY[u.type]) return { frame: (u.speedNow ?? 0) > 3 ? 1 + (Math.floor(now / 140 + u.id * 0.37) % 4) : 0, camo: camoOf(u) === 'winter' ? 'winter' : undefined }; // Winteruniform im Schnee (Paket MAT)
   if (u.type === 'f16' || u.type === 'su27') {
     // missiles = Luft-Luft-Raketen + 10 × Luft-Boden-Raketen (je 0 … 2), seit v5.41; die Su-27 wie die F-16 (gleiche Waffen)
     let aim = 0;

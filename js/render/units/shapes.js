@@ -2,6 +2,7 @@
 // on, fine) und Fahrzeug-Bauteile (Ketten, Räder, Tarnflecken, Lichter, Antenne). Einstieg und Verzeichnis: ../unitpaint.js.
 import { ISO_K } from '../camera.js';
 import { mix } from '../color.js';
+import { BALANCE } from '../../data/balance.js';
 
 const K = ISO_K;
 const TAU = Math.PI * 2;
@@ -11,13 +12,17 @@ const TAU = Math.PI * 2;
 // rgbOf, hexOf, mix aus color.js (seit v5.59)
 
 // Je Team (Index = Teamnummer, wie BALANCE.teamColors): Lack (body), dunkel, hell, Tarnfleck, Teamfarbe (mark), Weste der Soldaten,
-// Luftfahrzeuge. Lack: gedämpfter Ton mit einem Stich in die Teamfarbe; Weste: Teamfarbe, etwas dunkler; Luft: grau getönt.
+// Luftfahrzeuge. Seit Paket MAT (docs/prd/art-direction.md §3): Fahrzeuge tragen eine gedämpfte Militär-Grundtarnung (Blaugrau, Erd-Anthrazit,
+// Feldgrau-Oliv, Wüstensand) wie die F-16, die Teamfarbe (mark) steht nur an Markern; Luftfahrzeuge: graue Zelle mit 20 % Teamstich.
 // Grün (Team 2) und Gelb (Team 3) nach demselben Muster wie Blau und Rot.
+const UNIFORM_VEST = '#555c43'; // Weste der Soldaten: gedeckte Uniform mit 10 % Teamstich (Teamfarbe selbst steht an Helmband und Schulterstücken)
+const AIR_GREY = '#848d94'; // Zelle aller Luftfahrzeuge (art-direction §3)
+const AIR_TINT = 0.2; // Anteil Teamfarbe an der Zelle
 const TEAM_PAINT = [
-  { body: '#566f8f', dark: '#3b4c63', light: '#7690b0', camo: '#475a5c', mark: '#3d8bfd', vest: '#3a6fc0', air: '#62778f' },
-  { body: '#8f5a4a', dark: '#603a30', light: '#ad7966', camo: '#665041', mark: '#e5484d', vest: '#b8443a', air: '#8e665b' },
-  { body: '#51874f', dark: '#3a6039', light: '#70aa6e', camo: '#445a4b', mark: '#3fb950', vest: '#309147', air: '#619060' },
-  { body: '#897a4d', dark: '#625737', light: '#ac9c6c', camo: '#5b5c42', mark: '#e3b341', vest: '#b4872d', air: '#908460' },
+  { body: '#5b6a78', dark: '#3f4b57', light: '#758594', camo: '#4a5860', mark: BALANCE.teamColors[0], vest: mix(UNIFORM_VEST, BALANCE.teamColors[0], 0.1), air: mix(AIR_GREY, BALANCE.teamColors[0], AIR_TINT) },
+  { body: '#695c55', dark: '#4a403b', light: '#83756c', camo: '#574c3f', mark: BALANCE.teamColors[1], vest: mix(UNIFORM_VEST, BALANCE.teamColors[1], 0.1), air: mix(AIR_GREY, BALANCE.teamColors[1], AIR_TINT) },
+  { body: '#546458', dark: '#3b473e', light: '#6d7f71', camo: '#44524a', mark: BALANCE.teamColors[2], vest: mix(UNIFORM_VEST, BALANCE.teamColors[2], 0.1), air: mix(AIR_GREY, BALANCE.teamColors[2], AIR_TINT) },
+  { body: '#867c64', dark: '#625a47', light: '#a1967c', camo: '#6b6350', mark: BALANCE.teamColors[3], vest: mix(UNIFORM_VEST, BALANCE.teamColors[3], 0.1), air: mix(AIR_GREY, BALANCE.teamColors[3], AIR_TINT) },
 ];
 // Ausstellungsstücke auf den Höfen der Ausbildungsgebäude (seit v5.40, bigbuild.js): sandfarbene Grundierung ohne Teamfarbe,
 // damit man sie nicht für echte Einheiten hält

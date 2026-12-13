@@ -1,6 +1,6 @@
 // Frontline Service Worker: network-first (immer die neueste Version), Cache nur als Offline-Fallback.
 // Bei Änderungen an Dateien CACHE_VERSION erhöhen, damit Clients die neue Version laden.
-const CACHE_VERSION = 'frontline-v433';
+const CACHE_VERSION = 'frontline-v435';
 const CACHE_PREFIX = 'frontline-';
 const CACHE_NAME = CACHE_VERSION;
 
@@ -38,6 +38,7 @@ const ASSETS = [
   './js/version.js',
   './js/main.js',
   './js/audio/sound.js',
+  './js/audio/mix.js',
   './js/audio/engines.js',
   './js/audio/engine-scene.js',
   './js/audio/music.js',
@@ -141,6 +142,14 @@ const ASSETS = [
   './js/ai/ai.js',
   './js/ai/army/build.js',
   './js/ai/army/combat.js',
+  './js/ai/army/air.js',
+  './js/ai/army/artillery.js',
+  './js/ai/army/housefight.js',
+  './js/ai/army/micro.js',
+  './js/ai/army/mines.js',
+  './js/ai/army/retreat.js',
+  './js/ai/army/scouts.js',
+  './js/ai/army/waves.js',
   './js/ai/army/conquest.js',
   './js/ai/army/cover.js',
   './js/ai/army/logistics.js',
@@ -174,6 +183,7 @@ const ASSETS = [
   './js/render/units/painter.js',
   './js/render/units/armor.js',
   './js/render/units/camo.js',
+  './js/render/units/emblem.js',
   './js/render/units/heavy.js',
   './js/render/units/wheeled.js',
   './js/render/units/rotor.js',

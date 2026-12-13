@@ -6,7 +6,7 @@
 ## 14. Ton
 
 Alle Geräusche werden im Browser mit WebAudio **selbst erzeugt** (Rauschen und Schwingungen, `js/audio/sound.js`): keine Audiodateien, keine fremden Lizenzen, sofort offline da.
-Der Ton liest `game.effects`, Meldungen, Wetter und Einheiten.
+Der Ton liest `game.effects`, Meldungen, Wetter, Einheiten, Kameraposition und die für das Bild gewählte Lichtstimmung. Eigene Zufallsfolgen für den Ton lassen die Simulation unverändert.
 Die Simulation hängt Effekten den Hinweis `snd` an (Waffen-ID, Rüstungsklasse eines Gefallenen oder `building`).
 Ein Schuss, Mündungsblitz oder Einschlag kann zusätzlich `shotSound` (bzw. `impactSound` an der Granate) für den Klang seiner konkreten Waffe tragen.
 
@@ -26,7 +26,11 @@ Ein Schuss, Mündungsblitz oder Einschlag kann zusätzlich `shotSound` (bzw. `im
   155-mm-Granaten der Panzerhaubitze kündigen sich im Endanflug mit anschwellendem Pfeifen an und schlagen mit hartem Aufschlagknall, seismischer Druckwelle, Splitterauswurf und langem Grollen ein;
   227-mm-Raketen des Raketenwerfers zischen kurz heran und detonieren mit scharfem Einschlagriss, straffer Sprengkopf-Druckwelle und Splitterprasseln passend zur 12er-Salve;
   Soldaten leise, abgeschossene Hubschrauber mit Absturzpfeifen, abgefangene Granate als Zing.
-- Regen und Wind (Schnee, Winter) blenden weich über. Im Regen donnert es gelegentlich.
+- **Umgebung** folgt den vier Lichtstimmungen aus der Art Direction (§6). Morgens singen Vögel deutlicher als tagsüber.
+  Abends mischen sich letzte Vogelrufe und Grillen, nachts hört man Grillen. Ohne Lichtstimmung gilt Tag.
+  Wind weht auch bei klarem Himmel. Regen, gelegentlicher Donner und das leise Rascheln von Schnee folgen dem Wetter und seinen Übergängen.
+  Bei Schnee verstummen die Tiere, bei Regen werden sie leiser. In der Nähe eigener Stadtgebäude und neutraler Häuser
+  (bis 500 Weltpixel um die Kamera) hört man gedämpften Verkehr. Nachts und beim Herauszoomen wird er leiser.
 - Fahrzeugmotoren erzeugen Grundklang und eine zweite Schicht für Last und Bewegung (`js/audio/engines.js`).
   Diesel klingt im Stand leise und wird beim Anfahren kräftiger. Bei Kettenfahrzeugen schlagen linke und rechte Kette leicht versetzt.
   Beim Anrollen hört man einzelne Glieder, mit dem Tempo verdichtet sich der Takt. In Kurven scheppert das Laufwerk stärker.
@@ -34,6 +38,7 @@ Ein Schuss, Mündungsblitz oder Einschlag kann zusätzlich `shotSound` (bzw. `im
   blenden beim Abheben und Landen weich über. Geparkte Flugzeuge und gelandete Hubschrauber sind stumm.
   Die C-130 hat einen Turboprop-Klang, kleine Drohnen ein leises Surren.
   Pro Hauptgruppe werden die zwei lautesten Fahrzeuge als einzelne Stereoquellen gemischt, bei Turboprops und Drohnen je eines.
+  Insgesamt sind höchstens acht Fahrzeuge gleichzeitig ausgewählt. Abstände über 1,85 halbe Bildmaße bleiben für Motoren stumm.
   Am Bildrand und beim Herauszoomen klingen sie leiser und dumpfer. Bei vielen lauten Fahrzeugen drosselt die Mischung die Motoren, damit Meldungen und Effekte hörbar bleiben.
 - Das Fahrwerk rollt auf Asphalt, klackert auf Pflaster und knirscht auf Schotter. Auf trockenem Boden rumpelt es weicher und bei Regen
   oder in einer Furt kommt ein dumpfes Schmatzen dazu. Pflasterplätze, Gehwege, Kartenstraßen und gebaute Straßen folgen der Karte.
@@ -44,24 +49,32 @@ Ein Schuss, Mündungsblitz oder Einschlag kann zusätzlich `shotSound` (bzw. `im
   In tiefen Überflügen ist das stärker hörbar. Rollende Jets und weites Land haben keinen Stadthall.
 - **Meldungen:** Ausbildung fertig (zwei Töne), Bau fertig, Alarm bei „Basis wird angegriffen“, Münze bei Prämien, leiser Hinweiston für übrige Meldungen;
   Klick auf HUD-Knöpfe, Bestätigung von Marsch-, Angriffs- und Baubefehlen; Fanfare bei Sieg, Trauermarsch bei Niederlage.
+- **Funk** ersetzt den Hinweiston bei „Konfliktzone umkämpft“, „… hält die Hot Zone“, „… nimmt Flagge … ein“ und „Flagge … verloren“.
+  Klick, kurzes Rauschen und ein Piepton ohne Stimme teilen sich fünf Sekunden Mindestabstand in Audiozeit, auch bei erhöhtem Spieltempo.
+  Weitere Meldungen in dieser Zeit bleiben lesbar. Basisalarm und Alarmstart behalten ihr eigenes Signal.
 - **Musik (`js/audio/music.js`):** ein Stück in d-Moll, 96 BPM, Akkordfolge Dm – B♭ – F – C (je ein Takt, endlos).
   Zwei Schichten laufen immer, nur ihre Pegel ändern sich: **ruhig** (weiche, langsam eingeblendete Flächen und eine leise Glocke) und **Gefecht** (Marschtrommel, Pauke auf 1 und 3, Bass-Ostinato).
   Die Lage steigt auf Gefecht, wenn in den letzten 6 s mindestens sechs Kampfeffekte (Schuss, Mündung, Einschlag, Explosion,
-  Tod) im Bild oder nahe eigenen Einheiten und Gebäuden lagen oder die Basis angegriffen wird (Meldung „Basis wird angegriffen“); sie steigt in 2 s und fällt in 8 s. Ruhige Schicht = 1 − 0,6 · Lage,
-  Gefecht = Lage.
+  Tod) im Bild oder nahe eigenen Einheiten und Gebäuden lagen oder die Basis angegriffen wird (Meldung „Basis wird angegriffen“); sie steigt in 3 s und fällt in 10 s.
+  Die Überblendung folgt einer S-Kurve mit sanftem Anfang und Ende. Der Gefechtsanteil beträgt Lage² · (3 − 2 · Lage),
+  die ruhige Schicht bleibt mit 1 − 0,6 · Gefechtsanteil hörbar.
   Noten plant ein Vorausplaner (0,25 s voraus).
   Pause: Musik auf 30 %, nicht stumm.
   Spielende: Musik blendet in etwa 3 s aus.
   Musik-Regler 0 % oder Ton aus: keine Noten.
   Im Weihnachtsmodus (`game.weather.christmas`) spielt stattdessen ein gemeinfreies Weihnachtsmedley in C-Dur (Jingle Bells, O Tannenbaum, We Wish You a Merry Christmas,
   Leise rieselt der Schnee) mit warmen Dreiklang-Flächen und Glockenspiel (ruhig) sowie Schellenkranz, Pauke und Bass im Gefecht.
-  Die Werte stehen als Konstanten oben in `music.js`; sie wirken nicht auf die Partie.
+  Das Tempo und die Zeitkonstanten stehen in `music.js`.
 - **Raumklang:** Stereo-Position, Lautstärke und Höhenklarheit nach Lage und Zoom; in der strategischen Übersicht und am Bildrand
   dämpft ein Tiefpassfilter Schüsse und Explosionen weich, während Meldungen und UI-Töne klar bleiben; außerhalb des Bilds leiser,
   weit weg stumm; Gegner im Nebel bleiben stumm (wie in der Grafik).
   Gleiche Geräusche werden gedrosselt, gleichzeitige Stimmen zusätzlich je Kategorie begrenzt (Explosionen, Dauerfeuer, schwere Waffen;
   schwere Einschläge behalten Vorrang) und beendete Knoten über `onended` sauber getrennt; ein Kompressor verhindert Übersteuern.
   Pause, Tabwechsel und Spielende halten die Dauergeräusche an.
+- **Knotengrenze und Pegel** stehen in `js/audio/mix.js`. Maximal 256 selbst erzeugte WebAudio-Knoten sind gleichzeitig belegt.
+  Gezählt werden auch stumme Dauerschleifen, Filter, Pegel, Stereoknoten, vorgeplante und ausklingende Töne bis zum Ende ihrer Quellen.
+  Weltgeräusche und Motoren lassen 24 Plätze für Musik und Meldungen frei. Bei Platzmangel entfallen weitere Klangschichten.
+  In der Debug-Konsole zeigt `frontlineSound.budget` die aktuelle Zahl (`live`) und den Höchststand (`peak`).
 
 ## 16. Spielstand speichern
 - **Beliebig viele Stände** (seit SP2): jede Partie ist ein Stand mit **id** (UUID, vom Client erzeugt), **Name**,

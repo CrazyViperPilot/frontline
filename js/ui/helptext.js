@@ -66,6 +66,9 @@ export const KEYS = [
     `bis ein Baufahrzeug sie wieder aufbaut (Rechtsklick oder Tippen auf die Trümmer, ${BALANCE.river.rebuildCost} Geld, ${BALANCE.river.rebuild} s)`],
   ['Feste Karten', `Startmenü, Karte „Feste Karten“: Karten, die mit dem Spiel kommen, z. B. East Europe Railway (7 Flaggen, bis zu 4 Spieler, Bahn mit Brücke, Fabrik) oder Office City (Großstadt mit Wolkenkratzern, Straßenkampf im Raster). ` +
     `Eigene Flaggen haben ein rundes Gebiet um den Mast; Baugebiete können an den Kartenseiten liegen statt in den Ecken (Grenzen gestrichelt)`],
+  ['Teamfarben und Zeichen', `Jedes Team hat Farbe und Form: Blau ▲ Dreieck, Rot ◆ Raute, Grün ■ Quadrat, Gelb ● Kreis. Weit herausgezoomt erscheint die Einheit als dieses Zeichen mit dunklem Rand, ` +
+    `aus der Nähe tragen Fahrzeuge es als Dachzeichen und Soldaten Helmband und Schulterstücke in Teamfarbe; so bleiben die Teams auch bei Rot-Grün-Schwäche unterscheidbar. ` +
+    `Fahrzeuge tragen sonst gedämpfte Tarnfarben und sind unten staubig`],
   ['Eroberung', `Falls im Startmenü gewählt (Standard): 16 Flaggen A bis P in der Konfliktzone (feste Karten: eigene Flaggen). Wer im Gebiet einer Flagge die meisten Einheiten hat, nimmt sie ein; ` +
     `je Phase ${CQ.capTime} s bei einer Einheit Vorsprung, mit mehr Vorsprung schneller (höchstens ${CQ.capMaxMul}-fach) · jede Flagge bringt ${de(CQ.flagIncome)} Geld/s · ` +
     `Tickets nach Wahl im Startmenü (${CQ.ticketChoices.join(', ')}; Standard ${CQ.ticketDefault}): wer weniger Flaggen hält als der Führende, ` +
@@ -233,7 +236,10 @@ export const KEYS = [
   ['F4', `Luftschlag (auch der Knopf „✈ Luftschlag“ rechts): Ziel oder Punkt anklicken; bis zu ${CITY.air.strike.maxJets} startbereite Jets mit ` +
     'Bodenwaffen (F-16, Su-27, A-10) starten, greifen an und landen danach wieder'],
   ['F2', 'Ton an/aus (auch der Lautsprecher-Knopf oben) · Lautstärke für Geräusche und Musik im Start- und Pausenmenü (P) · ' +
-    'Fahrgeräusche folgen dem Untergrund, Jet-Überflüge der Kamera · Gewehr, Bord-MG, Panzerkanone, Panzerhaubitze und Raketenwerfer haben eigene Abschuss-, Anflug- und Einschlagsklänge'],
+    'Beim Herauszoomen und am Bildrand werden Gefechte leiser und dumpfer. Bis zu acht Motoren sind gleichzeitig zu hören. ' +
+    'Wind, Niederschlag, Vögel, Grillen und Stadtverkehr folgen Wetter, Licht und Kameraposition. ' +
+    'Funkzeichen bei Flaggenwechseln, umkämpfter Konfliktzone und Übernahme der Hot Zone erklingen höchstens alle fünf Sekunden. ' +
+    'Die Musik blendet bei Gefechten sanft über. Fahrgeräusche folgen dem Untergrund, Jet-Überflüge der Kamera · Gewehr, Bord-MG, Panzerkanone, Panzerhaubitze und Raketenwerfer haben eigene Abschuss-, Anflug- und Einschlagsklänge'],
   ['Grafik', 'im Pausenmenü (P): Bildauflösung, Schatten (Hoch: weiche Schatten mit Halbschatten nach Abstand; Mittel: feste weiche Filterung, Bänke, Ballen und Kisten nur mit gemaltem Schatten, Farne ohne), Detail (Niedrig: grobe Bäume und Büsche, weniger Regen, Schnee ' +
     'und Rauch, kein weicher Rauch, kein Staub und Nachrauch nach Einschlägen, keine Fahrspuren und Brandringe, keine Nachbearbeitung mit Dunst, HDR-Lichtern und Kantenglättung, kein Glanz auf Lack, Metall, Fensterglas und nassen Straßen, kein Gefechtslicht (Mittel: 4, Hoch: 8 Feuer und Explosionen beleuchten Boden, Fahrzeuge und Gebäude); Leuchtschein um Explosionen und Lichter und Tiefenschärfe nur auf Hoch), Tiefenschärfe (Unschärfe zum oberen und unteren Bildrand wie bei einem Miniaturmodell, nah herangezoomt kaum zu sehen; An/Aus), Bildschirmwackeln (kurzes Wackeln bei großen Einschlägen und Gebäudeeinstürzen nahe der Bildmitte; An/Aus, bei reduzierter Bewegung im System standardmäßig aus) und Bildrate (Standard höchstens 60 Bilder je Sekunde, Frei = so oft wie der Bildschirm); schwache Geräte starten mit Leistung, ohne Schatten und mit niedrigem Detail'],
   ['Minimap', 'Linksklick = Kamera, Rechtsklick = Bewegen'],

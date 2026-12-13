@@ -117,16 +117,16 @@ function optionsHtml() {
         <div class="seg"><button type="button" data-lowres="0">Scharf</button><button type="button" data-lowres="1">Leistung</button></div>
       </div>
       <div class="field">
-        <span class="flabel" title="Schüsse, Explosionen, Fahrzeuge, Wetter und Meldungen; selbst erzeugt, ohne Dateien. Im Spiel: Taste F2 oder der Lautsprecher-Knopf oben">Ton</span>
+        <span class="flabel" title="Alle Töne entstehen im Browser. F2 oder der Lautsprecher oben schaltet im Spiel alles ein oder aus.">Ton</span>
         <div class="seg"><button type="button" data-sound="1">An</button><button type="button" data-sound="0">Aus</button></div>
       </div>
       <div class="field">
         <span class="flabel" title="Lautstärke für Schüsse, Explosionen, Motoren und Meldungen. Gewehr, Bord-MG, Granatwerfer, Panzerkanone, Panzerhaubitze und Raketenwerfer haben eigene Abschuss- und Einschlagsklänge. ` +
-        `Motoren wandern durchs Stereobild. Fahrwerke reagieren auf den Untergrund und Jets hallen über Städten.">Geräusche</span>
+        `Entfernte Gefechte klingen dumpfer. Wetter, Vögel, Grillen und Stadtverkehr begleiten die Partie. Kurze Funkzeichen melden Lagewechsel. Bis zu acht Motoren wandern durchs Stereobild. Fahrwerke reagieren auf den Untergrund und Jets hallen über Städten.">Geräusche</span>
         ${volRow('sfx', loadLevel('sfx'))}
       </div>
       <div class="field">
-        <span class="flabel" title="Hintergrundmusik, selbst erzeugt: ruhig im Frieden, Trommeln und Bass im Gefecht; wirkt sofort">Musik</span>
+        <span class="flabel" title="Die Musik blendet Trommeln und Bass im Gefecht sanft ein und danach langsam aus. Der Regler wirkt sofort.">Musik</span>
         ${volRow('music', loadLevel('music'))}
       </div>
       <div class="field" data-fsbox hidden>

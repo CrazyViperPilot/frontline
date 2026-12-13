@@ -31,10 +31,10 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Bergepanzer (repariert Fahrzeuge im Umkreis) | `einheiten` | `game/recovery.js` | – | `recovery` |
 | Bomber B-2 (Bomben fallen aus der Flughöhe, Bombenanflug, Bombenteppich G) | `einheiten` | `game/combat.js` `bombPoint` | `game/aircraft.js` `bombRun`, `cmd/units.js`; Bild `render3d/fx3d.js` | `bomber` |
 | Kamikazedrohne | `einheiten` | `game/fpv.js` | – | `fpv` |
-| Minen des Pioniers | `einheiten` | `game/mines.js` | KI `ai/army/combat.js` | `sapper` |
+| Minen des Pioniers | `einheiten` | `game/mines.js` | KI `ai/army/mines.js` | `sapper` |
 | Fallschirmabsprung aus der C-130 | `einheiten` | `game/paradrop.js` | – | `paradrop` |
 | KI-Truppentransport (IFV, Luftlandung, Fallschirmjäger) | `ki-luft-stadt` | `ai/army/transport.js` | – | `ai-truppentransport` |
-| U-2 Höhenaufklärer | `einheiten` | `game/aircraft.js` | KI `ai/army/combat.js` | `u2` |
+| U-2 Höhenaufklärer | `einheiten` | `game/aircraft.js` | KI `ai/army/air.js` | `u2` |
 | Nebel und Sicht | `zone-gelaende` | `game/fog.js` | Bild `render/layers/fog.js` | `terrain`, `fogpaint` |
 | Gelände: Höhe, Hänge, Seen | `zone-gelaende` | `game/relief.js` | Bild `render/ground.js` | `relief`, `terrain` |
 | Fluss, Brücken, Furten | `zone-gelaende` | `game/river.js` | Bild `render/bridge.js` | `river` |
@@ -43,7 +43,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Props: Zäune, Militär, Industrie, Raffinerie, Zivil, Kriegsspuren (Sperren je Klasse, Deckung, Sicht) | `zone-objekte` | `game/props.js` | Werte `data/props.js`; Bild `render/mapprops.js` u. a. | `mapprops` |
 | Hohe Mauern halten Direktfeuer auf (Beton, Hesco, Mauer, Tor) | `zone-objekte` | `game/walls.js` | `game/combat.js`, `game/props.js` | `walls` |
 | Feldstellungen bauen, KI gräbt sich ein | `zone-objekte`, `ki` | `game/fieldwork.js` | KI `ai/army/cover.js`; Werte `PROPS.field`, `FIELD_*` | `fieldwork` |
-| Häuserkampf | `haeuserkampf` | `game/garrison.js` | KI `ai/army/combat.js`; Bild `render/layers/garrison.js` | `garrison`, `housefight` |
+| Häuserkampf | `haeuserkampf` | `game/garrison.js` | KI `ai/army/housefight.js`; Bild `render/layers/garrison.js` | `garrison`, `housefight` |
 | Festung: Gefechtsturm, Dachaufbau | `ressourcen-bau` | `game/tower.js` | KI `ai/army/build.js` | `tower`, `fortress-ai` |
 | Wetter und Jahreszeiten | `wetter-forschung` | `game/weather.js` | Bild `render/weatherfx.js` | `weather` |
 | Weihnachtsmodus (Deko, Bäume, Musik) | `wetter-forschung` | `render/christmas.js` | `game/weather.js`, `render3d/trees3d.js`, `audio/music.js` | `christmas` |
@@ -74,7 +74,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Einfuhr der Rohwaren, Güterbahnhof | `stadt-wirtschaft` | `game/transport.js` | `game/city/roadnet.js`; KI `ai/city/roads.js` | `import`, `flow` |
 | Industriepark der Stadt-KI | `ki-luft-stadt` | `ai/city/station.js` | `ai/city/park.js` | `industriepark` |
 | Fliegerhorst, F-16, F-22, Su-27, Anschluss | `stadt-luft` | `game/aircraft.js` | KI `ai/city/airbase.js`; Bild `render3d/airbase3d.js` | `airbase-bahn`, `airbase-einsatz`, `airbase-jets`, `airfield-link` |
-| Alarmrotte (Jets starten selbst gegen Luftziele) | `stadt-luft` | `game/scramble.js` | KI `ai/army/combat.js` `jets()` | `scramble` |
+| Alarmrotte (Jets starten selbst gegen Luftziele) | `stadt-luft` | `game/scramble.js` | KI `ai/army/air.js` `jets()` | `scramble` |
 | Wärmesuchraketen und Flares der Flugzeuge | `einheiten` | `game/heatseeker.js` | `game/combat.js`; Bild `render3d/fx3d.js` | `heatseeker` |
 | Luftschlag (Knopf im HUD, Taste H) | `stadt-luft` | `game/airstrike.js` | UI `hud/core.js`, `controller/modes.js` | `airstrike` |
 | Heliport als Landeplatz | `stadt-luft` | `game/helipad.js` | KI `ai/army/produce.js` | `helipad` |
@@ -89,7 +89,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Grafik-Einstellungen (Bildauflösung, Schatten, Detail 3D, Bildrate, schwache Geräte) | `steuerung-oberflaeche` | `ui/menu/pause.js` | `ui/menu/prefs.js`, `render3d/renderer3d.js`, `core/loop.js` | `grafik` |
 | Belastungstest `?stress` (4 KIs, vorgespult) | `docs/testen.md` | `main.js` | – | – |
 | Messanzeige | `steuerung-oberflaeche` | `ui/perfmeter.js` | `core/loop.js` | `perfmeter` |
-| Ton, Musik, Lautstärke | `ton-speichern` | `audio/sound.js`, `audio/engines.js`, `audio/engine-scene.js` | `audio/music.js` | `sound`, `music` |
+| Ton, Funk, Umgebung, Musik | `ton-speichern` | `audio/sound.js`, `audio/mix.js` | `audio/engines.js`, `audio/music.js` | `sound`, `music` |
 | Schneller Einstieg im Startmenü | `steuerung-oberflaeche` | `ui/menu/start.js` | `start-html.js`, `start-state.js`, `tools/smoke.mjs` | – |
 | Spielstand speichern und laden | `ton-speichern` | `game/savegame.js` | `core/snapshot.js`; `ui/saves.js` | `save`, `saves` |
 | Replays (§16a) | `ton-speichern` | `game/replay.js` | `game/replayplay.js`, `ui/replayfile.js` | `replay` |
@@ -120,7 +120,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Perspektive in 3D (Bildwinkel, Bodenmarken projiziert) | `steuerung-oberflaeche` | `render/camera.js` `project` | `camera3d.js`, `renderer3d.js` `decalView` | `perspektive` |
 | Straßen, Wege, Gleise, Felder, Pflaster in 3D (Kacheltexturen auf dem Höhennetz, Schienen als Körper) | – | `render3d/ways3d.js` | `renderer3d.js` `terrain3d`, `render/ways.js` | `ways3d` |
 | 3D, Kartenstadt (Häuser in elf Typen, im Editor wählbar, Hallen, Mauern, Turm, Masten, Leitung) | `zone-gelaende` | `render3d/maptown3d.js` | `town3d.js`, `render/maptown.js` | `maptown3d` |
-| Einheiten und Wracks in 3D (Instancing über Teams, Lackfoto, verkohlte Fahrzeugwracks mit Turm) | – | `render3d/units3d.js`, `wrecks3d.js` | `renderer3d.js` `unit3d`, `wreck3d`; `solids3d.js` | `wrecks3d` |
+| Einheiten und Wracks in 3D (Instancing, Lackfoto, Form-Codes ▲◆■●, Schmutz, Wracks) | `einheiten` | `render3d/units3d.js`, `render/units/emblem.js` | `solids3d.js`, `wrecks3d.js` | `mat`, `wrecks3d` |
 | Objektlicht: Himmelslicht, Sonne warm/kühl, Umrisslinien (Detailstufe) | `steuerung-oberflaeche` | `render3d/shade3d.js`, `outline3d.js` | `renderer3d.js` Durchlauf „Objekte“ | `outline3d` |
 | Kampfeffekte 3D: weicher Rauch, Nachrauch, Staubring, Erdklumpen (Detailstufe) | `steuerung-oberflaeche` | `render3d/fx3d.js` `aftermath3d`, `SMOKE` | `renderer3d.js` `fx3dPass` | `fx3d` |
 | Fahrspuren, Brandringe und Asche | `steuerung-oberflaeche` | `render3d/tracks3d.js` | `ground3d.js`, `grass3d.js` | `tracks3d` |

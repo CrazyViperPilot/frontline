@@ -13,8 +13,11 @@ import * as THREE from '../vendor/three/three.module.min.js';
 import { mix, rgbOf } from '../render/color.js';
 import { indexGeometry } from './index3d.js';
 import { glossIndex } from './shade3d.js';
+import { BALANCE } from '../data/balance.js';
 
 const CHAR = '#2a2623'; // Farbe verbrannter Wracks (wie painter.js)
+const MARK = BALANCE.teamMark; // dunkler Rand und Dachzeichen der Teammarkierung (Paket MAT)
+const RIM_RGB = rgbOf(MARK.rim).map((v) => v / 255);
 const CHAR_K = 0.78; // Anteil Richtung CHAR
 const TOP_NZ = 0.5; // ab dieser Steilheit der Flächennormale gilt die Oberseitenfarbe (Schnee, Moos)
 /** Lackfotos der Einheiten (materials.js) in der Reihenfolge von aMat (1 = armor, 2 = paint). */
@@ -220,8 +223,8 @@ export function solidsToGeometry(solids, opts = {}) {
 
 /**
  * Gemeinsame Geometrie für alle Teams (Instancing in units3d.js): position, normal, color (sRGB 0 … 1 Grundfarbe),
- * aPaint (Farbrolle 0 … 6, Mischanteil t zur Grundfarbe), aUv (Modell-px für Lackfotos), aMat (0 ohne, 1 armor, 2 paint),
- * aGloss (Glanzklasse: so.gloss, sonst bei Teamfarbe opts.teamGloss[Rolle], sonst 0 = matt).
+ * aPaint (Farbrolle 0 … 6, Mischanteil t zur Grundfarbe), aUv (Modell-px für Lackfotos), aMat (0 ohne, 1 armor, 2 paint, 3 Dachzeichen),
+ * aDirt (Bodenschmutz 0 … 1 nach Höhe, opts.dirtTop), aGloss (Glanzklasse: so.gloss, sonst bei Teamfarbe opts.teamGloss[Rolle], sonst 0 = matt).
  * solidsByTeam: [S0, S1, S2, S3] der 4 Teams; palettes: [team][role] = [r, g, b] (0 … 255);
  * opts.teamGloss: { Rolle: Klasse } für Flächen in Teamfarbe (Rolle aus UNIT_ROLES, Mischanteil t < 1), z. B. { body: 'paint' }.
  */
@@ -233,12 +236,16 @@ function teamSolidsToGeometry(solidsByTeam, palettes, opts = {}) {
   const uv = [];
   const mat = [];
   const gloss = [];
+  const dirt = [];
   const teamGloss = opts.teamGloss ?? {};
+  const dirtTop = opts.dirtTop ?? 0; // Bodenschmutz bis zu dieser Höhe (Modellpixel), 0 = sauber (Soldaten, Luftfahrzeuge)
+  const dirtAt = (z) => (dirtTop > 0 && !(z > dirtTop) ? Math.min(1, Math.max(0, 1 - z / dirtTop)) ** 0.8 : 0);
   const s0 = solidsByTeam[0];
   for (let si = 0; si < s0.length; si++) {
     const so = s0[si];
     if (!shown(so)) continue;
-    const matIdx = so.mat === 'armor' ? 1 : so.mat === 'paint' ? 2 : 0;
+    const emblem = so.emblem; // Dachzeichen (▲ ◆ ■ ●): aMat 3, aUv = 0 … 1 über das Quadrat, der Shader zeichnet die Form je Team
+    const matIdx = emblem ? 3 : so.mat === 'armor' ? 1 : so.mat === 'paint' ? 2 : 0;
     const faces = [];
     for (let fi = 0; fi < so.faces.length; fi++) {
       const f = so.faces[fi];
@@ -288,9 +295,44 @@ function teamSolidsToGeometry(solidsByTeam, palettes, opts = {}) {
           nor.push(n[0], n[1], n[2]);
           col.push(dec.base[0], dec.base[1], dec.base[2]);
           paint.push(dec.role, dec.t);
-          uv.push(p[0] * X[0] + p[1] * X[1] + p[2] * X[2], p[0] * Y[0] + p[1] * Y[1] + p[2] * Y[2]);
+          if (emblem) uv.push((p[0] - emblem.x0) / (emblem.x1 - emblem.x0), (p[1] - emblem.y0) / (emblem.y1 - emblem.y0));
+          else uv.push(p[0] * X[0] + p[1] * X[1] + p[2] * X[2], p[0] * Y[0] + p[1] * Y[1] + p[2] * Y[2]);
           mat.push(matIdx);
           gloss.push(gk);
+          dirt.push(emblem ? 0 : dirtAt(p[2]));
+        }
+      }
+    }
+    // Dunkler Rand um jede Teammarkierung (art-direction §4): hinter den oberen Flächen und der größten Fläche des Körpers liegt eine
+    // um BALANCE.teamMark.rimGrow größere Platte in #14181c. Gilt für alle Körper in reiner Teamfarbe (Rolle mark, t = 0)
+    if (!emblem && baseDec.role === 4 && baseDec.t < 0.01 && faces.length) {
+      const area = (F) => {
+        let a = 0;
+        for (let i = 0; i < F.pts.length; i++) {
+          const q = F.pts[i];
+          const r = F.pts[(i + 1) % F.pts.length];
+          a += (q[1] - r[1]) * (q[2] + r[2]) * F.n[0] + (q[2] - r[2]) * (q[0] + r[0]) * F.n[1] + (q[0] - r[0]) * (q[1] + r[1]) * F.n[2];
+        }
+        return Math.abs(a) / 2;
+      };
+      const big = faces.reduce((b, F) => (area(F) > area(b) ? F : b), faces[0]);
+      for (const F of faces) {
+        if (F !== big && F.n[2] <= 0.5) continue;
+        const k = F.pts.length;
+        const g = [0, 1, 2].map((a) => F.pts.reduce((t, q) => t + q[a], 0) / k);
+        const grown = F.pts.map((q) => [0, 1, 2].map((a) => g[a] + (q[a] - g[a]) * MARK.rimGrow - F.n[a] * MARK.rimDepth));
+        const [X, Y] = uvAxes(F.n);
+        for (let i = 1; i < k - 1; i++) {
+          for (const p of [grown[0], grown[i], grown[i + 1]]) {
+            pos.push(p[0], p[1], p[2]);
+            nor.push(F.n[0], F.n[1], F.n[2]);
+            col.push(RIM_RGB[0], RIM_RGB[1], RIM_RGB[2]);
+            paint.push(0, 1);
+            uv.push(p[0] * X[0] + p[1] * X[1] + p[2] * X[2], p[0] * Y[0] + p[1] * Y[1] + p[2] * Y[2]);
+            mat.push(0);
+            gloss.push(0);
+            dirt.push(0);
+          }
         }
       }
     }
@@ -303,6 +345,7 @@ function teamSolidsToGeometry(solidsByTeam, palettes, opts = {}) {
   g.setAttribute('aUv', new THREE.Float32BufferAttribute(uv, 2));
   g.setAttribute('aMat', new THREE.Float32BufferAttribute(mat, 1));
   g.setAttribute('aGloss', new THREE.Float32BufferAttribute(gloss, 1));
+  g.setAttribute('aDirt', new THREE.Float32BufferAttribute(dirt, 1));
   indexGeometry(g);
   g.computeBoundingBox();
   return g;

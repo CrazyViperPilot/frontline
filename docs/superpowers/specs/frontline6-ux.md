@@ -1,6 +1,7 @@
 # Frontline 6 – UI-Vertrag für Verbände, Automatik und Zoomstufen
 
 Paket **UX** aus [frontline6immersion](../plans/frontline6immersion.md). Stand 2026-12-13. Keine Codeänderung.
+**Von Daniel freigegeben am 2026-12-13** (mit den Entscheidungen unter „Entscheidungen nach der Freigabe“).
 Gilt als Vorgabe für **GRP** (Verbände), **AUTO** (Routineautomatik) und **ZOOM** (Zoomstufen). Eine Frontlinie gibt es nicht:
 Daniel hat sie am 2026-12-13 verworfen ([frontline6-front.md](frontline6-front.md)).
 Skizze zum Anschauen: [frontline6-ux-mockup.html](frontline6-ux-mockup.html) (nicht vom Spiel geladen).
@@ -18,7 +19,7 @@ In der KI-Partie hat ein Team rund 40 bis 45 Einheiten (Baseline §3: 150 bis 18
 | Frontlinie | **Entfällt** (passt nicht zum Spiel). Weder FRONT noch ZOOM zeigen eine Frontlinie. |
 
 Abweichung vom Fragetext: Die Lagekarte sollte zuerst auf **Tab** liegen. Tab bewegt aber den Tastaturfokus durch die Flaggenleiste
-(Leertaste aktiviert den fokussierten Flaggenknopf, `input.js`). Vorschlag deshalb **M** (siehe „Tasten“). Daniel bestätigt das mit der Freigabe.
+(Leertaste aktiviert den fokussierten Flaggenknopf, `input.js`). Deshalb **M** (siehe „Tasten“); von Daniel bei der Freigabe bestätigt.
 
 ## 1. Bestand (geprüft am Code, main 05341e4)
 
@@ -191,8 +192,10 @@ Knopf ausgegraut mit Grund im Tooltip bzw. beim Halten, wie in der Befehlskarte.
 - Wirksam ist eine Verbandsautomatik, wenn sie am Verband an ist **und** „Alle anhalten“ aus ist. Es gibt keinen zweiten globalen
   Schalter je Art; „alle an/aus“ setzt nur die Schalter der Verbände (Massenbefehl).
 - Vorhandenes wird gezeigt, nicht verdoppelt: Luftbereitschaft schaltet den heutigen Standard der Alarmrotte (Q je Jet bleibt).
-- Der Zahnrad-Chip erscheint erst mit dem ersten geführten Verband. Die armeeweiten Schalter erreicht man vorher nicht; AUTO kann
-  sie zusätzlich in Stadt- bzw. Forschungsfenster legen, wenn Daniel das will (offene Frage 4).
+- Der Zahnrad-Chip erscheint erst mit dem ersten geführten Verband. Die armeeweiten Schalter erreicht man vorher nicht; AUTO legt
+  sie deshalb zusätzlich dorthin, wo der Spieler das Thema ohnehin bedient: Forschung weiterführen ins Forschungsfenster,
+  Stadtprioritäten in den Baumodus der Stadt bzw. das Stadtfenster, Luftbereitschaft neuer Jets in die Befehlskarte des Fliegerhorsts
+  (Daniel, 2026-12-13). Beide Orte schalten denselben Zustand.
 - Meldung beim Umschalten wie heute („Automatik Auffüllen: Verband 2 an“), keine Bestätigungsfragen.
 
 ## 7. Zoomstufen (Vorgabe für ZOOM)
@@ -209,7 +212,7 @@ Die Grenzen 1,1 und 0,6 und der Nachzüglerabstand sind Vorschläge; ZOOM legt s
 - **Öffnen:** M; Knopf ⤢ neben der Minimap; Mausrad bei Zoom 0,35 noch eine Raste weiter heraus; zwei Finger zusammen bei Zoom 0,35
   (mit Schwelle, damit ein Zittern sie nicht öffnet). **Schließen:** M, Esc, ⤢, Mausrad bzw. zwei Finger auseinander: Die 3D-Ansicht kommt
   bei Zoom 0,35 über dem Punkt unter Maus bzw. Fingern zurück.
-- **Bild:** ganze Karte, genordet oder wie die Minimap gedreht (ZOOM entscheidet nach Lesbarkeit; die Minimap ist gedreht).
+- **Bild:** ganze Karte, **wie die Minimap gedreht** (Daniel, 2026-12-13); ZOOM zeigt zur Kontrolle auch eine genordete Fassung auf Fotos.
   Grundriss aus dem Bild der Minimap (Gelände, Wasser, Straßen, Städte), Nebel wie auf der Minimap.
 - **Standardinhalt:** Flaggengebiete in Besitzerfarbe mit Buchstaben (Eroberung) bzw. Zone und Hot Zone (klassisch), Viertelgrenzen
   (rot = gesperrt), eigene Hauptstadt und FOBs, **eigene Plätze als Symbole** (Chip-Form: Ziffer, Typzeichen, Stärke, Status), eigene
@@ -261,16 +264,15 @@ Automatik je in einer Zeile (GRP, AUTO, ZOOM pflegen ihre Zeile).
 | ZOOM | §7 (Abzeichen, Lagekarte, Grenzen in `js/data/`), §8 |
 | AISTR | nichts von der Oberfläche; KI-Verbände sind nicht Teil dieses Vertrags. Eine Frontlinie gibt es nicht |
 
-## Offene Fragen
+## Entscheidungen nach der Freigabe (Daniel, 2026-12-13)
 
-1. **M für die Lagekarte** statt Tab (Grund: Tastaturfokus der Flaggenleiste). Debug „+1000 Geld“ zieht nach Shift+M. Einverstanden?
-2. **Lagekarte gedreht oder genordet?** Gedreht passt zur Minimap und zur 3D-Ansicht; genordet ist für Symbole und Bündel ruhiger.
-   Empfehlung: gedreht wie die Minimap; ZOOM zeigt beide auf Fotos zur Wahl.
-3. **Abzeichen auch für einfache Gruppen** (nicht nur geführte Verbände)? Empfehlung: ja, sonst sieht ein Neuling seine Gruppen bei
-   weitem Zoom nicht.
-4. **Armeeweite Automatik ohne Verband** (Luftbereitschaft, Forschung, Stadtprioritäten): nur im Zahnrad (erscheint erst mit erstem
-   Verband) oder zusätzlich im Stadt- bzw. Forschungsfenster? Empfehlung: zusätzlich dort, wo der Spieler das Thema ohnehin bedient.
-5. **Beobachtung außerhalb dieses Pakets:** Im Smoke-Profil „phone“ (Pixel 7 quer, 863 × 360 CSS-px) ist die rechte Knopfspalte unten
-   abgeschnitten (sichtbar: Stadt, Forschung, Wirtschaft, Bauer). Die Verbandsleiste liegt links und verschärft das nicht. Soll das als
-   eigener Fehler aufgenommen werden?
-6. **Gerätewerte:** iPad und Telefon prüft Daniel auf echten Geräten (Lage der Leiste, Größe der Chips, Halten 0,5 s).
+1. **M** öffnet und schließt die Lagekarte (nicht Tab). Debug „+1000 Geld“ zieht nach Shift+M.
+2. Lagekarte **gedreht wie die Minimap**; ZOOM zeigt zur Kontrolle eine genordete Fassung auf Fotos.
+3. **Abzeichen auch für einfache Gruppen**, nicht nur für geführte Verbände (§7).
+4. Armeeweite Automatik **zusätzlich** im Forschungsfenster, im Stadt-Baumodus bzw. Stadtfenster und beim Fliegerhorst (§6).
+
+## Noch offen
+
+- Rechte Knopfspalte im Smoke-Profil „phone“ (Pixel 7 quer, 863 × 360 CSS-px) unten abgeschnitten (sichtbar: Stadt, Forschung,
+  Wirtschaft, Bauer). Außerhalb dieses Pakets; keine Entscheidung, ob es ein eigener Fehler wird.
+- Gerätewerte: Lage der Leiste, Größe der Chips und Halten 0,5 s prüft Daniel auf iPad und Telefon (bei GRP).

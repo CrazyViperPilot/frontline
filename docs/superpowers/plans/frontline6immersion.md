@@ -1,6 +1,6 @@
 # frontline6immersion – Frontline 6.0 / Immersive Warfare
 
-Stand: 2026-12-13 (Koordination überarbeitet) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (2/22 fertig, UX wartet; FRONT entfällt).
+Stand: 2026-12-13 (Koordination überarbeitet) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (3/22 fertig; FRONT entfällt).
 Dieser Plan ist keine Implementierungsfreigabe für einzelne Features. Daniel startet die Pakete ausdrücklich. Bestehende geparkte Ideen bleiben bis dahin geparkt.
 
 ## Ziel und Grenzen
@@ -26,7 +26,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | ERR | 1 | Simulationsfehler sicher behandeln | BAS | Sonnet | M | OFFEN | — | — |
 | ART | 1 | Art Direction, Referenzszene, Licht-Basis | BAS | Opus + Sonnet | S | OFFEN | — | — |
 | AIREF | 1 | Kampf-KI modularisieren | BAS | Sonnet | M | OFFEN | — | — |
-| UX | 1 | Bedienkonzept (UI-Vertrag); Frontlinie entfällt | BAS | Opus | S | WARTET | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/cool-cori-iy42i2 / 2026-12-13 | [UI-Vertrag](../specs/frontline6-ux.md), [Skizze](../specs/frontline6-ux-mockup.html), [Frontlinie entfällt](../specs/frontline6-front.md); wartet auf Daniels Freigabe des UI-Vertrags |
+| UX | 1 | Bedienkonzept (UI-Vertrag); Frontlinie entfällt | BAS | Opus | S | FERTIG | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/cool-cori-iy42i2 / 2026-12-13 | [UI-Vertrag](../specs/frontline6-ux.md), [Skizze](../specs/frontline6-ux-mockup.html), [Frontlinie entfällt](../specs/frontline6-front.md); von Daniel freigegeben 2026-12-13 (M für die Lagekarte); npm test 1458 grün (a00b3fb) |
 | SND | 1 | Sound und Atmosphäre | BAS | Sonnet | M | OFFEN | — | — |
 | REPLAY | 1 | Replay-Lückenprüfung | BAS | Sonnet/Haiku | S | OFFEN | — | — |
 | TRUST | 1 | Vertrauensgrenze der Kontowirtschaft prüfen | BAS | Sonnet + Opus | S | OFFEN | — | — |
@@ -224,3 +224,4 @@ flowchart TD
 | 2026-12-13 | PLAN | Daniel: Worker bleibt No-Go (Abbild des Spielzustands 57 ms, Wiederherstellen 67 ms, 2,4 MB bei Minute 20; 47 UI-/Render-Dateien lesen das Spiel direkt). AISTR darf die Verteilung der KI-Arbeit begründet weglassen, wenn die Messung keinen klaren Gewinn zeigt | Daniel / eingetragen von Claude Code | — |
 | 2026-12-13 | UX | UI-Vertrag für Verbände, Automatik und Zoomstufen (frontline6-ux.md, Skizze); Daniel entschied: Gruppe → Verband, strategisch = Lagekarte, globale Automatik in der Verbandsleiste. Keine Codeänderung. WARTET auf Daniels Freigabe des Vertrags (offen u. a.: M statt Tab für die Lagekarte) | Claude Code, Entwurf/Abnahme (Opus-Rolle) | npm test 1458 grün, 0 Fehlschläge; test:quick 45 grün |
 | 2026-12-13 | PLAN | Daniel: keine dynamische Frontlinie („passt nicht zum Spiel“) → FRONT gestrichen (Zurückgestellt), aus Diagramm und QA-Abhängigkeiten entfernt; ZOOM zeigt keine Frontlinie, AISTR braucht keinen Frontlinienvertrag | Daniel / eingetragen von Claude Code | frontline6-front.md |
+| 2026-12-13 | UX | Daniel gibt den UI-Vertrag frei → FERTIG. M für die Lagekarte, sonst die Empfehlungen: Lagekarte gedreht wie die Minimap, Abzeichen auch für einfache Gruppen, armeeweite Automatik zusätzlich in Forschungs-, Stadt- und Fliegerhorst-Bedienung | Daniel / eingetragen von Claude Code | frontline6-ux.md; test:quick grün |

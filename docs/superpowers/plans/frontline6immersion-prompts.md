@@ -74,7 +74,7 @@ erzeugen. Mit den Korrekturen unten wird der Plan kürzer und verlässlicher.
 - ERR stoppt sofort und schützt reguläre Spielstände und Wertung; Debug-Fortsetzung nur ausdrücklich.
 - Fachlicher Frontlinienentwurf in UX vor GRP/AISTR, Umsetzung später in FRONT.
 - Kuratierte Referenzbilder dauerhaft sichern; optionale bekannte Modellbezeichnung zusätzlich zur Rolle.
-- Drittreview (2026-12-13): Koordination über Claim-Dateien und Integrationssperre statt Status-Commits in der Tabelle; Status WARTET für ausstehende Freigaben; Referenzbilder höchstens 300 KB je Bild und 5 MB insgesamt (WebP oder JPEG).
+- Drittreview (2026-12-13): Koordination über Claim-Dateien und Integrationssperre statt Status-Commits in der Tabelle; Status WARTET für ausstehende Freigaben; Referenzbilder höchstens 300 KB je Bild und 10 MB insgesamt (WebP oder JPEG).
 
 ## Teil 2: Für jedes Paket (gilt in jeder Sitzung)
 
@@ -120,7 +120,7 @@ Ziel: Messbasis und verbindliche Zielbudgets für Frontline 6 in docs/superpower
    prüfe ihn nach.
 2. Grafik: npm run bench3d -- --json für alle Szenen, Schatten mid und high; Ergebnisse als Tabelle (Draw, Schatten, Dreiecke, KB,
    Upl/B). Referenzfotos mit npm run smoke -- --device all für Tag, Nacht, Regen, Schnee (URL-Parameter aus docs/testen.md), ein fester
-   Seed und eine feste Kamera, die ART übernimmt. Smoke-Fotos nach .smoke/; kleine kuratierte, komprimierte Auswahl eigener Spielszenen nach docs/superpowers/plans/frontline6immersion-references/ committen (WebP/JPEG, höchstens 300 KB je Bild, 5 MB insgesamt). Relative Links, Seed, Kamera, Version, Wetter und Detailstufe dokumentieren; übrige Smoke-Artefakte nicht committen.
+   Seed und eine feste Kamera, die ART übernimmt. Smoke-Fotos nach .smoke/; kleine kuratierte, komprimierte Auswahl eigener Spielszenen nach docs/superpowers/plans/frontline6immersion-references/ committen (WebP/JPEG, höchstens 300 KB je Bild, 10 MB insgesamt). Relative Links, Seed, Kamera, Version, Wetter und Detailstufe dokumentieren; übrige Smoke-Artefakte nicht committen.
 3. Simulation: Node-Skript (new Game mit 4 KIs, Eroberung, Seeds 3, 7, 11) misst ms je Spielschritt bei steigender Einheitenzahl bis zum
    Limit (BALANCE.slotCap, Eroberung 500). Daraus das Worker-Gate: Schwelle festlegen und sagen, ob WORK Go oder No-Go ist.
 4. KI und Wirtschaft: npm run metrics und npm run econ, Werte und erlaubte Toleranzen je Kennzahl festhalten.

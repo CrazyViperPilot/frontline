@@ -20,7 +20,7 @@ Die Kamera wird über `window.__frontline.session().camera` (`x`, `y`, `zoom`) g
 
 ### Kuratierte Referenz- und Sollbilder (`frontline6immersion-references/`)
 
-Ergänzt die 12 BAS-Vorher-Fotos im selben Ordner (zusammen 22 JPEG, 3,14 MB; jedes Bild unter 300 KB, Ordner unter 5 MB).
+Ergänzt die 12 BAS-Vorher-Fotos im selben Ordner (zusammen 22 JPEG, 3,14 MB; jedes Bild unter 300 KB, Ordner damals unter 5 MB; Grenze seit 2026-12-13 10 MB, Entscheidung Daniel).
 
 | Datei | Wetter / Stimmung | Ausschnitt und Zoom | Zweck (Vorher/Nachher, Bereich) |
 |---|---|---|---|

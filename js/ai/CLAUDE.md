@@ -9,22 +9,38 @@ Die Stadt-KI liegt in `js/ai/city/` (eigene Datei dort).
 - `army/build.js` – Stellungen, FOB-Fahrzeuge, Verteidigung, Mauer, Festung, Heliport, Brücken, Baufahrzeuge, Funkmast. `buildMethods`
 - `army/produce.js` – Ausbildung in Kaserne, Fabrikhalle, Heliport der Stadt, Gegenmischung, Forschung, Kommandeur. `produceMethods`
 - `army/logistics.js` – LKW-Rollen, Lieferant, Pendler, Versorger, Kisten einsammeln. `logisticsMethods`
-- `army/combat.js` – Klassische Armee und Einstieg für `combatMethods`, `airReach`, `needA10`.
-- `army/air.js` – Hubschrauber, Jets, Luftziele und U-2.
-- `army/artillery.js` – Artillerie, Straßen und Hindernisse.
-- `army/scouts.js` – Späher, Patrouillen und Drohnen.
-- `army/housefight.js` – Besetzen, Räumen, Stürmen und Befestigen.
-- `army/micro.js` – Scharfschützen, Fokusfeuer und Kommandeur.
 - `army/cover.js` – Deckung: Infanterie gräbt sich in der Zone mit Sandsack-Stellungen ein und besetzt sie. `coverMethods`
 - `army/conquest.js` – Eroberung: `conquestArmy` statt `army()`, Flaggenziele, Erscheinungsort per `spawnAt`. `conquestMethods`
 - `army/transport.js` – Truppentransport: mechanisierte Infanterie (IFV), Hubschrauber-Luftlandung, C-130-Fallschirmjäger, Timeouts. `transportMethods`
 - `army/util.js` – gemeinsame Konstanten und Hilfen der Armee-Module. `DEF_RANGE`, `ZONE_FOB_R`, `dist`, `unitVec`
 
+## Kampfmethoden
+Klammern zählen Zeilen ab Signatur bis einschließlich Schlusszeile. Pfeile zeigen direkte Aufrufe zwischen den neun Modulen.
+- `army/combat.js` – Klassische Armee und Einstieg für `combatMethods`, `airReach`, `needA10`. → waves, retreat, mines
+  gatherPoint(8) danger(3) defend(15) rally(11) waveNeed(19) army(148)
+- `army/waves.js` – Formation, Flanke und Überfälle.
+  rememberFobs(9) updateRaid(22) pickFormation(13) launchWave(28) startRaid(23)
+- `army/retreat.js` – Rückzug, Versorgung und Forschungsfähigkeiten. → mines
+  dryKind(5) retreat(107) fallBack(24) popSmoke(22) useAbilities(45)
+- `army/artillery.js` – Artillerie, Straßen und Hindernisse. → retreat, air
+  artilleryAnchor(56) artilleryBackDir(18) artilleryDanger(3) artillery(54) artilleryFire(113) shellEnemyRoads(22) clearEnemyProps(72)
+- `army/scouts.js` – Späher, Patrouillen und Drohnen. → air
+  airSafety(15) threatAt(6) safeSpot(10) returnHeliFuel(11) patrolRoute(52) patrolFly(22) scout(40) drone(25) kamikaze(37)
+- `army/air.js` – Hubschrauber, Jets, Luftziele und U-2. → waves
+  gunships(46) gunshipsMissing(6) reserveForGunship(7) gunshipOps(28) jets(123) strikeTarget(9) nearCity(6) aaCover(4) updateSead(68)
+  bestGroup(34) recon(26)
+- `army/mines.js` – Pioniere und Minen.
+  sappers(9) sapperMines(5) sapperHold(14) minesweep(39) minelay(21) minePoint(26)
+- `army/housefight.js` – Besetzen, Räumen, Stürmen und Befestigen. → retreat, mines
+  ungarrisonSmart(25) garrisonZone(45) stormHouses(20) fortifyHouses(12)
+- `army/micro.js` – Scharfschützen, Fokusfeuer und Kommandeur. → combat, retreat, artillery, mines
+  sniperMicro(44) focusFire(72) guardCommander(23)
+
 ## Besonderheiten
-- Die Module in `army/` sind Objekte mit Methoden, die die Klasse `AI` per `Object.assign(AI.prototype, …)` einhängt. Sie importieren die Klasse nie.
-- Neues Verhalten als Methode in das passende Modul, aufgerufen aus `think()`. Zustand der Instanz bleibt in `AI` (Spielstände gleich).
-- Je Spielart verschieden (`game.mode.aiArmy`): Wellen-, Späher- und Flankenlogik gelten nur klassisch, die Eroberung läuft über `conquestArmy`.
+- `combatMethods` bündelt die Methoden in bisheriger Reihenfolge für `Object.assign(AI.prototype, …)`. Kein Modul importiert die Klasse.
+- `think()` ruft die Methoden auf. Zustand, `snapshot()` und `restoreMemory()` bleiben in `AI`.
+- `game.mode.aiArmy` wählt `army` oder `conquestArmy`.
 - Konstanten je Feature mit Präfix in `js/data/ai.js` (`WAVE_*`, `AIR_*`, `CQ_*` …);
-  Wert und Bedeutung: Kommentar der Zeile in der Datendatei (`grep -n` nach dem Namen), Verhalten: `docs/prd/ki.md`, `docs/prd/ki-luft-stadt.md`.
+  Verhalten: `docs/prd/ki.md`, `docs/prd/ki-luft-stadt.md`.
 
 Exporte dieses Ordners: `docs/index/ai.md`, Unterordner `ai-army-*.md`, `ai-city.md` (erzeugt; nach Änderungen an Exporten `npm run index`).

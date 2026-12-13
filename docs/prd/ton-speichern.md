@@ -126,7 +126,9 @@ Ein Schuss, Mündungsblitz oder Einschlag kann zusätzlich `shotSound` (bzw. `im
   (Regeln 2 und 4: deterministisch je Seed, jeder Eingriff über `game.issue`). Kein Replay im Belastungstest (`?stress`).
 - **Aufnahme** (`js/game/replay.js`): läuft in jeder Partie mit und liegt im Spielzustand (`game.replay`), wird also mit dem Spielstand (§16)
   gespeichert. Alle `BALANCE.replay.sumEvery` Spielsekunden (60) eine Prüfsumme des Zustands (`stateSum`, dieselbe Auswahl wie
-  `test/golden.test.js`, Hash `js/core/digest.js`), eine am Ende. Befehle zwischen zwei Schritten gehen vor den KIs und `game.update` ein,
+  `test/golden.test.js`, Hash `js/core/digest.js`), eine am Ende. Sie umfasst auch eingestiegene Passagiere (stehen nicht in `game.units`).
+  Was neue Zustände dort brauchen, wann `REPLAY_FORMAT` steigt und wie Befehle aufgenommen werden: Vertrag
+  `docs/superpowers/specs/frontline6-replay.md`. Befehle zwischen zwei Schritten gehen vor den KIs und `game.update` ein,
   wie im Spiel.
 - **Fortsetzen:** Ein Stand mit Aufzeichnung aus derselben Version zeichnet weiter, der Start bleibt der ursprüngliche. Ein Stand ohne
   Aufzeichnung (älter) oder aus einer anderen Version beginnt eine neue Aufzeichnung, deren Start der geladene Spielstand selbst ist
@@ -146,4 +148,4 @@ Ein Schuss, Mündungsblitz oder Einschlag kann zusätzlich `shotSound` (bzw. `im
   Kein Zurückspringen. Weicht eine Prüfsumme ab, meldet das Spiel einmal „Replay weicht ab Spielzeit … ab“ und spielt weiter.
   Am Ende „Replay zu Ende“ mit Ergebnis und „Zurück zum Startmenü“.
 - **Prüfen:** `test/replay.test.js` (klassisch, Eroberung mit allen Schaltern und 3 KIs, feste Karte, Fortsetzen mit und ohne Aufzeichnung,
-  Abweichung, Ablehnung, keine Befehle beim Ansehen).
+  Abweichung, Ablehnung, keine Befehle beim Ansehen, verschachtelte Befehle wirken genau einmal, Prüfsumme sieht Passagiere).

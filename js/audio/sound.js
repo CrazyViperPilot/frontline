@@ -2,6 +2,9 @@
 // und damit keine Lizenzfragen; offline sofort da. Das Browser-Modul liest Effekte, Meldungen, Wetter und Einheiten.
 // Ein Schalter (HUD, Taste F2, Startmenü) schaltet alles ein oder aus.
 
+import { makeRng } from '../core/rng.js';
+import { MIX, NodeBudget } from './mix.js';
+import { cityPresence } from './engine-scene.js';
 import { Music, BATTLE_TYPES } from './music.js';
 import { Engines } from './engines.js';
 import { BALANCE } from '../data/balance.js';
@@ -10,7 +13,7 @@ import { jetAlt } from '../game/aircraft.js';
 export const SOUND_KEY = 'frontline-ton';
 /** Lautstärke-Regler in Prozent (0–100) im Speicher: 'sfx' Geräusche, 'music' Musik (seit v5.68). */
 const LEVEL_KEYS = { sfx: 'frontline-ton-laut', music: 'frontline-musik-laut' };
-const LEVEL_DEFAULT = { sfx: 0.8, music: 0.5 };
+const LEVEL_DEFAULT = MIX.defaults;
 const NEAR_OWN = 240; // Weltpunkte: Kampf nahe eigenen Einheiten oder Gebäuden zählt für die Musik auch außerhalb des Bilds
 
 /** Lautstärke-Regler 0–1 aus dem Speicher (Standard: Geräusche 80 %, Musik 50 %). */
@@ -50,12 +53,16 @@ function saveSoundOn(on) {
   }
 }
 
-const MASTER = 2; // Gesamtlautstärke
-const MAX_VOICES = 26; // gleichzeitige Einzelgeräusche (danach werden leise Schüsse verworfen)
 const AMBIENCE_EVERY = 0.25; // s zwischen zwei Wetterberechnungen
 const ENGINES_EVERY = 0.08; // s zwischen zwei räumlichen Fahrzeugmischungen
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const rnd = (a, b) => a + Math.random() * (b - a);
+const rnd = makeRng(0x534e44).range; // eigener Zufallsstrom, verändert keine Spielstände
+const MOODS = {
+  morning: { bird: 1, cricket: 0, wind: 0.7, city: 0.65 },
+  day: { bird: 0.72, cricket: 0, wind: 1, city: 1 },
+  evening: { bird: 0.32, cricket: 0.5, wind: 0.75, city: 0.7 },
+  night: { bird: 0, cricket: 1, wind: 0.55, city: 0.38 },
+};
 
 /** Kurzer MG-Schlag mit einem metallischen Ausklang. */
 function mountedMg(a, t, d, snapHz, bodyHz) {
@@ -66,12 +73,12 @@ function mountedMg(a, t, d, snapHz, bodyHz) {
 }
 
 /**
- * Geräusche: Name → { vol, gap (kleinster Abstand gleicher Geräusche in s), play(sound, t, dest) }.
+ * Geräusche: Name → { gap (kleinster Abstand gleicher Geräusche in s), play(sound, t, dest) }.
  * dest ist der Ausgang mit Lautstärke und Stereo-Position; t die Startzeit im AudioContext.
  */
 const SFX = {
   rifle: {
-    vol: 0.8, gap: 0.04,
+    gap: 0.04,
     play(a, t, d) {
       const r = a.rv();
       a.noise(t, 0.038, { type: 'highpass', f0: 2300 * r, f1: 1250, q: 0.65, gain: 0.63, atk: 0.001, dest: d });
@@ -80,7 +87,7 @@ const SFX = {
     },
   },
   smg: {
-    vol: 0.7, gap: 0.04,
+    gap: 0.04,
     play(a, t, d) {
       const r = a.rv();
       a.noise(t, 0.06, { type: 'bandpass', f0: 3200 * r, f1: 1600, q: 0.8, gain: 0.6, dest: d });
@@ -88,7 +95,7 @@ const SFX = {
     },
   },
   mg: {
-    vol: 0.8, gap: 0.05,
+    gap: 0.05,
     play(a, t, d) {
       const r = a.rv();
       a.noise(t, 0.08, { type: 'bandpass', f0: 1900 * r, f1: 700, q: 0.6, gain: 0.8, dest: d });
@@ -96,15 +103,15 @@ const SFX = {
     },
   },
   tankMg: {
-    vol: 0.8, gap: 0.05,
+    gap: 0.05,
     play(a, t, d) { mountedMg(a, t, d, 1600, 144); },
   },
   ifvMg: {
-    vol: 0.8, gap: 0.05,
+    gap: 0.05,
     play(a, t, d) { mountedMg(a, t, d, 2350, 178); },
   },
   sniper: {
-    vol: 0.85, gap: 0.2,
+    gap: 0.2,
     play(a, t, d) {
       a.noise(t, 0.22, { type: 'highpass', f0: 900, f1: 400, q: 0.5, gain: 0.8, dest: d });
       a.tone(t, 0.35, { f0: 100, f1: 38, gain: 0.9, dest: d });
@@ -112,7 +119,7 @@ const SFX = {
     },
   },
   cannon: {
-    vol: 0.9, gap: 0.08,
+    gap: 0.08,
     play(a, t, d) {
       a.noise(t, 0.4, { type: 'lowpass', f0: 2200, f1: 160, q: 0.6, gain: 1, dest: d });
       a.tone(t, 0.45, { f0: 105, f1: 32, gain: 1, dest: d });
@@ -120,7 +127,7 @@ const SFX = {
     },
   },
   tankCannon: {
-    vol: 0.96, gap: 0.1,
+    gap: 0.1,
     play(a, t, d) {
       const r = a.rv();
       a.noise(t, 0.061, { type: 'highpass', f0: 1140 * r, f1: 640, q: 0.62, gain: 0.68, atk: 0.001, dest: d });
@@ -130,7 +137,7 @@ const SFX = {
     },
   },
   grenade: {
-    vol: 0.72, gap: 0.085,
+    gap: 0.085,
     play(a, t, d) {
       const r = a.rv();
       a.noise(t, 0.075, { type: 'bandpass', f0: 1670 * r, f1: 680, q: 0.75, gain: 0.69, atk: 0.0015, dest: d });
@@ -139,28 +146,28 @@ const SFX = {
     },
   },
   rpg: {
-    vol: 0.7, gap: 0.12,
+    gap: 0.12,
     play(a, t, d) {
       a.noise(t, 0.5, { type: 'bandpass', f0: 500, f1: 2600, q: 0.9, gain: 0.7, atk: 0.12, dest: d });
       a.tone(t, 0.14, { f0: 120, f1: 50, gain: 0.7, dest: d });
     },
   },
   rocket: {
-    vol: 0.8, gap: 0.12,
+    gap: 0.12,
     play(a, t, d) {
       a.noise(t, 0.7, { type: 'bandpass', f0: 400, f1: 3200, q: 0.8, gain: 0.8, atk: 0.15, dest: d });
       a.tone(t, 0.2, { f0: 110, f1: 45, gain: 0.7, dest: d });
     },
   },
   flare: {
-    vol: 0.5, gap: 0.1,
+    gap: 0.1,
     play(a, t, d) {
       a.noise(t, 0.35, { type: 'highpass', f0: 3000, f1: 1800, q: 0.7, gain: 0.6, dest: d }); // Zischen des Täuschkörpers
       a.tone(t, 0.05, { f0: 520, f1: 260, gain: 0.3, dest: d }); // Ausstoß
     },
   },
   flak: {
-    vol: 0.8, gap: 0.08,
+    gap: 0.08,
     play(a, t, d) {
       const r = a.rv();
       a.noise(t, 0.12, { type: 'bandpass', f0: 1500 * r, f1: 600, q: 1.2, gain: 0.8, dest: d });
@@ -168,14 +175,14 @@ const SFX = {
     },
   },
   sam: {
-    vol: 0.8, gap: 0.3,
+    gap: 0.3,
     play(a, t, d) {
       a.noise(t, 1.1, { type: 'bandpass', f0: 300, f1: 2800, q: 0.7, gain: 0.8, atk: 0.3, dest: d });
       a.tone(t, 0.3, { f0: 90, f1: 40, gain: 0.7, dest: d });
     },
   },
   base: {
-    vol: 0.7, gap: 0.05,
+    gap: 0.05,
     play(a, t, d) {
       const r = a.rv();
       a.noise(t, 0.08, { type: 'bandpass', f0: 2200 * r, f1: 1000, q: 0.7, gain: 0.7, dest: d });
@@ -183,7 +190,7 @@ const SFX = {
     },
   },
   mortar: {
-    vol: 0.85, gap: 0.15,
+    gap: 0.15,
     play(a, t, d) {
       a.tone(t, 0.3, { f0: 85, f1: 30, gain: 1, dest: d });
       a.noise(t, 0.3, { type: 'lowpass', f0: 700, f1: 120, q: 0.7, gain: 0.8, dest: d });
@@ -192,7 +199,7 @@ const SFX = {
   },
   // Panzerhaubitze (155 mm): wuchtiger Mündungsriss, tiefer Druckschlag, Rohrklang und langes Tal-Echo
   howitzerShot: {
-    vol: 1, gap: 0.14, dur: 0.9,
+    gap: 0.14, dur: 0.9,
     play(a, t, d) {
       const r = a.rv();
       a.noise(t, 0.075, { type: 'highpass', f0: 1380 * r, f1: 520, q: 0.6, gain: 0.72, atk: 0.001, dest: d });
@@ -205,7 +212,7 @@ const SFX = {
   },
   // Endanflug einer 155-mm-Artilleriegranate: anschwellendes Luftstrom-Pfeifen bis zum Aufschlag
   howitzerIncoming: {
-    vol: 0.58, gap: 0.26, dur: 0.37,
+    gap: 0.26, dur: 0.37,
     play(a, t, d) {
       const r = a.rv();
       a.noise(t, 0.37, { type: 'bandpass', f0: 1550 * r, f1: 520, q: 1.7, gain: 0.48, atk: 0.29, dest: d });
@@ -214,7 +221,7 @@ const SFX = {
   },
   // Raketenwerferfahrzeug (MLRS 227 mm): Zündstoß im Werferrohr, reißendes Feststoff-Fauchen und tiefes Schubgrollen
   mlrsShot: {
-    vol: 0.92, gap: 0.14, dur: 0.7,
+    gap: 0.14, dur: 0.7,
     play(a, t, d) {
       const r = a.rv();
       a.tone(t, 0.12, { type: 'triangle', f0: 148 * r, f1: 48, gain: 0.58, atk: 0.002, dest: d }); // Zündstoß
@@ -226,7 +233,7 @@ const SFX = {
   },
   // Endanflug einer 227-mm-Rakete: kurzes, scharfes Heranzischen vor dem Einschlag
   mlrsIncoming: {
-    vol: 0.48, gap: 0.18, dur: 0.27,
+    gap: 0.18, dur: 0.27,
     play(a, t, d) {
       const r = a.rv();
       a.noise(t, 0.27, { type: 'bandpass', f0: 2200 * r, f1: 620, q: 1.35, gain: 0.46, atk: 0.21, dest: d });
@@ -235,14 +242,14 @@ const SFX = {
   },
   // Explosionen: klein (Treffer einer Panzerabwehrwaffe), mittel (Fahrzeug), groß (Einschlag, Gebäude), Artillerie & MLRS
   boomS: {
-    vol: 0.6, gap: 0.06, dur: 0.35,
+    gap: 0.06, dur: 0.35,
     play(a, t, d) {
       a.noise(t, 0.3, { type: 'lowpass', f0: 2500, f1: 200, q: 0.6, gain: 0.9, dest: d });
       a.tone(t, 0.3, { f0: 95, f1: 35, gain: 0.8, dest: d });
     },
   },
   boomM: {
-    vol: 0.8, gap: 0.08, dur: 0.65,
+    gap: 0.08, dur: 0.65,
     play(a, t, d) {
       a.noise(t, 0.6, { type: 'lowpass', f0: 2200, f1: 150, q: 0.6, gain: 1, dest: d });
       a.tone(t, 0.6, { f0: 80, f1: 26, gain: 1, dest: d });
@@ -250,7 +257,7 @@ const SFX = {
     },
   },
   boomL: {
-    vol: 1, gap: 0.1,
+    gap: 0.1,
     play(a, t, d) {
       a.noise(t, 1.0, { type: 'lowpass', f0: 1800, f1: 100, q: 0.6, gain: 1, dest: d });
       a.tone(t, 1.0, { f0: 65, f1: 22, gain: 1, dest: d });
@@ -260,7 +267,7 @@ const SFX = {
   },
   // 155-mm-Artillerieeinschlag: harter Aufschlagriss, schwere Druckwelle, seismischer Tiefbass, Splitterauswurf und langes Grollen
   howitzerImpact: {
-    vol: 1, gap: 0.12, dur: 1.2,
+    gap: 0.12, dur: 1.2,
     play(a, t, d) {
       const r = a.rv();
       a.noise(t, 0.095, { type: 'highpass', f0: 2200 * r, f1: 680, q: 0.58, gain: 0.82, atk: 0.001, dest: d }); // Aufschlagknall
@@ -272,7 +279,7 @@ const SFX = {
   },
   // 227-mm-MLRS-Einschlag: scharfer Überschall-Knall, bissige Sprengkopf-Detonation, Splitter-/Brandprasseln (straff für 12er-Salven)
   mlrsImpact: {
-    vol: 0.96, gap: 0.11,
+    gap: 0.11,
     play(a, t, d) {
       const r = a.rv();
       a.noise(t, 0.068, { type: 'highpass', f0: 2600 * r, f1: 920, q: 0.62, gain: 0.84, atk: 0.001, dest: d }); // scharfer Einschlagriss
@@ -284,48 +291,71 @@ const SFX = {
   },
   // Gefallene: Soldat, Fahrzeug (mit Explosion), Hubschrauber (mit Absturzpfeifen)
   dieInf: {
-    vol: 0.6, gap: 0.07,
+    gap: 0.07,
     play(a, t, d) {
       a.noise(t, 0.14, { type: 'lowpass', f0: 500, f1: 150, q: 0.6, gain: 0.6, dest: d });
       a.tone(t, 0.14, { f0: 150, f1: 60, gain: 0.5, dest: d });
     },
   },
   dieAir: {
-    vol: 0.45, gap: 0.2,
+    gap: 0.2,
     play(a, t, d) {
       a.tone(t, 0.9, { type: 'sawtooth', f0: 900, f1: 120, gain: 0.12, dest: d });
       SFX.boomM.play(a, t + 0.7, d);
     },
   },
   intercept: {
-    vol: 0.6, gap: 0.1,
+    gap: 0.1,
     play(a, t, d) {
       a.tone(t, 0.18, { f0: 2400, f1: 1300, gain: 0.5, dest: d });
       a.noise(t, 0.1, { type: 'highpass', f0: 4000, q: 0.5, gain: 0.3, dest: d });
     },
   },
+  bird: {
+    gap: 2,
+    play(a, t, d) {
+      const f = rnd(1450, 2050);
+      a.tone(t, 0.115, { f0: f, f1: f * 1.55, atk: 0.025, dest: d });
+      a.tone(t + 0.145, 0.18, { f0: f * 1.38, f1: f * 0.89, gain: 0.7, atk: 0.035, dest: d });
+    },
+  },
+  cricket: {
+    gap: 1,
+    play(a, t, d) {
+      const f = rnd(3850, 4300);
+      for (let i = 0; i < 4; i++) a.tone(t + i * 0.055, 0.043, { f0: f, f1: f * 1.04, atk: 0.012, dest: d });
+    },
+  },
   // Meldungen und Oberfläche (ohne Ort)
+  radio: {
+    gap: MIX.radioGap,
+    play(a, t, d) {
+      a.noise(t, 0.026, { type: 'highpass', f0: 1750, gain: 0.55, atk: 0.001, dest: d });
+      a.noise(t, 0.29, { type: 'bandpass', f0: 2150, f1: 1350, gain: 0.65, atk: 0.03, dest: d });
+      a.tone(t + 0.06, 0.13, { f0: 1060, gain: 0.33, atk: 0.012, dest: d });
+    },
+  },
   click: {
-    vol: 0.6, gap: 0.05,
+    gap: 0.05,
     play(a, t, d) {
       a.tone(t, 0.04, { type: 'square', f0: 900, f1: 600, gain: 0.3, dest: d });
     },
   },
   order: {
-    vol: 0.5, gap: 0.12,
+    gap: 0.12,
     play(a, t, d) {
       a.tone(t, 0.07, { type: 'triangle', f0: 520, f1: 780, gain: 0.5, dest: d });
     },
   },
   ready: {
-    vol: 0.4, gap: 0.3,
+    gap: 0.3,
     play(a, t, d) {
       a.tone(t, 0.14, { type: 'triangle', f0: 660, gain: 0.6, dest: d });
       a.tone(t + 0.12, 0.22, { type: 'triangle', f0: 880, gain: 0.6, dest: d });
     },
   },
   built: {
-    vol: 0.45, gap: 0.3,
+    gap: 0.3,
     play(a, t, d) {
       a.tone(t, 0.1, { f0: 120, f1: 70, gain: 0.8, dest: d });
       a.noise(t, 0.08, { type: 'bandpass', f0: 1800, q: 1.5, gain: 0.4, dest: d });
@@ -334,7 +364,7 @@ const SFX = {
     },
   },
   alarm: {
-    vol: 0.45, gap: 3,
+    gap: 3,
     play(a, t, d) {
       for (let i = 0; i < 3; i++) {
         a.tone(t + i * 0.28, 0.14, { type: 'triangle', f0: 620, gain: 0.5, dest: d });
@@ -343,32 +373,32 @@ const SFX = {
     },
   },
   coin: {
-    vol: 0.3, gap: 0.4,
+    gap: 0.4,
     play(a, t, d) {
       a.tone(t, 0.07, { f0: 1320, gain: 0.5, dest: d });
       a.tone(t + 0.06, 0.2, { f0: 1760, gain: 0.5, dest: d });
     },
   },
   note: {
-    vol: 0.4, gap: 0.5,
+    gap: 0.5,
     play(a, t, d) {
       a.tone(t, 0.1, { f0: 740, gain: 0.5, dest: d });
     },
   },
   win: {
-    vol: 0.6, gap: 0,
+    gap: 0,
     play(a, t, d) {
       [523, 659, 784, 1047].forEach((f, i) => a.tone(t + i * 0.16, 0.5, { type: 'triangle', f0: f, gain: 0.6, atk: 0.02, dest: d }));
     },
   },
   lose: {
-    vol: 0.6, gap: 0,
+    gap: 0,
     play(a, t, d) {
       [392, 349, 311, 233].forEach((f, i) => a.tone(t + i * 0.28, 0.6, { type: 'sawtooth', f0: f, gain: 0.18, atk: 0.03, dest: d }));
     },
   },
   thunder: {
-    vol: 0.7, gap: 5,
+    gap: 5,
     play(a, t, d) {
       a.noise(t, 2.2, { type: 'lowpass', f0: 500, f1: 70, q: 0.5, gain: 1, atk: 0.25, dest: d });
       a.noise(t + 0.9, 1.6, { type: 'lowpass', f0: 300, f1: 60, q: 0.5, gain: 0.7, atk: 0.2, dest: d });
@@ -400,6 +430,7 @@ export class Sound {
     this.on = loadSoundOn();
     this.levels = { sfx: loadLevel('sfx'), music: loadLevel('music') };
     this.ctx = ctx;
+    this.budget = new NodeBudget();
     this.master = null;
     this.worldFilter = null;
     this.music = null;
@@ -441,7 +472,9 @@ export class Sound {
   }
 
   /** Spiel anbinden (Kamera für Stereo-Position und Entfernung). */
-  attach(game, camera, team) {
+  attach(game, camera, team, mood = null) {
+    this.mood = MOODS[mood] ?? MOODS.day;
+    this.wildlifeAt = (this.ctx?.currentTime ?? 0) + rnd(2, 5);
     this.stopAmbience(true);
     this.held = false;
     this.game = game;
@@ -486,9 +519,9 @@ export class Sound {
     return this.levels[kind];
   }
 
-  /** Regler auf die Ausgänge legen (Geräusche: Hauptpegel = MASTER × Regler; Musik: Regler des Musikmoduls). */
+  /** Regler auf die Ausgänge legen (Geräusche: Hauptpegel = MIX.master × Regler; Musik: Regler des Musikmoduls). */
   applyLevels() {
-    if (this.master) this.master.gain.setTargetAtTime(MASTER * this.levels.sfx, this.ctx.currentTime, 0.05);
+    if (this.master) this.master.gain.setTargetAtTime(MIX.master * this.levels.sfx, this.ctx.currentTime, 0.05);
     this.music?.setLevel(this.levels.music);
   }
 
@@ -501,8 +534,9 @@ export class Sound {
 
   build() {
     const ctx = this.ctx;
+    this.budget.take(4); // Hauptpegel, Kompressor, Weltfilter, Motorpegel
     this.master = ctx.createGain();
-    this.master.gain.value = MASTER * this.levels.sfx;
+    this.master.gain.value = MIX.master * this.levels.sfx;
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -16;
     comp.ratio.value = 6;
@@ -518,19 +552,20 @@ export class Sound {
     const len = Math.floor(ctx.sampleRate * 3);
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    for (let i = 0; i < len; i++) data[i] = rnd(-1, 1);
     this.noiseBuf = buf;
-    this.music = new Music(ctx, buf, this.levels.music);
+    this.music = new Music(ctx, buf, this.levels.music, this.budget);
     this.buildAmbience();
     const engineMix = ctx.createGain();
-    engineMix.gain.value = 0.75; // Reserve für Meldungen und Effekte, wenn mehrere Motoren gleichzeitig laufen
+    engineMix.gain.value = MIX.engines.master; // Reserve für Meldungen und Effekte, wenn mehrere Motoren gleichzeitig laufen
     engineMix.connect(this.master);
-    this.engines = new Engines(ctx, engineMix);
+    this.engines = new Engines(ctx, engineMix, this.budget);
   }
 
   /** Wettergeräusche für Regen und Wind, deren Pegel weich überblenden. */
   buildAmbience() {
     const ctx = this.ctx;
+    this.budget.take(4 + 5 + 3 + 5); // Regen, Wind, Schnee, Stadt (jeweils mit Pegel)
     const loop = (type, freq, q = 0.7) => {
       const src = ctx.createBufferSource();
       src.buffer = this.noiseBuf;
@@ -570,15 +605,24 @@ export class Sound {
     const wf = loop('lowpass', 420);
     wf.connect(wind);
     lfo(0.13, 160, wf.frequency);
-    this.amb = { rain, wind };
+    // Schnee raschelt weich über dem Wind, Stadtverkehr schwillt langsam an und ab.
+    const snow = level();
+    loop('bandpass', 1150, 0.8).connect(snow);
+    const city = level();
+    const traffic = loop('bandpass', 185, 1.3);
+    traffic.connect(city);
+    lfo(0.083, 62, traffic.frequency);
+    this.amb = { rain, wind, snow, city };
   }
 
   /** Pegel der Wettergeräusche weich überblenden. */
-  setLevels(rain, wind) {
+  setLevels(rain, wind, snow = 0, city = 0) {
     if (!this.amb) return;
     const t = this.ctx.currentTime;
     this.amb.rain.gain.setTargetAtTime(rain, t, 0.4);
     this.amb.wind.gain.setTargetAtTime(wind, t, 0.4);
+    this.amb.snow.gain.setTargetAtTime(snow, t, 0.4);
+    this.amb.city.gain.setTargetAtTime(city, t, 0.7);
   }
 
   /** Dauergeräusche ausblenden und beim nächsten laufenden Bild neu berechnen. */
@@ -596,11 +640,15 @@ export class Sound {
   /** Ausgang mit Lautstärke, Stereo-Position und optionaler Entfernungsdämpfung. */
   bus(vol, pan, clarity = 1, world = false) {
     const ctx = this.ctx;
+    const reserve = world ? MIX.reserve : 0;
+    const filter = world && clarity < 0.96;
+    // Nur anlegen, wenn auch die erste Klangschicht (höchstens drei Knoten) Platz hat.
+    if (!this.budget.take(1 + Number(filter) + Number(!!ctx.createStereoPanner), reserve + 3)) return null;
     const g = ctx.createGain();
     g.gain.value = vol;
     const nodes = [g];
     let tail = g;
-    if (world && clarity < 0.96) {
+    if (filter) {
       const lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';
       lp.frequency.value = 1400 * (18000 / 1400) ** clamp(clarity, 0, 1);
@@ -617,7 +665,7 @@ export class Sound {
       nodes.push(p);
     }
     tail.connect(world && this.worldFilter ? this.worldFilter : this.master);
-    this.busNodes.set(g, { refs: 0, nodes });
+    this.busNodes.set(g, { refs: 0, nodes, reserve });
     return g;
   }
 
@@ -626,15 +674,16 @@ export class Sound {
     const bus = this.busNodes.get(dest);
     if (bus) bus.refs++;
     src.onended = () => {
-      for (const n of nodes) n.disconnect();
+      this.budget.free(nodes);
       if (bus && --bus.refs <= 0) {
         this.busNodes.delete(dest);
-        for (const n of bus.nodes) n.disconnect();
+        this.budget.free(bus.nodes);
       }
     };
   }
 
   noise(t, dur, { type = 'lowpass', f0 = 1000, f1 = 0, q = 0.7, gain = 1, atk = 0.004, dest }) {
+    if (!this.budget.take(3, this.busNodes.get(dest)?.reserve)) return;
     const ctx = this.ctx;
     const src = ctx.createBufferSource();
     src.buffer = this.noiseBuf;
@@ -656,6 +705,7 @@ export class Sound {
   }
 
   tone(t, dur, { type = 'sine', f0 = 440, f1 = 0, gain = 1, atk = 0.004, dest }) {
+    if (!this.budget.take(2, this.busNodes.get(dest)?.reserve)) return;
     const ctx = this.ctx;
     const o = ctx.createOscillator();
     o.type = type;
@@ -674,7 +724,7 @@ export class Sound {
 
   /**
    * Spielt ein Geräusch. `vol` = Entfernungsfaktor 0–1, `pan` −1…1, `delay` s, `clarity` 0–1 (Höhenklarheit nach Abstand).
-   * Gleiche Geräusche dichter als `gap`, volle Kategorien (Explosionen, Dauerfeuer, schwere Waffen) und mehr als MAX_VOICES
+   * Gleiche Geräusche dichter als `gap`, volle Kategorien (Explosionen, Dauerfeuer, schwere Waffen) und mehr als MIX.maxVoices
    * gleichzeitige Geräusche werden verworfen (Gefechtslärm bleibt klar, schwere Explosionen haben Vorrang).
    */
   play(name, vol = 1, pan = 0, delay = 0, clarity = 1, world = false) {
@@ -684,16 +734,19 @@ export class Sound {
     const t0 = now + delay;
     if (t0 - (this.lastAt[name] ?? -1e9) < def.gap) return;
     this.active = this.active.filter((v) => v.until > now);
-    const loud = def.vol >= 0.8;
-    if (this.active.length >= (loud ? MAX_VOICES + 10 : MAX_VOICES)) return;
+    const level = MIX.effects[name];
+    const loud = level >= 0.8;
+    if (this.active.length >= (loud ? MIX.maxVoices + 10 : MIX.maxVoices)) return;
     const cat = CATEGORY[name];
     if (cat) {
-      const cap = CAT_LIMIT[cat] + (cat === 'explosion' && def.vol >= 0.95 ? 1 : 0);
+      const cap = CAT_LIMIT[cat] + (cat === 'explosion' && level >= 0.95 ? 1 : 0);
       if (this.active.filter((v) => v.cat === cat).length >= cap) return;
     }
+    const dest = this.bus(vol * level, pan, clarity, world);
+    if (!dest) return;
     this.lastAt[name] = t0;
     this.active.push({ cat, until: t0 + (def.dur ?? CAT_HOLD[cat] ?? 0.4) });
-    def.play(this, t0, this.bus(vol * def.vol, pan, clarity, world));
+    def.play(this, t0, dest);
   }
 
   // ---- Spiel ---------------------------------------------------------------------------
@@ -711,9 +764,10 @@ export class Sound {
     const off = Math.max(Math.abs(dx) - 1, Math.abs(dy) - 1, 0); // Abstand vom Bildrand in halben Bildbreiten
     if (!Number.isFinite(off) || off > 1.2) return null;
     const near = clamp(0.55 + 0.45 * (cam.zoom || 1), 0.55, 1.1);
-    const focus = clamp(1 - Math.hypot(dx, dy) / 1.4, 0, 1);
-    const clarity = (0.62 + 0.38 * focus) * Math.min(1, near) * (1 - 0.65 * off / 1.2);
-    return { vol: (1 - off / 1.2) * near, pan: clamp(dx, -1, 1) * 0.8, clarity };
+    const distance = Math.hypot(dx, dy);
+    const focus = 1 / (1 + 0.85 * distance ** 2);
+    const clarity = (0.3 + 0.7 * focus) * Math.min(1, near) * (1 - 0.65 * off / 1.2);
+    return { distance, vol: (1 - off / 1.2) * near * (0.35 + 0.65 * focus), pan: clamp(dx, -1, 1) * 0.8, clarity };
   }
 
   /** Ort-Geräusch am Weltpunkt (x, y). */
@@ -763,7 +817,9 @@ export class Sound {
   message(ev) {
     if (!this.on || !this.ctx) return;
     const text = ev.text ?? '';
-    if (/ bereit$/.test(text)) this.play('ready');
+    if (text === 'Konfliktzone umkämpft' || text.endsWith(' hält die Hot Zone') ||
+        / nimmt Flagge .+ ein$|^Flagge .+ verloren$/.test(text)) this.play('radio');
+    else if (/ bereit$/.test(text)) this.play('ready');
     else if (/ fertig$/.test(text)) this.play('built');
     else if (text.startsWith('Alarmstart')) this.play('alarm'); // Alarmrotte (Paket „Alarmrotte“)
     else if (text === 'Basis wird angegriffen') {
@@ -860,12 +916,12 @@ export class Sound {
     const game = this.game;
     const w = game.weather;
     let rain = 0;
-    let wind = 0;
+    let snow = 0;
     if (w?.on) {
       const m = w.mix ?? 1;
       const lv = (k) => (w.kind === k ? m : 0) + (w.prev === k ? 1 - m : 0);
       rain = lv('rain');
-      wind = lv('snow') * 0.7 + (w.season === 'winter' ? 0.15 : 0);
+      snow = lv('snow');
       if (rain > 0.8) {
         this.thunderIn -= AMBIENCE_EVERY;
         if (this.thunderIn <= 0) {
@@ -874,6 +930,19 @@ export class Sound {
         }
       }
     }
-    this.setLevels(rain * 0.2, wind * 0.16);
+    const { mood, camera, team } = this;
+    const city = cityPresence(game, camera, team);
+    const levels = MIX.ambience;
+    const wind = mood.wind + rain * 0.55 + snow * 1.3 + (w?.on && w.season === 'winter' ? 0.35 : 0);
+    this.setLevels(rain * levels.rain, wind * levels.wind, snow * levels.snow, city * mood.city * levels.city);
+
+    // Kurze Rufe mit Pausen in echter Zeit. Wetter und Stadt drängen sie in den Hintergrund.
+    const now = this.ctx.currentTime;
+    if (now < this.wildlifeAt) return;
+    const bird = mood.bird > 0 && (!mood.cricket || rnd(0, 1) < 0.4);
+    this.wildlifeAt = now + (bird ? rnd(5, 13) : rnd(1.7, 4.5));
+    const name = bird ? 'bird' : 'cricket';
+    const level = mood[name] * (1 - 0.8 * rain) * (1 - snow) * (1 - 0.65 * city);
+    if (level > 0.02) this.play(name, level, rnd(-0.75, 0.75));
   }
 }

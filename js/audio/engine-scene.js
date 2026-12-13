@@ -55,17 +55,17 @@ function buildingWeight(b, x, y, size) {
   return Math.max(0, 1 - Math.hypot(dx, dy) / CITY_REACH) * clamp(size / 180, 0.45, 1.65);
 }
 
-function cityDensity(game, x, y) {
+function cityDensity(game, x, y, cities = game.city) {
   let density = 0;
   for (const h of game.houses ?? []) {
     if (h.alive && !h.ruined) density += buildingWeight(h, x, y, h.pw + h.ph);
   }
-  for (const city of game.city ?? []) {
+  for (const city of cities ?? []) {
     for (const e of city.ents.values()) {
       if (e.alive) density += buildingWeight(e, x, y, (e.w + e.h) * game.grid.tile);
     }
   }
-  return clamp(density / 6);
+  return density;
 }
 
 /** Tonhöhenfaktor aus der Bewegung zum Kamerafokus und Reflexionsanteil über bebautem Gebiet. */
@@ -80,4 +80,12 @@ export function jetAcoustics(game, camera, u) {
   const pitch = clamp(1 / (1 - radial / 1550), 0.79, 1.27);
   const echo = cityDensity(game, u.x, u.y) * (high ? 0.035 : 0.31 - 0.09 * lift);
   return { pitch, echo };
+}
+
+/** Verkehr bei eigenen Stadtgebäuden und neutralen Häusern. Keine Hinweise auf verdeckte Gegner. */
+export function cityPresence(game, camera, team) {
+  if (!Number.isFinite(camera?.x) || !Number.isFinite(camera?.y)) return 0;
+  const { x, y } = camera;
+  const own = game.city?.[team];
+  return clamp(cityDensity(game, x, y, own ? [own] : []) / 3) * clamp(camera.zoom ?? 1);
 }

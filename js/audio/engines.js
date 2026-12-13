@@ -1,5 +1,6 @@
 // Fahrzeugklänge (§14): je zwei nahtlose Klangschichten pro Bauart, im Browser berechnet.
 import { makeRng } from '../core/rng.js';
+import { MIX, NodeBudget } from './mix.js';
 import { hasTracks } from '../data/units.js';
 import { jetGrounded } from '../game/aircraft.js';
 import { jetAcoustics, surfaceAt } from './engine-scene.js';
@@ -7,8 +8,9 @@ import { jetAcoustics, surfaceAt } from './engine-scene.js';
 const RATE = 24000;
 const LOOP = RATE * 2;
 const OVERLAP = RATE * 0.055;
-const MIN_GAIN = 0.005;
-const MIX_LIMIT = 0.43; // Leistungsgrenze für dichte Fahrzeuggruppen, damit andere Effekte Platz behalten
+const levels = MIX.engines;
+const phases = makeRng(0x4d4f544f); // Startphase der Schleifen, unabhängig vom Spiel
+const MAX_DISTANCE = 1.85; // Abstand zur Bildmitte in halben Bildmaßen
 const clamp = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
 const tone = (t, hz) => Math.sin(2 * Math.PI * hz * t);
 
@@ -30,7 +32,7 @@ function trackLink(clock, rate, steel, grit, hiss) {
 
 const PROFILES = {
   diesel: {
-    volume: 0.32, voices: 2,
+    voices: 2,
     layers(t, low, body, grit) {
       const firing = pulse(t, 38, 0.7);
       return [
@@ -41,7 +43,7 @@ const PROFILES = {
     drive: (speed) => ({ level: 0.12 + 0.88 * Math.sqrt(speed), rpm: 0.72 + 0.86 * speed, detail: 0.12 + 0.63 * speed }),
   },
   tracks: {
-    volume: 0.37, voices: 2,
+    voices: 2,
     layers(t, low, body, grit, hiss) {
       // Linke und rechte Kette schlagen leicht versetzt, mit wechselnder Belastung am Antriebsrad.
       const flutter = 0.068 * tone(t, 3.5) + 0.035 * tone(t, 7);
@@ -64,7 +66,7 @@ const PROFILES = {
     },
   },
   jet: {
-    volume: 0.41, voices: 2,
+    voices: 2,
     layers(t, low, body, grit, hiss) {
       const turbulence = 0.9 + 0.1 * tone(t, 2.5);
       return [
@@ -84,7 +86,7 @@ const PROFILES = {
     },
   },
   heli: {
-    volume: 0.4, voices: 2,
+    voices: 2,
     layers(t, low, body, grit) {
       const blade = pulse(t, 13, 0.52) + 0.34 * pulse(t, 13, 0.4, 0.57);
       const slap = blade * (0.92 + 0.08 * tone(t, 6.5));
@@ -100,7 +102,7 @@ const PROFILES = {
   },
   // Die Simulationsklasse „jet“ umfasst auch den Turboprop C-130. Kleine Drohnen nutzen den Heliport.
   prop: {
-    volume: 0.34, voices: 1,
+    voices: 1,
     layers(t, low, body, grit) {
       const blades = 0.7 + 0.18 * tone(t, 4) + 0.12 * tone(t, 7);
       return [blades * (0.23 * tone(t, 68) + 0.20 * tone(t, 136) + 0.46 * low), 0.67 * body + 0.25 * grit + 0.095 * tone(t, 271)];
@@ -108,7 +110,7 @@ const PROFILES = {
     drive: (speed, u) => ({ level: jetGrounded(u) ? 0.28 + 0.5 * speed : 0.7 + 0.3 * speed, rpm: 0.74 + 0.32 * speed, detail: 0.45 + 0.35 * speed }),
   },
   drone: {
-    volume: 0.11, voices: 1,
+    voices: 1,
     layers(t, low, body, grit) {
       const vibration = 0.68 + 0.2 * tone(t, 12) + 0.12 * tone(t, 23);
       return [vibration * (0.35 * tone(t, 144) + 0.24 * tone(t, 288)), 0.13 * tone(t, 436) + 0.21 * grit];
@@ -213,7 +215,11 @@ function makeEcho(ctx, amp, out) {
   return wet;
 }
 
-function makeVoice(ctx, out, buffers, kind) {
+function makeVoice(ctx, out, buffers, kind, budget) {
+  // Zwei Quellen, zwei Pegel und ein Filter, dazu ggf. Stereo, Kettenfilter und Jet-Echos.
+  const stereo = ctx.createStereoPanner ? 1 : 0;
+  const extra = kind === 'jet' ? 4 + 2 * stereo : kind === 'tracks' ? 1 : 0;
+  if (!budget.take(5 + stereo + extra, MIX.reserve)) return null;
   const amp = ctx.createGain();
   amp.gain.value = 0;
   const detail = ctx.createGain();
@@ -232,7 +238,7 @@ function makeVoice(ctx, out, buffers, kind) {
   const pan = connectStereo(ctx, amp, out);
   const echo = kind === 'jet' ? makeEcho(ctx, amp, out) : null;
   const ground = kind === 'tracks' || kind === 'diesel';
-  const offset = Math.random(); // unabhängige Phase bei zwei Fahrzeugen derselben Bauart
+  const offset = phases.next(); // unabhängige Phase bei zwei Fahrzeugen derselben Bauart
   const sources = buffers.map((buffer, i) => {
     const src = ctx.createBufferSource();
     src.buffer = buffer;
@@ -241,7 +247,7 @@ function makeVoice(ctx, out, buffers, kind) {
     src.start(0, offset);
     return src;
   });
-  return { unit: null, amp, detail, filter, pan, sources, echo, ground, trackFilter, contact: null, heading: null };
+  return { budget, unit: null, amp, detail, filter, pan, sources, echo, ground, trackFilter, contact: null, heading: null };
 }
 
 function fadeContact(voice, time, immediate = false) {
@@ -262,6 +268,7 @@ function followSurface(ctx, buffers, voice, target, game, time, turn) {
   const profile = SURFACES[kind];
   if (kind !== voice.contact?.kind) {
     fadeContact(voice, time);
+    if (!voice.budget.take(2, MIX.reserve)) return profile;
     if (!buffers[kind]) [buffers[kind]] = renderLoops(ctx, profile.layer, 1);
     const src = ctx.createBufferSource();
     src.buffer = buffers[kind];
@@ -270,8 +277,8 @@ function followSurface(ctx, buffers, voice, target, game, time, turn) {
     gain.gain.value = 0;
     src.connect(gain);
     gain.connect(voice.filter);
-    src.onended = () => { src.disconnect(); gain.disconnect(); };
-    src.start(0, Math.random());
+    voice.budget.watch([src], gain);
+    src.start(0, phases.next());
     voice.contact = { kind, src, gain };
   }
   const { src, gain } = voice.contact;
@@ -319,7 +326,8 @@ function release(voice, time, immediate) {
 
 /** Positionsgebundene Fahrzeugstimmen mit begrenzter Zahl je Bauart. */
 export class Engines {
-  constructor(ctx, out) {
+  constructor(ctx, out, budget = new NodeBudget()) {
+    this.budget = budget;
     this.ctx = ctx;
     this.out = out;
     this.surfaceBuffers = {};
@@ -335,26 +343,32 @@ export class Engines {
       const speed = relativeSpeed < 0.025 ? 0 : relativeSpeed;
       if (!u.def.air && !speed && u.fuel <= 0) continue;
       const loc = locate(u);
-      if (!loc) continue;
+      if (!loc || loc.distance > MAX_DISTANCE) continue;
       const kind = profileOf(u);
       const profile = PROFILES[kind];
       // Kamerazentrum, Bildschirmrand und Zoom wirken auch innerhalb des Bilds auf den Klang.
       const clarity = loc.clarity;
       const drive = profile.drive(speed, u);
-      const gain = profile.volume * drive.level * loc.vol * clarity;
-      if (gain < MIN_GAIN) continue;
+      const gain = levels[kind] * drive.level * loc.vol * clarity;
+      if (gain < levels.minGain) continue;
       const retained = this.banks[kind].voices.some((voice) => voice.unit === u);
       candidates[kind].push({ ...drive, unit: u, gain, pan: loc.pan, clarity, speed, rank: gain * (retained ? 1.15 : 1) });
     }
-    let power = 0;
+    // Erst je Bauart begrenzen, dann die lautesten über alle Gruppen auswählen.
+    const loudest = [];
     for (const [kind, targets] of Object.entries(candidates)) {
       targets.sort((a, b) => b.rank - a.rank);
       targets.length = Math.min(targets.length, PROFILES[kind].voices);
-      for (const target of targets) power += target.gain ** 2;
+      loudest.push(...targets);
     }
-    const mix = Math.min(1, MIX_LIMIT / Math.sqrt(power));
+    loudest.sort((a, b) => b.rank - a.rank);
+    const selected = new Set(loudest.slice(0, levels.maxActive));
+    let power = 0;
+    for (const target of selected) power += target.gain ** 2;
+    const mix = Math.min(1, levels.powerLimit / Math.sqrt(power));
     const time = this.ctx.currentTime;
     for (const [kind, targets] of Object.entries(candidates)) {
+      while (targets.length && !selected.has(targets.at(-1))) targets.pop();
       const bank = this.banks[kind];
       const profile = PROFILES[kind];
       const available = [];
@@ -372,7 +386,8 @@ export class Engines {
         if (!voice) {
           if (bank.voices.length >= profile.voices) break;
           bank.buffers ??= renderLoops(this.ctx, profile.layers);
-          voice = makeVoice(this.ctx, this.out, bank.buffers, kind);
+          voice = makeVoice(this.ctx, this.out, bank.buffers, kind, this.budget);
+          if (!voice) break;
           bank.voices.push(voice);
         }
         follow(this.ctx, this.surfaceBuffers, voice, target, time, mix, scene);

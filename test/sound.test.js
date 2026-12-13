@@ -7,6 +7,7 @@ import { BALANCE } from '../js/data/balance.js';
 import { FIXED_MAPS } from '../js/data/maps/index.js';
 import { jetAcoustics, surfaceAt } from '../js/audio/engine-scene.js';
 import { Sound } from '../js/audio/sound.js';
+import { MIX } from '../js/audio/mix.js';
 import { node, fakeCtx } from './audiofake.js';
 
 const DT = 1 / BALANCE.tickRate;
@@ -319,4 +320,131 @@ test('Doppler folgt der Flugrichtung, Fassadenreflexionen der tatsächlichen Beb
   u.y = y;
   u.jet.phase = 'taxiOut';
   assert.deepEqual(jetAcoustics(g, { x, y }, u), { pitch: 1, echo: 0 });
+});
+
+test('Abstand innerhalb des Bilds und Zoom senken Pegel und Grenzfrequenz, Meldungen bleiben klar', () => {
+  const { s } = make();
+  const cutoffs = [];
+  s.ctx.createBiquadFilter = () => ({ Q: {}, frequency: { set value(hz) { cutoffs.push(hz); } }, connect() {} });
+  const point = (x, zoom) => {
+    s.camera = { ...cam, zoom };
+    const w = s.where(x, 300, 0);
+    s.bus(w.vol, w.pan, w.clarity, true);
+    return w.vol;
+  };
+  const near = point(550, 1);
+  const edge = point(790, 1);
+  const overview = point(790, 0.35);
+  assert.ok(near > edge && edge > overview);
+  assert.ok(cutoffs[0] > cutoffs[1] && cutoffs[1] > cutoffs[2]);
+  s.bus(1, 0, 0.1, false);
+  assert.equal(cutoffs.length, 3);
+});
+
+test('Funk bündelt Lagewechsel in Audiozeit, lässt den Basisalarm durch und verstummt mit F2', () => {
+  const { s, g } = make();
+  const say = (text) => s.message({ text });
+  say('Blau nimmt Flagge A ein');
+  assert.equal(s.lastAt.radio, 0);
+  g.time += 60;
+  s.ctx.currentTime = MIX.radioGap - 0.01;
+  say('Flagge A verloren');
+  say('Konfliktzone umkämpft');
+  assert.equal(s.lastAt.radio, 0);
+  assert.equal(s.lastAt.note, undefined);
+  say('Basis wird angegriffen');
+  assert.equal(s.lastAt.alarm, s.ctx.currentTime);
+  s.ctx.currentTime = MIX.radioGap;
+  say('Rot hält die Hot Zone');
+  assert.equal(s.lastAt.radio, MIX.radioGap);
+  let suspended = false;
+  s.ctx.suspend = async () => { suspended = true; };
+  s.setOn(false);
+  assert.ok(suspended);
+  s.ctx.currentTime += 20;
+  const before = { ...s.ctx.created };
+  say('Flagge B verloren');
+  s.order();
+  s.update(1);
+  assert.deepEqual(s.ctx.created, before);
+  assert.equal(s.music.last.bus, 0);
+});
+
+test('Umgebung folgt Stimmung, Wetter und Kameranähe zur Stadt ohne Spielzufall', () => {
+  const { s, g } = make();
+  const seed = g.rng.getState();
+  const { x, y } = g.city[0].ents.values().next().value;
+  const camera = { ...cam, x, y };
+  const heard = [];
+  let levels;
+  s.play = (name) => heard.push(name);
+  s.setLevels = (...a) => { levels = a; };
+  g.weather = { on: true, kind: 'clear', mix: 1 };
+  for (const mood of ['morning', 'day', 'evening', 'night']) {
+    s.attach(g, camera, 0, mood);
+    s.wildlifeAt = 0;
+    s.ambience();
+    assert.ok(levels[1] > 0 && levels[3] > 0);
+  }
+  assert.deepEqual(heard.slice(0, 2), ['bird', 'bird']);
+  assert.ok(['bird', 'cricket'].includes(heard[2]));
+  assert.equal(heard[3], 'cricket');
+  camera.x = -1000;
+  g.weather = { on: true, kind: 'snow', prev: 'rain', mix: 0.25 };
+  s.ambience();
+  assert.deepEqual([levels[0], levels[2], levels[3]], [0.75 * MIX.ambience.rain, 0.25 * MIX.ambience.snow, 0]);
+  assert.equal(g.rng.getState(), seed);
+});
+
+test('Motoren teilen eine Obergrenze über alle Bauarten und verstummen jenseits der Reichweite', () => {
+  const { g, s } = make();
+  setScene(g, s);
+  const far = g.spawnUnit('tank', 0, 1190, 300);
+  far.speedNow = 50;
+  assert.ok(s.where(far.x, far.y, 0), 'für Gefechtslärm noch in Reichweite');
+  s.update(0.1);
+  assert.deepEqual(heard(s, 'tracks'), []);
+  for (const kind of ['truck', 'tank', 'f16', 'gunship', 'c130', 'drone']) {
+    for (let i = 0; i < 2; i++) g.spawnUnit(kind, 0, 400 + i * 50, 300).speedNow = 50;
+  }
+  s.update(0.1);
+  assert.equal(Object.keys(s.engines.banks).flatMap((kind) => heard(s, kind)).length, MIX.engines.maxActive);
+});
+
+test('Knotenlimit gilt für alle Module bis ended, auch für vorgeplante Musik und geteilte Busse', () => {
+  const { s, g } = make();
+  const total = () => Object.values(s.ctx.created).reduce((sum, n) => sum + n, 0);
+  const ended = [];
+  for (const method of ['createOscillator', 'createBufferSource']) {
+    const create = s.ctx[method];
+    s.ctx[method] = () => {
+      const n = create();
+      return { frequency: n, detune: n, playbackRate: n, connect() {}, disconnect() {}, start() {}, stop() {},
+        set onended(cb) { ended.push(cb); } };
+    };
+  }
+  setScene(g, s);
+  for (const type of ['tank', 'f16', 'truck']) g.spawnUnit(type, 0, 400, 300).speedNow = 40;
+  s.update(DT);
+  assert.equal(s.budget.live, total());
+  s.engines.silence(true);
+  for (let i = 0; i < 80; i++) {
+    s.ctx.currentTime += 1;
+    s.at('boomL', 710, 300, 0);
+  }
+  assert.ok(total() <= MIX.maxNodes - MIX.reserve);
+  s.message({ text: 'Konfliktzone umkämpft' });
+  assert.equal(s.lastAt.radio, s.ctx.currentTime);
+  for (let i = 0; i < 50; i++) {
+    s.music.christmas = i % 2 === 0;
+    s.music.planStep(0, s.ctx.currentTime);
+  }
+  assert.equal(total(), s.budget.live);
+  assert.ok(total() >= MIX.maxNodes - 1 && total() <= MIX.maxNodes);
+  for (const cb of ended.reverse()) cb();
+  assert.equal(s.budget.live, 28 + 7 + 12 + 6, 'nur feste Knoten und drei Motorschleifen bleiben');
+  const before = total();
+  s.at('rifle', 400, 300, 0);
+  assert.ok(total() > before);
+  assert.equal(s.budget.live, 28 + 7 + 12 + 6 + total() - before);
 });

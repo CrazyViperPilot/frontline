@@ -7,4 +7,4 @@
 - Stand: 2026-12-13
 - Schreibdateien (exklusiv): js/ai/army/, js/ai/CLAUDE.md
 - Gemeinsame Dateien (nur beim Integrieren): sw.js, docs/feature-landkarte.md, docs/index/ai-army*.md (erzeugt), docs/superpowers/plans/frontline6immersion.md
-- Letzte Meldung: Golden in allen drei Schritten grün, metrics und econ zahlengleich. test:fast für Schritt 2 und 3 läuft. Noch keine Integration.
+- Letzte Meldung: Integration läuft seit 17:19 UTC. Alle drei Schritte test:fast und Golden grün, metrics/econ gleich, test:quick 45 grün. Volltest läuft noch, Sperre aktiv.

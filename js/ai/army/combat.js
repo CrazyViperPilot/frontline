@@ -102,7 +102,7 @@ export const combatMethods = {
     }
     // Geduld: je länger keine Welle losging, desto weniger Stärke braucht die nächste (nie unter 60 %).
     need *= Math.max(WAVE_MIN, 1 - (g.time - this.lastWave) / WAVE_PATIENCE);
-    return need;
+    return need / this.prio('attack'); // Strategieebene (Paket AISTR): Angriff senkt, Verteidigen hebt die Schwelle
   },
 
   /** Klassische Armee: Reserve, Angriffswellen und Verteilung in der Zone. */
@@ -153,17 +153,24 @@ export const combatMethods = {
     if (ammoOk) {
       // Nur wer noch nicht in der Zone steht, zählt zur Welle (sonst gehen Nachrücker einzeln los, weil die Zonenbesatzung mitzählt).
       const strength = idle.filter((u) => !inZone(u)).reduce((sum, u) => sum + (UNITS[u.type].cost.money || 0), 0);
-      const need = this.waveNeed(inside);
-      const ready = strength >= need || (z.owner === -1 && strength >= WAVE_NEUTRAL * need);
+      // Wellenziel gegnerische FOB (Paket AISTR, nur Normal/Schwer bei gehaltener ruhiger Zone, strategy.js fobWave); sonst die Zone
+      const fw = this.fobWave(s);
+      if (fw) {
+        tx = fw.fob.x;
+        ty = fw.fob.y;
+      }
+      const need = fw ? fw.need : this.waveNeed(inside);
+      const ready = strength >= need || (!fw && z.owner === -1 && strength >= WAVE_NEUTRAL * need);
       if (ready) {
         let go = idle.filter((u) => !inZone(u));
         // Reserve: die Einheiten nahe der Hauptstadt bleiben zur Verteidigung zurück (die große Startarmee rückt trotzdem aus)
         if (s.home && go.length >= RESERVE_FROM) {
           go.sort((a, b) => dist(a.x, a.y, s.ax, s.ay) - dist(b.x, b.y, s.ax, s.ay));
-          go = go.slice(Math.ceil(go.length * RESERVE));
+          go = go.slice(Math.ceil(go.length * RESERVE * this.prio('reserve')));
         }
         if (go.length) {
-          this.launchWave(s, go, tx, ty, { defended: (z.owner >= 0 && z.owner !== t) || foeHot || inside.length > 0, enemies: inHotFoes.length ? inHotFoes : inside });
+          const fobFoes = fw ? s.enemies.filter((e) => dist(e.x, e.y, tx, ty) <= z.r) : null;
+          this.launchWave(s, go, tx, ty, fw ? { defended: true, enemies: fobFoes } : { defended: (z.owner >= 0 && z.owner !== t) || foeHot || inside.length > 0, enemies: inHotFoes.length ? inHotFoes : inside });
           this.lastWave = g.time;
         }
       }

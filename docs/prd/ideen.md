@@ -105,3 +105,4 @@ Ideen von Daniel, die festgehalten, aber **noch nicht umgesetzt** werden. Gebaut
   `CITY.parkPlan` stellt die Werke 2 × 4 entlang des Güterbahnhofs statt 2 × 2).
   Später könnte die Stadt-KI eigene 4 × 4-Blöcke aus vier gleichen Werken neben einem Güterbahnhof mit zweispuriger Anbindung planen.
 
+- **Strategieziel der KI anzeigen** (2026-12-13, Daniel im Paket AISTR): Zeile im Gegner-Info-Panel mit dem aktuellen Ziel der KI (z. B. „greift an“), frühestens mit STYLE.

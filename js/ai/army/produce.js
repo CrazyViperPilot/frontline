@@ -22,7 +22,8 @@ export const produceMethods = {
   },
 
   fobCap() {
-    return this.cfg.fobCap;
+    // Strategieziel „ausbauen“ (Paket AISTR, Faktor fob > 1): eine FOB mehr, höchstens fob.max
+    return this.prio('fob') > 1 ? Math.min(BALANCE.fob.max, this.cfg.fobCap + 1) : this.cfg.fobCap;
   },
 
   // ---- Geld und Platzsuche ----------------------------------------------------------
@@ -105,7 +106,7 @@ export const produceMethods = {
     if (!s.helis.length && !this.queued(s, 'transporter') && s.own.some((b) => b.type === 'tower' && b.built)
       && res.money >= UNITS.transporter.cost.money && (g.city?.[t]?.metal ?? 0) >= (CITY.metalCost.transporter ?? 0)) this.buyHeli(s);
     this.dropStuck(s); // wartende Aufträge, die nicht starten können, zurücknehmen (bezahlt wird erst beim Start)
-    const qmax = res.money > QUEUE_RICH ? QUEUE_LONG : QUEUE_SHORT;
+    const qmax = res.money > QUEUE_RICH / this.prio('train') ? QUEUE_LONG : QUEUE_SHORT; // Strategie (AISTR): Wirtschaft bildet weniger aus
     this.escort(s); // Sanitäter und Störsender rücken zur Armee nach (K1)
 
     // Baufahrzeuge: 1 (2 ab 3 FOBs)
@@ -415,7 +416,7 @@ export const produceMethods = {
     const g = this.game;
     const t = this.team;
     this.saveForResearch = false;
-    if (!g.research || !s.home || !s.home.built || g.time < this.cfg.research[0]) return;
+    if (!g.research || !s.home || !s.home.built || g.time < this.cfg.research[0] / this.prio('research')) return; // Strategie (AISTR): Forschung früher
     if (this.cityMem.airportSave || this.saveForJet || this.saveForGunship) return; // Sparen auf Bahn, Jet bzw. Kampfhubschrauber geht vor
     const tech = g.teams[t].tech;
     if (tech.cur && tech.queue.length >= UPGRADE_QUEUE) return;
@@ -433,7 +434,7 @@ export const produceMethods = {
         break;
       }
     }
-    const reserve = UPGRADE_RESERVE * (this.cfg.upgrades ? 1 : UPGRADE_LEAN_MUL);
+    const reserve = (UPGRADE_RESERVE * (this.cfg.upgrades ? 1 : UPGRADE_LEAN_MUL)) / this.prio('research');
     if (key && g.teams[t].res.money >= items[key].money + reserve) g.issue(t, { type: 'research', buildingId: s.home.id, key });
   },
 

@@ -3,6 +3,7 @@
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/game/`. Pfade relativ zu `js/game/`.
 
 ## workshop.js (Fortsetzung)
+- isWorkshop(game, e) – Fertige Fabrikhalle der Stadt (Ziel-Entity, Stufe ≥ 1): hat eine Werkstatt
 - cmdWorkshop(game, team, cmd) – { type: 'workshop', ids, buildingId }: eigene Bodenfahrzeuge fahren auf freie R…
 - freeBays(game, e) – Anzahl freier Reparaturplätze der Werkstatt e (für die KI: nur hinschicken, wen…
 - atWorkshop(game, e, u) – Steht u auf einem Reparaturplatz der Werkstatt e oder ist dorthin unterwegs?

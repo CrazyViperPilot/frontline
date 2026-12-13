@@ -2,7 +2,7 @@
 
 Paket AISTR aus [frontline6immersion](../plans/frontline6immersion.md). Rahmen (Daniel, 2026-12-13): keine Frontlinie, kein Worker,
 Ziel weniger Mikromanagement bei heutiger Armeegröße. Verbindlich: [Replay-Vertrag](frontline6-replay.md) §3, §5–§7.
-**Stand: Entwurf, wartet auf Daniels OK. Noch nichts umgesetzt.**
+**Stand: von Daniel freigegeben am 2026-12-13 mit Festlegungen (§8), umgesetzt.** Abweichungen vom Entwurf sind unten vermerkt.
 
 ## 1. Heute
 
@@ -23,20 +23,23 @@ Neues Modul `js/ai/strategy.js` (Methoden für `AI.prototype`, wie die Fachmodul
 |---|---|---|
 | `expand` – ausbauen | wenige FOBs gegenüber `fobCap`, Zone neutral oder schwach besetzt, kein Alarm | FOB-Fahrzeuge zuerst, Wellen etwas später |
 | `economy` – Wirtschaft | Stadt klein für die Spielzeit, Lager knapp, Armee ausreichend gegenüber der gesehenen Gegnerarmee | Stadt-KI-Takt schneller, weniger Ausbildung über der Reserve |
-| `tech` – Forschung | Forschung an, Stufe niedrig für die Spielzeit, Geldüberschuss, keine Bedrohung | Forschung früher und ohne doppelte Reserve |
+| `tech` – Forschung | Forschung an, Stufe niedrig für die Spielzeit, Geldüberschuss, keine Bedrohung | Forschung früher, kleinere Reserve |
 | `air` – Luft | Fliegerhorst/Heliport vorhanden, gesehene gegnerische Panzer/Jets, wenig gesehene Flugabwehr | Jets/Kampfhubschrauber zuerst (Sparen erlaubt) |
 | `attack` – Angriff auf Ziel X | eigene Stärke ≥ geschätzte Gegnerstärke am Ziel × Faktor | Wellenschwelle sinkt, Reserve kleiner; Ziel X (§2.2) |
-| `defend` – verteidigen | Alarm an der Hauptstadt oder FOB, eigene Zone fällt, gesehene Übermacht | größere Reserve, keine neuen Wellen, Verteidigungsbauten zuerst |
+| `defend` – verteidigen | Alarm an der Hauptstadt oder FOB, eigene Zone fällt, gesehene Übermacht | größere Reserve, höhere Wellenschwelle, Festung früher |
 
 Genau ein Ziel gilt zur Zeit (einfach zu messen, zu speichern, zu erklären). Die Wirkung läuft über **Prioritäten** (§3), nicht über
 Abschalten: Auch unter `economy` greift die KI an, nur mit höherer Schwelle. So bleibt jedes heutige Verhalten erreichbar.
 
 ### 2.2 Angriffsziel
 
-`attack` trägt ein Ziel `{ kind, id }`: `zone` (klassisch, heute einziges Wellenziel), `flag` (Eroberung, Id der Flagge),
-`fob` (gesehene gegnerische FOB aus `seenFobs`), `city` (gegnerische Hauptstadt). Klassisch bleibt die Zone das Standardziel; eine FOB
-oder Stadt wird nur Ziel, wenn die Zone gehalten ist und die Merkmale es tragen. In der Eroberung setzt die Strategie das Ziel der
-Hauptgruppe; `flagTarget` (Verteilung der übrigen Gruppen) bleibt.
+`attack` trägt ein Ziel `{ kind, id }`: `zone` (Standard) oder `fob` (gesehene gegnerische FOB aus `seenFobs`, nie die Hauptstadt).
+**Festlegung Daniel:** klassisch darf eine Welle eine gegnerische FOB treffen (nur Normal/Schwer), die Stadt nie. Umgesetzt: im Ziel Angriff,
+wenn die KI die Zone hält und darin mindestens `STRAT_FOB_ZONE_ODDS` × so viele Einheiten hat wie das stärkste andere Team (öffentliche
+Zählung; „ruhig“ im Sinne von `zone.contested` war in Messläufen praktisch nie erfüllt), und die FOB höchstens `STRAT_FOB_RANGE` px von der
+Zone steht. Geforderte Stärke `max(STRAT_FOB_NEED × attackStrength, STRAT_FOB_ODDS × Wert der gesehenen Besatzung) ÷ prio('attack')`;
+es rücken nur freie Einheiten außerhalb der Zone aus. **Abweichung:** In der Eroberung ist das Ziel `null`; die Flaggenwahl bleibt bei
+`flagTarget`, die Strategie wirkt dort nur über `prio('attack')`.
 
 ### 2.3 Takt und Stabilität
 
@@ -55,20 +58,20 @@ Hauptgruppe; `flagTarget` (Verteilung der übrigen Gruppen) bleibt.
 |---|---|---|
 | `attack` | `waveNeed` (combat.js), `conquestArmy` | geforderte Wellenstärke ÷ f |
 | `reserve` | `army` (Reserve an der Hauptstadt) | Reserveanteil `RESERVE` × f |
-| `fob` | `expand` (build.js) | Sparen auf FOB-Fahrzeug erst ab f ≥ 1; f > 1: `fobCap` + 1 |
-| `defense` | `buildDefense`, `fortify` (build.js) | Festung ab `fort.from` ÷ f |
-| `research` | `research` (produce.js) | Startzeit `research[0]` ÷ f; f > 1: keine doppelte Reserve |
-| `air` | `jets`, `gunships` (air.js) | Sparschwelle/-dauer (`GUN_SAVE_FROM`, `GUN_SAVE_MAX`, Jetsparen) × bzw. ÷ f |
+| `fob` | `fobCap`, `expand` (produce.js, build.js) | f > 1: `fobCap` + 1 (höchstens `fob.max`); f < 1: kein Sparen auf das FOB-Fahrzeug |
+| `defense` | `fortify` (build.js) | Festung ab `fort.from` ÷ f |
+| `research` | `research` (produce.js) | Startzeit `research[0]` ÷ f, Reserve ÷ f |
+| `air` | `jets`, `gunships` (air.js) | Sparbeginn `GUN_SAVE_FROM` ÷ f, Sparzeit `GUN_SAVE_MAX`, `JET_SAVE_MAX` × f |
 | `city` | `think` (Stadt-KI-Takt) | `CITY.ai.interval` ÷ f |
-| `train` | `produce` (produce.js) | Ausbildung über der Reserve nur bei Geld ≥ Grundbedarf × (2 − f) |
+| `train` | `produce` (produce.js) | lange Warteschlange erst ab Geld > `QUEUE_RICH` ÷ f |
 
 Mehr Stellen nicht: Jede Stelle ist eine Zeile `× this.prio('…')` an einer Schwelle, die es schon gibt. Leicht bleibt ohne Strategie
 (heutiges Verhalten, Faktoren alle 1), damit die Schwierigkeitsstufen ihren Abstand behalten; Normal und Schwer nutzen sie.
 
-**Schnittstelle für STYLE:** `STRAT_PROFILES.default = { weights: { expand: {…}, economy: {…}, … }, goals: STRAT_GOALS }` in
-`js/data/ai.js`. `weights` gewichtet die Merkmale je Ziel, `goals` die Prioritäten je Ziel. STYLE liefert nur weitere Profile
-(Aggressor, Ökonom …) als solche Gewichtssätze; die KI nimmt `this.profile` (heute immer `default`, später aus `start.ais[i].profile`,
-Vertrag §5.4). Keine Logik je Profil.
+**Schnittstelle für STYLE:** je Ziel eine Konstante in `js/data/ai.js` (`STRAT_EXPAND`, `STRAT_ECONOMY`, `STRAT_TECH`, `STRAT_AIR`,
+`STRAT_ATTACK`, `STRAT_DEFEND`), jede `{ w: Gewichte der Merkmale, p: Faktoren }`; `STRAT_PROFILES` in `strategy.js` fasst sie als Profil
+`default` zusammen (einzeilige Konstanten, damit `npm run docs` sie tabelliert). STYLE liefert nur weitere solche Sätze; die KI nimmt
+`this.profile` (heute immer `default`, später aus `start.ais[i].profile`, Vertrag §5.4). Keine Logik je Profil.
 
 ## 4. Welche Information die KI nutzt
 
@@ -86,18 +89,17 @@ Tickets, Spielzeit). Keine neue Allwissenheit; ein Test prüft, dass Gegner hint
 
 ## 5. Zustand, Spielstand, Replay
 
-- `this.strat = { goal, target: { kind, id } | null, since, next, prio }` (einfaches Objekt; `prio` wird aus `goal` + Profil
+- `this.strat = { goal, target: { kind, id } | null, since, next, alarm, prio }` (einfaches Objekt; `alarm` merkt den Alarm der letzten
+  Bewertung, damit nur sein Beginn sofort neu bewertet; `prio` wird aus `goal` + Profil
   berechnet und steht trotzdem im Zustand, damit ein gespeichertes Ziel nach einer Balanceänderung nicht anders wirkt), dazu
   `this.profile = 'default'`.
 - `restoreMemory()`: fehlt `strat` (alter Stand), Startziel `expand`, `next = game.time` (sofort neu bewerten); fehlt `profile`, `default`.
   `SAVE_FORMAT` bleibt 6.
-- `ai.stateValue()` → `[goal, target?.kind ?? null, target?.id ?? null, since, next]` (R1–R4; `prio` ist aus Ziel + Profil ableitbar,
-  aber gespeichert: auch hinein, als Liste in fester Schlüsselreihenfolge).
+- `ai.stateValue()` → `[goal, target.kind, target.id, since, next, alarm, prio-Liste (STRAT_PRIO_KEYS), profile]`; Leicht liefert `null`
+  und behält damit den bisherigen Eintrag (nur Zufallszustand): Leicht-Prüfsummen bleiben gleich (Festlegung Daniel, Test).
 - Bindung nach Vertrag §5.2: `replay.js` bekommt `bindAi(game, ai)` mit `WeakMap` Spiel → KIs; `stateSum(game)` nimmt die gebundenen
-  KIs, `stateValue(game, ais)` je KI `[team, rng-Zustand, ai.stateValue()]`. **Abweichung vom Vertragswortlaut:** Die KI bindet sich
-  selbst (im Konstruktor und in `restoreMemory()`), statt dass `main.js` und `createPlayback` (`js/game/replayplay.js`) binden. Ergebnis
-  gleich (jede KI eines Spiels, auch nach Laden und beim Abspielen, ist gebunden), aber ohne Änderung an `main.js`, `replayplay.js` und
-  `savegame.js` (AUTO arbeitet parallel in `js/game`, `js/ui`).
+  KIs, `stateValue(game, ais)` je KI `[team, rng-Zustand, ai.stateValue()]`. **Selbstbindung (freigegeben):** Die KI bindet sich
+  im Konstruktor und in `restoreMemory()`; `main.js`, `replayplay.js` und `savegame.js` bleiben unverändert. Vertrag §5 angepasst.
 - Negativtest (§6): KI-Partie, Summe A; `strat.goal` einer KI ändern → `stateSum(game)` ≠ A; zurück → = A. Dazu Replay
   (Aufnahme, packen, Abspielen ohne `mismatch`) und Spielstand (Speichern mitten in einem `attack`, Laden, bitgleich weiter).
 - Golden: ändern sich begründet (neues Prüfschema KI und anderes Verhalten), Metrik-Referenz getrennt in eigenem Commit.
@@ -135,12 +137,11 @@ teure Phase, die sich mit einem Phasenzähler gewinnbringend verschieben lässt 
 Abschluss). Wirksam wäre nur, `aiStation` selbst billiger zu machen (Suche begrenzen oder zwischenspeichern); das ist Optimierung,
 nicht Verteilung, und nicht Teil von AISTR → Vorschlag an Daniel (§8).
 
-## 8. Offene Fragen an Daniel
+## 8. Festlegungen Daniel (2026-12-13)
 
-1. Ziele und Wirkungen wie in §2/§3? Insbesondere: Leicht ohne Strategie (heutiges Verhalten)?
-2. Darf `attack` klassisch auch eine gegnerische FOB oder Stadt als Ziel wählen (heute: Wellen nur auf die Zone, FOBs nur per
-   Überfall auf Schwer), oder bleibt die Zone das einzige Wellenziel?
-3. Selbstbindung der KI statt Bindung in `main.js`/`replayplay.js` (§5) in Ordnung?
-4. Soll der Spieler das Ziel der KI sehen (z. B. Zeile im Gegner-Info-Panel)? Vorschlag: nein in AISTR, höchstens mit STYLE.
-5. Spitzen (§7): Verteilung entfällt. Soll AISTR stattdessen die Bahnhofssuche der Stadt-KI (`aiStation`, bis 35 ms) billiger machen,
-   oder kommt das in `docs/prd/ideen.md` / ein eigenes Paket? Vorschlag: eigenes kleines Paket, AISTR bleibt beim Verhalten.
+1. Ziele und Wirkungen wie §2/§3. Leicht spielt wie heute; Nachweis: Leicht-Prüfsummen und Leicht-Partien in `metrics` zahlengleich.
+2. Klassisch: Wellenziel darf eine gegnerische FOB sein (Normal/Schwer), die Stadt nicht; Zone bleibt Standardziel; Werte in
+   `js/data/ai.js`, eigener Test; Wirkung in `metrics` (Partielänge, Siegquote gegen Leicht-Referenz).
+3. Selbstbindung im Konstruktor und beim Laden; Vertrag §5 angepasst; `main.js` und `replayplay.js` unverändert.
+4. Ziel der KI wird nicht angezeigt (Idee in `docs/prd/ideen.md`).
+5. Bahnhofssuche nicht in AISTR (eigenes Paket); Verzicht auf die Verteilung begründet im Prüfnachweis.

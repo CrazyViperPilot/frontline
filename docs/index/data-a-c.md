@@ -1,4 +1,4 @@
-# Symbol-Index data (Teil 4 von 4, ai.js bis units.js)
+# Symbol-Index data (Teil 4 von 5, ai.js bis city.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/data/`. Pfade relativ zu `js/data/`.
 
@@ -98,6 +98,32 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - EXCAV_MAX – höchstens so viele Bagger gleichzeitig (Fabrikhalle)
 - EXCAV_RESERVE – Geld, das nach dem Kauf eines Baggers übrig bleiben soll
 - EXCAV_SAFE_R – px: kein Baggern, solange sichtbare bewaffnete Gegner so nah an der zu räumende…
+- STRAT_DIFFS – ---- Strategieebene (Paket AISTR, js/ai/strategy.js, docs/superpowers/specs/fro…
+- STRAT_EVERY – s Spielzeit zwischen zwei Neubewertungen (je Team versetzt um den Bruchteil tea…
+- STRAT_HOLD – s: so lange gilt ein Ziel mindestens (Verteidigen darf es früher ablösen)
+- STRAT_MARGIN – ein neues Ziel braucht so viel mehr Punkte als das aktuelle (Hysterese)
+- STRAT_JITTER – höchstens so viel Zufall (this.rng) auf jede Punktzahl: Gleichstände lösen sich…
+- STRAT_START – Startziel und Standard für Spielstände vor AISTR
+- STRAT_PRIO_MIN – Faktoren werden auf STRAT_PRIO_MIN … STRAT_PRIO_MAX begrenzt
+- STRAT_PRIO_MAX – obere Grenze der Faktoren
+- STRAT_EARLY – Merkmale (0 … 1) der Lage, nur aus eigener Sicht und öffentlichen Daten (Zone,…
+- STRAT_RICH – Geld, ab dem die Kasse als voll gilt (Merkmal rich = 1)
+- STRAT_TECH_EVERY – s Spielzeit je Forschung, die die KI „im Plan“ hält (Merkmal techGap)
+- STRAT_CITY_PER_S – Stadtzellen je s Spielzeit, die die KI „im Plan“ hält (Merkmal cityGap)
+- STRAT_AIR_ARMOR – Wert gesehener gegnerischer Fahrzeuge, ab dem sich die Luftwaffe voll lohnt (Me…
+- STRAT_AIR_AA – so viele gesichtete gegnerische Flugabwehrstellungen heben airUse ganz auf
+- STRAT_STRONG – eigene Stärke ÷ (Wellenstärke + Gegnerstärke), ab der die KI als „stark“ gilt (…
+- STRAT_EXPAND – Je Ziel (Profil default): w = Gewichte der Merkmale (Punkte = base + Summe Gewi…
+- STRAT_ECONOMY – Wirtschaft: Stadt zuerst
+- STRAT_TECH – Forschung früher
+- STRAT_AIR – Luft: länger auf Jets sparen
+- STRAT_ATTACK – Angriff: Wellen früher
+- STRAT_DEFEND – verteidigen
+- STRAT_FOB_ZONE_ODDS – Wellenziel gegnerische FOB (Klassisch, Normal und Schwer; Daniel 2026-12-13): n…
+- STRAT_FOB_RANGE – px: höchstens so weit von der Zone steht eine FOB, die Wellenziel werden kann
+- STRAT_FOB_GUARD_R – px: gesehene Gegner so nah an der FOB zählen als ihre Besatzung
+- STRAT_FOB_ODDS – Welle auf die FOB mindestens so viel × Wert ihrer gesehenen Besatzung
+- STRAT_FOB_NEED – und mindestens so viel × attackStrength
 
 ## balance.js (77 KB)
 - QUICK – == SCHNELLEINSTELLUNGEN == Hier ändern; BALANCE unten liest diese Werte
@@ -108,44 +134,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 
 ## city.js (52 KB)
 - CITY
-
-## citykinds.js (16 KB)
-- CITY_KINDS – Register der Stadtzellenarten (Review-Paket P6, Befunde E-01, Q-03, A-02): eine…
-- KIND – Eintrag je Schlüssel (auch das Werkzeug Räumen)
-- KINDS – Zellenarten nach Code (Code = Index + 1; 0 = leer)
-- KIND_ID
-- KIND_NAME
-- WORKS – Werke (Verarbeitung nach CITY.chain)
-- SUPPLIER_KINDS – Lieferanten (Förderung und Werke): ihr Ausstoß fährt über die Straße zu einem W…
-- WORKPLACE_KINDS – Arbeitsstätten mit Pendlerweg (alle Arten mit Arbeitsplätzen)
-- FLAT_KINDS – Flache Zellen (Straße, Bahn, Rollfeld): sofort fertig, kein Gebäude
-- KIND_COLOR – Farbe und Symbol je Werkzeug (Zellenarten und Räumen) für Baumenü, Grundstücke…
-- KIND_ICON
-- BUILD_MENU – Baumenü: [[Gruppe, [Werkzeug …]] …] in der Reihenfolge des Registers, ohne nich…
-
-## goods.js (4.3 KB)
-- GOODS – Register der Waren der Stadt (Review-Paket P6, Befunde E-01, Q-04): eine Quelle…
-- STORED_GOODS – Waren mit Lager (Hauptstadt oder Stadtlager)
-- CITY_STORE_GOODS – Waren im Stadtlager (Stahl heißt intern metal)
-- MARKET_GOODS – Waren am Markt
-- GOOD_NAME – Name, Kürzel und Farbe je Ware
-- GOOD_SHORT
-- GOOD_COLOR
-- IMPORTS – Rohwaren (Paket „Import“): kommen von außerhalb der Karte über eine eigene Stra…
-- IMPORT_GOODS – Rohwaren in der Reihenfolge des Registers
-
-## housestyles.js (9.0 KB)
-- CITY_HOUSE_STYLES – Haustypen der Kartenstadt aus der Spielerstadt und der Großstadt (Karteneditor,…
-
-## mapgen.js (31 KB)
-- MAPGEN – Werte des Kartengenerators (js/game/map.js, landscape.js, relief.js, river.js,…
-
-## props.js (24 KB)
-- PROPS – Props der Karte (Deko und Gelände: Zäune, Mauern, später Sandsäcke, Container,…
-
-## research.js (16 KB)
-- RESEARCH
-
-## units.js (42 KB)
-- UNITS
-- hasTracks(u) – Hat das sichtbare Modell der Einheit Ketten?

@@ -140,6 +140,7 @@ const ASSETS = [
   './js/game/hotzone.js',
   './js/game/fog.js',
   './js/ai/ai.js',
+  './js/ai/strategy.js',
   './js/ai/army/build.js',
   './js/ai/army/combat.js',
   './js/ai/army/air.js',

@@ -4,6 +4,7 @@ Werte aus `js/data/ai.js` und `BALANCE.difficulty`. Die KI ändert das Spiel nur
 Die Stadt-KI liegt in `js/ai/city/` (eigene Datei dort).
 
 - `ai.js` – Klasse `AI`: `update(dt)` ruft im Takt `BALANCE.difficulty.<stufe>.think` die Methode `think()`. `AI`, `snapshot`, `once`
+- `strategy.js` – Strategieebene (AISTR): Ziel, Prioritäten `this.prio(k)` für die Fachmodule, Wellenziel FOB. `strategyMethods`, `stratMemory`
 - `cityai.js` – Einstieg der Stadt-KI, nur Re-Exporte aus `city/`. `cityAiMemory`, `aiCity`, `aiAirport`, `aiRaid`, `aiDefend`
 - `cooldown.js` – Sperrzeiten-Helfer (Tabelle Schlüssel → Spielzeit), keine Imports. `block`, `ready`, `take`, `prune`
 - `army/build.js` – Stellungen, FOB-Fahrzeuge, Verteidigung, Mauer, Festung, Heliport, Brücken, Baufahrzeuge, Funkmast. `buildMethods`
@@ -38,7 +39,7 @@ Klammern zählen Zeilen ab Signatur bis einschließlich Schlusszeile. Pfeile zei
 
 ## Besonderheiten
 - `combatMethods` bündelt die Methoden in bisheriger Reihenfolge für `Object.assign(AI.prototype, …)`. Kein Modul importiert die Klasse.
-- `think()` ruft die Methoden auf. Zustand, `snapshot()` und `restoreMemory()` bleiben in `AI`.
+- `think()`: `snapshot()`, `strategize(s)`, Methoden. Zustand und `restoreMemory()` in `AI`; sie bindet sich ans Spiel (`bindAi`).
 - `game.mode.aiArmy` wählt `army` oder `conquestArmy`.
 - Konstanten je Feature mit Präfix in `js/data/ai.js` (`WAVE_*`, `AIR_*`, `CQ_*` …);
   Verhalten: `docs/prd/ki.md`, `docs/prd/ki-luft-stadt.md`.

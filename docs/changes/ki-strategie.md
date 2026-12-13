@@ -1,0 +1,1 @@
+**Strategieebene der KI** (KI, Normal und Schwer): Die KI wählt alle 20 s ein Ziel (ausbauen, Wirtschaft, Forschung, Luft, Angriff, verteidigen) und verschiebt damit Wellenschwelle, Reserve, FOB-Zahl, Forschung, Sparen auf Luftwaffe und Stadtausbau; im Angriff darf eine Welle auch eine gesehene gegnerische FOB nahe der Zone treffen. Leicht bleibt unverändert.

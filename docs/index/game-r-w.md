@@ -3,6 +3,7 @@
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/game/`. Pfade relativ zu `js/game/`.
 
 ## replay.js (Fortsetzung)
+- replayError(head, version) – Kopf einer Datei prüfen: null, wenn sie in dieser Version abspielbar ist, sonst…
 - checkBody(body) – Aufbau einer Datei prüfen (nach replayError): wirft eine Meldung bei kaputtem I…
 
 ## replayplay.js (3.5 KB)
@@ -152,4 +153,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 
 ## workshop.js (4.1 KB)
 - workshopUnit(u) – Fahrzeug, das in die Werkstatt darf: Boden, keine Infanterie
-- isWorkshop(game, e) – Fertige Fabrikhalle der Stadt (Ziel-Entity, Stufe ≥ 1): hat eine Werkstatt

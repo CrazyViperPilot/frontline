@@ -123,7 +123,7 @@ export const buildMethods = {
       if (g.teams[this.team].res.money >= UNITS.fobTruck.cost.money) {
         const b = this.pickProducer(s, 'fobTruck', BALANCE.queueMax - 1, false);
         if (b) this.trainNow(b, 'fobTruck');
-      } else if (!s.alarm) this.saveForFob = true;
+      } else if (!s.alarm && this.prio('fob') >= 1) this.saveForFob = true; // Strategie (AISTR): kein Sparen, wenn FOBs zurückstehen
     }
     for (const id of [...this.fobGoal.keys()]) if (!s.fobTrucks.some((u) => u.id === id)) this.fobGoal.delete(id);
     for (const u of s.fobTrucks) this.driveFobTruck(s, u);
@@ -393,7 +393,7 @@ export const buildMethods = {
     const g = this.game;
     const t = this.team;
     const cfg = this.cfg.fort;
-    if (!cfg.fobs || g.time < cfg.from || !s.home || !this.once('fort', FORT_EVERY)) return;
+    if (!cfg.fobs || g.time < cfg.from / this.prio('defense') || !s.home || !this.once('fort', FORT_EVERY)) return;
     const front = s.builtFobs.filter((f) => f !== s.home).sort((a, b) => dist(a.x, a.y, s.zone.x, s.zone.y) - dist(b.x, b.y, s.zone.x, s.zone.y))[0];
     const targets = [s.home, s.zoneFob?.built ? s.zoneFob : front].filter(Boolean).slice(0, cfg.fobs);
     const foe = g.foeSpawn(t);

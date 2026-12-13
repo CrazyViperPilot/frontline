@@ -22,7 +22,7 @@ const unitRow = (u) => [u.id, u.type, u.team, u.x, u.y, u.hp, u.alive, u.fuel, u
  * Neue Zustände nach dem Replay-Vertrag (docs/superpowers/specs/frontline6-replay.md): nur aufnehmen, wenn sie vom Standard abweichen,
  * damit Partien ohne das neue Merkmal dieselbe Prüfsumme behalten.
  */
-export function stateValue(game, ais = []) {
+export function stateValue(game, ais = boundAis(game)) {
   // Passagiere (Hubschrauber, Schützenpanzer, LKW, C-130) stehen nicht in game.units (alive = false bis zum Absetzen): als Liste am
   // Ende der Zeile ihres Trägers, nur wenn er welche hat
   const units = game.units.map((u) => (u.passengers?.length ? [...unitRow(u), u.passengers.map(unitRow)] : unitRow(u)));
@@ -33,7 +33,12 @@ export function stateValue(game, ais = []) {
     time: game.time,
     nextId: game.nextId,
     rng: game.rng.getState(),
-    ai: ais.map((a) => a.rng.getState()),
+    // je KI der Zufallszustand; mit eigenem Zustand (ai.stateValue(), Paket AISTR) [team, Zufall, Zustand]. Leicht ohne Strategie
+    // liefert null und bleibt beim bisherigen Eintrag (R3)
+    ai: ais.map((a) => {
+      const sv = a.stateValue?.() ?? null;
+      return sv === null ? a.rng.getState() : [a.team, a.rng.getState(), sv];
+    }),
     winner: game.winner,
     zone: [game.zone.owner, game.zone.contested, game.zone.counts],
     units,
@@ -46,7 +51,24 @@ export function stateValue(game, ais = []) {
   return v;
 }
 
-/** Prüfsumme des Spielzustands (ohne KI-Zustand: die Aufzeichnung im Spiel kennt die KI nicht). */
+// Bindung Spiel → KIs (Replay-Vertrag §5): außerhalb des Spielzustands, nicht im Spielstand. Jede KI bindet sich selbst
+// (Konstruktor und restoreMemory nach dem Laden), so nehmen Aufnahme und Wiedergabe dieselben KIs in die Prüfsumme.
+const BOUND = new WeakMap();
+
+/** KI an ihr Spiel binden (nach Team sortiert, je Team höchstens eine). */
+export function bindAi(game, ai) {
+  const list = (BOUND.get(game) ?? []).filter((a) => a.team !== ai.team);
+  list.push(ai);
+  list.sort((a, b) => a.team - b.team);
+  BOUND.set(game, list);
+}
+
+/** Die an `game` gebundenen KIs (leer ohne KI). */
+export function boundAis(game) {
+  return BOUND.get(game) ?? [];
+}
+
+/** Prüfsumme des Spielzustands samt gebundener KIs (Zufall und Strategie, Replay-Vertrag §5). */
 export function stateSum(game) {
   return digest(stateValue(game));
 }

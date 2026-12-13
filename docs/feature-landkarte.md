@@ -31,10 +31,10 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Bergepanzer (repariert Fahrzeuge im Umkreis) | `einheiten` | `game/recovery.js` | – | `recovery` |
 | Bomber B-2 (Bomben fallen aus der Flughöhe, Bombenanflug, Bombenteppich G) | `einheiten` | `game/combat.js` `bombPoint` | `game/aircraft.js` `bombRun`, `cmd/units.js`; Bild `render3d/fx3d.js` | `bomber` |
 | Kamikazedrohne | `einheiten` | `game/fpv.js` | – | `fpv` |
-| Minen des Pioniers | `einheiten` | `game/mines.js` | KI `ai/army/combat.js` | `sapper` |
+| Minen des Pioniers | `einheiten` | `game/mines.js` | KI `ai/army/mines.js` | `sapper` |
 | Fallschirmabsprung aus der C-130 | `einheiten` | `game/paradrop.js` | – | `paradrop` |
 | KI-Truppentransport (IFV, Luftlandung, Fallschirmjäger) | `ki-luft-stadt` | `ai/army/transport.js` | – | `ai-truppentransport` |
-| U-2 Höhenaufklärer | `einheiten` | `game/aircraft.js` | KI `ai/army/combat.js` | `u2` |
+| U-2 Höhenaufklärer | `einheiten` | `game/aircraft.js` | KI `ai/army/air.js` | `u2` |
 | Nebel und Sicht | `zone-gelaende` | `game/fog.js` | Bild `render/layers/fog.js` | `terrain`, `fogpaint` |
 | Gelände: Höhe, Hänge, Seen | `zone-gelaende` | `game/relief.js` | Bild `render/ground.js` | `relief`, `terrain` |
 | Fluss, Brücken, Furten | `zone-gelaende` | `game/river.js` | Bild `render/bridge.js` | `river` |
@@ -43,7 +43,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Props: Zäune, Militär, Industrie, Raffinerie, Zivil, Kriegsspuren (Sperren je Klasse, Deckung, Sicht) | `zone-objekte` | `game/props.js` | Werte `data/props.js`; Bild `render/mapprops.js` u. a. | `mapprops` |
 | Hohe Mauern halten Direktfeuer auf (Beton, Hesco, Mauer, Tor) | `zone-objekte` | `game/walls.js` | `game/combat.js`, `game/props.js` | `walls` |
 | Feldstellungen bauen, KI gräbt sich ein | `zone-objekte`, `ki` | `game/fieldwork.js` | KI `ai/army/cover.js`; Werte `PROPS.field`, `FIELD_*` | `fieldwork` |
-| Häuserkampf | `haeuserkampf` | `game/garrison.js` | KI `ai/army/combat.js`; Bild `render/layers/garrison.js` | `garrison`, `housefight` |
+| Häuserkampf | `haeuserkampf` | `game/garrison.js` | KI `ai/army/housefight.js`; Bild `render/layers/garrison.js` | `garrison`, `housefight` |
 | Festung: Gefechtsturm, Dachaufbau | `ressourcen-bau` | `game/tower.js` | KI `ai/army/build.js` | `tower`, `fortress-ai` |
 | Wetter und Jahreszeiten | `wetter-forschung` | `game/weather.js` | Bild `render/weatherfx.js` | `weather` |
 | Weihnachtsmodus (Deko, Bäume, Musik) | `wetter-forschung` | `render/christmas.js` | `game/weather.js`, `render3d/trees3d.js`, `audio/music.js` | `christmas` |
@@ -74,7 +74,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Einfuhr der Rohwaren, Güterbahnhof | `stadt-wirtschaft` | `game/transport.js` | `game/city/roadnet.js`; KI `ai/city/roads.js` | `import`, `flow` |
 | Industriepark der Stadt-KI | `ki-luft-stadt` | `ai/city/station.js` | `ai/city/park.js` | `industriepark` |
 | Fliegerhorst, F-16, F-22, Su-27, Anschluss | `stadt-luft` | `game/aircraft.js` | KI `ai/city/airbase.js`; Bild `render3d/airbase3d.js` | `airbase-bahn`, `airbase-einsatz`, `airbase-jets`, `airfield-link` |
-| Alarmrotte (Jets starten selbst gegen Luftziele) | `stadt-luft` | `game/scramble.js` | KI `ai/army/combat.js` `jets()` | `scramble` |
+| Alarmrotte (Jets starten selbst gegen Luftziele) | `stadt-luft` | `game/scramble.js` | KI `ai/army/air.js` `jets()` | `scramble` |
 | Wärmesuchraketen und Flares der Flugzeuge | `einheiten` | `game/heatseeker.js` | `game/combat.js`; Bild `render3d/fx3d.js` | `heatseeker` |
 | Luftschlag (Knopf im HUD, Taste H) | `stadt-luft` | `game/airstrike.js` | UI `hud/core.js`, `controller/modes.js` | `airstrike` |
 | Heliport als Landeplatz | `stadt-luft` | `game/helipad.js` | KI `ai/army/produce.js` | `helipad` |

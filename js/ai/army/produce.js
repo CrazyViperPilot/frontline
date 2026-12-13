@@ -294,7 +294,7 @@ export const produceMethods = {
   /**
    * Artillerie (Paket K2, angepasst in „KI-Artillerie an der Front“): ab ARTY_ARMY Kampfeinheiten je ein Mörsertrupp (höchstens
    * MORTAR_MAX, Preis + ARTY_MONEY) und ein Raketenwerfer (höchstens MLRS_MAX, ab Geld über ARTY_MONEY, damit produce() auf ihn spart).
-   * Alle indirekten Einheiten stehen hinter der Front (artillery() in combat.js) und schießen gezielt (artilleryFire).
+   * Alle indirekten Einheiten stehen hinter der Front (artillery() in artillery.js) und schießen gezielt (artilleryFire).
    */
   artyShares(s, add) {
     if ((s.combat?.length ?? 0) < ARTY_ARMY) return;

@@ -25,7 +25,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | BAS | 0 | Baseline, Bestandsaufnahme, Abnahmeziele | — | Opus + Haiku | S | FERTIG | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/busy-mccarthy-y1o3mn / 2026-12-13 | [Baseline](frontline6immersion-baseline.md); Budgets von Daniel freigegeben 2026-12-13; npm test 1458 grün (bf39634) |
 | ERR | 1 | Simulationsfehler sicher behandeln | BAS | Sonnet | M | OFFEN | — | — |
 | ART | 1 | Art Direction, Referenzszene, Licht-Basis | BAS | Opus + Sonnet | S | FERTIG | Antigravity, Entwurf/Abnahme / Branch antigravity/art-direction / 2026-12-13 | von Daniel freigegeben 2026-12-13; [Art Direction](../../prd/art-direction.md), 10 Bilder in [frontline6immersion-references/](frontline6immersion-references/) (3,14 MB gesamt); Licht-Basis v5.430 (6335c61); bench3d/Golden/metrics/econ zahlengleich; CI Test & KI-Partien grün |
-| AIREF | 1 | Kampf-KI modularisieren | BAS | Sonnet | M | OFFEN | — | — |
+| AIREF | 1 | Kampf-KI modularisieren | BAS | Sonnet | M | FERTIG | Codex, Umsetzung / codex/airef / 2026-12-13 | [Prüfnachweis](#airef-prüfnachweis) · 56 Methoden, Golden und Kennzahlen gleich |
 | UX | 1 | Bedienkonzept (UI-Vertrag); Frontlinie entfällt | BAS | Opus | S | FERTIG | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/cool-cori-iy42i2 / 2026-12-13 | [UI-Vertrag](../specs/frontline6-ux.md), [Skizze](../specs/frontline6-ux-mockup.html), [Frontlinie entfällt](../specs/frontline6-front.md); von Daniel freigegeben 2026-12-13 (M für die Lagekarte); npm test 1458 grün (a00b3fb) |
 | SND | 1 | Sound und Atmosphäre | BAS | Sonnet | M | OFFEN | — | — |
 | REPLAY | 1 | Replay-Lückenprüfung | BAS | Sonnet/Haiku | S | FERTIG | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/youthful-goldberg-as53si / 2026-12-13 | [Replay-Vertrag](../specs/frontline6-replay.md); Passagiere in der Prüfsumme (v5.429); npm test 1461 grün; metrics zahlengleich |
@@ -229,3 +229,57 @@ flowchart TD
 | 2026-12-13 | ART | Bildsprache in docs/prd/art-direction.md (§18, in PRD.md verlinkt), erweiterte Referenzszene (Zoom 2, Gefecht), ehrliche 6×3-Fotobewertung, Panzer/F-16-Referenz, Hex-Palette, rot-grün-sichere 4-Team-Markierungen (Machado Deuteranopie 0,400 statt 0,117; Protanopie 0,429 statt 0,102) und 10 kuratierte Referenz-/Sollbilder (je < 200 KB, Ordner 3,14 MB). Kleine Licht-Basis-Abstimmung (post3d.js, mood.js, BALANCE.post3d/gloss3d/shadows3d/lights3d: Nacht-Kontrast 0,08, weichere Vignette/Tilt-Shift, hellerer Mondschein/Spitzlichter, Nachtnebel max 0,38). Prüfbare Ziele für GEO, BLD, MAT, FX, GRADE. WARTET auf Daniels Freigabe von Dokument und Sollbildern | Antigravity, Entwurf/Abnahme | 275273c (v5.430); bench3d, Golden, metrics (Summe Stahl 7116/4243 … Pkt 68/6) und econ exakt zahlengleich zu BAS; 326/326 3D-/Render-/Doku-/Golden-/Altlasten-Tests + test:quick 45/45 grün; Browser desktop/tablet/phone 0 Fehler |
 | 2026-12-13 | GRP | Verbände als Spielzustand (`game.squads`, `js/game/squads.js`): Platz, Name, Mitglieder, Sollstärke je Typ, Formation, „manuell“, Status bereit/im Gefecht/geschwächt/füllt auf (Schwellen `BALANCE.squad`), Platz `auto` für AUTO. Befehle squadForm, squadMembers, squadRename, squadTarget, squadFormation, squadRecall, squadDisband; Tote fallen heraus, leerer Verband bleibt bis Auflösen. Spielstand ohne neues Format (alte Stände laden ohne Verbände), `stateValue.squads` nur mit Verbänden (Negativtests Vertrag §6). Oberfläche: Verbandsleiste (Chips, Plus-Chip, Halten 0,5 s, Kontextmenü), Verbandskarte (Telefon: Fenster über ⋯), Strg/Umschalt+Ziffer, Replay nur lesend. Smoke-Fotos desktop, tablet, phone, ipadair, ipadairhoch. WARTET auf Daniels Prüfung auf iPad und Telefon | Claude Code, Entwurf/Abnahme (Opus-Rolle) | npm test 1471 grün, 0 Fehlschläge; metrics-Summen und econ Minute 25 gleich der Baseline (Stahl 7116/4243, Ausbildung 160/154, Stadt 1327/1022; econ Seed 3 26,4/65,4 · 58/58 · 2276/3056) |
 | 2026-12-13 | ART | Daniel gibt Bildsprache (docs/prd/art-direction.md), Licht-Basis (v5.430) und Referenz-/Sollbilder frei → FERTIG. Folgepakete GEO, BLD, MAT, FX und GLB sind damit freigegeben | Daniel / eingetragen von Antigravity | 6335c61; docs/prd/art-direction.md; test:quick grün |
+| 2026-12-13 | AIREF | combat.js von 2335 auf 257 Zeilen, acht neue Module. 56 Methodenkörper und Reihenfolge identisch. | Codex, Umsetzung | 89f978e, b3a32aa, d7f77a0 · [Vorher/Nachher](#airef-prüfnachweis) · npm test 1468 grün |
+
+### AIREF-Prüfnachweis
+
+Ausgangsstand 6c22981, letzter Umbau d7f77a0. Je Schritt liefen `npm run test:fast` und die zehn Golden-Tests grün.
+Die Zwischenstände wurden in separaten Kopien mit ergänzter Asset-Liste und erzeugtem Index geprüft.
+Bei der Integration liefen `npm run index`, `npm run deadcode`, `npm run test:quick`, `npm run release` und `npm test`.
+Keine neuen ungenutzten Exporte in den geänderten Modulen. Spielstände, KI-Speicher und Referenzdateien blieben durch AIREF unverändert.
+
+Die Golden-Ausgabe ist bytegleich. Bei `npm run metrics` und `npm run econ` (25 Spielminuten, Seeds 3, 7, 11)
+unterscheidet sich ausschließlich die Laufzeit im Kopf. Alle Werte je Seed und Team stimmen überein.
+Die folgenden Ausgaben zeigen den isolierten Vergleich vor der Zusammenführung mit ART und GRP.
+
+#### Vorher
+
+```text
+node --test --test-reporter=dot test/golden.test.js
+..........
+
+npm run metrics
+
+> metrics
+> node tools/metrics.mjs
+
+KI-Kennzahlen (Blau/Rot), 15 min je Seed, 386 s:
+Seed 3: Stahl 2259/1707 · Mun 3703/2860 · Ausb 56/44 · Absch 79/70 · FOB 5/5 · Stadt 410/448 · Häuser 4/3 · Sturm 2/7 · Werkroute 2/2 · Luftabw 0/0 · Pkt 12/5
+Seed 7: Stahl 2134/1226 · Mun 4789/1859 · Ausb 57/54 · Absch 85/40 · FOB 5/3 · Stadt 455/289 · Häuser 10/1 · Sturm 0/0 · Werkroute 2/0 · Luftabw 0/1 · Pkt 30/1
+Seed 11: Stahl 2723/1310 · Mun 4779/2330 · Ausb 47/56 · Absch 73/44 · FOB 5/5 · Stadt 462/285 · Häuser 6/2 · Sturm 0/8 · Werkroute 2/2 · Luftabw 0/1 · Pkt 26/0
+Summe: Stahl 7116/4243 · Mun 13271/7049 · Ausb 160/154 · Absch 237/154 · FOB 15/13 · Stadt 1327/1022 · Häuser 20/6 · Sturm 2/15 · Werkroute 6/4 · Luftabw 0/2 · Pkt 68/6
+Selten, diesmal nicht genutzt: Befehl mortarTarget
+KI-Abdeckung: 76 Typen und Befehle genutzt; in tools/ai-gaps.mjs 51 selten, 13 nie
+Keine Ausreißer.
+```
+
+#### Nachher
+
+```text
+node --test --test-reporter=dot test/golden.test.js
+..........
+
+npm run metrics
+
+> metrics
+> node tools/metrics.mjs
+
+KI-Kennzahlen (Blau/Rot), 15 min je Seed, 289 s:
+Seed 3: Stahl 2259/1707 · Mun 3703/2860 · Ausb 56/44 · Absch 79/70 · FOB 5/5 · Stadt 410/448 · Häuser 4/3 · Sturm 2/7 · Werkroute 2/2 · Luftabw 0/0 · Pkt 12/5
+Seed 7: Stahl 2134/1226 · Mun 4789/1859 · Ausb 57/54 · Absch 85/40 · FOB 5/3 · Stadt 455/289 · Häuser 10/1 · Sturm 0/0 · Werkroute 2/0 · Luftabw 0/1 · Pkt 30/1
+Seed 11: Stahl 2723/1310 · Mun 4779/2330 · Ausb 47/56 · Absch 73/44 · FOB 5/5 · Stadt 462/285 · Häuser 6/2 · Sturm 0/8 · Werkroute 2/2 · Luftabw 0/1 · Pkt 26/0
+Summe: Stahl 7116/4243 · Mun 13271/7049 · Ausb 160/154 · Absch 237/154 · FOB 15/13 · Stadt 1327/1022 · Häuser 20/6 · Sturm 2/15 · Werkroute 6/4 · Luftabw 0/2 · Pkt 68/6
+Selten, diesmal nicht genutzt: Befehl mortarTarget
+KI-Abdeckung: 76 Typen und Befehle genutzt; in tools/ai-gaps.mjs 51 selten, 13 nie
+Keine Ausreißer.
+```

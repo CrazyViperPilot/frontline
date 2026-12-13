@@ -35,7 +35,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | BLD | 2 | Gebäude und Stadt | ART | Sonnet | M | OFFEN | — | — |
 | MAT | 2 | Einheiten und Materialien | ART | Sonnet | M | FERTIG | Claude Code, Umsetzung (Sonnet-Rolle) / Branch claude/serene-sagan-ofdxd1 / 2026-12-13 | [Art Direction §3–§7](../../prd/art-direction.md), [Einheiten](../../prd/einheiten.md); 6 Bilder `mat-…` in [frontline6immersion-references/](frontline6immersion-references/); bench3d stress im Budget; Golden/metrics/econ zahlengleich; von Daniel freigegeben 2026-12-13 |
 | FX | 2 | Gefechtsatmosphäre | ART | Sonnet | M | OFFEN | — | — |
-| GLB | 2 | Vorhandenen GLB-Piloten bewerten | ART | Sonnet | S | OFFEN | — | — |
+| GLB | 2 | Vorhandenen GLB-Piloten bewerten | ART | Sonnet | S | WARTET | Antigravity, Entwurf/Abnahme / Branch antigravity/glb / 2026-12-13 | [Prüfnachweis & Entscheidungsvorlage](#glb-prüfnachweis) · 4 Vergleichsfotos `glb-…` (Ordner 5,4 MB) · Empfehlung **(c) Pilot entfernen (No-Go)** · wartet auf Daniels Entscheidung |
 | GRP | 2 | Persistente Verbände | UX, WORK, REPLAY | Sonnet | L | FERTIG | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/admiring-planck-et2sos / 2026-12-13 | [Entwurf](../specs/frontline6-grp.md), [PRD §8b](../../prd/verbaende.md); Verbände im Spielzustand, 7 Befehle, Verbandsleiste und -karte v5.431; Golden/metrics/econ zahlengleich; von Daniel freigegeben 2026-12-13 |
 | AISTR | 2 | Strategische KI-Ebene | AIREF, UX, WORK, REPLAY | Opus + Sonnet | L | OFFEN | — | — |
 | GRADE | 3 | Grafik-Feinabstimmung | GEO, BLD, MAT, FX | Sonnet | M | OFFEN | — | — |
@@ -237,6 +237,7 @@ flowchart TD
 | 2026-12-13 | SND | Daniel gibt Ton und Atmosphäre frei → FERTIG. | Daniel / eingetragen von Codex | v5.433 · 5e34c6de · npm test 1482 grün · GitHub-Workflow „Test“ grün |
 | 2026-12-13 | GEO | Daniel gibt Terrain und Landschaft frei (Vorher/Nachher-Bilder `geo-…`, v5.434) → FERTIG. BLD kann starten. | Daniel / eingetragen von Antigravity | v5.434 · e932ebd · GitHub-Workflows „Test“ und „KI-Partien“ grün · test:quick 45 grün |
 | 2026-12-13 | PLAN | Daniel: Grenze des Referenzordners frontline6immersion-references/ von 5 MB auf 10 MB angehoben (je Bild weiter höchstens 300 KB) | Daniel / eingetragen von Claude Code | — |
+| 2026-12-13 | GLB | GLB-Pilot (`?modelle=glb`, `heavytank.js`, CC0 32kda/OpenGameArt) gegen gebauten Kampfpanzer (`armor.js` + MAT) gemessen: `bench3d stress` Z 1 Draw 110 → 110, Schatten 107 → 107, Dreiecke 496 301 → 493 701 (−2 600; Einzelmodell 1 358 vs 1 295 Tris, aber 1 652 → 3 006 Ecken +82 %, GPU-Puffer 67,6 → 116,0 KB +71,5 %, `stress` +83,3 KB); PWA-Dateigröße 19,3 + 3,1 KB roh / 11,4 KB gzip für 1 Panzer (~14× größer als `armor.js` je Fahrzeug). Optik & MAT: kein Dach-Formcode (`!type.includes('@')`), kein dunkler `#14181c`-Rand, kein `GUN`/`GLASS`-Kontrast, stilisierte Sci-Fi-Silhouette. Entscheidungsvorlage (a) Standard / (b) anderes schwaches Modell / (c) Pilot entfernen — Empfehlung **(c) Pilot entfernen (No-Go)**. Keine Codeänderung. WARTET auf Daniels Entscheidung | Antigravity, Entwurf/Abnahme | d6b0f1f · [GLB-Prüfnachweis](#glb-prüfnachweis) · 4 Fotos `glb-…` (Ordner 5,4 MB) · `test/meshunit.test.js` 2/2 & `test:quick` 45/45 grün |
 
 ### AIREF-Prüfnachweis
 
@@ -310,3 +311,34 @@ Vergleich je Abnahmeziel aus [art-direction.md §7](../../prd/art-direction.md) 
 | **GEO 2 – Mehrfarbige Wiese & weicher Schnee** | Sichtbare Kachelwiederholung in der Wiese, hartes `tuftLit`-Grieseln im Schnee | Gedrehte Dual-Scale-Details (512/787) ohne UV-Warp, mehrfarbige Bodenflecken, weiche Schneeverwehungen | `geo-seed7-tag-basis-z2.jpg`, `geo-seed7-schnee-mitte-z2.jpg` vs. `art-seed7-tag-basis-z2.jpg` |
 | **GEO 3 – Übergänge Wiese/Weg/Baumfuß** | Harte Kanten an Straßen, Grundstücken und Baumstämmen; Gras auf Betonhöfen | Zweistufiger Bankett-Saum (inkl. Winter), Asphalt-Patina, bilineare Grasmaske mit `lotCover` (inkl. Regierungsviertel), Baumfuß-Büschel + TreeBase (ab Zoom 0,85), Sapling-Fuß & Fels-AO | `geo-seed7-tag-mitte-z2.jpg`, `geo-seed7-herbst-mitte-z2.jpg` vs. `art-seed7-tag-mitte-z2.jpg` |
 | **GEO 4 – Budget & Detailstufen** | `seed7-mitte` Z1 101 Draw / 357 498 Tris, Z0,5 158 / 768 315; `wald` Z1 35 / 486 903, Z0,5 88 / 511 881; `winter-bruecke` Z0,5 Upl/B 8,00 | `seed7-mitte` Z1 102 Draw / 358 458 Tris (+0,27 %), Z0,5 158 / 768 315 (0 %); `wald` Z1 36 / 491 871 (+1,02 %), Z0,5 88 / 511 881 (0 %); `winter-bruecke` Z0,5 Upl/B 8,00 (0 %); Schatten `high` und `mid` unverändert; Detailstufe Niedrig unverändert (`grass3d` 0 Calls, `TreeBase` aus, `uSpots`/`uFringe` 0) | `bench3d --json` (`shadows=high` und `mid`), `test/grass3d.test.js`, Golden/metrics/econ zahlengleich |
+
+### GLB-Prüfnachweis
+
+Bewertung des vorhandenen Piloten (`?modelle=glb`, `js/render/units/meshunit.js`, `js/render/units/mesh/heavytank.js`, `tools/glb2mesh.mjs`) gegen den gebauten Kampfpanzer (`js/render/units/armor.js` nach MAT).
+
+#### 1. Messwerte (Geometrie, `bench3d stress` mit `shadows=high`, Dateigröße, Lizenz)
+
+| Kennzahl | Gebaut (`tank`, `armor.js` + MAT) | GLB-Pilot (`tank@glb`, `?modelle=glb`) | Differenz / Bewertung |
+|---|---:|---:|---|
+| Dreiecke Einzelmodell (Wanne + Turm) | 1 358 (828 + 530) | 1 295 (688 + 607) | −63 (−4,6 %) |
+| Ecken Einzelmodell (`solidsToGeometry`) | 1 652 (1 088 + 564) | 3 006 (1 448 + 1 558) | **+1 354 (+82,0 %)** |
+| GPU-Geometriepuffer Einzelmodell | 67,6 KB | 116,0 KB | **+48,4 KB (+71,5 %)** |
+| `bench3d stress` Z 1 stehend (20 Panzer + 20 Wracks) | 110 Draw · 107 Schatten · 496 301 Tris · 18,02 MB · 24 Upl/B | 110 Draw · 107 Schatten · 493 701 Tris · 18,10 MB · 24 Upl/B | Draw/Upl gleich; −2 600 Tris; **+83,3 KB GPU** |
+| `bench3d stress` Z 0,5 stehend | 154,2 Draw · 152,2 Schatten · 793 487 Tris · 25,20 MB | 154,2 Draw · 152,2 Schatten · 790 887 Tris · 25,28 MB | Draw gleich; kein eigenes Mesh-LOD |
+| PWA-Dateigröße (`sw.js` Precache) | `armor.js` (5 Fahrzeuge): 11,2 KB roh / 3,5 KB gzip (~0,7 KB/Fzg.) | `heavytank.js` + `meshunit.js`: 22,4 KB roh / 11,4 KB gzip (1 Panzer) | **~14× größer** (gzip je Fahrzeug); `glb2mesh.mjs` 14,4 KB (Dev) |
+| MAT-Integration (Tarnung, Marker, Schmutz) | Dach-Formcode (`▲ ◆ ■ ●`), dunkler Rand `#14181c`, `GUN`/`METAL`/`GLASS`, `aDirt` | Kein Dach-Formcode (`!type.includes('@')`), kein `#14181c`-Rand (`mix`), nur 3 Flat-Farben (Rohr in Tarnfarbe), `aDirt` aktiv | Klarer Rückschritt bei Lesbarkeit & Rot-Grün-Sicherheit |
+| Lizenz & Herkunft im Repo | Eigenbau (Repo-Code) | Dokumentiert im Kopf & JSON von `heavytank.js`: „Heavy Tank (extra low poly RTS)“ von 32kda (OpenGameArt), **CC0**, keine `.glb`-Binärdatei im Repo | Lizenz sauber belegt |
+
+#### 2. Vergleichsfotos (`frontline6immersion-references/`, Seed 7, Detailstufe Hoch, 4 Teams)
+
+- [glb-unitpreview.jpg](frontline6immersion-references/glb-unitpreview.jpg) (142 KB): 3D-Einheitenschau `tank` vs. `tank@glb` (8 Winkel, 60°, alle 4 Teams, Ausstellung, Spielgröße).
+- [glb-vergleich-z0.5.jpg](frontline6immersion-references/glb-vergleich-z0.5.jpg) (155 KB): Nebeneinander im Spiel bei **Zoom 0,5** mit MAT-Markern.
+- [glb-vergleich-z1.jpg](frontline6immersion-references/glb-vergleich-z1.jpg) (144 KB): Nebeneinander im Spiel bei **Zoom 1** mit MAT-Markern.
+- [glb-vergleich-z2.jpg](frontline6immersion-references/glb-vergleich-z2.jpg) (127 KB): Nebeneinander im Spiel bei **Zoom 2** mit MAT-Markern.
+
+#### 3. Entscheidungsvorlage an Daniel
+
+- **(a) Als Standard übernehmen:** Nicht empfohlen. Der gebaute Kampfpanzer ist laut [art-direction.md §2](../../prd/art-direction.md) die gelungene Referenz; `tank@glb` wirkt stilisiert (Rammbügel, Rundturm, Rohr in Rumpffarbe), bricht mit der mitteleuropäischen Bildsprache, verbraucht mehr GPU-Puffer und 14× mehr PWA-Volumen und verliert im aktuellen Stand MAT-Dachzeichen und Kontrastrand.
+- **(b) Für ein anderes schwaches Modell nutzen:** Kein klarer Kandidat nach [art-direction.md §2](../../prd/art-direction.md). Die dort genannten Einheiten-Schwächen (Spielzeugfarben, Infanterie-Uniformen, fehlender Bodenschmutz) hat MAT bereits behoben; Infanterie braucht zudem Geh-Frames (von `glb2mesh.mjs` nicht unterstützt), und Garten-Kugelbäume gehören zu BLD (mit Winterregeln).
+- **(c) Pilot entfernen (No-Go) — Empfehlung:** `?modelle=glb`, `meshunit.js`, `mesh/heavytank.js`, `test/meshunit.test.js` (und optional `tools/glb2mesh.mjs`) entfernen. Spart 22,4 KB roh (11,4 KB gzip) im PWA-Cache und beseitigt Sonderfälle (`wound`, `VARIANTS`, `!type.includes('@')`) ohne Optik- oder Leistungsverlust. Alternativ bei No-Go nur dokumentiert abschließen und Pilot unberührt lassen, falls Daniel das Experiment behalten will.
+

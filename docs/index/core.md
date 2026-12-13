@@ -2,20 +2,28 @@
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/`, `js/audio/`, `js/core/`, `js/editor/`. Pfade relativ zu `js/`.
 
-## audio/engine-scene.js (3.3 KB)
+## audio/engine-scene.js (3.7 KB)
 - surfaceAt(game, x, y) – Hörbarer Untergrund am Kontaktpunkt
 - jetAcoustics(game, camera, u) – Tonhöhenfaktor aus der Bewegung zum Kamerafokus und Reflexionsanteil über bebau…
+- cityPresence(game, camera, team) – Verkehr bei eigenen Stadtgebäuden und neutralen Häusern
 
-## audio/engines.js (15 KB)
+## audio/engines.js (16 KB)
 - class Engines – Positionsgebundene Fahrzeugstimmen mit begrenzter Zahl je Bauart
-  - constructor(ctx, out)
+  - constructor(ctx, out, budget)
   - update(units, locate, scene) – Die im Ausschnitt lautesten Einheiten auswählen und bestehende Stimmen möglichs…
   - silence(immediate) – Dauertöne beim Unterbrechen der Partie ausblenden
 
-## audio/music.js (15 KB)
+## audio/mix.js (2.5 KB)
+- MIX – Gemeinsame Mischpultwerte für WebAudio (§14)
+- class NodeBudget – Pro AudioContext ein Zähler
+  - take(count, reserve)
+  - free(nodes)
+  - watch(sources, gain) – Ein Instrument kann mehrere Quellen an einem gemeinsamen Pegel haben
+
+## audio/music.js (16 KB)
 - BATTLE_TYPES – Kampfeffekte (game.effects), die als Gefecht zählen: Schuss, Mündung, Einschlag…
 - class Music
-  - constructor(ctx, noise, level) – `ctx`: AudioContext; `noise`: Rausch-Puffer (von Sound erzeugt)
+  - constructor(ctx, noise, level, budget) – `ctx`: AudioContext; `noise`: Rausch-Puffer (von Sound erzeugt)
   - build() – Ausgänge: Musik-Bus direkt zum Ausgang (nicht durch den Kompressor der Geräusch…
   - reset() – Neues Spiel: Lage und Ring zurücksetzen (die Spielzeit beginnt bei 0)
   - setLevel(v)
@@ -34,23 +42,23 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - chime(freq, t) – Glockenspiel/Celesta (Weihnachtsmelodie): Sinus-Grundton mit hellem Oktav-Obert…
   - sleigh(t, accent) – Schellenkranz (Weihnachtsgefecht): kurzes helles Rauschen durch das hohe Bandfi…
 
-## audio/sound.js (33 KB)
+## audio/sound.js (36 KB)
 - SOUND_KEY
 - loadLevel(kind) – Lautstärke-Regler 0–1 aus dem Speicher (Standard: Geräusche 80 %, Musik 50 %)
 - saveLevel(kind, v) – Regler 0–1 speichern (als Prozent)
 - class Sound
   - constructor({ ctx = null }) – `ctx`: nur für Tests (fertiger AudioContext, z. B. OfflineAudioContext)
   - unlock() – Muss aus einer Nutzergeste kommen (Tippen, Taste): erzeugt den AudioContext und…
-  - attach(game, camera, team) – Spiel anbinden (Kamera für Stereo-Position und Entfernung)
+  - attach(game, camera, team, mood) – Spiel anbinden (Kamera für Stereo-Position und Entfernung)
   - detach()
   - setOn(on, save)
   - setLevel(kind, v) – Lautstärke-Regler 0–1: 'sfx' Geräusche, 'music' Musik
   - getLevel(kind)
-  - applyLevels() – Regler auf die Ausgänge legen (Geräusche: Hauptpegel = MASTER × Regler; Musik:…
+  - applyLevels() – Regler auf die Ausgänge legen (Geräusche: Hauptpegel = MIX.master × Regler; Mus…
   - toggle()
   - build()
   - buildAmbience() – Wettergeräusche für Regen und Wind, deren Pegel weich überblenden
-  - setLevels(rain, wind) – Pegel der Wettergeräusche weich überblenden
+  - setLevels(rain, wind, snow, city) – Pegel der Wettergeräusche weich überblenden
   - stopAmbience(immediate) – Dauergeräusche ausblenden und beim nächsten laufenden Bild neu berechnen
   - rv()
   - bus(vol, pan, clarity, world) – Ausgang mit Lautstärke, Stereo-Position und optionaler Entfernungsdämpfung

@@ -84,7 +84,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## start-account.js (1.7 KB)
 - wireStartAccount(root, wallet, saves) – Konto im Startmenü: `wallet` und `saves` sind createWallet/createSaves aus star…
 
-## start-html.js (15 KB)
+## start-html.js (16 KB)
 - startHtml() – Das ganze Startmenü (Abschnitt „menu start“)
 
 ## start-maps.js (6.1 KB)

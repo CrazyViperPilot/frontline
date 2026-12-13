@@ -19,17 +19,21 @@ export const infoMethods = {
     const c = this.controller;
     const sel = c.selected();
     const hint = c.hint();
+    let slot = null;
     let html = hint ? `<div class="hint">${esc(hint)}</div>` : '';
     if (!sel.length) {
       html +=
         '<div class="empty">Nichts ausgewählt</div>' +
         '<div class="muted small">Klick wählt, Rahmen für mehrere, Rechtsklick befiehlt. F1 zeigt alle Tasten.</div>';
+    } else if ((slot = c.currentSlot()) !== null && (c.squadAt(slot) || sel.length > 1)) {
+      html += this.squadCard(slot); // Verbandskarte (Paket GRP): genau ein Platz gewählt
     } else if (sel.length === 1) {
       html += sel[0].kind === 'unit' ? this.unitInfo(sel[0]) : this.buildingInfo(sel[0]);
     } else {
       html += this.multiInfo(sel);
     }
     if (this.spawnEl.contains(document.activeElement)) return; // Dropdown ist offen: das Feld nicht neu aufbauen
+    this.root.classList.toggle('sq-card', slot !== null && html.includes('class="sqcard"'));
     if (html !== this.selHtml) {
       this.selHtml = html;
       this.selEl.innerHTML = html;

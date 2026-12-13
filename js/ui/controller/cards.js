@@ -215,9 +215,9 @@ export const cardMethods = {
         reason: 'Keine Einheit gewählt',
         action: () => this.stop(),
       }),
-      entry(FORMATION_NAMES[this.formation], 'F', {
-        tip: 'Formation (F): Locker, Linie, Keil oder Kolonne für Marsch- und Angriffsbefehle. Panzer vorn, Infanterie dahinter; die Gruppe hält das Tempo der langsamsten Einheit.',
-        active: this.formation !== 'loose',
+      entry(FORMATION_NAMES[this.moveFormation()], 'F', {
+        tip: 'Formation (F): Locker, Linie, Keil oder Kolonne für Marsch- und Angriffsbefehle. Panzer vorn, Infanterie dahinter; die Gruppe hält das Tempo der langsamsten Einheit. Bei gewähltem Verband gilt sie für den Verband.',
+        active: this.moveFormation() !== 'loose',
         enabled: units.filter((u) => !u.def.air).length >= 2,
         reason: 'Formation braucht mindestens zwei Bodeneinheiten',
         action: () => this.cycleFormation(),

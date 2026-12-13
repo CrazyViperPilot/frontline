@@ -19,6 +19,7 @@ Der Änderungsverlauf steht in [docs/changelog.md](docs/changelog.md) (nur bei B
 | 7 | Häuserkampf | [haeuserkampf.md](docs/prd/haeuserkampf.md) | Häuser besetzen, Stürmen, Ausbau zur Stellung, Zonengewicht, Ruinen als Deckung, Feuerbereich zur Straße, KI im Häuserkampf |
 | 7 | Wetter, Jahreszeiten, Forschung | [wetter-forschung.md](docs/prd/wetter-forschung.md) | Wetterlagen und ihre Wirkung, Jahreszeiten; Forschungsbaum mit 10 Stufen und 11 Strängen nach Einheiten |
 | 8, 9 | Steuerung, Oberfläche | [steuerung-oberflaeche.md](docs/prd/steuerung-oberflaeche.md) | Tasten und Befehle, HUD, Befehlskarte, Anzeigen, Iso-Ansicht, Endbildschirm |
+| 8b | Formationen, Verbände | [verbaende.md](docs/prd/verbaende.md) | Formationen, Gruppen, Verbandsleiste und Verbände (Sollstärke, Status) |
 | 9a | Karten, Editor | [karten-editor.md](docs/prd/karten-editor.md) | Zufallskarten und Karteneditor |
 | 10 | KI-Gegner | [ki.md](docs/prd/ki.md) | Verhalten der KI je Thema: Schwierigkeit, Bauen, Ausbildung, Logistik, Angriff, Aufklärung, Eroberung |
 | 10 | KI-Gegner: Luft, Stadt | [ki-luft-stadt.md](docs/prd/ki-luft-stadt.md) | Luft (Drohnen, Hubschrauber, Jets, Fliegerhorst), Truppentransport, Stadt-KI |

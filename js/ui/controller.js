@@ -9,7 +9,6 @@ import { canGarrison } from '../game/garrison.js';
 import { isWorkshop, workshopUnit } from '../game/workshop.js';
 import { CITY } from '../data/city.js';
 import { canCarry } from '../game/crates.js';
-import { FORMATIONS, FORMATION_NAMES } from '../game/formation.js';
 import { deckDist } from '../game/river.js';
 import { unitLift, buildingHeight, TOWN_H } from '../render/iso.js';
 import { commandOf } from '../game/commands.js';
@@ -17,10 +16,10 @@ import { isCarrier } from './controller/util.js';
 import { MODES } from './controller/modes.js';
 import { cardMethods } from './controller/cards.js';
 import { targetMethods } from './controller/targets.js';
+import { squadMethods } from './controller/squads.js';
 import { houseTall } from '../render/maptown.js';
 
 const DOUBLE_MS = 350; // Doppelklick auf einen Typ = alle dieses Typs im Bild
-const GROUP_DOUBLE_MS = 500; // Gruppentaste zweimal = Kamera hin
 const PICK_PX = 16; // Trefferradius in Bildschirm-Pixeln
 
 /**
@@ -47,7 +46,7 @@ export class Controller {
       dragBox: null,
       hoverId: 0,
       moveMarker: null,
-      groups: {},
+      groups: {}, // Steuergruppen (nur Oberfläche): Platz → Ids; Verbände stehen im Spiel (controller/squads.js)
     };
     this.placeType = null; // Gebäudetyp im Modus place
     this.fieldKind = null; // Art der Feldstellung im Modus field (PROPS.field.kinds)
@@ -361,38 +360,6 @@ export class Controller {
     this.view.selection.clear();
   }
 
-  assignGroup(n) {
-    const ids = this.selected().map((e) => e.id);
-    if (!ids.length) {
-      this.message(`Gruppe ${n}: nichts ausgewählt`);
-      return;
-    }
-    this.view.groups[n] = ids;
-    this.message(`Gruppe ${n} gespeichert`);
-  }
-
-  /** Gruppe wählen. Liefert true, wenn dieselbe Gruppentaste kurz nochmal gedrückt wurde (Kamera hin). */
-  selectGroup(n) {
-    const now = performance.now();
-    const dbl = !!this.lastGroup && this.lastGroup.n === n && now - this.lastGroup.t < GROUP_DOUBLE_MS;
-    this.lastGroup = { n, t: now };
-    const stored = this.view.groups[n];
-    if (!stored) {
-      this.message(`Gruppe ${n} ist leer`);
-      return false;
-    }
-    const ids = stored.filter((id) => this.game.getEntity(id));
-    if (!ids.length) {
-      delete this.view.groups[n];
-      this.message(`Gruppe ${n} ist leer`);
-      return false;
-    }
-    const sel = this.view.selection;
-    sel.clear();
-    for (const id of ids) sel.add(id);
-    return dbl;
-  }
-
   // ---- Klicks und Befehle -------------------------------------------------------
 
   /** Linksklick auf die Welt, je nach Modus: Platzieren, Ziel, Auswahl (mit Doppelklick). */
@@ -570,7 +537,7 @@ export class Controller {
       this.issue({ type: 'attack', ids, targetId: target.id });
       return;
     }
-    const r = this.issue({ type: 'move', ids, x: wx, y: wy, formation: this.formation, ...(shift ? { queue: true } : {}) });
+    const r = this.issue({ type: 'move', ids, x: wx, y: wy, formation: this.moveFormation(), ...(shift ? { queue: true } : {}) });
     if (r.ok) this.moveMarker(wx, wy, r.slots);
   }
 
@@ -624,12 +591,6 @@ export class Controller {
   /** Zielmarke; slots = Zielplätze der einzelnen Einheiten (Formation), als Punkte gezeichnet. */
   moveMarker(x, y, slots = null) {
     this.view.moveMarker = { x, y, t: performance.now(), slots: slots && slots.length > 1 ? slots : null };
-  }
-
-  /** Nächste Formation (Locker → Linie → Keil → Kolonne). */
-  cycleFormation() {
-    this.formation = FORMATIONS[(FORMATIONS.indexOf(this.formation) + 1) % FORMATIONS.length];
-    this.message(`Formation: ${FORMATION_NAMES[this.formation]}`);
   }
 
   /** IDs der gewählten Bauer, die `type` bauen dürfen (Baufahrzeug: alles, Infanterie: Mauer/Tor). */
@@ -729,4 +690,4 @@ export class Controller {
   }
 }
 
-Object.assign(Controller.prototype, cardMethods, targetMethods);
+Object.assign(Controller.prototype, cardMethods, targetMethods, squadMethods);

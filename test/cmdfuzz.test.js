@@ -89,6 +89,13 @@ const TEMPLATES = {
   rally: { buildingId: 'trainer', x: 'x', y: 'y' },
   demolish: { buildingId: 'building_' },
   setDifficulty: { difficulty: 'difficulty' },
+  squadForm: { slot: 'slot', ids: 'ids', name: 'squadName' },
+  squadMembers: { slot: 'slot', ids: 'ids', op: 'squadOp' },
+  squadRename: { slot: 'slot', name: 'squadName' },
+  squadTarget: { slot: 'slot', target: 'squadTarget', now: 'bool' },
+  squadFormation: { slot: 'slot', formation: 'formation' },
+  squadRecall: { slot: 'slot' },
+  squadDisband: { slot: 'slot' },
 };
 
 /** Spiel mit allen Schaltern, je einer Einheit jeder Sorte für Blau, etwas Vorlauf und einer fliegenden Granate. */
@@ -165,6 +172,10 @@ function makeGen(g, dead, rng) {
     formation: () => choose(['wedge', 'line', 'loose', undefined]),
     difficulty: () => choose(['easy', 'normal', 'hard']),
     small: () => choose([1, 2]),
+    slot: () => choose([0, 1, 2, 3, 9]),
+    squadOp: () => choose(['set', 'add', 'remove']),
+    squadName: () => choose(['Panzerspitze', '', ' x ', 'ü'.repeat(30), undefined]),
+    squadTarget: () => ({ [choose(Object.keys(UNITS))]: choose([0, 1, 3]), rifleman: 2 }),
     fieldKind: () => choose([...Object.keys(PROPS.field.kinds), 'fence_wood']),
     rot8: () => choose([0, 3, 7, 9, -1, 2.5]),
     bool: () => rng.next() < 0.5,

@@ -26,7 +26,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - update(force)
   - destroy()
 
-## controller.js (29 KB)
+## controller.js (28 KB)
 - UI_MODES – für Tests
 - class Controller
   - constructor(game, team, camera)
@@ -56,13 +56,10 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - selectSameType(id) – Alle eigenen Einheiten dieses Typs im sichtbaren Ausschnitt
   - clear()
   - cancel() – Esc: laufenden Modus beenden, sonst Auswahl aufheben
-  - assignGroup(n)
-  - selectGroup(n) – Gruppe wählen
   - leftClickWorld(wx, wy, shift, pointer) – Linksklick auf die Welt, je nach Modus: Platzieren, Ziel, Auswahl (mit Doppelkl…
   - rightClick(wx, wy, shift) – Rechtsklick: Bewegen (mit Shift: Wegpunkt anhängen), Angriff (auf Gegner), Samm…
   - orderOnOwnBuilding(b, units) – Rechtsklick auf eigenes Gebäude
   - moveMarker(x, y, slots) – Zielmarke; slots = Zielplätze der einzelnen Einheiten (Formation), als Punkte g…
-  - cycleFormation() – Nächste Formation (Locker → Linie → Keil → Kolonne)
   - builderIds(type) – IDs der gewählten Bauer, die `type` bauen dürfen (Baufahrzeug: alles, Infanteri…
   - carriedFor(type) – Bauen nur Soldaten (zahlen aus getragenem Baumaterial, nur im Bauradius einer F…
   - updatePointer(wx, wy) – Vorschau aktualisieren: Hover-Ziel, Platzierung, Mauerzug
@@ -87,7 +84,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - draw(f) – Graph als SVG: Spaltenköpfe, Linien (Breite = Menge je s), Knoten
   - destroy()
 
-## helptext.js (35 KB)
+## helptext.js (36 KB)
 - KEYS
 
 ## hud.js (0.8 KB)
@@ -113,7 +110,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - nextBuilder() – J / Knopf „Bauer“: nächstes Baufahrzeug wählen und Kamera darauf
   - nextIdleTruck() – V / Knopf „LKW“: nächsten untätigen LKW wählen und Kamera darauf
   - goHome()
-  - selectGroupKey(n) – Gruppentaste: zweimal kurz hintereinander = Kamera auf die Gruppe
+  - selectGroupKey(n, add) – Gruppentaste: zweimal kurz hintereinander = Kamera auf die Gruppe; add (Shift):…
   - onKeyDown(e)
 
 ## mapstore.js (1.8 KB)
@@ -212,3 +209,4 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - remoteEnabled() – Ist der Webspace eingeschaltet (angemeldet oder noch nicht geprüft)?
 - apiRequest(url, body) – Anfrage an eine API-Adresse (Cookie wird mitgeschickt), z. B. ACCOUNT_URL mit {…
 - accountRequest(body) – Anfrage an api/auth.php (Konto)
+- setNickname(nickname) – Nickname im Konto setzen (leer oder null = keiner; seit KO4)

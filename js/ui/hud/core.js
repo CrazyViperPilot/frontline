@@ -1,6 +1,6 @@
 // HUD, Klasse Hud: Aufbau (Vorlage, Zustand), Klicks, Takt (höchstens alle 200 ms) und Abbau. Die Anzeigen hängen als Methodengruppen an
 // (Object.assign, Muster wie js/render/layers/core.js): Kopfleiste (top.js), Infofeld (info.js), Stadt-Infofeld (cityinfo.js),
-// Befehlskarte (commands.js), Meldungen (messages.js). Schreibt das DOM nur, wenn sich der HTML-Text geändert hat.
+// Befehlskarte (commands.js), Meldungen (messages.js), Verbandsleiste und Verbandskarte (squadbar.js). Schreibt das DOM nur, wenn sich der HTML-Text geändert hat.
 import { BALANCE } from '../../data/balance.js';
 import { flagLabel } from '../../game/conquest.js';
 import { RES_KEYS, DOM_EVERY, esc } from './common.js';
@@ -9,6 +9,7 @@ import { infoMethods } from './info.js';
 import { cityInfoMethods } from './cityinfo.js';
 import { commandMethods } from './commands.js';
 import { messageMethods } from './messages.js';
+import { squadBarMethods } from './squadbar.js';
 
 export class Hud {
   /**
@@ -85,6 +86,7 @@ export class Hud {
     root.addEventListener('change', this.onChange);
     this.onClick = (e) => this.click(e);
     root.addEventListener('click', this.onClick);
+    this.initSquadBar(); // Verbandsleiste (Paket GRP)
   }
 
 
@@ -139,6 +141,7 @@ export class Hud {
         </div>
         ${g.conquest ? `<div class="flag-strip" role="group" aria-label="Kamera auf Flagge zentrieren"><div class="flag-buttons">${flags}</div></div>` : ''}
       </header>
+      <div class="squadbar" data-squadbar role="toolbar" aria-label="Gruppen und Verbände"></div>
       <div class="msgs" data-msgs></div>
       <div class="bottom">
         <div class="panel mm iso"><canvas aria-label="Übersicht"></canvas></div>
@@ -171,7 +174,12 @@ export class Hud {
   click(e) {
     const act = e.target.closest('[data-act]');
     if (act) {
-      if (act.dataset.act === 'speed') this.app.cycleSpeed?.();
+      if (act.dataset.act === 'slot') this.slotClick(Number(act.dataset.slot), e.shiftKey);
+      else if (act.dataset.act === 'slotplus') {
+        this.controller.plusGroup();
+        this.refresh();
+      } else if (act.dataset.act === 'sq') this.squadAction(act.dataset.sq, Number(act.dataset.slot));
+      else if (act.dataset.act === 'speed') this.app.cycleSpeed?.();
       else if (act.dataset.act === 'pause') this.app.togglePause?.();
       else if (act.dataset.act === 'help') this.app.toggleHelp?.();
       else if (act.dataset.act === 'builder') this.app.nextBuilder?.();
@@ -220,6 +228,7 @@ export class Hud {
     if (!force && now - this.lastDom < DOM_EVERY) return;
     this.lastDom = now;
     this.updateTop();
+    this.updateSquadBar();
     this.updateSelection();
     this.updateCommands();
     this.updateIdleTrucks();
@@ -243,6 +252,7 @@ export class Hud {
 
 
   destroy() {
+    this.destroySquadBar();
     this.root.removeEventListener('click', this.onClick);
     this.root.removeEventListener('change', this.onChange);
     this.root.innerHTML = '';
@@ -250,4 +260,4 @@ export class Hud {
   }
 }
 
-Object.assign(Hud.prototype, topMethods, infoMethods, cityInfoMethods, commandMethods, messageMethods);
+Object.assign(Hud.prototype, topMethods, infoMethods, cityInfoMethods, commandMethods, messageMethods, squadBarMethods);

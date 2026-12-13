@@ -44,7 +44,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - gauge(label, val, max, color) – Zeile „Name · Balken · Zahl / Obergrenze“ (Einheiten: Munition, Treibstoff, Lad…
 - storeRow(label, val, cap, color) – Lagerzeile einer FOB: Sorte, Balken, Zahl / Obergrenze
 
-## core.js (12 KB)
+## core.js (13 KB)
 - class Hud
   - constructor(root, game, team, controller, app)
   - template()
@@ -56,7 +56,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - refresh()
   - destroy()
 
-## info.js (14 KB)
+## info.js (15 KB)
 - infoMethods
   - updateSelection()
   - updateSpawnPick(sel) – Eroberung: Auswahlliste „Neue Einheiten erscheinen“ für gewählte eigene Ausbild…
@@ -77,6 +77,24 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - pushMessage(text, pos) – Meldung anzeigen (höchstens 5, je 6 s)
   - renderMsgs()
   - expire(now)
+
+## squadbar.js (14 KB)
+- STATUS_GLYPH – Zeichen je Status (immer mit Farbe zusammen, Rot-Grün-Schwäche; Farben in css/s…
+- squadBarMethods
+  - initSquadBar()
+  - destroySquadBar()
+  - squadNeedsCare(sq, units) – Hinweispunkt (UX §3): geschwächt ohne Auffüllen, ein Mitglied ohne Munition ode…
+  - chipHtml(slot, cur) – Ein Chip der Leiste
+  - updateSquadBar()
+  - slotClick(n, shift) – Klick auf einen Chip: wählen (Shift: dazu), zweimal = Kamera hin
+  - openSquadMenu(n, chip) – Menü eines Platzes (Rechtsklick bzw. Halten); beim Ansehen eines Replays keines
+  - closeSquadMenu()
+  - showRename(n) – Feld zum Umbenennen im Menü
+  - commitRename(inp)
+  - squadAction(act, n) – Knöpfe aus Menü und Verbandskarte (data-act="sq", data-sq, data-slot)
+  - openSquadWindow(n) – Telefon: ganze Verbandskarte als Fenster (UX §4)
+  - closeSquadWindow()
+  - squadCard(n) – Verbandskarte (Verband) bzw. Gruppenkarte für Platz n; ersetzt das Infofeld, so…
 
 ## top.js (8.2 KB)
 - topMethods

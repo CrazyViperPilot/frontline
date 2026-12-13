@@ -33,6 +33,7 @@ import { cmdMove, cmdAttack, cmdDeploy, cmdMortarTarget, cmdRally, cmdSpawnAt } 
 import { cmdBuild, cmdBuildWall, cmdDemolish } from './cmd/build.js';
 import { cmdTrain, cmdCancelTrain } from './cmd/train.js';
 import { earn } from './ledger.js';
+import { cmdSquadForm, cmdSquadMembers, cmdSquadRename, cmdSquadTarget, cmdSquadFormation, cmdSquadRecall, cmdSquadDisband } from './squads.js';
 
 const fail = (reason) => ({ ok: false, reason });
 
@@ -128,6 +129,14 @@ export const COMMANDS = {
   shellRoad: { run: cmdShellRoad, drives: true, sound: true },
   attackProp: { run: cmdAttackProp, drives: true, sound: true }, // Zaun, Mauer, Container … beschießen (propfire.js)
   clearRubble: { run: cmdClearRubble, drives: true, sound: true },
+  // Verbände (Paket GRP, squads.js): geführte Steuergruppen im Spielzustand
+  squadForm: { run: cmdSquadForm },
+  squadMembers: { run: cmdSquadMembers },
+  squadRename: { run: cmdSquadRename },
+  squadTarget: { run: cmdSquadTarget },
+  squadFormation: { run: cmdSquadFormation },
+  squadRecall: { run: cmdSquadRecall, sound: true },
+  squadDisband: { run: cmdSquadDisband },
   city: { run: cmdCity },
   cityUpgrade: { run: cmdCityUpgrade },
   cityConnect: { run: cmdCityConnect, sound: true }, // Straße vom Stadtgebäude zum Lager (Paket „Straße zum Lager“)

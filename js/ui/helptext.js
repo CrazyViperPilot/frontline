@@ -146,7 +146,9 @@ export const KEYS = [
   ['Munition', 'Jeder Schuss verbraucht Munition · ohne Vorrat feuern Einheiten nicht (FOB-MG kostet nichts)'],
   ['Treibstoff', `Fahrzeuge verbrauchen Treibstoff nur beim Fahren · ohne Vorrat nur ${pct(BALANCE.fuelSlowMul)} % Tempo`],
   ['Esc', 'Abbrechen · Auswahl aufheben'],
-  ['Strg + 0–9', 'Gruppe speichern · 0–9 wählt · zweimal drücken = Kamera hin'],
+  ['Strg + 0–9', 'Gruppe speichern · 0–9 wählt · zweimal drücken = Kamera hin · Shift + Ziffer wählt dazu · Strg + Shift + Ziffer fügt die Auswahl hinzu'],
+  ['Verbandsleiste', 'Chips links: Gruppen und Verbände · Klick wählt, Rechtsklick bzw. Halten = Menü, Touch: ＋ speichert die Auswahl · „Verband führen“ macht eine Gruppe ' +
+    'dauerhaft (Name, Sollstärke, Formation, Status: bereit ✓, im Gefecht ⚔, geschwächt ▼, füllt auf ↻; gilt für Spielstand und Replay) · F bei gewähltem Verband = seine Formation'],
   ['Pfeile / Rand', 'Kamera bewegen · Mausrad = Zoom · rechte Taste ziehen'],
   ['Leertaste', 'Kamera auf Auswahl oder letzte Meldung · H = Hauptstadt'],
   ['+ / −', 'Spielgeschwindigkeit'],

@@ -80,5 +80,12 @@ export const AI_GAPS = {
     demolish: 'ui',
     setDifficulty: 'ui',
     debug: 'ui',
+    squadForm: 'ui', // Verbände (Paket GRP) sind Spielerbedienung; KI-Verbände erst mit AISTR, falls nötig
+    squadMembers: 'ui',
+    squadRename: 'ui',
+    squadTarget: 'ui',
+    squadFormation: 'ui',
+    squadRecall: 'ui',
+    squadDisband: 'ui',
   },
 };

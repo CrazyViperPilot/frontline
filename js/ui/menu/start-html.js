@@ -35,6 +35,8 @@ function howtoHtml() {
         `Straßen können voll werden (Stau: gelb, rot), dann kommen Waren und Pendler langsamer. Fahrzeuge, Reparaturen und Munition brauchen Stahl; ` +
         `Gewerbe braucht Baumaterial vom Lager. F-16 tanken Kerosin am Kerosintank des Fliegerhorsts, Hubschrauber gelandet auf ihrem Heliport (ein Hubschrauber je Heliport, ` +
         `Kerosintank und Munitionslager in der Nähe). Der Bomber B-2 wirft mit „Bombenteppich“ (Taste G) seine Bomben auf einen Punkt, sie fallen aus der Flughöhe. Jets mit Luft-Luft-Waffe stehen in Alarmbereitschaft (Taste Q): Sie starten von selbst gegen feindliche Flugzeuge am Fliegerhorst. F-16, F-22, Su-27, SAM-Startrampe und MANPADS schießen Wärmesuchraketen, die ihr Ziel verfolgen; jedes Flugzeug wirft bis zu 5 Flares, die eine solche Rakete ablenken können.</li>
+        <li>Gruppen und Verbände: Strg+Ziffer speichert die Auswahl (auf Touch der ＋-Chip links), die Ziffer wählt sie. Jeder Platz steht als Chip in der Leiste am linken Rand. ` +
+        `„Verband führen“ (Rechtsklick bzw. Halten auf dem Chip) macht eine Gruppe dauerhaft: mit Name, Sollstärke, Formation und Status (bereit, im Gefecht, geschwächt, füllt auf); Verbände stehen im Spielstand und im Replay.</li>
         <li>Spielstände: Die Liste oben zeigt alle Partien (Spielzeit, Punkte, Schwierigkeit, Version); je Zeile laden, umbenennen oder löschen. ` +
         `Beendete Partien bleiben zum Ansehen in der Liste.</li>
         <li>Replays: Jede Partie wird mitgeschrieben; „Replay speichern“ im Pausenmenü oder auf dem Endbildschirm lädt sie als Datei herunter. ` +

@@ -376,9 +376,9 @@ export class Input {
     if (h) this.camera.centerOn(h.x, h.y);
   }
 
-  /** Gruppentaste: zweimal kurz hintereinander = Kamera auf die Gruppe. */
-  selectGroupKey(n) {
-    if (this.controller.selectGroup(n)) {
+  /** Gruppentaste: zweimal kurz hintereinander = Kamera auf die Gruppe; add (Shift): Platz zur Auswahl hinzu. */
+  selectGroupKey(n, add = false) {
+    if (this.controller.selectGroup(n, add)) {
       const c = this.controller.selectionCenter();
       if (c) this.camera.centerOn(c.x, c.y);
     }
@@ -404,11 +404,19 @@ export class Input {
       return;
     }
 
+    // Plätze der Verbandsleiste (Paket GRP, UX §5) über e.code (Digit1): Shift+Ziffer liefert je nach Tastatur „!“, „"“ …
+    const digit = /^Digit[0-9]$/.test(e.code ?? '') ? Number(e.code.slice(5)) : /^[0-9]$/.test(k) ? Number(k) : null;
     if (e.ctrlKey || e.metaKey) {
-      if (e.ctrlKey && /^[0-9]$/.test(k)) {
+      if (e.ctrlKey && digit !== null) {
         e.preventDefault();
-        this.controller.assignGroup(Number(k));
+        if (e.shiftKey) this.controller.addToSlot(digit); // Strg+Shift+Ziffer: Auswahl dem Platz hinzufügen
+        else this.controller.assignGroup(digit);
       }
+      return;
+    }
+    if (e.shiftKey && digit !== null && !e.altKey) {
+      e.preventDefault();
+      this.selectGroupKey(digit, true); // Shift+Ziffer: Platz zur Auswahl hinzufügen
       return;
     }
     if (k.startsWith('Arrow')) {

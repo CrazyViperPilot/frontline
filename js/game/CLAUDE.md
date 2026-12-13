@@ -16,7 +16,7 @@ Regeln: PRD.md und `docs/prd/`, Werte `js/data/`. Stadt: `city/CLAUDE.md`. Jede 
 - `combat.js` – Zielsuche, Direktfeuer, Mörser, Flugabwehr, Schaden. `hit`, `impact`, `updateCombat`
 - `logistics.js`, `construction.js` – LKW, Nachfüllen; Bauen, Reparieren. `updateLogistics`, `canBuild`
 - `garrison.js`, `tower.js`, `crates.js`, `commander.js` – Häuserkampf, Festung, Kisten, Kommandeur
-- `research.js`, `weather.js`, `river.js` – Forschung (`modOf`), Wetter, Fluss mit Brücken. `modOf`, `updateWeather`
+- `research.js`, `weather.js`, `river.js` – Forschung, Wetter, Fluss mit Brücken. `modOf`, `updateWeather`
 - `transport.js`, `flow.js` – Straßentransport der Stadt; Ressourcenanzeige (liest nur). `transportOf`, `resourceFlow`
 - `roads.js`, `roadwar.js`, `excavator.js` – Kartenstraßen, Straßen zerstören/räumen, Bagger. `updateRoadWar`, `cmdDig`
 - `aircraft.js`, `helipad.js`, `paradrop.js` – Fliegerhorst und Jets, Heliport, Absetzen aus der C-130. `runwaysOf`, `trainCheck`, `heliTrainCheck`
@@ -24,15 +24,16 @@ Regeln: PRD.md und `docs/prd/`, Werte `js/data/`. Stadt: `city/CLAUDE.md`. Jede 
 - `scramble.js` – Alarmrotte: Jets in Bereitschaft starten selbst gegen Luftziele. `updateScramble`, `cmdScramble`, `alertOn`
 - `airstrike.js` – Luftschlag: startbereite Jets mit Bodenwaffen auf Ziel oder Punkt, danach Landung. `cmdAirstrike`, `strikeJets`
 - `abilities.js`, `mines.js` – Nebel, Minen, Selbstheilung (Forschung); Pionier-Minen. `cmdAbility`, `cmdLayMine`
-- `medic.js`, `recovery.js`, `fpv.js` – eigene Logik: Sanitäter, Bergepanzer, Kamikazedrohne
-- `fog.js` – Nebel des Krieges, `version` zählt Neuberechnungen
+- `medic.js`, `recovery.js`, `fpv.js` – Sanitäter, Bergepanzer, Kamikazedrohne
+- `fog.js` – Nebel des Krieges (`version` zählt Neuberechnungen)
 - `map.js`, `landscape.js`, `relief.js`, `mapdata.js` – Zufallskarte, Gelände, Höhenraster, Kartenformat. `generateMap`, `Relief`
 - `props.js`, `propfire.js`, `fieldwork.js`, `walls.js` – Props (Sperren, Deckung, Tore), Beschuss, Feldstellungen, hohe Mauern. `fireBlocker`
 - `scars.js`, `animals.js` – Wracks und Krater, Tiere
-- `workshop.js` – Werkstatt der Fabrikhalle: Reparaturplätze, Befehl `workshop`. `cmdWorkshop`, `isWorkshop`, `freeBays`
+- `workshop.js` – Werkstatt der Fabrikhalle. `cmdWorkshop`, `isWorkshop`, `freeBays`
+- `squads.js` – Verbände (GRP): Befehle, Verlust, Status. `updateSquads`, `squadAt`
 - `savegame.js` – Spielstand als JSON. `snapshotGame`, `restoreGame`
 - `replay.js`, `replayplay.js` – Replay aufnehmen (`game.replay`), abspielen. `startReplay`, `createPlayback`
-- `ledger.js` – Kassenbuch je Team: Geld mit Grund buchen. `earn`, `spend`, `IN_KEYS`, `OUT_KEYS`
+- `ledger.js` – Kassenbuch je Team. `earn`, `spend`, `IN_KEYS`, `OUT_KEYS`
 
 ## Besonderheiten
 - Importe ohne Zyklus (`test/imports.test.js`); Zone und Teams: nie eigene Kreisrechnung oder `1 - team` (`zonegeo.js`, `teams.js`).

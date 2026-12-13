@@ -238,6 +238,51 @@ export async function smoke(opts = {}) {
       await g.shot('07-ausbildung');
       await g.run(() => window.__frontline.session().controller.view.selection.clear());
     });
+    await step('Verbandsleiste (Gruppe, Verband führen, Verbandskarte)', async () => {
+      // Paket GRP: Desktop über Strg+Ziffer und Rechtsklick, Touch über den Plus-Chip und Halten (UX §5); Fotos für die Geräteprüfung
+      const pick = (armor, n) =>
+        g.run(([armor, n]) => {
+          const s = window.__frontline.session();
+          const us = s.game.units.filter((u) => u.team === 0 && u.alive && u.def.armor === armor).slice(0, n);
+          s.controller.view.selection.clear();
+          for (const u of us) s.controller.view.selection.add(u.id);
+          return us.length;
+        }, [armor, n]);
+      const save = async (key) => {
+        await page.waitForTimeout(400);
+        if (g.touch) await g.press('[data-act=slotplus]');
+        else await page.keyboard.press(key);
+        await page.waitForTimeout(400);
+      };
+      if (!(await pick('inf', 8))) throw new Error('keine Infanterie');
+      await save('Control+1');
+      await pick('light', 3);
+      await save('Control+2');
+      const chip = page.locator('.chip[data-slot="1"]');
+      if (g.touch) {
+        const b = await chip.boundingBox();
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }] });
+        await page.waitForFunction(() => !document.querySelector('.sq-menu').hidden, null, { timeout: 15000 }); // Halten 0,5 s
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      } else await chip.click({ button: 'right' });
+      await page.waitForTimeout(300);
+      await g.shot('10-verbandsleiste-menue');
+      await g.press('.sq-menu [data-sq=form]');
+      await page.waitForTimeout(300);
+      await g.press('.chip[data-slot="1"]');
+      await page.waitForTimeout(700);
+      const sq = await g.run(() => window.__frontline.session().game.squads.map((q) => q.slot));
+      if (sq.join() !== '1') throw new Error(`Verband nicht geführt (${sq.join()})`);
+      await g.shot('11-verbandskarte');
+      if (g.touch && (await g.reachable('.sq-more'))) {
+        await g.press('.sq-more'); // Telefon: ganze Karte als Fenster
+        await page.waitForTimeout(400);
+        await g.shot('12-verbandskarte-fenster');
+        await g.press('.sq-more');
+      }
+      await g.run(() => window.__frontline.session().controller.view.selection.clear());
+    });
     await step('Bildrate 3D (10 s, 3×)', async () => {
       await setSpeed(3);
       fps.push({ view: '3D', ...(await measureFps(g)) });

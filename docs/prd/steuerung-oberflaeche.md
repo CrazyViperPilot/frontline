@@ -1,6 +1,7 @@
 # Frontline PRD – Steuerung und Oberfläche
 
-> Teil des PRD, Abschnitte §8, §9. Karten und Karteneditor (§9a): [karten-editor.md](karten-editor.md). Einstieg und Übersicht aller Teile: [PRD.md](../../PRD.md).
+> Teil des PRD, Abschnitte §8, §9. Formationen und Verbände (§8b): [verbaende.md](verbaende.md).
+> Karten und Karteneditor (§9a): [karten-editor.md](karten-editor.md). Einstieg und Übersicht aller Teile: [PRD.md](../../PRD.md).
 > Neue Regeln hier im passenden Abschnitt eintragen, die Version in [docs/changelog.md](../changelog.md).
 
 ## 8. Steuerung
@@ -16,7 +17,7 @@
 | Kaserne oder Fabrikhalle gewählt | **G Sammelpunkt** (Knopf der Befehlskarte, auch per Touch, wo es keinen Rechtsklick gibt): danach Stelle auf der Karte antippen bzw. anklicken, neue Bodeneinheiten fahren dorthin; Heliport und Stellplatz haben den Knopf nicht |
 | A + Linksklick | Angriffsbewegung (**Shift** = Wegpunkt anhängen); auf eine intakte Brücke = sie beschießen, bis sie einstürzt (§7, nur so greift jemand eine Brücke an) |
 | S | Stopp |
-| F (Einheiten gewählt) | **Formation** wechseln (nach Age of Empires II): Locker → Linie → Keil → Kolonne; gilt für alle folgenden Marsch- und Angriffsbefehle (Rechtsklick/Tippen und A), ab zwei Bodeneinheiten. (weiter unten) |
+| F (Einheiten gewählt) | **Formation** wechseln (nach Age of Empires II): Locker → Linie → Keil → Kolonne; gilt für alle folgenden Marsch- und Angriffsbefehle (Rechtsklick/Tippen und A), ab zwei Bodeneinheiten ([verbaende.md](verbaende.md)) |
 | B | Baumenü (Baufahrzeug: alles, Soldaten: nur Mauer/Tor); darin E Mauer, R Tor, T Mörser, Z Flugabwehr, C Phalanx, F Gefechtsturm, X Bohrer · FOBs baut das FOB-Fahrzeug (D) |
 | Mörser gewählt | G Ziel wählen (oder Rechtsklick auf die Karte) · C Ziel löschen |
 | Bohrer gewählt | G aktivieren |
@@ -29,7 +30,7 @@
 | LKW gewählt | L Laden (eigenes Hauptlager, Außenlager oder fertige FOB anklicken) · U Entladen · T Pendeln (Start: FOB oder Werk mit Ausgangslager, dann Ziel-FOB) · (weiter unten) |
 | Entf | Gebäude abreißen |
 | Esc | Abbrechen / Auswahl aufheben |
-| Strg+0–9 / 0–9 | Gruppe speichern / wählen (2× = Kamera hin) |
+| Strg+0–9 / 0–9 | Gruppe speichern / wählen (2× = Kamera hin); Shift / Strg+Shift + Ziffer, Verbandsleiste: [verbaende.md](verbaende.md) |
 | Rechte Maustaste/Finger ziehen, Pfeiltasten, Bildschirmrand (10 px am Fensterrand, auch über Statusleiste und Bedienfeldern) | Kamera bewegen |
 | Mausrad | Zoom (0,35 bis 3, ganz nah bis an einzelne Häuser) |
 | Ansicht | Spiel und Editor zeigen die Karte nur in 3D (three.js, WebGL2); kein Wechsel (die frühere Ansicht-Taste V wählt jetzt untätige LKW). Ohne WebGL2 erscheint statt des Menüs die Meldung „3D-Grafik nicht verfügbar“ mit Hinweisen (Browser aktualisieren, Hardwarebeschleunigung, Schutzmodi) |
@@ -51,15 +52,7 @@
   Doppelklick = alle dieses Typs im Bild; Esc = abwählen
 - **Rechtsklick:** LKW auf eigene FOB = laden (leer) bzw. entladen; Baufahrzeug/Infanterie auf eigene Baustelle = dort bauen; Baufahrzeug auf beschädigtes eigenes Gebäude = reparieren;
   Baufahrzeug auf eingestürzte Brücke = wieder aufbauen (200 Geld)
-- **F (Einheiten gewählt):** Reihenfolge: Kampfpanzer vorn, dann Schützenpanzer, Infanterie (Schütze, PAK), Scharfschützen, unbewaffnete Fahrzeuge (LKW, Baufahrzeug) hinten; Linie:
-  Panzer in der Mitte, Infanterie an den Flügeln (bis 10 je Reihe); Keil: gefüllter Keil mit der Spitze am Ziel; Kolonne: einzeln, ab 9 Einheiten zu zweit.
-  Abstand 26–44 px (nach der größten Einheit).
-  Die Gruppe marschiert **geschlossen**: Grundtempo ist das der langsamsten Bodeneinheit, wer mehr als 16 px vor dem Nachzügler liegt, bremst (bis 10 %),
-  wer mehr als 80 px hinter dem Mittel liegt, holt mit eigenem Tempo auf; ein festgefahrenes Mitglied (3 s ohne Fortschritt) hält niemanden auf.
-  Am Ziel rückt jeder genau auf seinen Platz.
-  Hubschrauber fliegen locker hinter der Formation und bremsen sie nicht.
-  Die Zielmarke zeigt kurz die Plätze.
-  `BALANCE.formation`, `js/game/formation.js`
+- **F (Einheiten gewählt), Gruppen und Verbände:** Formationen, Verbandsleiste und Verbände: [verbaende.md](verbaende.md) (§8b).
 - **Häuserkampf:** Klick auf eigenes besetztes Haus = Besatzung wählen · **O** = Raus · Rechtsklick auf gegnerisch besetztes Haus = angreifen · **X** = Stürmen (dann gegnerisches Haus antippen) ·
   Besatzung gewählt: **Z** Sandsäcke, **N** MG-Nest, **W** Stacheldraht
 - **Hauptstadt gewählt:** G AH-64 · Z Flakpanzer · N SAM-Startrampe · L Flakpanzer Gepard · O Panzerhaubitze · X Bagger · C Kommandeur (einmalig) ·

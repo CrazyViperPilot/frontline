@@ -6,6 +6,7 @@
 // replayError, checkBody.
 import { BALANCE } from '../data/balance.js';
 import { digest } from '../core/digest.js';
+import { squadsValue } from './squads.js';
 
 /** Format der Replay-Datei; bei inkompatibler Änderung des Dateiaufbaus erhöhen (ältere Dateien werden dann abgelehnt). */
 export const REPLAY_FORMAT = 1;
@@ -17,7 +18,7 @@ const unitRow = (u) => [u.id, u.type, u.team, u.x, u.y, u.hp, u.alive, u.fuel, u
 
 /**
  * Sichtbare Spielgrößen eines Zustands (dieselbe Auswahl wie die Prüfsummen in test/golden.test.js): Einheiten samt Passagieren,
- * Gebäude, Kassen, Lager, Punkte, Zone, Stadtzellen, Zufallszustände; `ais` optional (Zufallszustand der KI).
+ * Gebäude, Kassen, Lager, Punkte, Zone, Stadtzellen, Verbände (falls vorhanden), Zufallszustände; `ais` optional (Zufallszustand der KI).
  * Neue Zustände nach dem Replay-Vertrag (docs/superpowers/specs/frontline6-replay.md): nur aufnehmen, wenn sie vom Standard abweichen,
  * damit Partien ohne das neue Merkmal dieselbe Prüfsumme behalten.
  */
@@ -28,7 +29,7 @@ export function stateValue(game, ais = []) {
   const blds = game.buildings.map((b) => [b.id, b.type, b.team, b.x, b.y, b.hp, b.alive, b.built, b.store ?? null]);
   const teams = game.teams.map((t) => [RES.map((r) => t.res[r]), t.points, t.pointProgress]);
   const city = (game.city ?? []).map((c) => [c.kind, c.level, c.part, c.timer, c.flee, c.claim, c.popF, c.drafted, c.metal, c.kero]);
-  return {
+  const v = {
     time: game.time,
     nextId: game.nextId,
     rng: game.rng.getState(),
@@ -40,6 +41,9 @@ export function stateValue(game, ais = []) {
     teams,
     city,
   };
+  const squads = squadsValue(game); // Verbände (Paket GRP): nur wenn es welche gibt, sonst bleibt die Prüfsumme gleich (R3)
+  if (squads) v.squads = squads;
+  return v;
 }
 
 /** Prüfsumme des Spielzustands (ohne KI-Zustand: die Aufzeichnung im Spiel kennt die KI nicht). */

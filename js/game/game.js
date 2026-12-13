@@ -28,6 +28,7 @@ import { createProps, updateProps, concealed, initPropIntel, updatePropIntel } f
 import { createScars, updateScars, updateScarIntel, addUnitWreck, addBuildingWreck, clearWrecksUnder } from './scars.js';
 import { createAnimals, updateAnimals } from './animals.js';
 import { updateFormations } from './formation.js';
+import { updateSquads, noteSquadOrder } from './squads.js';
 import { updateCommanders, commanderFallen } from './commander.js';
 import { createWeather, updateWeather, fixWeather } from './weather.js';
 import { updateAbilities } from './abilities.js';
@@ -115,7 +116,7 @@ const fail = (reason) => ({ ok: false, reason });
 const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
 /** Felder mit Koordinaten in Befehlen (Weltpunkt x/y, Linie x1…y2, Turmziel tx/ty, Stadtzellen c0…r1); game.issue prüft sie. */
 // Befehle, deren x/y keine Weltpunkte sind (Stadtzellen) oder die kein Ziel auf der Karte haben: keine Prüfung der Viertel-Sperre
-const WORLD_FREE = new Set(['city', 'cityUpgrade', 'cityConnect', 'trade', 'train', 'cancelTrain', 'research', 'cancelResearch', 'setDifficulty', 'debug', 'spawnAt']);
+const WORLD_FREE = new Set(['squadForm', 'squadMembers', 'squadRename', 'squadTarget', 'squadFormation', 'squadRecall', 'squadDisband', 'city', 'cityUpgrade', 'cityConnect', 'trade', 'train', 'cancelTrain', 'research', 'cancelResearch', 'setDifficulty', 'debug', 'spawnAt']);
 const COORD_FIELDS = ['x', 'y', 'x1', 'y1', 'x2', 'y2', 'tx', 'ty', 'c0', 'r0', 'c1', 'r1'];
 
 /** Zähler je Team für den Endbildschirm (seit v5.65). Reine Anzeige: die Simulation liest sie nicht. */
@@ -158,6 +159,7 @@ export class Game {
     createScars(this); // Wracks und Krater (sichtbarer Schaden)
     this.formations = new Map(); // Formation → { id, speed, ids } (formation.js)
     this.formationSeq = 0;
+    this.squads = []; // Verbände aller Teams (squads.js, Paket GRP); leer in jeder neuen Partie
     this.events = [];
     this.winner = null;
     this.hitBy = -1; // Team des Schützen des gerade abgewickelten Treffers (combat.hit), -1 = unbekannt
@@ -629,6 +631,7 @@ export class Game {
         if (!(ids.length && !e && ids.every((u) => u.def.highAlt))) return fail('Gesperrtes Viertel eines anderen Spielers');
       }
     }
+    if (this.squads.length) noteSquadOrder(this, team, cmd); // Verbände: Einzelbefehl markiert Mitglieder als „manuell“ (squads.js)
     return c.run(this, team, cmd);
   }
 
@@ -858,6 +861,7 @@ export class Game {
     updateAnimals(this, dt);
     this.ageEffects(dt);
     this.cleanup();
+    updateSquads(this); // Verbände: Tote fallen heraus, Status neu (Paket GRP)
     updateScars(this);
     if (this.winner === null) this.checkElimination();
     this.pathWork = 0; // Wegbudget (pathplan.js): gilt für KI-Befehle und Simulation bis zum Ende des nächsten Schritts

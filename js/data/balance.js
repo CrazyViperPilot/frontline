@@ -903,6 +903,16 @@ export const BALANCE = {
     sumEvery: 60, // Abstand der Prüfsummen in Spielsekunden (Abweichung beim Abspielen wird ab dieser Minute gemeldet)
     ext: '.flreplay', // Dateiendung der Replay-Dateien (gzip-gepacktes JSON)
   },
+  // Verbände (Paket GRP, docs/superpowers/specs/frontline6-grp.md): geführte Steuergruppen im Spielzustand. Status je Schritt:
+  // im Gefecht (Ziel oder Treffer vor weniger als combatHold s), füllt auf (unter Soll, fehlender Typ in Ausbildung), geschwächt, bereit
+  squad: {
+    slots: 10, // Plätze je Team (Ziffern 1–9 und 0)
+    nameMax: 24, // höchste Länge des Namens (Zeichen)
+    combatHold: 5, // so viele s nach dem letzten Treffer eines Mitglieds gilt der Verband noch als „im Gefecht“
+    weakFrac: 0.6, // „geschwächt“ unter diesem Anteil: Summe der Lebensanteile (hp/maxHp) der Mitglieder durch Summe der Sollstärke
+    holdMs: 500, // Touch: so lange einen Chip halten öffnet das Menü des Platzes (ms)
+    plusMin: 2, // Plus-Chip (Touch) ab so vielen gewählten eigenen Einheiten
+  },
   menuDefaults: { conquest: true, opponents: 1, difficulty: 'normal', weather: 'random', research: true, river: true, buildRules: true }, // buildRules: Baugebiet der Stadt (seit v5.78)
   resNames: { money: 'Geld', bm: 'Baumaterial', mun: 'Munition', fuel: 'Treibstoff' },
   teamNames: ['Blau', 'Rot', 'Grün', 'Gelb'], // Team 2 und 3 nur im Modus Eroberung (bis zu 4 Spieler)

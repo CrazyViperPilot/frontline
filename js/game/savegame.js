@@ -89,6 +89,7 @@ export function restoreGame(data) {
   game.sapperMines ??= []; // Stände vor Paket E8 haben keine Pionier-Minen
   game.steps ??= Math.round(game.time * BALANCE.tickRate); // Stände vor Paket „Replays“: Schrittzähler aus der Spielzeit
   game.replay ??= null; // Stände vor Paket „Replays“: ohne Aufzeichnung
+  game.squads ??= []; // Stände vor Paket GRP: ohne Verbände (SAVE_FORMAT bleibt)
   const rd = game.relief;
   game.relief = rd ? new Relief(rd.coarse) : reliefOf(game.map);
   if (rd) keepRelief(game.map, game.relief); // Darstellung (reliefOf) zeigt dasselbe Gelände wie die Simulation

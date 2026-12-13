@@ -1,4 +1,4 @@
-# Symbol-Index game (Teil 2 von 4, game.js bis logistics.js)
+# Symbol-Index game (Teil 2 von 5, game.js bis logistics.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/game/`. Pfade relativ zu `js/game/`.
 

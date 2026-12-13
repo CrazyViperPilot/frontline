@@ -64,7 +64,7 @@ Die Reihenfolge ist Absicht; ein neues System kommt an die Stelle, deren Ergebni
 | 15 | `updateHot` | `hotzone.js` | Hot Zone wandern lassen, Bohrer |
 | 16 | `smoothIncome` | `economy.js` | geglättete Einkommensanzeige |
 | 17 | Nebel je Team (alle `BALANCE.fogInterval` s, Team 1 einen halben Takt versetzt) | `fog.js` | Sicht je Team |
-| 18 | `updateAnimals`, `ageEffects`, `cleanup`, `updateScars` | `animals.js`, `game.js`, `scars.js` | Tiere, Effekte altern, Tote entfernen (Wracks, Ereignisse), Narben |
+| 18 | `updateAnimals`, `ageEffects`, `cleanup`, `updateSquads`, `updateScars` | `animals.js`, `game.js`, `squads.js`, `scars.js` | Tiere, Effekte altern, Tote entfernen (Wracks, Ereignisse), Verbände (Tote fallen heraus, Status), Narben |
 | 19 | `checkElimination` | `game.js` (ruft `mode.checkEnd`) | klassisch: Fällt die Hauptstadt eines Teams, endet die Partie; Eroberung: Ausscheiden bei Fall der Hauptstadt oder 0 Tickets, Partie endet, wenn ein Team übrig bleibt |
 
 Schritt 3a im Einzelnen (Phasen, Einfuhr, Ketten und Pendler über `transport.js`): `docs/architektur/stadt.md`.
@@ -159,6 +159,13 @@ Neue Befehle: Rezept `docs/rezepte/neuer-befehl.md`.
 | `rally` | `buildingId, x, y` | `cmd/units.js` `cmdRally` | Sammelpunkt |
 | `spawnAt` | `buildingId, flag` (Nummer einer eigenen Flagge oder `null`) | `cmd/units.js` `cmdSpawnAt` | Eroberung: neue Bodeneinheiten des Gebäudes erscheinen an dieser Flagge (`null`: am Gebäude) |
 | `demolish` | `buildingId` | `cmd/build.js` `cmdDemolish` | Gebäude abreißen |
+| `squadForm` | `slot, ids, name?` | `squads.js` `cmdSquadForm` | Verband führen (Paket GRP): Verband auf Platz 0–9, Sollstärke = Zusammensetzung jetzt; eine Einheit gehört höchstens einem Verband an |
+| `squadMembers` | `slot, ids, op` (`set`, `add`, `remove`) | `squads.js` `cmdSquadMembers` | Mitglieder ersetzen, hinzufügen, entfernen; Sollstärke bleibt |
+| `squadRename` | `slot, name` | `squads.js` `cmdSquadRename` | umbenennen (höchstens `BALANCE.squad.nameMax` Zeichen, leer = „Verband n“) |
+| `squadTarget` | `slot, target?` (`{ Typ: Zahl }`) bzw. `now: true` | `squads.js` `cmdSquadTarget` | Sollstärke setzen bzw. auf die Zusammensetzung jetzt |
+| `squadFormation` | `slot, formation` | `squads.js` `cmdSquadFormation` | Formation des Verbands (die Steuerung schickt sie mit Marschbefehlen an den ganzen Verband) |
+| `squadRecall` | `slot` | `squads.js` `cmdSquadRecall` | Mitglieder mit Einzelbefehl („manuell“, von `game.issue` markiert) folgen wieder dem Verband und marschieren zu ihm |
+| `squadDisband` | `slot` | `squads.js` `cmdSquadDisband` | Verband auflösen (auch „Gruppe statt Verband“: die Oberfläche behält die Gruppe) |
 | `setDifficulty` | `difficulty` (`easy`, `normal`, `hard`) | `game.js` | KI meldet ihr Team an (aus dem Konstruktor von `AI`): `isAI`, `incomeMult` aus `BALANCE.difficulty` |
 | `debug` | `money?`, `weather?`, `season?`, `hold?` | `commands.js` `cmdDebug` | Nur mit `new Game({ debug: true })` (`?debug=1`): Geld dazu (Taste M) / Wetter setzen, mit `hold` bleibt es |
 

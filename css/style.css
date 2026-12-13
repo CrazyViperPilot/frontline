@@ -998,3 +998,66 @@ body.flow-open .flow-fab { background: #2e372e; }
 .replay-bar .rp-view { height: 26px; background: var(--panel-2); color: var(--text); border: 1px solid var(--line-2); border-radius: 6px; font-size: 12px; }
 /* Beim Ansehen eines Replays keine Knöpfe, die Befehle geben oder Befehlsfenster öffnen (main.js setzt .watch am HUD) */
 #hud.watch [data-act="city"], #hud.watch [data-act="research"], #hud.watch [data-act="flow"], #hud.watch [data-act="strike"], #hud.watch .cmd-wrap { display: none !important; }
+
+/* Verbandsleiste (Paket GRP, UX-Vertrag frontline6-ux.md §3): Chips je belegtem Platz links am Rand, von unter der Kopf- bzw.
+   Flaggenleiste bis über die Minimap; zwischen den Chips gehen Klicks auf die Karte durch. Status immer Farbe und Zeichen
+   (Rot-Grün-Schwäche): bereit blau ✓, im Gefecht orange ⚔ (pulsiert), geschwächt magenta ▼, füllt auf violett ↻.
+   Chip Desktop 56 × 48, iPad 52 × 52, Telefon 44 × 40 (Touch-Ziel ≥ 40 px). */
+.squadbar { position: fixed; left: calc(10px + env(safe-area-inset-left, 0px)); top: calc(var(--top-h) + 8px); z-index: 20; display: flex; flex-direction: column; gap: 6px; max-height: calc(100dvh - var(--top-h) - 214px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; pointer-events: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.squadbar::-webkit-scrollbar { display: none; }
+.squadbar:empty { display: none; }
+.hud.has-slots .msgs { left: calc(78px + env(safe-area-inset-left, 0px)); }
+.chip { --sc: #8a948a; position: relative; flex: none; width: 56px; height: 48px; padding: 3px 4px 4px; box-sizing: border-box; display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: 1fr auto; align-items: center; column-gap: 2px; border-radius: 8px; border: 1px solid var(--line-2); background: #1d231de6; color: var(--text); font: inherit; cursor: pointer; pointer-events: auto; -webkit-touch-callout: none; }
+.chip.sq { border-width: 2px; border-color: var(--sc); }
+.chip.cur { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #0008; }
+.chip .d { font-size: 15px; font-weight: 800; line-height: 1; }
+.chip .ty { font-style: normal; font-size: 14px; line-height: 1; text-align: center; color: #d8ddd4; }
+.chip .st { font-size: 13px; line-height: 1; color: var(--sc); font-weight: 800; }
+.chip .sb { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: #0008; overflow: hidden; }
+.chip .sb i { display: block; height: 100%; background: var(--sc); }
+.chip:not(.sq) .sb i { background: #c9d1c5; }
+.chip .att { display: none; position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%; background: #ffd23f; border: 2px solid #1d231d; }
+.chip.care .att { display: block; }
+.chip.plus { display: block; font-size: 22px; font-weight: 700; color: var(--accent); border-style: dashed; border-color: var(--accent); }
+.st-ready { --sc: #6fb3ff; }
+.st-combat { --sc: #ff9f43; }
+.st-weak { --sc: #ff5fa2; }
+.st-refill { --sc: #b892ff; }
+.chip.st-combat { animation: sqpulse 1.6s ease-in-out infinite; }
+@keyframes sqpulse { 50% { box-shadow: 0 0 0 3px #ff9f4366; } }
+.chip.cur.st-combat { animation: none; }
+@media (prefers-reduced-motion: reduce) { .chip.st-combat { animation: none; } }
+@media (hover: none) and (min-height: 521px), (any-pointer: coarse) and (min-height: 521px) { .chip { width: 52px; height: 52px; } }
+.sq-menu { position: fixed; z-index: 31; display: flex; flex-direction: column; gap: 4px; min-width: 180px; padding: 6px; border-radius: 8px; background: #141814f4; border: 1px solid var(--line-2); box-shadow: 0 6px 24px #0008; pointer-events: auto; }
+.sq-menu[hidden] { display: none; }
+.sq-menu .btn-sm { height: 34px; text-align: left; }
+.sq-menu .btn-sm[disabled] { opacity: .45; cursor: default; }
+.sq-menu input { height: 32px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--line-2); background: #0f130f; color: var(--text); font: inherit; }
+.sq-mh { color: var(--muted); font-size: 11px; font-weight: 700; padding: 2px 2px 4px; }
+/* Verbandskarte im Infofeld */
+.sqcard .sq-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+.sqcard .sq-head b { font-size: 14px; }
+.sqcard .sq-head .btn-sm { height: 24px; padding: 0 7px; }
+.sq-st { font-size: 12px; font-weight: 700; color: var(--sc); }
+.sq-n { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.sq-more { display: none; margin-left: auto; }
+.sq-comp span { margin-right: 8px; white-space: nowrap; }
+.sq-comp .off { opacity: .45; }
+.sq-sup { display: grid; grid-template-columns: 70px 1fr auto; gap: 6px; align-items: center; font-size: 11px; }
+.sq-sup .bar { margin: 2px 0; }
+.sq-sup small { color: var(--muted); }
+.sqcard .warn { color: #ffd23f; }
+.sqcard .warn .btn-sm { height: 24px; margin-left: 6px; }
+.sq-btns { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.sq-btns .btn-sm { min-height: 30px; }
+@media (max-height: 520px) {
+  .squadbar { gap: 4px; max-height: calc(100dvh - var(--top-h) - 128px - env(safe-area-inset-bottom, 0px)); }
+  .chip { width: 44px; height: 40px; padding: 2px 3px 3px; }
+  .chip .d { font-size: 13px; }
+  .chip .ty, .chip .st { font-size: 11px; }
+  .hud.has-slots .msgs { left: calc(62px + env(safe-area-inset-left, 0px)); }
+  /* Verbandskarte im 60 px hohen Infofeld: nur die Kopfzeile; ⋯ öffnet die ganze Karte als Fenster */
+  .hud.sq-card:not(.sq-win) .sqcard .sq-body { display: none; }
+  .sq-more { display: inline-flex; }
+  .hud.sq-win.sq-card .sel { position: fixed; z-index: 30; left: 50%; top: calc(var(--top-h) + 6px); transform: translateX(-50%); width: min(420px, calc(100% - 24px)); height: auto; max-height: calc(100dvh - var(--top-h) - 16px); margin: 0; background: #141814f4; border: 1px solid var(--accent); border-radius: 10px; }
+}

@@ -19,7 +19,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Bauen, Reparieren, neue FOBs | `ressourcen-bau` | `game/construction.js` | KI `ai/army/build.js`; UI `ui/controller.js` | `game-bau` |
 | Hauptstadt als Regierungsgebäude | `ressourcen-bau` | `render/govquarter.js` | Bild `render/cityhall.js` | `govquarter` |
 | Bewegung, Wegsuche, Raster | – | `game/movement.js` | `game/pathplan.js` | `path`, `pathplan`, `movement` |
-| Formationen | `steuerung-oberflaeche` | `game/formation.js` | – | `formation` |
+| Formationen, Verbände | `verbaende` | `game/squads.js` | `game/formation.js` | `formation`, `squads` |
 | Kampf, Waffen, Schaden, Treffer | `einheiten` | `game/combat.js` | Bild `render/fx.js` | `hits`, `fx` |
 | Flugabwehr (Flak, SAM, Phalanx) | `einheiten` | `game/combat.js` | KI `ai/army/produce.js`; Bild `render3d/mil3d.js` | `airdefense`, `aiair` |
 | Gepard und Panzerhaubitze | `einheiten` | `game/combat.js` | Bild `render/layers/radii.js` | `artillery`, `aiart` |
@@ -55,7 +55,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Wracks und Krater, Tiere (nur Optik) | `steuerung-oberflaeche` | `game/scars.js` | `game/animals.js`; Bild `render/nature.js` | `scars`, `animals` |
 | Karteneditor, gespeicherte Karten | `karten-editor` | `editor/editor.js` | `game/mapdata.js`, `ui/mapstore.js` | `mapdata` |
 | Pflaster: Plätze, Bürgersteige; Bauvorschau im Editor | `karten-editor` | `render/paving.js` | `editor/editor.js`, `game/mapdata.js` | `mapdata` |
-| Ausbildung: Warteschlange 10, Zahlen beim Start, Fabriklinien, Stufen nach Einwohnern | `stadt` | `game/trainqueue.js`, `game/city/commands.js` | KI `ai/city/factory.js` | `ausbildung-warteschlange`, `fabrikhalle-linien`, `ausbildung-stufen` |
+| Ausbildung: Warteschlange 10, Start, Fabriklinien, Stufen nach Einwohnern | `stadt` | `game/trainqueue.js`, `game/city/commands.js` | KI `ai/city/factory.js` | `ausbildung-warteschlange`, `fabrikhalle-linien`, `ausbildung-stufen` |
 | Stadt (Gebiet, Einwohner, Strom, Ausbildung, Pflege) | `stadt` | `game/city/economy.js` | KI `ai/city/build.js`, `ai/city/grow.js`; UI `ui/citypanel.js` | `city-bau`, `city-ausbildung`, `buildrules` |
 | Werkstatt der Fabrikhalle (5 Reparaturplätze, Befehl `workshop`, Rechtsklick, KI-Rückzug) | `stadt` | `game/workshop.js` | `city/cells.js` `bayAt`, `city/care.js`; Bild `render/bigplan.js` | `workshop` |
 | Anschlusspflicht ans Straßennetz, Straßennetz der Stadt-KI | `stadt` | `game/city/cells.js` | `game/city/roadnet.js`; KI `ai/city/roads.js` | `buildrules`, `citynet` |

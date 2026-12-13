@@ -9,7 +9,7 @@ import {
   STRAT_DIFFS, STRAT_EVERY, STRAT_HOLD, STRAT_MARGIN, STRAT_JITTER, STRAT_START, STRAT_PRIO_MIN, STRAT_PRIO_MAX, STRAT_EARLY,
   STRAT_RICH, STRAT_TECH_EVERY, STRAT_CITY_PER_S, STRAT_AIR_ARMOR, STRAT_AIR_AA, STRAT_STRONG, STRAT_FOB_RANGE, STRAT_EXPAND,
   STRAT_ECONOMY, STRAT_TECH, STRAT_AIR, STRAT_ATTACK, STRAT_DEFEND,
-  STRAT_FOB_GUARD_R, STRAT_FOB_ODDS, STRAT_FOB_NEED, STRAT_FOB_ZONE_ODDS, STRAT_FOB_EVERY, THREAT_PER_UNIT,
+  STRAT_FOB_GUARD_R, STRAT_FOB_ODDS, STRAT_FOB_NEED, STRAT_FOB_DIFFS, STRAT_FOB_ZONE_ODDS, STRAT_FOB_EVERY, THREAT_PER_UNIT,
 } from '../data/ai.js';
 import { standsOf } from '../game/aircraft.js';
 import { dist } from './army/util.js';
@@ -113,6 +113,7 @@ export const strategyMethods = {
     const g = this.game;
     if (g.conquest) return null;
     const z = s.zone;
+    if (!STRAT_FOB_DIFFS.includes(this.difficulty)) return { kind: 'zone', id: null };
     if (this.zoneSafe(z)) {
       const fob = [...this.seenFobs.values()]
         .filter((b) => b.alive && b.built && !b.main && b.team !== this.team && dist(b.x, b.y, z.x, z.y) <= STRAT_FOB_RANGE)

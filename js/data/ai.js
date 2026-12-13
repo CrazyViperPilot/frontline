@@ -580,6 +580,7 @@ export const STRAT_ATTACK = { w: { base: 0.1, strong: 1.0, lostZone: 0.2, early:
 export const STRAT_DEFEND = { w: { base: 0, alarm: 1.5, weak: 0.4, lostZone: 0.2 }, p: { reserve: 1.5, defense: 1.5 } }; // verteidigen
 // Wellenziel gegnerische FOB (Klassisch, Normal und Schwer; Daniel 2026-12-13): nur im Ziel Angriff, wenn die KI die Zone mit Überzahl hält
 // und eine gesehene gegnerische FOB (nie die Hauptstadt) nahe der Zone steht.
+export const STRAT_FOB_DIFFS = ['normal', 'hard']; // Schwierigkeiten, deren Wellen eine FOB als Ziel nehmen dürfen
 export const STRAT_FOB_ZONE_ODDS = 2; // Überzahl in der Zone (eigene ÷ stärkstes anderes Team), ab der eine Welle auf eine FOB gehen darf
 export const STRAT_FOB_RANGE = 2200; // px: höchstens so weit von der Zone steht eine FOB, die Wellenziel werden kann
 export const STRAT_FOB_GUARD_R = 600; // px: gesehene Gegner so nah an der FOB zählen als ihre Besatzung

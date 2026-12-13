@@ -857,12 +857,12 @@
 
 | Konstante | Wert | Bedeutung |
 |---|---|---|
-| `STRAT_EXPAND` | w (base 0,2, fobGap 1, early 0,4, alarm -1), p (fob 1,5, attack 0,9) | ausbauen: FOBs zuerst |
+| `STRAT_EXPAND` | w (base 0,2, fobGap 1, early 0,4, alarm -1), p (fob 1,5) | ausbauen: FOBs zuerst |
 | `STRAT_ECONOMY` | w (base 0,2, cityGap 0,8, strong 0,3, alarm -1), p (city 1,5, train 0,8, attack 0,85) | Wirtschaft: Stadt zuerst |
-| `STRAT_TECH` | w (base 0,1, techGap 0,8, rich 0,4, alarm -1), p (research 1,5, train 0,9) | Forschung früher |
+| `STRAT_TECH` | w (base 0,1, techGap 0,8, rich 0,4, alarm -1), p (research 1,15) | Forschung früher |
 | `STRAT_AIR` | w (base 0, airUse 1, rich 0,2, alarm -0,5), p (air 1,5, train 0,9) | Luft: länger auf Jets sparen |
-| `STRAT_ATTACK` | w (base 0,1, strong 1, lostZone 0,2, early -0,3), p (attack 1,15, reserve 0,75) | Angriff: Wellen früher |
-| `STRAT_DEFEND` | w (base 0, alarm 1,5, weak 0,4, lostZone 0,2), p (attack 0,7, reserve 1,75, defense 1,5) | verteidigen |
+| `STRAT_ATTACK` | w (base 0,1, strong 1, lostZone 0,2, early -0,3), p (attack 1,1) | Angriff: Wellen früher |
+| `STRAT_DEFEND` | w (base 0, alarm 1,5, weak 0,4, lostZone 0,2), p (reserve 1,5, defense 1,5) | verteidigen |
 
 ### Wellenziel gegnerische FOB
 
@@ -871,11 +871,14 @@
 
 | Konstante | Wert | Bedeutung |
 |---|---|---|
+| `STRAT_FOB_DIFFS` | `normal`, `hard` | Schwierigkeiten, deren Wellen eine FOB als Ziel nehmen dürfen |
 | `STRAT_FOB_ZONE_ODDS` | 2 | Überzahl in der Zone (eigene ÷ stärkstes anderes Team), ab der eine Welle auf eine FOB gehen darf |
 | `STRAT_FOB_RANGE` | 2200 | px: höchstens so weit von der Zone steht eine FOB, die Wellenziel werden kann |
 | `STRAT_FOB_GUARD_R` | 600 | px: gesehene Gegner so nah an der FOB zählen als ihre Besatzung |
 | `STRAT_FOB_ODDS` | 1,5 | Welle auf die FOB mindestens so viel × Wert ihrer gesehenen Besatzung |
 | `STRAT_FOB_NEED` | 0,75 | und mindestens so viel × attackStrength |
+| `STRAT_FOB_SHARE` | 0,5 | Anteil der freien Einheiten außerhalb der Zone, der auf die FOB geht (nächste zuerst); er allein muss die Stärke bringen |
+| `STRAT_FOB_EVERY` | 240 | s zwischen zwei Wellen auf eine FOB; sie setzen die Geduld der Zonenwellen (lastWave) nicht zurück |
 <!-- auto:aiconst:end -->
 
 ## Stadt-KI (`CITY.ai` in `js/data/city.js`)

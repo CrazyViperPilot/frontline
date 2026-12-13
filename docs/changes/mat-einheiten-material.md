@@ -1,1 +1,0 @@
-**Einheiten und Materialien** (§12 „Einheiten“, nur Bild): Fahrzeuge in gedämpfter Tarnung statt Spielzeugfarben, rot-grün-sichere Teamfarben mit Form-Codes ▲ ◆ ■ ● (Symbol, Dachzeichen) und dunklem Rand, Soldaten in gedeckter Uniform mit Helmband und Schulterstücken, Staub an Ketten und Unterwanne.

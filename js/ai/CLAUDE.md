@@ -11,7 +11,10 @@ Die Stadt-KI liegt in `js/ai/city/` (eigene Datei dort).
 - `army/logistics.js` – LKW-Rollen, Lieferant, Pendler, Versorger, Kisten einsammeln. `logisticsMethods`
 - `army/combat.js` – Klassische Armee und Einstieg für `combatMethods`, `airReach`, `needA10`.
 - `army/air.js` – Hubschrauber, Jets, Luftziele und U-2.
+- `army/artillery.js` – Artillerie, Straßen und Hindernisse.
 - `army/scouts.js` – Späher, Patrouillen und Drohnen.
+- `army/housefight.js` – Besetzen, Räumen, Stürmen und Befestigen.
+- `army/micro.js` – Scharfschützen, Fokusfeuer und Kommandeur.
 - `army/cover.js` – Deckung: Infanterie gräbt sich in der Zone mit Sandsack-Stellungen ein und besetzt sie. `coverMethods`
 - `army/conquest.js` – Eroberung: `conquestArmy` statt `army()`, Flaggenziele, Erscheinungsort per `spawnAt`. `conquestMethods`
 - `army/transport.js` – Truppentransport: mechanisierte Infanterie (IFV), Hubschrauber-Luftlandung, C-130-Fallschirmjäger, Timeouts. `transportMethods`

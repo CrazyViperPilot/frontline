@@ -1,3 +1,0 @@
-- Paket: BAS/WORK (Freigaben Daniel)
-- Agent: Claude Code (Sitzung session_017b5nuP6RVdGwDurqxxX8Zr)
-- Zeit UTC: 2026-12-13T04:05:19Z

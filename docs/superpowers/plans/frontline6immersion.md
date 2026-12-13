@@ -4,7 +4,7 @@ Stand: 2026-12-13 (Koordination überarbeitet) · Ausgangspunkt: Review v5.427 �
 Dieser Plan ist keine Implementierungsfreigabe für einzelne Features. Daniel startet die Pakete ausdrücklich. Bestehende geparkte Ideen bleiben bis dahin geparkt.
 
 ## Ziel und Grenzen
-Realistischere Grafik und Atmosphäre, größere Armeen ohne unnötiges Mikromanagement, strategisch unterscheidbare KI, zuverlässige und wartbare Simulation. Die zivile Wirtschaft bleibt das Rückgrat der Armee. Browser/PWA, three.js, Singleplayer, Touch und Maus bleiben erhalten; kein Engine-Wechsel, keine neuen Einheitentypen oder Rohstoffe als Selbstzweck. Bestehende Funktionen zuerst prüfen und verbessern statt duplizieren.
+Realistischere Grafik und Atmosphäre, weniger Mikromanagement bei heutiger Armeegröße (Entscheidung Daniel 2026-12-13: kein höheres Einheitenlimit), strategisch unterscheidbare KI, zuverlässige und wartbare Simulation. Die zivile Wirtschaft bleibt das Rückgrat der Armee. Browser/PWA, three.js, Singleplayer, Touch und Maus bleiben erhalten; kein Engine-Wechsel, keine neuen Einheitentypen oder Rohstoffe als Selbstzweck. Bestehende Funktionen zuerst prüfen und verbessern statt duplizieren.
 
 ## Status und Agenten
 Mehrere Werkzeuge (Claude Code, Codex, Antigravity …) arbeiten gleichzeitig. Darum gibt es genau zwei Quellen, die sich nicht überschneiden:
@@ -22,7 +22,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 
 | ID | Welle | Paket | Abhängig von | Modell-Empfehlung | Umfang | Status | Modellrolle (optional Modellname) / Sitzung / Branch / Datum | Nachweis |
 |---|---:|---|---|---|---|---|---|---|
-| BAS | 0 | Baseline, Bestandsaufnahme, Abnahmeziele | — | Opus + Haiku | S | WARTET | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/busy-mccarthy-y1o3mn / 2026-12-13 | [Baseline](frontline6immersion-baseline.md); Freigabe Daniel ausstehend |
+| BAS | 0 | Baseline, Bestandsaufnahme, Abnahmeziele | — | Opus + Haiku | S | FERTIG | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/busy-mccarthy-y1o3mn / 2026-12-13 | [Baseline](frontline6immersion-baseline.md); Budgets von Daniel freigegeben 2026-12-13; npm test 1458 grün (bf39634) |
 | ERR | 1 | Simulationsfehler sicher behandeln | BAS | Sonnet | M | OFFEN | — | — |
 | ART | 1 | Art Direction, Referenzszene, Licht-Basis | BAS | Opus + Sonnet | S | OFFEN | — | — |
 | AIREF | 1 | Kampf-KI modularisieren | BAS | Sonnet | M | OFFEN | — | — |
@@ -30,7 +30,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | SND | 1 | Sound und Atmosphäre | BAS | Sonnet | M | OFFEN | — | — |
 | REPLAY | 1 | Replay-Lückenprüfung | BAS | Sonnet/Haiku | S | OFFEN | — | — |
 | TRUST | 1 | Vertrauensgrenze der Kontowirtschaft prüfen | BAS | Sonnet + Opus | S | OFFEN | — | — |
-| WORK | 1 | Web-Worker-Gate und Architekturvertrag (Prototyp nur bei Go) | BAS | Opus + Haiku | S (Go: L) | OFFEN | — | — |
+| WORK | 1 | Web-Worker-Gate und Architekturvertrag (Prototyp nur bei Go) | BAS | Opus + Haiku | S (Go: L) | FERTIG | Entscheidung Daniel, eingetragen von Claude Code / 2026-12-13 | No-Go (Baseline §4): Simulation ≈ 5 ms je Schritt in der KI-Partie, Spitzen aus KI-Denkschritten; Main-Thread-Architektur bleibt, kein Worker-Vertrag nötig |
 | GEO | 2 | Terrain und Landschaft | ART | Sonnet | M | OFFEN | — | — |
 | BLD | 2 | Gebäude und Stadt | ART | Sonnet | M | OFFEN | — | — |
 | MAT | 2 | Einheiten und Materialien | ART | Sonnet | M | OFFEN | — | — |
@@ -222,3 +222,6 @@ flowchart TD
 | 2026-12-13 | PLAN | Zweitreview: Replay-Vertrag, frühes Worker-Gate mit Architekturentscheidung, sichere Fehlerbehandlung, früher Frontlinienentwurf, dauerhafte Bildreferenzen, optionaler Modellname; Abnahme durch Daniel/Review-Agent ausstehend | GPT-6.2 (Planung) | — |
 | 2026-12-13 | PLAN | Drittreview: Koordination für mehrere Werkzeuge (Claim-Dateien, Integrationssperre, Status WARTET, Tabelle nur beim Integrieren); ERR auf M; Zweitreview übernommen | Opus-Rolle (Review) | frontline6immersion-claims/README.md |
 | 2026-12-13 | BAS | Baseline gemessen (bench3d, Referenzbilder, Simulationszeit mit neuem tools/f6-simbench.mjs, metrics, econ), Bestandsaufnahme, Worker-Gate (Vorschlag No-Go), Budgets; WARTET auf Daniels Freigabe der Budgets, Gerätewerte und Antwort zu „größere Armeen“ | Claude Code, Opus-Rolle | npm test 1458 grün, 0 Fehlschläge; test:quick grün |
+| 2026-12-13 | BAS | Daniel gibt die Budgets (Baseline §6) frei → FERTIG. Gerätewerte (§7) nicht erhoben; Daniel entscheidet ohne sie | Daniel / eingetragen von Claude Code | Baseline |
+| 2026-12-13 | WORK | Daniel: Worker No-Go → FERTIG. Architekturvertrag: Simulation bleibt im Hauptthread; GRP/AISTR bauen auf dem heutigen Spielzustand, Save und Replay auf | Daniel / eingetragen von Claude Code | Baseline §4 |
+| 2026-12-13 | PLAN | Daniel: Ziel „weniger Mikromanagement“ bei heutiger Armeegröße, kein Paket für ein höheres Einheitenlimit | Daniel / eingetragen von Claude Code | Baseline §5 |

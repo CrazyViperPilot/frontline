@@ -2,7 +2,7 @@
 
 Gemessen am 2026-12-13 (die natürliche Partie lief bei Seed 3 und 7 teils parallel zu Browser-Fotos; die wiederholte Lastmessung ohne Parallellast wich um weniger als 15 % ab) auf `main` v5.428 (Commit `acf3fa4`), Cloud-Container mit 4 Kernen, Node, headless Chromium mit Software-WebGL.
 Gehört zu [frontline6immersion.md](frontline6immersion.md). Alle Zahlen sind gemessen; Felder für Geräte füllt Daniel.
-**Status: wartet auf Daniels Freigabe** der Budgets (Abschnitt 6), des Worker-Gates (Abschnitt 4) und der Frage in Abschnitt 5.
+**Status: freigegeben (Daniel, 2026-12-13):** Budgets aus Abschnitt 6 gelten; Worker No-Go; Ziel nur weniger Mikromanagement, kein höheres Einheitenlimit. Gerätewerte (Abschnitt 7) sind noch offen und für spätere Grafikpakete nützlich.
 
 ## 1. Bestandsaufnahme je Paket
 

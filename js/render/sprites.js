@@ -2,6 +2,7 @@
 // der Renderer setzt die Kamera-Transformation. `zoom` dient nur dazu, Linien und Schrift bildschirmstabil zu halten.
 import { drawGauge, drawStarMark } from './marks.js';
 import { rgbOf } from './color.js';
+import { BALANCE } from '../data/balance.js';
 const OUTLINE = 'rgba(0,0,0,0.65)';
 
 /** Farbe abdunkeln (f = 0 unverändert, 1 schwarz). */
@@ -64,21 +65,30 @@ export function drawBar(ctx, x, y, w, h, frac, color, px = h / 3, ticks = false)
  * dann nur die Anzeigen darüber (Baufortschritt, Besatzung des Turms, Bohrer, Fertigung).
  */
 /**
- * Einheit als Symbol (Detailstufe beim Herauszoomen, render/layers/core.js LOD_ZOOM): Keil in Teamfarbe mit dunklem Rand, für
- * Luftfahrzeuge ein Dreieck. (x, y, a) in Zeichenkoordinaten (Welt oder Bildschirm), k = Bildschirmpixel je Zeicheneinheit;
- * die Länge ist fest SYMBOL_PX Bildschirmpixel, damit das Zeichen auch weit draußen lesbar bleibt.
+ * Einheit als Symbol (Detailstufe beim Herauszoomen, render/layers/core.js LOD_ZOOM): Form-Code des Teams in Teamfarbe mit dunklem Rand
+ * (art-direction §4: Blau ▲ Dreieck, Rot ◆ Raute, Grün ■ Quadrat, Gelb ● Kreis; so bleiben die Teams auch rein grau unterscheidbar).
+ * Ein dunkler Strich von der Mitte nach vorn zeigt die Fahrtrichtung, Luftfahrzeuge tragen zusätzlich einen Flügelstrich.
+ * (x, y, a) in Zeichenkoordinaten (Welt oder Bildschirm), k = Bildschirmpixel je Zeicheneinheit; die Größe ist fest SYMBOL_PX
+ * Bildschirmpixel, damit das Zeichen auch weit draußen lesbar bleibt. Ohne team (neutral, Tiere): Keil wie früher.
  */
-const SYMBOL_PX = 4.5;
-export function drawUnitSymbol(ctx, x, y, a, color, k, air = false) {
-  const s = SYMBOL_PX / k;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(a);
+const SYMBOL_PX = 5;
+const SYMBOL_RIM = BALANCE.teamMark.rim; // dunkler Kontrastrand (art-direction §4)
+/** Pfad des Form-Codes (Mitte 0, 0, Länge s nach vorn +x): 0 Dreieck, 1 Raute, 2 Quadrat, 3 Kreis, sonst Keil. */
+function symbolPath(ctx, team, s) {
   ctx.beginPath();
-  if (air) {
-    ctx.moveTo(s * 1.2, 0);
-    ctx.lineTo(-s * 0.9, s * 0.8);
-    ctx.lineTo(-s * 0.9, -s * 0.8);
+  if (team === 0) {
+    ctx.moveTo(s * 1.1, 0);
+    ctx.lineTo(-s * 0.8, s * 0.9);
+    ctx.lineTo(-s * 0.8, -s * 0.9);
+  } else if (team === 1) {
+    ctx.moveTo(s * 1.1, 0);
+    ctx.lineTo(0, s * 0.9);
+    ctx.lineTo(-s * 1.1, 0);
+    ctx.lineTo(0, -s * 0.9);
+  } else if (team === 2) {
+    ctx.rect(-s * 0.85, -s * 0.85, s * 1.7, s * 1.7);
+  } else if (team === 3) {
+    ctx.arc(0, 0, s * 0.95, 0, Math.PI * 2);
   } else {
     ctx.moveTo(s, 0);
     ctx.lineTo(-s * 0.9, s * 0.85);
@@ -86,12 +96,35 @@ export function drawUnitSymbol(ctx, x, y, a, color, k, air = false) {
     ctx.lineTo(-s * 0.9, -s * 0.85);
   }
   ctx.closePath();
+}
+export function drawUnitSymbol(ctx, x, y, a, color, k, air = false, team = -1) {
+  const s = SYMBOL_PX / k;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(a);
+  symbolPath(ctx, team, air ? s * 1.15 : s);
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgba(232,236,228,0.5)'; // schmaler heller Saum außen: der dunkle Rand bleibt auf dunklem Boden und nachts lesbar
+  ctx.lineWidth = 3.4 / k;
+  ctx.stroke();
   ctx.fillStyle = color;
   ctx.fill();
-  ctx.strokeStyle = shade(color, 0.45);
-  ctx.lineWidth = 1.2 / k;
+  ctx.strokeStyle = SYMBOL_RIM;
+  ctx.lineWidth = 1.4 / k;
   ctx.lineJoin = 'round';
   ctx.stroke();
+  if (team >= 0 && team <= 3) {
+    ctx.beginPath(); // Fahrtrichtung
+    ctx.moveTo(0, 0);
+    ctx.lineTo(s * 1.05, 0);
+    if (air) {
+      ctx.moveTo(-s * 0.1, -s * 1.55); // Flügel
+      ctx.lineTo(-s * 0.1, s * 1.55);
+    }
+    ctx.lineWidth = 1.2 / k;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
   ctx.restore();
 }
 

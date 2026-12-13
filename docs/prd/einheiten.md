@@ -155,7 +155,14 @@ mit dem Licht der Gebäude (links oben) und etwas dunkleren bodennahen Flächen.
 **Little Bird** Kuppelrumpf mit Kufen, **Kampfhubschrauber** schmaler Rumpf mit Stummelflügeln, Raketenbehältern und Bordkanone, **Transporthubschrauber** mit zwei Rotoren;
 **F-16** mit Kanzel, Lufteinlauf, Luft-Luft-Lenkraketen an den Flügelspitzen und Luft-Boden-Raketen unter den Flügeln (verschossene fehlen), Fahrwerk am Boden und Nachbrenner im Flug;
 **Soldaten** mit Helm, Weste, Rucksack und Waffe (Gewehr, Panzerfaust, langes Gewehr mit Zielfernrohr und Tarnbüscheln, Kommandeur mit Barett und Funkantenne), gehend mit Bein- und Armbewegung.
-Teams: Blau graublau, Rot rotbraun, Teamfarbe an Wimpel, Kennstreifen, Weste und Helmband.
+Teams (Paket MAT, Bildsprache `docs/prd/art-direction.md` §3–§5): Fahrzeuge in gedämpfter Tarnung (Blau Blaugrau, Rot Erd-Anthrazit, Grün Feldgrau-Oliv, Gelb Wüstensand),
+Luftfahrzeuge graue Zelle mit 20 % Teamstich; die Teamfarbe (Blau `#3b82f6`, Rot `#c9362c`, Grün `#1ea886`, Gelb `#f0c946`, `BALANCE.teamColors`) steht nur an Markern:
+Wimpel, Kennstreifen, Flügelspitzen und einem **Dachzeichen** mit Form-Code (Blau ▲ Dreieck, Rot ◆ Raute, Grün ■ Quadrat, Gelb ● Kreis; Shader `render3d/units3d.js`,
+Fläche `js/render/units/emblem.js`, Werte `BALANCE.teamMark`). Jede Markierung liegt auf einer dunklen Randplatte `#14181c`.
+Weit herausgezoomt (Detailstufe Symbol, `drawUnitSymbol` in `render/sprites.js`) zeigt jede Einheit denselben Form-Code in Teamfarbe
+mit dunklem Rand und hellem Saum; ein Strich nach vorn zeigt die Richtung.
+**Soldaten** tragen gedeckte Uniform (`#5a6148`, im Schnee `#cfd5da`) mit Helmband und zwei Schulterstücken in Teamfarbe.
+**Bodenabnutzung:** Bodenfahrzeuge sind an Ketten, Rädern und Unterwanne staubig und nehmen dort Glanz (`BALANCE.unitDirt`, Attribut `aDirt`).
 Iso: Wanne in 16 Richtungen, der Turm getrennt in 16 Richtungen (folgt dem Ziel), Soldaten in 8 Richtungen; Schatten als Umriss am Boden, auch unter Hubschraubern und Jets.
 2D: dieselben Modelle von oben, Turm frei drehbar.
 Rotoren und Nachbrenner laufen live, Wracks sind dasselbe Modell verkohlt.

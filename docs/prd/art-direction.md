@@ -248,6 +248,7 @@ Für **alle** Grafikpakete gilt das Basisbudget aus [Baseline §6](../superpower
    Schattenwerfer (`CAST`) mitziehen.
 
 ### MAT – Einheiten und Materialien (`units3d.js`, `shade3d.js`, `solids3d.js`, `unitpaint.js`)
+*Umgesetzt im Paket MAT (Beschreibung: [Einheiten, §„Teams“](einheiten.md), Test `test/mat.test.js`); `shade3d.js` blieb unverändert, der Schmutz liegt im Einheiten-Shader (`units3d.js`).*
 1. **Natürliche Tarnung nach F-16-/Panzer-Vorbild:** Alle Bodenfahrzeuge nutzen gedämpfte Militär-Grundtöne aus §3 statt Vollflächen-Teamfarbe; `tank` und `f16` behalten ihre Geometrie
    unverändert (nur Lack/Marker angleichen).
 2. **4-Team-Lesbarkeit und Rot-Grün-Schwäche:** Blau `#3b82f6`, Rot `#c9362c`, Grün `#1ea886`, Gelb `#f0c946` plus Form-Codes (`▲`, `◆`, `■`, `●`) und dunkler Rand `#14181c`;

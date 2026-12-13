@@ -61,6 +61,8 @@ den Körper aus); nicht mehr verwenden. Kanten, Licht und Verdeckung macht in 3D
   Luftfahrzeuge). Grundfarbe aus der Palette gemischt (`mix(P.air, '#9aa3a8', 0.5)`), dunkle Töne mit `mix(farbe, '#000000', 0.25)`.
   **Teamfarbe nur auf kleinen Markierungen** (Flügelspitze, Streifen, Wimpel), nie großflächig. Feste Farben: `METAL`, `GUN`,
   `GLASS`, `WHEEL`, `TRACK`, `WHITE` (oben in der Datei).
+  **Form-Code und Rand (Paket MAT):** Jede `P.mark`-Fläche bekommt automatisch eine dunkle Randplatte; Bodenfahrzeuge und Hubschrauber bekommen ein
+  Dachzeichen (▲ ◆ ■ ●, `units/emblem.js`) auf dem höchsten ebenen Dach. Jets und Kleinstdrohnen mit eigener Flügelmarkierung in `BALANCE.teamMark.emblemSkip` eintragen.
 - **Form vor Detail:** zuerst die Silhouette aus 3–6 großen Körpern (bei 30 px im Spiel zählt nur sie), dann wenige Details.
   Zum Vergleich: LKW rund 20 Körper, F-16 30, F-22 40, Panzerhaubitze 60, Kampfpanzer 75.
 - **Licht** und Schatten macht die Ansicht 3D (Sonne, Schattenkarte); nichts selbst schattieren, keine dunklen Flächen als Schatten.

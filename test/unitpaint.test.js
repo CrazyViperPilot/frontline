@@ -99,8 +99,8 @@ test('U-2: Bild hängt nur vom Fahrwerk ab (Boden mit Stützrädern und hängend
 test('vier Teams, Ausstellungsstück und neutral sind in Lackierung und Bildschlüssel verschieden', () => {
   const marks = [0, 1, 2, 3].map((team) => paintOf(team).mark);
   assert.equal(new Set(marks).size, 4, `Teamfarben nicht verschieden: ${marks}`);
-  assert.equal(marks[2], '#3fb950', 'Grün (Team 2)');
-  assert.equal(marks[3], '#e3b341', 'Gelb (Team 3)');
+  assert.equal(marks[2], '#1ea886', 'Grün (Team 2)');
+  assert.equal(marks[3], '#f0c946', 'Gelb (Team 3)');
   assert.notEqual(paintOf(SHOWROOM), paintOf(3), 'Ausstellungsstück nicht wie Team 3');
   assert.notEqual(paintOf(-1), paintOf(3), 'neutral nicht wie Team 3');
   const keys = [0, 1, 2, 3, SHOWROOM, -1].map(teamKey);

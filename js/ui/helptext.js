@@ -66,6 +66,9 @@ export const KEYS = [
     `bis ein Baufahrzeug sie wieder aufbaut (Rechtsklick oder Tippen auf die Trümmer, ${BALANCE.river.rebuildCost} Geld, ${BALANCE.river.rebuild} s)`],
   ['Feste Karten', `Startmenü, Karte „Feste Karten“: Karten, die mit dem Spiel kommen, z. B. East Europe Railway (7 Flaggen, bis zu 4 Spieler, Bahn mit Brücke, Fabrik) oder Office City (Großstadt mit Wolkenkratzern, Straßenkampf im Raster). ` +
     `Eigene Flaggen haben ein rundes Gebiet um den Mast; Baugebiete können an den Kartenseiten liegen statt in den Ecken (Grenzen gestrichelt)`],
+  ['Teamfarben und Zeichen', `Jedes Team hat Farbe und Form: Blau ▲ Dreieck, Rot ◆ Raute, Grün ■ Quadrat, Gelb ● Kreis. Weit herausgezoomt erscheint die Einheit als dieses Zeichen mit dunklem Rand, ` +
+    `aus der Nähe tragen Fahrzeuge es als Dachzeichen und Soldaten Helmband und Schulterstücke in Teamfarbe; so bleiben die Teams auch bei Rot-Grün-Schwäche unterscheidbar. ` +
+    `Fahrzeuge tragen sonst gedämpfte Tarnfarben und sind unten staubig`],
   ['Eroberung', `Falls im Startmenü gewählt (Standard): 16 Flaggen A bis P in der Konfliktzone (feste Karten: eigene Flaggen). Wer im Gebiet einer Flagge die meisten Einheiten hat, nimmt sie ein; ` +
     `je Phase ${CQ.capTime} s bei einer Einheit Vorsprung, mit mehr Vorsprung schneller (höchstens ${CQ.capMaxMul}-fach) · jede Flagge bringt ${de(CQ.flagIncome)} Geld/s · ` +
     `Tickets nach Wahl im Startmenü (${CQ.ticketChoices.join(', ')}; Standard ${CQ.ticketDefault}): wer weniger Flaggen hält als der Führende, ` +

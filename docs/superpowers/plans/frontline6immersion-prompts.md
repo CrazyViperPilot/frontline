@@ -92,7 +92,7 @@ erzeugen. Mit den Korrekturen unten wird der Plan kürzer und verlässlicher.
    Feature-Landkarte, `npm run docs`, `npm run index` wo nötig.
 6. Tests: Pakettests, `npm run test:quick`, vor dem Push `npm test`. KI/Wirtschaft zusätzlich `npm run metrics` und `npm run econ`.
    Grafik zusätzlich `npm run bench3d -- --json` und `npm run smoke -- --device all`, Vorher-/Nachher-Fotos der Referenzszene.
-   Golden-Prüfsummen nur bei begründeter Regel- oder Prüfschemaänderung neu setzen, im Commit begründen. GRP/AISTR/STYLE/AUTO/FRONT müssen neue relevante deterministische Zustände in Save/Replay und Prüfsummen erfassen; gezielte Negativtests ergänzen. KI-Zustand bei Aufnahme und Wiedergabe konsistent erfassen. Replay-/Save-Format und alte Dateien nach dem REPLAY-Vertrag behandeln. Metrikreferenzen und Golden-Prüfsummen getrennt aktualisieren.
+   Golden-Prüfsummen nur bei begründeter Regel- oder Prüfschemaänderung neu setzen, im Commit begründen. GRP/AISTR/STYLE/AUTO müssen neue relevante deterministische Zustände in Save/Replay und Prüfsummen erfassen; gezielte Negativtests ergänzen. KI-Zustand bei Aufnahme und Wiedergabe konsistent erfassen. Replay-/Save-Format und alte Dateien nach dem REPLAY-Vertrag behandeln. Metrikreferenzen und Golden-Prüfsummen getrennt aktualisieren.
 7. Zusammenführen, nur unter der Integrationssperre (`_integration.md`, Claim-README): `git fetch origin main`, Paket-Branch auf
    den neuesten `main` bringen (merge, kein Force-Push), `npm run release`, `npm test`; im selben Commit Plantabelle auf FERTIG bzw.
    WARTET, Fortschrittsprotokoll-Zeile (Commit, Testnachweis, Kennzahlen vorher/nachher), eigene Claim-Datei und `_integration.md`
@@ -263,7 +263,7 @@ Abnahme: Fotos/kurze Bildfolgen vorher/nachher, Teilchenzahl im Budget, Golden u
 ### GRP – Persistente Verbände (Sonnet, Entwurf vorab mit Opus prüfen lassen)
 ```
 [Kopf mit GRP]
-Grundlage: UI- und Frontlinienvertrag aus UX (docs/superpowers/specs/frontline6-ux.md), abgeschlossene WORK-Architekturentscheidung und REPLAY-Vertrag. Vorhanden: game/formation.js, Kontrollgruppen Strg+0–9
+Grundlage: UI-Vertrag aus UX (docs/superpowers/specs/frontline6-ux.md, §2–§5 und §9), abgeschlossene WORK-Architekturentscheidung und REPLAY-Vertrag. Vorhanden: game/formation.js, Kontrollgruppen Strg+0–9
 (prüfen, ob sie nur im UI oder im Spielzustand liegen).
 Ziel: Verbände als Teil des Spielzustands, damit Spielstand, Replay und später AUTO/ZOOM sie nutzen können.
 1. Datenmodell: game.groups je Team (id, Name, Sollstärke je Einheitentyp, Formation, Status: bereit / im Gefecht / geschwächt /
@@ -283,7 +283,7 @@ Neue Verbandszustände in stateValue/stateSum aufnehmen und Abweichungstests erg
 [Kopf mit AISTR]
 Ausgangslage: AI.think() (js/ai/ai.js) arbeitet jeden Denkschritt dieselbe Reihenfolge ab (Baustellen, Verteidigung, Rückzug,
 Expansion, Forschung, Produktion, …, Armee); Werte je Schwierigkeit in BALANCE.difficulty, weitere in js/data/ai.js.
-Voraussetzung: AIREF, UX, WORK und REPLAY fertig; Frontlinienentwurf und Architektur-/Replay-Verträge beachten.
+Voraussetzung: AIREF, UX, WORK und REPLAY fertig; Architektur-/Replay-Verträge beachten. Eine Frontlinie gibt es nicht (Daniel 2026-12-13, docs/superpowers/specs/frontline6-front.md).
 Ziel: Eine Strategieebene darüber, die Ziele und Ressourcenprioritäten setzt; die Fachmodule lesen diese Prioritäten.
 1. Entwurf (Opus, kurz, docs/superpowers/specs/frontline6-aistr.md): Ziele (z. B. ausbauen, Wirtschaft, Forschung, Luft, Angriff auf
    Ziel X, Verteidigen), wie oft neu bewertet wird, welche Fachmodule welche Priorität lesen, welche Information die KI nutzt (gleiche
@@ -313,7 +313,7 @@ Ziel: Prüfen, ob die Kriterien des Plans erfüllt sind, und nur Lücken schlie�
    Versionskompatibilität, offline abspielen) Fundstelle in Code oder Test nennen oder als Lücke markieren.
 2. Lücken nur schließen, wenn klein (S); größere als Vorschlag an Daniel.
 3. Aufzeichnung externer KI-Entscheidungen (für einen späteren LLM-Pilot): hier nur notieren, wo sie anschließen müsste.
-4. Verbindlichen Replay-/Save-Vertrag für GRP/AISTR/STYLE/AUTO/FRONT festhalten: stateValue/stateSum um neue relevante deterministische Zustände erweitern, KI-Zustand bei Aufnahme und Wiedergabe konsistent verfügbar machen, Negativtests, Versionierung und Verhalten bei alten Dateien definieren. Keine umfangreiche Vorabimplementierung.
+4. Verbindlichen Replay-/Save-Vertrag für GRP/AISTR/STYLE/AUTO festhalten: stateValue/stateSum um neue relevante deterministische Zustände erweitern, KI-Zustand bei Aufnahme und Wiedergabe konsistent verfügbar machen, Negativtests, Versionierung und Verhalten bei alten Dateien definieren. Keine umfangreiche Vorabimplementierung.
 5. Lücke aus BAS schließen (Baseline §1, §8): Passagiere (u.passengers von Hubschraubern und Schützenpanzern, alive = false, nicht in
    game.units) in stateValue aufnehmen, z. B. je Träger die Liste [id, type, hp, …] der Passagiere. Negativtest: Passagier-hp ändern →
    andere stateSum. Golden-Prüfsummen begründet neu setzen (Prüfschemaänderung), REPLAY_FORMAT nach dem eigenen Vertrag behandeln.
@@ -380,12 +380,13 @@ Tests je Automatik, Replay-Test mit Automatik an. Golden unverändert (KI-Spiele
 [Kopf mit ZOOM]
 Voraussetzung: GRP und UX fertig. Vorhanden: Zoom 0,35–3, Detailstufen beim Herauszoomen, Minimap, Fernformen in 3D.
 Ziel nach UX-Vertrag:
-1. Drei Stufen (nah, taktisch, strategisch) mit festen Zoomgrenzen in js/data.
-2. Strategisch: Einheiten eines Verbands als ein Symbol mit Stärke und Status; Einheiten ohne Verband nach Lage gebündelt.
+1. Drei Stufen nach docs/superpowers/specs/frontline6-ux.md §7: nah und taktisch in 3D (Grenzen in js/data, Verbandsabzeichen bei weitem Zoom),
+   strategisch = Lagekarte der ganzen Karte (M, Knopf an der Minimap, weiter herauszoomen), kein tieferer 3D-Zoom.
+2. Lagekarte: Einheiten eines Verbands als ein Symbol mit Stärke und Status; Einheiten ohne Verband nach Lage gebündelt.
    Rahmen- und Tippauswahl auf Symbolen wählt den Verband.
 3. Versorgungsnetz einblendbar: Straßen, Lager, LKW-Ströme (Daten aus game/transport.js, game/logistics.js, nur lesen).
 4. Minimap passt dazu; Touch (Zwei-Finger-Zoom) und Maus.
-5. bench3d bei Zoom 0,35 vorher/nachher; strategische Ansicht muss billiger sein als heute.
+5. bench3d bei Zoom 0,35 vorher/nachher und mit offener Lagekarte; strategische Ansicht muss billiger sein als heute.
 Renderer liest nur. Tests für Bündelung und Auswahl in Node, Fotos aller drei Stufen.
 ```
 
@@ -403,7 +404,8 @@ Voraussetzung: AISTR fertig (Strategieebene mit Gewichten).
 Abnahme: Kennzahltabelle je Profil im Nachweis, Golden unverändert (ohne Angabe kein Profil), PRD ki, Hilfe.
 ```
 
-### FRONT – Dynamische Frontlinie (Opus Entwurf mit Daniel, Sonnet Umsetzung)
+### FRONT – Dynamische Frontlinie (entfällt)
+Am 2026-12-13 von Daniel gestrichen („passt nicht zum Spiel“, docs/superpowers/specs/frontline6-front.md). Der Prompt bleibt nur als Verlauf stehen; nicht starten.
 ```
 [Kopf mit FRONT]
 Voraussetzung: AISTR und ZOOM fertig (AUTO und STYLE sind keine fachliche Voraussetzung, siehe Review).
@@ -434,7 +436,7 @@ Voraussetzung: alle anderen Pakete FERTIG oder als No-Go abgeschlossen.
 1. npm test, npm run metrics, npm run econ, npm run bench3d -- --json gegen die Toleranzen und Budgets der Baseline; Tabelle
    vorher (BAS) / nachher.
 2. npm run smoke -- --device all und --long 20 je Gerät; Konsole ohne Fehler.
-3. Spielstände aus v5.x laden (Migrationen von GRP, FRONT, STYLE), Replay einer neuen Partie mit Verbänden, Automatik, KI-Profilen und Frontlinie abspielen, Prüfsummen gleich; Negativtests müssen gezielte Änderungen dieser Zustände erkennen.
+3. Spielstände aus v5.x laden (Migrationen von GRP, AUTO, STYLE), Replay einer neuen Partie mit Verbänden, Automatik, KI-Profilen abspielen, Prüfsummen gleich; Negativtests müssen gezielte Änderungen dieser Zustände erkennen.
 4. PWA: offline starten, test/assets grün, alle neuen Dateien in sw.js.
 5. Hilfe, Startmenü-Texte, PRD und Feature-Landkarte gegen die gebauten Funktionen lesen.
 6. Checkliste für Daniel: echte Geräte, Optik je Stimmung, Bedienbarkeit Touch, Balance mit den KI-Profilen.

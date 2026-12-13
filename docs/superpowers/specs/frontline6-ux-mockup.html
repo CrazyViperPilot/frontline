@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Frontline 6 – Skizze Verbandsleiste, Verbandskarte, Lagekarte</title>
+<!-- Skizze zum UI-Vertrag docs/superpowers/specs/frontline6-ux.md. Wird nicht vom Spiel geladen, nicht in sw.js. Farben und Zeichen sind
+     Platzhalter; Palette und Statuszeichen legt ART fest. -->
+<style>
+  body { margin: 0; padding: 24px; background: #111; color: #ddd; font: 14px/1.4 system-ui, sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 28px 0 8px; } p { margin: 4px 0 10px; color: #aaa; max-width: 900px; }
+  .frame { position: relative; background: #3d4a2c; border: 1px solid #555; overflow: hidden;
+    background-image: radial-gradient(circle at 30% 40%, #4e5d36 0 12%, transparent 13%), radial-gradient(circle at 70% 60%, #46542f 0 18%, transparent 19%); }
+  .desk { width: 1000px; height: 560px; } .phone { width: 640px; height: 288px; }
+  .top { position: absolute; left: 0; right: 0; top: 0; height: 40px; background: #1b1f17; font-size: 12px; padding: 6px 10px; box-sizing: border-box; }
+  .flags { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); display: flex; gap: 3px; }
+  .flags span { width: 20px; height: 20px; background: #222; border: 1px solid #666; font-size: 11px; text-align: center; line-height: 20px; }
+  .bar { position: absolute; left: 6px; top: 76px; display: flex; flex-direction: column; gap: 6px; }
+  .chip { width: 56px; height: 48px; box-sizing: border-box; background: #1c2118ee; border: 3px solid #c9a227; border-radius: 6px; position: relative; padding: 3px 5px; font-weight: 700; }
+  .chip.grp { border-width: 1px; border-color: #888; }
+  .chip.sel { box-shadow: 0 0 0 2px #fff; }
+  .chip .ic { position: absolute; right: 5px; top: 3px; font-size: 13px; }
+  .chip .st { position: absolute; left: 5px; right: 5px; bottom: 5px; height: 6px; background: #333; border-radius: 3px; overflow: hidden; }
+  .chip .st i { display: block; height: 100%; background: #9fd36a; }
+  .chip .dot { position: absolute; right: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: #f0a030; border: 2px solid #111; }
+  .chip .s { position: absolute; left: 22px; top: 4px; font-size: 11px; }
+  .chip.gear { text-align: center; line-height: 38px; border-color: #888; border-width: 1px; }
+  .phone .chip { width: 44px; height: 40px; } .phone .bar { top: 58px; gap: 4px; }
+  .right { position: absolute; right: 8px; top: 76px; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+  .right span { border: 2px solid #c9a227; background: #1c2118; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+  .mini { position: absolute; left: 6px; bottom: 6px; width: 150px; height: 80px; background: #2c3a22; border: 1px solid #777; }
+  .mini b { position: absolute; right: -26px; bottom: 0; width: 22px; height: 22px; background: #222; border: 1px solid #888; text-align: center; font-size: 13px; }
+  .info { position: absolute; left: 190px; bottom: 6px; width: 470px; height: 140px; background: #1c2118f2; border: 1px solid #555; padding: 6px 10px; box-sizing: border-box; font-size: 12px; }
+  .info .h { display: flex; justify-content: space-between; font-weight: 700; font-size: 13px; margin-bottom: 4px; }
+  .tog { display: inline-block; border: 1px solid #888; border-radius: 4px; padding: 1px 6px; margin-right: 4px; }
+  .tog.on { border-color: #9fd36a; color: #9fd36a; }
+  .btn { display: inline-block; border: 1px solid #c9a227; border-radius: 4px; padding: 1px 6px; margin: 4px 4px 0 0; }
+  .cmd { position: absolute; right: 6px; bottom: 6px; width: 260px; height: 120px; background: #1c2118f2; border: 1px solid #555; }
+  .badge { position: absolute; background: #1c2118dd; border: 2px solid #c9a227; border-radius: 4px; padding: 0 4px; font-size: 11px; font-weight: 700; }
+  .units { position: absolute; width: 4px; height: 4px; background: #3a7bff; box-shadow: 8px 2px #3a7bff, 4px 9px #3a7bff, 14px 7px #3a7bff, 11px 14px #3a7bff, -3px 13px #3a7bff; }
+  .pop { position: absolute; left: 70px; top: 220px; width: 300px; background: #1c2118f6; border: 1px solid #888; padding: 8px 10px; font-size: 12px; }
+  .pop div { display: flex; justify-content: space-between; margin: 3px 0; }
+  .map { position: absolute; left: 70px; right: 140px; top: 76px; bottom: 6px; background: #2b3824; border: 1px solid #888; }
+  .zone { position: absolute; left: 30%; top: 22%; width: 40%; height: 56%; border: 2px dashed #ddd; background: #2b3824; z-index: 1; display: grid; grid-template: repeat(4, 1fr) / repeat(4, 1fr); }
+  .zone span { border: 1px solid #ffffff22; font-size: 10px; padding: 1px 3px; }
+  .zone .b { background: #3a7bff33; } .zone .r { background: #e0403033; }
+  .sym { position: absolute; z-index: 2; background: #1c2118; border: 2px solid #c9a227; border-radius: 4px; font-size: 11px; font-weight: 700; padding: 1px 4px; }
+  .enemy { position: absolute; z-index: 2; background: #e04030; color: #fff; border-radius: 50%; width: 20px; height: 20px; font-size: 10px; text-align: center; line-height: 20px; }
+  .quad { position: absolute; left: 50%; top: 0; bottom: 0; border-left: 2px dashed #e04030; } .quadh { position: absolute; top: 50%; left: 0; right: 0; border-top: 2px dashed #e04030; }
+  .lgd { position: absolute; right: 6px; top: 6px; font-size: 11px; background: #1c2118; border: 1px solid #666; padding: 4px 6px; }
+</style>
+</head>
+<body>
+<h1>Skizze: Verbandsleiste, Verbandskarte, Automatik, Lagekarte</h1>
+<p>Zum UI-Vertrag <code>frontline6-ux.md</code>. Maße ungefähr (Desktop 1600 × 900 auf 1000 px verkleinert). Zeichen: ▲ Panzer, ● Infanterie, ◆ gemischt, ✈ Luft. Status: ✓ bereit, ⚔ im Gefecht, ! geschwächt, ↻ füllt auf.</p>
+
+<h2>1. Desktop/iPad: Leiste links, Verband 2 gewählt, Zoom 0,5 mit Abzeichen</h2>
+<div class="frame desk">
+  <div class="top">Geld 2 400 · Blau 280 ▮▮▮▮ · Rot 262 ▮▮▮ · Flaggen 6/16 · 12:40 · 1× · Pause · Hilfe</div>
+  <div class="flags"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span><span>I</span><span>J</span><span>K</span><span>L</span><span>M</span><span>N</span><span>O</span><span>P</span></div>
+  <div class="bar">
+    <div class="chip">1<span class="s">✓</span><span class="ic">▲</span><span class="st"><i style="width:90%"></i></span></div>
+    <div class="chip sel">2<span class="s">!</span><span class="ic">◆</span><span class="st"><i style="width:60%;background:#e0c040"></i></span><span class="dot"></span></div>
+    <div class="chip">3<span class="s">⚔</span><span class="ic">●</span><span class="st"><i style="width:75%;background:#e06040"></i></span></div>
+    <div class="chip grp">4<span class="ic">●</span><span class="st"><i style="width:100%;background:#aaa"></i></span></div>
+    <div class="chip gear">⚙ 1</div>
+  </div>
+  <div class="right"><span>Stadt</span><span>Forschung</span><span>Wirtschaft</span><span>Bauer</span><span>LKW 3</span><span>Luftschlag</span></div>
+  <div class="units" style="left:420px;top:250px"></div><div class="badge" style="left:410px;top:226px">2 ▮▮▮▯</div>
+  <div class="units" style="left:600px;top:190px"></div><div class="badge" style="left:590px;top:166px">1 ▮▮▮▮</div>
+  <div class="units" style="left:520px;top:330px"></div><div class="badge" style="left:510px;top:306px;border-color:#888">4 ▮▮▮▮</div>
+  <div class="mini"><b>⤢</b></div>
+  <div class="info">
+    <div class="h"><span>2 · Panzerspitze ✎</span><span>! geschwächt</span></div>
+    KPz 4/6 · SPz 2/2 · <span style="color:#888">PAK 0/2</span> · Formation Keil<br>
+    Munition ▮▮▮▯ (niedrigste 22 %) · Treibstoff ▮▮▮▮<br>
+    2 Einheiten manuell <span class="btn">zurückholen</span><br>
+    Automatik: <span class="tog on">● Auffüllen</span><span class="tog">○ Reparatur</span><span class="tog">○ Nachschub</span><br>
+    <span class="btn">Soll = jetzt</span><span class="btn">Gruppe statt Verband</span><span class="btn">Auflösen</span>
+  </div>
+  <div class="cmd"></div>
+</div>
+
+<h2>2. Telefon quer (Pixel 8a, verkleinert): Leiste wischbar, Plus-Chip bei Auswahl</h2>
+<div class="frame phone">
+  <div class="top" style="height:30px">800 · Tickets · Flaggen · 03:10 · Pause</div>
+  <div class="flags" style="top:34px"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div>
+  <div class="bar">
+    <div class="chip">1<span class="ic">▲</span><span class="st"><i style="width:90%"></i></span></div>
+    <div class="chip grp">4<span class="ic">●</span><span class="st"><i style="width:100%;background:#aaa"></i></span></div>
+    <div class="chip gear" style="line-height:30px">＋</div>
+  </div>
+  <div class="right" style="top:58px"><span>Stadt</span><span>Forschung</span><span>Wirtschaft</span></div>
+  <div class="mini" style="width:100px;height:50px"><b>⤢</b></div>
+  <div class="info" style="left:136px;width:230px;height:40px">1 · Verband 1 · ✓ bereit · KPz 6/6 · ●○○ ›</div>
+  <div class="cmd" style="width:200px;height:40px"></div>
+</div>
+
+<h2>3. Zahnrad: globale Automatik</h2>
+<div class="frame desk" style="height:330px">
+  <div class="bar">
+    <div class="chip">1<span class="ic">▲</span><span class="st"><i style="width:90%"></i></span></div>
+    <div class="chip gear" style="box-shadow:0 0 0 2px #fff">⚙ 1</div>
+  </div>
+  <div class="pop" style="top:76px">
+    <b>Automatik</b>
+    <div><span>⏸ Alle Automatiken anhalten</span><span class="tog">aus</span></div>
+    <div><span>Auffüllen (alle Verbände)</span><span><span class="btn">alle an</span><span class="btn">alle aus</span></span></div>
+    <div><span>Reparatur (alle Verbände)</span><span><span class="btn">alle an</span><span class="btn">alle aus</span></span></div>
+    <div><span>Nachschub (alle Verbände)</span><span><span class="btn">alle an</span><span class="btn">alle aus</span></span></div>
+    <div><span>Luftbereitschaft neuer Jets</span><span class="tog on">an</span></div>
+    <div><span>Forschung weiterführen</span><span class="tog">aus</span></div>
+    <div><span>Stadtprioritäten</span><span class="tog">aus</span></div>
+    <div><span>Braucht Aufmerksamkeit</span><span>2 ›</span></div>
+  </div>
+</div>
+
+<h2>4. Lagekarte (M, ⤢ oder weiter herauszoomen): ganze Karte, Symbole statt Modelle</h2>
+<div class="frame desk">
+  <div class="top">… Kopfleiste wie immer …</div>
+  <div class="bar">
+    <div class="chip">1<span class="ic">▲</span><span class="st"><i style="width:90%"></i></span></div>
+    <div class="chip sel">2<span class="ic">◆</span><span class="st"><i style="width:60%;background:#e0c040"></i></span></div>
+  </div>
+  <div class="map">
+    <div class="quad"></div><div class="quadh"></div>
+    <div class="zone">
+      <span class="b">A</span><span>B</span><span class="r">C</span><span class="r">D</span>
+      <span class="b">E</span><span class="b">F</span><span>G</span><span class="r">H</span>
+      <span class="b">I</span><span>J</span><span class="r">K</span><span>L</span>
+      <span class="b">M</span><span class="b">N</span><span>O</span><span class="r">P</span>
+    </div>
+    <div class="sym" style="left:36%;top:55%">1 ▲ ▮▮▮▮</div>
+    <div class="sym" style="left:44%;top:40%;box-shadow:0 0 0 2px #fff">2 ◆ ▮▮▯</div>
+    <div class="sym" style="left:12%;top:80%;border-color:#3a7bff">7</div>
+    <div class="enemy" style="left:58%;top:34%">9</div>
+    <div class="enemy" style="left:63%;top:48%">4</div>
+    <div class="lgd">☐ Versorgungsnetz<br>☐ Stadt</div>
+  </div>
+  <div class="info" style="left:70px;width:400px;height:60px">2 · Panzerspitze · ! geschwächt · KPz 4/6 SPz 2/2 PAK 0/2</div>
+  <div class="cmd" style="height:60px"></div>
+</div>
+<p>Blaues Bündel „7“: eigene Einheiten ohne Platz, nach Lage gebündelt. Rote Kreise: gegnerische Einheiten in Sicht, gebündelt, nur Zahl. Gestrichelt rot: Viertelgrenzen (gesperrt). Keine Frontlinie (Daniel, 2026-12-13).</p>
+</body>
+</html>

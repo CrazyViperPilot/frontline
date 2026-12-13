@@ -1,6 +1,6 @@
 # frontline6immersion – Frontline 6.0 / Immersive Warfare
 
-Stand: 2026-12-13 (Koordination überarbeitet) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (0/23 fertig).
+Stand: 2026-12-13 (Koordination überarbeitet) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (2/22 fertig, UX wartet; FRONT entfällt).
 Dieser Plan ist keine Implementierungsfreigabe für einzelne Features. Daniel startet die Pakete ausdrücklich. Bestehende geparkte Ideen bleiben bis dahin geparkt.
 
 ## Ziel und Grenzen
@@ -26,7 +26,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | ERR | 1 | Simulationsfehler sicher behandeln | BAS | Sonnet | M | OFFEN | — | — |
 | ART | 1 | Art Direction, Referenzszene, Licht-Basis | BAS | Opus + Sonnet | S | OFFEN | — | — |
 | AIREF | 1 | Kampf-KI modularisieren | BAS | Sonnet | M | OFFEN | — | — |
-| UX | 1 | Bedienkonzept und fachlicher Frontlinienentwurf | BAS | Opus | S | OFFEN | — | — |
+| UX | 1 | Bedienkonzept (UI-Vertrag); Frontlinie entfällt | BAS | Opus | S | WARTET | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/cool-cori-iy42i2 / 2026-12-13 | [UI-Vertrag](../specs/frontline6-ux.md), [Skizze](../specs/frontline6-ux-mockup.html), [Frontlinie entfällt](../specs/frontline6-front.md); wartet auf Daniels Freigabe des UI-Vertrags |
 | SND | 1 | Sound und Atmosphäre | BAS | Sonnet | M | OFFEN | — | — |
 | REPLAY | 1 | Replay-Lückenprüfung | BAS | Sonnet/Haiku | S | OFFEN | — | — |
 | TRUST | 1 | Vertrauensgrenze der Kontowirtschaft prüfen | BAS | Sonnet + Opus | S | OFFEN | — | — |
@@ -42,8 +42,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | AUTO | 3 | Optionale Routineautomatisierung | GRP | Sonnet | L | OFFEN | — | — |
 | ZOOM | 3 | Strategische Zoomstufen | GRP, UX | Sonnet | M | OFFEN | — | — |
 | STYLE | 3 | KI-Persönlichkeiten | AISTR | Sonnet | M | OFFEN | — | — |
-| FRONT | 4 | Dynamische Frontlinie (freigegebenen Entwurf umsetzen) | AISTR, ZOOM | Opus + Sonnet | L | OFFEN | — | — |
-| QA | 5 | Integration und Abnahme | ERR, SND, REPLAY, TRUST, WORK, GLB, GRADE, AUTO, STYLE, FRONT | Opus + Haiku | L | OFFEN | — | — |
+| QA | 5 | Integration und Abnahme | ERR, SND, REPLAY, TRUST, WORK, GLB, GRADE, AUTO, STYLE | Opus + Haiku | L | OFFEN | — | — |
 | REL | 6 | Frontline 6.0 Release | QA | Opus | S | OFFEN | — | — |
 
 ## Umfang und Abnahmekriterien je Paket
@@ -60,7 +59,8 @@ Palette, Teammarkierungen (vier Teams, weit herausgezoomt, Rot-Grün-Schwäche),
 `ai/army/combat.js` nach Verantwortlichkeiten aufteilen; Verhalten, Golden-Prüfsummen, `npm run metrics` und öffentliche Schnittstellen exakt unverändert.
 
 ### UX – Bedienkonzept und Informationshierarchie
-UI-Vertrag für Verbandskarte, Automatik-Schalter, Zoomstufen und Frontlinie; Maus/Touch, progressive Offenlegung; baut auf Kontrollgruppen, Formationen, Befehlskarte und Detailstufen auf. Zusätzlich fachlicher Frontlinienentwurf mit Daniel in `docs/superpowers/specs/frontline6-front.md`: Abgrenzung zu bestehenden Gebietsregeln, Versorgung/Wirtschaft, KI-Zielvertrag, Darstellung, Sicht und Save/Replay-Vertrag. Daniel gibt beide Entwürfe frei, bevor GRP/AISTR starten; FRONT implementiert später.
+UI-Vertrag für Verbandskarte, Automatik-Schalter und Zoomstufen (Ergebnis: [frontline6-ux.md](../specs/frontline6-ux.md); strategisch = Lagekarte); Maus/Touch, progressive Offenlegung; baut auf Kontrollgruppen, Formationen, Befehlskarte und Detailstufen auf. Zusätzlich fachlicher Frontlinienentwurf mit Daniel in `docs/superpowers/specs/frontline6-front.md`: Abgrenzung zu bestehenden Gebietsregeln, Versorgung/Wirtschaft, KI-Zielvertrag, Darstellung, Sicht und Save/Replay-Vertrag. Daniel gibt beide Entwürfe frei, bevor GRP/AISTR starten; FRONT implementiert später.
+**Daniel, 2026-12-13:** Die dynamische Frontlinie entfällt (passt nicht zum Spiel); Begründung und Abgrenzung in [frontline6-front.md](../specs/frontline6-front.md). Paket FRONT gestrichen.
 
 ### SND – Sound und Atmosphäre
 `audio/`: Distanzfilter, Umgebungs- und Motorgeräusche, Übergänge der dynamischen Musik. Ton bleibt mit WebAudio erzeugt (keine Audiodateien, PRD §14); Funkmeldungen mit Stimme nur nach Daniels Entscheidung.
@@ -102,13 +102,10 @@ Strategieziele und Ressourcenprioritäten über der bestehenden Fach-KI (`AI.thi
 Sollstärke, Nachschub, Reparatur, Stadtprioritäten, Luftbereitschaft, Forschungswarteschlange; läuft in der Simulation, Schalter als Befehle (Save/Replay); vorhandene Automatiken ergänzen; Standard aus, manuell übersteuerbar.
 
 ### ZOOM – Strategische Zoomstufen
-Nah, taktisch, strategisch auf den vorhandenen Detailstufen; Symbolaggregation je Verband, Versorgungsnetz, Minimap; Touch/Maus und Auswahl.
+Nah, taktisch, strategisch nach dem UI-Vertrag aus UX (strategisch = Lagekarte der ganzen Karte, kein tieferer 3D-Zoom), auf den vorhandenen Detailstufen; Symbolaggregation je Verband, Versorgungsnetz, Minimap; Touch/Maus und Auswahl.
 
 ### STYLE – KI-Persönlichkeiten
 Aggressor, Verteidiger, Ökonom, Technologe, Luftwaffe, Opportunist als Gewichtssätze der Strategieebene; getrennt von Schwierigkeit, je Seed reproduzierbar, messbar unterschiedlich.
-
-### FRONT – Dynamische Frontlinie
-Freigegebenen fachlichen Entwurf aus UX prüfen und bei Abweichungen erneut mit Daniel abstimmen. Gebietskontrolle mit stabiler Berechnung, umkämpften Zonen, Versorgungswirkung ohne Doppelwertung, KI-Reaktion über AISTR, Anzeige über ZOOM; Save-Migration.
 
 ### QA – Integration und Abnahme
 Gesamttests, KI-/Wirtschaftsmetriken und bench3d gegen BAS, Browser-Smoke und lange Läufe, Laden alter Spielstände, Replay einschließlich gezielter Abweichungstests für neue Zustände, PWA, visuelle Abnahme, Balancing mit KI-Profilen; Daniel prüft reale Geräte; Blocker beheben.
@@ -117,6 +114,7 @@ Gesamttests, KI-/Wirtschaftsmetriken und bench3d gegen BAS, Browser-Smoke und la
 Daniel nimmt ab. `tools/release.mjs` um `--major` ergänzen (mit Test), dann Release-Mechanik gemäß CLAUDE.md, vollständige Tests, main/Deploy prüfen; keine manuelle Versionsänderung.
 
 ## Zurückgestellt
+- **FRONT – Dynamische Frontlinie** (vorher Welle 4): am 2026-12-13 von Daniel gestrichen, „passt nicht zum Spiel“. Keine Idee in `docs/prd/ideen.md`. Gebiet regeln weiter Konfliktzone, Flaggen/Tickets, Viertel-Sperre, Baugebiet und FOB-Radien ([frontline6-front.md](../specs/frontline6-front.md)); die Lagekarte (ZOOM) zeigt diese vorhandenen Gebiete.
 - **LLM-General-Pilot** (vorher Paket LLM, Welle 4): am 2026-12-12 auf Daniels Wunsch aus dem Plan genommen. Bleibt Idee in `docs/prd/ideen.md` (2026-10-27). Offene Punkte bei Wiederaufnahme: Laufort (lokal oder API mit Spielerschlüssel) gegen Offline/keine CDNs, nur validierte Strategieratschläge statt Befehle, Ratschläge müssen tickgenau im Replay aufgezeichnet werden (Replays enthalten heute nur Spielerbefehle).
 
 ## Reihenfolge und Parallelität
@@ -124,13 +122,13 @@ Daniel nimmt ab. `tools/release.mjs` um `--major` ergänzen (mit Test), dann Rel
 | Welle | Parallel ausführbare Stränge (nach Freigabe und Dateireservierung) |
 |---|---|
 | 0 | BAS zuerst: Bestandsaufnahme, Messung, Zieldefinition, Worker-Gate. |
-| 1 | ERR, ART, AIREF, UX inkl. Frontlinienentwurf, SND; REPLAY-Vertrag, TRUST, WORK-Gate inkl. bedingtem Prototyp und Architekturentscheidung. |
+| 1 | ERR, ART, AIREF, UX (UI-Vertrag), SND; REPLAY-Vertrag, TRUST, WORK-Gate inkl. bedingtem Prototyp und Architekturentscheidung. |
 | 2 | GEO, BLD, MAT, FX, GLB (Grafik, getrennte Dateien); GRP; AISTR. |
 | 3 | GRADE; AUTO, ZOOM, STYLE. |
-| 4 | FRONT (Umsetzung des in UX freigegebenen Entwurfs). |
+| 4 | — (FRONT entfällt, Daniel 2026-12-13) |
 | 5–6 | QA als Integrations-Gate, danach REL. |
 
-Empfohlen: höchstens drei implementierende Agents gleichzeitig plus ein Mess-/Testagent. Grafik-Pakete bearbeiten getrennte Dateien, koordinieren aber gemeinsame Shader (`shade3d.js`, `post3d.js`), Renderer, BALANCE und sw.js über das Fortschrittsprotokoll. AUTO und ZOOM teilen Controller/HUD-Dateien: nur seriell schreiben. GRP und FRONT ändern beide den Spielstand: Migrationen seriell. Gemeinsame Integration (PRD, Hilfe, Feature-Landkarte, sw.js, Release) seriell. Keine Parallelität erzwingen, wenn die Schreibmengen kollidieren. WORK und REPLAY müssen vor GRP/AISTR abgeschlossen sein (bei WORK ist dokumentiertes No-Go ausreichend); AUTO/ZOOM erben die GRP-Abhängigkeiten. Gemeinsame Schnittstellen und Prüfsummenänderungen seriell integrieren. Bei konkurrierenden Claims: kein Force-Push, nach abgelehntem Push main neu lesen und Reservierung erneut prüfen.
+Empfohlen: höchstens drei implementierende Agents gleichzeitig plus ein Mess-/Testagent. Grafik-Pakete bearbeiten getrennte Dateien, koordinieren aber gemeinsame Shader (`shade3d.js`, `post3d.js`), Renderer, BALANCE und sw.js über das Fortschrittsprotokoll. AUTO und ZOOM teilen Controller/HUD-Dateien: nur seriell schreiben. GRP, AUTO und STYLE ändern den Spielstand: Migrationen seriell. Gemeinsame Integration (PRD, Hilfe, Feature-Landkarte, sw.js, Release) seriell. Keine Parallelität erzwingen, wenn die Schreibmengen kollidieren. WORK und REPLAY müssen vor GRP/AISTR abgeschlossen sein (bei WORK ist dokumentiertes No-Go ausreichend); AUTO/ZOOM erben die GRP-Abhängigkeiten. Gemeinsame Schnittstellen und Prüfsummenänderungen seriell integrieren. Bei konkurrierenden Claims: kein Force-Push, nach abgelehntem Push main neu lesen und Reservierung erneut prüfen.
 
 ## Abhängigkeitsdiagramm
 Eigenständige Quelle: [frontline6immersion.mmd](frontline6immersion.mmd). Nur Abhängigkeiten, kein Status; bei Planänderungen beide gleich halten.
@@ -141,7 +139,7 @@ flowchart TD
   ERR["ERR: Simulationsfehler sicher behandeln"]
   ART["ART: Art Direction, Referenzszene, Licht-Basis"]
   AIREF["AIREF: Kampf-KI modularisieren"]
-  UX["UX: Bedienkonzept und Frontlinienentwurf"]
+  UX["UX: Bedienkonzept (UI-Vertrag)"]
   SND["SND: Sound und Atmosphäre"]
   REPLAY["REPLAY: Replay-Lückenprüfung"]
   TRUST["TRUST: Vertrauensgrenze prüfen"]
@@ -157,7 +155,6 @@ flowchart TD
   AUTO["AUTO: Optionale Routineautomatisierung"]
   ZOOM["ZOOM: Strategische Zoomstufen"]
   STYLE["STYLE: KI-Persönlichkeiten"]
-  FRONT["FRONT: Dynamische Frontlinie"]
   QA["QA: Integration und Abnahme"]
   REL["REL: Frontline 6.0 Release"]
   BAS --> ERR
@@ -188,8 +185,6 @@ flowchart TD
   GRP --> ZOOM
   UX --> ZOOM
   AISTR --> STYLE
-  AISTR --> FRONT
-  ZOOM --> FRONT
   ERR --> QA
   SND --> QA
   REPLAY --> QA
@@ -199,7 +194,6 @@ flowchart TD
   GRADE --> QA
   AUTO --> QA
   STYLE --> QA
-  FRONT --> QA
   QA --> REL
 ```
 
@@ -209,7 +203,7 @@ flowchart TD
 - Simulation DOM-frei und deterministisch, Spieler/KI nur über game.issue, Renderer liest nur; Konfigurationswerte in js/data. Keine CDNs; Browserdateien im Service Worker registrieren.
 - Änderungen an PRD, Hilfe, Feature-Landkarte, Modulindex und docs/changes gemäß Repo-Regeln; npm run docs/index wo erforderlich. Versionsvergabe ausschließlich npm run release beim Zusammenführen.
 - Pakettests, npm run test:quick, npm test vor Push; bei KI/Wirtschaft npm run metrics/econ, bei Grafik npm run bench3d und npm run smoke -- --device all. Reale Zielgeräte prüft Daniel (Checkliste aus BAS). Testergebnisse und Commit im Statusnachweis.
-- Golden-Prüfsummen: AIREF und Grafikpakete ändern sie nicht. GRP, AISTR, STYLE, AUTO und FRONT erweitern Save/Replay und `stateValue`/`stateSum` um alle neuen relevanten deterministischen Zustände (inkl. Sollstärken, Mitgliedschaft, Strategie-/Automatikzustand, KI-Gedächtnis soweit erforderlich und Gebietskontrolle); KI-Zustand muss bei Aufnahme und Wiedergabe konsistent verfügbar sein. Prüfsummenformat und Versionskompatibilität ausdrücklich prüfen, gezielte Negativtests für geänderte Zustände ergänzen. Golden-Referenzen nur bei begründeter Regel-/Prüfschemaänderung aktualisieren; `npm run metrics -- --update` nur für Metrikreferenzen, nicht als Ersatz für Golden-Tests.
+- Golden-Prüfsummen: AIREF und Grafikpakete ändern sie nicht. GRP, AISTR, STYLE und AUTO erweitern Save/Replay und `stateValue`/`stateSum` um alle neuen relevanten deterministischen Zustände (inkl. Sollstärken, Mitgliedschaft, Strategie-/Automatikzustand, KI-Gedächtnis soweit erforderlich); KI-Zustand muss bei Aufnahme und Wiedergabe konsistent verfügbar sein. Prüfsummenformat und Versionskompatibilität ausdrücklich prüfen, gezielte Negativtests für geänderte Zustände ergänzen. Golden-Referenzen nur bei begründeter Regel-/Prüfschemaänderung aktualisieren; `npm run metrics -- --update` nur für Metrikreferenzen, nicht als Ersatz für Golden-Tests.
 - Baseline legt quantitative Framezeit-, Speicher-, KI- und Wirtschaftstoleranzen fest; keine erfundenen Messwerte. Kein Paket fertig bei ungeklärter Regression.
 - Worker- und GLB-Pilot: Go/No-Go nach Messung; kein verpflichtender Umbau ohne Nutzen. Keine Rangliste oder kompetitive Kontowirtschaft ohne serverseitige Vertrauensprüfung.
 - Release-Gate: alle Pakete fertig oder als begründete No-Go-Entscheidung abgeschlossen, keine offenen Release-Blocker, Daniel hat Grafik/Gameplay abgenommen.
@@ -228,3 +222,5 @@ flowchart TD
 | 2026-12-13 | PLAN | Daniel: Baseline §8 Punkt 2 und 3 übernommen (REPLAY: Passagiere in die Prüfsumme; AISTR: KI-Denkschritte versetzen) | Daniel / eingetragen von Claude Code | Baseline §8 |
 | 2026-12-13 | PLAN | Korrektur Daniel: Versatz der KI-Teams gibt es schon (v5.93); AISTR verteilt stattdessen die Arbeit innerhalb eines Denkschritts auf mehrere Schritte | Daniel / eingetragen von Claude Code | Baseline §4, §8 |
 | 2026-12-13 | PLAN | Daniel: Worker bleibt No-Go (Abbild des Spielzustands 57 ms, Wiederherstellen 67 ms, 2,4 MB bei Minute 20; 47 UI-/Render-Dateien lesen das Spiel direkt). AISTR darf die Verteilung der KI-Arbeit begründet weglassen, wenn die Messung keinen klaren Gewinn zeigt | Daniel / eingetragen von Claude Code | — |
+| 2026-12-13 | UX | UI-Vertrag für Verbände, Automatik und Zoomstufen (frontline6-ux.md, Skizze); Daniel entschied: Gruppe → Verband, strategisch = Lagekarte, globale Automatik in der Verbandsleiste. Keine Codeänderung. WARTET auf Daniels Freigabe des Vertrags (offen u. a.: M statt Tab für die Lagekarte) | Claude Code, Entwurf/Abnahme (Opus-Rolle) | npm test 1458 grün, 0 Fehlschläge; test:quick 45 grün |
+| 2026-12-13 | PLAN | Daniel: keine dynamische Frontlinie („passt nicht zum Spiel“) → FRONT gestrichen (Zurückgestellt), aus Diagramm und QA-Abhängigkeiten entfernt; ZOOM zeigt keine Frontlinie, AISTR braucht keinen Frontlinienvertrag | Daniel / eingetragen von Claude Code | frontline6-front.md |

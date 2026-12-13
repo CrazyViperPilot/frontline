@@ -3,7 +3,7 @@ flowchart TD
   ERR["ERR: Simulationsfehler sicher behandeln"]
   ART["ART: Art Direction, Referenzszene, Licht-Basis"]
   AIREF["AIREF: Kampf-KI modularisieren"]
-  UX["UX: Bedienkonzept und Frontlinienentwurf"]
+  UX["UX: Bedienkonzept (UI-Vertrag)"]
   SND["SND: Sound und Atmosphäre"]
   REPLAY["REPLAY: Replay-Lückenprüfung"]
   TRUST["TRUST: Vertrauensgrenze prüfen"]
@@ -19,7 +19,6 @@ flowchart TD
   AUTO["AUTO: Optionale Routineautomatisierung"]
   ZOOM["ZOOM: Strategische Zoomstufen"]
   STYLE["STYLE: KI-Persönlichkeiten"]
-  FRONT["FRONT: Dynamische Frontlinie"]
   QA["QA: Integration und Abnahme"]
   REL["REL: Frontline 6.0 Release"]
   BAS --> ERR
@@ -50,8 +49,6 @@ flowchart TD
   GRP --> ZOOM
   UX --> ZOOM
   AISTR --> STYLE
-  AISTR --> FRONT
-  ZOOM --> FRONT
   ERR --> QA
   SND --> QA
   REPLAY --> QA
@@ -61,5 +58,4 @@ flowchart TD
   GRADE --> QA
   AUTO --> QA
   STYLE --> QA
-  FRONT --> QA
   QA --> REL

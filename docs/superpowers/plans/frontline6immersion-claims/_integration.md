@@ -1,0 +1,3 @@
+- Paket: PLAN (Bildgrenze)
+- Agent: Claude Code (Sitzung session_017b5nuP6RVdGwDurqxxX8Zr)
+- Zeit UTC: 2026-12-13T20:40:04Z

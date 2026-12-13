@@ -244,6 +244,7 @@ export class AI {
     // Paket AISTR: Stände ohne Strategie beginnen mit dem Startziel und bewerten sofort neu; ohne Profil gilt `default`
     if (!this.strat) this.strat = stratMemory(STRAT_START, this.game?.time ?? 0);
     if (this.strat.alarm === undefined) this.strat.alarm = false;
+    if (this.strat.fobWaveAt === undefined) this.strat.fobWaveAt = null;
     if (!this.profile) this.profile = 'default';
     if (this.game) bindAi(this.game, this); // nach dem Laden neu binden (Replay-Vertrag §5)
   }

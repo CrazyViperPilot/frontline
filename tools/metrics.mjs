@@ -42,7 +42,7 @@ export async function runSeed(seed, minutes = MINUTES, ki = ['normal', 'normal']
   const g = new Game({ seed, ...OPTS });
   const ais = [new AI(g, 0, ki[0]), new AI(g, 1, ki[1])];
   // Strategie-Kennzahlen (Paket AISTR): nur beobachtet, nicht im Spielzustand
-  const strat = [0, 1].map(() => ({ switches: 0, goals: {}, waves: 0, fobWaves: 0, last: null, lastWave: 0 }));
+  const strat = [0, 1].map(() => ({ switches: 0, goals: {}, waves: 0, fobWaves: 0, last: null, lastWave: 0, fobAt: null }));
   let endTime = null;
   const peak = [0, 1].map(() => ({ houses: 0, storms: 0, workRoutes: 0, airDef: 0 }));
   // KI-Abdeckung: was die KI dieser Partie nutzt (Einheiten, fertige Gebäude, Stadtzellenarten, Befehle über game.issue)
@@ -65,7 +65,12 @@ export async function runSeed(seed, minutes = MINUTES, ki = ['normal', 'normal']
       if (a.lastWave !== st.lastWave) {
         st.lastWave = a.lastWave;
         st.waves++;
-        if (a.strat?.target?.kind === 'fob') st.fobWaves++;
+      }
+      const fobAt = a.strat?.fobWaveAt ?? null; // Wellen auf eine gegnerische FOB (eigene Sperrzeit)
+      if (fobAt !== st.fobAt) {
+        st.fobAt = fobAt;
+        st.waves++;
+        st.fobWaves++;
       }
       const goal = a.strat?.goal ?? '-';
       if (st.last !== null && goal !== st.last) st.switches++;

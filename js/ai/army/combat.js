@@ -5,6 +5,7 @@ import {
   THREAT_PER_UNIT, WAVE_ODDS, WAVE_PATIENCE, WAVE_MIN, DEFEND_NEAR, LONE_CONTACT, GATHER_HIGH_R, WAVE_SEEN_SHARE,
   CLUMP_DIST, CLUMP_GROUPS, CLUMP_RING, CLUMP_HIGH_R, CLUMP_MIN, HOT_HIGH_SHARE, HOT_HOLD_SHARE, HOT_HOLD_MIN,
   HOT_HOLD_EVERY, HOT_INSIDE_SHARE, HOT_SCATTER_FOES, HOT_SCATTER_DIST,
+  STRAT_FOB_SHARE,
 } from '../../data/ai.js';
 import { DEF_RANGE, TWO_PI, dist, unitVec } from './util.js';
 import { airMethods } from './air.js';
@@ -153,14 +154,16 @@ export const combatMethods = {
     if (ammoOk) {
       // Nur wer noch nicht in der Zone steht, zählt zur Welle (sonst gehen Nachrücker einzeln los, weil die Zonenbesatzung mitzählt).
       const strength = idle.filter((u) => !inZone(u)).reduce((sum, u) => sum + (UNITS[u.type].cost.money || 0), 0);
-      // Wellenziel gegnerische FOB (Paket AISTR, nur Normal/Schwer bei gehaltener ruhiger Zone, strategy.js fobWave); sonst die Zone
+      // Wellenziel gegnerische FOB (Paket AISTR, Normal/Schwer, strategy.js fobWave): nur ein Teil (STRAT_FOB_SHARE) der freien Einheiten
+      // geht, und nur, wenn dieser Teil reicht; sonst gilt die Zonenwelle wie bisher
       const fw = this.fobWave(s);
-      if (fw) {
+      const fob = !!fw && strength * STRAT_FOB_SHARE >= fw.need;
+      if (fob) {
         tx = fw.fob.x;
         ty = fw.fob.y;
       }
-      const need = fw ? fw.need : this.waveNeed(inside);
-      const ready = strength >= need || (!fw && z.owner === -1 && strength >= WAVE_NEUTRAL * need);
+      const need = fob ? fw.need : this.waveNeed(inside);
+      const ready = fob || strength >= need || (z.owner === -1 && strength >= WAVE_NEUTRAL * need);
       if (ready) {
         let go = idle.filter((u) => !inZone(u));
         // Reserve: die Einheiten nahe der Hauptstadt bleiben zur Verteidigung zurück (die große Startarmee rückt trotzdem aus)
@@ -168,10 +171,15 @@ export const combatMethods = {
           go.sort((a, b) => dist(a.x, a.y, s.ax, s.ay) - dist(b.x, b.y, s.ax, s.ay));
           go = go.slice(Math.ceil(go.length * RESERVE * this.prio('reserve')));
         }
+        if (fob) {
+          go.sort((a, b) => dist(a.x, a.y, tx, ty) - dist(b.x, b.y, tx, ty) || a.id - b.id);
+          go = go.slice(0, Math.ceil(go.length * STRAT_FOB_SHARE));
+        }
         if (go.length) {
-          const fobFoes = fw ? s.enemies.filter((e) => dist(e.x, e.y, tx, ty) <= z.r) : null;
-          this.launchWave(s, go, tx, ty, fw ? { defended: true, enemies: fobFoes } : { defended: (z.owner >= 0 && z.owner !== t) || foeHot || inside.length > 0, enemies: inHotFoes.length ? inHotFoes : inside });
-          this.lastWave = g.time;
+          const fobFoes = fob ? s.enemies.filter((e) => dist(e.x, e.y, tx, ty) <= z.r) : null;
+          this.launchWave(s, go, tx, ty, fob ? { defended: true, enemies: fobFoes } : { defended: (z.owner >= 0 && z.owner !== t) || foeHot || inside.length > 0, enemies: inHotFoes.length ? inHotFoes : inside });
+          if (fob) this.strat.fobWaveAt = g.time; // FOB-Welle: eigene Sperrzeit, die Geduld der Zonenwellen (lastWave) bleibt
+          else this.lastWave = g.time;
         }
       }
     }

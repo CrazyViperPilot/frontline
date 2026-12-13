@@ -585,3 +585,5 @@ export const STRAT_FOB_RANGE = 2200; // px: höchstens so weit von der Zone steh
 export const STRAT_FOB_GUARD_R = 600; // px: gesehene Gegner so nah an der FOB zählen als ihre Besatzung
 export const STRAT_FOB_ODDS = 1.5; // Welle auf die FOB mindestens so viel × Wert ihrer gesehenen Besatzung
 export const STRAT_FOB_NEED = 0.75; // und mindestens so viel × attackStrength
+export const STRAT_FOB_SHARE = 0.5; // Anteil der freien Einheiten außerhalb der Zone, der auf die FOB geht (nächste zuerst); er allein muss die Stärke bringen
+export const STRAT_FOB_EVERY = 240; // s zwischen zwei Wellen auf eine FOB; sie setzen die Geduld der Zonenwellen (lastWave) nicht zurück

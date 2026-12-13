@@ -9,7 +9,7 @@ import {
   STRAT_DIFFS, STRAT_EVERY, STRAT_HOLD, STRAT_MARGIN, STRAT_JITTER, STRAT_START, STRAT_PRIO_MIN, STRAT_PRIO_MAX, STRAT_EARLY,
   STRAT_RICH, STRAT_TECH_EVERY, STRAT_CITY_PER_S, STRAT_AIR_ARMOR, STRAT_AIR_AA, STRAT_STRONG, STRAT_FOB_RANGE, STRAT_EXPAND,
   STRAT_ECONOMY, STRAT_TECH, STRAT_AIR, STRAT_ATTACK, STRAT_DEFEND,
-  STRAT_FOB_GUARD_R, STRAT_FOB_ODDS, STRAT_FOB_NEED, STRAT_FOB_ZONE_ODDS, THREAT_PER_UNIT,
+  STRAT_FOB_GUARD_R, STRAT_FOB_ODDS, STRAT_FOB_NEED, STRAT_FOB_ZONE_ODDS, STRAT_FOB_EVERY, THREAT_PER_UNIT,
 } from '../data/ai.js';
 import { standsOf } from '../game/aircraft.js';
 import { dist } from './army/util.js';
@@ -29,7 +29,7 @@ const value = (u) => UNITS[u.type].cost.money || 0;
 
 /** Anfangszustand der Strategie; `next` = Spielzeit der ersten Bewertung (je Team versetzt). */
 export function stratMemory(goal = STRAT_START, next = 0) {
-  return { goal, target: null, since: 0, next, prio: null, alarm: false };
+  return { goal, target: null, since: 0, next, prio: null, alarm: false, fobWaveAt: null };
 }
 
 export const strategyMethods = {
@@ -141,7 +141,7 @@ export const strategyMethods = {
   fobWave(s) {
     const tg = this.strat?.target;
     if (tg?.kind !== 'fob' || this.strat.goal !== 'attack' || !this.stratTargetValid()) return null;
-    if (!this.zoneSafe(s.zone)) return null;
+    if (!this.zoneSafe(s.zone) || this.game.time - (this.strat.fobWaveAt ?? -Infinity) < STRAT_FOB_EVERY) return null;
     const b = this.seenFobs.get(tg.id);
     const guard = s.enemies.filter((e) => e.def.range > 0 && dist(e.x, e.y, b.x, b.y) <= STRAT_FOB_GUARD_R).reduce((a, e) => a + value(e), 0);
     return { fob: b, need: Math.max(STRAT_FOB_NEED * this.cfg.attackStrength, STRAT_FOB_ODDS * guard) / this.prio('attack') };
@@ -176,6 +176,6 @@ export const strategyMethods = {
   stateValue() {
     if (!this.usesStrategy()) return null;
     const st = this.strat;
-    return [st.goal, st.target?.kind ?? null, st.target?.id ?? null, st.since, st.next, st.alarm, st.prio ? STRAT_PRIO_KEYS.map((k) => st.prio[k]) : null, this.profile];
+    return [st.goal, st.target?.kind ?? null, st.target?.id ?? null, st.since, st.next, st.alarm, st.fobWaveAt, st.prio ? STRAT_PRIO_KEYS.map((k) => st.prio[k]) : null, this.profile];
   },
 };

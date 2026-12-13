@@ -248,9 +248,10 @@ export const squadBarMethods = {
     if (!sq) {
       const comp = Object.entries(counts).map(([t, k]) => `${esc(units.find((u) => u.type === t).def.name)} ${k}`).join(' · ');
       return (
-        `<div class="sqcard"><div class="sq-head"><b>Gruppe ${n} · ${units.length} ${units.length === 1 ? 'Einheit' : 'Einheiten'}</b></div>` +
-        `<div class="small">${comp || 'keine Einheiten (nur Gebäude)'}</div>` +
-        `<div class="sq-btns">${units.length ? btn('form', 'Verband führen', 'Gruppe dauerhaft führen: Name, Sollstärke, Formation und Status, gilt auch für Spielstand und Replay') : ''}</div></div>`
+        // Knopf in der Kopfzeile: auf dem Telefon zeigt das Infofeld nur sie
+        `<div class="sqcard"><div class="sq-head"><b>Gruppe ${n} · ${units.length} ${units.length === 1 ? 'Einheit' : 'Einheiten'}</b>` +
+        `${units.length ? btn('form', 'Verband führen', 'Gruppe dauerhaft führen: Name, Sollstärke, Formation und Status, gilt auch für Spielstand und Replay') : ''}</div>` +
+        `<div class="sq-body small">${comp || 'keine Einheiten (nur Gebäude)'}</div></div>`
       );
     }
     const all = squadMembers(this.game, sq);

@@ -36,7 +36,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | MAT | 2 | Einheiten und Materialien | ART | Sonnet | M | OFFEN | — | — |
 | FX | 2 | Gefechtsatmosphäre | ART | Sonnet | M | OFFEN | — | — |
 | GLB | 2 | Vorhandenen GLB-Piloten bewerten | ART | Sonnet | S | OFFEN | — | — |
-| GRP | 2 | Persistente Verbände | UX, WORK, REPLAY | Sonnet | L | WARTET | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/admiring-planck-et2sos / 2026-12-13 | [Entwurf](../specs/frontline6-grp.md), [PRD §8b](../../prd/verbaende.md); Verbände im Spielzustand, 7 Befehle, Verbandsleiste und -karte v5.431; Golden/metrics/econ zahlengleich; WARTET auf Daniels Prüfung von Leiste, Chipgröße und Halten 0,5 s auf iPad und Telefon |
+| GRP | 2 | Persistente Verbände | UX, WORK, REPLAY | Sonnet | L | FERTIG | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/admiring-planck-et2sos / 2026-12-13 | [Entwurf](../specs/frontline6-grp.md), [PRD §8b](../../prd/verbaende.md); Verbände im Spielzustand, 7 Befehle, Verbandsleiste und -karte v5.431; Golden/metrics/econ zahlengleich; von Daniel freigegeben 2026-12-13 |
 | AISTR | 2 | Strategische KI-Ebene | AIREF, UX, WORK, REPLAY | Opus + Sonnet | L | OFFEN | — | — |
 | GRADE | 3 | Grafik-Feinabstimmung | GEO, BLD, MAT, FX | Sonnet | M | OFFEN | — | — |
 | AUTO | 3 | Optionale Routineautomatisierung | GRP | Sonnet | L | OFFEN | — | — |
@@ -230,6 +230,7 @@ flowchart TD
 | 2026-12-13 | GRP | Verbände als Spielzustand (`game.squads`, `js/game/squads.js`): Platz, Name, Mitglieder, Sollstärke je Typ, Formation, „manuell“, Status bereit/im Gefecht/geschwächt/füllt auf (Schwellen `BALANCE.squad`), Platz `auto` für AUTO. Befehle squadForm, squadMembers, squadRename, squadTarget, squadFormation, squadRecall, squadDisband; Tote fallen heraus, leerer Verband bleibt bis Auflösen. Spielstand ohne neues Format (alte Stände laden ohne Verbände), `stateValue.squads` nur mit Verbänden (Negativtests Vertrag §6). Oberfläche: Verbandsleiste (Chips, Plus-Chip, Halten 0,5 s, Kontextmenü), Verbandskarte (Telefon: Fenster über ⋯), Strg/Umschalt+Ziffer, Replay nur lesend. Smoke-Fotos desktop, tablet, phone, ipadair, ipadairhoch. WARTET auf Daniels Prüfung auf iPad und Telefon | Claude Code, Entwurf/Abnahme (Opus-Rolle) | npm test 1471 grün, 0 Fehlschläge; metrics-Summen und econ Minute 25 gleich der Baseline (Stahl 7116/4243, Ausbildung 160/154, Stadt 1327/1022; econ Seed 3 26,4/65,4 · 58/58 · 2276/3056) |
 | 2026-12-13 | ART | Daniel gibt Bildsprache (docs/prd/art-direction.md), Licht-Basis (v5.430) und Referenz-/Sollbilder frei → FERTIG. Folgepakete GEO, BLD, MAT, FX und GLB sind damit freigegeben | Daniel / eingetragen von Antigravity | 6335c61; docs/prd/art-direction.md; test:quick grün |
 | 2026-12-13 | AIREF | combat.js von 2335 auf 257 Zeilen, acht neue Module. 56 Methodenkörper und Reihenfolge identisch. | Codex, Umsetzung | 89f978e, b3a32aa, d7f77a0 · [Vorher/Nachher](#airef-prüfnachweis) · npm test 1468 grün |
+| 2026-12-13 | GRP | Daniel gibt GRP frei (Leiste, Chipgröße, Halten 0,5 s) → FERTIG. AUTO und ZOOM können starten | Daniel / eingetragen von Claude Code | — |
 
 ### AIREF-Prüfnachweis
 

@@ -1,0 +1,3 @@
+- Paket: PLAN (Protokollzeile verschieben)
+- Agent: Claude Code
+- Zeit UTC: 2026-12-13T20:40:24Z

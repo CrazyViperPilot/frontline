@@ -194,12 +194,15 @@ const BUILD = {
     const a0 = r() * TAU;
     for (let i = 0; i < n; i++) frond(G, a0 + (i / n) * TAU + (r() - 0.5) * 0.3, RB * (0.85 + r() * 0.4), 0.9 + r() * 0.2);
   },
-  /** Junge Fichte: wie die Fichte der Bäume (Stockwerke), Maße wie nature.js spruceIso(…, RB · 2,1, RB · 0,75). */
+  /** Junge Fichte: wie die Fichte der Bäume (Stockwerke), Maße wie nature.js spruceIso(…, RB · 2,1, RB · 0,75), mit Wurzelfuß. */
   sapling(G, r) {
     const H = RB * 2.1 * (1 + r() * 0.14);
     const W = RB * 0.75 * (0.95 + r() * 0.15);
     const base = H * 0.09;
-    G.frustum([0, 0, -1], [0, 0, base + RB * 0.3], W * 0.11, W * 0.08, 4, hex(TREE_COLORS.bark.spruce[1]));
+    const bark = hex(TREE_COLORS.bark.spruce[1]);
+    // leichter Wurzelanlauf am Boden statt nacktem dünnem Stab (ART GEO 3)
+    G.frustum([0, 0, -1], [0, 0, base * 0.6], W * 0.22, W * 0.12, 4, bark);
+    G.frustum([0, 0, base * 0.45], [0, 0, base + RB * 0.3], W * 0.12, W * 0.08, 4, bark);
     const n = 6;
     for (let i = 0; i < n; i++) {
       const t0 = i / n;
@@ -255,11 +258,12 @@ varying float vZ;
 varying vec3 vWPos;
 ${SHADE_GLSL}
 void main() {
-  float ao = vZ < 4.0 ? 0.82 + 0.18 * max(0.0, vZ) / 4.0 : 1.0; // bodennah etwas dunkler
+  float ao = vZ < 5.0 ? 0.74 + 0.26 * max(0.0, vZ) / 5.0 : 1.0; // bodennah geerdet (Kontaktschatten am Fuß)
   vec3 n = normalize(vN);
-  vec3 base = shade(vCol, n, uLight) * ao;
+  vec3 colIn = mix(vCol * vec3(0.92, 0.90, 0.84), vCol, smoothstep(0.0, 2.5, vZ));
+  vec3 base = shade(colIn, n, uLight) * ao;
   if (uPtN > 0) {
-    vec3 pt = shadePoints(vCol, n, vWPos, eyeDir(), vec2(0.0));
+    vec3 pt = shadePoints(colIn, n, vWPos, eyeDir(), vec2(0.0));
     gl_FragColor = glossOut(base, pt);
   } else {
     gl_FragColor = vec4(min(base, vec3(1.0)), 1.0); // Licht: shade3d.js

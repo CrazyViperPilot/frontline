@@ -274,15 +274,29 @@ void main() {
   vec3 rgb = c.rgb;
   float a = c.a;
   if (uFringe > 0.001) {
-    // Saum: Deckung aus einer groben Mipmap (≈ 4 bis 8 Welt-px weich) um die Flächen, ausgefranst mit Rauschen; Erde und Staub
-    // unter der Fläche (vormultipliziert), damit Gras, Erde und Asphalt nicht hart aneinanderstoßen. Die Kante selbst franst leicht aus.
-    float halo = texture2D(uTex, vUv, 3.5).a;
+    // Bankett und weicher Übergang (ART GEO 3): innerer Erd-/Schneesaum (Mip 2,6) plus weicher äußerer Übergang (Mip 4,1),
+    // ausgefranst mit zwei gegeneinander gedrehten Rauschlagen; im Winter Schneebankett (#b8bec4–#cfd7df) statt brauner Erde.
+    float haloIn = texture2D(uTex, vUv, 2.6).a;
+    float haloOut = texture2D(uTex, vUv, 4.1).a;
     float nf = texture2D(uNoise, vPos / 170.0).a;
-    float ng = texture2D(uNoise, vPos / 46.0 + 0.31).a;
-    float fr = smoothstep(0.08, 0.45, halo * (0.45 + nf + (ng - 0.5) * 0.6)) * uFringe * (1.0 - uTint.a);
-    vec3 dirt = mix(vec3(0.36, 0.31, 0.23), vec3(0.46, 0.41, 0.31), ng);
+    float ng = texture2D(uNoise, mat2(0.8, -0.6, 0.6, 0.8) * vPos / 46.0 + 0.31).a;
+    float fIn = smoothstep(0.08, 0.44, haloIn * (0.55 + nf * 0.85 + (ng - 0.5) * 0.5));
+    float fOut = smoothstep(0.06, 0.42, haloOut * (0.45 + nf + (ng - 0.5) * 0.55)) * 0.68;
+    float fr = clamp(max(fIn, fOut), 0.0, 1.0) * uFringe * (1.0 - uTint.a);
+    vec3 dirtSum = mix(vec3(0.388, 0.337, 0.263), vec3(0.49, 0.44, 0.34), ng);
+    vec3 dirtWin = mix(vec3(0.72, 0.745, 0.768), vec3(0.83, 0.86, 0.89), ng);
+    vec3 dirt = mix(dirtSum, dirtWin, uSnow);
+    // dezente Asphalt-/Belag-Patina und feine Haarrisse auf grauen Fahrbahnen (ART §3: #4e5252 / #5f6260)
+    if (a > 0.45) {
+      vec3 cBase = rgb / a;
+      float satA = max(cBase.r, max(cBase.g, cBase.b)) - min(cBase.r, min(cBase.g, cBase.b));
+      float greyA = 1.0 - smoothstep(0.04, 0.14, satA);
+      float patchK = (nf - 0.5) * 0.14 + (ng - 0.5) * 0.08;
+      float crack = (1.0 - smoothstep(0.0, 0.042, abs(ng - 0.5))) * smoothstep(0.48, 0.72, nf) * 0.12;
+      rgb *= 1.0 + greyA * (patchK - crack) * uFringe * (1.0 - 0.45 * uSnow);
+    }
     float edge = a * (1.0 - a) * 4.0; // nur am Rand der Fläche
-    float bite = edge * smoothstep(0.55, 0.8, ng) * uFringe; // ausgefranste Kante: hier bleibt etwas Erde statt Belag sichtbar
+    float bite = edge * smoothstep(0.50, 0.78, ng) * uFringe; // ausgefranste Kante: etwas Bankett bricht den Rand auf
     rgb = rgb * (1.0 - bite) + dirt * a * bite;
     rgb += dirt * fr * (1.0 - a);
     a += fr * (1.0 - a);
@@ -508,6 +522,34 @@ export class Ways3D {
   }
 
   /** Kachel malen und als Textur hochladen; ren: Renderer (Spiel, Jahreszeit), f: Werte des Bildes (known, team). */
+  /** Deckung 0 … 1 eines einzelnen Grasmasken-Felds (gx, gy) über Kachelgrenzen hinweg. */
+  blockCell(gx, gy) {
+    if (gx < 0 || gy < 0) return 0;
+    const tx = Math.floor(gx / BN);
+    const ty = Math.floor(gy / BN);
+    if (tx >= NT || ty >= NT) return 0;
+    const key = tileKey(tx, ty);
+    if (!this.keys.has(key)) return 0;
+    const b = this.tiles.get(key)?.block;
+    if (!b) return 1;
+    return b[(gy - ty * BN) * BN + (gx - tx * BN)] / 255;
+  }
+
+  /** Weiche Deckung (0 … 1) der Bodenschicht an (x, y) für sanftes Ausblenden des 3D-Grases (grass3d.js). */
+  blockAt(x, y) {
+    const u = x / BLOCK - 0.5;
+    const v = y / BLOCK - 0.5;
+    const gx = Math.floor(u);
+    const gy = Math.floor(v);
+    const fx = u - gx;
+    const fy = v - gy;
+    const a = this.blockCell(gx, gy);
+    const b = this.blockCell(gx + 1, gy);
+    const c = this.blockCell(gx, gy + 1);
+    const d = this.blockCell(gx + 1, gy + 1);
+    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
+  }
+
   /** Liegt (x, y) auf Straße, Weg, Feld oder Pflaster (Grasmaske)? Kacheln mit Inhalt, die noch nicht gemalt sind, gelten als belegt. */
   blocked(x, y) {
     const tx = Math.floor(x / TILE);

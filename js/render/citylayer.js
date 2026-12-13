@@ -178,11 +178,17 @@ export function drawCityGround(ren, ctx, team, known, inRect) {
     }
     const winter = ren.season === 'winter';
     const lotStroke = winter && lv && !ren.cityUi?.open ? LOT_WINTER[k] : LOT[k];
-    if (plot) {
-      groundRect(ren, ctx, ctr.x - ctr.w / 2 + 3, ctr.y - ctr.h / 2 + 3, ctr.x + ctr.w / 2 - 3, ctr.y + ctr.h / 2 - 3);
-    } else {
-      groundRect(ren, ctx, r.x0 + 3, r.y0 + 3, r.x1 - 3, r.y1 - 3);
+    const x0 = plot ? ctr.x - ctr.w / 2 + 3 : r.x0 + 3;
+    const y0 = plot ? ctr.y - ctr.h / 2 + 3 : r.y0 + 3;
+    const x1 = plot ? ctr.x + ctr.w / 2 - 3 : r.x1 - 3;
+    const y1 = plot ? ctr.y + ctr.h / 2 - 3 : r.y1 - 3;
+    if (lv) {
+      // weicher Bankett-Saum außen am bebauten Grundstück (ART GEO 3: keine messerscharfe Rechteckkante)
+      groundRect(ren, ctx, x0 - 3, y0 - 3, x1 + 3, y1 + 3);
+      ctx.fillStyle = winter ? 'rgba(184,192,200,0.34)' : 'rgba(99,86,67,0.32)';
+      ctx.fill();
     }
+    groundRect(ren, ctx, x0, y0, x1, y1);
     ctx.fillStyle = lv ? (winter ? LOT_BUILT_WINTER[k] : LOT_BUILT[k]) : (winter ? LOT_SITE_WINTER[k] : LOT_SITE[k]); // noch nicht gebaut: Baustelle auf Erde (Bild citysite.js, Balken drawCityBadges)
     ctx.fill();
     ctx.strokeStyle = lotStroke;
@@ -418,6 +424,12 @@ function drawBigLot(ren, ctx, c, k, lv, r, m, i, size = sizeOf(k)) {
   const winter = ren.season === 'winter';
   const autumn = ren.season === 'autumn';
   const lotStroke = winter && lv && !ren.cityUi?.open ? LOT_WINTER[k] : LOT[k];
+  if (lv) {
+    // weicher Erd-/Schneesaum außen am Großbau-Grundstück (ART GEO 3)
+    groundRect(ren, ctx, x0, y0, m.x + h, m.y + h);
+    ctx.fillStyle = winter ? 'rgba(184,192,200,0.34)' : 'rgba(99,86,67,0.32)';
+    ctx.fill();
+  }
   if (lv && BIG_KINDS.has(k)) {
     const zl = ren.draping() ? ren.camera.zoom : 1;
     drawBigGround(
@@ -1015,16 +1027,61 @@ function railCross(panel, rail, railTop, rails, x0, y0, S) {
   }
 }
 
+/** Bankett (Erd-/Schneesaum) außen an Gehwegseiten ohne Straßenanschluss (ART GEO 3: weicher Übergang zur Wiese). */
+function roadVerge(verge, m, S, E) {
+  const vw = 3.5;
+  const n = m & 15;
+  if (!(n & RN)) rectUV(verge, -E, -vw, S + E, 0.5);
+  if (!(n & RS)) rectUV(verge, -E, S - 0.5, S + E, S + vw);
+  if (!(n & RW)) rectUV(verge, -vw, -E, 0.5, S + E);
+  if (!(n & RE)) rectUV(verge, S - 0.5, -E, S + vw, S + E);
+}
+
+/** Abgefahrene Fahrspuren auf geraden Fahrbahnen (ART §3: Asphalt #4e5252 / Fahrspur #434646). */
+function roadTracks(tracks, lg, m, S, i) {
+  const n = m & 15;
+  if (lg.dir[i] && lg.width[i] >= 2 && lg.width[i] <= 6) {
+    const H = lg.dir[i] === 1;
+    const w = lg.width[i];
+    const k = lg.idx[i];
+    const kb = ROAD.kerb;
+    const span = w * S - 2 * kb;
+    const lw = span / (2 * w);
+    const rw = 2.6;
+    for (let j = 0; j < 2 * w; j++) {
+      const mid = kb + (j + 0.5) * lw;
+      for (const off of [-lw * 0.22, lw * 0.22]) {
+        const c0 = mid + off - rw - k * S;
+        const c1 = mid + off + rw - k * S;
+        if (c1 <= 0 || c0 >= S) continue;
+        const p0 = Math.max(0, c0);
+        const p1 = Math.min(S, c1);
+        if (H) rectUV(tracks, 0, p0, S, p1);
+        else rectUV(tracks, p0, 0, p1, S);
+      }
+    }
+    return;
+  }
+  const h = S / 2;
+  const tw = 2.6;
+  const lanes = [-13.5, -6.5, 6.5, 13.5]; // zwei Radspuren je Fahrtrichtung
+  if (n === (RN | RS)) {
+    for (const o of lanes) rectUV(tracks, h + o - tw, 0, h + o + tw, S);
+  } else if (n === (RE | RW)) {
+    for (const o of lanes) rectUV(tracks, 0, h + o - tw, S, h + o + tw);
+  }
+}
+
 // Zwischenspeicher der Straßenpfade (eine Partie, eine Ansicht), in Kacheln zu 16 × 16 Zellen
 const cache = { key: '', game: null, relief: null, chunks: null };
 const RCHUNK = 16;
 
 const STREET_COL = {
-  summer: { kerb: '#cbc8be', gutter: 'rgba(18,18,16,0.3)', rim: '#2c2e2b', lid: '#595b56', drain: '#1f211e', panel: '#878883', rail: '#3e4043', railTop: '#d6d9db', mark: ROAD.mark, gw: 1.4 },
-  autumn: { kerb: '#c3c0b6', gutter: 'rgba(92,52,20,0.42)', rim: '#2c2e2b', lid: '#555752', drain: '#1f211e', panel: '#82837e', rail: '#433f3c', railTop: '#c9c8c4', mark: ROAD.mark, gw: 1.8 },
-  winter: { kerb: '#edf0f2', gutter: 'rgba(238,242,245,0.95)', rim: '#3a3c3a', lid: '#6c6f6c', drain: '#2b2d2b', panel: '#8f918d', rail: '#3f4144', railTop: '#eef0f2', mark: 'rgba(240,238,226,0.66)', gw: 3.2 },
+  summer: { verge: 'rgba(99,86,67,0.48)', tracks: 'rgba(34,37,37,0.18)', kerb: '#cbc8be', gutter: 'rgba(24,24,20,0.36)', rim: '#2c2e2b', lid: '#595b56', drain: '#1f211e', panel: '#878883', rail: '#3e4043', railTop: '#d6d9db', mark: ROAD.mark, gw: 1.8 },
+  autumn: { verge: 'rgba(91,78,60,0.50)', tracks: 'rgba(34,36,36,0.18)', kerb: '#c3c0b6', gutter: 'rgba(92,52,20,0.46)', rim: '#2c2e2b', lid: '#555752', drain: '#1f211e', panel: '#82837e', rail: '#433f3c', railTop: '#c9c8c4', mark: ROAD.mark, gw: 2.1 },
+  winter: { verge: 'rgba(184,190,196,0.52)', tracks: 'rgba(72,78,84,0.20)', kerb: '#edf0f2', gutter: 'rgba(238,242,245,0.95)', rim: '#3a3c3a', lid: '#6c6f6c', drain: '#2b2d2b', panel: '#8f918d', rail: '#3f4144', railTop: '#eef0f2', mark: 'rgba(240,238,226,0.66)', gw: 3.2 },
 };
-const STREET_ORDER = ['asphalt', 'panel', 'gutter', 'walk', 'kerb', 'mark', 'rim', 'lid', 'drain', 'rail', 'railTop'];
+const STREET_ORDER = ['verge', 'asphalt', 'tracks', 'panel', 'gutter', 'walk', 'kerb', 'mark', 'rim', 'lid', 'drain', 'rail', 'railTop'];
 
 /**
  * Alle sichtbaren Straßen (eigene immer, fremde wo erkundet): Asphalt, Gehweg mit Bordstein, Markierung, Kanaldeckel, Gullys und
@@ -1107,7 +1164,7 @@ function drawRoads(ren, ctx, team, known, skip = null) {
   const fine = z >= 0.45; // Kleinteile nur nah genug
   for (const layer of STREET_ORDER) {
     if (skip?.has(layer)) continue;
-    if (!fine && (layer === 'rim' || layer === 'lid' || layer === 'drain' || layer === 'kerb' || layer === 'railTop')) continue;
+    if (!fine && (layer === 'tracks' || layer === 'rim' || layer === 'lid' || layer === 'drain' || layer === 'kerb' || layer === 'railTop')) continue;
     ctx.fillStyle = fill(layer);
     for (const c of shown) {
       const p = c.p[layer];
@@ -1173,7 +1230,9 @@ function buildRoads(g, v, relief, u1x, u1y, u2x, u2y, season) {
     if (!ch) chunks.set(ck, (ch = { cx, cy, p: {} }));
     const P = (name) => (ch.p[name] ??= new Path2D());
     const m = roadMask(v, col, row);
+    roadVerge(P('verge'), m, S, E);
     rectUV(P('asphalt'), -E, -E, S + E, S + E);
+    roadTracks(P('tracks'), lg, m, S, i);
     roadWalk(P('walk'), m, S, E);
     roadKerb(P('kerb'), P('gutter'), m, S, gw);
     if (lg.dir[i] && lg.width[i] >= 2 && lg.width[i] <= 6) laneMarks(P('mark'), lg, v, col, row, S);

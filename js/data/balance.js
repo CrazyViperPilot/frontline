@@ -628,12 +628,12 @@ export const BALANCE = {
     lines: false,
     ao: { k: 0.75, radius: 9, range: 60 },
     haze: { start: 0.1, end: 1.6 },
-    grade: { contrast: 0.22 },
+    grade: { contrast: 0.18 },
     mood: {
-      morning: { haze: [214, 200, 196], hazeK: 0.4, sat: 1.05, warm: 0.03 },
-      day: { haze: [196, 210, 222], hazeK: 0.35, sat: 1.06, warm: 0.02 },
-      evening: { haze: [226, 176, 138], hazeK: 0.4, sat: 1.08, warm: 0.05 },
-      night: { haze: [40, 50, 72], hazeK: 0.4, sat: 0.9, warm: -0.03 },
+      morning: { haze: [214, 200, 196], hazeK: 0.34, sat: 1.03, warm: 0.03, contrast: 0.16 },
+      day: { haze: [196, 210, 222], hazeK: 0.28, sat: 1.02, warm: 0.02, contrast: 0.18 },
+      evening: { haze: [226, 178, 142], hazeK: 0.34, sat: 1.04, warm: 0.04, contrast: 0.16 },
+      night: { haze: [54, 70, 104], hazeK: 0.28, sat: 0.95, warm: -0.02, contrast: 0.08 },
     },
     // HDR-Bildkette (Paket „Grafik HDR – Grundlage“, nur bei Detailstufe mit hdr und Fließkomma-Zwischenbild): Tonkurve auf den hellsten
     // Farbkanal. Bis knee unverändert, darüber weiche Schulter gegen 1 (Farbton bleibt); whiten: Anteil, um den sehr helle Werte Richtung
@@ -664,7 +664,7 @@ export const BALANCE = {
     // zoomFar: bis zu diesem Zoom volle Stärke (weit herausgezoomt), zoomNear: ab diesem Zoom nur noch min (nah gezoomt fast aus), dazwischen
     // weich; taps: Proben je Pixel der Faltung (höchstens 32); scale: Größe der Faltung zum Bild (0,5 = halbe Auflösung); blend: ab diesem
     // Kreishalbmesser (CSS-Pixel) ist ganz die Faltung zu sehen, darunter wird zum scharfen Bild gemischt
-    dof: { band: 0.26, reach: 0.34, radius: 4.5, zoomFar: 0.7, zoomNear: 2, min: 0.12, taps: 24, scale: 0.5, blend: 1.2 },
+    dof: { band: 0.32, reach: 0.38, radius: 2.6, zoomFar: 0.6, zoomNear: 1.6, min: 0.05, taps: 24, scale: 0.5, blend: 1.2 },
     // Höhennebel (render3d/fog3dpost.js, Paket „Bodennebel und Lichtschächte“; Stufe fog, ?fog=0): Nebelschicht über dem Gelände, unten
     // dicht, nach oben dünner; liegt in Senken, Tälern und über Wasser, Hügel ragen heraus. Wird mit dem Luftdunst zu einer Mischung
     // zusammengeführt. base: Boden der Schicht in Welt-px über dem Wasserspiegel (MAPGEN.relief.water); thick: Dicke der Schicht (Welt-px,
@@ -677,9 +677,9 @@ export const BALANCE = {
       scale: 35,
       mood: {
         morning: { k: 0.045, max: 0.45, color: [204, 202, 198] },
-        day: { k: 0.012, max: 0.35, color: [210, 218, 226] },
-        evening: { k: 0.03, max: 0.45, color: [236, 184, 146] },
-        night: { k: 0.04, max: 0.6, color: [48, 62, 96] },
+        day: { k: 0.01, max: 0.3, color: [210, 218, 226] },
+        evening: { k: 0.026, max: 0.4, color: [236, 186, 150] },
+        night: { k: 0.028, max: 0.38, color: [60, 78, 118] },
       },
       // Lichtschächte (Stufe shafts, nur mit Sonnenschatten): Schatten von Bäumen und Häusern im Nebel. k: Abdunklung der Nebelfarbe, wo der
       // Strahl ganz im Schatten liegt (0 = aus, 1 = schwarz); steps: Proben je Strahl in der Schicht (höchstens 16); scale: Auflösung des
@@ -718,7 +718,7 @@ export const BALANCE = {
       morning: [255, 222, 190],
       day: [255, 248, 235],
       evening: [255, 190, 130],
-      night: [40, 48, 70],
+      night: [72, 88, 124],
     },
     env: 1,
     ground: 0.45,
@@ -727,7 +727,7 @@ export const BALANCE = {
       morning: { h: [236, 206, 190], z: [120, 150, 200] },
       day: { h: [205, 218, 228], z: [110, 152, 205] },
       evening: { h: [240, 176, 128], z: [92, 104, 150] },
-      night: { h: [22, 28, 44], z: [8, 11, 22] },
+      night: { h: [34, 42, 64], z: [14, 20, 36] },
     },
     hdrMax: 1,
   },
@@ -810,7 +810,7 @@ export const BALANCE = {
     weak: 'off', // schwaches Gerät (BALANCE.graphics.weak): Standard ohne Schattenkarte
     margin: 96,
     snap: 128,
-    opacity: { none: 0.4, day: 0.42, morning: 0.36, evening: 0.36, night: 0.2 },
+    opacity: { none: 0.4, day: 0.4, morning: 0.35, evening: 0.34, night: 0.16 },
     bias: -0.0005,
     // Weiche Schatten (Paket „Weiche Schatten“, sun3d.js passt THREE.ShaderChunk.shadowmap_pars_fragment zentral an):
     // Stufe high nutzt PCSS (Blockersuche + Halbschatten nach Abstand Empfänger–Blocker und Sonnengröße),
@@ -846,14 +846,14 @@ export const BALANCE = {
     windows: 0.42,
     windowColor: [255, 190, 110],
     max: 160,
-    lamp: { r: 72, k: 0.42, color: [255, 210, 140], head: 5, z: 33.2 },
-    house: { r: 40, k: 0.34, color: [255, 186, 105] },
+    lamp: { r: 78, k: 0.46, color: [255, 212, 146], head: 5, z: 33.2 },
+    house: { r: 44, k: 0.36, color: [255, 190, 114] },
     // Mündungsfeuer als Lichtquelle: jeder Schuss (Effekt shell, tracer, muzzle) wirft für `time` s einen flackernden Schein auf den
     // Boden um den Schützen; Stärke × mood der Lichtstimmung (tags schwach, nachts voll); höchstens max je Bild, die nächsten zuerst
     flash: {
       time: 0.1,
       max: 48,
-      mood: { none: 0.35, day: 0.3, morning: 0.5, evening: 0.8, night: 1 },
+      mood: { none: 0.35, day: 0.35, morning: 0.55, evening: 0.85, night: 1 },
       cannon: { r: 72, k: 0.95, color: [255, 196, 112] }, // Kanone (Panzer, Panzerabwehr): Effekt shell
       mortar: { r: 60, k: 0.8, color: [255, 186, 100] }, // Mörser: Effekt muzzle
       flak: { r: 44, k: 0.6, color: [255, 170, 110] }, // Flugabwehr: Leuchtspur mit FLAK-Klang

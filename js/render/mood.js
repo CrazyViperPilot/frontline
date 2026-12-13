@@ -11,10 +11,10 @@ export const MOOD_SETTINGS = ['off', 'random', 'morning', 'day', 'evening', 'nig
  * vig: Stärke der dunklen Ränder · `tint`: Farbe der Ränder.
  */
 export const MOODS = {
-  morning: { mult: [255, 240, 232], glow: [255, 196, 150, 0.2], gx: 0.08, gy: 0.18, vig: 0.12, tint: [60, 40, 70] },
-  day: { mult: [255, 255, 255], glow: [255, 244, 214, 0.06], gx: 0.5, gy: 0.0, vig: 0.08, tint: [30, 30, 40] },
-  evening: { mult: [255, 214, 178], glow: [255, 150, 70, 0.26], gx: 0.95, gy: 0.2, vig: 0.2, tint: [70, 30, 40] },
-  night: { mult: [150, 168, 222], glow: [120, 150, 255, 0.14], gx: 0.3, gy: 0.0, vig: 0.28, tint: [8, 10, 40] },
+  morning: { mult: [255, 242, 234], glow: [255, 198, 154, 0.18], gx: 0.08, gy: 0.18, vig: 0.09, tint: [54, 38, 64] },
+  day: { mult: [255, 255, 255], glow: [255, 244, 214, 0.05], gx: 0.5, gy: 0.0, vig: 0.06, tint: [28, 30, 40] },
+  evening: { mult: [255, 222, 188], glow: [255, 156, 80, 0.2], gx: 0.95, gy: 0.2, vig: 0.13, tint: [64, 30, 40] },
+  night: { mult: [176, 192, 236], glow: [136, 168, 255, 0.14], gx: 0.3, gy: 0.0, vig: 0.15, tint: [14, 20, 48] },
 };
 
 /** Gewichte der Zufallswahl je Jahreszeit (Winter kühler und früh/spät, Herbst mit viel Abendrot). */

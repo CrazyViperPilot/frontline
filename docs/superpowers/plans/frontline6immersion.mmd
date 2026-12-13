@@ -15,6 +15,7 @@ flowchart TD
   GLB["GLB: GLB-Pilot bewerten"]
   GRP["GRP: Persistente Verbände"]
   AISTR["AISTR: Strategische KI-Ebene"]
+  CITYPERF["CITYPERF: Stadt-KI-Spitzen senken"]
   GRADE["GRADE: Grafik-Feinabstimmung"]
   AUTO["AUTO: Optionale Routineautomatisierung"]
   ZOOM["ZOOM: Strategische Zoomstufen"]
@@ -58,4 +59,6 @@ flowchart TD
   GRADE --> QA
   AUTO --> QA
   STYLE --> QA
+  AISTR --> CITYPERF
+  CITYPERF --> QA
   QA --> REL

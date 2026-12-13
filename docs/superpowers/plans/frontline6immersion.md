@@ -1,6 +1,6 @@
 # frontline6immersion – Frontline 6.0 / Immersive Warfare
 
-Stand: 2026-12-13 (Koordination überarbeitet) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (9/22 fertig; FRONT entfällt).
+Stand: 2026-12-13 (Koordination überarbeitet) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (10/23 fertig; FRONT entfällt).
 Dieser Plan ist keine Implementierungsfreigabe für einzelne Features. Daniel startet die Pakete ausdrücklich. Bestehende geparkte Ideen bleiben bis dahin geparkt.
 
 ## Ziel und Grenzen
@@ -39,10 +39,11 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | GRP | 2 | Persistente Verbände | UX, WORK, REPLAY | Sonnet | L | FERTIG | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/admiring-planck-et2sos / 2026-12-13 | [Entwurf](../specs/frontline6-grp.md), [PRD §8b](../../prd/verbaende.md); Verbände im Spielzustand, 7 Befehle, Verbandsleiste und -karte v5.431; Golden/metrics/econ zahlengleich; von Daniel freigegeben 2026-12-13 |
 | AISTR | 2 | Strategische KI-Ebene | AIREF, UX, WORK, REPLAY | Opus + Sonnet | L | OFFEN | — | — |
 | GRADE | 3 | Grafik-Feinabstimmung | GEO, BLD, MAT, FX | Sonnet | M | OFFEN | — | — |
+| CITYPERF | 3 | Stadt-KI-Spitzen senken | AISTR | Sonnet | S | OFFEN | — | — |
 | AUTO | 3 | Optionale Routineautomatisierung | GRP | Sonnet | L | OFFEN | — | — |
 | ZOOM | 3 | Strategische Zoomstufen | GRP, UX | Sonnet | M | OFFEN | — | — |
 | STYLE | 3 | KI-Persönlichkeiten | AISTR | Sonnet | M | OFFEN | — | — |
-| QA | 5 | Integration und Abnahme | ERR, SND, REPLAY, TRUST, WORK, GLB, GRADE, AUTO, STYLE | Opus + Haiku | L | OFFEN | — | — |
+| QA | 5 | Integration und Abnahme | ERR, SND, REPLAY, TRUST, WORK, GLB, GRADE, AUTO, STYLE, CITYPERF | Opus + Haiku | L | OFFEN | — | — |
 | REL | 6 | Frontline 6.0 Release | QA | Opus | S | OFFEN | — | — |
 
 ## Umfang und Abnahmekriterien je Paket
@@ -94,6 +95,9 @@ Verbände im Spielzustand (Name, Sollstärke, Status, Formation), Befehle über 
 
 ### AISTR – Strategische KI-Ebene
 Strategieziele und Ressourcenprioritäten über der bestehenden Fach-KI (`AI.think`); deterministisch, gleiche Regeln, Zustand im Spielstand; KI-vs-KI-Verhaltensmetriken. Golden/metrics begründet neu. **Aus BAS (Daniel 2026-12-13):** Die Teams denken schon versetzt (`AI` Konstruktor, `timer` und `cityTimer` je Team, seit v5.93). Die Spitzen kommen aus einem einzelnen Denkschritt einer KI: dessen Arbeit feiner auf mehrere Simulationsschritte verteilen (z. B. Phasen von `think()` reihum, Stadt-KI und Armee nicht im selben Schritt), deterministisch und mit Zustand im Spielstand; vorher je Phase messen, welche teuer ist. Zeigt die Messung keinen klaren Gewinn (keine einzelne teure Phase, die sich mit kleiner Änderung verschieben lässt), entfällt die Verteilung: Messwerte und Begründung im Fortschrittsprotokoll, kein komplizierterer Code für seltene Spitzen. Abnahme mit `tools/f6-simbench.mjs` bzw. der Aufteilung Spiel/KI aus Baseline §3: Zahl der Schritte über 16,7 ms (heute Seed 7, 10 min: 14 durch KI, 2 durch das Spiel) nicht höher als vorher, Ziel deutlich weniger.
+
+### CITYPERF – Stadt-KI-Spitzen senken
+**Aus AISTR (Daniel 2026-12-13):** Jede KI-Spitze über 16,7 ms enthält die Stadt-KI (allein 11–43 ms), vor allem die Bahnhofssuche (bis 35 ms) und das Setzen der Stadtzellen (bis 30 ms). Beides billiger machen (z. B. Kandidaten zwischenspeichern, Suche begrenzen), ohne das Ergebnis zu ändern. Abnahme: Golden, metrics und econ zahlengleich; mit `tools/f6-simbench.mjs` bzw. Aufteilung Spiel/KI (Baseline §3, Seed 7, 10 min) kein KI-Schritt über 16,7 ms, mindestens deutlich weniger als vorher; Messwerte vorher/nachher als „### CITYPERF-Prüfnachweis“. Startet nach AISTR (gleiche Dateien in `js/ai`).
 
 ### GRADE – Grafik-Feinabstimmung
 `post3d.js`/`lights3d.js`: Feinabstimmung auf der ART-Licht-Basis über alle Stimmungen und Detailstufen; Vorher/Nachher-Bilder, Lesbarkeit, Performance.
@@ -151,6 +155,7 @@ flowchart TD
   GLB["GLB: GLB-Pilot bewerten"]
   GRP["GRP: Persistente Verbände"]
   AISTR["AISTR: Strategische KI-Ebene"]
+  CITYPERF["CITYPERF: Stadt-KI-Spitzen senken"]
   GRADE["GRADE: Grafik-Feinabstimmung"]
   AUTO["AUTO: Optionale Routineautomatisierung"]
   ZOOM["ZOOM: Strategische Zoomstufen"]
@@ -194,6 +199,8 @@ flowchart TD
   GRADE --> QA
   AUTO --> QA
   STYLE --> QA
+  AISTR --> CITYPERF
+  CITYPERF --> QA
   QA --> REL
 ```
 
@@ -238,6 +245,7 @@ flowchart TD
 | 2026-12-13 | GEO | Daniel gibt Terrain und Landschaft frei (Vorher/Nachher-Bilder `geo-…`, v5.434) → FERTIG. BLD kann starten. | Daniel / eingetragen von Antigravity | v5.434 · e932ebd · GitHub-Workflows „Test“ und „KI-Partien“ grün · test:quick 45 grün |
 | 2026-12-13 | PLAN | Daniel: Grenze des Referenzordners frontline6immersion-references/ von 5 MB auf 10 MB angehoben (je Bild weiter höchstens 300 KB) | Daniel / eingetragen von Claude Code | — |
 | 2026-12-13 | GLB | GLB-Pilot (`?modelle=glb`, `heavytank.js`, CC0 32kda/OpenGameArt) gegen gebauten Kampfpanzer (`armor.js` + MAT) gemessen: `bench3d stress` Z 1 Draw 110 → 110, Schatten 107 → 107, Dreiecke 496 301 → 493 701 (−2 600; Einzelmodell 1 358 vs 1 295 Tris, aber 1 652 → 3 006 Ecken +82 %, GPU-Puffer 67,6 → 116,0 KB +71,5 %, `stress` +83,3 KB); PWA-Dateigröße 19,3 + 3,1 KB roh / 11,4 KB gzip für 1 Panzer (~14× größer als `armor.js` je Fahrzeug). Optik & MAT: kein Dach-Formcode (`!type.includes('@')`), kein dunkler `#14181c`-Rand, kein `GUN`/`GLASS`-Kontrast, stilisierte Sci-Fi-Silhouette. Entscheidungsvorlage (a) Standard / (b) anderes schwaches Modell / (c) Pilot entfernen — Empfehlung **(c) Pilot entfernen (No-Go)**. Keine Codeänderung. WARTET auf Daniels Entscheidung | Antigravity, Entwurf/Abnahme | d6b0f1f · [GLB-Prüfnachweis](#glb-prüfnachweis) · 4 Fotos `glb-…` (Ordner 5,4 MB) · `test/meshunit.test.js` 2/2 & `test:quick` 45/45 grün |
+| 2026-12-13 | PLAN | Daniel: neues Paket CITYPERF (Stadt-KI-Spitzen: Bahnhofssuche, Stadtzellen) nach AISTR-Messung; AISTR verzichtet auf die Verteilung von think() | Daniel / eingetragen von Claude Code | — |
 
 ### AIREF-Prüfnachweis
 

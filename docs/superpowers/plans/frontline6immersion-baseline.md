@@ -119,7 +119,7 @@ Rechnung: Bei 20 Schritten/s kostet die Simulation in der natürlichen Partie na
 je Bild, p95 ≈ 26 ms) wird es eng, und das erreichen KI-Partien nicht.
 
 **Vorschlag: WORK vorläufig No-Go.** Der Worker würde vor allem die Spitzen vom Bild trennen; diese kommen aus wenigen KI-Denkschritten
-und lassen sich billiger glätten (z. B. Denkschritte der KIs zeitlich versetzen, prüfen in AISTR). Endgültig wird das Gate erst mit
+und lassen sich billiger glätten (die Teams denken schon versetzt, seit v5.93; besser: die Arbeit eines Denkschritts feiner auf mehrere Schritte verteilen, in AISTR). Endgültig wird das Gate erst mit
 Daniels Gerätewerten (Abschnitt 7):
 - **Go**, wenn auf iPad oder Android bei `?stress=1&perf=1` „Simulation“ im Mittel über 4 ms liegt oder „max“ regelmäßig über 33 ms.
 - **No-Go** sonst; WORK wird dann mit diesen Zahlen abgeschlossen, GRP und AISTR sind frei.
@@ -173,7 +173,7 @@ Je Gerät: `https://<Webspace>/?stress=1&perf=1` öffnen, warten bis die Partie 
 ## 8. Vorgeschlagene Plan-Änderungen (nur nach Daniels Zustimmung)
 
 1. WORK nach Daniels Gerätewerten sofort als No-Go abschließen (oder Go nach Abschnitt 4); das gibt GRP und AISTR früher frei.
-2. AISTR: KI-Denkschritte der Teams zeitlich versetzen und Spitzen messen (Abnahme: Schritte > 16,7 ms nicht mehr als heute).
+2. AISTR: Arbeit innerhalb eines KI-Denkschritts feiner auf mehrere Simulationsschritte verteilen (der Versatz zwischen den Teams besteht schon, Hinweis Daniel) und Spitzen messen (Abnahme: Schritte > 16,7 ms nicht mehr als heute).
 3. REPLAY: Passagiere in `stateValue` aufnehmen (Prüfsumme sieht heute keine eingestiegenen Einheiten); im Vertrag festhalten.
 4. Je nach Antwort auf Abschnitt 5: neues Paket „Mehr Einheiten auf dem Feld“ oder Ziel im Plan auf „weniger Mikromanagement“ ändern.
 5. Messungen der Pakete mit `tools/f6-simbench.mjs` und den Szenen aus Abschnitt 2 vergleichen; Referenzbilder bei Bedarf ohne HUD

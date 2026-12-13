@@ -291,9 +291,12 @@ Ziel: Eine Strategieebene darüber, die Ziele und Ressourcenprioritäten setzt; 
 2. Umsetzung: deterministisch (makeRng/Team), Zustand in snapshot()/restoreMemory(), Werte in js/data/ai.js.
 3. Messen vorher/nachher: npm run metrics, KI gegen KI über mindestens 10 Seeds; neue Kennzahlen für Strategiewechsel in
    tools/metrics.mjs.
-4. Spitzen glätten (aus BAS, Baseline §3, §8): Denkschritte der KI-Teams zeitlich versetzen (fester Versatz je Team, deterministisch,
-   im Spielstand). Vorher/nachher messen: Zeit von game.update und KI getrennt je Schritt (Muster in Baseline §3), Seeds 3, 7, 11,
-   10 Spielminuten; Zahl der Schritte über 16,7 ms durch KI darf nicht steigen (heute Seed 7: 14 von 12 000), Ziel deutlich weniger.
+4. Spitzen glätten (aus BAS, Baseline §3, §8): Die Teams denken bereits versetzt (AI-Konstruktor: timer und cityTimer je Team, seit
+   v5.93). Die Spitzen kommen aus einem einzelnen think() einer KI. Zuerst je Phase von think() messen (aiRaid, aiDefend, aiCity,
+   snapshot, defend, … Armee), welche teuer ist. Dann die Arbeit eines Denkschritts feiner auf mehrere Simulationsschritte verteilen
+   (z. B. Phasen reihum, Stadt-KI nicht im selben Schritt wie die Armee), deterministisch, Zustand in snapshot()/restoreMemory().
+   Vorher/nachher: Zeit von game.update und KI getrennt je Schritt (Muster in Baseline §3), Seeds 3, 7, 11, 10 Spielminuten; Zahl der
+   Schritte über 16,7 ms durch KI darf nicht steigen (heute Seed 7: 14 von 12 000), Ziel deutlich weniger; KI-Stärke wie in der Abnahme.
 Abnahme: KI mindestens so stark wie vorher (Siegquote gegen alte KI über die Seeds), sichtbare Zielwechsel in den Kennzahlen,
 Golden und metrics begründet neu gesetzt (npm run metrics -- --update), npm test grün. PRD ki.
 ```

@@ -93,7 +93,7 @@ Pilot existiert (`?modelle=glb`, Kampfpanzer, `render/units/meshunit.js`, `tools
 Verbände im Spielzustand (Name, Sollstärke, Status, Formation), Befehle über `game.issue`, Save-Migration, Replay-Test, Tests für Verlust/Auflösung; Kontrollgruppen bleiben.
 
 ### AISTR – Strategische KI-Ebene
-Strategieziele und Ressourcenprioritäten über der bestehenden Fach-KI (`AI.think`); deterministisch, gleiche Regeln, Zustand im Spielstand; KI-vs-KI-Verhaltensmetriken. Golden/metrics begründet neu. **Aus BAS (Daniel 2026-12-13):** Denkschritte der KIs zeitlich versetzen, damit sie nicht im selben Schritt rechnen; Abnahme mit `tools/f6-simbench.mjs` bzw. der Aufteilung Spiel/KI aus Baseline §3: Zahl der Schritte über 16,7 ms (heute Seed 7, 10 min: 14 durch KI, 2 durch das Spiel) nicht höher als vorher, Ziel deutlich weniger.
+Strategieziele und Ressourcenprioritäten über der bestehenden Fach-KI (`AI.think`); deterministisch, gleiche Regeln, Zustand im Spielstand; KI-vs-KI-Verhaltensmetriken. Golden/metrics begründet neu. **Aus BAS (Daniel 2026-12-13):** Die Teams denken schon versetzt (`AI` Konstruktor, `timer` und `cityTimer` je Team, seit v5.93). Die Spitzen kommen aus einem einzelnen Denkschritt einer KI: dessen Arbeit feiner auf mehrere Simulationsschritte verteilen (z. B. Phasen von `think()` reihum, Stadt-KI und Armee nicht im selben Schritt), deterministisch und mit Zustand im Spielstand; vorher je Phase messen, welche teuer ist. Abnahme mit `tools/f6-simbench.mjs` bzw. der Aufteilung Spiel/KI aus Baseline §3: Zahl der Schritte über 16,7 ms (heute Seed 7, 10 min: 14 durch KI, 2 durch das Spiel) nicht höher als vorher, Ziel deutlich weniger.
 
 ### GRADE – Grafik-Feinabstimmung
 `post3d.js`/`lights3d.js`: Feinabstimmung auf der ART-Licht-Basis über alle Stimmungen und Detailstufen; Vorher/Nachher-Bilder, Lesbarkeit, Performance.
@@ -226,3 +226,4 @@ flowchart TD
 | 2026-12-13 | WORK | Daniel: Worker No-Go → FERTIG. Architekturvertrag: Simulation bleibt im Hauptthread; GRP/AISTR bauen auf dem heutigen Spielzustand, Save und Replay auf | Daniel / eingetragen von Claude Code | Baseline §4 |
 | 2026-12-13 | PLAN | Daniel: Ziel „weniger Mikromanagement“ bei heutiger Armeegröße, kein Paket für ein höheres Einheitenlimit | Daniel / eingetragen von Claude Code | Baseline §5 |
 | 2026-12-13 | PLAN | Daniel: Baseline §8 Punkt 2 und 3 übernommen (REPLAY: Passagiere in die Prüfsumme; AISTR: KI-Denkschritte versetzen) | Daniel / eingetragen von Claude Code | Baseline §8 |
+| 2026-12-13 | PLAN | Korrektur Daniel: Versatz der KI-Teams gibt es schon (v5.93); AISTR verteilt stattdessen die Arbeit innerhalb eines Denkschritts auf mehrere Schritte | Daniel / eingetragen von Claude Code | Baseline §4, §8 |

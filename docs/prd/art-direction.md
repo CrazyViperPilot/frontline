@@ -1,7 +1,7 @@
 # §18 Bildsprache und Art Direction (Frontline 6)
 
 Gehört zum [PRD](../../PRD.md) und zum Plan [frontline6immersion](../superpowers/plans/frontline6immersion.md).
-Verbindliche gestalterische Grundlage für die Grafikpakete **GEO**, **BLD**, **MAT**, **FX**, **GLB** und **GRADE**.
+Verbindliche gestalterische Grundlage für die Grafikpakete **GEO**, **BLD**, **MAT**, **FX** und **GRADE**.
 Grundprinzip: geerdete, mitteleuropäische Militär- und Stadtoptik (gedämpfte Natur- und Tarnfarben, klare Silhouetten, ehrliche Abnutzung).
 Spielbarkeit geht vor Fotorealismus: Einheiten, Teams und Gebäudetypen müssen bis Zoom 0,5 in jeder Stimmung auf einen Blick lesbar bleiben.
 
@@ -89,7 +89,7 @@ Je Bereich die drei auffälligsten Schwächen mit genauem Bildausschnitt als Arb
 ### Gelungene Referenz: Kampfpanzer (`tank`) und F-16 (`f16`)
 
 Siehe [art-ref-panzer-f16.jpg](../superpowers/plans/frontline6immersion-references/art-ref-panzer-f16.jpg) sowie die Panzer in `art-seed7-tag-basis-z2.jpg`.
-Beide Modelle werden **nicht** ersetzt, sondern setzen den Maßstab für MAT und GLB:
+Beide Modelle werden **nicht** ersetzt, sondern setzen den Maßstab für MAT:
 
 - **Kampfpanzer (`js/render/units/armor.js`):**
   - *Unverwechselbare Silhouette:* flache, breite Wanne mit abgeschrägtem Bug, angewinkelter Mehrfacetten-Turm (`loft`), langes 120-mm-Rohr mit Rauchabsauger, Staukorb und Seitenschürzen.

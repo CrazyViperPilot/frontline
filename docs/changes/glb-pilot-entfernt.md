@@ -1,0 +1,1 @@
+**GLB-Pilot entfernt (GLB)** (§18 „Art Direction“): Experimentellen `?modelle=glb`-Zweig samt Kampfpanzer-Datenmodul (`heavytank.js`), `meshunit.js`, `tools/glb2mesh.mjs` und Precache-Einträgen nach Messung und Fotovergleich entfernt; der gebaute Kampfpanzer mit MAT-Markern bleibt Standard.

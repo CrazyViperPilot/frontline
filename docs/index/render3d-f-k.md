@@ -16,17 +16,19 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - quarterKey(turn, mask)
 - quarterGeometry(t, mask) – Geometrie der Teile des Viertels für Teamdrehung t und Bitmaske mask der freien…
 
-## grass3d.js (10 KB)
+## grass3d.js (24 KB)
 - tuftGeometry(n) – Ein Büschel: n Halme um den Fuß, je Halm 3 Dreiecke (unten breit, Spitze), Attr…
 - class Grass3D
   - constructor(tracks)
   - buildMask(src) – Wiesenmaske aus dem Bodenbild (eine Leinwand, Weltmaßstab), einmal je Bodenbild
+  - vegAt(x, y) – Bilinear geglätteter Wiesenanteil (0 … 1) aus der Wiesenmaske, damit keine 16-p…
+  - updateTreeBases(ren, relief, season) – Baumfuß-Übergänge aktualisieren (Detail „Mittel“/„Hoch“, ab TREE_BASE_ZOOM; auf…
   - update(ren, relief, time, light, season) – Je Bild: ren = Renderer3D (camera, ways3d, terrainGL), relief, zeit (s), light…
-  - build(ren, relief, x0, y0, x1, y1)
+  - build(ren, relief, x0, y0, x1, y1, season)
   - stats()
   - dispose()
 
-## ground3d.js (31 KB)
+## ground3d.js (34 KB)
 - TILE – Weltpixel je Kachel (Vielfaches von RELIEF.step, wie ways3d.js)
 - TILE_N – Kacheln je Seite
 - WATER_CUT – Tiefe (px), ab der FS_WATER deckend übermalt (smoothstep 0 … 0,6)

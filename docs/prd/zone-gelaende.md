@@ -89,8 +89,10 @@
   Licht aus fester Himmelsrichtung (bei Drehung 0 von rechts oben, dreht nicht mit der Kamera) wie die Gebäudeschatten,
   Felsblöcke an steilen Hängen und auf Gipfeln, Geröll am Fuß, Sandufer, Wasser mit Tiefe,
   Wellen und hellem Saum, Erdschnitt am Kartenrand; Einheiten, Gebäude (auf ihrer tiefsten Ecke), Kreise und Linien stehen auf dem Gelände.
-  Die Wiese hat großflächig saftige, trockene und kahle Erdflecken, aus der Nähe Halme, Grasbüschel mit Licht und Schatten, Steinchen und Blütengruppen
-  (weiß, gelb, violett) aus einer kachelbaren Detailtextur in zwei Maßstäben; im Winter bleiben davon nur leichte Schneewellen.
+  Die Wiese zeigt kachelfrei mehrfarbige Naturzonen (saftige Mulden, trockene Kuppen, erdige Stellen) aus zwei gegeneinander gedrehten Detailmaßstäben; im Winter liegen weiche Windverwehungen ohne
+  Gras-Grieseln über Gelände, Lichtungen und Großbau-Rasenflächen (Kaserne, Fabrik, Universität).
+  Straßenränder und bebaute Grundstücke tragen ein weich ausgefranstes Bankett (im Winter Schneesaum), Straßen dezente Fahrspuren und Asphalt-Patina; auf „Mittel“ und „Hoch“ erhalten Bäume einen
+  organischen Baumfuß-Übergang (Humus/Moos, Herbstlaub bzw. Schneekragen) und 3D-Gras blendet an Weg- und Grundstücksrändern weich aus („Niedrig“ ohne Zusatzkosten).
   2D und Minimap: Schummerung (Licht aus Nordwest), Fels, Ufer und Seen aufgemalt.
 - **Felder, Weiden, Feldwege:** Um die Einzelhäuser außerhalb der Zone liegen Gehöfte:
   je Haus (zu 75 %) eine Reihe von 1–3 Feldern (170–320 × 170–300 px, gerade oder bis ±20° gedreht) auf einer Seite des Hauses, dazwischen ein Feldweg.

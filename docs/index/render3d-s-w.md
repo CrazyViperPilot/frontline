@@ -1,4 +1,4 @@
-# Symbol-Index render3d (Teil 5 von 6, shade3d.js bis weather3d.js)
+# Symbol-Index render3d (Teil 5 von 6, shade3d.js bis ways3d.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render3d/`. Pfade relativ zu `js/render3d/`.
 
@@ -137,7 +137,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - stats() – Kennzahlen dieses Bildes: gezeigte Einheiten, aktive InstancedMesh-Sätze (= Dra…
   - dispose()
 
-## ways3d.js (35 KB)
+## ways3d.js (36 KB)
 - TILE
 - tileKey
 - tileIndex
@@ -158,6 +158,8 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - heightRange(key, tx, ty, relief) – Bodenhöhe (min, max) einer Kachel, für den Sichtkegel
   - density(ren) – Bildschirmdichte: Gerätepixel je Weltpixel (größere der beiden Bodenachsen) übe…
   - makeTile(tx, ty) – Kachel anlegen: Netz teilt Geometrie und Hüllkörper der Boden-Kachel, eigenes M…
+  - blockCell(gx, gy) – Deckung 0 … 1 eines einzelnen Grasmasken-Felds (gx, gy) über Kachelgrenzen hinw…
+  - blockAt(x, y) – Weiche Deckung (0 … 1) der Bodenschicht an (x, y) für sanftes Ausblenden des 3D…
   - blocked(x, y) – Liegt (x, y) auf Straße, Weg, Feld oder Pflaster (Grasmaske)? Kacheln mit Inhal…
   - paint(t, ren, f, d, stamp)
   - refreshCity(g, f) – Straßenzellen der Stadt je Kachel (Umkreis REACH): nur bei geänderter Spielzeit…
@@ -168,9 +170,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - invalidate() – Alles neu malen (Prüfskript, Editor): Kacheln für ungültig erklären
   - stats() – Zähler fürs Prüfskript: Kacheln im Bild, gezeichnet, malte dieses Bild, Wartesc…
   - dispose()
-
-## weather3d.js (27 KB)
-- MAX_RAIN – Tropfen im Puffer (Kachel größer als das Bild: nur ein Teil ist sichtbar)
-- MAX_SNOW
-- MAX_SPLASH
-- weatherShares(w) – Anteile der Wetterarten am Bild (Übergang: das alte blendet aus, das neue ein)…

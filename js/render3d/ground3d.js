@@ -241,20 +241,56 @@ void main() {
 
 // Boden-Shader für die Ansicht 3D: FS_GROUND + nasser Boden (weather3d.js), ohne discard (Early-Z/HSR auf Kachel-GPUs).
 // Dreiecke ganz unter tiefem Wasser (< uWater − 0,6) werden stattdessen aus der Trocken-Indexliste weggelassen.
-// Paket „Grafik: Landschaft“: Rauschflecken (uSpots, Detail „land“) vor dem Licht. Drei Lagen Rauschen (≈ 1 500, 600 und 220 Welt-px)
-// geben Helligkeit und Ton: feuchte, dunklere Mulden, sonnige, gelbliche Stellen, dazu im Kleinen ungleichmäßiger Wuchs. Auf Wiese stark,
-// auf Erde, Plätzen und Schnee schwach; Fels und Erdschnitt unberührt (vor dem Fels-Zweig, nur im Boden-Zweig).
+// Paket „Grafik: Landschaft“ & GEO (ART §3, §7):
+// 1. Kachelfreie Detailtextur: zwei gegeneinander gedrehte, teilerfremde Maßstäbe (512 px / 787 px) werden über weiches Rauschen
+//    ohne UV-Verzerrung gemischt und brechen jedes sichtbare Kachelraster.
+// 2. Weicher Schnee: im Winter entfällt das sommerliche Grasbüschel-Grieseln (tuftLit * uSnow); weiche Windverwehungen
+//    mit kühlen Mulden (#c1ccd6) und hellen Kämmen (#dde3e9) ersetzen es (auf „Niedrig“ ohne Zusatzkosten).
+// 3. Mehrfarbige Wiese (uSpots, Detail „land“): drei gegeneinander gedrehte Rauschlagen erzeugen klar unterscheidbare
+//    natürliche Zonen (saftige Mulde #465934, Grundton #586942, trockene Kuppe #77764b, erdiges Bankett #635643) für Sommer
+//    und Herbst sowie weiche Schneeverwehungen mit Sonnenhang im Winter.
+const DETAIL_GEO_GLSL = `  vec2 dp = vPos / ${DETAIL_N.toFixed(1)};
+  vec4 d1 = texture2D(uDetail, dp);
+  vec4 d2 = texture2D(uDetail, mat2(0.8, 0.6, -0.6, 0.8) * vPos / 787.0 + 0.37);
+  float dMix = smoothstep(0.22, 0.78, nz(vPos + 1709.0, 3.8));
+  d1 = mix(d1, d2, dMix * 0.45);`;
+const SNOW_BASE_GEO_GLSL = `  float snowGrain = (d1.r - 0.5) * 0.025;
+  base = mix(base * (1.0 + mix((d1.r - 0.5) * 0.14, snowGrain, uSnow)), gr, veg);`;
 const SPOTS_GLSL = `
   if (uSpots > 0.001) {
-    float s1 = nz(vPos + 3170.0, 6.0);
-    float s2 = nz(mat2(0.6, -0.8, 0.8, 0.6) * vPos + 811.0, 2.4);
-    float s3 = nz(vPos + 5303.0, 0.85);
-    float k = uSpots * (0.35 + 0.65 * veg) * (1.0 - 0.7 * uSnow);
-    float damp = smoothstep(0.42, 0.25, s1 + (s2 - 0.5) * 0.6); // feuchte Mulde: dunkler, satter
-    float sunny = smoothstep(0.56, 0.74, s1 + (s3 - 0.5) * 0.4); // trocken und sonnig: heller, gelblicher
-    base *= 1.0 + k * ((s2 - 0.5) * 0.22 + (s3 - 0.5) * 0.16);
-    base *= mix(vec3(1.0), vec3(0.80, 0.90, 0.78), damp * k);
-    base *= mix(vec3(1.0), vec3(1.10, 1.05, 0.86), sunny * k * veg);
+    float s1 = nz(vPos + 3170.0, 4.8);
+    float s2 = nz(mat2(0.6, -0.8, 0.8, 0.6) * vPos + 811.0, 1.9);
+    float s3 = nz(mat2(0.866, 0.5, -0.5, 0.866) * vPos + 5303.0, 0.68);
+    float k = uSpots * (0.28 + 0.72 * veg) * (1.0 - uSnow);
+    if (k > 0.001) {
+      float macro = s1 * 0.62 + s2 * 0.38;
+      float damp = smoothstep(0.47, 0.24, macro); // feuchte Mulde: sattes dunkles Oliv (#465934 / Herbst #5d5c38)
+      float sunny = smoothstep(0.53, 0.77, macro + (s3 - 0.5) * 0.34); // trockene Kuppe: warmes Oliv-Ocker (#77764b / Herbst #8f7b4c)
+      float verge = smoothstep(0.66, 0.84, s2 * 0.65 + s3 * 0.35) * (1.0 - damp) * veg; // erdige/kleeige Stellen (#635643)
+      base *= 1.0 + k * ((s2 - 0.5) * 0.20 + (s3 - 0.5) * 0.14);
+      base *= mix(vec3(1.0), vec3(0.79, 0.86, 0.78), damp * k);
+      base *= mix(vec3(1.0), vec3(1.24, 1.12, 0.90), sunny * k * veg);
+      base *= mix(vec3(1.0), vec3(1.02, 0.88, 0.80), verge * uSpots * 0.55);
+      // feine Halm-/Büschelzeichnung auch außerhalb des 3D-Gras-Bereichs (Nahzoom ohne Verwaschung)
+      base *= 1.0 + ((d2.r - 0.5) * 0.18 + (d1.r - 0.5) * 0.10) * veg * uSpots;
+    }
+    if (uSnow > 0.001) {
+      // Weiche, breite Windverwehungen im Schnee (windparallel gestreckt, sanfte kühle Mulden #c1ccd6 und helle Kämme #dde3e9)
+      vec2 wdir = vec2(0.82, 0.57);
+      vec2 wper = vec2(-0.57, 0.82);
+      vec2 wp = vec2(dot(vPos, wdir) * 0.28, dot(vPos, wper) * 0.95);
+      float ww = (s1 - 0.5) * 140.0;
+      float dr1 = nz(wp + vec2(ww, ww * 0.35), 7.5);
+      float dr2 = nz(wp * 1.9 + vec2(317.0, -ww * 0.28), 3.6);
+      float dr = dr1 * 0.68 + dr2 * 0.32;
+      vec2 lp = vec2(dot(uLight.xy, wdir) * 0.28, dot(uLight.xy, wper) * 0.95) * 34.0;
+      float drL = nz(wp + lp + vec2(ww, ww * 0.35), 7.5) * 0.68 + nz((wp + lp) * 1.9 + vec2(317.0, -ww * 0.28), 3.6) * 0.32;
+      float drLit = clamp((dr - drL) * 0.90, -0.042, 0.042);
+      float snowCover = smoothstep(0.55, 0.82, (base.r + base.g + base.b) / 3.0) * uSnow * uSpots;
+      vec3 driftCol = mix(vec3(0.790, 0.824, 0.858), vec3(0.870, 0.892, 0.916), smoothstep(0.18, 0.82, dr));
+      base = mix(base, driftCol * (1.0 + drLit), snowCover * 0.34);
+      base *= 1.0 + drLit * snowCover * 0.45;
+    }
   }
 `;
 const TRACKS_GLSL = `
@@ -282,6 +318,9 @@ export const FS_GROUND3D = wetGround(FS_GROUND
   .replace('uniform float uSkirt;', 'uniform sampler2D uTracks;\nuniform vec2 uTrackScale;\nuniform float uTracksOn;\nuniform float uSkirt;')
   .replace('  gl_FragColor = vec4(col, 1.0);', TRACKS_GLSL + '  gl_FragColor = vec4(col, 1.0);'))
   .replace('uniform float uSkirt;', 'uniform float uSkirt;\nuniform float uSpots;')
+  .replace(`  vec2 dp = vPos / ${DETAIL_N.toFixed(1)};\n  vec4 d1 = texture2D(uDetail, dp);\n  vec4 d2 = texture2D(uDetail, mat2(0.8, 0.6, -0.6, 0.8) * vPos / 1210.0 + 0.37);`, DETAIL_GEO_GLSL)
+  .replace('  base = mix(base * (1.0 + (d1.r - 0.5) * 0.15 + tuftLit * 0.4 * uSnow), gr, veg);', SNOW_BASE_GEO_GLSL)
+  .replace('  col *= shade * (0.95 + 0.1 * nz(vPos + 37.0, 0.5));', '  col *= shade * (1.0 + (nz(vPos + 37.0, 0.5) - 0.5) * mix(0.10, 0.03, uSnow));')
   .replace('  vec3 n = normalize(vec3(-vG * 1.9, 1.0));', SPOTS_GLSL + '  vec3 n = normalize(vec3(-vG * 1.9, 1.0));')
   .replace('  gl_FragColor = vec4(col, 1.0);\n}', POINTS_GLSL + '\n}');
 

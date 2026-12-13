@@ -18,9 +18,11 @@ const JOINT = 'rgba(60,58,50,0.2)';
 const SHELL = '#aeaa9e'; // Shelter
 const HEAD = '#bcb8ac'; // Stirnwand des Shelters
 const EARTH = '#7d6c4f';
-const GRASS = '#7f9a52';
-const GRASS2 = '#6f8a48';
-const LAWN = '#86a05e';
+const GRASS = '#6a854b';
+const GRASS2 = '#637d46';
+const LAWN = '#6e874e';
+const LAWN_SNOW = '#d8e0e6'; // Winter-Rasen (ART §3: zwingend Schnee wie Gelände)
+const SAND_SNOW = '#ccd4dc'; // Winter-Sand/Kies (ART §3)
 const OLIVE = '#5f6b3e';
 const YEL = '#e3c43a';
 const WHITE = '#f2f0e6';
@@ -106,7 +108,7 @@ function airbaseGround(k, lv, half) {
       for (let x = -14; x < 14; x += 4) line(x, S + D + 13, x + 3, S + D + 6, 'rgba(227,196,58,0.7)', 1.4, { fine: true }); // Warnschraffur
     }
   } else if (k === 'atc') {
-    rect(-h, -h, h, h, LAWN, { grass: '#e3e8ec' });
+    rect(-h, -h, h, h, LAWN, { grass: LAWN_SNOW });
     rect(-52, -50, 10, 16, '#bdb9ae'); // Platz um den Tower
     joints(-52, -50, 10, 16, 16);
     rect(-6, 16, 2, 34, '#c9c4b4'); // Weg zum Parkplatz
@@ -123,7 +125,7 @@ function airbaseGround(k, lv, half) {
     for (const x of [-46, -2]) line(x, 58, x, 50, YEL, 1.2, { fine: true });
     line(-48, 42, 54, 42, 'rgba(240,238,228,0.35)', 0.8, { fine: true });
   } else if (k === 'mdepot') {
-    rect(-h, -h, h, h, GRASS2, { grass: '#e3e8ec' });
+    rect(-h, -h, h, h, GRASS2, { grass: LAWN_SNOW });
     rect(-58, 2, 58, 30, GRAVEL); // Vorplatz
     rect(-10, 30, 10, h, '#5d5f5a'); // Zufahrt zum Tor
     line(0, 34, 0, h - 2, 'rgba(240,238,228,0.5)', 0.9, { fine: true });
@@ -229,11 +231,11 @@ export const stationBit = (side, off) => 1 << (side * 3 + off + 1);
 /** Boden einer Anlage: [{ t: 'rect', x0, y0, x1, y1, c } | { t: 'line', x0, y0, x1, y1, c, w } | { t: 'disc', x, y, r, c }]. open = Gleisanschlüsse (stationBit) des Güterbahnhofs. */
 function groundOf(k, lv, half, open = 0) {
   const g = [];
-  const rect = (x0, y0, x1, y1, c) => g.push({ t: 'rect', x0, y0, x1, y1, c });
+  const rect = (x0, y0, x1, y1, c, o = {}) => g.push({ t: 'rect', x0, y0, x1, y1, c, ...o });
   const line = (x0, y0, x1, y1, c, w) => g.push({ t: 'line', x0, y0, x1, y1, c, w });
   if (k === 'barracks') {
-    // Kaserne (seit v5.11): Rasen, Exerzierplatz mit Fahne, Wege, Fahrzeugplatz vor dem Schuppen, Zufahrt mit Wache von Süden
-    rect(-half + 3, -half + 3, half - 3, half - 3, '#8ea364');
+    // Kaserne (seit v5.11): Rasen (ART §3: im Winter zwingend Schnee), Exerzierplatz mit Fahne, Wege, Fahrzeugplatz vor dem Schuppen, Zufahrt mit Wache von Süden
+    rect(-half + 3, -half + 3, half - 3, half - 3, LAWN, { grass: LAWN_SNOW });
     rect(-84, -84, 64, -62, '#b9b49a'); // Gehweg vor der Unterkunft Nord
     rect(-84, -84, -62, 44, '#b9b49a'); // Gehweg vor der Unterkunft West
     rect(-60, -62, 62, 42, '#66685f'); // Exerzierplatz
@@ -248,7 +250,7 @@ function groundOf(k, lv, half, open = 0) {
     rect(-42, 56, 36, 124, '#7b7c76'); // Fahrzeugplatz
     for (let x = -36; x <= 30; x += 22) line(x, 62, x, 82, '#e3d46a', 1.4);
     if (lv >= 2) {
-      rect(68, 46, 122, 86, '#c9b27a'); // Hindernisbahn (Sand)
+      rect(68, 46, 122, 86, '#c9b27a', { snow: SAND_SNOW }); // Hindernisbahn (Sand, im Winter verschneit)
       for (let x = 76; x <= 114; x += 9.5) line(x, 50, x, 82, '#6b4f33', 2.2); // Hürden und Balken
       line(70, 66, 120, 66, '#8a6a45', 1.2);
     }
@@ -269,7 +271,7 @@ function groundOf(k, lv, half, open = 0) {
       g.push({ t: 'poly', pts: Array.from({ length: 8 }, (_, i) => [ox + Math.cos(i * 0.785) * 6, oy + Math.sin(i * 0.785) * 4]), c: '#64625c' }); // Ölfleck
     }
     line(-half + 8, 90, half - 8, 90, '#e3d46a', 2.4);
-    rect(66, -30, 152, -8, '#86a05e'); // Rasen vor der Verwaltung
+    rect(66, -30, 152, -8, LAWN, { grass: LAWN_SNOW }); // Rasen vor der Verwaltung (im Winter Schnee)
     rect(102, -34, 114, -8, '#c9c4b4'); // Weg zum Eingang
     rect(-148, -26, 52, -8, '#9b988f'); // Vorplatz der Montagehalle
     for (let x = -126; x <= 30; x += 52) line(x, -24, x, -10, '#e3d46a', 1.4);

@@ -21,7 +21,10 @@ import { mix, hashXY } from './color.js';
 // Grundstücke in der Farbe der Zellenart (wie die Werkzeugleiste): Wohnen grün, Gewerbe blau, Werke erdig, Markt gold, Militär oliv
 const LOT = CITY_COLORS;
 const LOT_BUILT = Object.fromEntries(Object.entries(LOT).map(([k, c]) => [k, mix(c, '#8b8d84', 0.5)])); // Pflaster unter Gebäuden, getönt
+const LOT_BUILT_WINTER = Object.fromEntries(Object.entries(LOT_BUILT).map(([k, c]) => [k, mix(c, '#d8e0e6', 0.72)])); // Winter: schneebedecktes Pflaster ohne grüne Inseln (ART §3)
 const LOT_SITE = Object.fromEntries(Object.entries(LOT).map(([k, c]) => [k, mix(c, '#8f7a5c', 0.84)])); // Baustelle: Erde, leicht getönt (seit v5.45)
+const LOT_SITE_WINTER = Object.fromEntries(Object.entries(LOT_SITE).map(([k, c]) => [k, mix(c, '#c4ccd4', 0.75)])); // Winter-Baustelle: verschneite Erde
+const LOT_WINTER = Object.fromEntries(Object.entries(LOT).map(([k, c]) => [k, mix(c, '#c6d0d9', 0.68)])); // Winter-Rahmen gebauter Grundstücke (außerhalb Baumodus gedämpft)
 const FLAT_KINDS = new Set(FLAT_LIST); // sofort fertig, nie Baustelle
 // Schilder über den Gebäuden (seit v4.96): Funktionsgebäude groß mit Symbol, Wohnen und Gewerbe klein (privat ⌂ grün, kommerziell ▣ blau)
 const SMALL = { res: 1, com: 1 };
@@ -173,14 +176,16 @@ export function drawCityGround(ren, ctx, team, known, inRect) {
       drawBigLot(ren, ctx, c, k, lv, r, ctr, i, size);
       continue;
     }
+    const winter = ren.season === 'winter';
+    const lotStroke = winter && lv && !ren.cityUi?.open ? LOT_WINTER[k] : LOT[k];
     if (plot) {
       groundRect(ren, ctx, ctr.x - ctr.w / 2 + 3, ctr.y - ctr.h / 2 + 3, ctr.x + ctr.w / 2 - 3, ctr.y + ctr.h / 2 - 3);
     } else {
       groundRect(ren, ctx, r.x0 + 3, r.y0 + 3, r.x1 - 3, r.y1 - 3);
     }
-    ctx.fillStyle = lv ? LOT_BUILT[k] : LOT_SITE[k]; // noch nicht gebaut: Baustelle auf Erde (Bild citysite.js, Balken drawCityBadges)
+    ctx.fillStyle = lv ? (winter ? LOT_BUILT_WINTER[k] : LOT_BUILT[k]) : (winter ? LOT_SITE_WINTER[k] : LOT_SITE[k]); // noch nicht gebaut: Baustelle auf Erde (Bild citysite.js, Balken drawCityBadges)
     ctx.fill();
-    ctx.strokeStyle = LOT[k];
+    ctx.strokeStyle = lotStroke;
     ctx.lineWidth = ren.draping() ? Math.max(2, 4 * ren.camera.zoom) : 5;
     ctx.stroke();
   }
@@ -410,6 +415,9 @@ function drawBigLot(ren, ctx, c, k, lv, r, m, i, size = sizeOf(k)) {
   const h = (size * c.cell) / 2;
   const x0 = m.x - h;
   const y0 = m.y - h;
+  const winter = ren.season === 'winter';
+  const autumn = ren.season === 'autumn';
+  const lotStroke = winter && lv && !ren.cityUi?.open ? LOT_WINTER[k] : LOT[k];
   if (lv && BIG_KINDS.has(k)) {
     const zl = ren.draping() ? ren.camera.zoom : 1;
     drawBigGround(
@@ -430,27 +438,27 @@ function drawBigLot(ren, ctx, c, k, lv, r, m, i, size = sizeOf(k)) {
       },
       bigPlan(k, lv, m.x, m.y, 2 * h, openOf(c, k, i)),
       ren.camera.zoom >= 0.55, // feine Markierungen und Lichter erst ab mittlerem Zoom
-      ren.season === 'winter',
+      winter,
     );
     groundRect(ren, ctx, x0 + 3, y0 + 3, m.x + h - 3, m.y + h - 3);
-    ctx.strokeStyle = LOT[k];
+    ctx.strokeStyle = lotStroke;
     ctx.lineWidth = ren.draping() ? Math.max(2, 4 * ren.camera.zoom) : 5;
     ctx.stroke();
     return;
   }
   groundRect(ren, ctx, x0 + 3, y0 + 3, m.x + h - 3, m.y + h - 3);
-  ctx.fillStyle = lv ? WORKS_GROUND[k] ?? '#d3cbb6' : LOT_SITE[k]; // Werke (seit v5.08): Pflaster, Schotter oder Erde je Werk; Baustelle: Erde
+  ctx.fillStyle = lv ? (winter && k === 'uni' ? '#cfd4d9' : WORKS_GROUND[k] ?? '#d3cbb6') : (winter ? LOT_SITE_WINTER[k] : LOT_SITE[k]); // Werke (seit v5.08): Pflaster, Schotter oder Erde je Werk; Baustelle: Erde
   ctx.fill();
-  ctx.strokeStyle = LOT[k];
+  ctx.strokeStyle = lotStroke;
   ctx.lineWidth = ren.draping() ? Math.max(2, 4 * ren.camera.zoom) : 5;
   ctx.stroke();
   if (lv && k !== 'uni') return;
   if (lv) {
     for (const [u0, v0, u1, v1] of UNI_LAWNS) {
       groundRect(ren, ctx, r.x + u0, r.y + v0, r.x + u1, r.y + v1);
-      ctx.fillStyle = '#76a65a';
+      ctx.fillStyle = winter ? '#d8e0e6' : autumn ? '#7d7a4a' : '#6e874e';
       ctx.fill();
-      ctx.strokeStyle = '#9bbf7c';
+      ctx.strokeStyle = winter ? '#c3cdd6' : autumn ? '#8e8956' : '#7b9459';
       ctx.lineWidth = ren.draping() ? Math.max(1, 2 * ren.camera.zoom) : 2;
       ctx.stroke();
     }
@@ -1195,6 +1203,10 @@ function drawClearings(ren, ctx, known) {
   const g = ren.game;
   const c = g.city[0];
   if (!c.felled) return;
+  const winter = ren.season === 'winter';
+  const autumn = ren.season === 'autumn';
+  const clearingCol = winter ? '#d4dce3' : autumn ? '#746c44' : '#586942';
+  const cutCol = winter ? '#dde3e9' : '#b08a58';
   const V = ren.camera.visibleRect();
   const S = c.cell;
   for (let r = Math.max(0, Math.floor(V.y0 / S) - 1); r <= Math.min(c.rows - 1, Math.ceil(V.y1 / S) + 1); r++) {
@@ -1202,12 +1214,12 @@ function drawClearings(ren, ctx, known) {
       const i = r * c.cols + q;
       if (!c.felled[i] || c.blocked[i] || !known((q + 0.5) * S, (r + 0.5) * S)) continue;
       groundRect(ren, ctx, q * S, r * S, (q + 1) * S, (r + 1) * S);
-      ctx.fillStyle = '#6b7442';
+      ctx.fillStyle = clearingCol;
       ctx.fill();
       if (g.city.some((o) => o.kind[i])) continue; // Grundstück darüber: keine Stümpfe
       for (const [fx, fy, fr] of STUMPS) {
         groundDot(ren, ctx, (q + fx) * S, (r + fy) * S, fr * S, '#5a3d22');
-        groundDot(ren, ctx, (q + fx) * S, (r + fy) * S, fr * S * 0.6, '#b08a58');
+        groundDot(ren, ctx, (q + fx) * S, (r + fy) * S, fr * S * 0.6, cutCol);
       }
     }
   }

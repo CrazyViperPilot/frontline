@@ -49,3 +49,32 @@ test('Bäume: Streuung fest je Baum, Größe innerhalb von land3d.trees.size', (
   }
   assert.equal(la.length, 40);
 });
+
+import { bigPlan } from '../js/render/bigplan.js';
+import { FS_GROUND3D } from '../js/render3d/ground3d.js';
+import { FS_TILE } from '../js/render3d/ways3d.js';
+
+test('GEO: Winter-Rasen ohne grüne Inseln, weicher Schnee ohne Gras-Grieseln und Bankett im Winter', () => {
+  // Kaserne und Fabrik tragen Winter-Schneefarbe für ihre Rasenflächen
+  for (const kind of ['barracks', 'factory', 'atc', 'mdepot']) {
+    const plan = bigPlan(kind, 2, 0, 0, kind === 'factory' ? 320 : 256, 0);
+    const lawns = plan.ground.filter((p) => p.grass);
+    assert.ok(lawns.length >= 1, `${kind}: mindestens eine Rasenfläche mit Winterfarbe`);
+    for (const l of lawns) assert.equal(l.grass, '#d8e0e6', `${kind}: Winter-Schneefarbe nach ART §3`);
+  }
+  // Boden-Shader: kein Grasbüschel-Grieseln (tuftLit * 0.4 * uSnow) im Schnee, stattdessen weiche Verwehungen
+  assert.ok(!FS_GROUND3D.includes('tuftLit * 0.4 * uSnow'), 'Schnee ohne Sommer-Grasbüschel-Bumpmap');
+  assert.ok(FS_GROUND3D.includes('driftCol') && FS_GROUND3D.includes('snowGrain'), 'weiche Schneeverwehungen im 3D-Boden');
+  assert.ok(!FS_GROUND3D.includes('undefined') && !FS_GROUND3D.includes('NaN'));
+  // Wege-Shader: Winter-Bankett und Asphalt-Patina nur hinter uFringe > 0.001 (Niedrig unberührt)
+  assert.ok(FS_TILE.includes('dirtWin') && FS_TILE.includes('greyA'), 'Bankett und Asphalt-Patina im Wege-Shader');
+  assert.ok(!FS_TILE.includes('undefined') && !FS_TILE.includes('NaN'));
+  // Baumfuß-Übergang: auf Detailstufe Niedrig aus (0 Draw-Calls, 0 Dreiecke)
+  const gr = new Grass3D();
+  const root = { add() {}, remove() {} };
+  const renLow = { objRoot: root, detail: 'low', camera: { zoom: 2, visibleRect: () => ({ x0: 0, y0: 0, x1: 500, y1: 500 }) }, ways3d: {}, terrainGL: null };
+  gr.update(renLow, { displayAt: () => 20, version: 1 }, 0, [0, 0, 1], 'summer');
+  assert.equal(gr.treeBase.visible, false, 'Niedrig: keine Baumfuß-Instanzen');
+  assert.equal(gr.stats().calls, 0, 'Niedrig: 0 Draw-Calls');
+  gr.dispose();
+});

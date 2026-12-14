@@ -9,7 +9,7 @@
 //   Gewerbe Stufe 3: 1 gestuftes Terrassen-Hochhaus, 2 Anthrazit-Glas-&-Stahl-Turm, 3 Naturstein-Finanzturm
 // Örtliche Koordinaten wie town3d.js: u = Welt-x, v = Welt-y ab der Zellmitte (Grundstück ±25), h = Höhe.
 import { NIGHT_MORE } from './kit3d.js';
-import { CAR_COLORS, HEDGE, PATH, PAVE, PLAZA, ASPH, DECK, shade, tint, rnd } from '../render/isokit.js';
+import { CAR_COLORS, HEDGE, LAWN2, PATH, PAVE, PLAZA, ASPH, DECK, shade, tint, rnd } from '../render/isokit.js';
 import { mix } from '../render/color.js';
 
 // ---------- Gemeinsame Hilfen ----------
@@ -444,7 +444,8 @@ function res3Terrasse(k, o) {
     k.facePanel('s', 13, -19, -11, h - 0.5, h + 8.2, wood, 0.05, { mat: 'wood', snow: false });
     k.balcony('s', 13, -8, 16, h - 1, 3.2, '#9bb5c4');
   }
-  flatRoof(k, -21.5, 19.5, -19.5, 13.5, H1, 1.4, wall, '#7fa45a');
+  const roofGarden = shade(LAWN2, 0.19);
+  flatRoof(k, -21.5, 19.5, -19.5, 13.5, H1, 1.4, wall, roofGarden);
   // Oberer versetzter Teil (3 weitere Geschosse bis H2 = 66)
   const H2 = 66;
   k.box(-17, 15, -17, 4, H1, H2, wall, wall, { top: false });
@@ -458,7 +459,7 @@ function res3Terrasse(k, o) {
   }
   k.balcony('s', 4, -15, 3, 45.2, 3, '#9bb5c4');
   k.balcony('s', 4, -15, 3, 55.8, 3, '#9bb5c4');
-  flatRoof(k, -17.5, 15.5, -17.5, 4.5, H2, 1.5, trim, '#7aa556');
+  flatRoof(k, -17.5, 15.5, -17.5, 4.5, H2, 1.5, trim, roofGarden);
   for (const [u, v] of [[-14, 9], [0, 9], [12, 9]]) k.bush(u, v, 0.55, o.v + (u > 0 ? 1 : 0), H1 + 0.3);
   if (!k.coarse) k.solar(-12, 10, -13, 0, H2 + 0.5, H2 + 2.5);
   k.tree(-20, 20.5, 0.85, o.v);
@@ -534,7 +535,7 @@ function com1Praxis(k, o) {
 /** Gewerbe 1, Stil 3: Klinker-Bistro / Handwerker-Eckladen mit Holzterrasse und steilem Dach. */
 function com1Bistro(k, o) {
   const brick = ['#994f3d', '#844637', '#a96243'][o.v];
-  const roof = ['#697378', '#7b8388', '#6a7074'][o.v]; // Zinkblech über dem Gewerbe
+  const roof = ['#697378', '#7b8388', '#6a7074'][o.v]; // Kühler Schiefer über dem Gewerbe
   const umb = ['#945b50', '#5a7765', '#9a814c'][o.v];
   k.flat(-25, 25, -25, 25, PLAZA, 0.02, { snow: false });
   k.flat(-20, 14, 5, 22, '#a87d52', 0.05, { mat: 'wood', snow: false }); // Holzterrasse

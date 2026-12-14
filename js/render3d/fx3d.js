@@ -60,6 +60,9 @@ const START = 4096; // Teilchen zu Beginn (50 Explosionen ≈ 1 500); wächst be
 const BIAS = { explosion: 24, line: 4, intercept: 10, muzzle: 8, shell: 6, unit: 16, low: 0.8, column: 8, flare: 10 };
 const JET_H = BALANCE.jets.lift; // Flughöhe der Jets (Täuschkörper starten dort)
 
+/** Zahl als GLSL-Fließkommazahl (immer mit Punkt). */
+const glf = (x) => x.toFixed(3);
+
 const VS = `
 attribute vec4 aA;   // Anfang: Welt x, y, Höhe; Deckkraft-Anteil am Anfang (Strich)
 attribute vec3 aB;   // Ende: Welt x, y, Höhe
@@ -156,8 +159,12 @@ void main() {
     // Flammenzunge: Umriss der gemalten Zunge (quadratische Kurven vom Fuß zur Spitze), unten am breitesten
     float u = vAlong / max(vLen, 1e-4);
     if (u < 0.0 || u > 1.0) discard;
+    // (Paket FX) weicher Kern statt harter Dreieckskante: gefederter Rand, Flackern zur Seite, die Spitze löst sich auf
     float hw = vW.x * pow(max(0.0, 1.0 - pow(u, 2.2)), 0.9);
-    a = 1.0 - smoothstep(hw - uPx, hw + uPx, abs(vT));
+    float fs = vW.x * 37.0;
+    float wob = (vnoise(vec2(u * 3.2 + fs, fs * 0.31)) - 0.5) * 0.36 * vW.x * u;
+    a = 1.0 - smoothstep(hw * 0.3 - uPx, hw + uPx, abs(vT - wob));
+    a *= 1.0 - 0.7 * smoothstep(0.6, 1.0, u);
   } else if (k == 4) {
     if (abs(vUv.x) > 1.0 || abs(vUv.y) > 0.6) discard;
     a = 1.0;
@@ -177,7 +184,7 @@ void main() {
     float e = r + (n - 0.5) * 0.6;
     a = (1.0 - smoothstep(0.25, 0.98, e)) * (0.7 + 0.6 * n);
     float lit = clamp(0.5 + dot(vUv, vL) * 0.55 + (n - 0.5) * 0.45, 0.0, 1.0);
-    c = mix(c * 0.6, c + (1.0 - c) * 0.32, lit);
+    c = mix(c * ${glf(1 - FX.plume.lit * 1.25)}, c + (1.0 - c) * ${glf(FX.plume.lit)}, lit); // Sonnenseite hell, Schattenseite dunkel (BALANCE.fx3d.plume.lit)
     if (vA0 > 0.001) {
       float upY = vUv.x * sin(vSeed) + vUv.y * cos(vSeed); // Höhe in der Bildebene (−1 unten … +1 oben)
       float below = smoothstep(0.55, -0.75, upY) * (0.65 + 0.35 * n);
@@ -879,17 +886,18 @@ export function fireLitWeight(ph, fire, cfg = FX.fireLit) {
 
 /** Rauchsäule (drawSmoke): Schwaden steigen vom Fußpunkt, treiben nach rechts, werden größer und heller. s, k, t, seed wie dort; fire = Feuer darunter. */
 function column3d(fx, s, k, t, seed, fire = false) {
-  const n = Math.max(2, Math.round((4 + 5 * k) * fx.smoke));
+  const P = fx.soft ? FX.plume : null; // dichte, geneigte Säule (Paket FX), Niedrig unverändert
+  const n = Math.max(2, Math.round((4 + 5 * k) * fx.smoke * (P ? P.puffs : 1)));
   const off = (Math.abs(seed) % 997) / 997;
   const list = [];
   for (let i = 0; i < n; i++) list.push((t * 0.22 + i / n + off) % 1);
   list.sort((a, b) => b - a); // alte (hohe) Schwaden zuerst, die jungen dunklen am Fuß davor
   const soft = fx.soft;
   for (const ph of list) {
-    const r = s * (0.6 + (soft ? FX.columnSpread : 1.8) * ph) * (soft ? 1.1 : 1);
-    const a = (0.45 + 0.5 * k) * Math.pow(1 - ph, 1.05) * Math.min(1, ph * (soft ? 4 : 7)); // weich: erst über dem Fuß dicht (Feuer bleibt sichtbar)
+    const r = s * (0.6 + (soft ? FX.columnSpread : 1.8) * ph) * (soft ? 1.1 : 1) * (P ? 1 + (P.foot - 1) * (1 - ph) : 1);
+    const a = Math.min(0.97, (0.45 + 0.5 * k) * Math.pow(1 - ph, 1.05) * Math.min(1, ph * (soft ? 4 : 7)) * (P ? P.alpha : 1)); // weich: erst über dem Fuß dicht (Feuer bleibt sichtbar)
     const fw = soft ? fireLitWeight(ph, fire) : 0;
-    fx.blob(ph < 0.2 ? '#2e2c29' : ph < 0.5 ? '#54504c' : '#8a8782', s * (2.2 * ph + 0.4 * Math.sin(ph * 6 + off * 40)), s * 6.2 * ph, r * 1.25, a, soft ? SMOKE : LIT, off * 50 + Math.floor(t * 0.22 + ph) * 2.3, fw);
+    fx.blob(ph < 0.2 ? '#2e2c29' : ph < 0.5 ? '#54504c' : '#8a8782', s * ((P ? P.lean : 2.2) * ph + 0.4 * Math.sin(ph * 6 + off * 40)), s * (P ? P.height : 6.2) * ph, r * 1.25, a, soft ? SMOKE : LIT, off * 50 + Math.floor(t * 0.22 + ph) * 2.3, fw);
   }
 }
 
@@ -1355,6 +1363,52 @@ export function ruinBursts3d(fx, bursts, inRect = null, budget = null, cfg = FX.
 }
 
 /**
+ * Fahrzeuge mit Staubfahne (Paket FX): Boden- und Kettenfahrzeuge, die schnell genug fahren (u.speedNow), sichtbar und im Bild;
+ * höchstens cfg.max, bei mehr die nächsten an (cx, cy). Reine Funktion, liest nur den Spielzustand.
+ */
+export function trailVehicles(units, shown = () => true, inRect = () => true, cx = null, cy = null, cfg = FX.trail) {
+  const out = [];
+  if (!cfg || !(cfg.max > 0)) return out;
+  for (const u of units ?? []) {
+    if (!u.alive || u.def.air || (u.def.armor !== 'light' && u.def.armor !== 'heavy')) continue;
+    if (!(u.speedNow >= cfg.speedMin) || !inRect(u.x, u.y, 60) || !shown(u)) continue;
+    out.push(u);
+  }
+  if (out.length > cfg.max) {
+    if (cx != null && cy != null) out.sort((a, b) => ((a.x - cx) ** 2 + (a.y - cy) ** 2) - ((b.x - cx) ** 2 + (b.y - cy) ** 2));
+    out.length = cfg.max;
+  }
+  return out;
+}
+
+/**
+ * Staubfahne hinter einem fahrenden Fahrzeug: Schwaden entgegen der Fahrtrichtung, je weiter hinten größer, blasser und höher.
+ * Ohne Gedächtnis (nur Lage und Tempo dieses Bildes), flache Gruppe, damit sie Einheiten daneben nicht überdeckt. Gibt die Teilchenzahl zurück.
+ */
+export function vehicleDust3d(fx, u, ground, cfg = FX.trail) {
+  if (!fx.soft || !cfg) return 0;
+  const dx = u.x - u.prevX;
+  const dy = u.y - u.prevY;
+  const len = Math.hypot(dx, dy);
+  if (!(len > 1e-3) || !(u.speedNow >= cfg.speedMin)) return 0;
+  const k = clamp((u.speedNow - cfg.speedMin) / Math.max(1, cfg.speedFull - cfg.speedMin), 0.3, 1);
+  const n = Math.max(1, Math.round(cfg.puffs * k * Math.max(0.5, fx.after)));
+  const R = u.def.radius;
+  const ux = -dx / len;
+  const uy = -dy / len;
+  fx.group(u.x, u.y, ground(u.x, u.y), BIAS.low);
+  const rnd = scarRng((u.id | 0) * 7919 + 13);
+  for (let i = 0; i < n; i++) {
+    const f = (i + 1) / n;
+    const px = u.x + ux * R * cfg.spacing * (i + 1) + (rnd() - 0.5) * R * 0.5;
+    const py = u.y + uy * R * cfg.spacing * (i + 1) + (rnd() - 0.5) * R * 0.5;
+    fx.anchor(px, py, ground(px, py));
+    fx.blob(i % 2 ? '#8d7c64' : '#a3937a', 0, R * 0.25 + cfg.rise * f, R * (0.45 + 0.35 * i) * (0.9 + 0.2 * rnd()), cfg.k * k * Math.pow(1 - f * 0.8, 1.3), SMOKE, rnd() * TAU);
+  }
+  return n;
+}
+
+/**
  * Sichtbare Gebäude auf Schadensstufe 3 (damageStage === 3: Stadtzellen/Großbauten, Häuser der Kartenstadt, Militärgebäude ohne
  * Mauern/Tore) für Fensterbrände und dichten Rauch mit Feuerschein (reine Funktion, ohne game.rng). Begrenzt auf max (nächste an cx, cy).
  */
@@ -1463,12 +1517,20 @@ export function stage3Fire3d(fx, b, t, ground, budget = null, cfg = FX.ruin) {
       left--;
       drawn++;
     }
+    // Rußkragen: dunkler, weicher Fleck über der Öffnung, damit die Flammen nicht auf der hellen Fassade kleben (nur weicher Rauch)
+    if (fx.soft && left > 0) {
+      fx.glow(EMIT.none);
+      fx.blob('#14110f', s * 0.12, s * (1.05 + 0.2 * Math.sin(t * 3 + off)), s * F.sootSize, F.sootAlpha * (0.8 + 0.2 * Math.sin(t * 2.3 + off)), SMOKE, off * 9);
+      left--;
+      drawn++;
+    }
     fx.glow(EMIT.none);
   }
 
   // 2. Dichter dunkler Rauch mit Feuerschein von unten (EMIT.none, fireLitWeight für Form SMOKE)
   if (left > 0) {
-    const nSmoke = Math.min(left, Math.max(2, Math.round(F.smokePuffs * Math.min(1.5, S) * Math.max(0.45, fx.smoke))));
+    const P = fx.soft ? FX.plume : null;
+    const nSmoke = Math.min(left, Math.max(2, Math.round(F.smokePuffs * Math.min(1.5, S) * Math.max(0.45, fx.smoke) * (P ? P.puffs : 1))));
     const off = (Math.abs(b.seed) % 997) / 997;
     const list = [];
     for (let i = 0; i < nSmoke; i++) list.push((((t * 0.24 + i / nSmoke + off) % 1) + 1) % 1);
@@ -1478,10 +1540,10 @@ export function stage3Fire3d(fx, b, t, ground, budget = null, cfg = FX.ruin) {
     fx.group(b.x, b.y, h0 + b.tall * 0.72, ss * BIAS.column);
     for (const ph of list) {
       const r = ss * (0.65 + (soft ? FX.columnSpread : 1.8) * ph) * (soft ? 1.15 : 1);
-      const al = F.smokeAlpha * Math.pow(1 - ph, 1.0) * Math.min(1, ph * (soft ? 4.5 : 7));
+      const al = F.smokeAlpha * Math.pow(1 - ph, 1.0) * Math.min(1, ph * (soft ? 4.5 : 7)) * (P ? P.alpha : 1);
       const fw = soft ? fireLitWeight(ph, true) : 0;
       const col = ph < 0.25 ? '#221f1d' : ph < 0.55 ? '#433e3a' : '#726d68';
-      fx.blob(col, ss * (2.0 * ph + 0.4 * Math.sin(ph * 6 + off * 40)), ss * 6.0 * ph, r * 1.2, clamp(al, 0, 1), soft ? SMOKE : LIT, off * 50 + Math.floor(t * 0.24 + ph) * 2.3, fw);
+      fx.blob(col, ss * ((P ? P.lean * 0.9 : 2.0) * ph + 0.4 * Math.sin(ph * 6 + off * 40)), ss * (P ? P.height * 0.97 : 6.0) * ph, r * 1.2 * (P ? 1 + (P.foot - 1) * (1 - ph) : 1), clamp(al, 0, 0.97), soft ? SMOKE : LIT, off * 50 + Math.floor(t * 0.24 + ph) * 2.3, fw);
       left--;
       drawn++;
     }

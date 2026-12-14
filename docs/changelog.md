@@ -3,7 +3,8 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
-- v5.439: **Simulationsfehler** – Die Partie hält an. Spielstände und Wertung bleiben geschützt, ein Fehlerdialog bietet Diagnose, Laden und Neustart an. Cache v441.
+- v5.440: **Simulationsfehler** – Die Partie hält an. Spielstände und Wertung bleiben geschützt, ein Fehlerdialog bietet Diagnose, Laden und Neustart an. Cache v442.
+- v5.439: **Gefechtsatmosphäre** (§ „Kampfeffekte 3D“, nur Bild): Brände steigen als dichte, geneigte Rauchsäule mit Sonnen- und Schattenseite auf, Flammen sind weich mit Rußkragen über der Fensteröffnung, fahrende Fahrzeuge ziehen eine Staubfahne, Krater, Rußringe und Kettenspuren sind kräftiger und bleiben länger (Detailstufe Niedrig unverändert). Cache v441.
 - v5.438: **Strategieebene der KI** (KI, Normal): Die KI wählt alle 20 s ein Ziel (ausbauen, Wirtschaft, Forschung, Luft, Angriff, verteidigen) und verschiebt damit Wellenschwelle, Reserve, FOB-Zahl, Forschung, Sparen auf Luftwaffe und Stadtausbau; im Angriff schickt sie bei klarer Überzahl in der Zone höchstens alle 6 min einen Teil der freien Einheiten gegen eine gesehene gegnerische FOB nahe der Zone (nie die Hauptstadt). Leicht und Schwer bleiben unverändert. Cache v440.
 - v5.437: **Zoomstufen und Lagekarte** Die Lagekarte (M oder ⤢) zeigt Verbände, Truppenbündel und auf Wunsch Versorgung und Stadt. Weit herausgezoomt wählen Abzeichen ganze Gruppen und Verbände. Cache v439.
 - v5.436: **GLB-Pilot entfernt (GLB)** (§18 „Art Direction“): Experimentellen `?modelle=glb`-Zweig samt Kampfpanzer-Datenmodul (`heavytank.js`), `meshunit.js`, `tools/glb2mesh.mjs` und Precache-Einträgen nach Messung und Fotovergleich entfernt; der gebaute Kampfpanzer mit MAT-Markern bleibt Standard. Cache v438.

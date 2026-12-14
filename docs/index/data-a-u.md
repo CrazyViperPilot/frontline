@@ -5,7 +5,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## ai.js (Fortsetzung)
 - STRAT_FOB_EVERY – s zwischen zwei Wellen auf eine FOB; sie setzen die Geduld der Zonenwellen (las…
 
-## balance.js (78 KB)
+## balance.js (79 KB)
 - QUICK – == SCHNELLEINSTELLUNGEN == Hier ändern; BALANCE unten liest diese Werte
 - BALANCE
 

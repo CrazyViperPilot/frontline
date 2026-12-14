@@ -23,7 +23,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | ID | Welle | Paket | Abhängig von | Modell-Empfehlung | Umfang | Status | Modellrolle (optional Modellname) / Sitzung / Branch / Datum | Nachweis |
 |---|---:|---|---|---|---|---|---|---|
 | BAS | 0 | Baseline, Bestandsaufnahme, Abnahmeziele | — | Opus + Haiku | S | FERTIG | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/busy-mccarthy-y1o3mn / 2026-12-13 | [Baseline](frontline6immersion-baseline.md); Budgets von Daniel freigegeben 2026-12-13; npm test 1458 grün (bf39634) |
-| ERR | 1 | Simulationsfehler sicher behandeln | BAS | Sonnet | M | OFFEN | — | — |
+| ERR | 1 | Simulationsfehler sicher behandeln | BAS | Sonnet | M | WARTET | Codex, Umsetzung / codex/err / 2026-12-14 | v5.440 · [ERR-Prüfnachweis](#err-prüfnachweis) · Daniels Browser-Freigabe offen |
 | ART | 1 | Art Direction, Referenzszene, Licht-Basis | BAS | Opus + Sonnet | S | FERTIG | Antigravity, Entwurf/Abnahme / Branch antigravity/art-direction / 2026-12-13 | von Daniel freigegeben 2026-12-13; [Art Direction](../../prd/art-direction.md), 10 Bilder in [frontline6immersion-references/](frontline6immersion-references/) (3,14 MB gesamt); Licht-Basis v5.430 (6335c61); bench3d/Golden/metrics/econ zahlengleich; CI Test & KI-Partien grün |
 | AIREF | 1 | Kampf-KI modularisieren | BAS | Sonnet | M | FERTIG | Codex, Umsetzung / codex/airef / 2026-12-13 | [Prüfnachweis](#airef-prüfnachweis) · 56 Methoden, Golden und Kennzahlen gleich |
 | UX | 1 | Bedienkonzept (UI-Vertrag); Frontlinie entfällt | BAS | Opus | S | FERTIG | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/cool-cori-iy42i2 / 2026-12-13 | [UI-Vertrag](../specs/frontline6-ux.md), [Skizze](../specs/frontline6-ux-mockup.html), [Frontlinie entfällt](../specs/frontline6-front.md); von Daniel freigegeben 2026-12-13 (M für die Lagekarte); npm test 1458 grün (a00b3fb) |
@@ -34,7 +34,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | GEO | 2 | Terrain und Landschaft | ART | Sonnet | M | FERTIG | Antigravity, Umsetzung / Branch antigravity/geo / 2026-12-13 | v5.434 · cf43c5c, b8e7875, bcf9b9d, 4ed3ac7 · [Vorher/Nachher](#geo-prüfnachweis) · 6 Bilder `geo-…` (Ordner 4,69 MiB) · bench3d im Budget, Niedrig unverändert · Golden/metrics/econ zahlengleich · von Daniel freigegeben 2026-12-13 (e932ebd) |
 | BLD | 2 | Gebäude und Stadt | ART | Sonnet | M | OFFEN | — | — |
 | MAT | 2 | Einheiten und Materialien | ART | Sonnet | M | FERTIG | Claude Code, Umsetzung (Sonnet-Rolle) / Branch claude/serene-sagan-ofdxd1 / 2026-12-13 | [Art Direction §3–§7](../../prd/art-direction.md), [Einheiten](../../prd/einheiten.md); 6 Bilder `mat-…` in [frontline6immersion-references/](frontline6immersion-references/); bench3d stress im Budget; Golden/metrics/econ zahlengleich; von Daniel freigegeben 2026-12-13 |
-| FX | 2 | Gefechtsatmosphäre | ART | Sonnet | M | OFFEN | — | — |
+| FX | 2 | Gefechtsatmosphäre | ART | Sonnet | M | WARTET | Claude Code, Umsetzung / claude/fx / 2026-12-14 | v5.439 · [Prüfnachweis](#fx-prüfnachweis) · 4 Bilder `fx-…` · Teilchen Höchstlast Hoch +4 %, Mittel +5 %, Niedrig gleich · bench3d, Golden, metrics gleich · wartet auf Daniels Sichtprüfung |
 | GLB | 2 | Vorhandenen GLB-Piloten bewerten | ART | Sonnet | S | FERTIG | Antigravity, Entwurf/Abnahme / Branch antigravity/glb / 2026-12-14 | v5.436 · [Prüfnachweis](#glb-prüfnachweis) · 4 Vergleichsfotos `glb-…` · Daniel entscheidet **(c) Pilot entfernen (No-Go)**; `?modelle=glb`, `heavytank.js`, `meshunit.js`, `glb2mesh.mjs` und Tests entfernt |
 | GRP | 2 | Persistente Verbände | UX, WORK, REPLAY | Sonnet | L | FERTIG | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/admiring-planck-et2sos / 2026-12-13 | [Entwurf](../specs/frontline6-grp.md), [PRD §8b](../../prd/verbaende.md); Verbände im Spielzustand, 7 Befehle, Verbandsleiste und -karte v5.431; Golden/metrics/econ zahlengleich; von Daniel freigegeben 2026-12-13 |
 | AISTR | 2 | Strategische KI-Ebene | AIREF, UX, WORK, REPLAY | Opus + Sonnet | L | WARTET | Claude Code, Umsetzung / claude/friendly-gauss-bogjhi / 2026-12-14 | [Prüfnachweis](#aistr-prüfnachweis) · Duell 20/40 wie alt · wartet auf Spielgefühl Normal |
@@ -251,6 +251,17 @@ flowchart TD
 | 2026-12-14 | GLB | Daniel entscheidet **(c) Pilot entfernen (No-Go)** → FERTIG. Datenmodul `heavytank.js` (CC0), `meshunit.js`, `tools/glb2mesh.mjs`, `test/meshunit.test.js`, `?modelle=glb`-Zweig (`main.js`, `unitpaint.js`, `solids3d.js`, `unitpreview.mjs`), `sw.js`-Einträge und Doku (`units/CLAUDE.md`, `docs/testen.md`, `rezept-einheiten.md`, `feature-landkarte.md`, `art-direction.md`) entfernt; `npm run index` und Release v5.436 (`CACHE_VERSION` frontline-v438). | Daniel / umgesetzt von Antigravity | v5.436 · [GLB-Prüfnachweis](#glb-prüfnachweis) · `test:quick` 45/45, 81/81 Render-/3D-/Golden-/Assets-/Form-Tests & `deadcode` (0 ungenutzt) grün |
 | 2026-12-14 | ZOOM | Nah, taktisch und Lagekarte mit GRP-Symbolen, Bündeln, Stadt und Versorgung. WARTET auf Daniels Geräte- und Sichtprüfung. | Codex, Entwurf und Umsetzung | 786da88 · npm test 1500 grün · v5.437 · Smoke 63/63 · Stress 0,35 unverändert 202,5 Draws / 1 011 380 Dreiecke, Lagekarte 0 / 0 · [Nachweis](#zoom-prüfnachweis) |
 | 2026-12-14 | AISTR | Strategieebene der KI (Normal): Ziele ausbauen/Wirtschaft/Forschung/Luft/Angriff/verteidigen alle 20 s mit Haltezeit 45 s, Prioritäten für Wellen, Reserve, FOB, Verteidigung, Forschung, Luft, Stadt, Ausbildung; Wellenziel FOB bei dreifacher Überzahl in der Zone. KI bindet sich ans Spiel, `stateValue` in der Prüfsumme. Leicht und Schwer bitgleich. Verteilung von think() entfällt (CITYPERF). WARTET auf Daniels Spielgefühl. | Claude Code, Umsetzung / claude/friendly-gauss-bogjhi | v5.438 · [Prüfnachweis](#aistr-prüfnachweis) · npm test grün |
+| 2026-12-14 | FX | Gefechtsatmosphäre (nur Bild, Detailstufe Niedrig unverändert): dichte, geneigte Rauchsäule mit Licht- und Schattenseite (`BALANCE.fx3d.plume`), weiche Flammen mit gefedertem Rand und Rußkragen über der Fensteröffnung, Staubfahne hinter fahrenden Fahrzeugen (`trail`, `vehicleDust3d`), kräftigere Krater, Rußringe und Kettenspuren (`BALANCE.tracks3d`). Messskripte `tools/fxstress.mjs`, `tools/fxmeasure.mjs`. WARTET auf Daniels Sichtprüfung der Bilder. | Claude Code, Umsetzung (Sonnet-Rolle) | v5.439 · [FX-Prüfnachweis](#fx-prüfnachweis) · npm test 1515 grün · metrics und bench3d zahlengleich · Smoke Desktop, Tablet, Telefon grün |
+| 2026-12-14 | ERR | Simulationsfehler stoppen den laufenden Tick, sichern Spielstände und Wertung und öffnen den Fehlerdialog. Zeichenfehler werden gezählt. WARTET auf Daniels Browser-Freigabe. | Codex, Umsetzung | v5.440 · a55f0328 · npm test 1512 bestanden · Smoke 9/9 · Golden, metrics und econ zahlengleich · [ERR-Prüfnachweis](#err-prüfnachweis) |
+
+### ERR-Prüfnachweis
+
+- Messbasis `ee848a2b` nach AISTR, Umsetzung `a55f0328`, Integration nach FX (`d411c0be`) in v5.440. Golden 10/10 mit unveränderten Referenzen. `npm run metrics` für die Seeds 3, 7 und 11 vor und nach ERR zahlengleich (Stahl 5788/5001, Munition 10339/8957, Ausbildung 149/123, Punkte 57/24). `npm run econ -- --json …` über dieselben Seeds und 25 Spielminuten liefert bytegleiche Ergebnisdateien (SHA-256 beginnt mit `c4195d9000fcc1a7`).
+- `npm test`: 1512 bestanden, 3 übersprungen, 0 fehlgeschlagen auf dem Integrationsstand nach FX. `npm run test:quick`: 45/45. `npm run smoke`: alle neun Schritte grün auf Desktop. In der Cloud mit System-Chromium, SwiftShader, reduzierter Grafik und verlängerten Playwright-Zeitgrenzen. Der Startklick wurde per DOM-Ereignis ausgelöst.
+- `test/renderguard.test.js`: Mehrere fällige Schritte brechen beim ersten Update-Fehler ab, die Schleife pausiert und meldet einmal. Zeichenfehler werden je Auftreten gezählt, je Ausnahme einmal protokolliert, und weitere Bilder laufen.
+- `node tools/smoke-err.mjs`: Normale gewertete Browserpartie mit vorhandenem Gerätestand und simuliertem Webspace. Nach Fehler mit bereits verändertem Spielzustand bleiben ID und Bytes des Gerätestands gleich. Kein weiterer Webspace-Save oder Eintrag für Wertung und Statistik. Fehlerdialog, Diagnoseexport, gültigen Stand laden, Neustart und Debug-Fortsetzen mit Bestätigung geprüft.
+- Replay-Export bleibt für den fehlerhaften Lauf gesperrt. `game.steps` steigt schon am Anfang von `Game.update`. Die Replay-Aufzeichnung hat nur periodische Prüfsummen, und `replayBody` berechnet die Endsumme aus dem aktuellen Zustand. Bei einem Fehler mitten im Tick fehlt daher im Allgemeinen die belegbare Endsumme des letzten vollständigen Ticks. Eine Prüfsumme pro Tick würde zusätzliche Rechenzeit beanspruchen. Gemessen bei Tick 400 (Eroberung, vier Teams, 20 Aufrufe je Seed) für Seeds 3/7/11: 12,77/10,97/10,51 ms CPU je Prüfsumme. Der Diagnoseexport enthält den inkonsistenten Zustandsgraphen als separate JSON-Datei.
+- **Daniels Browser-Abnahme:** [Fehlerdialog öffnen](https://phpexpert.de/frontline/?debug=1&seed=7&simerror=1). Im Startmenü „Starten“ wählen. Im 20. Simulationsschritt erscheint der Fehlerdialog. „Partie neu starten“ startet mit demselben Seed. „Trotzdem weiter (Debug)“ verlangt eine Bestätigung, die Speicher- und Wertungssperre bleibt bestehen. WARTET auf Daniels Freigabe.
 
 ### ZOOM-Prüfnachweis
 
@@ -426,3 +437,37 @@ bei 3 Seeds fehlen Rot-Sturm und der Befehl `land` (über 12 Seeds Streuung: Stu
 
 **Korrektur aus dem Volltest:** citynet Seed 13 Team 0 kam auf 12 Werke statt 27, weil es arm und schwach 15 min im Ziel Forschung hing, ohne zu forschen.
 Ziel Forschung zählt jetzt vor allem mit voller Kasse (`STRAT_TECH`): 23 Werke.
+
+### FX-Prüfnachweis
+Paket FX, Release v5.439, Zweig `claude/fx`. Geändert: `js/render3d/fx3d.js` (Shader der Flamme und des weichen Rauchs, Rauchsäule, Stufe-3-Brand, `trailVehicles`, `vehicleDust3d`), `js/render3d/tracks3d.js`, `js/render3d/renderer3d.js` (nur der Aufruf der Staubfahnen), `BALANCE.fx3d` und `BALANCE.tracks3d`. Die Simulation ist unberührt.
+
+**1. Zahlengleichheit**
+- `npm test`: 1515 von 1515 grün, 0 Fehlschläge nach Release und Merge von `main` (Golden und Replay-Prüfsummen unverändert; vor dem Merge 1508 von 1508), `npm run test:quick` 45 grün.
+- `npm run metrics`: Summe wie in der Baseline (Stahl 7116/4243 · Munition 13271/7049 · Ausbildung 160/154 · Abschüsse 237/154 · FOB 15/13 · Stadt 1327/1022 · Häuser 20/6 · Sturm 2/15 · Werkroute 6/4 · Luftabwehr 0/2 · Punkte 68/6), keine Ausreißer.
+- `npm run bench3d`: alle 20 Zeilen (Draw, Schatten, Dreiecke, S-Drei, Ecken, Bytes, Uploads) vor und nach FX identisch, `stress` Z 1: Draw 111, Schatten 107, Dreiecke 496 621, 20,61 MB, Upl/B 28. `bench3d` zeichnet keine Teilchen; der Effekt-Mesh bleibt bei einem Draw-Call (Instanzierung).
+
+**2. Teilchenzahl** (`node tools/fxstress.mjs "detail=…"`: 20 brennende Stufe-3-Häuser, je Seite 18 Panzer und 18 Schützen im Gefecht, Seed 3, 20 Bilder je Zoom, vorher = Stand `62f05ca`)
+
+| Stufe | Zoom | vorher max / Median | nachher max / Median |
+|---|---|---|---|
+| Hoch | 0,6 | 2114 / 1631 | 2206 / 1747 |
+| Hoch | 1,6 | 2080 / 1792 | 2115 / 1913 |
+| Mittel | 0,6 | 1865 / 1551 | 1951 / 1632 |
+| Mittel | 1,6 | 1737 / 1624 | 1836 / 1720 |
+| Niedrig | 0,6 | 1655 / 1430 | 1669 / 1430 |
+| Niedrig | 1,6 | 1612 / 1484 | 1617 / 1483 |
+
+Höchstlast Hoch +4 %, Mittel +5 %, Niedrig unverändert (Median gleich); `test/fx3d.test.js` prüft, dass Niedrig (softFx aus) weder Rußkragen noch Staubfahne noch mehr Rauchschwaden erzeugt (Säule wie vorher 8 Teilchen). Obergrenzen je Bild bleiben (`ruin.maxParticles` 640, `trail.max` 36 Fahrzeuge).
+Langlauf (`node tools/fxmeasure.mjs 8 "detail=high"`, KI gegen KI, 15 Spielsekunden vorgespult, dann gezeichnet): höchstens 90 Teilchen je Bild, nach Minute 5 kein Anwachsen (Minute 5: 83, 6: 26, 7: 14, 8: 15); die Zufallsszene ist schwach, die Höchstlast oben die belastbare Zahl. `smoke --long 20` im Sandbox ohne GPU nicht sinnvoll (rund 1 Spielsekunde je Sekunde).
+
+**3. Frametime** nicht gemessen: Der Sandbox hat keine GPU (Software-Rendering, rund 1 Bild/s, Smoke „Mittel 1,0 fps“), die Werte sind unbrauchbar. Die Gerätemessung (Baseline §7) bleibt bei Daniel; `FPS=1 node tools/fxstress.mjs "detail=mid"` liefert sie auf einem Gerät mit GPU.
+
+**4. Browser**: `npm run smoke -- --device all` Desktop, Tablet, Telefon ohne Fehler (Telefon im zweiten Lauf, der erste lief ins Zeitlimit).
+
+**5. Bilder** (`frontline6immersion-references/`, Seed 3, je Bild Vorher oben, Nachher unten, unter 300 KB, Ordner 6,8 MB)
+- `fx-seed3-tag-gefecht-z1.6-vorher-nachher.jpg`: Rauchsäule und Flammen am Tag (Desktop, Hoch).
+- `fx-seed3-winter-gefecht-z1.6-vorher-nachher.jpg`: dunkler Rauch auf Schnee (Desktop, Hoch).
+- `fx-seed3-spuren-krater-z2.6-vorher-nachher.jpg`: Krater, Rußringe, Nachrauch (Desktop, Hoch).
+- `fx-seed3-telefon-mittel-gefecht-vorher-nachher.jpg`: Telefon, Detail „Mittel“.
+
+**6. Offen für Daniel**: Sichtprüfung der Bilder und des Spielgefühls (Staubfahne bewusst braun, auch im Schnee); Gerätemessung der Bildzeit.

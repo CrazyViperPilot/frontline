@@ -596,7 +596,7 @@ export const BALANCE = {
     // Säule, height Höhe der Säule (Welt-px je Größe, vorher 6,2), lean Neigung nach rechts (vorher 2,2), alpha Faktor der Deckkraft, foot Faktor
     // des Halbmessers am Fuß (breiterer, dichterer Fuß); lit Aufhellung der Sonnenseite (Anteil bis Weiß, vorher 0,32), die Schattenseite wird auf
     // (1 − 1,25 × lit) abgedunkelt (vorher 0,6): mehr Kontrast, die Säule liest sich als Körper (Form SMOKE)
-    plume: { puffs: 1.35, height: 8.4, lean: 3.6, alpha: 1.25, foot: 1.15, lit: 0.4 },
+    plume: { puffs: 1.4, height: 12, lean: 4.6, alpha: 1.7, foot: 1.2, lit: 0.45 },
     // Staubfahne hinter fahrenden Kettenfahrzeugen und Radfahrzeugen (Paket FX, nur Mittel/Hoch): speedMin ab diesem Tempo (px/s), puffs Schwaden
     // je Fahrzeug bei vollem Tempo, spacing Abstand der Schwaden hinter dem Fahrzeug (Welt-px je Fahrzeugradius), speedFull Tempo für volle Fahne,
     // rise Steigen am Ende (Welt-px), k Deckkraft, max Fahrzeuge je Bild (Obergrenze gegen Spitzen, sonst die nächsten an der Bildmitte)

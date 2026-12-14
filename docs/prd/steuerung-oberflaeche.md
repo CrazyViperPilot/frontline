@@ -293,7 +293,9 @@
     brennenden Wracks und Häusern leuchtet weicher Rauch von unten orange (`BALANCE.fx3d.fireLit`, nachts deutlich, am Tag schwach, bei HDR
     über `BALANCE.post3d.emit.fire`). Nach einem Einschlag fliegen Erdklumpen im Bogen und bleiben kurz liegen, ein Staubring breitet sich am
     Boden aus und Nachrauch steigt einige Sekunden lang auf, wird größer, heller und lockerer (nur Bild, Spielzeit: Pause hält ihn an);
-    „Mittel“ mit halb so vielen Teilchen, „Niedrig“ ohne Nachwirkungen und mit den gemalten Schwaden. Große Einschläge nahe der Bildmitte
+    „Mittel“ mit halb so vielen Teilchen, „Niedrig“ ohne Nachwirkungen und mit den gemalten Schwaden.
+    Paket FX (Mittel/Hoch, `BALANCE.fx3d.plume`, `trail`, `ruin.fire`): Brandrauch als dichte, geneigte Säule mit Licht- und Schattenseite, weiche
+    Flammen mit Rußkragen, Staubfahne hinter fahrenden Fahrzeugen, kräftigere Krater und Spuren (`BALANCE.tracks3d`); nur Bild. Große Einschläge nahe der Bildmitte
     lassen die 3D-Kamera kurz abklingend wackeln (`camera3d.js` `shakeOffset`, `BALANCE.fx3d.shake`; Klicks, Auswahl und Minikarte bleiben
     unberührt): Pausenmenü „Bildschirmwackeln“ An/Aus (gemerkt unter `frontline-wackeln`, aus bei `prefers-reduced-motion`, `?shake=0|1`).
     Landschaft (`BALANCE.land3d`, `BALANCE.grass3d`, Schalter `land` und `grass` je Stufe): Auf „Hoch“ und „Mittel“ hat der Boden

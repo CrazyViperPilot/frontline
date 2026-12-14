@@ -1,0 +1,1 @@
+**Gefechtsatmosphäre** (§ „Kampfeffekte 3D“, nur Bild): Brände steigen als dichte, geneigte Rauchsäule mit Sonnen- und Schattenseite auf, Flammen sind weich mit Rußkragen über der Fensteröffnung, fahrende Fahrzeuge ziehen eine Staubfahne, Krater, Rußringe und Kettenspuren sind kräftiger und bleiben länger (Detailstufe Niedrig unverändert).

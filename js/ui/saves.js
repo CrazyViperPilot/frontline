@@ -80,7 +80,7 @@ async function idb(mode, fn) {
 
 const readAllLocal = () => idb('readonly', (s) => s.getAll()).then((r) => r ?? []);
 const readLocal = (id) => idb('readonly', (s) => s.get(id)).then((r) => r ?? null);
-const writeLocal = (rec) => idb('readwrite', (s) => s.put(rec, rec.meta.id));
+const writeLocal = (rec, canStore = () => true) => idb('readwrite', (s) => canStore() ? s.put(rec, rec.meta.id) : null);
 const deleteLocal = (id) => idb('readwrite', (s) => s.delete(id));
 
 /** Löschungen, die der Webspace noch nicht bestätigt hat. */
@@ -454,10 +454,13 @@ export async function loadSave(id) {
 /**
  * Speichert einen Stand (rec = { meta, bytes }) lokal und auf dem Webspace. Liefert 'beide' oder 'lokal'
  * (Webspace nicht erreichbar oder Fehler: wird nur gemeldet, nicht geworfen). Lokal ist der Stand dann sicher.
+ * canStore sperrt einen noch nicht begonnenen Schreibvorgang, etwa nach einem Simulationsfehler.
  */
-export function storeSave(rec) {
+export function storeSave(rec, canStore = () => true) {
   return queue(async () => {
-    await writeLocal(rec);
+    const id = await writeLocal(rec, canStore);
+    if (id === undefined) return null;
+    if (!canStore()) return 'lokal';
     try {
       await remotePush(rec);
       return 'beide';

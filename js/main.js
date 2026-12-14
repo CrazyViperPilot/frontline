@@ -32,9 +32,11 @@ import { createPlayback } from './game/replayplay.js';
 import { replayFileName, describeReplay, offerReplay, pickReplayFile, readReplayFile } from './ui/replayfile.js';
 import { ReplayBar } from './ui/replaybar.js';
 import { fmtTime } from './ui/menu/common.js';
+import { simErrorReport, showSimError } from './ui/simerror.js';
 
 const params = new URLSearchParams(location.search);
 const DEBUG = params.get('debug') === '1';
+let triggerSimError = DEBUG && params.get('simerror') === '1';
 const REVEAL = DEBUG && params.get('fog') !== '1'; // Debug deckt die Karte auf; `fog=1` behält den Nebel (Sicht prüfen)
 // Gewertete Partien (Match-Start, ui/match.js, MS1/MS2): nur mit einem Token des Kontos. Sie starten mit dessen Kasse (w0) und
 // melden am Ende den Endstand. Das Token wird erst dann verbraucht. Der Stand merkt es lokal (meta.match): ein fortgesetzter
@@ -205,6 +207,7 @@ function quitToMenu() {
 // ---- Spielstand (Gerät + Webspace, ui/saves.js) ----------------------------------------------------------------
 
 const AUTOSAVE_MS = 90000; // Takt der Autospeicherung (Echtzeit, nur bei laufendem Spiel)
+const SAVE_BLOCKED = 'Simulationsfehler: Dieser Lauf wird nicht gespeichert.';
 const MIN_SAVE_TIME = 20; // erst ab dieser Spielzeit (s) lohnt ein Stand
 
 /**
@@ -215,16 +218,9 @@ const MIN_SAVE_TIME = 20; // erst ab dieser Spielzeit (s) lohnt ein Stand
  */
 async function captureSave(s, ended = false, copyName = null) {
   const g = s.game;
-  if (DEBUG || (!ended && (s.ended || g.winner !== null || g.time < MIN_SAVE_TIME))) return null;
-  if (copyName !== null) {
-    s.saveId = saves.newSaveId();
-    s.saveName = copyName;
-    s.createdAt = Date.now();
-  } else if (!s.saveId) {
-    s.saveId = saves.newSaveId();
-    s.saveName = saves.defaultName(new Date());
-    s.createdAt = Date.now();
-  }
+  if (s.loop.inconsistent || DEBUG || (!ended && (s.ended || g.winner !== null || g.time < MIN_SAVE_TIME))) return null;
+  const newSlot = copyName !== null || !s.saveId;
+  const now = Date.now();
   const cam = s.camera;
   const body = {
     format: SAVE_FORMAT,
@@ -232,24 +228,24 @@ async function captureSave(s, ended = false, copyName = null) {
     view: { x: cam.x, y: cam.y, zoom: cam.zoom, rot: cam.rot, turn: cam.turn, tilt: cam.tilt, speed: s.loop.speed }, // turn, tilt: freie Kamera (Ansicht 3D)
     snap: snapshotGame(g, s.ai),
   };
-  const bytes = await pack(body);
   const meta = {
-    id: s.saveId,
-    name: s.saveName,
+    id: newSlot ? saves.newSaveId() : s.saveId,
+    name: copyName ?? (newSlot ? saves.defaultName(new Date(now)) : s.saveName),
     version: GAME_VERSION,
     format: SAVE_FORMAT,
-    createdAt: s.createdAt,
-    updatedAt: Date.now(),
+    createdAt: newSlot ? now : s.createdAt,
+    updatedAt: now,
     gameTime: g.time,
     points: g.teams.map((t) => g.mode.score(t)),
     tickets: !!g.conquest, // Eroberung: `points` sind Tickets je Team
     winPoints: g.winPoints,
     difficulty: s.settings.difficulty ?? 'normal',
     ended,
-    size: bytes.length,
   };
   // Gewertete Partie: das Token merkt sich der Stand (lokal; zum Webspace geht es nicht, saves.js remoteMeta). Beendet: nicht mehr.
   if (s.match && !ended) meta.match = { token: s.match.token, w0: s.match.w0 };
+  const bytes = await pack(body);
+  meta.size = bytes.length;
   return { meta, bytes };
 }
 
@@ -258,6 +254,7 @@ async function captureSave(s, ended = false, copyName = null) {
  * die Anzeige (oder null, wenn nichts gespeichert wurde).
  */
 function saveNow(s, ended = false, copyName = null) {
+  if (s.loop.inconsistent) return Promise.resolve(SAVE_BLOCKED);
   if (s.stress) return Promise.resolve('Belastungstest: wird nicht gespeichert');
   if (s.playback) return Promise.resolve('Replay: wird nicht gespeichert');
   s.pendingSaves = (s.pendingSaves ?? 0) + 1;
@@ -271,9 +268,12 @@ function saveNow(s, ended = false, copyName = null) {
 async function doSave(s, ended, copyName = null) {
   try {
     const rec = await captureSave(s, ended, copyName);
+    if (s.loop.inconsistent) return SAVE_BLOCKED;
     if (!rec) return null;
     s.lastSave = performance.now();
-    const where = await saves.storeSave(rec);
+    const where = await saves.storeSave(rec, () => !s.loop.inconsistent);
+    if (!where) return SAVE_BLOCKED;
+    if (s.saveId !== rec.meta.id) Object.assign(s, { saveId: rec.meta.id, saveName: rec.meta.name, createdAt: rec.meta.createdAt });
     const place = where === 'beide' ? 'Gerät und Webspace' : 'nur Gerät, Webspace nicht erreichbar';
     return copyName !== null ? `Kopie „${copyName}“ angelegt (${place})` : `Gespeichert (${place})`;
   } catch (err) {
@@ -378,10 +378,33 @@ async function resumeGame(rec) {
   showPause(overlay, resume, quitToMenu, () => {}, levelCtl, pauseSaveAs(session), { rated: !!session.match }, displayCtl, pauseExtra(session));
 }
 
+/** Fehlerzustand getrennt halten. Ein geladener gültiger Stand bekommt eine neue Sitzung. */
+function openSimError(s) {
+  showSimError(overlay, s.simError, {
+    state: () => snapshotGame(s.game, s.ai),
+    async load() {
+      const own = s.saveId ? await saves.loadSave(s.saveId) : null;
+      if (own && !own.meta.ended && own.meta.format === SAVE_FORMAT) return resumeGame(own);
+      const best = (await saves.listSaves()).find((e) => !e.meta.ended && e.meta.format === SAVE_FORMAT);
+      const rec = best ? await saves.loadSave(best.meta.id) : null;
+      if (!rec || rec.meta.ended) return 'Kein fortsetzbarer Spielstand gefunden.';
+      await resumeGame(rec);
+    },
+    restart: () => startGame({ ...s.settings, lowres: lowRes }, s.game.seed),
+    quit: quitToMenu,
+    resume: DEBUG && !s.playback ? () => {
+      if (!confirm('Der Spielzustand ist inkonsistent. Speichern und Wertung bleiben gesperrt. Trotzdem weiter?')) return;
+      hideOverlay(overlay);
+      s.loop.resumeAfterSimError();
+    } : null,
+  });
+}
+
 // ---- Replays (PRD §16a): Datei speichern und ansehen ------------------------------------------------------------------
 
 /** Aufzeichnung der Partie als Datei anbieten (Pausenmenü, Endbildschirm). Liefert einen Text für die Anzeige. */
 async function saveReplay(s) {
+  if (s.loop.inconsistent) return 'Simulationsfehler: Replay-Export gesperrt.';
   const g = s.game;
   if (!g.replay) return 'Diese Partie wird nicht aufgezeichnet';
   try {
@@ -464,7 +487,7 @@ function replayFrame(s) {
 async function quitAndSave() {
   const s = session;
   if (s) await saveNow(s);
-  quitToMenu();
+  if (session === s && !s?.loop.inconsistent) quitToMenu();
 }
 
 // ---- Messanzeige (F3 oder ?perf=1, ui/perfmeter.js; die Taste merkt sich der Browser) ----------------------------------
@@ -541,6 +564,11 @@ const app = {
   togglePause() {
     const s = session;
     if (!s || s.ended) return;
+    if (s.loop.inconsistent) {
+      s.loop.paused = true;
+      if (overlay.dataset.kind !== 'simerror') openSimError(s);
+      return;
+    }
     if (s.playback) {
       s.loop.paused = !s.loop.paused; // Replay: Pause ohne Menü (Leiste und Kopfleiste)
       return;
@@ -691,6 +719,10 @@ function startSpeed() {
 
 /** Ein Bild: Eingabe, Ereignisse, Zeichnen, HUD und Spielende. */
 function frame(s) {
+  if (s.loop.inconsistent && s.loop.paused) {
+    if (s.simError && overlay.dataset.kind !== 'simerror') openSimError(s);
+    return;
+  }
   const now = performance.now();
   const dt = Math.min(0.1, (now - (s.last ?? now)) / 1000);
   s.last = now;
@@ -699,7 +731,7 @@ function frame(s) {
   s.market?.update();
   s.research?.update();
   s.flow?.update();
-  if (!s.playback && !s.loop.paused && !s.ended && !s.pendingSaves && now - s.lastSave > AUTOSAVE_MS) saveNow(s);
+  if (!s.loop.inconsistent && !s.playback && !s.loop.paused && !s.ended && !s.pendingSaves && now - s.lastSave > AUTOSAVE_MS) saveNow(s);
 
   for (const ev of s.game.drainEvents()) {
     if (ev.type !== 'message' || (ev.team !== HUMAN && ev.team !== -1)) continue;
@@ -713,6 +745,7 @@ function frame(s) {
   s.input.drawMarks();
   s.hud.update();
 
+  if (s.loop.inconsistent) return; // Auch nach ausdrücklichem Weiterlaufen keine Wertung oder Endstatistik.
   const g = s.game;
   if (s.playback) return replayFrame(s);
   if (g.winner !== null && !s.ended) {
@@ -741,14 +774,14 @@ function frame(s) {
   }
 }
 
-function startGame(start) {
+function startGame(start, restartSeed = URL_SEED) {
   const { lowres, stress: _stress, ...opts } = start; // Bildauflösung und Belastungstest nicht in die Partie (Spielstand) übernehmen
   lowRes = !!lowres;
   settings = opts;
   stopSession();
   hideOverlay(overlay);
 
-  const seed = Number.isFinite(URL_SEED) ? URL_SEED : Math.floor(Math.random() * 1e9) + 1;
+  const seed = Number.isFinite(restartSeed) ? restartSeed : Math.floor(Math.random() * 1e9) + 1;
   const map = opts.mapId && opts.mapId !== 'random' ? loadMap(opts.mapId) : null; // gespeicherte Karte, sonst aus dem Seed
   const weather = DEBUG && WEATHER_SETTINGS.includes(params.get('weather')) ? params.get('weather') : opts.weather ?? 'off';
   const river = params.has('river') ? params.get('river') === '1' : opts.river !== false; // ?river=0|1 übersteuert das Startmenü
@@ -876,7 +909,16 @@ function buildSession(game, ai, opts, view, playback = null) {
       if (playback) return playback.step(); // Replay: Befehle zum Schritt, KIs, Spielschritt (game/replayplay.js)
       for (const a of ai) a.update(dt);
       game.update(dt);
+      if (triggerSimError && game.steps >= 20) {
+        triggerSimError = false;
+        throw new Error('Absichtlich ausgelöster Simulationsfehler (Debug)');
+      }
       if (reveal) game.fog[HUMAN].revealAll(); // Simulation setzt den Nebel alle 0,25 s neu
+    },
+    onSimError(err) {
+      s.simError = simErrorReport(game, err);
+      openSimError(s);
+      sound.stopAmbience();
     },
     render: () => frame(s),
     maxFps: maxFps(),

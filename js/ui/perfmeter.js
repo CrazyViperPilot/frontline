@@ -30,6 +30,7 @@ export class PerfMeter {
     this.pending = []; // Zeitstempel der Eingaben, die auf ihr Bild warten
     this.inputs = []; // Verzögerungen der letzten Eingaben (ms)
     this.last = null; // Zeitstempel des letzten Bildes
+    this.renderErrors = 0;
   }
 
   /** Simulationszeit des laufenden Bildes (Summe aller update-Schritte) und Schrittzahl. */
@@ -66,13 +67,14 @@ export class PerfMeter {
    * Bild-Rückruffunktion. Der Rest (renderMs ohne Renderer) zählt als „Minimap, HUD“. Wartende Eingaben bekommen die Zeit bis
    * zum Bildbeginn. Alte Bilder außerhalb des Fensters fallen weg.
    */
-  endFrame({ now, simMs = 0, steps = 0, renderMs = 0 }) {
+  endFrame({ now, simMs = 0, steps = 0, renderMs = 0, renderErrors = 0 }) {
     const c = this.cur;
     this.addSim(simMs, steps);
     const rest = renderMs - c.render;
     if (rest > 0) this.add(OVERHEAD, rest);
     this.frames.push({ t: now, gap: this.last === null ? null : now - this.last, sim: c.sim, steps: c.steps, render: c.render, layers: c.layers });
     this.last = now;
+    this.renderErrors = renderErrors;
     for (const ts of this.pending) this.inputs.push(Math.max(0, now - ts));
     if (this.inputs.length > INPUT_KEEP) this.inputs.splice(0, this.inputs.length - INPUT_KEEP);
     this.pending = [];
@@ -104,6 +106,7 @@ export class PerfMeter {
       steps: { mean: mean(fr.map((f) => f.steps)) },
       render: { mean: mean(renders), max: max(renders) },
       layers,
+      renderErrors: this.renderErrors,
       input: { n: this.inputs.length, mean: mean(this.inputs), max: max(this.inputs) },
     };
   }
@@ -117,6 +120,7 @@ export function formatPanel(s, info = null) {
   lines.push(`Simulation ${fmtMs(s.sim.mean)} ms (max ${fmtMs(s.sim.max)})`);
   lines.push(`  Schritte je Bild ${s.steps.mean.toFixed(1).replace('.', ',')}`);
   lines.push(`Zeichnen ${fmtMs(s.render.mean)} ms (max ${fmtMs(s.render.max)})`);
+  if (s.renderErrors) lines.push(`  Zeichenfehler seit Partiestart: ${s.renderErrors}`);
   for (const l of s.layers) lines.push(`  ${l.name.padEnd(14)}${fmtMs(l.mean).padStart(6)}`);
   lines.push(s.input.n ? `Eingabe ${fmtMs(s.input.mean)} ms (max ${fmtMs(s.input.max)})` : 'Eingabe noch keine');
   if (s.input.n) lines.push(`  letzte ${s.input.n} ${s.input.n === 1 ? 'Eingabe' : 'Eingaben'}`);

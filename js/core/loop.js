@@ -8,22 +8,37 @@ const MAX_STEPS = 10; // max. Simulationsschritte pro Frame
 const CAP_SLACK = 0.2; // Bildrate: so viel eines Abstands darf ein Frame zu früh kommen (Zittern der Zeitstempel bei 60 Hz und Grenze 60)
 
 /**
- * @param {{ update(dt: number): void, render(): void, tickRate?: number, onFrame?: Function | null, maxFps?: number }} opts
- * @returns {{ start(): void, stop(): void, speed: number, paused: boolean, running: boolean, onFrame: Function | null, maxFps: number }}
+ * @param {{ update(dt: number): void, render(): void, tickRate?: number, onFrame?: Function | null, onSimError?: Function | null, maxFps?: number }} opts
+ * @returns {{ start(): void, stop(): void, speed: number, paused: boolean, running: boolean, inconsistent: boolean, renderErrors: number, resumeAfterSimError(): void, onFrame: Function | null, maxFps: number }}
  */
-export function createLoop({ update, render, tickRate = 20, onFrame = null, maxFps = 0 } = {}) {
+export function createLoop({ update, render, tickRate = 20, onFrame = null, onSimError = null, maxFps = 0 } = {}) {
   const step = 1 / tickRate;
   let acc = 0;
   let last = null;
   let raf = 0;
   let due = null; // Bildrate: Zeitpunkt (ms) des nächsten fälligen Bildes
 
+  let paused = false;
+  let blocked = false;
+  let inconsistent = false;
+  let renderErrors = 0;
+
   const loop = {
     speed: 1,
-    paused: false,
+    get paused() { return paused; },
+    set paused(value) { paused = blocked || value; },
+    get inconsistent() { return inconsistent; },
+    get renderErrors() { return renderErrors; },
     running: false,
     onFrame, // ({ now, simMs, steps, renderMs }) je Bild, nur mit Messanzeige; null = keine Messung
     maxFps, // höchstens so viele Bilder je Sekunde, 0 = frei; jederzeit änderbar (Pausenmenü)
+
+    // Nur nach Bestätigung im Debug-Modus aufrufen. Der Lauf bleibt inkonsistent.
+    resumeAfterSimError() {
+      if (!blocked) return;
+      blocked = false;
+      paused = false;
+    },
 
     start() {
       if (loop.running) return;
@@ -39,20 +54,23 @@ export function createLoop({ update, render, tickRate = 20, onFrame = null, maxF
     },
   };
 
-  // Fehler in update/render: einmal je Meldung in die Konsole, das Spiel läuft weiter (vorher hielt eine Ausnahme die Schleife für
-  // immer an, weil der nächste Frame erst nach render() angefordert wurde)
+  // Dieselbe Ausnahme nur einmal melden, auch wenn sie in jedem Bild wiederkehrt.
   const reported = new Set();
-  const guard = (fn, arg) => {
+  function report(err) {
+    const key = String(err?.stack ?? err);
+    if (reported.has(key)) return;
+    reported.add(key);
+    console.error(err);
+  }
+
+  function runRender() {
     try {
-      fn(arg);
+      render();
     } catch (err) {
-      const key = String(err?.stack ?? err);
-      if (!reported.has(key)) {
-        reported.add(key);
-        console.error(err);
-      }
+      renderErrors++;
+      report(err);
     }
-  };
+  }
 
   function frame(now) {
     if (!loop.running) return;
@@ -68,11 +86,26 @@ export function createLoop({ update, render, tickRate = 20, onFrame = null, maxF
     if (!loop.paused) {
       acc += elapsed * loop.speed;
       while (acc >= step && n < MAX_STEPS) {
-        if (hook) {
-          const t0 = performance.now();
-          guard(update, step);
-          simMs += performance.now() - t0;
-        } else guard(update, step);
+        const t0 = hook ? performance.now() : 0;
+        try {
+          update(step);
+        } catch (err) {
+          blocked = paused = true;
+          acc = 0;
+          const first = !inconsistent;
+          inconsistent = true;
+          report(err);
+          if (hook) simMs += performance.now() - t0;
+          if (first) {
+            try {
+              onSimError?.(err);
+            } catch (callbackError) {
+              report(callbackError);
+            }
+          }
+          break;
+        }
+        if (hook) simMs += performance.now() - t0;
         acc -= step;
         n++;
       }
@@ -82,9 +115,13 @@ export function createLoop({ update, render, tickRate = 20, onFrame = null, maxF
 
     if (hook) {
       const t0 = performance.now();
-      guard(render);
-      guard(hook, { now, simMs, steps: n, renderMs: performance.now() - t0 });
-    } else guard(render);
+      runRender();
+      try {
+        hook({ now, simMs, steps: n, renderMs: performance.now() - t0, renderErrors });
+      } catch (err) {
+        report(err);
+      }
+    } else runRender();
   }
 
   /** Bildrate: true, wenn dieser Frame vor dem nächsten fälligen Bild kommt; sonst den Takt um einen Abstand weiterschieben. */

@@ -30,7 +30,7 @@ function fl(k, u0, u1, v0, v1, col) {
 /** Rasenfläche (nimmt im Winter Schnee an). */
 function grass(k, u0, u1, v0, v1) {
   k.fh += 0.012;
-  k.flat(u0, u1, v0, v1, GRASS, k.fh, { mat: null });
+  k.lawn(u0, u1, v0, v1, k.fh);
 }
 
 const ground = (k, col) => fl(k, -E, E, -E, E, col);

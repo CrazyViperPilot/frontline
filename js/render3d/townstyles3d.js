@@ -9,15 +9,10 @@
 //   Gewerbe Stufe 3: 1 gestuftes Terrassen-Hochhaus, 2 Anthrazit-Glas-&-Stahl-Turm, 3 Naturstein-Finanzturm
 // Örtliche Koordinaten wie town3d.js: u = Welt-x, v = Welt-y ab der Zellmitte (Grundstück ±25), h = Höhe.
 import { NIGHT_MORE } from './kit3d.js';
-import { CAR_COLORS, HEDGE, LAWN, LAWN2, PATH, PAVE, PLAZA, ASPH, DECK, shade, tint, rnd } from '../render/isokit.js';
+import { CAR_COLORS, HEDGE, PATH, PAVE, PLAZA, ASPH, DECK, shade, tint, rnd } from '../render/isokit.js';
 import { mix } from '../render/color.js';
 
 // ---------- Gemeinsame Hilfen ----------
-
-function lawn(k, stripes = true) {
-  k.flat(-25, 25, -25, 25, LAWN, 0.02);
-  if (stripes) for (const s of [-17.5, -7.5, 2.5, 12.5]) k.flat(s, s + 5, -25, 25, LAWN2, 0.04);
-}
 
 function line(k, u0, v0, u1, v1, col, w = 0.5, h = 0.06) {
   if (u0 === u1) k.flat(u0 - w / 2, u0 + w / 2, Math.min(v0, v1), Math.max(v0, v1), col, h, { snow: false });
@@ -105,7 +100,7 @@ function res1Villa(k, o) {
   const wall = VILLA_WALL[o.v];
   const wood = VILLA_WOOD[o.v];
   const trim = VILLA_TRIM[o.v];
-  lawn(k);
+  k.lawn(-25, 25, -25, 25);
   // Moderne dunkle Einfahrt und Holzterrasse am Pool
   k.flat(10, 23, -10, 25, '#8b8d8e', 0.06, { snow: false });
   k.flat(-20, 6, 4, 18, '#b48a5c', 0.06, { mat: 'wood', snow: false });
@@ -147,10 +142,10 @@ function res1Villa(k, o) {
 
 /** Wohnen 1, Stil 2: Modernes Stadthaus / Toskanahaus (Neubaugebiet in Deutschland/Polen) mit dunklem Walmdach und Klinkerecke. */
 function res1Stadthaus(k, o) {
-  const wall = ['#f2eee6', '#e6e4de', '#ede5d5'][o.v];
-  const roof = ['#3b4148', '#4a4e54', '#58443d'][o.v];
+  const wall = ['#ddd4c2', '#c7cbc9', '#cfc2ab'][o.v];
+  const roof = ['#4c545c', '#565c62', '#784b3a'][o.v];
   const brick = ['#8e4d3c', '#6c6f73', '#9d6245'][o.v];
-  lawn(k);
+  k.lawn(-25, 25, -25, 25);
   k.flat(-6, 1, 7, 25, PAVE, 0.06, { snow: false });
   k.flat(11, 23, -8, 25, '#86898b', 0.06, { snow: false });
   k.box(-25, 25, -25, -23.2, 0, 3.4, HEDGE, HEDGE, { mat: null });
@@ -169,7 +164,7 @@ function res1Stadthaus(k, o) {
   k.wins('e', 9, -15, 7, 3, rows, 3.6, { ...win, seed: o.seed + 4 });
   k.wins('w', -16, -15, 7, 3, rows, 3.6, { ...win, seed: o.seed + 6 });
   k.wins('n', -15, -16, 9, 4, rows, 3.6, { ...win, seed: o.seed + 8 });
-  k.hip(-16, 9, -15, 7, 17.5, 8.5, roof, 1.8);
+  k.hip(-16, 9, -15, 7, 17.5, 7, roof, 1.8);
   // Garage an der rechten Seite + Auto
   k.box(9, 22, -13, 2, 0, 9, wall, '#828588');
   k.facePanel('s', 2, 10.6, 20.4, 0, 7.2, '#474d54', 0.1, { mat: 'metal', snow: false });
@@ -181,9 +176,9 @@ function res1Stadthaus(k, o) {
 
 /** Wohnen 1, Stil 3: Klinker-Siedlungshaus (Norddeutschland/Polen) mit steilem Dach, Gaube, Zaun und Gartenschuppen. */
 function res1Klinker(k, o) {
-  const wall = ['#9d523e', '#8b4a3a', '#b36b48'][o.v];
-  const roof = ['#484d54', '#9e4633', '#3d4248'][o.v];
-  lawn(k);
+  const wall = ['#8f5140', '#7c483b', '#9b624b'][o.v];
+  const roof = ['#4c545c', '#964a38', '#784b3a'][o.v];
+  k.lawn(-25, 25, -25, 25);
   k.flat(-4, 1, 6, 25, PATH, 0.06, { snow: false });
   k.fence(-24, 24, -24, 24, 2.8);
   k.box(-16, 10, -13, 6, 0, 14.5, wall, wall, { top: false, mat: 'brick' });
@@ -195,7 +190,7 @@ function res1Klinker(k, o) {
   k.winsAt('e', 10, [-7.5, 1], [[3.4, 9.2]], 3.4, { ...win, seed: o.seed + 3 });
   k.winsAt('w', -16, [-7.5, 1], [[3.4, 9.2]], 3.4, { ...win, seed: o.seed + 4 });
   k.winsAt('n', -13, [-11, -3, 5], [[3.4, 9.2]], 3.4, { ...win, seed: o.seed + 5 });
-  k.gable('u', -16, 10, -13, 6, 14.5, 12.5, roof, wall);
+  k.gable('u', -16, 10, -13, 6, 14.5, 13.5, roof, wall);
   // Giebelfenster und Dachgaube vorn
   k.winsAt('e', 10, [-3.5], [[16.5, 21.5]], 3, { ...win, seed: o.seed + 7 });
   k.winsAt('w', -16, [-3.5], [[16.5, 21.5]], 3, { ...win, seed: o.seed + 8 });
@@ -222,7 +217,7 @@ function res2Sozialbau(k, o) {
   const wall = SOZ_WALL[o.v];
   const acc = SOZ_BAND[o.v];
   const H = 40;
-  k.flat(-25, 25, -25, 25, LAWN, 0.02);
+  k.lawn(-25, 25, -25, 25, 0.02);
   k.flat(-25, 25, 14, 25, '#8a8d8e', 0.04, { snow: false }); // Parkstreifen vorn
   k.flat(-4, 2, 10, 25, PAVE, 0.06, { snow: false });
   // Hauptkörper (4 Geschosse + Sockel)
@@ -268,7 +263,7 @@ function res2Stadtvilla(k, o) {
   const wall = ['#f3f0e8', '#e8e4da', '#eaecef'][o.v];
   const acc = ['#464e56', '#7b6855', '#4c6272'][o.v];
   const H = 29;
-  k.flat(-25, 25, -25, 25, LAWN, 0.02);
+  k.lawn(-25, 25, -25, 25, 0.02);
   k.flat(-22, 22, 11, 25, PAVE, 0.05, { snow: false });
   k.box(-19, 17, -17, 11, 0, H, wall, wall, { top: false });
   k.wallBand(-19, 17, -17, 11, 0, 9.2, shade(wall, 0.08));
@@ -306,7 +301,7 @@ function res2Mietshaus(k, o) {
   const roof = ['#515861', '#8e4a38', '#46544e'][o.v];
   const H = 31;
   k.flat(-25, 25, -25, 25, PAVE, 0.02, { snow: false });
-  k.flat(-25, 25, -25, -14, LAWN, 0.04); // kleiner Hinterhofgarten
+  k.lawn(-25, 25, -25, -14, 0.04); // kleiner Hinterhofgarten
   k.box(-22, 22, -14, 13, 0, H, wall, wall, { top: false });
   k.wallBand(-22, 22, -14, 13, 0, 9.5, '#c4b8a4'); // Erdgeschoss in Sandstein
   k.ledge(-22, 22, -14, 13, 9.8, '#f0eadc', 0.45, 0.9);
@@ -349,7 +344,7 @@ function res3Plattenbau(k, o) {
   const FH = 9.2;
   const B0 = 4;
   const H = B0 + FL * FH; // 68.4
-  k.flat(-25, 25, -25, 25, LAWN, 0.02);
+  k.lawn(-25, 25, -25, 25, 0.02);
   k.flat(-25, 25, 14, 25, '#7f8285', 0.04, { snow: false });
   k.flat(-5, 3, 10, 25, PAVE, 0.06, { snow: false });
   k.box(-19, 17, -18, 11, 0, H, wall, wall, { top: false });
@@ -397,7 +392,7 @@ function res3KlinkerTurm(k, o) {
   const trim = '#373d44';
   const H = 62;
   k.flat(-25, 25, -25, 25, PAVE, 0.02, { snow: false });
-  k.flat(-25, 25, 17, 25, LAWN, 0.04);
+  k.lawn(-25, 25, 17, 25, 0.04);
   // Zweigeschossiger Klinkersockel + heller Putz darüber + dunkle Fensterrahmen
   k.box(-20, 18, -19, 12, 0, H, upper, upper, { top: false });
   k.wallBand(-20, 18, -19, 12, 0, 22, brick);
@@ -434,7 +429,7 @@ function res3Terrasse(k, o) {
   const wood = ['#ba8752', '#a17042', '#c49662'][o.v];
   const trim = '#3c434a';
   k.flat(-25, 25, -25, 25, PAVE, 0.02, { snow: false });
-  k.flat(-25, 25, 16, 25, LAWN, 0.04);
+  k.lawn(-25, 25, 16, 25, 0.04);
   // Unterer Teil (3 Geschosse, breiter)
   const H1 = 34;
   k.box(-21, 19, -19, 13, 0, H1, wall, wall, { top: false });
@@ -512,7 +507,7 @@ function com1Praxis(k, o) {
   const dark = '#363c42';
   const H = 22;
   k.flat(-25, 25, -25, 25, PAVE, 0.02, { snow: false });
-  k.flat(-25, -14, -25, 25, LAWN, 0.04);
+  k.lawn(-25, -14, -25, 25, 0.04);
   k.flat(14, 25, -25, 10, ASPH, 0.04, { snow: false });
   k.car(19.5, -13, 'u', CAR_COLORS[(o.seed + 1) % CAR_COLORS.length]);
   k.car(19.5, -3, 'u', CAR_COLORS[(o.seed + 5) % CAR_COLORS.length]);
@@ -539,8 +534,8 @@ function com1Praxis(k, o) {
 /** Gewerbe 1, Stil 3: Klinker-Bistro / Handwerker-Eckladen mit Holzterrasse und steilem Dach. */
 function com1Bistro(k, o) {
   const brick = ['#994f3d', '#844637', '#a96243'][o.v];
-  const roof = ['#3d4248', '#52575e', '#453e3a'][o.v];
-  const umb = ['#c8423a', '#357449', '#c88c2c'][o.v];
+  const roof = ['#697378', '#7b8388', '#6a7074'][o.v]; // Zinkblech über dem Gewerbe
+  const umb = ['#945b50', '#5a7765', '#9a814c'][o.v];
   k.flat(-25, 25, -25, 25, PLAZA, 0.02, { snow: false });
   k.flat(-20, 14, 5, 22, '#a87d52', 0.05, { mat: 'wood', snow: false }); // Holzterrasse
   k.box(-19, 13, -19, 5, 0, 14.5, brick, brick, { top: false, mat: 'brick' });

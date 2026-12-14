@@ -39,11 +39,15 @@ const MAT_INDEX = new Map(KIT_MATS.map((m, i) => [m, i + 1]));
 const NO_WIN = 99; // aInfo.y für alles, was kein Fenster ist
 const TEAM_WIN = 97; // aInfo.y für Flächen in Teamfarbe (Werke): der Shader nimmt die Farbe der Instanz (instanceColor)
 const TINT_WIN = 96; // aInfo.y für getönte Flächen (Kartenstadt): der Shader multipliziert Eckfarbe · instanceColor
-const WARM = '#f3d885'; // beleuchtetes Fenster (wie isokit.js)
+const WINDOW_GLASS = '#365068';
+const WARM = '#ffbe6e'; // warmes Innenlicht nach Art Direction
 export const NIGHT_MORE = 2.5; // nachts brennt Licht in so viel mehr Fenstern (Faktor auf den Anteil)
 export const GLOW_NIGHT = 1.6; // Leuchtwert (aInfo.y) für Licht nur bei Nacht: Schaufenster, Laternen, Glaskanzeln
 const SNOW_MIX = 0.72; // wie season.js ROOF_SNOW
 const SNOW_COL = [226, 232, 240];
+const LOT_SNOW = [216, 224, 230];
+const LOT_GRASS = ['#6a854b', '#738d53'];
+const LEAVES = { gloss: 'leaves' };
 const FACE_N = { s: [0, 1, 0], n: [0, -1, 0], e: [1, 0, 0], w: [-1, 0, 0] };
 const FACE_SEED = { s: 0, e: 7, n: 3, w: 11 }; // Zufall der Fensterbeleuchtung je Seite ('s', 'e' wie isokit.js)
 const TAU = Math.PI * 2;
@@ -172,6 +176,14 @@ export class Kit3D {
     this.poly([[u0, v0, h], [u1, v0, h], [u1, v1, h], [u0, v1, h]], col, { ground: true, ...o, mat: o.mat !== undefined ? o.mat : flatMat(col), n: [0, 0, 1] });
   }
 
+  /** Grundstücksrasen mit weichen Farbverläufen über dieselbe Fläche, ohne aufgesetzte Mähstreifen. */
+  lawn(u0, u1, v0, v1, h = 0.02) {
+    const corner = Math.floor(rnd(u0 * 73 + v0 * 31 + u1 * 17 + v1 * 47) * 4);
+    const colors = Array(4).fill(LOT_GRASS[0]);
+    colors[corner] = LOT_GRASS[1];
+    this.flat(u0, u1, v0, v1, colors, h, { mat: null });
+  }
+
   /**
    * Quader mit allen vier Wänden und Deckel (wie isokit.box, dort nur die sichtbaren). Wandfoto wallMat(wall), Deckel wie die Wand
    * oder flatMat(top). o.top = false: ohne Deckel (für parapet), o.bottom: mit Boden, o.floor = false: ohne Innenboden (sonst bei Körpern
@@ -218,18 +230,23 @@ export class Kit3D {
    * Kreuz (o.cross) und Läden (o.shutter: Farbe). o.lit: Anteil beleuchteter Fenster (Standard 0,2), o.seed, o.skip(i, r), o.glass, o.frame.
    */
   winsAt(face, plane, at, rows, ww, o = {}) {
-    const glass = o.glass ?? GLASS;
+    const glass = o.glass ?? WINDOW_GLASS;
+    const frame = o.frame ?? SILL;
     const litShare = o.lit ?? 0.2;
     rows.forEach(([h0, h1], r) => {
       at.forEach((a, i) => {
         if (o.skip?.(i, r)) return;
         const x0 = a - ww / 2;
         const x1 = a + ww / 2;
-        if (o.frame !== false && !this.coarse) this.facePanel(face, plane, x0 - 0.45, x1 + 0.45, h0 - 0.6, h1 + 0.45, o.frame ?? SILL, 0.08, { snow: false });
-        const win = rnd((o.seed ?? 0) + i * 31 + r * 17 + FACE_SEED[face]) / litShare;
-        this.facePanel(face, plane, x0, x1, h0, h1, win <= 1 ? WARM : glass, 0.14, { win, snow: false, gloss: 'glass' });
-        if (o.cross && !this.coarse) this.facePanel(face, plane, a - 0.22, a + 0.22, h0, h1, '#ebe8e0', 0.2, { snow: false });
-        if (o.shutter) {
+        const seed = (o.seed ?? 0) + i * 31 + r * 17 + FACE_SEED[face];
+        const patina = rnd(seed + 83);
+        if (frame !== false && !this.coarse) {
+          this.facePanel(face, plane, x0 - 0.45, x1 + 0.45, h0 - 0.6, h1 + 0.45, shade(frame, 0.12 + 0.14 * patina), 0.08, { snow: false });
+        }
+        const win = rnd(seed) / litShare;
+        this.facePanel(face, plane, x0, x1, h0, h1, win <= 1 ? WARM : shade(glass, 0.16 * patina), 0.14, { win, snow: false, gloss: 'glass' });
+        if (o.cross && !this.coarse) this.facePanel(face, plane, a - 0.22, a + 0.22, h0, h1, '#c7c2b8', 0.2, { snow: false });
+        if (o.shutter && !this.coarse) {
           this.facePanel(face, plane, x0 - 1.5, x0 - 0.45, h0, h1, o.shutter, 0.16, { snow: false });
           this.facePanel(face, plane, x1 + 0.45, x1 + 1.5, h0, h1, o.shutter, 0.16, { snow: false });
         }
@@ -264,9 +281,11 @@ export class Kit3D {
     const top = h + rh;
     const mat = roofMat(roof);
     const edge = shade(roof, 0.4);
+    const eave = shade(roof, 0.10);
+    const ridge = tint(roof, 0.04);
     for (const [be, sgn] of [[B0 - o, -1], [B1 + o, 1]]) {
       const hint = P(0, sgn * rh, w + o);
-      this.poly([P(a0, be, he), P(a1, be, he), P(a1, bm, top), P(a0, bm, top)], roof, { mat, n: hint });
+      this.poly([P(a0, be, he), P(a1, be, he), P(a1, bm, top), P(a0, bm, top)], [eave, eave, ridge, ridge], { mat, n: hint });
       this.poly([P(a0, be, he), P(a1, be, he), P(a1, be, he - t), P(a0, be, he - t)], edge, { mat: null, n: P(0, sgn, 0), snow: false });
       for (const [a, s2] of [[a0, -1], [a1, 1]]) {
         this.poly([P(a, be, he), P(a, bm, top), P(a, bm, top - t), P(a, be, he - t)], edge, { mat: null, n: P(s2, 0, 0), snow: false });
@@ -407,14 +426,14 @@ export class Kit3D {
   }
 
   /** Kugel (Baumkrone, Busch), Halbachsen r (waagrecht) und rz (senkrecht), Mitte auf Höhe h. */
-  ball(u, v, h, r, col, rz = r, n = 10, rings = 6) {
-    this.dome(u, v, h, r, rz, col, -1, n, rings);
+  ball(u, v, h, r, col, rz = r, n = 10, rings = 6, o = {}) {
+    this.dome(u, v, h, r, rz, col, -1, n, rings, o);
   }
 
   /** Ellipsoid-Kappe von Breite lat0 (−1 = Südpol, 0 = Äquator) bis zum Nordpol, glatte Normalen. */
-  dome(u, v, h, r, rz, col, lat0, n, rings) {
+  dome(u, v, h, r, rz, col, lat0, n, rings, o = {}) {
     const C = colOf(col);
-    const info = this.info({});
+    const info = this.info(o);
     const b0 = lat0 * (Math.PI / 2);
     const P = (i, k) => {
       const b = b0 + ((Math.PI / 2 - b0) * i) / rings;
@@ -443,22 +462,26 @@ export class Kit3D {
     if (lat0 === 0) {
       const pts = [];
       for (let k = 0; k < n; k++) pts.push([u + Math.cos((k / n) * TAU) * r, v + Math.sin((k / n) * TAU) * r, h]);
-      this.poly(pts, shade(col, 0.2), { n: [0, 0, -1] }); // Boden der Haube (falls sie frei steht)
+      this.poly(pts, shade(col, 0.2), { ...o, n: [0, 0, -1] }); // Boden der Haube (falls sie frei steht)
     }
   }
 
-  /** Laubbaum der Grundstücke (wie isokit.tree: Stamm, drei Kronenkugeln; t wählt das Grün). */
+  /** Grundstücksbaum mit versetzter Krone. Die grobe Form wirft den Schatten und bleibt aus der Ferne lesbar. */
   tree(u, v, s = 1, t = 0) {
     const L = LEAF[((t % 3) + 3) % 3];
-    this.cyl(u, v, 0.95 * s, 0, 12 * s, '#5a4030', { n: 6, top: false });
-    this.ball(u - 1.9 * s, v + 1.9 * s, 12.5 * s, 5.6 * s, L[1], 5.2 * s, 8, 5);
-    this.ball(u + 1.8 * s, v - 1.8 * s, 13.5 * s, 5.3 * s, L[1], 5 * s, 8, 5);
-    this.ball(u, v, 17 * s, 6.2 * s, L[0], 5.8 * s, 8, 5);
+    const ang = TAU * rnd(u * 13 + v * 29 + t * 7);
+    const dx = Math.cos(ang) * s;
+    const dy = Math.sin(ang) * s;
+    const trunk = '#655747';
+    this.frustum(u, v, s, 0.5 * s, 0, 14 * s, trunk, { n: 6, top: false, mat: null });
+    if (!this.coarse) this.rod([u, v, 6.5 * s], [u + 4 * dx, v + 4 * dy, 13 * s], 0.7 * s, trunk);
+    this.ball(u + 2.8 * dx, v + 2.8 * dy, 13.1 * s, 4.65 * s, shade(L[1], 0.05), 4.1 * s, 7, 4, LEAVES);
+    this.ball(u - 1.2 * dx, v - 1.2 * dy, 16.8 * s, 6.2 * s, shade(L[0], 0.12), 6 * s, 8, this.coarse ? 4 : 5, LEAVES);
   }
 
   /** Busch (flache Kugel, wie isokit.bush); h: Boden darunter (Pflanzkübel auf einem Sockel). */
   bush(u, v, s = 1, t = 0, h = 0) {
-    this.ball(u, v, h + 2.6 * s, 3.8 * s, LEAF[((t % 3) + 3) % 3][1], 3 * s, 8, 4);
+    this.ball(u, v, h + 2.6 * s, 3.8 * s, LEAF[((t % 3) + 3) % 3][1], 3 * s, this.coarse ? 6 : 8, 4, LEAVES);
   }
 
   /** Auto (Kasten mit Kabine), along = 'u' oder 'v' (wie isokit.car). */
@@ -1112,17 +1135,21 @@ const G3 = BALANCE.gloss3d;
 const f = (x) => Number(x).toFixed(4);
 const WEAR_GLSL = `
 float wMatte; // Glanzanteil nach der Verwitterung (1 = voll; wear() setzt ihn)
-float wHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float wHash(vec2 p) {
+  vec3 q = fract(p.xyx * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
 float wNoise(vec2 p) {
   vec2 i = floor(p), q = fract(p);
   q = q * q * (3.0 - 2.0 * q);
   return mix(mix(wHash(i), wHash(i + vec2(1.0, 0.0)), q.x), mix(wHash(i + vec2(0.0, 1.0)), wHash(i + 1.0), q.x), q.y);
 }
-float wFbm(vec2 p) { return 0.55 * wNoise(p) + 0.3 * wNoise(p * 2.13 + 7.1) + 0.15 * wNoise(p * 4.37 + 3.3); }
+float wFbm(vec2 p) { return mix(wNoise(p), wNoise(p * 2.13 + 7.1), 0.32); }
 vec3 wear(vec3 c, vec3 n) {
   float s = wHash(floor(vSeed / 4.0));
-  float s2 = wHash(floor(vSeed / 4.0) + 17.0);
   if (n.z > 0.3) {
+    float s2 = wHash(floor(vSeed / 4.0) + 17.0);
     // Dach: Ton je Gebäude (heller/dunkler, wärmer/kühler), Flecken nach Weltlage
     c *= 1.0 + uWear * ${f(W.roof.tint)} * (2.0 * s - 1.0);
     c.rb *= 1.0 + uWear * ${f(W.roof.hue)} * (2.0 * s2 - 1.0) * vec2(1.0, -1.0);
@@ -1136,13 +1163,13 @@ vec3 wear(vec3 c, vec3 n) {
   if (abs(n.z) > 0.3) return c;
   // Wand: Fassaden etwas ungleich gefärbt, Sockel verschmutzt, Streifen von oben (Regen) nach unten auslaufend
   float u = vUv.x;
-  float h = max(vHgt, 0.0);
+  float h = max(vDmgO.z, 0.0);
   c *= 1.0 + uWear * ${f(W.wall.tint)} * (2.0 * s - 1.0);
   c *= 1.0 - uWear * ${f(W.wall.blotch)} * smoothstep(0.35, 0.8, wFbm(vec2(u, h) / ${f(W.wall.blotchScale)} + s * 23.0));
+  float runnel = wNoise(vec2(u / ${f(W.wall.streakW)} + s * 41.0, h / ${f(W.wall.streakL)}));
   float bs = 1.0 - smoothstep(0.0, ${f(W.wall.baseH)}, h);
-  c *= 1.0 - uWear * ${f(W.wall.base)} * bs * (0.7 + 0.3 * wNoise(vec2(u * 0.5, 0.0) + s * 9.0));
-  float st = smoothstep(0.55, 0.9, wNoise(vec2(u / ${f(W.wall.streakW)} + s * 41.0, h / ${f(W.wall.streakL)})));
-  st *= 0.6 + 0.4 * wNoise(vec2(u * 2.3, h * 0.25));
+  c *= 1.0 - uWear * ${f(W.wall.base)} * bs * (0.58 + 0.25 * runnel) * vec3(0.81, 1.0, 1.18);
+  float st = smoothstep(0.56, 0.92, runnel);
   c *= 1.0 - uWear * ${f(W.wall.streak)} * st;
   wMatte = 1.0 - uWear * ${f(W.gloss.wall)} * max(bs, st);
   return c;
@@ -1152,6 +1179,7 @@ const VS = `
 #include <common>
 #include <shadowmap_pars_vertex>
 uniform float uS;
+uniform float uSnow;
 attribute vec2 aUv;
 attribute vec3 aInfo;
 attribute float aGloss; // Glanzklasse (Kit3D.info, BALANCE.gloss3d)
@@ -1195,16 +1223,16 @@ void main() {
   r = mat3(modelMatrix) * (mI * (normal / (sI * sI)));
   #endif
   vN = normalize(vec3(r.x, r.z, r.y / uS));
-  // Bodennahen Wänden fehlt ein Teil des Himmelslichts. Der Verlauf wird über die Fläche interpoliert.
-  float footing = (1.0 - abs(vN.z)) * (1.0 - smoothstep(0.0, 10.0, position.z));
-  // Rasenstreifen an Wohnhäusern an die Farbe der umgebenden Wiese annähern.
-  float lawn = step(1.5, aInfo.z) * (1.0 - step(2.5, aInfo.z)) * smoothstep(0.01, 0.14, color.g - max(color.r, color.b));
-  vCol = mix(color, vec3(0.38, 0.43, 0.30), lawn * 0.65) * (1.0 - 0.26 * footing);
+  float leaves = 1.0 - step(0.5, abs(aGloss - ${glossIndex('leaves').toFixed(1)}));
+  float winterLeaves = leaves * uSnow;
+  // Winterlaub wechselt den Grundton auch an den Seiten; Schnee liegt zusätzlich oben auf der Krone.
+  vCol = mix(color, vec3(dot(color, vec3(0.33))) * vec3(1.06, 1.0, 0.91), winterLeaves);
   vUv = aUv;
   vInfo = aInfo;
   vDmgO = vec4(position, aDmg);
   vDmgN = normal;
   vGloss = glossOf(aGloss);
+  vGloss.x *= 1.0 - winterLeaves;
   vSky = 1.0 - step(0.5, abs(aGloss - ${glossIndex('glass').toFixed(1)}));
   #ifdef USE_INSTANCING_COLOR
   vTeam = instanceColor; // Teamfarbe der Instanz (Werke)
@@ -1323,7 +1351,8 @@ void main() {
   }
   // Schnee auf allem, was nach oben zeigt (Dächer, Rasen), gemischt wie season.js snowy (info.z: 0 nie, 1 Dach, 2 Boden, 3 Boden ohne Schnee, 4 Glut)
   float snow = uSnow * (vInfo.z > 2.5 ? 0.0 : min(vInfo.z, 1.0)) * smoothstep(0.2, 0.45, n.z);
-  c = mix(c, uSnowCol, snow * ${SNOW_MIX.toFixed(2)});
+  bool plot = vInfo.z > 1.5 && vInfo.z < 2.5;
+  c = mix(c, plot ? vec3(${LOT_SNOW.map((v) => f(v / 255)).join(', ')}) : uSnowCol, snow * (plot ? 1.0 : ${SNOW_MIX.toFixed(2)}));
   int m = int(vInfo.x + 0.5) - 1;
   if (m >= 0 && uTexOn > 0.5) {
     float t = texture(uTex, vec3(vUv / uTile[m], float(m))).r;
@@ -1492,7 +1521,7 @@ export function makeKitMaterial({ opacity = 1 } = {}) {
         uAlpha: { value: KIT_MATS.map((m) => MATS[m].alpha) },
         uSnowCol: { value: v3(SNOW_COL) },
         uWarm: { value: v3(rgbOf(WARM)) },
-        uNightGlow: { value: v3([255, 236, 170]) },
+        uNightGlow: { value: v3(rgbOf(WARM)) },
         uOpacity: { value: opacity },
         uWet: { value: 0 },
         uGlow: { value: 0 },

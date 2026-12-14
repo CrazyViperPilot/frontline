@@ -25,7 +25,7 @@ function fl(k, u0, u1, v0, v1, col) {
 /** Rasenfläche (Schnee wie gemalt). */
 function grass(k, u0, u1, v0, v1) {
   k.fh += 0.012;
-  k.flat(u0, u1, v0, v1, GRASS, k.fh, { mat: null });
+  k.lawn(u0, u1, v0, v1, k.fh);
 }
 
 const ground = (k, col) => fl(k, -E, E, -E, E, col);
@@ -83,7 +83,9 @@ export function sawRoof(k, u0, u1, v0, v1, h, n, rh, roof, wall) {
   for (let i = 0; i < n; i++) {
     const a = u0 + i * w;
     const b = a + w;
-    k.poly([[a, v0, h], [b, v0, h + rh], [b, v1, h + rh], [a, v1, h]], roof, { mat: 'metal', n: [-rh, 0, w] });
+    const eave = shade(roof, 0.11);
+    const ridge = tint(roof, 0.08);
+    k.poly([[a, v0, h], [b, v0, h + rh], [b, v1, h + rh], [a, v1, h]], [eave, ridge, ridge, eave], { mat: 'metal', n: [-rh, 0, w] });
     // Die steile Seite ist ein Fensterband. Unten spiegelt sich der Dachschatten, oben der Himmel.
     k.poly([[b, v0, h], [b, v1, h], [b, v1, h + rh], [b, v0, h + rh]], ['#45545a', '#45545a', '#9aafb4', '#9aafb4'], { mat: null, snow: false, gloss: 'glass', n: [1, 0, 0] });
     k.poly([[a, v1, h], [b, v1, h], [b, v1, h + rh]], wall, { mat: wallMat(wall), snow: false, n: [0, 1, 0] });
@@ -611,21 +613,20 @@ function planks(k, u0, u1, v0, v1, h) {
 
 function mun(k, lv) {
   const T = TEAM0;
-  ground(k, '#8f9579');
+  grass(k, -E, E, -E, E);
   fl(k, -12, 2, -24, E, ASPH); // Werkstraße zum Tor
   fl(k, -54, -20, 4, 44, '#9b9f8c'); // Kistenlager
-  grass(k, 18, E, 20, E);
   fl(k, 6, 34, 2, 20, ASPH); // Fahrzeughof
   stalls(k, 7.5, 30.5, 3, 19, 8);
   fenceLine(k, [-56, 56], [-56, -56]);
   fenceLine(k, [-56, -56], [56, -56]);
   // Fertigungshalle mit Sheddach und Lüftern
-  walls(k, -52, -8, -52, -28, 11, '#a3a993', { band: T, team: true });
+  walls(k, -52, -8, -52, -28, 11, '#9a9b96', { band: T, team: true });
   stripAll(k, [-52, -8, -52, -28], 4, 7.2, -50, -22, 's', 3);
   gate(k, 's', -28, -15, 6, 7.5);
   gate(k, 'e', -8, -40, 7, 7.5);
   gate(k, 'n', -52, -30, 6, 7.5);
-  sawRoof(k, -52, -8, -52, -28, 11, 5, 4, '#6d7368', '#a3a993');
+  sawRoof(k, -52, -8, -52, -28, 11, 5, 4, '#7b8388', '#9a9b96');
   if (lv >= 2) {
     for (const u of [-45, -27]) {
       k.cyl(u, -31, 1.4, 11, 22, '#9aa1a8', { n: 10, top: false });

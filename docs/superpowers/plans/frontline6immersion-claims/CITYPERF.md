@@ -7,4 +7,4 @@
 - Stand: 2026-12-14
 - Schreibdateien (exklusiv): js/ai/city/, js/ai/cityai.js, js/game/city/ (nur Zwischenspeicher der Suche), tools/f6-cityperf.mjs, test/cityperf*
 - Gemeinsame Dateien (nur beim Integrieren): docs/changes/, docs/architektur/stadt.md, docs/superpowers/plans/frontline6immersion.md
-- Letzte Meldung: Messung beginnt (Stationssuche und Zellplatzierung, Seed 7, 10 min)
+- Letzte Meldung: Arbeit fertig und getestet auf claude/cityperf (1516 Tests grün); Integration wartet: Sperre _integration.md (BLD, 18:51 UTC) ist älter als 45 Minuten, Daniel fragen

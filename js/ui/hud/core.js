@@ -143,6 +143,12 @@ export class Hud {
       </header>
       <div class="squadbar" data-squadbar role="toolbar" aria-label="Gruppen und Verbände"></div>
       <div class="msgs" data-msgs></div>
+      <div class="map-marks" inert></div>
+      <div class="map-tools">
+        <button type="button" class="map-toggle" title="Lagekarte (M)" aria-label="Lagekarte" aria-pressed="false">⤢</button>
+        <button type="button" data-layer="supply">Versorgung</button>
+        <button type="button" data-layer="city">Stadt</button>
+      </div>
       <div class="bottom">
         <div class="panel mm iso"><canvas aria-label="Übersicht"></canvas></div>
         <button type="button" class="fold" data-act="fold" title="Auswahl und Befehle ein-/ausklappen" aria-label="Auswahl und Befehle ein-/ausklappen">▾</button>

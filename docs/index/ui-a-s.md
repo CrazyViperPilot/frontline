@@ -96,13 +96,24 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## hud.js (0.8 KB)
 - Hud (aus core.js) – DOM-HUD (docs/archiv/verlauf.md §5 ui/hud.js, §11.4): Ressourcen, Punkte, Zone,…
 
-## input.js (18 KB)
+## input.js (28 KB)
 - class Input
   - constructor({ canvas, minimap, camera, controller, hud = null, app = {} })
   - destroy()
+  - initMap(root)
+  - toggleMap(point)
+  - layoutMap()
+  - world(p)
+  - slotCenter(units) – Ein Ausreißer darf den Schwerpunkt der übrigen Mitglieder nicht zu sich ziehen
+  - packs(assigned) – Nur bekannte Einheiten nach Team und Kartenausschnitt bündeln
+  - drawMarks()
+  - markAt(p)
+  - selectMarks(marks, add)
   - reset()
   - pos(e, el) – Zeigerposition relativ zum Element (CSS-Pixel)
   - update(dt) – Kamera-Bewegung pro Frame: Pfeile und Randscrollen
+  - inside(x, y)
+  - attackPack(enemy)
   - rightAt(wx, wy, shift)
   - pinchStep() – Zwei Finger: Zoomen (Abstand) und Verschieben (Mittelpunkt)
   - onCanvasDown(e)
@@ -210,7 +221,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - copyName(name) – Name der Kopie „<Name> (Kopie)“, auf NAME_MAX Zeichen gekürzt
 - cleanName(name) – Name prüfen wie der Server: getrimmt, 1 bis 60 Zeichen
 - newSaveId(c) – Neue UUID (v4) für einen Stand
-- fromLegacy(old, id) – Alter Einzelstand (Version 1: meta.savedAt) als neuer Stand
-- setRemoteEnabled(on) – Webspace ein- oder ausschalten (KO3 ruft es nach Anmelden und Abmelden)
-- remoteEnabled() – Ist der Webspace eingeschaltet (angemeldet oder noch nicht geprüft)?
-- apiRequest(url, body) – Anfrage an eine API-Adresse (Cookie wird mitgeschickt), z. B. ACCOUNT_URL mit {…

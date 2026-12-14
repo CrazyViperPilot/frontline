@@ -709,8 +709,8 @@ function frame(s) {
   }
   sound.update(dt, s.loop.paused);
 
-  s.renderer.render(s.controller.view);
-  s.minimap.render();
+  s.minimap.renderFrame(s.renderer, s.controller.view);
+  s.input.drawMarks();
   s.hud.update();
 
   const g = s.game;

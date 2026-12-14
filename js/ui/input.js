@@ -1,5 +1,7 @@
 // Eingabe (docs/archiv/verlauf.md §5 ui/input.js): Maus und Tastatur → Controller und Kamera. Hält keinen Spielzustand.
 // `app` (optional) liefert Aktionen aus main.js: overlayOpen, closeOverlay, togglePause, toggleHelp, changeSpeed, debugMoney.
+import { BALANCE } from '../data/balance.js';
+
 const DRAG_PX = 6; // ab dieser Strecke ist ein Druck ein Ziehen: Maus links = Rahmenauswahl, Maus rechts und Finger = Karte verschieben
 const EDGE_PX = 10; // Randscrollen: Abstand zum Fensterrand
 const SCROLL_PX = 900; // Kamerageschwindigkeit in Bildschirm-Pixeln je Sekunde
@@ -27,6 +29,7 @@ export class Input {
     this.inCanvas = false;
     this.edgeMouse = null; // Mausposition im Fenster (auch über der Bedienleiste), nur fürs Randscrollen
 
+    if (hud?.root) this.initMap(hud.root);
     this.h = {
       down: (e) => this.onCanvasDown(e),
       enter: () => {
@@ -66,6 +69,7 @@ export class Input {
   }
 
   destroy() {
+    this.hud?.root?.classList.remove('strategic');
     const h = this.h;
     this.canvas.removeEventListener('pointerdown', h.down);
     this.canvas.removeEventListener('mouseenter', h.enter);
@@ -81,6 +85,180 @@ export class Input {
     window.removeEventListener('keyup', h.keyUp);
     window.removeEventListener('blur', h.blur);
     window.removeEventListener('mouseout', h.out);
+  }
+
+  initMap(root) {
+    this.markLayer = root.querySelector('.map-marks');
+    this.phone = window.matchMedia('(max-height: 520px)');
+    this.toggle = root.querySelector('.map-toggle');
+    this.toggle.onclick = () => this.toggleMap();
+    for (const button of root.querySelectorAll('[data-layer]')) {
+      const key = button.dataset.layer;
+      const store = 'frontline-map-' + key;
+      try { this.minimap[key] = localStorage.getItem(store) === '1'; } catch { /* privates Fenster */ }
+      button.setAttribute('aria-pressed', !!this.minimap[key]);
+      button.onclick = () => {
+        this.minimap.redrawAt = 0;
+        const on = this.minimap[key] = !this.minimap[key];
+        button.setAttribute('aria-pressed', on);
+        try { localStorage.setItem(store, on ? '1' : '0'); } catch { /* nur Sitzung */ }
+      };
+    }
+  }
+
+  toggleMap(point) {
+    const m = this.minimap;
+    const target = m.strategic && point ? this.world(point) : null;
+    m.strategic = !m.strategic;
+    this.down = this.rdown = this.pan = this.mmDrag = null;
+    this.controller.setDragBox(null);
+    this.marks = [];
+    this.edgeMouse = null;
+    this.hud.root.classList.toggle('strategic', m.strategic);
+    this.toggle.setAttribute('aria-pressed', m.strategic);
+    if (!m.strategic) {
+      this.app.onLayout?.();
+      this.camera.zoom = this.camera.zoomMin;
+      if (target) this.camera.centerOn(target.x, target.y);
+    } else this.layoutMap();
+    m.resize();
+  }
+
+  layoutMap() {
+    const { top, bottom } = this.hud.insets();
+    this.minimap.top = top;
+    this.minimap.box = this.controller.view.dragBox;
+    if (this.layoutTop === top && this.layoutBottom === bottom) return;
+    this.minimap.redrawAt = 0;
+    this.layoutTop = top;
+    this.layoutBottom = bottom;
+    const style = this.hud.root.style;
+    style.setProperty('--map-top', top + 'px');
+    style.setProperty('--map-bottom', bottom + 'px');
+  }
+
+  world(p) {
+    const m = this.minimap;
+    return m.strategic ? m.toWorld(p.x, p.y - m.top) : this.camera.screenToWorld(p.x, p.y);
+  }
+
+  /** Ein Ausreißer darf den Schwerpunkt der übrigen Mitglieder nicht zu sich ziehen. */
+  slotCenter(units) {
+    const mean = (list) => ({
+      x: list.reduce((s, u) => s + u.x, 0) / list.length,
+      y: list.reduce((s, u) => s + u.y, 0) / list.length,
+    });
+    const center = mean(units);
+    const core = units.filter(u => Math.hypot(u.x - center.x, u.y - center.y) <= BALANCE.strategic.radius);
+    if (core.length) return mean(core);
+    const nearest = units.reduce((a, b) => Math.hypot(a.x - center.x, a.y - center.y) <= Math.hypot(b.x - center.x, b.y - center.y) ? a : b);
+    return mean(units.filter(u => Math.hypot(u.x - nearest.x, u.y - nearest.y) <= BALANCE.strategic.radius));
+  }
+
+  /** Nur bekannte Einheiten nach Team und Kartenausschnitt bündeln. */
+  packs(assigned) {
+    const m = this.minimap;
+    const g = this.controller.game;
+    const cells = new Map();
+    const [a, b, c, d, tx, ty] = m.view();
+    for (const u of g.units) {
+      if (!u.alive || assigned.has(u.id) || u.house) continue;
+      if (u.team !== m.team && !m.revealAll && !(g.isVisible(m.team, u.x, u.y) && g.sees(m.team, u))) continue;
+      const p = { x: a * u.x + c * u.y + tx, y: b * u.x + d * u.y + ty };
+      const key = [u.team, Math.floor(p.x / 48), Math.floor(p.y / 48)].join('/');
+      if (!cells.has(key)) cells.set(key, []);
+      cells.get(key).push({ u, x: p.x, y: p.y + m.top + 18 });
+    }
+    const result = [];
+    for (const cell of cells.values()) {
+      if (this.phone?.matches && cell.length < 3) {
+        for (const { u, x, y } of cell) result.push({ x, y, units: [u], half: 17 });
+      } else {
+        const x = cell.reduce((s, p) => s + p.x, 0) / cell.length;
+        const y = cell.reduce((s, p) => s + p.y, 0) / cell.length;
+        result.push({ x, y, units: cell.map(p => p.u), half: 17 });
+      }
+    }
+    return result;
+  }
+
+  drawMarks() {
+    const m = this.minimap;
+    const c = this.controller;
+    const g = c.game;
+    if (!m.strategic && this.camera.zoom >= BALANCE.strategic.badges && !this.markHtml) return;
+    const marks = this.marks = [];
+    if (m.strategic || this.camera.zoom < BALANCE.strategic.badges) {
+      const assigned = new Set();
+      const cur = c.currentSlot();
+      for (const slot of c.slots()) {
+        if (!slot.units.length) continue;
+        for (const u of slot.units) assigned.add(u.id);
+        const { x, y } = this.slotCenter(slot.units);
+        const p = m.strategic ? m.project(x, y) : this.camera.worldToScreen(x, y);
+        marks.push({ x: p.x, y: p.y - 32 + (m.strategic ? m.top : 0), slot, units: slot.units, half: 28 });
+      }
+      if (m.strategic) {
+        marks.push(...this.packs(assigned));
+      }
+      const placed = [];
+      if (m.strategic) {
+        // Raum für die Beschriftung der eigenen Stützpunkte frei halten.
+        for (const b of g.buildings) {
+          if (!b.alive || b.type !== 'fob' || b.team !== m.team) continue;
+          const p = m.project(b.x, b.y);
+          placed.push({ x: p.x, y: p.y + m.top - 6, half: 14, gap: 27 });
+        }
+      }
+      for (const mark of marks) {
+        const { units, slot } = mark;
+        // Versetzte Symbole bleiben auch am Rand einzeln erreichbar.
+        const origin = mark.y;
+        const x = mark.x;
+        const minY = m.top + 19;
+        const maxY = m.top + m.cssH - 19;
+        const offsets = [0, -1, 1, -2, 2, -3, 3];
+        search: for (const dx of offsets) for (const dy of offsets) {
+          const px = x + dx * (2 * mark.half + 5);
+          const py = origin + dy * 38;
+          if (m.strategic && (py < minY || py > maxY || px < mark.half || px > m.cssW - mark.half)) continue;
+          if (placed.some(p => Math.abs(p.x - px) < p.half + mark.half + 4 && Math.abs(p.y - py) < (p.gap ?? 38))) continue;
+          mark.x = px;
+          mark.y = py;
+          break search;
+        }
+        placed.push(mark);
+        const team = units[0].team;
+        const selected = units.some(u => c.view.selection.has(u.id));
+        mark.html = slot ? this.hud.chipHtml(slot, cur)
+          : `<span class="map-pack${selected ? ' cur' : ''}" style="border-color:${g.teams[team].color}">${'▲◆■●'[team]} ${units.length}</span>`;
+      }
+    }
+    const html = marks.map(p => p.html).join('');
+    if (html !== this.markHtml) {
+      this.markLayer.innerHTML = this.markHtml = html;
+    }
+    marks.forEach((p, i) => {
+      const el = this.markLayer.children[i];
+      // Ganze CSS-Pixel vermeiden Neuzeichnen bei kleinsten Positionsänderungen.
+      const left = Math.round(p.x) + 'px';
+      const top = Math.round(p.y) + 'px';
+      if (el.style.left !== left) el.style.left = left;
+      if (el.style.top !== top) el.style.top = top;
+    });
+  }
+
+  markAt(p) {
+    return this.marks?.find(b => Math.abs(p.x - b.x) <= b.half && Math.abs(p.y - b.y) <= 17);
+  }
+
+  selectMarks(marks, add) {
+    const c = this.controller;
+    if (!add) c.view.selection.clear();
+    for (const mark of marks) {
+      if (mark.slot) c.selectGroup(mark.slot.n, true);
+      else for (const u of mark.units) if (u.team === c.team && u.alive) c.view.selection.add(u.id);
+    }
   }
 
   reset() {
@@ -103,6 +281,7 @@ export class Input {
 
   /** Kamera-Bewegung pro Frame: Pfeile und Randscrollen. */
   update(dt) {
+    if (this.minimap.strategic) return this.layoutMap();
     this.canvas.style.cursor = this.controller.view.mode === 'normal' ? 'default' : 'crosshair';
     let dx = 0;
     let dy = 0;
@@ -129,6 +308,17 @@ export class Input {
     this.camera.pan(-dx * step * this.camera.zoom, -dy * step * this.camera.zoom);
   }
 
+  inside(x, y) {
+    return !this.minimap.strategic || (x >= 0 && y >= 0 && x <= BALANCE.map.width && y <= BALANCE.map.height);
+  }
+
+  attackPack(enemy) {
+    const c = this.controller;
+    const ids = c.selectedUnits().map(u => u.id);
+    if (!ids.length || !enemy.alive || !c.game.sees(c.team, enemy)) return;
+    if (c.issue({ type: 'attack', ids, targetId: enemy.id }).ok) c.moveMarker(enemy.x, enemy.y);
+  }
+
   rightAt(wx, wy, shift = false) {
     if (this.controller.view.mode !== 'normal') this.controller.cancel();
     else this.controller.rightClick(wx, wy, shift);
@@ -145,6 +335,16 @@ export class Input {
     this.pinch = { dist, cx, cy, ang };
     if (!last) return;
     const r = this.canvas.getBoundingClientRect();
+    if (this.minimap.strategic || this.camera.zoom === this.camera.zoomMin) {
+      this.pinch.anchor = last.anchor ?? last.dist;
+      const delta = dist - this.pinch.anchor;
+      if ((this.minimap.strategic ? delta : -delta) >= BALANCE.strategic.pinch) {
+        this.toggleMap({ x: cx - r.left, y: cy - r.top });
+        this.pinch.anchor = dist;
+        return;
+      }
+      if (this.minimap.strategic) return;
+    }
     this.camera.pan(cx - last.cx, cy - last.cy, cx - r.left, cy - r.top); // mit Perspektive folgt der Boden unter den Fingern
     this.camera.zoomAt(dist / last.dist, cx - r.left, cy - r.top);
     let da = ang - last.ang; // zwei Finger drehen die Karte mit
@@ -166,20 +366,22 @@ export class Input {
         return;
       }
     }
+    if (this.minimap.strategic && (e.button === 1 || e.altKey)) return;
     if (e.button === 1) {
       e.preventDefault();
       this.pan = { x: e.clientX, y: e.clientY, button: 1 };
       return;
     }
     const p = this.pos(e, this.canvas);
-    const w = this.camera.screenToWorld(p.x, p.y);
+    const w = this.world(p);
     if (e.button === 2 && e.altKey) {
       // Alt + rechte Maustaste ziehen: Drehen und Neigen wie mit der mittleren Taste (kein Befehl beim Loslassen)
       this.pan = { x: e.clientX, y: e.clientY, button: 2 };
       return;
     }
     if (e.button === 2) {
-      this.rdown = { x: e.clientX, y: e.clientY, wx: w.x, wy: w.y, shift: e.shiftKey, panning: false };
+      const enemy = this.minimap.strategic && this.markAt(p)?.units.find(u => u.team !== this.controller.team);
+      this.rdown = { enemy, x: e.clientX, y: e.clientY, wx: w.x, wy: w.y, shift: e.shiftKey, panning: false };
       return;
     }
     if (e.button !== 0) return;
@@ -213,7 +415,7 @@ export class Input {
     const r = this.rdown;
     if (r) {
       if (!r.panning && Math.hypot(e.clientX - r.x, e.clientY - r.y) >= DRAG_PX) r.panning = true;
-      if (r.panning) {
+      if (r.panning && !this.minimap.strategic) {
         this.camera.pan(e.clientX - r.x, e.clientY - r.y, p.x, p.y); // mit Perspektive folgt der Boden unter der Maus
         r.x = e.clientX;
         r.y = e.clientY;
@@ -231,11 +433,11 @@ export class Input {
     const cityHover = !d && e.pointerType !== 'touch' ? this.app.cityBuild?.() : null;
     if (cityHover) {
       // Baumodus: Vorschau unter dem Mauszeiger, bevor man klickt (nicht bei Fingern: dort gibt es keinen Zeiger ohne Druck)
-      const w = this.inCanvas ? this.camera.screenToWorld(p.x, p.y) : null;
+      const w = this.inCanvas ? this.world(p) : null;
       cityHover.hoverAt(w ? w.x : null, w ? w.y : null);
     }
     if (d && d.mode === 'city') {
-      const w = this.camera.screenToWorld(p.x, p.y);
+      const w = this.world(p);
       this.app.cityBuild?.()?.move(w.x, w.y);
       return;
     }
@@ -246,14 +448,14 @@ export class Input {
         else if (e.pointerType === 'touch') d.panning = true;
       }
       if (d.dragging) this.controller.setDragBox({ x1: d.sx, y1: d.sy, x2: p.x, y2: p.y });
-      else if (d.panning) {
+      else if (d.panning && !this.minimap.strategic) {
         this.camera.pan(e.clientX - d.cx, e.clientY - d.cy, p.x, p.y); // mit Perspektive folgt der Boden unter dem Finger
         d.cx = e.clientX;
         d.cy = e.clientY;
       }
     }
     if (this.inCanvas || d) {
-      const w = this.camera.screenToWorld(p.x, p.y);
+      const w = this.world(p);
       this.controller.updatePointer(w.x, w.y);
     }
   }
@@ -277,7 +479,9 @@ export class Input {
     if (e.button === 2 && this.rdown) {
       const r = this.rdown;
       this.rdown = null;
-      if (!r.panning) this.rightAt(r.wx, r.wy, e.shiftKey || r.shift); // kurzer Rechtsklick = Befehl (Shift: Wegpunkt anhängen)
+      if (e.type === 'pointercancel') return;
+      if (!r.panning && r.enemy && this.controller.view.mode === 'normal') return this.attackPack(r.enemy);
+      if (!r.panning && this.inside(r.wx, r.wy)) this.rightAt(r.wx, r.wy, e.shiftKey || r.shift); // kurzer Rechtsklick = Befehl (Shift: Wegpunkt anhängen)
       return;
     }
     if (e.button === 0 && this.mmDrag !== null) {
@@ -294,7 +498,7 @@ export class Input {
     if (this.down.mode === 'city') {
       this.down = null;
       const p = this.pos(e, this.canvas);
-      const w = this.camera.screenToWorld(p.x, p.y);
+      const w = this.world(p);
       this.app.cityBuild?.()?.end(w.x, w.y);
       return;
     }
@@ -304,28 +508,49 @@ export class Input {
     c.setDragBox(null);
     if (d.panning) return; // Karte geschoben: kein Klick
     const p = this.pos(e, this.canvas);
-    const w = this.camera.screenToWorld(p.x, p.y);
+    const w = this.world(p);
     if (c.view.mode === 'wall') {
       c.endWall(w.x, w.y, e.shiftKey);
       return;
     }
     if (d.dragging && (c.view.mode === 'normal' || c.view.mode === 'boxSelect')) {
-      c.selectBox({ x1: d.sx, y1: d.sy, x2: p.x, y2: p.y }, e.shiftKey);
+      if (this.minimap.strategic) {
+        const hits = this.marks.filter(b => (b.x - d.sx) * (b.x - p.x) <= 0 && (b.y - d.sy) * (b.y - p.y) <= 0);
+        this.selectMarks(hits, e.shiftKey);
+      } else c.selectBox({ x1: d.sx, y1: d.sy, x2: p.x, y2: p.y }, e.shiftKey);
       if (c.view.mode === 'boxSelect') c.setMode('normal'); // ein Rahmen je Knopfdruck
       return;
     }
     if (e.target !== this.canvas && !d.dragging && e.pointerType !== 'touch') return; // Loslassen über dem HUD löst keinen Klick aus
+    const mark = this.markAt(p);
+    if (mark && (c.view.mode === 'normal' || c.view.mode === 'boxSelect')) {
+      if (c.view.mode === 'boxSelect') c.setMode('normal');
+      if (mark.units[0].team === c.team) return this.selectMarks([mark], e.shiftKey);
+      if (e.pointerType === 'touch') return this.attackPack(mark.units[0]);
+      return;
+    }
+    if (!this.inside(w.x, w.y)) return;
+    if (this.minimap.strategic && c.view.mode === 'normal') {
+      if (e.pointerType === 'touch') c.rightClick(w.x, w.y, e.shiftKey);
+      else if (!e.shiftKey) c.view.selection.clear();
+      return;
+    }
     c.leftClickWorld(w.x, w.y, e.shiftKey, e.pointerType);
   }
 
   onWheel(e) {
     e.preventDefault();
+    if (this.minimap.strategic) {
+      if (e.deltaY < 0) this.toggleMap(this.pos(e, this.canvas));
+      return;
+    }
     if (e.shiftKey) {
       // freie Kamera: Umschalt + Mausrad neigt (nach oben steiler); manche Browser melden Umschalt + Rad als deltaX
       this.camera.setTilt(this.camera.tilt - (e.deltaY || e.deltaX) * TILT_WHEEL);
       return;
     }
     const p = this.pos(e, this.canvas);
+    if (e.deltaY > 0 && this.camera.zoom === this.camera.zoomMin) return this.toggleMap();
     const f = Math.min(1.25, Math.max(0.8, Math.exp(-e.deltaY * 0.0015)));
     this.camera.zoomAt(f, p.x, p.y);
   }
@@ -439,6 +664,7 @@ export class Input {
         if (app.closeMarket?.()) return; // Marktmenü zuerst schließen
         if (app.closeResearch?.()) return; // dann das Forschungsmenü
         if (app.closeFlow?.()) return; // oder die Ressourcenanzeige
+        if (this.minimap.strategic) return this.toggleMap();
         if (app.cityBuild?.()) app.toggleCity?.();
         else this.controller.cancel();
         return;
@@ -489,7 +715,8 @@ export class Input {
         return;
       case 'm':
       case 'M':
-        app.debugMoney?.();
+        if (e.shiftKey) app.debugMoney?.();
+        else if (!e.repeat) this.toggleMap();
         return;
       case 'Delete':
         e.preventDefault();

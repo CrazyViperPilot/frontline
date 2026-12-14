@@ -1077,3 +1077,31 @@ body.flow-open .flow-fab { background: #2e372e; }
 @media (max-height: 520px) {
   .hud.sq-card:not(.sq-win) .sq-auto-compact { display: inline; }
 }
+
+/* Die große Karte bleibt durchlässig für die Eingabe auf #view. */
+.map-tools { position: absolute; z-index: 21; left: 12px; bottom: 194px; display: flex; gap: 4px; pointer-events: auto; }
+.map-tools button { min-width: 36px; min-height: 36px; font-weight: bold; color: white; background: #19241f; border: 1px solid #87978b; border-radius: 7px; }
+.map-toggle { font-size: 21px; }
+.map-tools [aria-pressed=true] { background: #235d46; border-color: #80ecc2; }
+.hud:not(.strategic) [data-layer] { display: none; }
+.map-marks { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+.map-marks .chip, .map-pack { position: absolute; transform: translate(-50%, -50%); pointer-events: none; height: 34px; }
+.map-pack { display: grid; place-items: center; min-width: 34px; border: 3px solid; border-radius: 50%; background: #091212; color: white; font: bold 13px system-ui; }
+.map-pack.cur { outline: 2px solid white; }
+.strategic { background: #0a0d0a; }
+.strategic .mm { pointer-events: none; visibility: hidden; }
+.strategic .mm.iso canvas { visibility: visible; position: fixed; left: 0; top: var(--map-top); width: 100vw; height: calc(100dvh - var(--map-top) - var(--map-bottom)); pointer-events: none; }
+.strategic .map-tools { bottom: 14px; }
+@media (max-height: 520px) {
+  .strategic .map-tools { width: 140px; flex-wrap: wrap; bottom: 3px; }
+  .strategic .map-tools button { min-height: 32px; font-size: 12px; }
+  .strategic .map-tools .map-toggle { font-size: 18px; }
+  .map-tools { bottom: 80px; left: 6px; }
+}
+@media (max-height: 520px) {
+  /* Die Buchstaben stehen direkt in der Karte. Eine Befehlsreihe bleibt sichtbar, weitere per Wischen. */
+  .hud.strategic { --flag-strip-h: 0px; --top-h: var(--top-main-h); --cmd-h: 60px; }
+  .strategic .flag-strip { display: none; }
+}
+body:has(.hud.strategic) .gl3d { visibility: hidden; }
+body:has(.hud.strategic) #view { opacity: 0; }

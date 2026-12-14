@@ -44,7 +44,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - gauge(label, val, max, color) – Zeile „Name · Balken · Zahl / Obergrenze“ (Einheiten: Munition, Treibstoff, Lad…
 - storeRow(label, val, cap, color) – Lagerzeile einer FOB: Sorte, Balken, Zahl / Obergrenze
 
-## core.js (13 KB)
+## core.js (14 KB)
 - class Hud
   - constructor(root, game, team, controller, app)
   - template()

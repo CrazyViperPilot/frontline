@@ -1,4 +1,4 @@
-# Symbol-Index render (Teil 2 von 3, govquarter.js bis mood.js)
+# Symbol-Index render (Teil 2 von 3, govquarter.js bis minimap.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render/`. Pfade relativ zu `js/render/`.
 
@@ -229,16 +229,16 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - milVariant(b) – Variante ohne Drehung der Ansicht (Mauer: Nachbarn in Weltrichtung 1 = +x, 2 =…
 - isMilBuilding(b) – Zuständig für b (Militärgebäude außer der Hauptstadt)?
 
-## minimap.js (11 KB)
+## minimap.js (16 KB)
 - class Minimap
   - constructor(canvas, game, camera, team)
   - setMaxDpr(max) – Obergrenze der Pixeldichte setzen (Bildauflösung) und die Minimap sofort neu au…
   - resize() – Canvas-Pufferung an CSS-Größe und DPR anpassen (höchstens maxDpr)
   - view() – Abbildung Welt → Minimap (CSS-Pixel) als [a, b, c, d, e, f] wie ctx.setTransfor…
   - toWorld(mx, my) – Minimap-Position (CSS-Pixel im Canvas) → Weltkoordinate (Umkehrung von view, au…
+  - project(x, y) – Projektion in CSS-Pixel, genau invers zu toWorld
+  - drawNetwork(px)
+  - drawLabels()
+  - renderFrame(renderer, view) – Bei voller Karte entfallen alle WebGL-Pässe, die Simulation läuft weiter
   - render()
   - cityImage(c, color) – Kleines Bild (eine Zelle = ein Pixel) von Gebiet und Gebäuden einer Stadt
-
-## mood.js (3.5 KB)
-- MOOD_SETTINGS – Einstellungen des Startmenüs: aus, Zufall (aus dem Seed, nach Jahreszeit gewich…
-- MOODS – mult: Farbe der Multiplikation (255 = unverändert) · glow: Lichtschein [r, g, b…

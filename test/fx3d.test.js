@@ -4,7 +4,7 @@
 // das Kopier-Rechteck umfasst alle Teilchen. Läuft in Node ohne DOM. Fotos und Verdeckung im Browser: node tools/smoke-fx3d.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Fx3D, effect3d, shell3d, missile3d, smoke3d, steam3d, aftermath3d, fireLitWeight, SOFT, SMOKE, EMIT } from '../js/render3d/fx3d.js';
+import { Fx3D, effect3d, shell3d, missile3d, smoke3d, steam3d, aftermath3d, fireLitWeight, trailVehicles, vehicleDust3d, stage3Fire3d, SOFT, SMOKE, EMIT } from '../js/render3d/fx3d.js';
 import { BALANCE } from '../js/data/balance.js';
 import { makeWorldRoot, makeIsoCamera, makePerspCamera, syncIsoCamera, shakeOffset } from '../js/render3d/camera3d.js';
 
@@ -448,3 +448,91 @@ test('Feuerschein im Rauch: Gewicht nur über Feuer und fallend mit der Höhe; S
   assert.match(fx.material.fragmentShader, /uFireLit \* \(vA0 \* below\) \* uEmit\.y/, 'bei HDR über BALANCE.post3d.emit.fire');
 });
 
+
+// ---- Paket FX „Gefechtsatmosphäre“ ----
+
+const fahrzeug = (over = {}) => ({ id: 7, alive: true, x: 1000, y: 1000, prevX: 996, prevY: 1000, speedNow: 60, def: { air: false, armor: 'heavy', radius: 14 }, ...over });
+
+test('FX: Rauchsäule mit weichem Rauch ist dichter und höher als mit gemaltem, Niedrig (softFx aus) bleibt wie vorher', () => {
+  const q = { x: 1000, y: 1000, s: 20, k: 1, lift: 0, seed: 5, fire: true };
+  const zaehle = (soft) => {
+    const { fx } = setup();
+    fx.soft = soft;
+    fx.smoke = 1;
+    smoke3d(fx, q, 3, ground);
+    fx.end();
+    return fx.count;
+  };
+  const alt = zaehle(false);
+  const neu = zaehle(true);
+  assert.ok(neu > alt, `weich ${neu} nicht mehr als gemalt ${alt}`);
+  // Niedrig (Detail ohne softFx) darf nicht teurer werden: Schwadenzahl wie in der Formel vor dem Paket (4 + 5k) bei smoke 1
+  const { fx } = setup();
+  fx.soft = false;
+  smoke3d(fx, { ...q, fire: false }, 3, ground);
+  fx.end();
+  assert.equal(fx.count, 8, 'Niedrig: wie vor dem Paket (am alten Stand gemessen: 8 Teilchen)');
+});
+
+test('FX: Staubfahnen – nur schnelle Bodenfahrzeuge, Obergrenze, nächste an der Bildmitte zuerst', () => {
+  const units = [
+    fahrzeug({ id: 1 }),
+    fahrzeug({ id: 2, speedNow: 5 }), // zu langsam
+    fahrzeug({ id: 3, alive: false }),
+    fahrzeug({ id: 4, def: { air: true, armor: 'light', radius: 10 } }),
+    fahrzeug({ id: 5, def: { air: false, armor: 'inf', radius: 5 } }), // Infanterie
+    fahrzeug({ id: 6, x: 3000 }),
+  ];
+  const ids = (l) => l.map((u) => u.id).sort();
+  assert.deepEqual(ids(trailVehicles(units)), [1, 6]);
+  assert.deepEqual(ids(trailVehicles(units, () => true, (x) => x < 2000)), [1]);
+  assert.deepEqual(ids(trailVehicles(units, () => false)), []);
+  const viele = Array.from({ length: 80 }, (_, i) => fahrzeug({ id: i + 1, x: 1000 + i * 10 }));
+  const max = BALANCE.fx3d.trail.max;
+  const nah = trailVehicles(viele, () => true, () => true, 1000, 1000);
+  assert.equal(nah.length, max);
+  assert.ok(nah.every((u) => u.x < 1000 + max * 10), 'bei Überzahl die nächsten an der Mitte');
+});
+
+test('FX: Staubfahne liegt hinter dem Fahrzeug, ist gültig und ohne Zufall von außen gleich', () => {
+  const lauf = (soft = true) => {
+    const { fx } = setup();
+    fx.soft = soft;
+    const n = vehicleDust3d(fx, fahrzeug(), ground);
+    fx.end();
+    return { n, fx, vals: Array.from(fx.attrs[0].array.slice(0, fx.count * 4)) };
+  };
+  const a = lauf();
+  const b = lauf();
+  assert.ok(a.n >= 1 && a.n <= BALANCE.fx3d.trail.puffs);
+  assert.equal(a.fx.count, a.n);
+  assert.deepEqual(a.vals, b.vals, 'gleicher Zustand = gleiche Teilchen');
+  for (let i = 0; i < a.n; i++) assert.ok(a.vals[i * 4] < 1000, 'Fahrzeug fährt nach +x, Staub liegt bei kleinerem x');
+  assert.equal(lauf(false).n, 0, 'Niedrig (softFx aus) erzeugt keine Staubfahne');
+  const { fx } = setup();
+  assert.equal(vehicleDust3d(fx, fahrzeug({ speedNow: 1 }), ground), 0, 'stehendes Fahrzeug staubt nicht');
+});
+
+test('FX: Flammenzunge im Shader hat gefederten Rand und löst sich zur Spitze auf (Quelltext)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const src = await readFile(new URL('../js/render3d/fx3d.js', import.meta.url), 'utf8');
+  assert.match(src, /hw \* 0\.3 - uPx, hw \+ uPx/, 'weicher Kern statt harter Dreieckskante');
+  assert.match(src, /smoothstep\(0\.6, 1\.0, u\)/, 'Spitze löst sich auf');
+});
+
+test('FX: Rußkragen und Stufe-3-Rauch bleiben im Teilchenbudget; Niedrig ohne Rußkragen', () => {
+  const b = { kind: 'house', x: 1000, y: 1000, w: 64, d: 64, tall: 40, seed: 11 };
+  const lauf = (soft, left) => {
+    const { fx } = setup();
+    fx.soft = soft;
+    const budget = { left };
+    const n = stage3Fire3d(fx, b, 4, ground, budget);
+    fx.end();
+    return { n, left: budget.left, count: fx.count };
+  };
+  const wenig = lauf(true, 12);
+  assert.ok(wenig.left >= 0 && wenig.count <= 12, 'Budget eingehalten');
+  const weich = lauf(true, 640);
+  const hart = lauf(false, 640);
+  assert.ok(weich.count > hart.count, 'weich: Rußkragen und mehr Schwaden');
+});

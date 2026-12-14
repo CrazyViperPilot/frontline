@@ -33,6 +33,8 @@ npm run econ -- --seeds 3,7,11 --min 25   # Wirtschaft je Team alle 5 Spielminut
                                   #   auch Kassenbuch (ein/s je Quelle, aus/s je Zweck, Anteil Front) und Lagerbänder; siehe unten
 npm run bench3d                   # Leistungsmessung 3D in Node (~15 s): feste Szenen, Draw-Calls, Schatten, Dreiecke, Schatten-Dreiecke (S-Drei), Ecken, KB, Uploads je Bild, ms
 npm run bench3d -- --scene wald --frames 30 --by   # eine Szene, kürzer, Uploads nach Gruppe; --json maschinenlesbar, --shadows mid|high
+node tools/fxstress.mjs "detail=mid"   # Teilchen-Höchstlast (20 brennende Häuser, Gefecht), fx3d.n je Bild; FPS=1 zusätzlich Bildrate (nur mit GPU)
+node tools/fxmeasure.mjs 8 "detail=high"   # Teilchenzahl je Spielminute im KI-Langlauf (vorgespult): nach Minute 5 darf sie nicht weiter wachsen
 ```
 
 - `npm run econ` (`tools/econ.mjs`): je Team und Periode außer den Kennzahlen der Stadt das Kassenbuch aus `team.book` (Differenz zur

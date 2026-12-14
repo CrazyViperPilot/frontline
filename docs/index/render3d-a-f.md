@@ -124,7 +124,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - render(gl, depth, w, h, cam3, light, fogCfg, cfg, bias) – Zeichnet den Anteil im Licht in this.rt (Größe w · scale × h · scale) und gibt…
   - dispose()
 
-## fx3d.js (69 KB)
+## fx3d.js (73 KB)
 - SOFT – Formen (Fragment-Shader)
 - FLAME – Flammenzunge vom Fuß A zur Spitze B
 - CHUNK – Brocken: Rechteck 2r × 1,2r

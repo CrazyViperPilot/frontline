@@ -491,7 +491,7 @@ Werkzeug: `tools/f6-cityperf.mjs` (`spitzen`, `profil`, `summe`, Seed 7, 10 min,
 |---|---|---|---|
 | Eroberung, 4 KIs (natur) | 4 (6050, 7960, 9890, 10360: 21–59 ms) → 0 | 34,1 → 13,0 ms | 16/7/4 → 5/1/0 |
 | Eroberung, Spieler + 3 KIs | 2 (6900, 9300: 19–30 ms) → 0 | 23,2 → 8,3 ms | 5/3/2 → 1/0/0 |
-| klassisch Duell | 2 (6260, 9560: 19–32 ms) → 0 | 22,6 → 9,7 ms | 4/2/2 → 0/0/0 |
+| klassisch Duell | 2 (6260, 9560: 18–32 ms) → 0 | 22,6 → 9,7 ms | 4/2/2 → 0/0/0 |
 
 Spielschritte über 16,7 ms: 0 in allen Läufen (vorher wie nachher; Schritt 1 mit kaltem JIT ausgenommen). Mittel der KI-Zeit je Schritt Eroberung 0,32/0,29/0,27 → 0,26/0,25/0,22 ms; `f6-simbench natur` Seed 7 Mittel 3,55 → 3,64 ms (innerhalb der Streuung), p95 6,12 → 6,53 ms.
 **Rest:** Im ersten Lauf (kaltes JIT) und vereinzelt im zweiten liegen noch einzelne Schritte über der Grenze (natur: 5410 mit 28 ms, 9890 mit 26–28 ms); sie fehlen im dritten Lauf, die Speicherbereinigung erklärt sie nicht (unter 1 ms je Schritt), und 5410 steht schon im alten Stand. Der reproduzierbare Rechenaufwand liegt bei höchstens 13 ms. Offen bleibt der Straßentransport (`transportOf` baut nach jedem Bauauftrag neu: 1–2 ms je Neuaufbau, bis zu zwei im Schritt); er ist nicht Teil dieses Pakets.

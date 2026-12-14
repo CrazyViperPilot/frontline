@@ -1,17 +1,31 @@
 {
  "3": [
   {
-   "steel": 1865,
-   "mun": 3796,
-   "trained": 36,
-   "kills": 86,
-   "fobs": 5,
-   "cells": 440,
-   "houses": 6,
-   "storms": 5,
-   "workRoutes": 2,
-   "airDef": 0,
-   "points": 23,
+   "steel": 1071,
+   "mun": 1894,
+   "trained": 62,
+   "kills": 69,
+   "fobs": 1,
+   "cells": 271,
+   "houses": 1,
+   "storms": 0,
+   "workRoutes": 1,
+   "airDef": 1,
+   "points": 2,
+   "strat": {
+    "switches": 3,
+    "goals": {
+     "expand": 239.89999999999065,
+     "defend": 85.99999999999939,
+     "tech": 574.100000000062
+    },
+    "waves": 5,
+    "fobWaves": 0
+   },
+   "end": {
+    "winner": null,
+    "time": null
+   },
    "cover": {
     "units": [
      "at",
@@ -29,7 +43,6 @@
      "sapper",
      "scout",
      "tank",
-     "transporter",
      "truck"
     ],
     "buildings": [
@@ -42,7 +55,6 @@
      "wall"
     ],
     "kinds": [
-     "atc",
      "barracks",
      "bm",
      "com",
@@ -58,10 +70,10 @@
      "mdepot",
      "mun",
      "power",
+     "rail",
      "res",
      "road",
-     "runway",
-     "stand",
+     "station",
      "steel",
      "uni"
     ],
@@ -80,14 +92,14 @@
      "fortify",
      "fortifyHouse",
      "garrison",
-     "land",
-     "layMine",
      "load",
      "move",
      "pickup",
      "rally",
      "research",
+     "roof",
      "route",
+     "stop",
      "storm",
      "trade",
      "train",
@@ -98,146 +110,60 @@
    }
   },
   {
-   "steel": 1260,
-   "mun": 2114,
-   "trained": 61,
-   "kills": 47,
+   "steel": 2441,
+   "mun": 5960,
+   "trained": 51,
+   "kills": 120,
    "fobs": 5,
-   "cells": 243,
-   "houses": 2,
-   "storms": 7,
-   "workRoutes": 1,
-   "airDef": 1,
-   "points": 1
+   "cells": 468,
+   "houses": 3,
+   "storms": 0,
+   "workRoutes": 2,
+   "airDef": 0,
+   "points": 22,
+   "strat": {
+    "switches": 2,
+    "goals": {
+     "expand": 226.8999999999914,
+     "tech": 302.00000000000017,
+     "attack": 371.1000000000159
+    },
+    "waves": 6,
+    "fobWaves": 0
+   }
   }
  ],
  "7": [
   {
-   "steel": 1572,
-   "mun": 2317,
-   "trained": 59,
-   "kills": 69,
+   "steel": 2129,
+   "mun": 4553,
+   "trained": 47,
+   "kills": 56,
    "fobs": 5,
-   "cells": 294,
-   "houses": 4,
+   "cells": 467,
+   "houses": 6,
    "storms": 0,
    "workRoutes": 2,
    "airDef": 0,
-   "points": 11,
+   "points": 30,
+   "strat": {
+    "switches": 1,
+    "goals": {
+     "expand": 215.89999999999202,
+     "attack": 684.100000000087
+    },
+    "waves": 3,
+    "fobWaves": 1
+   },
+   "end": {
+    "winner": null,
+    "time": null
+   },
    "cover": {
     "units": [
      "at",
      "commander",
      "engineer",
-     "flamer",
-     "fobTruck",
-     "ifv",
-     "littlebird",
-     "medic",
-     "mortarteam",
-     "recovery",
-     "rifleman",
-     "sapper",
-     "scout",
-     "tank",
-     "truck"
-    ],
-    "buildings": [
-     "aa",
-     "drill",
-     "fob",
-     "gate",
-     "mortar",
-     "tower",
-     "wall"
-    ],
-    "kinds": [
-     "barracks",
-     "bm",
-     "com",
-     "dc",
-     "depot",
-     "factory",
-     "fuel",
-     "heliport",
-     "hospital",
-     "kero",
-     "ktank",
-     "market",
-     "mdepot",
-     "mun",
-     "power",
-     "res",
-     "road",
-     "steel",
-     "uni"
-    ],
-    "cmds": [
-     "attack",
-     "attackMove",
-     "attackProp",
-     "board",
-     "build",
-     "buildWall",
-     "city",
-     "deploy",
-     "drill",
-     "dropoff",
-     "fieldwork",
-     "fortify",
-     "fortifyHouse",
-     "garrison",
-     "land",
-     "layMine",
-     "load",
-     "mortarTarget",
-     "move",
-     "pickup",
-     "rally",
-     "research",
-     "route",
-     "stop",
-     "storm",
-     "trade",
-     "train",
-     "ungarrison",
-     "workshop"
-    ]
-   }
-  },
-  {
-   "steel": 1399,
-   "mun": 2085,
-   "trained": 46,
-   "kills": 64,
-   "fobs": 5,
-   "cells": 402,
-   "houses": 5,
-   "storms": 5,
-   "workRoutes": 2,
-   "airDef": 0,
-   "points": 13
-  }
- ],
- "11": [
-  {
-   "steel": 2200,
-   "mun": 4152,
-   "trained": 55,
-   "kills": 93,
-   "fobs": 5,
-   "cells": 446,
-   "houses": 4,
-   "storms": 0,
-   "workRoutes": 2,
-   "airDef": 0,
-   "points": 26,
-   "cover": {
-    "units": [
-     "at",
-     "commander",
-     "engineer",
-     "flak",
      "flamer",
      "fobTruck",
      "ifv",
@@ -300,7 +226,6 @@
      "fortify",
      "fortifyHouse",
      "garrison",
-     "land",
      "layMine",
      "load",
      "move",
@@ -309,6 +234,141 @@
      "research",
      "roof",
      "route",
+     "stop",
+     "train",
+     "ungarrison",
+     "unload",
+     "workshop"
+    ]
+   }
+  },
+  {
+   "steel": 1349,
+   "mun": 1993,
+   "trained": 36,
+   "kills": 26,
+   "fobs": 2,
+   "cells": 356,
+   "houses": 1,
+   "storms": 0,
+   "workRoutes": 0,
+   "airDef": 0,
+   "points": 1,
+   "strat": {
+    "switches": 1,
+    "goals": {
+     "expand": 288.8999999999972,
+     "tech": 611.1000000000704
+    },
+    "waves": 1,
+    "fobWaves": 0
+   }
+  }
+ ],
+ "11": [
+  {
+   "steel": 2644,
+   "mun": 4409,
+   "trained": 47,
+   "kills": 49,
+   "fobs": 5,
+   "cells": 473,
+   "houses": 8,
+   "storms": 0,
+   "workRoutes": 2,
+   "airDef": 0,
+   "points": 26,
+   "strat": {
+    "switches": 1,
+    "goals": {
+     "expand": 237.89999999999077,
+     "attack": 662.100000000082
+    },
+    "waves": 3,
+    "fobWaves": 1
+   },
+   "end": {
+    "winner": null,
+    "time": null
+   },
+   "cover": {
+    "units": [
+     "at",
+     "commander",
+     "engineer",
+     "flak",
+     "flamer",
+     "fobTruck",
+     "ifv",
+     "littlebird",
+     "medic",
+     "mortarteam",
+     "recovery",
+     "rifleman",
+     "sapper",
+     "scout",
+     "tank",
+     "transporter",
+     "truck"
+    ],
+    "buildings": [
+     "aa",
+     "drill",
+     "fob",
+     "gate",
+     "mortar",
+     "tower",
+     "wall"
+    ],
+    "kinds": [
+     "atc",
+     "barracks",
+     "bm",
+     "com",
+     "dc",
+     "depot",
+     "factory",
+     "fuel",
+     "heliport",
+     "hospital",
+     "kero",
+     "ktank",
+     "market",
+     "mdepot",
+     "mun",
+     "power",
+     "rail",
+     "res",
+     "road",
+     "runway",
+     "stand",
+     "station",
+     "steel",
+     "uni"
+    ],
+    "cmds": [
+     "attack",
+     "attackMove",
+     "attackProp",
+     "board",
+     "build",
+     "buildWall",
+     "city",
+     "deploy",
+     "drill",
+     "dropoff",
+     "fieldwork",
+     "fortify",
+     "fortifyHouse",
+     "garrison",
+     "layMine",
+     "load",
+     "move",
+     "pickup",
+     "rally",
+     "research",
+     "route",
+     "stop",
      "trade",
      "train",
      "ungarrison",
@@ -317,17 +377,26 @@
    }
   },
   {
-   "steel": 2050,
-   "mun": 3719,
-   "trained": 62,
-   "kills": 51,
-   "fobs": 5,
-   "cells": 406,
-   "houses": 3,
+   "steel": 1102,
+   "mun": 1748,
+   "trained": 28,
+   "kills": 25,
+   "fobs": 2,
+   "cells": 315,
+   "houses": 2,
    "storms": 0,
    "workRoutes": 0,
    "airDef": 1,
-   "points": 0
+   "points": 0,
+   "strat": {
+    "switches": 2,
+    "goals": {
+     "expand": 540.0000000000542,
+     "tech": 360.00000000001336
+    },
+    "waves": 2,
+    "fobWaves": 0
+   }
   }
  ]
 }

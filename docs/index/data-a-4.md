@@ -115,7 +115,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - STRAT_STRONG – eigene Stärke ÷ (Wellenstärke + Gegnerstärke), ab der die KI als „stark“ gilt (…
 - STRAT_EXPAND – Je Ziel (Profil default): w = Gewichte der Merkmale (Punkte = base + Summe Gewi…
 - STRAT_ECONOMY – Wirtschaft: Stadt zuerst
-- STRAT_TECH – Forschung früher
+- STRAT_TECH – Forschung früher, vor allem mit voller Kasse
 - STRAT_AIR – Luft: länger auf Jets sparen
 - STRAT_ATTACK – Angriff: Wellen früher
 - STRAT_DEFEND – verteidigen

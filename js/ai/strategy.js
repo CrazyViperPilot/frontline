@@ -17,10 +17,10 @@ import { dist } from './army/util.js';
 /** Reihenfolge der Ziele: bei Gleichstand gewinnt das frühere (feste Reihenfolge, deterministisch). */
 export const STRAT_GOAL_KEYS = ['defend', 'attack', 'expand', 'economy', 'tech', 'air'];
 /** Bereiche der Prioritäten in fester Reihenfolge (ai.stateValue). */
-export const STRAT_PRIO_KEYS = ['attack', 'reserve', 'fob', 'defense', 'research', 'air', 'city', 'train'];
+const STRAT_PRIO_KEYS = ['attack', 'reserve', 'fob', 'defense', 'research', 'air', 'city', 'train'];
 
 /** Profile: je Ziel Gewichte (w) und Faktoren (p). Heute nur `default`; STYLE ergänzt weitere aus js/data/ai.js. */
-export const STRAT_PROFILES = {
+const STRAT_PROFILES = {
   default: { expand: STRAT_EXPAND, economy: STRAT_ECONOMY, tech: STRAT_TECH, air: STRAT_AIR, attack: STRAT_ATTACK, defend: STRAT_DEFEND },
 };
 

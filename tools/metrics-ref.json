@@ -1,23 +1,23 @@
 {
  "3": [
   {
-   "steel": 1071,
-   "mun": 1894,
-   "trained": 62,
-   "kills": 69,
+   "steel": 1015,
+   "mun": 1377,
+   "trained": 55,
+   "kills": 75,
    "fobs": 1,
-   "cells": 271,
-   "houses": 1,
+   "cells": 206,
+   "houses": 2,
    "storms": 0,
    "workRoutes": 1,
-   "airDef": 1,
-   "points": 2,
+   "airDef": 0,
+   "points": 1,
    "strat": {
-    "switches": 3,
+    "switches": 4,
     "goals": {
-     "expand": 239.89999999999065,
+     "expand": 714.0000000000938,
      "defend": 85.99999999999939,
-     "tech": 574.100000000062
+     "tech": 99.9999999999986
     },
     "waves": 5,
     "fobWaves": 0
@@ -31,7 +31,6 @@
      "at",
      "commander",
      "engineer",
-     "flak",
      "flamer",
      "fobTruck",
      "ifv",
@@ -70,10 +69,8 @@
      "mdepot",
      "mun",
      "power",
-     "rail",
      "res",
      "road",
-     "station",
      "steel",
      "uni"
     ],
@@ -92,6 +89,7 @@
      "fortify",
      "fortifyHouse",
      "garrison",
+     "layMine",
      "load",
      "move",
      "pickup",
@@ -110,23 +108,23 @@
    }
   },
   {
-   "steel": 2441,
-   "mun": 5960,
-   "trained": 51,
-   "kills": 120,
+   "steel": 2562,
+   "mun": 5253,
+   "trained": 54,
+   "kills": 127,
    "fobs": 5,
-   "cells": 468,
+   "cells": 424,
    "houses": 3,
-   "storms": 0,
+   "storms": 8,
    "workRoutes": 2,
    "airDef": 0,
-   "points": 22,
+   "points": 23,
    "strat": {
-    "switches": 2,
+    "switches": 3,
     "goals": {
-     "expand": 226.8999999999914,
-     "tech": 302.00000000000017,
-     "attack": 371.1000000000159
+     "expand": 268.89999999999264,
+     "attack": 571.1000000000613,
+     "tech": 60.00000000000058
     },
     "waves": 6,
     "fobWaves": 0
@@ -243,22 +241,21 @@
    }
   },
   {
-   "steel": 1349,
-   "mun": 1993,
+   "steel": 1345,
+   "mun": 2001,
    "trained": 36,
    "kills": 26,
    "fobs": 2,
-   "cells": 356,
+   "cells": 365,
    "houses": 1,
    "storms": 0,
    "workRoutes": 0,
    "airDef": 0,
    "points": 1,
    "strat": {
-    "switches": 1,
+    "switches": 0,
     "goals": {
-     "expand": 288.8999999999972,
-     "tech": 611.1000000000704
+     "expand": 900.0000000001361
     },
     "waves": 1,
     "fobWaves": 0
@@ -377,22 +374,21 @@
    }
   },
   {
-   "steel": 1102,
-   "mun": 1748,
-   "trained": 28,
+   "steel": 1094,
+   "mun": 1703,
+   "trained": 33,
    "kills": 25,
    "fobs": 2,
-   "cells": 315,
+   "cells": 291,
    "houses": 2,
    "storms": 0,
    "workRoutes": 0,
    "airDef": 1,
    "points": 0,
    "strat": {
-    "switches": 2,
+    "switches": 0,
     "goals": {
-     "expand": 540.0000000000542,
-     "tech": 360.00000000001336
+     "expand": 900.0000000001361
     },
     "waves": 2,
     "fobWaves": 0

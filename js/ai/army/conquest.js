@@ -90,7 +90,7 @@ export const conquestMethods = {
     const outside = idle.filter((u) => !inSquare(g, u.x, u.y));
     if (outside.length) {
       const strength = outside.reduce((sum, u) => sum + unitVal(u), 0);
-      const need = this.cfg.attackStrength * Math.max(WAVE_MIN, 1 - (g.time - this.lastWave) / WAVE_PATIENCE);
+      const need = (this.cfg.attackStrength * Math.max(WAVE_MIN, 1 - (g.time - this.lastWave) / WAVE_PATIENCE)) / this.prio('attack'); // Strategie (AISTR)
       const goal = this.flagTarget(s.ax, s.ay);
       if (goal && strength >= need) {
         let go = outside;

@@ -78,7 +78,7 @@ Je neuem Feature eine Zeile mit höchstens 200 Zeichen ergänzen.
 | Wärmesuchraketen und Flares der Flugzeuge | `einheiten` | `game/heatseeker.js` | `game/combat.js`; Bild `render3d/fx3d.js` | `heatseeker` |
 | Luftschlag (Knopf im HUD, Taste H) | `stadt-luft` | `game/airstrike.js` | UI `hud/core.js`, `controller/modes.js` | `airstrike` |
 | Heliport als Landeplatz | `stadt-luft` | `game/helipad.js` | KI `ai/army/produce.js` | `helipad` |
-| KI allgemein | `ki` | `ai/ai.js` | – | `ai` |
+| KI, Strategieebene | `ki` | `ai/ai.js`, `strategy.js` | – | `ai`, `ai-strategie` |
 | Steuerung, Befehlskarte, HUD, Hilfe | `steuerung-oberflaeche` | `game/commands.js` | UI `ui/controller.js`, `ui/hud.js` | `commands` |
 | Untätige LKW (Taste V, Knopf „LKW“ mit Zahl) | `steuerung-oberflaeche` | `ui/controller.js` `idleTrucks` | `ui/input.js`, `ui/hud/core.js` | `untaetige-lkw` |
 | Wischleiste der Befehlskarte | `steuerung-oberflaeche` | `ui/hud/commands.js` | – | – |
@@ -109,7 +109,7 @@ Je neuem Feature eine Zeile mit höchstens 200 Zeichen ergänzen.
 | Nur 3D (Regel 12; Typen, Höhen, Pläne; WebGL2-Meldung `ui/menu/nowebgl.js`) | – | `render/milspec.js`, `cityspec.js`, `bigplan.js` | `mil3d.js` `BUILD3D` | `gebaeude-spec`, `nur3d` |
 | Fliegerhorst 3D (Stellplatz, Tower, Kerosintank, Munitionslager; Dach und Shelter halb durchsichtig) | `stadt-luft` | `render3d/airbase3d.js` | `town3d.js`, `render/bigplan.js` | `airbase3d` |
 | Baustellen und Ruinen 3D (Baustellen in 5 Abschnitten, Schutt, Ruinen, Wracks) | – | `render3d/site3d.js`, `rubble3d.js` | `town3d.js`, `render/citysite.js`, `render/isobuild.js` `rubblePlan` | `site3d` |
-| Schadensstufen 3D (Einschüsse, Ruß, Löcher, verkohlt; Ereignis Stufenwechsel) | `stadt-aussehen` | `render3d/damage3d.js` | `kit3d.js`, `town3d.js`, `renderer3d.js` | `zerstoerung3d` |
+| Schadensstufen 3D (Einschüsse, Ruß, Löcher, verkohlt) | `stadt-aussehen` | `render3d/damage3d.js` | `kit3d.js`, `town3d.js`, `renderer3d.js` | `zerstoerung3d` |
 | Zerstörung – Trümmer und Brand (Staub, Trümmer, Staubwalze, Wackeln, Stufe-3-Brand) | `stadt-aussehen` | `render3d/fx3d.js` `ruinBursts3d`, `stage3Fire3d` | `lights3d.js`, `camera3d.js`, `renderer3d.js` | `zerstoerung-truemmer` |
 | Props in 3D (Zäune, Mauern, Militär, Industrie, Autos, Bänke, Ballen, Kisten) | – | `render3d/props3d.js` | `renderer3d.js` `prop3d` | `props3d` |
 | Wetter in 3D (Regen, Schnee als Teilchen, nasser Boden und nasse Wege mit Glanz) | `wetter-forschung` | `render3d/weather3d.js` | `renderer3d.js` `weather3dPass`; `ways3d.js`; `render/weatherfx.js` | `weather3d`, `naesse3d` |

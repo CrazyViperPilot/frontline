@@ -71,15 +71,17 @@ Rahmen (Daniel, 2026-12-13): Simulation bleibt im Hauptthread (WORK No-Go), kein
 
 ## 5. KI-Zustand bei Aufnahme und Wiedergabe
 
-Heute: `stateSum(game)` enthält keinen KI-Zustand (das Spiel kennt seine KIs nicht); `test/golden.test.js` übergibt die KIs
+Vor AISTR: `stateSum(game)` enthielt keinen KI-Zustand (das Spiel kannte seine KIs nicht); `test/golden.test.js` übergibt die KIs
 (`stateValue(game, ais)`, nur deren Zufallszustand). Beim Abspielen entstehen die KIs aus denselben Startangaben (`start.ais`) bzw. mit
 Gedächtnis aus dem Startstand, also konsistent; eine Abweichung im KI-Gedächtnis zeigt sich aber erst, wenn sie das Spiel verändert.
 
-**Vertrag (umsetzen mit AISTR, dem ersten Paket mit eigenem KI-Zustand):**
+**Vertrag (umgesetzt mit AISTR, Daniel 2026-12-13: Selbstbindung statt Bindung in `main.js`/`createPlayback`):**
 1. Die KI liefert `ai.stateValue()` (R1–R4 gelten), `stateValue(game, ais)` nimmt je KI `[team, rng-Zustand, ai.stateValue()]`.
-2. `replay.js` bekommt eine Bindung Spiel → KIs außerhalb des Spielzustands (`WeakMap`, nicht im Spielstand). `main.js` bindet nach
-   `new Game` und nach `resumeGame`, `createPlayback` nach dem Aufbau; `stateSum(game)` nimmt die gebundenen KIs. Aufnahme und Wiedergabe
-   rechnen damit dieselbe Summe.
+   Liefert eine KI `null` (Leicht ohne Strategie), bleibt ihr Eintrag wie vorher nur der Zufallszustand (R3: Leicht-Prüfsummen gleich).
+2. `replay.js` hält eine Bindung Spiel → KIs außerhalb des Spielzustands (`WeakMap`, nicht im Spielstand; `bindAi`, `boundAis`).
+   **Jede KI bindet sich selbst:** im Konstruktor (neue Partie, `createPlayback`) und in `restoreMemory()` (nach `restoreGame`), je Team
+   höchstens eine, nach Team sortiert. `main.js` und `replayplay.js` binden nichts. `stateValue(game)` und `stateSum(game)` nehmen die
+   gebundenen KIs; Aufnahme und Wiedergabe rechnen damit dieselbe Summe.
 3. Jedes neue KI-Feld übersteht `snapshotGame`/`restoreGame` bitgleich und hat in `restoreMemory()` einen Standard für ältere Stände;
    deterministisch nur über `this.rng` und Spielzeit.
 4. STYLE: Profil als optionale Angabe in `start.ais[i]` (`{ team, difficulty, profile }`); fehlt sie, gilt das heutige Verhalten.

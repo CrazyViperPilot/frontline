@@ -1,8 +1,9 @@
-# Symbol-Index game (Teil 4 von 5, replay.js bis workshop.js)
+# Symbol-Index game (Teil 4 von 5, replay.js bis weather.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/game/`. Pfade relativ zu `js/game/`.
 
 ## replay.js (Fortsetzung)
+- replayError(head, version) – Kopf einer Datei prüfen: null, wenn sie in dieser Version abspielbar ist, sonst…
 - checkBody(body) – Aufbau einer Datei prüfen (nach replayError): wirft eine Meldung bei kaputtem I…
 
 ## replayplay.js (3.5 KB)
@@ -149,7 +150,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - fixWeather(game) – Spielstand laden: Wetterarten, die es nicht mehr gibt (Nebel bis Paket „Ohne We…
 - weatherSight(game) – Faktor der Sichtweite (1 ohne Wetter)
 - weatherSpeed(game, u) – Faktor des Tempos dieser Einheit: Bodenfahrzeuge bei Schnee und auf Winterboden…
-- setWeather(game, kind, season, christmas) – Test- und Debug-Hilfe: schaltet sofort auf dieses Wetter (ohne Übergang und Mel…
-
-## workshop.js (4.1 KB)
-- workshopUnit(u) – Fahrzeug, das in die Werkstatt darf: Boden, keine Infanterie

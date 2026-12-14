@@ -28,7 +28,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - shellEnemyRoads(s) – Straßenkrieg per Artillerie (Paket „KI-Pioniertechnik und Straßenkrieg“, nur Sc…
   - clearEnemyProps(s) – Gegnerische Feldstellungen räumen (Paket „KI-Pioniertechnik und Straßenkrieg“,…
 
-## build.js (35 KB)
+## build.js (36 KB)
 - buildMethods
   - place(type, x, y) – canPlace mit Budget; liefert das Ergebnis, wenn zulässig, sonst null
   - inCorridor(x, y)
@@ -61,7 +61,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - bridgeLayers(s) – Brückenleger (Paket „KI-Pioniertechnik und Straßenkrieg“, Flusskarten, Normal &…
   - excavators(s) – Bagger (Paket „KI-Pioniertechnik und Straßenkrieg“, Normal & Schwer, situativ):…
 
-## combat.js (13 KB)
+## combat.js (14 KB)
 - airReach (aus air.js)
 - needA10 (aus air.js)
 - combatMethods

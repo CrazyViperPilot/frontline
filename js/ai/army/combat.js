@@ -152,20 +152,22 @@ export const combatMethods = {
     }
 
     if (ammoOk) {
-      // Nur wer noch nicht in der Zone steht, zählt zur Welle (sonst gehen Nachrücker einzeln los, weil die Zonenbesatzung mitzählt).
-      const strength = idle.filter((u) => !inZone(u)).reduce((sum, u) => sum + (UNITS[u.type].cost.money || 0), 0);
-      // Wellenziel gegnerische FOB (Paket AISTR, STRAT_FOB_DIFFS, strategy.js fobWave): nur ein Teil (STRAT_FOB_SHARE) der freien Einheiten
-      // geht, und nur, wenn dieser Teil reicht; sonst gilt die Zonenwelle wie bisher
+      // Wellenziel gegnerische FOB (Paket AISTR, STRAT_FOB_DIFFS, strategy.js fobWave): Die Zone ist dann mit Überzahl gehalten; von allen
+      // freien Einheiten (auch in der Zone) geht ein Teil (STRAT_FOB_SHARE, die nächsten zur FOB), der Rest hält die Zone. Bis dieser Teil
+      // reicht, wartet die Zonenwelle (die Zone ist ohnehin gehalten).
       const fw = this.fobWave(s);
+      // Sonst zählt nur, wer noch nicht in der Zone steht (sonst gehen Nachrücker einzeln los, weil die Zonenbesatzung mitzählt).
+      const pool = fw ? idle : idle.filter((u) => !inZone(u));
+      const strength = pool.reduce((sum, u) => sum + (UNITS[u.type].cost.money || 0), 0);
       const fob = !!fw && strength * STRAT_FOB_SHARE >= fw.need;
       if (fob) {
         tx = fw.fob.x;
         ty = fw.fob.y;
       }
-      const need = fob ? fw.need : this.waveNeed(inside);
-      const ready = fob || strength >= need || (z.owner === -1 && strength >= WAVE_NEUTRAL * need);
+      const need = fw ? fw.need : this.waveNeed(inside);
+      const ready = fw ? fob : strength >= need || (z.owner === -1 && strength >= WAVE_NEUTRAL * need);
       if (ready) {
-        let go = idle.filter((u) => !inZone(u));
+        let go = pool.slice();
         // Reserve: die Einheiten nahe der Hauptstadt bleiben zur Verteidigung zurück (die große Startarmee rückt trotzdem aus)
         if (s.home && go.length >= RESERVE_FROM) {
           go.sort((a, b) => dist(a.x, a.y, s.ax, s.ay) - dist(b.x, b.y, s.ax, s.ay));

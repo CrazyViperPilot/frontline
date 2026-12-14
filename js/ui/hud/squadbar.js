@@ -1,9 +1,11 @@
 // HUD, Verbandsleiste und Verbandskarte (Paket GRP, UX-Vertrag frontline6-ux.md §3–§5): je belegtem Platz ein Chip links am Rand
 // (Ziffer, Typzeichen, Stärkebalken, bei Verbänden Status mit Farbe und Zeichen, Hinweispunkt), Plus-Chip auf Touch, Menü per Rechtsklick
 // oder Halten (BALANCE.squad.holdMs), Verbandskarte statt Infofeld. Methoden der Klasse Hud (core.js) über Object.assign (squadMethods).
-// Zahnrad-Chip und Automatik-Zeile gehören dem Paket AUTO (nicht gebaut). Beim Ansehen eines Replays nur lesend (watchOnly).
+// Das Zahnrad öffnet die armeeweite Routineautomatik. Beim Ansehen eines Replays nur lesend (watchOnly).
 import { BALANCE } from '../../data/balance.js';
 import { lacksAmmo } from '../../game/entities.js';
+import { ARMY_AUTO, SQUAD_AUTO, squadAutoBlock } from '../../game/automation.js';
+import { armyAutoButton, autoButton, toggleArmyAuto } from '../autocontrol.js';
 import { SQUAD_STATUS, squadMembers } from '../../game/squads.js';
 import { FORMATION_NAMES } from '../../game/formation.js';
 import { esc, bar, pct, COLOR } from './common.js';
@@ -38,6 +40,18 @@ export const squadBarMethods = {
     this.sqMenu.className = 'sq-menu';
     this.sqMenu.hidden = true;
     this.root.appendChild(this.sqMenu);
+    this.autoPanel = document.createElement('div');
+    this.autoPanel.className = 'sq-menu auto-panel';
+    this.autoPanel.hidden = true;
+    this.autoPanel.setAttribute('role', 'dialog');
+    this.autoPanel.setAttribute('aria-label', 'Automatik');
+    this.root.appendChild(this.autoPanel);
+    this.root.addEventListener('contextmenu', this.autoTip = (e) => {
+      const button = e.target.closest('.auto-toggle.off');
+      if (!button) return;
+      e.preventDefault();
+      this.controller.message(button.title);
+    });
     this.sqWin = null; // Telefon: ganze Verbandskarte als Fenster (Platz) oder null
     const clearHold = () => {
       if (this.sqHold) clearTimeout(this.sqHold.timer);
@@ -71,12 +85,20 @@ export const squadBarMethods = {
       },
       outside: (e) => {
         if (!this.sqMenu.hidden && !this.sqMenu.contains(e.target) && !e.target.closest?.('[data-slot]')) this.closeSquadMenu();
+        if (!this.autoPanel.hidden && !this.autoPanel.contains(e.target) && !e.target.closest?.('[data-act=auto-panel]')) this.autoPanel.hidden = true;
       },
       key: (e) => {
         if (e.target?.matches?.('[data-sqname]') && e.key === 'Enter') {
           e.preventDefault();
           this.commitRename(e.target);
         } else if (e.key === 'Escape' && !this.sqMenu.hidden) this.closeSquadMenu();
+        else if (e.key === 'Escape' && !this.autoPanel.hidden) {
+          e.preventDefault();
+          e.stopPropagation();
+          this.autoPanel.hidden = true;
+          this.updateSquadBar();
+          this.sqBar.querySelector('[data-act=auto-panel]')?.focus();
+        }
       },
     };
     bar.addEventListener('pointerdown', this.sqH.down);
@@ -92,11 +114,13 @@ export const squadBarMethods = {
     clearTimeout(this.sqHold?.timer);
     document.removeEventListener('pointerdown', this.sqH.outside, true);
     document.removeEventListener('keydown', this.sqH.key);
+    this.root.removeEventListener('contextmenu', this.autoTip);
   },
 
   /** Hinweispunkt (UX §3): geschwächt ohne Auffüllen, ein Mitglied ohne Munition oder Mitglieder mit Einzelbefehl. */
   squadNeedsCare(sq, units) {
-    return sq.status === 'weak' || sq.manual.length > 0 || units.some((u) => u.weapons.length && lacksAmmo(u));
+    const paused = this.game.teams[sq.team]?.auto?.paused;
+    return (sq.status === 'weak' && (!sq.auto?.refill || paused)) || sq.manual.length > 0 || units.some((u) => u.weapons.length && lacksAmmo(u));
   },
 
   /** Ein Chip der Leiste. */
@@ -137,12 +161,56 @@ export const squadBarMethods = {
     if (c.canPlus() && window.matchMedia?.('(any-pointer: coarse)').matches) {
       html += '<button type="button" class="chip plus" data-act="slotplus" title="Auswahl als Gruppe speichern (wie Strg+Ziffer)" aria-label="Auswahl als Gruppe speichern">＋</button>';
     }
+    const led = slots.filter((s) => s.squad);
+    const attention = led.filter((s) => this.squadNeedsCare(s.squad, squadMembers(this.game, s.squad)));
+    if (led.length && !c.watchOnly) {
+      html += `<button type="button" class="chip auto-chip" data-act="auto-panel" aria-expanded="${!this.autoPanel.hidden}" title="Automatik" aria-label="Automatik${attention.length ? `, ${attention.length} Verbände brauchen Aufmerksamkeit` : ''}">⚙${attention.length ? ` <small>${attention.length}</small>` : ''}</button>`;
+    } else this.autoPanel.hidden = true;
     if (html !== this.sqBarHtml) {
       this.sqBarHtml = html;
       this.sqBar.innerHTML = html;
       this.root.classList.toggle('has-slots', !!html);
     }
+    if (!this.autoPanel.hidden) this.updateAutoPanel(attention);
     if (this.sqWin !== null && !c.squadAt(this.sqWin)) this.closeSquadWindow();
+  },
+
+  updateAutoPanel(attention) {
+    const { team } = this.controller;
+    const items = Object.entries(SQUAD_AUTO).map(([key, label]) =>
+      `<div class="auto-mass"><span>${label}</span><button type="button" class="btn-sm" data-act="squad-auto" data-key="${key}" data-on="true" aria-label="${label}: alle an">alle an</button><button type="button" class="btn-sm" data-act="squad-auto" data-key="${key}" data-on="false" aria-label="${label}: alle aus">alle aus</button></div>`).join('');
+    const hints = attention.map(({ n, squad }) =>
+      `<button type="button" class="btn-sm" data-act="auto-attention" data-slot="${n}" title="${esc(squad.name)}">${n}</button>`).join('');
+    const html = `<div class="auto-head"><b>Automatik</b><button type="button" class="btn-sm" data-act="auto-panel" aria-label="Schließen">✕</button></div>
+      ${armyAutoButton(this.game, team, 'paused')}
+      <div class="small muted">Für alle geführten Verbände</div>${items}
+      <div class="small muted">Für die ganze Armee</div>${Object.keys(ARMY_AUTO).map((key) => armyAutoButton(this.game, team, key)).join('')}
+      ${hints ? `<div class="auto-hints"><span>Braucht Aufmerksamkeit</span>${hints}</div>` : ''}`;
+    if (this.autoPanel.autoHtml !== html) {
+      this.autoPanel.autoHtml = html;
+      this.autoPanel.innerHTML = html;
+    }
+  },
+
+  autoAction(button) {
+    const c = this.controller;
+    if (c.watchOnly) return;
+    const { act, key, slot, on } = button.dataset;
+    if (act === 'auto-panel') this.autoPanel.hidden = !this.autoPanel.hidden;
+    else if (act === 'auto-attention') {
+      this.autoPanel.hidden = true;
+      return this.slotClick(Number(slot), false);
+    } else if (act === 'army-auto') {
+      toggleArmyAuto(this.game, c.team, key, (text) => c.message(text));
+    } else {
+      const sq = slot === undefined ? null : c.squadAt(Number(slot));
+      const next = sq ? !sq.auto?.[key] : on === 'true';
+      if (sq && next && button.getAttribute('aria-disabled') === 'true') return c.message(button.title);
+      const cmd = { type: 'squadAuto', key, on: next };
+      if (sq) cmd.slot = sq.slot;
+      if (c.issue(cmd).ok) c.message(`Automatik ${SQUAD_AUTO[key]}: ${sq?.name ?? 'alle Verbände'} ${next ? 'an' : 'aus'}`);
+    }
+    this.refresh();
   },
 
   /** Klick auf einen Chip: wählen (Shift: dazu), zweimal = Kamera hin. */
@@ -273,10 +341,16 @@ export const squadBarMethods = {
     const ammo = all.filter((u) => u.def.ammoMax > 0).map((u) => Math.max(0, Math.min(1, u.ammo / u.def.ammoMax)));
     const fuel = all.filter((u) => u.def.fuelMax > 0).map((u) => Math.max(0, Math.min(1, u.fuel / u.def.fuelMax)));
     const aboard = sq.ids.length - all.length;
+    const marks = Object.entries(SQUAD_AUTO).map(([key, label]) => `${label}: ${sq.auto?.[key] ? 'an' : 'aus'}`).join(', ');
+    const compactAuto = `<span class="sq-auto-compact" aria-label="${marks}">${Object.keys(SQUAD_AUTO).map((key) => sq.auto?.[key] ? '●' : '○').join(' ')}</span>`;
+    const autoRow = Object.entries(SQUAD_AUTO).map(([key, label]) => {
+      const on = !!sq.auto?.[key];
+      return autoButton(label, on, `data-act="squad-auto" data-key="${key}" data-slot="${n}"`, on ? '' : squadAutoBlock(this.game, sq, key), ro);
+    }).join('');
     const head =
       `<div class="sq-head"><b>${n} · ${esc(sq.name)}</b>${btn('rename', '✎', 'Umbenennen')}` +
       `<span class="sq-st st-${sq.status}">${STATUS_GLYPH[sq.status]} ${SQUAD_STATUS[sq.status]}</span>` +
-      `<span class="sq-n">${sq.ids.length}/${sumTarget(sq)}</span>${ro ? '' : `<button type="button" class="btn-sm sq-more" data-act="sq" data-sq="open" data-slot="${n}" aria-label="Ganze Verbandskarte">⋯</button>`}</div>`;
+      `<span class="sq-n">${sq.ids.length}/${sumTarget(sq)}</span>${compactAuto}${ro ? '' : `<button type="button" class="btn-sm sq-more" data-act="sq" data-sq="open" data-slot="${n}" aria-label="Ganze Verbandskarte">⋯</button>`}</div>`;
     return (
       `<div class="sqcard">${head}<div class="sq-body">` +
       `<div class="sq-comp small">${comp || 'keine Sollstärke'}</div>` +
@@ -284,6 +358,7 @@ export const squadBarMethods = {
       supply('Munition', ammo, COLOR.ammo) +
       supply('Treibstoff', fuel, COLOR.fuel) +
       (sq.manual.length ? `<div class="small warn">${sq.manual.length} ${sq.manual.length === 1 ? 'Einheit' : 'Einheiten'} manuell ${btn('recall', 'Zurückholen')}</div>` : '') +
+      `<div class="sq-auto-line"><span>Automatik</span>${autoRow}</div>` +
       `<div class="sq-btns">${btn('now', 'Soll = jetzt', 'Sollstärke auf die Zusammensetzung jetzt setzen')}${btn('group', 'Gruppe statt Verband')}${btn('disband', 'Auflösen')}</div>` +
       `</div></div>`
     );

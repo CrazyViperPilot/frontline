@@ -1,8 +1,7 @@
 # Feature-Landkarte
 
-Ausgelagert aus `ARCHITEKTUR.md` §9 (Platz; Test `test/featuremap.test.js`: höchstens 20 000 Bytes, 250 Zeichen je Zeile).
-Wo jedes Feature liegt. Werte: Tabelle „Wo ändere ich was?“ in `docs/wo-aendern.md` und das Inhaltsverzeichnis in `js/data/balance.js`. Dateilisten je Ordner: `CLAUDE.md` im Ordner (`ARCHITEKTUR.md` §7).
-Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Datei, Hauptmodul, Test).
+Ergänzung zu `ARCHITEKTUR.md` §9. Spielwerte stehen in `docs/wo-aendern.md`, Dateilisten in der jeweiligen `CLAUDE.md`.
+Je neuem Feature eine Zeile mit höchstens 200 Zeichen ergänzen.
 
 | Feature | PRD (`docs/prd/<name>.md`) | Hauptmodul (unter `js/`, sonst ab Wurzel) | Weitere | Test (`test/<name>.test.js`) |
 |---|---|---|---|---|
@@ -19,6 +18,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Bauen, Reparieren, neue FOBs | `ressourcen-bau` | `game/construction.js` | KI `ai/army/build.js`; UI `ui/controller.js` | `game-bau` |
 | Hauptstadt als Regierungsgebäude | `ressourcen-bau` | `render/govquarter.js` | Bild `render/cityhall.js` | `govquarter` |
 | Bewegung, Wegsuche, Raster | – | `game/movement.js` | `game/pathplan.js` | `path`, `pathplan`, `movement` |
+| Routineautomatik | `verbaende` | `game/automation.js` | `ui/hud/squadbar.js`, `ui/autocontrol.js` | `auto` |
 | Formationen, Verbände | `verbaende` | `game/squads.js` | `game/formation.js` | `formation`, `squads` |
 | Kampf, Waffen, Schaden, Treffer | `einheiten` | `game/combat.js` | Bild `render/fx.js` | `hits`, `fx` |
 | Flugabwehr (Flak, SAM, Phalanx) | `einheiten` | `game/combat.js` | KI `ai/army/produce.js`; Bild `render3d/mil3d.js` | `airdefense`, `aiair` |

@@ -179,6 +179,7 @@ export class Hud {
         this.controller.plusGroup();
         this.refresh();
       } else if (act.dataset.act === 'sq') this.squadAction(act.dataset.sq, Number(act.dataset.slot));
+      else if (['auto-panel', 'auto-attention', 'squad-auto', 'army-auto'].includes(act.dataset.act)) this.autoAction(act);
       else if (act.dataset.act === 'speed') this.app.cycleSpeed?.();
       else if (act.dataset.act === 'pause') this.app.togglePause?.();
       else if (act.dataset.act === 'help') this.app.toggleHelp?.();

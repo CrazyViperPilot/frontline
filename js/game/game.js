@@ -13,7 +13,7 @@ import { updateCity } from './city/economy.js';
 import { cityNoise } from './city/state.js';
 import { cityTrainers } from './city/query.js';
 import { depotCell } from './city/cells.js';
-import { updateMovement, nearestPassable, separate } from './movement.js';
+import { updateMovement, nearestPassable, separate, setIdle } from './movement.js';
 import { updateCombat } from './combat.js';
 import { enemiesOf } from './teams.js';
 import { MODES, modeOf } from './modes.js';
@@ -28,6 +28,7 @@ import { createProps, updateProps, concealed, initPropIntel, updatePropIntel } f
 import { createScars, updateScars, updateScarIntel, addUnitWreck, addBuildingWreck, clearWrecksUnder } from './scars.js';
 import { createAnimals, updateAnimals } from './animals.js';
 import { updateFormations } from './formation.js';
+import { updateAutomation } from './automation.js';
 import { updateSquads, noteSquadOrder } from './squads.js';
 import { updateCommanders, commanderFallen } from './commander.js';
 import { createWeather, updateWeather, fixWeather } from './weather.js';
@@ -631,8 +632,15 @@ export class Game {
         if (!(ids.length && !e && ids.every((u) => u.def.highAlt))) return fail('Gesperrtes Viertel eines anderen Spielers');
       }
     }
-    if (this.squads.length) noteSquadOrder(this, team, cmd); // Verbände: Einzelbefehl markiert Mitglieder als „manuell“ (squads.js)
-    return c.run(this, team, cmd);
+    if (!this.squads.length) return c.run(this, team, cmd);
+    noteSquadOrder(this, team, cmd); // Auch verschachtelte Befehle markieren Mitglieder in der Replay-Reihenfolge.
+    const trips = Array.isArray(cmd.ids) ? this.ownUnits(team, cmd.ids).filter((u) => u.order.auto).map((u) => [u, u.order]) : [];
+    const result = c.run(this, team, cmd);
+    if (result.ok) for (const [u, order] of trips) if (u.order === order) {
+      if (cmd.queue) delete u.order.auto; // Wegpunkte übernehmen den laufenden Marsch.
+      else setIdle(u);
+    }
+    return result;
   }
 
   ownUnits(team, ids = []) {
@@ -862,6 +870,7 @@ export class Game {
     this.ageEffects(dt);
     this.cleanup();
     updateSquads(this); // Verbände: Tote fallen heraus, Status neu (Paket GRP)
+    updateAutomation(this); // Schalter werden über Befehle aufgezeichnet, Routineaufträge entstehen hier.
     updateScars(this);
     if (this.winner === null) this.checkElimination();
     this.pathWork = 0; // Wegbudget (pathplan.js): gilt für KI-Befehle und Simulation bis zum Ende des nächsten Schritts

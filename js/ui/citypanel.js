@@ -2,6 +2,7 @@
 // Mit einem Finger oder der linken Maustaste zieht man auf der Karte ein Rechteck (Input ruft begin/move/end), zwei Finger
 // schieben und zoomen weiter. Das Spiel läuft weiter. Liest game.city und ändert es nur über game.issue(team, { type: 'city', … }).
 // Dazu das Marktmenü (MarketPanel, seit v4.94): Fenster zum Handeln, geöffnet über Geldanzeige, Markt-Auswahl oder „Handel“.
+import { renderArmyAuto, toggleArmyAuto } from './autocontrol.js';
 import { CITY } from '../data/city.js';
 import { BALANCE } from '../data/balance.js';
 import { cellAt, sizeOf, bigAnchorAt } from '../game/city/cells.js';
@@ -43,6 +44,7 @@ export class CityPanel {
     root.className = 'city-bar';
     root.hidden = true;
     root.innerHTML = `
+      <div class="city-auto" data-city-auto></div>
       <div class="city-tools">${TOOL_GROUPS.map(([group, tools]) => `<div class="ctool-head">${group}</div>${tools.map((k) => {
         const n = k === 'erase' ? 1 : sizeOf(k);
         const price = k === 'erase' ? 'gratis' : [CITY.cost[k] ? `${CITY.cost[k]} G` : '', CITY.costBm[k] ? `${CITY.costBm[k]} BM` : '', n > 1 ? `${n}×${n}` : ''].filter(Boolean).join(' + ').replace(/ \+ (\d+×)/, ' · $1');
@@ -55,6 +57,10 @@ export class CityPanel {
     this.root = root;
     this.strip = strip;
     root.addEventListener('click', (e) => {
+      if (e.target.closest('[data-act=army-auto]')) {
+        toggleArmyAuto(this.game, this.team, 'city', this.onMessage);
+        return this.update(true);
+      }
       if (e.target.closest('[data-close]')) this.toggle(false);
       if (e.target.closest('[data-fold]')) this.fold(true);
       if (e.target.closest('[data-show]')) {
@@ -154,6 +160,7 @@ export class CityPanel {
     if (!force && now - (this.last || 0) < 250) return;
     this.last = now;
     const g = this.game;
+    renderArmyAuto(this.root.querySelector('[data-city-auto]'), g, this.team, 'city');
     const s = g.city[this.team].stats;
     const m = g.mainFob(this.team);
     const fled = s.fled ? ` (${fmt(s.fled)} geflohen)` : '';

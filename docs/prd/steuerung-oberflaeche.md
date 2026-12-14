@@ -16,6 +16,7 @@
 | Rechtsklick | Bewegen (**Shift + Rechtsklick** = Wegpunkt anhängen, bis `BALANCE.move.maxQueue`; dezente Wegpunkt-Linie im 3D-Overlay; normaler Klick leert die Warteschlange); auf Gegner = Angreifen; Gebäude gewählt = Sammelpunkt; (weiter unten) |
 | Kaserne oder Fabrikhalle gewählt | **G Sammelpunkt** (Knopf der Befehlskarte, auch per Touch, wo es keinen Rechtsklick gibt): danach Stelle auf der Karte antippen bzw. anklicken, neue Bodeneinheiten fahren dorthin; Heliport und Stellplatz haben den Knopf nicht |
 | A + Linksklick | Angriffsbewegung (**Shift** = Wegpunkt anhängen); auf eine intakte Brücke = sie beschießen, bis sie einstürzt (§7, nur so greift jemand eine Brücke an) |
+| Verbandskarte und Zahnrad-Chip | Auffüllen, Reparatur und LKW-Nachschub einzeln schalten. Zahnrad ab dem ersten geführten Verband mit Massenschaltern, Pause und armeeweiten Routinen. |
 | S | Stopp |
 | F (Einheiten gewählt) | **Formation** wechseln (nach Age of Empires II): Locker → Linie → Keil → Kolonne; gilt für alle folgenden Marsch- und Angriffsbefehle (Rechtsklick/Tippen und A), ab zwei Bodeneinheiten ([verbaende.md](verbaende.md)) |
 | B | Baumenü (Baufahrzeug: alles, Soldaten: nur Mauer/Tor); darin E Mauer, R Tor, T Mörser, Z Flugabwehr, C Phalanx, F Gefechtsturm, X Bohrer · FOBs baut das FOB-Fahrzeug (D) |
@@ -62,6 +63,7 @@
 - **LKW gewählt:** Ladung Q Gemischt (alle drei Sorten; alle drei Sorten-Knöpfe leuchten mit; nochmaliges Drücken schaltet auf Munition + Treibstoff) /
   W Baumaterial / E Munition / R Treibstoff als Umschalter: jede Taste schaltet nur ihre Sorte an oder ab,
   ohne die anderen zu ändern (z. B. E + R: Munition und Treibstoff, je zur Hälfte geladen; die Art heißt `bm+mun`, `bm+fuel` oder `mun+fuel`)
+
 
 ## 9. Oberfläche
 

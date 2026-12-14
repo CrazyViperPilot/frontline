@@ -260,6 +260,10 @@ function park(game, u, e) {
 /** Neue F-16 aus der Ausbildung (economy.js): steht gleich auf ihrem Platz am Stellplatz. */
 export function parkNew(game, u, e) {
   u.jet = { home: e.id, ready: false, warned: false };
+  if (game.teams[u.team].auto?.airAlert === false) {
+    u.jet.alert = false;
+    u.jet.autoDefault = true;
+  }
   park(game, u, e);
   u.jet.ready = isFull(u);
 }

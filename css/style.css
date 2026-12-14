@@ -1061,3 +1061,19 @@ body.flow-open .flow-fab { background: #2e372e; }
   .sq-more { display: inline-flex; }
   .hud.sq-win.sq-card .sel { position: fixed; z-index: 30; left: 50%; top: calc(var(--top-h) + 6px); transform: translateX(-50%); width: min(420px, calc(100% - 24px)); height: auto; max-height: calc(100dvh - var(--top-h) - 16px); margin: 0; background: #141814f4; border: 1px solid var(--accent); border-radius: 10px; }
 }
+
+/* Automatik in der Verbandsleiste, Verbandskarte und an den Fachfenstern. */
+.auto-panel { left: 60px; top: 50%; transform: translateY(-50%); width: min(300px, calc(100vw - 72px)); max-height: 78dvh; overflow-y: auto; }
+.auto-head, .auto-mass, .auto-hints, .sq-auto-line { display: flex; align-items: center; gap: 5px; }
+.auto-head, .auto-mass { justify-content: space-between; }
+.auto-mass span { flex: 1; }
+.auto-panel .auto-toggle, .city-auto .auto-toggle, .rs-side .auto-toggle { width: 100%; }
+.auto-toggle[aria-pressed=true] span { color: #b6de80; }
+.auto-toggle.off { opacity: .6; }
+.sq-auto-line { flex-wrap: wrap; margin: 4px 0; }
+.sq-auto-line > span { font-size: 11px; }
+.sq-auto-compact { display: none; }
+.city-auto { flex: none; }
+@media (max-height: 520px) {
+  .hud.sq-card:not(.sq-win) .sq-auto-compact { display: inline; }
+}

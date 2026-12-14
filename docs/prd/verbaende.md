@@ -48,3 +48,14 @@ niedrigster Wert), „manuell“ mit „Zurückholen“, Knöpfe „Soll = jetzt
 an alle hebt das auf, ebenso „Zurückholen“ (sie marschieren zum Verband). Menü (Rechtsklick bzw. Halten): Verband führen, Umbenennen, Auswahl hinzufügen,
 Mit Auswahl ersetzen, Soll = jetzt, Zurückholen, Gruppe statt Verband, Auflösen. Beim Ansehen eines Replays zeigt die Leiste die Verbände nur an.
 Befehle `squadForm` … `squadDisband` (ARCHITEKTUR §6), `js/game/squads.js`, `js/ui/hud/squadbar.js`.
+
+### Routineautomatik
+
+In der Verbandskarte sind Auffüllen, Reparatur und Nachschub zunächst aus.
+Die Ausbildung füllt die Sollstärke, Bodenfahrzeuge fahren bei niedrigem Zustand zur Reparatur, LKW des Verbands liefern bei Mangel Munition und Treibstoff.
+Einzelbefehle haben bis zum Zurückholen oder zum Verbandsbefehl Vorrang. Ausgegraute Schalter nennen den Grund.
+
+Das Zahnrad in der Verbandsleiste bietet „Alle Automatiken anhalten“, Massenschalter und drei armeeweite Schalter.
+Forschung weiterführen steht zusätzlich im Forschungsfenster, Stadtprioritäten im Stadt-Baumodus und Luftbereitschaft neuer Jets in der Befehlskarte am Fliegerhorst.
+Die bestehende Jet-Bereitschaft ist als Vorgabe an. Die Pause erhält die Einstellungen. Spielstand und Replay enthalten die Schalter und ihren Simulationszustand.
+[Regeln und Grenzen der Routineautomatik](../superpowers/specs/frontline6-auto.md).

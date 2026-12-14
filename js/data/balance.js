@@ -913,6 +913,13 @@ export const BALANCE = {
     holdMs: 500, // Touch: so lange einen Chip halten öffnet das Menü des Platzes (ms)
     plusMin: 2, // Plus-Chip (Touch) ab so vielen gewählten eigenen Einheiten
   },
+  // Routineautomatik (AUTO): optionale Hilfen für geführte Verbände und die Armee.
+  auto: {
+    every: 2, // Sekunden zwischen Entscheidungen der Routineautomatik
+    repairBelow: 0.55, // Bodenfahrzeug fährt bei weniger als 55 % Lebenspunkten zur Reparatur
+    supplyBelow: 0.30, // Nachschub für weniger als 30 % Munition oder Treibstoff
+    cityLowStock: 200, // Vorrat unter diesem Wert erhält bei knapper Kasse zuerst Rohwaren
+  },
   menuDefaults: { conquest: true, opponents: 1, difficulty: 'normal', weather: 'random', research: true, river: true, buildRules: true }, // buildRules: Baugebiet der Stadt (seit v5.78)
   resNames: { money: 'Geld', bm: 'Baumaterial', mun: 'Munition', fuel: 'Treibstoff' },
   teamNames: ['Blau', 'Rot', 'Grün', 'Gelb'], // Team 2 und 3 nur im Modus Eroberung (bis zu 4 Spieler)

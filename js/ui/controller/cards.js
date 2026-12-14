@@ -1,6 +1,8 @@
 // Spieler-Steuerung, Befehlskarte: Einträge je Auswahl und Gebäude, Gründe für gesperrte Einträge (Geld, Lager, Ausbildung).
 // Methoden der Klasse Controller (js/ui/controller.js), eingehängt über Object.assign. Kein DOM.
 
+import { armyAutoOn } from '../../game/automation.js';
+import { toggleArmyAuto } from '../autocontrol.js';
 import { freePop, crewOf } from '../../game/city/query.js';
 import { KINDS as CITY_KINDS } from '../../data/citykinds.js';
 import { trainCheck, standsOf, standRoute } from '../../game/aircraft.js';
@@ -534,7 +536,15 @@ export const cardMethods = {
       const stands = standsOf(g, this.team).filter((s) => key == null || standRoute(g, s)?.rw.key === key);
       const ids = new Set(stands.map((s) => s.id));
       const jets = g.units.filter((u) => u.alive && u.team === this.team && ids.has(u.jet?.home));
+      const alert = armyAutoOn(g, this.team, 'airAlert');
       card.push(
+        entry(`Luftbereitschaft neuer Jets ${alert ? '●' : '○'}`, '', {
+          active: alert,
+          enabled: !this.watchOnly,
+          reason: 'Replay: nur Anzeige',
+          tip: 'Neue Jets mit oder ohne Alarmbereitschaft ausbilden. Q schaltet die Bereitschaft einzelner Jets.',
+          action: () => toggleArmyAuto(g, this.team, 'airAlert', (text) => this.message(text), (cmd) => this.issue(cmd)),
+        }),
         entry('Staffel', 'W', {
           tip: `Alle ${jets.length} Flugzeuge dieses Fliegerhorsts wählen (W); Befehl = Start (Rollen zur Bahn, Startlauf), sobald betankt; Landen (L) oder Rechtsklick auf einen eigenen Stellplatz = landen`,
           enabled: jets.length > 0,

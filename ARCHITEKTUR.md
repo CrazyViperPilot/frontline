@@ -64,8 +64,9 @@ Die Reihenfolge ist Absicht; ein neues System kommt an die Stelle, deren Ergebni
 | 15 | `updateHot` | `hotzone.js` | Hot Zone wandern lassen, Bohrer |
 | 16 | `smoothIncome` | `economy.js` | geglättete Einkommensanzeige |
 | 17 | Nebel je Team (alle `BALANCE.fogInterval` s, Team 1 einen halben Takt versetzt) | `fog.js` | Sicht je Team |
-| 18 | `updateAnimals`, `ageEffects`, `cleanup`, `updateSquads`, `updateScars` | `animals.js`, `game.js`, `squads.js`, `scars.js` | Tiere, Effekte altern, Tote entfernen (Wracks, Ereignisse), Verbände (Tote fallen heraus, Status), Narben |
-| 19 | `checkElimination` | `game.js` (ruft `mode.checkEnd`) | klassisch: Fällt die Hauptstadt eines Teams, endet die Partie; Eroberung: Ausscheiden bei Fall der Hauptstadt oder 0 Tickets, Partie endet, wenn ein Team übrig bleibt |
+| 18 | `updateAnimals`, `ageEffects`, `cleanup`, `updateSquads` | `animals.js`, `game.js`, `squads.js` | Tiere, Effekte, Tote entfernen, Verbandsstatus |
+| 19 | `updateAutomation`, `updateScars` | `automation.js`, `scars.js` | Routineautomatik, Narben |
+| 20 | `checkElimination` | `game.js` (ruft `mode.checkEnd`) | klassisch: Fällt die Hauptstadt eines Teams, endet die Partie; Eroberung: Ausscheiden bei Fall der Hauptstadt oder 0 Tickets, Partie endet, wenn ein Team übrig bleibt |
 
 Schritt 3a im Einzelnen (Phasen, Einfuhr, Ketten und Pendler über `transport.js`): `docs/architektur/stadt.md`.
 
@@ -159,6 +160,8 @@ Neue Befehle: Rezept `docs/rezepte/neuer-befehl.md`.
 | `rally` | `buildingId, x, y` | `cmd/units.js` `cmdRally` | Sammelpunkt |
 | `spawnAt` | `buildingId, flag` (Nummer einer eigenen Flagge oder `null`) | `cmd/units.js` `cmdSpawnAt` | Eroberung: neue Bodeneinheiten des Gebäudes erscheinen an dieser Flagge (`null`: am Gebäude) |
 | `demolish` | `buildingId` | `cmd/build.js` `cmdDemolish` | Gebäude abreißen |
+| `squadAuto` | `slot?, key, on` | `automation.js` `cmdSquadAuto` | Auffüllen, Reparatur oder Nachschub für einen oder alle geführten Verbände schalten |
+| `armyAuto` | `key, on` | `automation.js` `cmdArmyAuto` | Anhalten, Jet-Bereitschaft neuer Jets, Forschung oder Stadtprioritäten schalten |
 | `squadForm` | `slot, ids, name?` | `squads.js` `cmdSquadForm` | Verband führen (Paket GRP): Verband auf Platz 0–9, Sollstärke = Zusammensetzung jetzt; eine Einheit gehört höchstens einem Verband an |
 | `squadMembers` | `slot, ids, op` (`set`, `add`, `remove`) | `squads.js` `cmdSquadMembers` | Mitglieder ersetzen, hinzufügen, entfernen; Sollstärke bleibt |
 | `squadRename` | `slot, name` | `squads.js` `cmdSquadRename` | umbenennen (höchstens `BALANCE.squad.nameMax` Zeichen, leer = „Verband n“) |

@@ -78,13 +78,15 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - renderMsgs()
   - expire(now)
 
-## squadbar.js (14 KB)
+## squadbar.js (18 KB)
 - squadBarMethods
   - initSquadBar()
   - destroySquadBar()
   - squadNeedsCare(sq, units) – Hinweispunkt (UX §3): geschwächt ohne Auffüllen, ein Mitglied ohne Munition ode…
   - chipHtml(slot, cur) – Ein Chip der Leiste
   - updateSquadBar()
+  - updateAutoPanel(attention)
+  - autoAction(button)
   - slotClick(n, shift) – Klick auf einen Chip: wählen (Shift: dazu), zweimal = Kamera hin
   - openSquadMenu(n, chip) – Menü eines Platzes (Rechtsklick bzw. Halten); beim Ansehen eines Replays keines
   - closeSquadMenu()

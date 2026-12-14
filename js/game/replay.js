@@ -6,6 +6,7 @@
 // replayError, checkBody.
 import { BALANCE } from '../data/balance.js';
 import { digest } from '../core/digest.js';
+import { automationValue } from './automation.js';
 import { squadsValue } from './squads.js';
 
 /** Format der Replay-Datei; bei inkompatibler Änderung des Dateiaufbaus erhöhen (ältere Dateien werden dann abgelehnt). */
@@ -43,6 +44,8 @@ export function stateValue(game, ais = []) {
   };
   const squads = squadsValue(game); // Verbände (Paket GRP): nur wenn es welche gibt, sonst bleibt die Prüfsumme gleich (R3)
   if (squads) v.squads = squads;
+  const auto = automationValue(game);
+  if (auto) v.auto = auto;
   return v;
 }
 

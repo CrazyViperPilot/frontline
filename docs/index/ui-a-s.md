@@ -1,8 +1,14 @@
-# Symbol-Index ui (Teil 1 von 2, citypanel.js bis saves.js)
+# Symbol-Index ui (Teil 1 von 2, autocontrol.js bis saves.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/ui/`. Pfade relativ zu `js/ui/`.
 
-## citypanel.js (15 KB)
+## autocontrol.js (1.4 KB)
+- autoButton(label, on, attrs, reason, readOnly)
+- armyAutoButton(game, team, key, readOnly)
+- toggleArmyAuto(game, team, key, notify, issue)
+- renderArmyAuto(host, game, team, key)
+
+## citypanel.js (16 KB)
 - CITY_COLORS – Werkzeuge, Farben, Symbole, Kurznamen, Tipps und Gruppen des Baumenüs kommen se…
 - CITY_ICON
 - CITY_TIP – Tipp je Werkzeug (Text; Tipps mit Zahlen rechnet das Register aus CITY)
@@ -84,7 +90,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - draw(f) – Graph als SVG: Spaltenköpfe, Linien (Breite = Menge je s), Knoten
   - destroy()
 
-## helptext.js (36 KB)
+## helptext.js (37 KB)
 - KEYS
 
 ## hud.js (0.8 KB)
@@ -208,5 +214,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - setRemoteEnabled(on) – Webspace ein- oder ausschalten (KO3 ruft es nach Anmelden und Abmelden)
 - remoteEnabled() – Ist der Webspace eingeschaltet (angemeldet oder noch nicht geprüft)?
 - apiRequest(url, body) – Anfrage an eine API-Adresse (Cookie wird mitgeschickt), z. B. ACCOUNT_URL mit {…
-- accountRequest(body) – Anfrage an api/auth.php (Konto)
-- setNickname(nickname) – Nickname im Konto setzen (leer oder null = keiner; seit KO4)

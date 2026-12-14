@@ -47,18 +47,38 @@ export function parkSite(game, c, reach) {
   const A = CITY.ai;
   const n = c.cols * c.rows;
   const cols = c.cols;
-  const danger = (j) => inDanger(c, j % cols, Math.floor(j / cols), game.time);
-  const open = (j) => !c.kind[j] && !c.mapRoads?.[j] && cellFree(game, c, j % cols, Math.floor(j / cols)) && !danger(j);
-  const roadOk = (j) => open(j) && buildAllowed(game, c, j, 'road');
-  const railOk = (j) => open(j) && buildAllowed(game, c, j, 'rail');
-  const houseOk = (j, kind) => {
-    if (!open(j) || !canZone(game, c, j)) return false;
-    const why = buildWhy(game, c, j, kind);
-    return why === null || why === 'road';
+  // Alle Prüfungen sind reine Lesezugriffe und ändern sich während der Suche nicht: je Zelle einmal rechnen (Zwischenspeicher je Aufruf,
+  // Uint8Array 0 = offen, 1 = ja, 2 = nein). Vorher prüfte die Suche dieselben Zellen für jede Lage des Grundrisses erneut
+  // (30 000 bis 70 000 Prüfungen je Aufruf, bis 40 ms; Paket CITYPERF).
+  const memo = (f) => {
+    const m = new Uint8Array(n);
+    return (j) => {
+      const v = m[j];
+      if (v) return v === 1;
+      const r = f(j);
+      m[j] = r ? 1 : 2;
+      return r;
+    };
   };
+  const danger = (j) => inDanger(c, j % cols, Math.floor(j / cols), game.time);
+  // billigste Prüfungen zuerst (Belegung, Feld je Zelle), Kachelsuche (cellFree) und Gefahr zuletzt; das Ergebnis ist von der Reihenfolge unabhängig
+  const open = memo((j) => !c.kind[j] && !c.mapRoads?.[j] && cellFree(game, c, j % cols, Math.floor(j / cols)) && !danger(j));
+  const roadOk = memo((j) => canZone(game, c, j) && buildWhy(game, c, j, 'road') === null && open(j));
+  const railOk = memo((j) => canZone(game, c, j) && buildWhy(game, c, j, 'rail') === null && open(j));
+  const houseMemo = {};
+  const houseOk = (j, kind) => (houseMemo[kind] ??= memo((x) => {
+    if (!canZone(game, c, x) || !open(x)) return false;
+    const why = buildWhy(game, c, x, kind);
+    return why === null || why === 'road';
+  }))(j);
   // BFS-Felder: Zufahrt vom Netz des Lagers (über freie Straßenzellen) und Gleis vom Kartenrand (über freie Gleiszellen)
   const linkStart = [];
-  for (let j = 0; j < n; j++) if (roadOk(j) && nbrsOf(c, j).some((x) => reach[x] && roadAt(c, x))) linkStart.push(j);
+  const atNet = new Uint8Array(n); // 1 = neben einer Straße des Netzes zum Lager
+  for (let x = 0; x < n; x++) {
+    if (!reach[x] || !roadAt(c, x)) continue;
+    for (const j of nbrsOf(c, x)) atNet[j] = 1;
+  }
+  for (let j = 0; j < n; j++) if (atNet[j] && roadOk(j)) linkStart.push(j);
   if (!linkStart.length) return null;
   const link = gridBfs(c, linkStart, roadOk, A.parkLink); // dist 0 = Zelle direkt am Netz (wird selbst Straße)
   const edge = [];
@@ -85,9 +105,9 @@ export function parkSite(game, c, reach) {
     const P = PARK_TURNS[t];
     for (let oy = Math.max(0, r0 - P.h); oy <= Math.min(c.rows - P.h, r1); oy++) {
       for (let ox = Math.max(0, q0 - P.w); ox <= Math.min(cols - P.w, q1); ox++) {
+        const g = (oy + P.rail[1]) * cols + ox + P.rail[0];
+        if (rail.dist[g] < 0) continue; // fast alle Lagen scheiden hier aus: erst danach die Hilfsfunktion anlegen
         const at = ([x, y]) => (oy + y) * cols + ox + x;
-        const g = at(P.rail);
-        if (rail.dist[g] < 0) continue;
         // Zufahrt: die Parkstraße mit der kürzesten Zufahrt
         let lk = Infinity;
         let lj = -1;

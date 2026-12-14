@@ -33,3 +33,9 @@ Gewerbe-Versorgung `shopSupply`,
 `depot` (Wege zu Kerosintank und Munitionslager), `store` (Weg Außenlager ↔ Hauptlager, Pakete „Lagerhalle“, „Ein Lagertyp“), `commute` (Pendlerweg je Arbeitsstätte, `null` = keine Wohnung), `shop` (Weg Gewerbe und Markt zum Lager), `load`, `factor`,
 `cap` je Stadtzelle und `list` (Straßenzellen).
 Der Zustand liegt nicht im Objektgraphen und damit nicht im Spielstand; nach dem Laden wird er beim ersten Zugriff neu berechnet.
+
+## Suchen der Stadt-KI und ihre Zwischenspeicher (Paket CITYPERF)
+Die teuren Prüfungen der Stadt-KI sind reine Lesezugriffe und laufen innerhalb eines Simulationsschritts auf unverändertem Stand; das Ergebnis ändert sich durch die Zwischenspeicher nicht:
+- `parkSite` (`js/ai/city/park.js`, Platzsuche des Industrieparks) rechnet `roadOk`, `railOk`, `houseOk` und `open` je Zelle einmal je Aufruf (Uint8Array 0 = offen, 1 = ja, 2 = nein); die Startzellen der Zufahrt kommen aus einer Maske der Zellen neben dem Netz zum Lager (aufsteigend wie vorher, die Reihenfolge der Breitensuche bleibt).
+- `enemyNear` (`js/game/city/cells.js`, Feindnähe je Team) gilt je Spielschritt; Gültigkeit ohne Zeichenkette prüfen (`sameFoeVer`), Scheiben je Zeile als Bereich füllen (`stampDisc`) statt jede Zelle einzeln.
+- Messung: `node tools/f6-cityperf.mjs spitzen|profil|summe` (Seed, Minuten, Modus); `summe` liefert die Prüfsumme der Partie zum Vergleich vor und nach einem Umbau.

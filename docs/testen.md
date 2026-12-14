@@ -31,6 +31,7 @@ npm run release                   # Versionen vergeben, Symbol-Index und PRD-Tab
 npm run metrics                   # KI-Kennzahlen: 3 Seeds × 15 min KI gegen KI (~30 s), Summe über die Seeds: Fehler nur bei Ausfall auf 0, Abweichung nur Hinweis; auch in der CI
 npm run econ -- --seeds 3,7,11 --min 25   # Wirtschaft je Team alle 5 Spielminuten (tools/econ.mjs, Optionen im Dateikopf); compare a.json b.json
                                   #   auch Kassenbuch (ein/s je Quelle, aus/s je Zweck, Anteil Front) und Lagerbänder; siehe unten
+node tools/f6-cityperf.mjs spitzen   # KI-Spitzen (Paket CITYPERF): KI-Schritte über 16,7 ms, Seed 7, 10 min, 3 Läufe (Minimum über die Läufe); `profil --steps 6050,… --tree aiCity` = V8-Profil je Schritt, `summe` = Prüfsumme der Partie alle 30 s (Vergleich vor/nach Umbau; --seed, --min, --mode natur|drei|duell)
 npm run bench3d                   # Leistungsmessung 3D in Node (~15 s): feste Szenen, Draw-Calls, Schatten, Dreiecke, Schatten-Dreiecke (S-Drei), Ecken, KB, Uploads je Bild, ms
 npm run bench3d -- --scene wald --frames 30 --by   # eine Szene, kürzer, Uploads nach Gruppe; --json maschinenlesbar, --shadows mid|high
 node tools/fxstress.mjs "detail=mid"   # Teilchen-Höchstlast (20 brennende Häuser, Gefecht), fx3d.n je Bild; FPS=1 zusätzlich Bildrate (nur mit GPU)

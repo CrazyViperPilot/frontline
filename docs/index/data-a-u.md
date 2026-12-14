@@ -1,6 +1,19 @@
-# Symbol-Index data (Teil 5 von 5, citykinds.js bis units.js)
+# Symbol-Index data (Teil 5 von 5, ai.js bis units.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/data/`. Pfade relativ zu `js/data/`.
+
+## ai.js (Fortsetzung)
+- STRAT_FOB_EVERY – s zwischen zwei Wellen auf eine FOB; sie setzen die Geduld der Zonenwellen (las…
+
+## balance.js (77 KB)
+- QUICK – == SCHNELLEINSTELLUNGEN == Hier ändern; BALANCE unten liest diese Werte
+- BALANCE
+
+## buildings.js (6.7 KB)
+- BUILDINGS
+
+## city.js (52 KB)
+- CITY
 
 ## citykinds.js (16 KB)
 - CITY_KINDS – Register der Stadtzellenarten (Review-Paket P6, Befunde E-01, Q-03, A-02): eine…

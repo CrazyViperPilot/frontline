@@ -1,4 +1,4 @@
-# Symbol-Index data (Teil 4 von 5, ai.js bis city.js)
+# Symbol-Index data (Teil 4 von 5, ai.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/data/`. Pfade relativ zu `js/data/`.
 
@@ -119,18 +119,10 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - STRAT_AIR – Luft: länger auf Jets sparen
 - STRAT_ATTACK – Angriff: Wellen früher
 - STRAT_DEFEND – verteidigen
-- STRAT_FOB_ZONE_ODDS – Wellenziel gegnerische FOB (Klassisch, Normal und Schwer; Daniel 2026-12-13): n…
+- STRAT_FOB_DIFFS – Wellenziel gegnerische FOB (Klassisch, Stufen STRAT_FOB_DIFFS; Daniel 2026-12-1…
+- STRAT_FOB_ZONE_ODDS – Überzahl in der Zone (eigene ÷ stärkstes anderes Team), ab der eine Welle auf e…
 - STRAT_FOB_RANGE – px: höchstens so weit von der Zone steht eine FOB, die Wellenziel werden kann
 - STRAT_FOB_GUARD_R – px: gesehene Gegner so nah an der FOB zählen als ihre Besatzung
 - STRAT_FOB_ODDS – Welle auf die FOB mindestens so viel × Wert ihrer gesehenen Besatzung
 - STRAT_FOB_NEED – und mindestens so viel × attackStrength
-
-## balance.js (77 KB)
-- QUICK – == SCHNELLEINSTELLUNGEN == Hier ändern; BALANCE unten liest diese Werte
-- BALANCE
-
-## buildings.js (6.7 KB)
-- BUILDINGS
-
-## city.js (52 KB)
-- CITY
+- STRAT_FOB_SHARE – Anteil aller freien Einheiten (auch in der Zone), der auf die FOB geht (nächste…

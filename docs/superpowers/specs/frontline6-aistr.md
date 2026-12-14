@@ -38,7 +38,8 @@ Abschalten: Auch unter `economy` greift die KI an, nur mit höherer Schwelle. So
 wenn die KI die Zone hält und darin mindestens `STRAT_FOB_ZONE_ODDS` × so viele Einheiten hat wie das stärkste andere Team (öffentliche
 Zählung; „ruhig“ im Sinne von `zone.contested` war in Messläufen praktisch nie erfüllt), und die FOB höchstens `STRAT_FOB_RANGE` px von der
 Zone steht. Geforderte Stärke `max(STRAT_FOB_NEED × attackStrength, STRAT_FOB_ODDS × Wert der gesehenen Besatzung) ÷ prio('attack')`;
-es rücken nur freie Einheiten außerhalb der Zone aus. **Abweichung:** In der Eroberung ist das Ziel `null`; die Flaggenwahl bleibt bei
+es rückt ein Anteil `STRAT_FOB_SHARE` der freien Einheiten aus (die der FOB nächsten), höchstens alle `STRAT_FOB_EVERY` s
+(eigene Sperrzeit `fobWaveAt`, die Zonenwelle wartet so lange, wie ein FOB-Ziel aktiv ist). Umgesetzt nur auf Normal (`STRAT_FOB_DIFFS`). **Abweichung:** In der Eroberung ist das Ziel `null`; die Flaggenwahl bleibt bei
 `flagTarget`, die Strategie wirkt dort nur über `prio('attack')`.
 
 ### 2.3 Takt und Stabilität

@@ -36,7 +36,8 @@ Die Startarmee rückt sofort aus; ein Fünftel bleibt als Reserve an der Hauptst
   Ausbauen erlaubt eine FOB mehr, Wirtschaft beschleunigt die Stadt-KI und bildet sparsamer aus,
   Forschung beginnt früher mit kleinerer Reserve, Luft spart früher und länger auf Kampfhubschrauber und Jets.
 - **Wellenziel FOB (Klassisch):** Im Ziel Angriff darf eine Welle eine gesehene gegnerische FOB nahe der Zone angreifen (nie die Hauptstadt),
-  wenn die KI die Zone mit Überzahl hält (`STRAT_FOB_*`); sonst bleibt die Zone das Wellenziel. In der Eroberung wählt `flagTarget` die Flaggen.
+  wenn die KI die Zone mit Überzahl hält; es rückt nur ein Teil der freien Einheiten aus, höchstens alle `STRAT_FOB_EVERY` s (`STRAT_FOB_*`);
+  sonst bleibt die Zone das Wellenziel. In der Eroberung wählt `flagTarget` die Flaggen.
 - **Sicht:** Die Strategie nutzt nur, was die KI ohnehin weiß (eigene Lage, gesehene Gegner, gesehene FOBs und Flugabwehr, Zone, Flaggen, Spielzeit).
 - **Spielstand und Replay:** Ziel, Angriffsziel und Prioritäten stehen im Spielstand und in der Prüfsumme der Aufzeichnung;
   ältere Stände beginnen mit dem Startziel. Der Spieler sieht das Ziel der KI nicht.

@@ -61,7 +61,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - bridgeLayers(s) – Brückenleger (Paket „KI-Pioniertechnik und Straßenkrieg“, Flusskarten, Normal &…
   - excavators(s) – Bagger (Paket „KI-Pioniertechnik und Straßenkrieg“, Normal & Schwer, situativ):…
 
-## combat.js (13 KB)
+## combat.js (14 KB)
 - airReach (aus air.js)
 - needA10 (aus air.js)
 - combatMethods

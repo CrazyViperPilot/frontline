@@ -7,7 +7,6 @@
 //   node tools/unitpreview.mjs f22                    → .preview/units.png (f22 neben f16 und tank, 3D)
 //   node tools/unitpreview.mjs f22 u2 --ref tank      → eigene Referenzen (--ref none: keine)
 //   node tools/unitpreview.mjs f22 --scale 6 --out /tmp/x.png
-//   node tools/unitpreview.mjs tank@glb               → Modell aus Datei (units/meshunit.js) neben dem gebauten
 //   node tools/unitpreview.mjs --list                 → alle Modelle
 import { writeFile, mkdir } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
@@ -47,7 +46,7 @@ try {
       const MT = await import('/js/render/materials.js');
       for (let k = 0; k < 100 && !MT.materialsReady(); k++) await new Promise((r) => setTimeout(r, 50)); // Materialfotos abwarten
       const { UNITS } = await import('/js/data/units.js');
-      const all = [...U.unitModelTypes(), ...U.unitModelVariants()]; // dazu Modelle aus Dateien (typ@glb)
+      const all = U.unitModelTypes();
       if (list) return { list: all };
       const bad = types.filter((t) => !all.includes(t));
       if (bad.length) return { error: `unbekannt: ${bad.join(', ')} (Modelle: ${all.join(', ')})` };
@@ -56,8 +55,7 @@ try {
       const { ISO_SCALE } = await import('/js/render3d/units3d.js');
       const TAU = Math.PI * 2;
       const cellsOf = (t) => {
-        const b = t.split('@')[0];
-        const air = !!UNITS[b]?.air || !!UNITS[b]?.jet;
+        const air = !!UNITS[t]?.air || !!UNITS[t]?.jet;
         const c = [];
         for (let k = 0; k < 8; k++) c.push([`${k * 45}°`, 0, (k / 8) * TAU, 30, {}, scale]);
         c.push(['steil 60°', 0, TAU / 8, 60, {}, scale]);

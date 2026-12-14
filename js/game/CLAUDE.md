@@ -30,6 +30,7 @@ Regeln: PRD.md und `docs/prd/`, Werte `js/data/`. Stadt: `city/CLAUDE.md`. Jede 
 - `props.js`, `propfire.js`, `fieldwork.js`, `walls.js` – Props (Sperren, Deckung, Tore), Beschuss, Feldstellungen, hohe Mauern. `fireBlocker`
 - `scars.js`, `animals.js` – Wracks und Krater, Tiere
 - `workshop.js` – Werkstatt der Fabrikhalle. `cmdWorkshop`, `isWorkshop`, `freeBays`
+- `automation.js` – Routineautomatik (AUTO), `updateAutomation`
 - `squads.js` – Verbände (GRP): Befehle, Verlust, Status. `updateSquads`, `squadAt`
 - `savegame.js` – Spielstand als JSON. `snapshotGame`, `restoreGame`
 - `replay.js`, `replayplay.js` – Replay aufnehmen (`game.replay`), abspielen. `startReplay`, `createPlayback`
@@ -39,4 +40,4 @@ Regeln: PRD.md und `docs/prd/`, Werte `js/data/`. Stadt: `city/CLAUDE.md`. Jede 
 - Importe ohne Zyklus (`test/imports.test.js`); Zone und Teams: nie eigene Kreisrechnung oder `1 - team` (`zonegeo.js`, `teams.js`).
 - Abgeleiteter Zustand, neuer Befehl, Sicht und Straßenkrieg: `docs/architektur/game.md`.
 
-Exporte dieses Ordners: `docs/index/game-*.md`, nach Anfangsbuchstaben geteilt, Unterordner `game-cmd.md`, `game-city-*.md` (erzeugt; nach Änderungen an Exporten `npm run index`).
+Exporte: `docs/index/game-*.md` (nach Exportänderungen `npm run index`).

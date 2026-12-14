@@ -448,13 +448,27 @@ function runWorks(x) {
   const pay = cost * dt;
   const afford = pay > money ? money / pay : 1;
   s.importScale = afford;
+  // Bei knapper Kasse zuerst Rohwaren für leere Produktlager bezahlen.
+  let priorityScale = afford;
+  let otherScale = afford;
+  if (afford < 1 && team.auto?.city && !team.auto.paused) {
+    let priorityCost = 0;
+    for (const w of list) {
+      const stock = GOODS[w.prod].store === 'city' ? c[w.prod] : x.main?.store[w.prod];
+      w.priority = stock < BALANCE.auto.cityLowStock;
+      if (w.priority) priorityCost += w.want * w.eff * NEED_PRICE[w.k] * dt;
+    }
+    priorityScale = priorityCost > money ? money / priorityCost : 1;
+    const otherCost = pay - priorityCost;
+    otherScale = otherCost > 0 ? Math.min(1, Math.max(0, money - priorityCost) / otherCost) : 1;
+  }
   // 4. Einfuhr ausführen, Werke rechnen, Produkt zum Lager
   let paid = 0;
   for (const w of list) {
     const { i, k, prod, cap, im } = w;
     let inp = 0; // Produkt je s, das die angekommenen Rohwaren hergeben
     if (w.want > 0) {
-      const sent = w.want * afford; // Produkt-Gegenwert der gesendeten Rohwaren
+      const sent = w.want * (w.priority ? priorityScale : otherScale); // Produkt-Gegenwert der gesendeten Rohwaren
       addLoad(tr, im.path, sent * NEED_SUM[k]);
       inp = sent * w.eff;
       for (const [g, n] of NEED[k]) {

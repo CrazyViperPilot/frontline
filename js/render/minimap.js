@@ -9,9 +9,11 @@ import { propLooks, drawPropsMini } from './mapprops.js';
 import { seasonal } from './season.js';
 import { makeFogLayer, updateFogLayer } from './renderer.js';
 import { hexA, CRATE_MARK } from './sprites.js';
-import { KIND_ID } from '../data/citykinds.js';
+import { KIND_ID, WORKS } from '../data/citykinds.js';
+import { fobRadius } from '../game/entities.js';
 import { CITY } from '../data/city.js';
 
+const WORK_IDS = new Set(WORKS.map(key => KIND_ID[key]));
 const TILE = BALANCE.map.tile;
 const W = BALANCE.map.width;
 const H = BALANCE.map.height;
@@ -45,11 +47,12 @@ export class Minimap {
   resize() {
     const cssW = this.canvas.clientWidth || DEFAULT_SIZE;
     const cssH = this.canvas.clientHeight || DEFAULT_SIZE;
-    const dpr = Math.min(this.maxDpr, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+    const dpr = Math.min(this.strategic ? 1 : this.maxDpr, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
     const pw = Math.round(cssW * dpr);
     const ph = Math.round(cssH * dpr);
     if (this.canvas.width !== pw) this.canvas.width = pw;
     if (this.canvas.height !== ph) this.canvas.height = ph;
+    this.redrawAt = 0;
     this.cssW = cssW;
     this.cssH = cssH;
     this.dpr = dpr;
@@ -71,7 +74,10 @@ export class Minimap {
     const x1 = Math.max(...xs);
     const y0 = Math.min(...ys);
     const y1 = Math.max(...ys);
-    const s = Math.min(this.cssW / (x1 - x0), this.cssH / (y1 - y0));
+    // Platz für Verbandsleiste, rechte Knöpfe und die Symbole an den Kartenspitzen.
+    const inset = this.strategic ? Math.min(150, this.cssW * 0.18) : 0;
+    const freeH = this.strategic ? Math.max(this.cssH - 36, this.cssH / 2) : this.cssH;
+    const s = Math.min((this.cssW - 2 * inset) / (x1 - x0), freeH / (y1 - y0));
     return [s * a, s * b, s * c, s * d, (this.cssW - s * (x0 + x1)) / 2, (this.cssH - s * (y0 + y1)) / 2];
   }
 
@@ -80,6 +86,93 @@ export class Minimap {
     const [a, b, c, d, e, f] = this.view();
     const det = a * d - b * c;
     return { x: (d * (mx - e) - c * (my - f)) / det, y: (-b * (mx - e) + a * (my - f)) / det };
+  }
+
+  /** Projektion in CSS-Pixel, genau invers zu toWorld. */
+  project(x, y) {
+    const [a, b, c, d, e, f] = this.view();
+    return { x: a * x + c * y + e, y: b * x + d * y + f };
+  }
+
+  drawNetwork(px) {
+    const { game: g, team, ctx } = this;
+    const c = g.city?.[team];
+    if (c) {
+      ctx.fillStyle = '#ffda80';
+      for (let i = 0; i < c.kind.length; i++) {
+        const depot = c.kind[i] === KIND_ID.depot;
+        if (!depot && c.kind[i] !== KIND_ID.road && !c.mapRoads?.[i]) continue;
+        const size = depot ? Math.max(c.cell, 5 * px) : c.cell;
+        ctx.fillRect((i % c.cols) * c.cell, Math.floor(i / c.cols) * c.cell, size, size);
+      }
+    }
+    ctx.lineWidth = 2 * px;
+    ctx.strokeStyle = '#ffd778';
+    for (const b of g.buildings) {
+      if (!b.alive || b.team !== team || b.type !== 'fob' || !b.built) continue;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, fobRadius(b), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    for (const u of g.units) {
+      if (!u.alive || u.team !== team || !u.def.cargoCap) continue;
+      const o = u.order;
+      const id = o.type === 'route' ? (o.phase === 'load' ? o.fromId : o.toId)
+        : ['load', 'unload'].includes(o.type) ? o.targetId : null;
+      const dest = g.getEntity(id);
+      if (!dest) continue;
+      ctx.beginPath();
+      ctx.moveTo(u.x, u.y);
+      ctx.lineTo(dest.x, dest.y);
+      ctx.stroke();
+      ctx.fillRect(u.x - 2 * px, u.y - 2 * px, 4 * px, 4 * px);
+    }
+  }
+
+  drawLabels() {
+    const { ctx, game: g, dpr: r } = this;
+    ctx.setTransform(r, 0, 0, r, 0, 0);
+    ctx.font = 'bold 14px system-ui';
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#091211';
+    const label = (item, text, color) => {
+      const { x, y } = this.project(item.x, item.y);
+      ctx.fillStyle = color;
+      ctx.strokeText(text, x, y);
+      ctx.fillText(text, x, y);
+    };
+    for (const f of g.conquest?.flags ?? []) label(f, f.letter, g.teams[f.owner]?.color ?? '#fff');
+    for (const b of g.buildings) {
+      if (b.alive && b.type === 'fob' && b.team === this.team) label(b, b.main ? '★' : 'FOB', '#fff');
+    }
+    if (this.marker && performance.now() - this.marker.t < 900) {
+      label(this.marker, '◎', '#b2ff94');
+    }
+    const box = this.box;
+    if (box) {
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(box.x1, box.y1 - this.top, box.x2 - box.x1, box.y2 - box.y1);
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  /** Bei voller Karte entfallen alle WebGL-Pässe, die Simulation läuft weiter. */
+  renderFrame(renderer, view) {
+    if (!this.strategic) {
+      renderer.render(view);
+      this.redrawAt = 0;
+    } else {
+      // Gelände und Nebel nur zehnmal je Sekunde neu rastern. Symbole folgen jedem Bild.
+      const now = performance.now();
+      const changed = this.marker !== view.moveMarker || this.box || this.hadBox;
+      if (!changed && now < this.redrawAt) return;
+      this.redrawAt = now + 100;
+      this.hadBox = !!this.box;
+      this.marker = view.moveMarker;
+    }
+    this.render();
   }
 
   render() {
@@ -145,6 +238,26 @@ export class Minimap {
       ctx.strokeStyle = hexA('#e8ece8', 0.55);
       ctx.lineWidth = 1 * px;
       ctx.stroke();
+      if (this.strategic) {
+        // Innere Ränder der gesperrten Viertel über dem Nebel nachziehen.
+        this.lockEdges = [];
+        const edge = (ax, ay, bx, by) => {
+          this.lockEdges.push([ax, ay, bx, by]);
+        };
+        for (const [i, q] of cq.quad.entries()) {
+          if (q === team || cq.open[q]) continue;
+          if (cq.sides) {
+            const corners = [[-1,-1],[1,-1],[1,1],[-1,1]];
+            const [a,b] = corners[i], [c,d] = corners[(i+1)%4];
+            edge(zn.x+a*cq.half, zn.y+b*cq.half, zn.x+c*cq.half, zn.y+d*cq.half);
+          } else {
+            const x = zn.x + (i % 2 ? cq.half : -cq.half);
+            const y = zn.y + (i < 2 ? -cq.half : cq.half);
+            edge(zn.x, y, x, y);
+            edge(x, y, x, zn.y);
+          }
+        }
+      }
     } else {
       const col = zn.owner >= 0 ? g.teams[zn.owner].color : '#e8ece8';
       ctx.beginPath();
@@ -158,6 +271,7 @@ export class Minimap {
 
     // Stadt: Zonen blass, Gebäude kräftig in Teamfarbe (Bild je Team, neu nur wenn sich Gebiet oder Zellen ändern)
     for (const c of g.city ?? []) {
+      if (this.strategic && c.team === team && !this.city) continue;
       const img = this.cityImage(c, g.teams[c.team].color);
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(img, 0, 0, c.cols, c.rows, 0, 0, c.cols * c.cell, c.rows * c.cell);
@@ -184,7 +298,7 @@ export class Minimap {
     }
 
     // Einheiten (fremde nur in Sicht)
-    for (const u of g.units) {
+    if (!this.strategic) for (const u of g.units) {
       if (!u.alive || (u.team !== team && !reveal && !(seen(u.x, u.y) && g.sees(team, u)))) continue;
       ctx.fillStyle = u.team === team ? '#eaf6ff' : g.teams[u.team].color;
       ctx.beginPath();
@@ -232,6 +346,22 @@ export class Minimap {
       ctx.stroke();
     }
 
+    if (this.strategic) {
+      if (cq) {
+        ctx.strokeStyle = '#ff695e';
+        ctx.lineWidth = 2 * px;
+        ctx.beginPath();
+        for (const [ax, ay, bx, by] of this.lockEdges) {
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(bx, by);
+        }
+        ctx.stroke();
+      }
+      if (this.supply) this.drawNetwork(px);
+      this.drawLabels();
+      return;
+    }
+
     // Kamerarahmen
     const Q = this.camera.visibleQuad();
     ctx.strokeStyle = 'rgba(255,255,255,0.9)';
@@ -249,7 +379,7 @@ export class Minimap {
   cityImage(c, color) {
     this.cityImgs ??= new Map();
     let e = this.cityImgs.get(c.team);
-    const key = `${c.ver}`;
+    const key = `${c.ver}/${!!this.strategic}`;
     if (e && e.key === key) return e.canvas;
     if (!e) {
       const canvas = document.createElement('canvas');
@@ -265,9 +395,10 @@ export class Minimap {
     const RAIL = KIND_ID.rail;
     for (let i = 0; i < c.claim.length; i++) {
       const rail = c.kind[i] === RAIL; // Gleis: dunkelgrau statt Teamfarbe
-      const a = rail ? 200 : c.level[i] && c.kind[i] !== 1 ? 230 : c.kind[i] ? 140 : 0;
+      const work = this.strategic && c.team === this.team && WORK_IDS.has(c.kind[i]);
+      const a = this.strategic && c.team === this.team && !c.kind[i] && c.claim[i] ? 95 : rail ? 200 : c.level[i] && c.kind[i] !== 1 ? 230 : c.kind[i] ? 140 : 0;
       if (!a) continue;
-      const [r, g, b] = rail ? RAIL_GREY : [R, G, B];
+      const [r, g, b] = work ? [255, 255, 255] : rail ? RAIL_GREY : [R, G, B];
       im.data[i * 4] = r;
       im.data[i * 4 + 1] = g;
       im.data[i * 4 + 2] = b;

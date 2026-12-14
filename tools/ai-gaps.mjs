@@ -88,5 +88,7 @@ export const AI_GAPS = {
     squadFormation: 'ui',
     squadRecall: 'ui',
     squadDisband: 'ui',
+    squadAuto: 'ui', // AUTO-Schalter sind Spielerbedienung
+    armyAuto: 'ui',
   },
 };

@@ -101,12 +101,16 @@ export function updateScramble(game) {
     const engaged = new Set();
     for (const u of jets) {
       if (!u.jet.qra) continue;
+      if (team.auto?.paused && u.jet.qra.phase === 'react') {
+        u.jet.qra = null;
+        continue;
+      }
       follow(game, u);
       if (!u.jet.qra) continue;
       busy++;
       engaged.add(u.jet.qra.target);
     }
-    if (busy >= S.maxJets) continue;
+    if (team.auto?.paused || busy >= S.maxJets) continue;
     const ready = jets.filter((u) => !u.jet.qra && alertOn(u) && u.parked && u.jet.ready && u.order.type === 'idle' && game.time >= (u.jet.qraNext ?? 0));
     if (!ready.length) continue;
     const zones = zonesOf(game, t);

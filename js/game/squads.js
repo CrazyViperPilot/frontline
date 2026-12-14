@@ -7,6 +7,7 @@
 import { BALANCE } from '../data/balance.js';
 import { UNITS } from '../data/units.js';
 import { FORMATIONS } from './formation.js';
+import { setIdle } from './movement.js';
 import { cmdMove } from './cmd/units.js';
 
 const S = BALANCE.squad;
@@ -16,7 +17,7 @@ const fail = (reason) => ({ ok: false, reason });
 export const SQUAD_STATUS = { ready: 'bereit', combat: 'im Gefecht', weak: 'geschwächt', refill: 'füllt auf' };
 
 /** Befehlstypen der Verbände: markieren keine Mitglieder als „manuell“ (noteSquadOrder). */
-const SQUAD_CMDS = new Set(['squadForm', 'squadMembers', 'squadRename', 'squadTarget', 'squadFormation', 'squadRecall', 'squadDisband']);
+const SQUAD_CMDS = new Set(['squadForm', 'squadMembers', 'squadRename', 'squadTarget', 'squadFormation', 'squadRecall', 'squadDisband', 'squadAuto', 'armyAuto']);
 
 /** Standardname eines Platzes („Verband 2“). */
 export const squadName = (slot) => `Verband ${slot}`;
@@ -70,11 +71,19 @@ function squadStrength(sq, units) {
 /** Eigene lebende Einheiten aus cmd.ids (Reihenfolge der Ids, ohne Doppel). */
 const ownIds = (game, team, ids) => game.ownUnits(team, ids).map((u) => u.id);
 
+function stopAutoTrips(game, ids) {
+  for (const id of ids) {
+    const u = game.getEntity(id);
+    if (u?.order.auto) setIdle(u);
+  }
+}
+
 /** Einheiten aus ihrem bisherigen Verband nehmen (eine Einheit gehört höchstens einem Verband an). */
 function release(game, ids, keep = null) {
   const set = new Set(ids);
   for (const sq of game.squads) {
     if (sq === keep) continue;
+    stopAutoTrips(game, sq.ids.filter((id) => set.has(id)));
     sq.ids = sq.ids.filter((id) => !set.has(id));
     sq.manual = sq.manual.filter((id) => !set.has(id));
   }
@@ -121,12 +130,14 @@ export function cmdSquadMembers(game, team, cmd) {
   if (cmd.op === 'remove') {
     const set = new Set(ids);
     if (!sq.ids.some((id) => set.has(id))) return fail('Keine Mitglieder gewählt');
+    stopAutoTrips(game, sq.ids.filter((id) => set.has(id)));
     sq.ids = sq.ids.filter((id) => !set.has(id));
     sq.manual = sq.manual.filter((id) => !set.has(id));
   } else {
     if (!ids.length) return fail('Keine eigenen Einheiten gewählt');
     release(game, ids, sq);
     if (cmd.op === 'set') {
+      stopAutoTrips(game, sq.ids.filter((id) => !ids.includes(id)));
       sq.ids = ids;
       sq.manual = [];
     } else {
@@ -201,6 +212,13 @@ export function cmdSquadRecall(game, team, cmd) {
 export function cmdSquadDisband(game, team, cmd) {
   const { sq, err } = slotSquad(game, team, cmd);
   if (err) return err;
+  for (const b of game.trainers(team)) {
+    for (const entry of b.queue) {
+      if (entry.autoSlot !== sq.slot) continue;
+      delete entry.autoSlot;
+    }
+  }
+  stopAutoTrips(game, sq.ids);
   game.squads.splice(game.squads.indexOf(sq), 1);
   return { ok: true };
 }
@@ -235,6 +253,11 @@ function squadUnits(game, sq, aboard = null) {
 }
 
 /** Eingestiegene Einheiten aller Träger nach Id (nur gebaut, wenn ein Mitglied nicht auf der Karte steht). */
+export function squadAllMembers(game, sq) {
+  return squadUnits(game, sq, sq.ids.every((id) => game.getEntity(id)) ? null : aboardMap(game));
+}
+
+/** Eingestiegene Einheiten nach Id. */
 function aboardMap(game) {
   const m = new Map();
   for (const u of game.units) for (const p of u.passengers ?? []) m.set(p.id, p);
@@ -283,5 +306,9 @@ export function squadsValue(game) {
   if (!game.squads?.length) return undefined;
   return [...game.squads]
     .sort((a, b) => a.team - b.team || a.slot - b.slot)
-    .map((sq) => [sq.team, sq.slot, sq.name, [...sq.ids], Object.entries(sq.target).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)), sq.formation, [...sq.manual]]);
+    .map((sq) => {
+      const row = [sq.team, sq.slot, sq.name, [...sq.ids], Object.entries(sq.target).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)), sq.formation, [...sq.manual]];
+      if (sq.auto) row.push([!!sq.auto.refill, !!sq.auto.repair, !!sq.auto.supply]);
+      return row;
+    });
 }

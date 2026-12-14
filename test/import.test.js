@@ -148,6 +148,30 @@ test('ohne Geld: keine Einfuhr, die Kasse fällt nie unter 0', () => {
   assert.ok(s.g.teams[0].res.money >= 0);
 });
 
+test('Stadtprioritäten: bei knapper Kasse zuerst Rohwaren für das niedrige Lager', () => {
+  const s = site();
+  road(s, 0, 12);
+  works(s, 'fuel', 8);
+  works(s, 'bm', 11);
+  settle(s);
+  const { g, c } = s;
+  const m = g.mainFob(0);
+  m.store.bm = BALANCE.auto.cityLowStock + 10;
+  m.store.fuel = 1;
+  g.teams[0].res.money = 0.001;
+  g.update(0.05);
+  assert.ok(c.stats.gross.bm > 0 && c.stats.gross.fuel > 0, 'knappe Kasse verteilt anteilig');
+  assert.ok(g.issue(0, { type: 'armyAuto', key: 'city', on: true }).ok);
+  g.teams[0].res.money = 0.001;
+  g.update(0.05);
+  assert.equal(c.stats.gross.bm, 0);
+  assert.ok(c.stats.gross.fuel > 0, 'niedriger Treibstoffvorrat zuerst');
+  assert.ok(g.issue(0, { type: 'armyAuto', key: 'paused', on: true }).ok);
+  g.teams[0].res.money = 0.001;
+  g.update(0.05);
+  assert.ok(c.stats.gross.bm > 0 && c.stats.gross.fuel > 0);
+});
+
 test('volles Lager: keine Einfuhr, keine Kosten', () => {
   const s = site();
   road(s, 0, 12);

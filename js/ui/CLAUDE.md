@@ -20,6 +20,7 @@
 - `hud/common.js` – Konstanten und Helfer der Anzeige. `esc`, `bar`, `gauge`, `fmtRate`
 - `citypanel.js` – Baumodus der Stadt (Werkzeugleiste) und Marktfenster. `CityPanel`, `MarketPanel`
 - `flowpanel.js` – Ressourcenanzeige: zeichnet den Fluss aus `game/flow.js`. `FlowPanel`
+- `autocontrol.js` – Gemeinsame Anzeige und Umschaltung der armeeweiten Routinen.
 - `researchpanel.js` – Fenster des Forschungsbaums mit Warteschlange. `ResearchPanel`
 - `helptext.js` – Tastenliste der Hilfe, Zahlen aus den Daten, kein DOM. `KEYS`
 - `status.js` – lesende Texthilfen (Auftragstext, FOB-Namen); Bauzustand liegt in `game/construction.js`. `orderText`, `fobLabel`

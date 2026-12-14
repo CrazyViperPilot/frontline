@@ -143,6 +143,12 @@ export class Hud {
       </header>
       <div class="squadbar" data-squadbar role="toolbar" aria-label="Gruppen und Verbände"></div>
       <div class="msgs" data-msgs></div>
+      <div class="map-marks" inert></div>
+      <div class="map-tools">
+        <button type="button" class="map-toggle" title="Lagekarte (M)" aria-label="Lagekarte" aria-pressed="false">⤢</button>
+        <button type="button" data-layer="supply">Versorgung</button>
+        <button type="button" data-layer="city">Stadt</button>
+      </div>
       <div class="bottom">
         <div class="panel mm iso"><canvas aria-label="Übersicht"></canvas></div>
         <button type="button" class="fold" data-act="fold" title="Auswahl und Befehle ein-/ausklappen" aria-label="Auswahl und Befehle ein-/ausklappen">▾</button>
@@ -179,6 +185,7 @@ export class Hud {
         this.controller.plusGroup();
         this.refresh();
       } else if (act.dataset.act === 'sq') this.squadAction(act.dataset.sq, Number(act.dataset.slot));
+      else if (['auto-panel', 'auto-attention', 'squad-auto', 'army-auto'].includes(act.dataset.act)) this.autoAction(act);
       else if (act.dataset.act === 'speed') this.app.cycleSpeed?.();
       else if (act.dataset.act === 'pause') this.app.togglePause?.();
       else if (act.dataset.act === 'help') this.app.toggleHelp?.();

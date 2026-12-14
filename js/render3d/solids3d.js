@@ -4,7 +4,7 @@
 // Achsen: Modellkoordinaten bleiben (x vorn, y rechts, z oben) in Welt-Pixeln. Die Wurzelgruppe des 3D-Renderers (camera3d.js)
 // bildet Weltkoordinaten auf three ab; ein Modell hängt später als Kind dort, gedreht um z (yaw). Nichts davon geschieht hier.
 // Umlaufsinn: wie painter.js (Newell-Normale, nach außen weg von der Körpermitte c). Zeigt die Normale nach innen, wird die Fläche
-// umgedreht (nicht bei wound: true, Modelle aus Dateien, units/meshunit.js), so dass alle Dreiecke gegen den Uhrzeigersinn um ihre Außennormale laufen (three dreht die Spiegelung selbst um).
+// umgedreht, so dass alle Dreiecke gegen den Uhrzeigersinn um ihre Außennormale laufen (three dreht die Spiegelung selbst um).
 // Weggelassen: Körper mit only === 'top' (3D ist die Iso-Welt). Ignoriert im MVP: mat/matWhole (Materialfotos), noLine, under, on
 // (Tiefenpuffer ersetzt die Malreihenfolge), vary. Später Textur: mat/matWhole als Bild je Fläche (materials.js).
 // Glanz (Paket „Glanz – Grundlage“): Körper mit gloss (Name einer Klasse aus BALANCE.gloss3d.classes) bekommen das Eckattribut aGloss
@@ -141,7 +141,7 @@ export function solidsToGeometry(solids, opts = {}) {
     for (let fi = 0; fi < so.faces.length; fi++) {
       const f = so.faces[fi];
       if (f.length < 3) continue;
-      const o = outwardNormal(f, so.wound ? null : so.c);
+      const o = outwardNormal(f, so.c);
       if (!o) continue;
       faces.push({ pts: o.flip ? f.slice().reverse() : f, n: o.n, src: fi });
     }
@@ -250,7 +250,7 @@ function teamSolidsToGeometry(solidsByTeam, palettes, opts = {}) {
     for (let fi = 0; fi < so.faces.length; fi++) {
       const f = so.faces[fi];
       if (f.length < 3) continue;
-      const o = outwardNormal(f, so.wound ? null : so.c);
+      const o = outwardNormal(f, so.c);
       if (!o) continue;
       faces.push({ pts: o.flip ? f.slice().reverse() : f, n: o.n, src: fi });
     }

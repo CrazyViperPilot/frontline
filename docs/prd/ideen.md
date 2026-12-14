@@ -106,3 +106,5 @@ Ideen von Daniel, die festgehalten, aber **noch nicht umgesetzt** werden. Gebaut
   Später könnte die Stadt-KI eigene 4 × 4-Blöcke aus vier gleichen Werken neben einem Güterbahnhof mit zweispuriger Anbindung planen.
 
 - **Strategieziel der KI anzeigen** (2026-12-13, Daniel im Paket AISTR): Zeile im Gegner-Info-Panel mit dem aktuellen Ziel der KI (z. B. „greift an“), frühestens mit STYLE.
+- **Zoomstufen überarbeiten** (2026-12-14, Daniel nach Freigabe von ZOOM v5.437): Die Zoomstufen und die Lagekarte sind gut,
+  lassen sich aber noch besser machen. Erst angehen, wenn Frontline 6 fertig ist (nach REL); Ansatzpunkte: `docs/superpowers/specs/frontline6-zoom.md`.

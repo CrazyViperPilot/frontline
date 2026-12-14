@@ -1,6 +1,6 @@
 # frontline6immersion – Frontline 6.0 / Immersive Warfare
 
-Stand: 2026-12-13 (Koordination überarbeitet) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (9/22 fertig; FRONT entfällt).
+Stand: 2026-12-14 (Koordination überarbeitet) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (13/23 fertig; FRONT entfällt).
 Dieser Plan ist keine Implementierungsfreigabe für einzelne Features. Daniel startet die Pakete ausdrücklich. Bestehende geparkte Ideen bleiben bis dahin geparkt.
 
 ## Ziel und Grenzen
@@ -35,14 +35,15 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | BLD | 2 | Gebäude und Stadt | ART | Sonnet | M | OFFEN | — | — |
 | MAT | 2 | Einheiten und Materialien | ART | Sonnet | M | FERTIG | Claude Code, Umsetzung (Sonnet-Rolle) / Branch claude/serene-sagan-ofdxd1 / 2026-12-13 | [Art Direction §3–§7](../../prd/art-direction.md), [Einheiten](../../prd/einheiten.md); 6 Bilder `mat-…` in [frontline6immersion-references/](frontline6immersion-references/); bench3d stress im Budget; Golden/metrics/econ zahlengleich; von Daniel freigegeben 2026-12-13 |
 | FX | 2 | Gefechtsatmosphäre | ART | Sonnet | M | OFFEN | — | — |
-| GLB | 2 | Vorhandenen GLB-Piloten bewerten | ART | Sonnet | S | OFFEN | — | — |
+| GLB | 2 | Vorhandenen GLB-Piloten bewerten | ART | Sonnet | S | FERTIG | Antigravity, Entwurf/Abnahme / Branch antigravity/glb / 2026-12-14 | v5.436 · [Prüfnachweis](#glb-prüfnachweis) · 4 Vergleichsfotos `glb-…` · Daniel entscheidet **(c) Pilot entfernen (No-Go)**; `?modelle=glb`, `heavytank.js`, `meshunit.js`, `glb2mesh.mjs` und Tests entfernt |
 | GRP | 2 | Persistente Verbände | UX, WORK, REPLAY | Sonnet | L | FERTIG | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/admiring-planck-et2sos / 2026-12-13 | [Entwurf](../specs/frontline6-grp.md), [PRD §8b](../../prd/verbaende.md); Verbände im Spielzustand, 7 Befehle, Verbandsleiste und -karte v5.431; Golden/metrics/econ zahlengleich; von Daniel freigegeben 2026-12-13 |
 | AISTR | 2 | Strategische KI-Ebene | AIREF, UX, WORK, REPLAY | Opus + Sonnet | L | OFFEN | — | — |
 | GRADE | 3 | Grafik-Feinabstimmung | GEO, BLD, MAT, FX | Sonnet | M | OFFEN | — | — |
-| AUTO | 3 | Optionale Routineautomatisierung | GRP | Sonnet | L | OFFEN | — | — |
-| ZOOM | 3 | Strategische Zoomstufen | GRP, UX | Sonnet | M | OFFEN | — | — |
+| CITYPERF | 3 | Stadt-KI-Spitzen senken | AISTR | Sonnet | S | OFFEN | — | — |
+| AUTO | 3 | Optionale Routineautomatisierung | GRP | Sonnet | L | FERTIG | Codex, Entwurf und Umsetzung / Branch codex/auto / 2026-12-14 | v5.435 · [Entwurf](../specs/frontline6-auto.md) · [Prüfnachweis](#auto-prüfnachweis) · Daniel gibt AUTO am 2026-12-14 frei |
+| ZOOM | 3 | Strategische Zoomstufen | GRP, UX | Sonnet | M | FERTIG | Codex, Entwurf und Umsetzung / codex/zoom / 2026-12-14 | [Entwurf](../specs/frontline6-zoom.md) · [Prüfnachweis](#zoom-prüfnachweis) · von Daniel auf Geräten freigegeben 2026-12-14 · Überarbeitung nach Frontline 6 vorgemerkt (ideen.md) |
 | STYLE | 3 | KI-Persönlichkeiten | AISTR | Sonnet | M | OFFEN | — | — |
-| QA | 5 | Integration und Abnahme | ERR, SND, REPLAY, TRUST, WORK, GLB, GRADE, AUTO, STYLE | Opus + Haiku | L | OFFEN | — | — |
+| QA | 5 | Integration und Abnahme | ERR, SND, REPLAY, TRUST, WORK, GLB, GRADE, AUTO, STYLE, CITYPERF | Opus + Haiku | L | OFFEN | — | — |
 | REL | 6 | Frontline 6.0 Release | QA | Opus | S | OFFEN | — | — |
 
 ## Umfang und Abnahmekriterien je Paket
@@ -94,6 +95,9 @@ Verbände im Spielzustand (Name, Sollstärke, Status, Formation), Befehle über 
 
 ### AISTR – Strategische KI-Ebene
 Strategieziele und Ressourcenprioritäten über der bestehenden Fach-KI (`AI.think`); deterministisch, gleiche Regeln, Zustand im Spielstand; KI-vs-KI-Verhaltensmetriken. Golden/metrics begründet neu. **Aus BAS (Daniel 2026-12-13):** Die Teams denken schon versetzt (`AI` Konstruktor, `timer` und `cityTimer` je Team, seit v5.93). Die Spitzen kommen aus einem einzelnen Denkschritt einer KI: dessen Arbeit feiner auf mehrere Simulationsschritte verteilen (z. B. Phasen von `think()` reihum, Stadt-KI und Armee nicht im selben Schritt), deterministisch und mit Zustand im Spielstand; vorher je Phase messen, welche teuer ist. Zeigt die Messung keinen klaren Gewinn (keine einzelne teure Phase, die sich mit kleiner Änderung verschieben lässt), entfällt die Verteilung: Messwerte und Begründung im Fortschrittsprotokoll, kein komplizierterer Code für seltene Spitzen. Abnahme mit `tools/f6-simbench.mjs` bzw. der Aufteilung Spiel/KI aus Baseline §3: Zahl der Schritte über 16,7 ms (heute Seed 7, 10 min: 14 durch KI, 2 durch das Spiel) nicht höher als vorher, Ziel deutlich weniger.
+
+### CITYPERF – Stadt-KI-Spitzen senken
+**Aus AISTR (Daniel 2026-12-13):** Jede KI-Spitze über 16,7 ms enthält die Stadt-KI (allein 11–43 ms), vor allem die Bahnhofssuche (bis 35 ms) und das Setzen der Stadtzellen (bis 30 ms). Beides billiger machen (z. B. Kandidaten zwischenspeichern, Suche begrenzen), ohne das Ergebnis zu ändern. Abnahme: Golden, metrics und econ zahlengleich; mit `tools/f6-simbench.mjs` bzw. Aufteilung Spiel/KI (Baseline §3, Seed 7, 10 min) kein KI-Schritt über 16,7 ms, mindestens deutlich weniger als vorher; Messwerte vorher/nachher als „### CITYPERF-Prüfnachweis“. Startet nach AISTR (gleiche Dateien in `js/ai`).
 
 ### GRADE – Grafik-Feinabstimmung
 `post3d.js`/`lights3d.js`: Feinabstimmung auf der ART-Licht-Basis über alle Stimmungen und Detailstufen; Vorher/Nachher-Bilder, Lesbarkeit, Performance.
@@ -151,6 +155,7 @@ flowchart TD
   GLB["GLB: GLB-Pilot bewerten"]
   GRP["GRP: Persistente Verbände"]
   AISTR["AISTR: Strategische KI-Ebene"]
+  CITYPERF["CITYPERF: Stadt-KI-Spitzen senken"]
   GRADE["GRADE: Grafik-Feinabstimmung"]
   AUTO["AUTO: Optionale Routineautomatisierung"]
   ZOOM["ZOOM: Strategische Zoomstufen"]
@@ -194,6 +199,8 @@ flowchart TD
   GRADE --> QA
   AUTO --> QA
   STYLE --> QA
+  AISTR --> CITYPERF
+  CITYPERF --> QA
   QA --> REL
 ```
 
@@ -237,6 +244,32 @@ flowchart TD
 | 2026-12-13 | SND | Daniel gibt Ton und Atmosphäre frei → FERTIG. | Daniel / eingetragen von Codex | v5.433 · 5e34c6de · npm test 1482 grün · GitHub-Workflow „Test“ grün |
 | 2026-12-13 | GEO | Daniel gibt Terrain und Landschaft frei (Vorher/Nachher-Bilder `geo-…`, v5.434) → FERTIG. BLD kann starten. | Daniel / eingetragen von Antigravity | v5.434 · e932ebd · GitHub-Workflows „Test“ und „KI-Partien“ grün · test:quick 45 grün |
 | 2026-12-13 | PLAN | Daniel: Grenze des Referenzordners frontline6immersion-references/ von 5 MB auf 10 MB angehoben (je Bild weiter höchstens 300 KB) | Daniel / eingetragen von Claude Code | — |
+| 2026-12-13 | GLB | GLB-Pilot (`?modelle=glb`, `heavytank.js`, CC0 32kda/OpenGameArt) gegen gebauten Kampfpanzer (`armor.js` + MAT) gemessen: `bench3d stress` Z 1 Draw 110 → 110, Schatten 107 → 107, Dreiecke 496 301 → 493 701 (−2 600; Einzelmodell 1 358 vs 1 295 Tris, aber 1 652 → 3 006 Ecken +82 %, GPU-Puffer 67,6 → 116,0 KB +71,5 %, `stress` +83,3 KB); PWA-Dateigröße 19,3 + 3,1 KB roh / 11,4 KB gzip für 1 Panzer (~14× größer als `armor.js` je Fahrzeug). Optik & MAT: kein Dach-Formcode (`!type.includes('@')`), kein dunkler `#14181c`-Rand, kein `GUN`/`GLASS`-Kontrast, stilisierte Sci-Fi-Silhouette. Entscheidungsvorlage (a) Standard / (b) anderes schwaches Modell / (c) Pilot entfernen — Empfehlung **(c) Pilot entfernen (No-Go)**. Keine Codeänderung. WARTET auf Daniels Entscheidung | Antigravity, Entwurf/Abnahme | d6b0f1f · [GLB-Prüfnachweis](#glb-prüfnachweis) · 4 Fotos `glb-…` (Ordner 5,4 MB) · `test/meshunit.test.js` 2/2 & `test:quick` 45/45 grün |
+| 2026-12-13 | PLAN | Daniel: neues Paket CITYPERF (Stadt-KI-Spitzen: Bahnhofssuche, Stadtzellen) nach AISTR-Messung; AISTR verzichtet auf die Verteilung von think() | Daniel / eingetragen von Claude Code | — |
+| 2026-12-14 | AUTO | Auffüllen bis Sollstärke, Werkstatt und Bergepanzer, LKW-Nachschub, Forschung weiterführen, Stadtprioritäten und Vorgabe für neue Jets. Verbandskarte, Zahnrad und Fachfenster angebunden. WARTET auf Daniels Spielprüfung. | Codex, Entwurf und Umsetzung | v5.435 · npm test 1497 grün · Golden, metrics und econ zahlengleich · Simulation Natur +0,83 %, p95 +0,23 %, Last 300 -8,97 % · [AUTO-Prüfnachweis](#auto-prüfnachweis) |
+| 2026-12-14 | AUTO | Daniel gibt die Routineautomatik frei → FERTIG. | Daniel / eingetragen von Codex | v5.435 · 70c156fd · [AUTO-Prüfnachweis](#auto-prüfnachweis) |
+| 2026-12-14 | GLB | Daniel entscheidet **(c) Pilot entfernen (No-Go)** → FERTIG. Datenmodul `heavytank.js` (CC0), `meshunit.js`, `tools/glb2mesh.mjs`, `test/meshunit.test.js`, `?modelle=glb`-Zweig (`main.js`, `unitpaint.js`, `solids3d.js`, `unitpreview.mjs`), `sw.js`-Einträge und Doku (`units/CLAUDE.md`, `docs/testen.md`, `rezept-einheiten.md`, `feature-landkarte.md`, `art-direction.md`) entfernt; `npm run index` und Release v5.436 (`CACHE_VERSION` frontline-v438). | Daniel / umgesetzt von Antigravity | v5.436 · [GLB-Prüfnachweis](#glb-prüfnachweis) · `test:quick` 45/45, 81/81 Render-/3D-/Golden-/Assets-/Form-Tests & `deadcode` (0 ungenutzt) grün |
+| 2026-12-14 | ZOOM | Nah, taktisch und Lagekarte mit GRP-Symbolen, Bündeln, Stadt und Versorgung. WARTET auf Daniels Geräte- und Sichtprüfung. | Codex, Entwurf und Umsetzung | 786da88 · npm test 1500 grün · v5.437 · Smoke 63/63 · Stress 0,35 unverändert 202,5 Draws / 1 011 380 Dreiecke, Lagekarte 0 / 0 · [Nachweis](#zoom-prüfnachweis) |
+
+### ZOOM-Prüfnachweis
+
+- Ausgangsstand `87525c5`. Keine Änderung an Simulation, Befehlen, Spielstand oder Referenzwerten. Golden 10/10, `npm run metrics` und `npm run econ` für Seeds 3, 7 und 11 vor und nach ZOOM zahlengleich.
+- `npm run docs`, `npm run index`, `npm run test:quick` 45/45, `test/zoom.test.js` 8/8. Auswahl, Zielbefehle und Sicht über den bestehenden Controller. Beim Öffnen per M und Wählen des Verbandes im Browser keine WebGL-Bilder.
+- `npm run bench3d -- --json` vor/nach über 20 Läufe ohne Abweichung bei Draw-Calls, Dreiecken, Schatten, Geometrie und Uploads. Zusätzliche Stressreihe mit `--scene stress --levels --json` (120 Bilder, vorab 1,2 und 0,35 über ZOOMS). Werte pro Bild, stehend und beim Schwenk. Die Lagekarte überspringt WebGL. Canvas und HUD benötigen weiterhin CPU-Zeit.
+
+| Stufe | Draw vorher → nachher | Dreiecke vorher → nachher |
+|---|---|---|
+| Nah 1,2 | 98 / 99 → gleich | 420 305 / 423 704 → gleich |
+| Taktisch 0,5 | 155,2 / 165 → gleich | 793 647 / 813 405 → gleich |
+| Taktisch 0,35 | 202,5 / 193,9 → gleich | 1 011 380 / 949 904 → gleich |
+| Strategisch | bisher keine Lagekarte → 0 | bisher keine Lagekarte → 0 |
+
+- Die taktische Untergrenze war schon teurer als die BAS-Reihe bei 0,5. Die weiteste Stufe (Lagekarte) bleibt unter dem Stressbudget.
+- `npm run smoke -- --device all` mit System-Chromium, SwiftShader und verlängerten Playwright-Wartezeiten. Sieben Profile mit je neun erfolgreichen Schritten. Die 3D-Bildrate der Cloud lag bei 0,3 bis 0,5 Bildern/s. Es liefen mehrere Geräteprüfungen nacheinander, Änderungen während des Laufs betrafen insbesondere die separat geprüfte Lagekarte.
+- Lagekarte separat im isolierten Chromium mit `?stress=1&seed=7&detail=mid&perf=1`, 10 s je Profil. Telefon 59,7 Bilder/s, längstes Bild 50 ms. iPad Air 53,0 Bilder/s, 133,3 ms. Über 20 s erneut 51,2 Bilder/s und 133,3 ms. Bei deaktivierter GPU-Komposition im selben Software-Browser 60,0 Bilder/s und 33,4 ms. Die Spitze überschreitet mit Standardkomposition das 100-ms-Ziel. Echte Geräte bleiben offen.
+- Referenzbilder mit Seed 7, Tag, Basis Blau und hoher Detailstufe. [Vorher 0,5](frontline6immersion-references/zoom-vorher.jpg) · [Taktisch 0,5](frontline6immersion-references/zoom-taktisch.jpg) · [Nah 1,2](frontline6immersion-references/zoom-nah.jpg) · [Lagekarte](frontline6immersion-references/zoom-karte.jpg) · [Genordete Kontrolle](frontline6immersion-references/zoom-nord.jpg) · [Telefon mit Ebenen](frontline6immersion-references/zoom-telefon.jpg).
+- Daniel prüft auf iPad und Android mit `?stress=1&perf=1` bei Detail „Mittel“ die Bildrate und das langsamste Bild (Ziel ≥ 30 Bilder/s, ≤ 100 ms). Im normalen Spiel bitte die Abzeichen unter 0,6, M, ⤢, Mausrad, Fingerspreizen und Verbandsbefehle testen.
+| 2026-12-14 | ZOOM | Daniel gibt die Zoomstufen nach Geräteprüfung frei (v5.437) → FERTIG. Sperre von Codex (Limit) auf Daniels Anweisung übernommen. Daniel: Zoomstufen/Lagekarte nach Frontline 6 nochmals überarbeiten (in docs/prd/ideen.md, nicht in diesem Plan). | Daniel / eingetragen von Claude Code | v5.437 · 047f53d · Test, KI-Partien, Deploy grün |
 
 ### AIREF-Prüfnachweis
 
@@ -310,3 +343,57 @@ Vergleich je Abnahmeziel aus [art-direction.md §7](../../prd/art-direction.md) 
 | **GEO 2 – Mehrfarbige Wiese & weicher Schnee** | Sichtbare Kachelwiederholung in der Wiese, hartes `tuftLit`-Grieseln im Schnee | Gedrehte Dual-Scale-Details (512/787) ohne UV-Warp, mehrfarbige Bodenflecken, weiche Schneeverwehungen | `geo-seed7-tag-basis-z2.jpg`, `geo-seed7-schnee-mitte-z2.jpg` vs. `art-seed7-tag-basis-z2.jpg` |
 | **GEO 3 – Übergänge Wiese/Weg/Baumfuß** | Harte Kanten an Straßen, Grundstücken und Baumstämmen; Gras auf Betonhöfen | Zweistufiger Bankett-Saum (inkl. Winter), Asphalt-Patina, bilineare Grasmaske mit `lotCover` (inkl. Regierungsviertel), Baumfuß-Büschel + TreeBase (ab Zoom 0,85), Sapling-Fuß & Fels-AO | `geo-seed7-tag-mitte-z2.jpg`, `geo-seed7-herbst-mitte-z2.jpg` vs. `art-seed7-tag-mitte-z2.jpg` |
 | **GEO 4 – Budget & Detailstufen** | `seed7-mitte` Z1 101 Draw / 357 498 Tris, Z0,5 158 / 768 315; `wald` Z1 35 / 486 903, Z0,5 88 / 511 881; `winter-bruecke` Z0,5 Upl/B 8,00 | `seed7-mitte` Z1 102 Draw / 358 458 Tris (+0,27 %), Z0,5 158 / 768 315 (0 %); `wald` Z1 36 / 491 871 (+1,02 %), Z0,5 88 / 511 881 (0 %); `winter-bruecke` Z0,5 Upl/B 8,00 (0 %); Schatten `high` und `mid` unverändert; Detailstufe Niedrig unverändert (`grass3d` 0 Calls, `TreeBase` aus, `uSpots`/`uFringe` 0) | `bench3d --json` (`shadows=high` und `mid`), `test/grass3d.test.js`, Golden/metrics/econ zahlengleich |
+
+### GLB-Prüfnachweis
+
+Bewertung des vorhandenen Piloten (`?modelle=glb`, `js/render/units/meshunit.js`, `js/render/units/mesh/heavytank.js`, `tools/glb2mesh.mjs`) gegen den gebauten Kampfpanzer (`js/render/units/armor.js` nach MAT).
+
+#### 1. Messwerte (Geometrie, `bench3d stress` mit `shadows=high`, Dateigröße, Lizenz)
+
+| Kennzahl | Gebaut (`tank`, `armor.js` + MAT) | GLB-Pilot (`tank@glb`, `?modelle=glb`) | Differenz / Bewertung |
+|---|---:|---:|---|
+| Dreiecke Einzelmodell (Wanne + Turm) | 1 358 (828 + 530) | 1 295 (688 + 607) | −63 (−4,6 %) |
+| Ecken Einzelmodell (`solidsToGeometry`) | 1 652 (1 088 + 564) | 3 006 (1 448 + 1 558) | **+1 354 (+82,0 %)** |
+| GPU-Geometriepuffer Einzelmodell | 67,6 KB | 116,0 KB | **+48,4 KB (+71,5 %)** |
+| `bench3d stress` Z 1 stehend (20 Panzer + 20 Wracks) | 110 Draw · 107 Schatten · 496 301 Tris · 18,02 MB · 24 Upl/B | 110 Draw · 107 Schatten · 493 701 Tris · 18,10 MB · 24 Upl/B | Draw/Upl gleich; −2 600 Tris; **+83,3 KB GPU** |
+| `bench3d stress` Z 0,5 stehend | 154,2 Draw · 152,2 Schatten · 793 487 Tris · 25,20 MB | 154,2 Draw · 152,2 Schatten · 790 887 Tris · 25,28 MB | Draw gleich; kein eigenes Mesh-LOD |
+| PWA-Dateigröße (`sw.js` Precache) | `armor.js` (5 Fahrzeuge): 11,2 KB roh / 3,5 KB gzip (~0,7 KB/Fzg.) | `heavytank.js` + `meshunit.js`: 22,4 KB roh / 11,4 KB gzip (1 Panzer) | **~14× größer** (gzip je Fahrzeug); `glb2mesh.mjs` 14,4 KB (Dev) |
+| MAT-Integration (Tarnung, Marker, Schmutz) | Dach-Formcode (`▲ ◆ ■ ●`), dunkler Rand `#14181c`, `GUN`/`METAL`/`GLASS`, `aDirt` | Kein Dach-Formcode (`!type.includes('@')`), kein `#14181c`-Rand (`mix`), nur 3 Flat-Farben (Rohr in Tarnfarbe), `aDirt` aktiv | Klarer Rückschritt bei Lesbarkeit & Rot-Grün-Sicherheit |
+| Lizenz & Herkunft im Repo | Eigenbau (Repo-Code) | Dokumentiert im Kopf & JSON von `heavytank.js`: „Heavy Tank (extra low poly RTS)“ von 32kda (OpenGameArt), **CC0**, keine `.glb`-Binärdatei im Repo | Lizenz sauber belegt |
+
+#### 2. Vergleichsfotos (`frontline6immersion-references/`, Seed 7, Detailstufe Hoch, 4 Teams)
+
+- [glb-unitpreview.jpg](frontline6immersion-references/glb-unitpreview.jpg) (142 KB): 3D-Einheitenschau `tank` vs. `tank@glb` (8 Winkel, 60°, alle 4 Teams, Ausstellung, Spielgröße).
+- [glb-vergleich-z0.5.jpg](frontline6immersion-references/glb-vergleich-z0.5.jpg) (155 KB): Nebeneinander im Spiel bei **Zoom 0,5** mit MAT-Markern.
+- [glb-vergleich-z1.jpg](frontline6immersion-references/glb-vergleich-z1.jpg) (144 KB): Nebeneinander im Spiel bei **Zoom 1** mit MAT-Markern.
+- [glb-vergleich-z2.jpg](frontline6immersion-references/glb-vergleich-z2.jpg) (127 KB): Nebeneinander im Spiel bei **Zoom 2** mit MAT-Markern.
+
+#### 3. Entscheidungsvorlage an Daniel
+
+- **(a) Als Standard übernehmen:** Nicht empfohlen. Der gebaute Kampfpanzer ist laut [art-direction.md §2](../../prd/art-direction.md) die gelungene Referenz; `tank@glb` wirkt stilisiert (Rammbügel, Rundturm, Rohr in Rumpffarbe), bricht mit der mitteleuropäischen Bildsprache, verbraucht mehr GPU-Puffer und 14× mehr PWA-Volumen und verliert im aktuellen Stand MAT-Dachzeichen und Kontrastrand.
+- **(b) Für ein anderes schwaches Modell nutzen:** Kein klarer Kandidat nach [art-direction.md §2](../../prd/art-direction.md). Die dort genannten Einheiten-Schwächen (Spielzeugfarben, Infanterie-Uniformen, fehlender Bodenschmutz) hat MAT bereits behoben; Infanterie braucht zudem Geh-Frames (von `glb2mesh.mjs` nicht unterstützt), und Garten-Kugelbäume gehören zu BLD (mit Winterregeln).
+- **(c) Pilot entfernen (No-Go) — Empfehlung:** `?modelle=glb`, `meshunit.js`, `mesh/heavytank.js`, `test/meshunit.test.js` (und optional `tools/glb2mesh.mjs`) entfernen. Spart 22,4 KB roh (11,4 KB gzip) im PWA-Cache und beseitigt Sonderfälle (`wound`, `VARIANTS`, `!type.includes('@')`) ohne Optik- oder Leistungsverlust. Alternativ bei No-Go nur dokumentiert abschließen und Pilot unberührt lassen, falls Daniel das Experiment behalten will.
+- **Entscheidung Daniel (2026-12-14):** **(c) Pilot entfernen** — vollständig umgesetzt in **v5.436** (`heavytank.js`, `meshunit.js`, `tools/glb2mesh.mjs`, `test/meshunit.test.js`, `?modelle=glb`-Zweig, `sw.js`-Precache und Doku entfernt; `npm run index`, `test:quick` 45/45, 81/81 Render-/3D-/Golden-/Assets-/Form-Tests und `deadcode` grün).
+
+### AUTO-Prüfnachweis
+
+- Ausgangsstand `ceeea216`, Release `v5.435`. AUTO-Schalter und Routineabläufe stehen im [Entwurf](../specs/frontline6-auto.md).
+- `npm run docs`, `npm run index`, `npm run test:quick` und `npm test`: Vollsuite mit 1497 grünen Tests.
+  Nach Ergänzung der Fuzz-Vorlagen und des Verzeichnisses der Spielerbefehle liefen die betroffenen Tests erneut grün.
+  `test/auto.test.js` und `test/import.test.js` prüfen alle Routinen, manuelle Eingriffe, Massenschalter, Pause und die Prüfsummennegativtests.
+  Das Replay zeichnet nur die Schalter auf und endet mit gleicher Prüfsumme. Die fortgesetzte Aufzeichnung samt laufender Ausbildung bleibt nach dem Laden bitgleich. SAVE_FORMAT 6 und REPLAY_FORMAT 1 gelten weiter.
+- Golden-Referenzen bleiben gleich. `npm run metrics` und `npm run econ` für Seeds 3, 7 und 11 vor/nach AUTO zeilenweise zahlengleich.
+  Metrics-Summen: Stahl 7116/4243, Munition 13271/7049, Ausbildung 160/154, Stadt 1327/1022.
+  Econ Minute 25 (Einfuhr/s, Ausbildung, Einwohner): Seed 3 26,43/65,37 · 58/58 · 2276/3056, Seed 7 56,24/48,81 · 87/90 · 2161/2251, Seed 11 38,88/24,30 · 84/37 · 2880/1068.
+- `npm run smoke -- --device all` erreichte im Cloud-Chromium beim Starten der 3D-Partie das Zeitlimit. Auch der Ausgangsstand blieb beim 3D-Partiestart stehen.
+  Der vollständige Desktop-Rundgang lief in der vereinfachten 3D-Prüfszene grün. Ein separater Chromium-Prüflauf für HUD, Stadt, Forschung und Fliegerhorst war in allen sieben Geräteprofilen grün.
+  Daniel gibt die Routineautomatik am 2026-12-14 frei.
+
+Simulationsmessung auf demselben Cloud-Rechner. Für beide Stände wurden unveränderte Spielaufbauten, Schritte und Statistiken aus `tools/f6-simbench.mjs` im selben Prozess abwechselnd gemessen.
+Die Zahlen sind Mittel über die drei Seeds 3, 7 und 11. Die absoluten Zeiten schwankten unter der parallelen Last der Prüfungen.
+
+| Messung | Vorher | Nachher | Änderung | Budget |
+|---|---:|---:|---:|---|
+| Natur Minute 14–20, Mittel | 15,57 ms | 15,70 ms | +0,83 % | höchstens +10 % |
+| Natur Minute 14–20, p95 | 35,71 ms | 35,80 ms | +0,23 % | höchstens +15 % |
+| Last, 300 Zusatzeinheiten je Team, Mittel | 101,73 ms | 92,60 ms | -8,97 % | höchstens +10 % |

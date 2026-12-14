@@ -16,6 +16,7 @@
 | Rechtsklick | Bewegen (**Shift + Rechtsklick** = Wegpunkt anhängen, bis `BALANCE.move.maxQueue`; dezente Wegpunkt-Linie im 3D-Overlay; normaler Klick leert die Warteschlange); auf Gegner = Angreifen; Gebäude gewählt = Sammelpunkt; (weiter unten) |
 | Kaserne oder Fabrikhalle gewählt | **G Sammelpunkt** (Knopf der Befehlskarte, auch per Touch, wo es keinen Rechtsklick gibt): danach Stelle auf der Karte antippen bzw. anklicken, neue Bodeneinheiten fahren dorthin; Heliport und Stellplatz haben den Knopf nicht |
 | A + Linksklick | Angriffsbewegung (**Shift** = Wegpunkt anhängen); auf eine intakte Brücke = sie beschießen, bis sie einstürzt (§7, nur so greift jemand eine Brücke an) |
+| Verbandskarte und Zahnrad-Chip | Auffüllen, Reparatur und LKW-Nachschub einzeln schalten. Zahnrad ab dem ersten geführten Verband mit Massenschaltern, Pause und armeeweiten Routinen. |
 | S | Stopp |
 | F (Einheiten gewählt) | **Formation** wechseln (nach Age of Empires II): Locker → Linie → Keil → Kolonne; gilt für alle folgenden Marsch- und Angriffsbefehle (Rechtsklick/Tippen und A), ab zwei Bodeneinheiten ([verbaende.md](verbaende.md)) |
 | B | Baumenü (Baufahrzeug: alles, Soldaten: nur Mauer/Tor); darin E Mauer, R Tor, T Mörser, Z Flugabwehr, C Phalanx, F Gefechtsturm, X Bohrer · FOBs baut das FOB-Fahrzeug (D) |
@@ -63,15 +64,18 @@
   W Baumaterial / E Munition / R Treibstoff als Umschalter: jede Taste schaltet nur ihre Sorte an oder ab,
   ohne die anderen zu ändern (z. B. E + R: Munition und Treibstoff, je zur Hälfte geladen; die Art heißt `bm+mun`, `bm+fuel` oder `mun+fuel`)
 
+
 ## 9. Oberfläche
 
 - Oben: Summe aller FOB-Lager und Geld mit Netto-Rate/s (rot bei Verlust),
   Punkte Blau/Rot mit Balken (klassisch; Eroberung: Tickets je Team mit Balken und Flaggenzahl, dazu die Leiste A bis P in der Farbe der Besitzer, [eroberung.md](eroberung.md)),
   Zonenstatus mit Geld/s und Einheitenzahl (Zone, Hot Zone; klassisch), Hot-Zone-Anzeige,
   Spielzeit, Geschwindigkeit.
-- **Minimap in der Iso-Ansicht (Paket „Minimap isometrisch“):** Sie ist dann wie das Spielfeld gedreht und in der Höhe gestaucht (Raute 2 : 1,
-  auch nach ⟲/⟳): Bildschirm rechts = Minimap rechts, der Kamerarahmen ist ein gerades Rechteck, Antippen setzt die Kamera auf den Punkt
-  unter dem Finger. Box 228 × 114 px, auf dem Handy quer 138 × 69 px; in 2D genordet und quadratisch wie bisher.
+- **Minimap** (228 × 114 px, Handy quer 138 × 69 px) und **Lagekarte** drehen sich mit dem Spielfeld. Antippen der Minimap versetzt die Kamera.
+- **Lagekarte** mit M, ⤢ oder weiterem Herauszoomen bei 0,35 per Rad oder zwei Fingern öffnen.
+  M, Esc oder ⤢ schließen sie, Einzoomen zentriert auf den Zeiger. Rückkehr bei 0,35. Die Partie läuft weiter.
+  Chips wählen Plätze, Zahlenbündel eigene Truppen. Rahmen für mehrere, Rechtsklick oder Tippen zum Bewegen und auf sichtbare Gegner zum Angriff. A und Shift gelten weiter.
+  Stadt und Versorgung (Straßen, Lager, FOB-Radien und LKW-Ziele) je Gerät einblendbar. Replays erlauben nur Ansicht und Auswahl.
 - Unten links Minimap, Mitte Auswahlinfo (FOB: Lager; LKW: Ladung und Ladungsart; Einheiten: Munition/Treibstoff;
   Eroberung: bei Gebäuden, die Bodeneinheiten ausbilden, die Auswahl „Neue Einheiten erscheinen“),
   rechts Befehlskarte mit Kosten und Tastenkürzeln (nicht bezahlbare Buttons ausgegraut mit Grund).
@@ -309,9 +313,9 @@
   - **Schwache Geräte** (höchstens 4 Prozessorkerne oder 4 GB Speicher laut Browser; `?device=weak|phone|desktop` zum Prüfen): ohne
     gemerkte Wahl starten sie mit Bildauflösung „Leistung“, Schatten „Aus“ und Detail „Niedrig“; Handys (grober Zeiger) mit Schatten und
     Detail „Mittel“, Rechner mit „Hoch“. Eine gemerkte Wahl gilt immer vor der Erkennung.
-- **Detailstufen beim Herauszoomen** (`js/render/layers/core.js`, Konstante `LOD_ZOOM`: 2D unter 0,8, Iso unter 0,6): Dort ist eine Infanterie-Einheit kleiner als ~10 Bildschirmpixel.
-  Größere Einheiten wechseln nach ihrem Radius (Radius × Zoom unter `LOD_ZOOM` × 6); mit Mindestzoom 0,35 bleiben Panzer und schwere Fahrzeuge daher immer Modelle.
-  Dann zeichnet der Renderer Bodeneinheiten als Keil in Teamfarbe mit dunklem Rand (Luftfahrzeuge als Dreieck, Richtung wie das Modell; `drawUnitSymbol` in `sprites.js`), ohne Schatten in Iso.
+- **Zoomstufen** (0,35 bis 3). Nah ab 1,1, darunter taktisch mit den 3D-Detailstufen. Unter 0,6 wählt ein Abzeichen am Gruppenkern den ganzen Platz.
+  Nachzügler jenseits von 600 Weltpixeln erhalten kein eigenes Abzeichen. Stärke und Verbandsstatus folgen der Leiste.
+  Strategisch zeigt die Lagekarte die ganze Partie und setzt die 3D-Ausgabe aus.
   Kleine Effekte entfallen (Leuchtspur, Mündungsfeuer, Rauch und Staub von Fahrzeugen und Baggern); Granaten, Explosionen und Brände bleiben.
   Lebensbalken nur für gewählte oder beschädigte Einheiten, ohne Hover.
   Der Auswahlring bleibt.

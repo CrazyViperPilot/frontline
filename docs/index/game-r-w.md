@@ -1,4 +1,4 @@
-# Symbol-Index game (Teil 4 von 5, replay.js bis workshop.js)
+# Symbol-Index game (Teil 4 von 5, replay.js bis weather.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/game/`. Pfade relativ zu `js/game/`.
 
@@ -82,13 +82,13 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - updateScars(game) – Abgelaufene Narben entfernen
 - scarAlpha(s, time, life, fade) – Deckkraft einer Narbe (1 → 0 in den letzten fade Sekunden ihres Lebens)
 
-## scramble.js (7.3 KB)
+## scramble.js (7.4 KB)
 - alertable(u) – Kann der Jet in Bereitschaft gehen (Luft-Luft-Waffe)? A-10, C-130 und U-2 nicht
 - alertOn(u) – Ist der Jet in Bereitschaft? Standard an (u.jet.alert fehlt), aus nur mit u.jet…
 - updateScramble(game) – Ein Simulationsschritt der Alarmrotte (vor updateAircraft)
 - cmdScramble(game, team, cmd) – Befehl `{ type: 'scramble', ids, on }`: Alarmbereitschaft der gewählten Jets mi…
 
-## squads.js (12 KB)
+## squads.js (13 KB)
 - SQUAD_STATUS – Anzeigenamen der Status (Oberfläche und Hilfe)
 - squadName(slot) – Standardname eines Platzes („Verband 2“)
 - squadAt(game, team, slot) – Verband eines Teams auf diesem Platz oder null
@@ -102,6 +102,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - cmdSquadRecall(game, team, cmd) – { type: 'squadRecall', slot }: „Zurückholen“ (UX §4): Mitglieder mit Einzelbefe…
 - cmdSquadDisband(game, team, cmd) – { type: 'squadDisband', slot }: Verband auflösen (die Oberfläche behält bei „Gr…
 - noteSquadOrder(game, team, cmd) – Einzelbefehl (UX §5), von game.issue vor dem Ausführen eines Befehls mit `ids`…
+- squadAllMembers(game, sq) – Eingestiegene Einheiten aller Träger nach Id (nur gebaut, wenn ein Mitglied nic…
 - updateSquads(game) – Am Ende jedes Schritts (nach cleanup): Tote fallen aus Mitgliedern und „manuell…
 - squadsValue(game) – Verbände für stateValue (Replay-Vertrag §3, R1–R4): nur wenn es welche gibt (so…
 
@@ -149,7 +150,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - fixWeather(game) – Spielstand laden: Wetterarten, die es nicht mehr gibt (Nebel bis Paket „Ohne We…
 - weatherSight(game) – Faktor der Sichtweite (1 ohne Wetter)
 - weatherSpeed(game, u) – Faktor des Tempos dieser Einheit: Bodenfahrzeuge bei Schnee und auf Winterboden…
-- setWeather(game, kind, season, christmas) – Test- und Debug-Hilfe: schaltet sofort auf dieses Wetter (ohne Übergang und Mel…
-
-## workshop.js (4.1 KB)
-- workshopUnit(u) – Fahrzeug, das in die Werkstatt darf: Boden, keine Infanterie

@@ -13,6 +13,9 @@ Datei überschreiben). Gilt für jeden Agenten (Claude Code, Codex, Antigravity,
 4. Während der Arbeit: Feld „Stand“ und „Letzte Meldung“ bei wichtigen Schritten aktualisieren (nur die eigene Datei, eigener Commit).
 5. Bei der Integration: Plantabelle auf FERTIG (oder WARTET) setzen, Fortschrittsprotokoll-Zeile ergänzen, eigene Claim-Datei löschen;
    alles im Integrations-Commit.
+   Protokollzeilen kommen in die Tabelle **direkt unter „## Fortschrittsprotokoll“** (vor den Abschnitten „### <ID>-Prüfnachweis“),
+   nie in die Tabelle eines Nachweises. Längere Nachweise (Messwerte, Bilder, Befehle) als eigener Abschnitt
+   „### <ID>-Prüfnachweis“ unterhalb dieser Tabelle.
 6. Abbruch: Claim-Datei löschen und Grund im Fortschrittsprotokoll vermerken.
 
 ## Integrationssperre

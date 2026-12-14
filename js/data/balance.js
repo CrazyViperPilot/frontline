@@ -567,6 +567,9 @@ export const BALANCE = {
   // 0 = aus); fringe: Deckkraft des erdigen Saums an Straßen, Wegen und Plätzen; trees: Streuung der Bäume (size: Größe ±, stretch: Höhe
   // zu Breite ±, lean: Schräglage in Grad, tint: Helligkeit des Laubs ±, hue: Ton gelblich/bläulich ±)
   land3d: { spots: 1, fringe: 0.55, trees: { size: 0.14, stretch: 0.12, lean: 3, tint: 0.1, hue: 0.06 } },
+  // Lagekarte: Platzabzeichen unter diesem Zoom, Nachzüglerabstand in Weltpixeln, Fingerweg in CSS-Pixeln.
+  strategic: { badges: 0.6, radius: 600, pinch: 24 },
+
   // Gras der Ansicht 3D (rein optisch, render3d/grass3d.js): Büschel aus Halmen auf Wiesen in der Nähe der Kamera, wiegen sich im Wind.
   // cell: Rasterweite (Welt-px, je Zelle ein Büschel); minZoom: darunter kein Gras (ab minZoom + fade voll); max: Büschel je Bild höchstens;
   // blades: Halme je Büschel; height: Halmhöhe (Welt-px) mit Streuung spread; wind: Auslenkung der Spitze (Welt-px), gust: Böen dazu,
@@ -912,6 +915,13 @@ export const BALANCE = {
     weakFrac: 0.6, // „geschwächt“ unter diesem Anteil: Summe der Lebensanteile (hp/maxHp) der Mitglieder durch Summe der Sollstärke
     holdMs: 500, // Touch: so lange einen Chip halten öffnet das Menü des Platzes (ms)
     plusMin: 2, // Plus-Chip (Touch) ab so vielen gewählten eigenen Einheiten
+  },
+  // Routineautomatik (AUTO): optionale Hilfen für geführte Verbände und die Armee.
+  auto: {
+    every: 2, // Sekunden zwischen Entscheidungen der Routineautomatik
+    repairBelow: 0.55, // Bodenfahrzeug fährt bei weniger als 55 % Lebenspunkten zur Reparatur
+    supplyBelow: 0.30, // Nachschub für weniger als 30 % Munition oder Treibstoff
+    cityLowStock: 200, // Vorrat unter diesem Wert erhält bei knapper Kasse zuerst Rohwaren
   },
   menuDefaults: { conquest: true, opponents: 1, difficulty: 'normal', weather: 'random', research: true, river: true, buildRules: true }, // buildRules: Baugebiet der Stadt (seit v5.78)
   resNames: { money: 'Geld', bm: 'Baumaterial', mun: 'Munition', fuel: 'Treibstoff' },

@@ -35,6 +35,19 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - createAnimals(game)
 - updateAnimals(game, dt) – Bewegung je Schritt; ein Hindernis vor dem Tier beendet den Gang (nächste Entsc…
 
+## automation.js (13 KB)
+- SQUAD_AUTO
+- ARMY_AUTO
+- armyAutoOn(game, team, key)
+- armyAutoBlock(game, team, key)
+- squadAutoBlock(game, sq, key)
+- cmdSquadAuto(game, team, { key, on, slot }) – { type: 'squadAuto', key, on, slot? }: ohne slot als Massenschalter für alle ge…
+- cmdArmyAuto(game, team, { key, on }) – { type: 'armyAuto', key, on }: Pausenschalter oder armeeweite Routine
+- autoGraduate(game, unit, entry) – Zuteilung nach der Ausbildung
+- autoRally(game, unit, entry) – Nachwuchs sammelt sich bei den geführten Mitgliedern; Flugzeuge und Hubschraube…
+- updateAutomation(game)
+- automationValue(game) – Nur Abweichungen für die Prüfsumme, in Team-, Einheiten- und Ausbildungsreihenf…
+
 ## combat.js (32 KB)
 - sectorOf(s, t) – Seite, auf der der Schütze das Ziel trifft: 'front' (±45° zur Fahrtrichtung), '…
 - shotDamage(spec, s, t, mult) – Schaden eines Direkttreffers
@@ -51,7 +64,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - auraCooldown(u, cooldown) – Abklingzeit einer Waffe: in der Aura um fireRate kürzer
 - commanderFallen(game, u) – Ein Kommandeur ist gefallen: Punkte für den Gegner (kann die Partie entscheiden…
 
-## commands.js (8.4 KB)
+## commands.js (8.6 KB)
 - COMMANDS
 - OWN_DRIVERS – Auftragsarten, die ihr Modul selbst fährt (updateMovement lässt sie aus)
 - commandOf(type) – Registereintrag eines Befehlstyps oder null (auch für geerbte Schlüssel wie 'to…
@@ -91,7 +104,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - cmdDropCrate(game, team, cmd) – { type: 'dropCrate', ids }: Träger legen ihre Kiste ab (sie bleibt liegen, bis…
 - updateCrates(game, dt) – Ein Schritt (nach der Bewegung): Kisten folgen ihren Trägern oder fallen zu Bod…
 
-## economy.js (6.4 KB)
+## economy.js (6.7 KB)
 - updateEconomy(game, dt) – Produktion und Einkommen eines Schritts
 - smoothIncome(game, dt) – Glättet das angezeigte Einkommen (team.income) gegen die momentane Rate
 
@@ -156,5 +169,5 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## fpv.js (1.2 KB)
 - updateFpv(game, dt) – Ein Schritt: jede lebende Kamikazedrohne im Angriffsbefehl prüft ihr Ziel und e…
 
-## game.js (40 KB)
+## game.js (41 KB)
 - newStats() – Zähler je Team für den Endbildschirm

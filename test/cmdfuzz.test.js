@@ -9,6 +9,7 @@ import test from 'node:test';
 import { PROPS } from '../js/data/props.js';
 import assert from 'node:assert/strict';
 import { Game } from '../js/game/game.js';
+import { ARMY_AUTO, SQUAD_AUTO } from '../js/game/automation.js';
 import { COMMANDS } from '../js/game/commands.js';
 import { makeRng } from '../js/core/rng.js';
 import { createShell } from '../js/game/entities.js';
@@ -96,6 +97,8 @@ const TEMPLATES = {
   squadFormation: { slot: 'slot', formation: 'formation' },
   squadRecall: { slot: 'slot' },
   squadDisband: { slot: 'slot' },
+  squadAuto: { slot: 'slot', key: 'squadAutoKey', on: 'bool' },
+  armyAuto: { key: 'armyAutoKey', on: 'bool' },
 };
 
 /** Spiel mit allen Schaltern, je einer Einheit jeder Sorte für Blau, etwas Vorlauf und einer fliegenden Granate. */
@@ -173,6 +176,8 @@ function makeGen(g, dead, rng) {
     difficulty: () => choose(['easy', 'normal', 'hard']),
     small: () => choose([1, 2]),
     slot: () => choose([0, 1, 2, 3, 9]),
+    squadAutoKey: () => choose(Object.keys(SQUAD_AUTO)),
+    armyAutoKey: () => choose([...Object.keys(ARMY_AUTO), 'paused']),
     squadOp: () => choose(['set', 'add', 'remove']),
     squadName: () => choose(['Panzerspitze', '', ' x ', 'ü'.repeat(30), undefined]),
     squadTarget: () => ({ [choose(Object.keys(UNITS))]: choose([0, 1, 3]), rifleman: 2 }),
@@ -299,6 +304,13 @@ function carrier() {
 }
 
 const SCENES = {
+  squadAuto: () => {
+    const g = cityGame();
+    const truck = g.units.find((u) => u.alive && u.team === 0 && u.type === 'truck');
+    assert.ok(g.issue(0, { type: 'squadForm', slot: 1, ids: [truck.id] }).ok);
+    return { g, cmd: { type: 'squadAuto', slot: 1, key: 'supply', on: true } };
+  },
+  armyAuto: () => ({ g: cityGame(), cmd: { type: 'armyAuto', key: 'paused', on: true } }),
   repairBridge: () => {
     const g = cityGame();
     const b = g.bridges.find((x) => !x.broken);

@@ -14,17 +14,19 @@
 // Aufruf (im Repo-Wurzelordner):
 //   npm run bench3d -- [--frames 120] [--scene seed7-mitte,wald] [--shadows off|mid|high] [--fov 20] [--by] [--json]
 // --fov: Bildwinkel der Kamera in Grad (Standard wie im Spiel BALANCE.camera3d.fov; 0 = parallel).
+// --levels: statt der Standardreihe Nahsicht, taktische Untergrenze und Lagekarte (nur 3D-Kosten, Canvas-Attrappe ohne echte Bildrate).
 // --by: Hochladungen je Bild nach Gruppe (Name des nächsten benannten Elternteils, z. B. bridges, billboards, einheiten).
 // --json: eine Zeile JSON (Liste der Läufe mit allen Spalten und uploadsBy) statt der Tabellen.
 import { performance } from 'node:perf_hooks';
 import { pathToFileURL } from 'node:url';
 import { Game } from '../js/game/game.js';
 import { addUnitWreck } from '../js/game/scars.js';
+import { Minimap } from '../js/render/minimap.js';
 import { Camera } from '../js/render/camera.js';
 import { BALANCE } from '../js/data/balance.js';
 import { CAST } from '../js/render3d/sun3d.js';
 import { trisOf } from '../js/render3d/solids3d.js';
-import { makeRenderer3D, frameFlags3D, snapshotVersions, uploadsSince } from './node3d.mjs';
+import { makeCanvas, makeRenderer3D, frameFlags3D, snapshotVersions, uploadsSince } from './node3d.mjs';
 
 export const ZOOMS = [1, 0.5];
 export const MOTIONS = ['stehend', 'schwenk'];
@@ -170,7 +172,7 @@ function runOnce(r, cam, p, zoom, motion, frames) {
 }
 
 /** Alle Läufe. opts: frames (120), scenes (Namen, sonst alle), shadows ('off'), fov (Grad, Standard wie im Spiel). Ergebnis: Liste { scene, zoom, motion, … }. */
-export function runBench({ frames = 120, scenes = null, shadows = 'off', fov = BALANCE.camera3d.fov } = {}) {
+export function runBench({ frames = 120, scenes = null, levels = false, shadows = 'off', fov = BALANCE.camera3d.fov } = {}) {
   const out = [];
   for (const sc of SCENES) {
     if (scenes && !scenes.includes(sc.name)) continue;
@@ -181,7 +183,28 @@ export function runBench({ frames = 120, scenes = null, shadows = 'off', fov = B
     if (sc.season) r.season = sc.season;
     if (sc.reveal) r.revealAll = true;
     const p = sc.at(g, r);
-    for (const zoom of ZOOMS) for (const motion of MOTIONS) out.push({ scene: sc.name, zoom, motion, frames, ...runOnce(r, cam, p, zoom, motion, frames) });
+    const zooms = levels ? [1.2, cam.zoomMin] : ZOOMS;
+    for (const zoom of zooms) for (const motion of MOTIONS) {
+      out.push({ scene: sc.name, zoom, motion, frames, ...runOnce(r, cam, p, zoom, motion, frames) });
+    }
+    if (levels) {
+      const m = new Minimap(makeCanvas(), g, cam, 0);
+      m.strategic = true;
+      m.revealAll = r.revealAll;
+      // Frische Szene ohne Einreichungen. Ein WebGL-Aufruf würde die letzte 3D-Szene einreichen.
+      let submitted = { visible: false };
+      const renderer = { render() { submitted = r.objScene; } };
+      const t = performance.now();
+      const versions = snapshotVersions(r.objScene);
+      for (let i = 0; i < frames; i++) {
+        m.redrawAt = 0; // jedes Messbild erzwingt die teurere Kartenauffrischung
+        m.renderFrame(renderer, {});
+      }
+      const ms = (performance.now() - t) / frames;
+      const uploadsBy = {};
+      const uploads = uploadsSince(r.objScene, versions, uploadsBy) / frames;
+      out.push({ scene: sc.name, zoom: cam.zoomMin, motion: 'Lagekarte', frames, ...sceneStats(submitted), uploads, uploadsBy, ms });
+    }
     r.dispose();
   }
   return out;
@@ -191,7 +214,7 @@ export function runBench({ frames = 120, scenes = null, shadows = 'off', fov = B
 const de = (v, d = 0) => v.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
 
 const COLS = [
-  ['Lauf', (r) => `Zoom ${r.zoom.toFixed(1).replace('.', ',')} ${r.motion}`],
+  ['Lauf', (r) => `Zoom ${r.zoom.toFixed(r.zoom === 0.35 ? 2 : 1).replace('.', ',')} ${r.motion}`],
   ['Draw', (r) => de(r.draw, 1)],
   ['Schatten', (r) => de(r.shadow, 1)],
   ['Dreiecke', (r) => r.tris.toLocaleString('de-DE')],
@@ -225,6 +248,7 @@ export function parseArgs(argv) {
     else if (a === '--shadows') o.shadows = argv[++k];
     else if (a === '--fov') o.fov = Math.max(0, Number(argv[++k]) || 0);
     else if (a === '--json') o.json = true;
+    else if (a === '--levels') o.levels = true;
     else if (a === '--by') o.by = true;
   }
   return o;

@@ -32,6 +32,7 @@ import { setWeather, WEATHER_NAMES } from './weather.js';
 import { cmdMove, cmdAttack, cmdDeploy, cmdMortarTarget, cmdRally, cmdSpawnAt } from './cmd/units.js';
 import { cmdBuild, cmdBuildWall, cmdDemolish } from './cmd/build.js';
 import { cmdTrain, cmdCancelTrain } from './cmd/train.js';
+import { cmdSquadAuto, cmdArmyAuto } from './automation.js';
 import { earn } from './ledger.js';
 import { cmdSquadForm, cmdSquadMembers, cmdSquadRename, cmdSquadTarget, cmdSquadFormation, cmdSquadRecall, cmdSquadDisband } from './squads.js';
 
@@ -88,6 +89,8 @@ function cmdDebug(game, team, cmd) {
 }
 
 export const COMMANDS = {
+  squadAuto: { run: cmdSquadAuto },
+  armyAuto: { run: cmdArmyAuto },
   move: { run: cmdMove, sound: true },
   attackMove: { run: cmdMove, sound: true },
   attack: { run: cmdAttack, sound: true },

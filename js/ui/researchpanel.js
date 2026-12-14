@@ -7,6 +7,7 @@ import { BALANCE } from '../data/balance.js';
 import { RESEARCH } from '../data/research.js';
 import { UNITS } from '../data/units.js';
 import { researchBlock, researchEffect, researchSpeed } from '../game/research.js';
+import { renderArmyAuto, toggleArmyAuto } from './autocontrol.js';
 import { cityLevel, citySum } from '../game/city/query.js';
 
 const R = RESEARCH;
@@ -53,6 +54,7 @@ export class ResearchPanel {
           </div>
         </div>
         <div class="rs-side">
+          <div data-rs-auto></div>
           <div class="rs-cur" data-rs-cur></div>
           <div class="rs-info" data-rs-info></div>
         </div>
@@ -63,6 +65,10 @@ export class ResearchPanel {
     this.tierHeads = [...root.querySelectorAll('[data-rs-tier]')];
     root.addEventListener('click', (e) => {
       if (e.target.closest('[data-rs-close]')) return this.toggle(false);
+      if (e.target.closest('[data-act=army-auto]')) {
+        toggleArmyAuto(this.game, this.team, 'research', this.onMessage);
+        return this.update(true);
+      }
       const cancel = e.target.closest('[data-rs-cancel]');
       if (cancel) {
         const res = this.game.issue(this.team, { type: 'cancelResearch', key: cancel.dataset.rsCancel });
@@ -149,6 +155,7 @@ export class ResearchPanel {
     this.last = now;
     const g = this.game;
     const tech = g.teams[this.team].tech;
+    renderArmyAuto(this.root.querySelector('[data-rs-auto]'), g, this.team, 'research');
     this.root.querySelector('[data-rs-money]').textContent = `Geld ${fmt(g.teams[this.team].res.money)}`;
     const sp = researchSpeed(g, this.team);
     this.root.querySelector('[data-rs-stat]').textContent =

@@ -7,6 +7,7 @@ import { planPath, setIdle } from './movement.js';
 import { parkNew } from './aircraft.js';
 import { isHeliport, landHeliNew } from './helipad.js';
 import { trainRate } from './transport.js';
+import { autoGraduate, autoRally } from './automation.js';
 import { isRunning, startQueue } from './trainqueue.js';
 
 const STOCK_KEYS = ['bm', 'mun', 'fuel'];
@@ -75,12 +76,13 @@ export function updateEconomy(game, dt) {
         i++; // alle Felder blockiert, warten
         continue;
       }
-      b.queue.splice(i, 1);
+      const [entry] = b.queue.splice(i, 1);
       b.queueTimes.splice(i, 1);
       // Eroberung: Bodeneinheiten erscheinen auf Wunsch an einer eigenen Flagge, auch umkämpft (Befehl spawnAt), sonst am Gebäude
       const at = ut.air ? null : game.mode.spawnSpot(game, b);
       const u = game.spawnUnit(type, b.team, (at ?? spot).x, (at ?? spot).y);
       game.teams[b.team].stats.trained++; // Statistik: ausgebildet (Startarmee und Nachschub zählen nicht)
+      if (entry.autoSlot !== undefined) autoGraduate(game, u, entry);
       u.crew = crewOf(type); // die Einheit belegt Einwohner der Stadt, solange sie lebt
       if (u.def.jet) {
         parkNew(game, u, b); // Flugzeug: steht auf seinem Stellplatz (aircraft.js)
@@ -94,12 +96,14 @@ export function updateEconomy(game, dt) {
       }
       if (at) {
         setIdle(u);
+        if (entry.autoSlot !== undefined) autoRally(game, u, entry);
         game.message(b.team, `${ut.name} bereit an Flagge ${at.letter}`, at.x, at.y);
         continue;
       }
       u.order = { type: 'move', x: b.rallyX, y: b.rallyY, targetId: null };
       planPath(game, u, b.rallyX, b.rallyY);
       if (u.path.length === 0) setIdle(u);
+      if (entry.autoSlot !== undefined) autoRally(game, u, entry);
       game.message(b.team, `${ut.name} bereit`, spot.x, spot.y);
     }
   }

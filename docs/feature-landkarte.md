@@ -1,8 +1,7 @@
 # Feature-Landkarte
 
-Ausgelagert aus `ARCHITEKTUR.md` §9 (Platz; Test `test/featuremap.test.js`: höchstens 20 000 Bytes, 250 Zeichen je Zeile).
-Wo jedes Feature liegt. Werte: Tabelle „Wo ändere ich was?“ in `docs/wo-aendern.md` und das Inhaltsverzeichnis in `js/data/balance.js`. Dateilisten je Ordner: `CLAUDE.md` im Ordner (`ARCHITEKTUR.md` §7).
-Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Datei, Hauptmodul, Test).
+Ergänzung zu `ARCHITEKTUR.md` §9. Spielwerte stehen in `docs/wo-aendern.md`, Dateilisten in der jeweiligen `CLAUDE.md`.
+Je neuem Feature eine Zeile mit höchstens 200 Zeichen ergänzen.
 
 | Feature | PRD (`docs/prd/<name>.md`) | Hauptmodul (unter `js/`, sonst ab Wurzel) | Weitere | Test (`test/<name>.test.js`) |
 |---|---|---|---|---|
@@ -19,6 +18,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Bauen, Reparieren, neue FOBs | `ressourcen-bau` | `game/construction.js` | KI `ai/army/build.js`; UI `ui/controller.js` | `game-bau` |
 | Hauptstadt als Regierungsgebäude | `ressourcen-bau` | `render/govquarter.js` | Bild `render/cityhall.js` | `govquarter` |
 | Bewegung, Wegsuche, Raster | – | `game/movement.js` | `game/pathplan.js` | `path`, `pathplan`, `movement` |
+| Routineautomatik | `verbaende` | `game/automation.js` | `ui/hud/squadbar.js`, `ui/autocontrol.js` | `auto` |
 | Formationen, Verbände | `verbaende` | `game/squads.js` | `game/formation.js` | `formation`, `squads` |
 | Kampf, Waffen, Schaden, Treffer | `einheiten` | `game/combat.js` | Bild `render/fx.js` | `hits`, `fx` |
 | Flugabwehr (Flak, SAM, Phalanx) | `einheiten` | `game/combat.js` | KI `ai/army/produce.js`; Bild `render3d/mil3d.js` | `airdefense`, `aiair` |
@@ -83,6 +83,7 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Untätige LKW (Taste V, Knopf „LKW“ mit Zahl) | `steuerung-oberflaeche` | `ui/controller.js` `idleTrucks` | `ui/input.js`, `ui/hud/core.js` | `untaetige-lkw` |
 | Wischleiste der Befehlskarte | `steuerung-oberflaeche` | `ui/hud/commands.js` | – | – |
 | Anzeigen auf der Karte | `steuerung-oberflaeche` | `render/marks.js` | `render/layers/overlays.js` | `marks` |
+| Zoomstufen, Lagekarte | `steuerung-oberflaeche` | `render/minimap.js` | `ui/input.js`, `ui/hud/core.js` | `zoom` |
 | Kamera, Iso-Ansicht, Minimap | `steuerung-oberflaeche` | `render/renderer.js` | `render/iso.js`, `render/minimap.js` | – |
 | Detailstufen beim Herauszoomen | `steuerung-oberflaeche` | `render/layers/core.js` | `render/layers/top.js` | – |
 | Bildauflösung „Scharf“ oder „Leistung“ | `steuerung-oberflaeche` | `main.js` | `ui/menu/prefs.js` | – |
@@ -131,7 +132,6 @@ Neues Feature: hier eine Zeile ergänzen (höchstens 200 Zeichen: Name, PRD-Date
 | Tilt-Shift: Randunschärfe (Hoch), Pausenmenü „Tiefenschärfe“, `?dof=0` | `steuerung-oberflaeche` | `render3d/dof3d.js` | `post3d.js` `end` | `dof3d` |
 | Kamerawackeln & Feuerschein im Rauch (Pausenmenü „Bildschirmwackeln“, `?shake=0`) | `steuerung-oberflaeche` | `render3d/camera3d.js` `shakeOffset`, `render3d/fx3d.js` | `ui/menu/prefs.js` | `fx3d`, `grafik` |
 | Höhennebel (Hoch, Mittel), Lichtschächte (Hoch), `?fog=0` | `steuerung-oberflaeche` | `render3d/fog3dpost.js` `Shafts3D` | `post3d.js` `end` | `fog3dpost` |
-| Modelle aus Dateien (.glb, `?modelle=glb`, Kampfpanzer) | – | `render/units/meshunit.js`, `tools/glb2mesh.mjs` | `unitpaint.js` `setUnitStyle` | `meshunit` |
 | Wasser 3D: Fresnel, HDR-Glitzern, Wellen, Tiefe, Schaum, Fontäne, Furt-Kielwelle | `zone-gelaende` | `render3d/ground3d.js` `FS_WATER`, `render3d/fx3d.js` | `renderer3d.js` `terrain3d`, `fx3dPass` | `water3d` |
 | Gefechtslicht: 3D-Punktlichter von Feuer & Explosionen (Mittel 4, Hoch 8) | `wetter-forschung` | `shade3d.js` `shadePoints`, `lights3d.js`, `kit3d.js` | `renderer3d.js` `lights3dPass` | `lights3d` |
 | Megawerk (4 × 4-Großwerk, ×8, 5 3D-Modelle) | `stadt-wirtschaft` | `game/city/mega.js`, `render3d/megaworks3d.js` | `economy.js`, `town3d.js` | `megawerk` |

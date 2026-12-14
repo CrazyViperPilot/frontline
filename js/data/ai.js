@@ -581,10 +581,10 @@ export const STRAT_DEFEND = { w: { base: 0, alarm: 1.5, weak: 0.4, lostZone: 0.2
 // Wellenziel gegnerische FOB (Klassisch, Stufen STRAT_FOB_DIFFS; Daniel 2026-12-13: Normal und Schwer erlaubt): nur im Ziel Angriff, wenn die KI die Zone mit Überzahl hält
 // und eine gesehene gegnerische FOB (nie die Hauptstadt) nahe der Zone steht.
 export const STRAT_FOB_DIFFS = ['normal']; // Schwierigkeiten, deren Wellen eine FOB als Ziel nehmen dürfen
-export const STRAT_FOB_ZONE_ODDS = 2; // Überzahl in der Zone (eigene ÷ stärkstes anderes Team), ab der eine Welle auf eine FOB gehen darf
+export const STRAT_FOB_ZONE_ODDS = 3; // Überzahl in der Zone (eigene ÷ stärkstes anderes Team), ab der eine Welle auf eine FOB gehen darf
 export const STRAT_FOB_RANGE = 2200; // px: höchstens so weit von der Zone steht eine FOB, die Wellenziel werden kann
 export const STRAT_FOB_GUARD_R = 600; // px: gesehene Gegner so nah an der FOB zählen als ihre Besatzung
 export const STRAT_FOB_ODDS = 1.5; // Welle auf die FOB mindestens so viel × Wert ihrer gesehenen Besatzung
 export const STRAT_FOB_NEED = 0.6; // und mindestens so viel × attackStrength
-export const STRAT_FOB_SHARE = 0.5; // Anteil aller freien Einheiten (auch in der Zone), der auf die FOB geht (nächste zuerst); er allein muss die Stärke bringen
-export const STRAT_FOB_EVERY = 240; // s zwischen zwei Wellen auf eine FOB; sie setzen die Geduld der Zonenwellen (lastWave) nicht zurück
+export const STRAT_FOB_SHARE = 0.4; // Anteil aller freien Einheiten (auch in der Zone), der auf die FOB geht (nächste zuerst); er allein muss die Stärke bringen
+export const STRAT_FOB_EVERY = 360; // s zwischen zwei Wellen auf eine FOB; sie setzen die Geduld der Zonenwellen (lastWave) nicht zurück

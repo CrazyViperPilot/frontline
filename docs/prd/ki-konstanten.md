@@ -872,13 +872,13 @@
 | Konstante | Wert | Bedeutung |
 |---|---|---|
 | `STRAT_FOB_DIFFS` | `normal` | Schwierigkeiten, deren Wellen eine FOB als Ziel nehmen dürfen |
-| `STRAT_FOB_ZONE_ODDS` | 2 | Überzahl in der Zone (eigene ÷ stärkstes anderes Team), ab der eine Welle auf eine FOB gehen darf |
+| `STRAT_FOB_ZONE_ODDS` | 3 | Überzahl in der Zone (eigene ÷ stärkstes anderes Team), ab der eine Welle auf eine FOB gehen darf |
 | `STRAT_FOB_RANGE` | 2200 | px: höchstens so weit von der Zone steht eine FOB, die Wellenziel werden kann |
 | `STRAT_FOB_GUARD_R` | 600 | px: gesehene Gegner so nah an der FOB zählen als ihre Besatzung |
 | `STRAT_FOB_ODDS` | 1,5 | Welle auf die FOB mindestens so viel × Wert ihrer gesehenen Besatzung |
 | `STRAT_FOB_NEED` | 0,6 | und mindestens so viel × attackStrength |
-| `STRAT_FOB_SHARE` | 0,5 | Anteil aller freien Einheiten (auch in der Zone), der auf die FOB geht (nächste zuerst); er allein muss die Stärke bringen |
-| `STRAT_FOB_EVERY` | 240 | s zwischen zwei Wellen auf eine FOB; sie setzen die Geduld der Zonenwellen (lastWave) nicht zurück |
+| `STRAT_FOB_SHARE` | 0,4 | Anteil aller freien Einheiten (auch in der Zone), der auf die FOB geht (nächste zuerst); er allein muss die Stärke bringen |
+| `STRAT_FOB_EVERY` | 360 | s zwischen zwei Wellen auf eine FOB; sie setzen die Geduld der Zonenwellen (lastWave) nicht zurück |
 <!-- auto:aiconst:end -->
 
 ## Stadt-KI (`CITY.ai` in `js/data/city.js`)

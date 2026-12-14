@@ -820,11 +820,11 @@
 
 > ---- Strategieebene (Paket AISTR, js/ai/strategy.js, docs/superpowers/specs/frontline6-aistr.md) -------------------------
 > Die KI wählt ein Strategieziel (ausbauen, Wirtschaft, Forschung, Luft, Angriff, verteidigen); es setzt Prioritäten (Faktoren),
-> die die Fachmodule an ihren Schwellen lesen. Leicht nutzt die Strategie nicht (alle Faktoren 1, Verhalten wie vor AISTR).
+> die die Fachmodule an ihren Schwellen lesen. Leicht und Schwer nutzen die Strategie nicht (alle Faktoren 1, Verhalten wie vor AISTR).
 
 | Konstante | Wert | Bedeutung |
 |---|---|---|
-| `STRAT_DIFFS` | `normal`, `hard` | Schwierigkeiten mit Strategieebene |
+| `STRAT_DIFFS` | `normal` | Schwierigkeiten mit Strategieebene (Schwer vorerst ohne: in KI-gegen-KI-Messungen schwächer, siehe Prüfnachweis AISTR) |
 | `STRAT_EVERY` | 20 | s Spielzeit zwischen zwei Neubewertungen (je Team versetzt um den Bruchteil team / Teamzahl) |
 | `STRAT_HOLD` | 45 | s: so lange gilt ein Ziel mindestens (Verteidigen darf es früher ablösen) |
 | `STRAT_MARGIN` | 0,15 | ein neues Ziel braucht so viel mehr Punkte als das aktuelle (Hysterese) |
@@ -866,12 +866,12 @@
 
 ### Wellenziel gegnerische FOB
 
-> Wellenziel gegnerische FOB (Klassisch, Normal und Schwer; Daniel 2026-12-13): nur im Ziel Angriff, wenn die KI die Zone mit Überzahl hält
+> Wellenziel gegnerische FOB (Klassisch, Stufen STRAT_FOB_DIFFS; Daniel 2026-12-13: Normal und Schwer erlaubt): nur im Ziel Angriff, wenn die KI die Zone mit Überzahl hält
 > und eine gesehene gegnerische FOB (nie die Hauptstadt) nahe der Zone steht.
 
 | Konstante | Wert | Bedeutung |
 |---|---|---|
-| `STRAT_FOB_DIFFS` | `normal`, `hard` | Schwierigkeiten, deren Wellen eine FOB als Ziel nehmen dürfen |
+| `STRAT_FOB_DIFFS` | `normal` | Schwierigkeiten, deren Wellen eine FOB als Ziel nehmen dürfen |
 | `STRAT_FOB_ZONE_ODDS` | 2 | Überzahl in der Zone (eigene ÷ stärkstes anderes Team), ab der eine Welle auf eine FOB gehen darf |
 | `STRAT_FOB_RANGE` | 2200 | px: höchstens so weit von der Zone steht eine FOB, die Wellenziel werden kann |
 | `STRAT_FOB_GUARD_R` | 600 | px: gesehene Gegner so nah an der FOB zählen als ihre Besatzung |

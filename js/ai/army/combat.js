@@ -154,7 +154,7 @@ export const combatMethods = {
     if (ammoOk) {
       // Nur wer noch nicht in der Zone steht, zählt zur Welle (sonst gehen Nachrücker einzeln los, weil die Zonenbesatzung mitzählt).
       const strength = idle.filter((u) => !inZone(u)).reduce((sum, u) => sum + (UNITS[u.type].cost.money || 0), 0);
-      // Wellenziel gegnerische FOB (Paket AISTR, Normal/Schwer, strategy.js fobWave): nur ein Teil (STRAT_FOB_SHARE) der freien Einheiten
+      // Wellenziel gegnerische FOB (Paket AISTR, STRAT_FOB_DIFFS, strategy.js fobWave): nur ein Teil (STRAT_FOB_SHARE) der freien Einheiten
       // geht, und nur, wenn dieser Teil reicht; sonst gilt die Zonenwelle wie bisher
       const fw = this.fobWave(s);
       const fob = !!fw && strength * STRAT_FOB_SHARE >= fw.need;

@@ -66,7 +66,8 @@ es rücken nur freie Einheiten außerhalb der Zone aus. **Abweichung:** In der E
 | `train` | `produce` (produce.js) | lange Warteschlange erst ab Geld > `QUEUE_RICH` ÷ f |
 
 Mehr Stellen nicht: Jede Stelle ist eine Zeile `× this.prio('…')` an einer Schwelle, die es schon gibt. Leicht bleibt ohne Strategie
-(heutiges Verhalten, Faktoren alle 1), damit die Schwierigkeitsstufen ihren Abstand behalten; Normal und Schwer nutzen sie.
+(heutiges Verhalten, Faktoren alle 1), damit die Schwierigkeitsstufen ihren Abstand behalten. **Umgesetzt nur für Normal:** Schwer war
+mit Strategie in KI-gegen-KI-Messungen schwächer (Prüfnachweis im Plan) und bleibt vorerst wie vorher (`STRAT_DIFFS`).
 
 **Schnittstelle für STYLE:** je Ziel eine Konstante in `js/data/ai.js` (`STRAT_EXPAND`, `STRAT_ECONOMY`, `STRAT_TECH`, `STRAT_AIR`,
 `STRAT_ATTACK`, `STRAT_DEFEND`), jede `{ w: Gewichte der Merkmale, p: Faktoren }`; `STRAT_PROFILES` in `strategy.js` fasst sie als Profil

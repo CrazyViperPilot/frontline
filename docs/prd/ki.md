@@ -24,8 +24,8 @@ Die Startarmee rückt sofort aus; ein Fünftel bleibt als Reserve an der Hauptst
 
 ### Strategieebene (Paket AISTR)
 
-Über den Fachmodulen wählt die KI auf **Normal und Schwer** ein Strategieziel (`js/ai/strategy.js`, Werte `STRAT_*` in `js/data/ai.js`);
-*Leicht* spielt ohne Strategie wie vorher (Prüfsummen gleich).
+Über den Fachmodulen wählt die KI auf **Normal** ein Strategieziel (`js/ai/strategy.js`, Werte `STRAT_*` in `js/data/ai.js`, `STRAT_DIFFS`);
+*Leicht* und *Schwer* spielen ohne Strategie wie vorher (Prüfsummen gleich; Schwer war mit Strategie in KI-gegen-KI-Messungen schwächer).
 - **Ziele:** ausbauen (FOBs), Wirtschaft (Stadt), Forschung, Luft (Jets und Kampfhubschrauber), Angriff, verteidigen; es gilt immer genau eines.
 - **Wahl:** alle `STRAT_EVERY` s (je Team versetzt) und sofort, wenn ein Alarm beginnt oder das Angriffsziel fällt.
   Punkte je Ziel aus Merkmalen der Lage (Alarm, Zone verloren, Stärke, fehlende FOBs, Kasse, Rückstand bei Forschung und Stadt,

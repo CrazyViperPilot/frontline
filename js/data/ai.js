@@ -550,8 +550,8 @@ export const EXCAV_SAFE_R = 450; // px: kein Baggern, solange sichtbare bewaffne
 
 // ---- Strategieebene (Paket AISTR, js/ai/strategy.js, docs/superpowers/specs/frontline6-aistr.md) -------------------------
 // Die KI wählt ein Strategieziel (ausbauen, Wirtschaft, Forschung, Luft, Angriff, verteidigen); es setzt Prioritäten (Faktoren),
-// die die Fachmodule an ihren Schwellen lesen. Leicht nutzt die Strategie nicht (alle Faktoren 1, Verhalten wie vor AISTR).
-export const STRAT_DIFFS = ['normal', 'hard']; // Schwierigkeiten mit Strategieebene
+// die die Fachmodule an ihren Schwellen lesen. Leicht und Schwer nutzen die Strategie nicht (alle Faktoren 1, Verhalten wie vor AISTR).
+export const STRAT_DIFFS = ['normal']; // Schwierigkeiten mit Strategieebene (Schwer vorerst ohne: in KI-gegen-KI-Messungen schwächer, siehe Prüfnachweis AISTR)
 export const STRAT_EVERY = 20; // s Spielzeit zwischen zwei Neubewertungen (je Team versetzt um den Bruchteil team / Teamzahl)
 export const STRAT_HOLD = 45; // s: so lange gilt ein Ziel mindestens (Verteidigen darf es früher ablösen)
 export const STRAT_MARGIN = 0.15; // ein neues Ziel braucht so viel mehr Punkte als das aktuelle (Hysterese)
@@ -578,9 +578,9 @@ export const STRAT_TECH = { w: { base: 0.1, techGap: 0.8, rich: 0.4, alarm: -1 }
 export const STRAT_AIR = { w: { base: 0, airUse: 1.0, rich: 0.2, alarm: -0.5 }, p: { air: 1.5, train: 0.9 } }; // Luft: länger auf Jets sparen
 export const STRAT_ATTACK = { w: { base: 0.1, strong: 1.0, lostZone: 0.2, early: -0.3 }, p: { attack: 1.1 } }; // Angriff: Wellen früher
 export const STRAT_DEFEND = { w: { base: 0, alarm: 1.5, weak: 0.4, lostZone: 0.2 }, p: { reserve: 1.5, defense: 1.5 } }; // verteidigen
-// Wellenziel gegnerische FOB (Klassisch, Normal und Schwer; Daniel 2026-12-13): nur im Ziel Angriff, wenn die KI die Zone mit Überzahl hält
+// Wellenziel gegnerische FOB (Klassisch, Stufen STRAT_FOB_DIFFS; Daniel 2026-12-13: Normal und Schwer erlaubt): nur im Ziel Angriff, wenn die KI die Zone mit Überzahl hält
 // und eine gesehene gegnerische FOB (nie die Hauptstadt) nahe der Zone steht.
-export const STRAT_FOB_DIFFS = ['normal', 'hard']; // Schwierigkeiten, deren Wellen eine FOB als Ziel nehmen dürfen
+export const STRAT_FOB_DIFFS = ['normal']; // Schwierigkeiten, deren Wellen eine FOB als Ziel nehmen dürfen
 export const STRAT_FOB_ZONE_ODDS = 2; // Überzahl in der Zone (eigene ÷ stärkstes anderes Team), ab der eine Welle auf eine FOB gehen darf
 export const STRAT_FOB_RANGE = 2200; // px: höchstens so weit von der Zone steht eine FOB, die Wellenziel werden kann
 export const STRAT_FOB_GUARD_R = 600; // px: gesehene Gegner so nah an der FOB zählen als ihre Besatzung

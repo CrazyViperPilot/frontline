@@ -49,24 +49,32 @@ test('Negativtest: Strategieziel einer KI ändern ändert stateSum, zurücksetze
   assert.notEqual(stateSum(game), a, 'auch das Angriffsziel zählt');
 });
 
-test('Leicht nutzt keine Strategie: Prüfsummen wie vor AISTR (Daniel 2026-12-13) [langsam]', () => {
-  // Werte vom Stand vor AISTR (main 8e1da1a), Leicht gegen Leicht, alle 30 s über 240 s; ändert sich nur mit dem Spiel selbst
+test('Leicht und Schwer nutzen keine Strategie: Prüfsummen wie vor AISTR (Daniel 2026-12-13) [langsam]', () => {
+  // Werte vom Stand vor AISTR (main 8e1da1a), gleiche Stufe auf beiden Seiten, alle 30 s über 240 s; ändern sich nur mit dem Spiel selbst
   const OLD = {
-    2: ['67d87730340f', 'bb76988597fe', '7aeac015d686', 'fe438bdf96d7', 'aefb8cd849c6', '68266d037b87', '91f0b6459684', 'de8d42ae518a'],
-    3: ['7371de064f30', '90745d74d41a', '4005efb64b99', '4307344a1049', '239879fc3f13', '64a2433a6bd9', '7353c1b54b51', '51af7911b9f4'],
+    easy: {
+      2: ['67d87730340f', 'bb76988597fe', '7aeac015d686', 'fe438bdf96d7', 'aefb8cd849c6', '68266d037b87', '91f0b6459684', 'de8d42ae518a'],
+      3: ['7371de064f30', '90745d74d41a', '4005efb64b99', '4307344a1049', '239879fc3f13', '64a2433a6bd9', '7353c1b54b51', '51af7911b9f4'],
+    },
+    hard: {
+      2: ['ea526ba97a65', '7b0128b16b8b', 'cf5e2106132d', 'aaec0c03b220', 'd640e0312b6e', '155a28978d16', 'f9c7de098fa6', '13d1e5a3d1d1'],
+      3: ['9c9ff23fc500', 'a257528fd80f', '2433d614c7bb', '25b76bfca083', 'eefa47e836ee', '5445d58a5a7b', '0ddd185955c2', 'a494425f5c97'],
+    },
   };
-  for (const [seed, opts] of [[2, {}], [3, FULL]]) {
-    const game = new Game({ seed, ...opts });
-    const ais = [new AI(game, 0, 'easy'), new AI(game, 1, 'easy')];
-    const out = [];
-    for (let i = 1; i <= 240 / DT; i++) {
-      ais[0].update(DT);
-      ais[1].update(DT);
-      game.update(DT);
-      if (i % 600 === 0) out.push(digest(stateValue(game, ais)));
+  for (const diff of ['easy', 'hard']) {
+    for (const [seed, opts] of [[2, {}], [3, FULL]]) {
+      const game = new Game({ seed, ...opts });
+      const ais = [new AI(game, 0, diff), new AI(game, 1, diff)];
+      const out = [];
+      for (let i = 1; i <= 240 / DT; i++) {
+        ais[0].update(DT);
+        ais[1].update(DT);
+        game.update(DT);
+        if (i % 600 === 0) out.push(digest(stateValue(game, ais)));
+      }
+      assert.deepEqual(out, OLD[diff][seed], `${diff} Seed ${seed}`);
+      assert.ok(ais.every((a) => a.stateValue() === null && a.prio('attack') === 1));
     }
-    assert.deepEqual(out, OLD[seed], `Seed ${seed}`);
-    assert.ok(ais.every((a) => a.stateValue() === null && a.prio('attack') === 1));
   }
 });
 

@@ -1,7 +1,7 @@
 // Strategieebene der KI (Paket AISTR, docs/superpowers/specs/frontline6-aistr.md): wählt alle STRAT_EVERY s ein Ziel (ausbauen,
 // Wirtschaft, Forschung, Luft, Angriff, verteidigen) und setzt daraus Prioritäten (Faktoren, Standard 1), die die Fachmodule an ihren
 // Schwellen lesen (this.prio). Nutzt nur, was die KI ohnehin weiß: eigene Lage, gesehene Gegner (snapshot, seenFobs, seadTargets) und
-// öffentliche Daten (Zone, Flaggen, Spielzeit). Zufall nur über this.rng. Leicht (nicht in STRAT_DIFFS) bleibt ohne Strategie.
+// öffentliche Daten (Zone, Flaggen, Spielzeit). Zufall nur über this.rng. Stufen außerhalb STRAT_DIFFS (Leicht, Schwer) bleiben ohne Strategie.
 // Methoden für AI.prototype; Zustand this.strat (im Spielstand und in ai.stateValue()).
 
 import { UNITS } from '../data/units.js';
@@ -33,7 +33,7 @@ export function stratMemory(goal = STRAT_START, next = 0) {
 }
 
 export const strategyMethods = {
-  /** Nutzt diese KI die Strategieebene? (Leicht nicht: Verhalten wie vor AISTR) */
+  /** Nutzt diese KI die Strategieebene? (nur STRAT_DIFFS; sonst Verhalten wie vor AISTR) */
   usesStrategy() {
     return STRAT_DIFFS.includes(this.difficulty);
   },
@@ -173,7 +173,7 @@ export const strategyMethods = {
     st.target = st.goal === 'attack' ? this.stratTarget(s) : null;
   },
 
-  /** Strategie-Zustand für die Prüfsumme (Replay-Vertrag §5, R1–R4); null ohne Strategie (Leicht: Prüfsumme wie vor AISTR). */
+  /** Strategie-Zustand für die Prüfsumme (Replay-Vertrag §5, R1–R4); null ohne Strategie (Leicht, Schwer: Prüfsumme wie vor AISTR). */
   stateValue() {
     if (!this.usesStrategy()) return null;
     const st = this.strat;

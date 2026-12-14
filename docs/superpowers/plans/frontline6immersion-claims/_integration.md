@@ -1,0 +1,3 @@
+Paket: BLD
+Agent: Claude Code
+Zeit UTC: 2026-12-14T18:51:01Z

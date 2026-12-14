@@ -108,3 +108,5 @@ Ideen von Daniel, die festgehalten, aber **noch nicht umgesetzt** werden. Gebaut
 - **Strategieziel der KI anzeigen** (2026-12-13, Daniel im Paket AISTR): Zeile im Gegner-Info-Panel mit dem aktuellen Ziel der KI (z. B. „greift an“), frühestens mit STYLE.
 - **Zoomstufen überarbeiten** (2026-12-14, Daniel nach Freigabe von ZOOM v5.437): Die Zoomstufen und die Lagekarte sind gut,
   lassen sich aber noch besser machen. Erst angehen, wenn Frontline 6 fertig ist (nach REL); Ansatzpunkte: `docs/superpowers/specs/frontline6-zoom.md`.
+- **Schwierigkeitsstufen überarbeiten** (2026-12-14, Daniel nach Freigabe von AISTR v5.438): Leicht schlägt Normal in beiden Rollen,
+  Schwer läuft ohne Strategieebene (mit ihr schwächer). Stufen neu abstimmen; Messwerte: AISTR-Prüfnachweis im Plan frontline6immersion.

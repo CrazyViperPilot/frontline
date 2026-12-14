@@ -7,7 +7,7 @@ import { AI } from '../js/ai/ai.js';
 import { stateSum, stateValue, boundAis } from '../js/game/replay.js';
 import { snapshotGame, restoreGame } from '../js/game/savegame.js';
 import { digest } from '../js/core/digest.js';
-import { STRAT_HOLD, STRAT_START, STRAT_FOB_RANGE } from '../js/data/ai.js';
+import { STRAT_HOLD, STRAT_START, STRAT_FOB_RANGE, STRAT_FOB_ZONE_ODDS } from '../js/data/ai.js';
 import { STRAT_GOAL_KEYS } from '../js/ai/strategy.js';
 
 const DT = 0.05;
@@ -78,7 +78,7 @@ test('Leicht und Schwer nutzen keine Strategie: Prüfsummen wie vor AISTR (Danie
   }
 });
 
-test('Normal bewertet im Takt neu, hält ein Ziel mindestens STRAT_HOLD s und setzt Prioritäten', () => {
+test('Normal bewertet im Takt neu, hält ein Ziel mindestens STRAT_HOLD s und setzt Prioritäten [langsam]', () => {
   const { game, ais } = kiPartie(7, 10);
   const ai = ais[0];
   assert.ok(STRAT_GOAL_KEYS.includes(ai.strat.goal));
@@ -106,13 +106,13 @@ test('Wellenziel: gesehene gegnerische FOB nahe der gehaltenen ruhigen Zone, nie
   const far = { id: 902, type: 'fob', team: 1, x: z.x + STRAT_FOB_RANGE + 100, y: z.y, alive: true, built: true, main: false };
   ai.seenFobs = new Map([[main.id, main], [far.id, far]]);
   z.owner = 0;
-  z.counts = [4, 2];
+  z.counts = [2 * STRAT_FOB_ZONE_ODDS, 2];
   assert.deepEqual(ai.stratTarget(s), { kind: 'zone', id: null }, 'Hauptstadt und ferne FOB sind kein Ziel');
   ai.seenFobs.set(fob.id, fob);
   assert.deepEqual(ai.stratTarget(s), { kind: 'fob', id: 900 });
-  z.counts = [3, 2];
+  z.counts = [2 * STRAT_FOB_ZONE_ODDS - 1, 2];
   assert.deepEqual(ai.stratTarget(s), { kind: 'zone', id: null }, 'keine klare Überzahl in der Zone');
-  z.counts = [4, 2];
+  z.counts = [2 * STRAT_FOB_ZONE_ODDS, 2];
   z.owner = 1;
   assert.deepEqual(ai.stratTarget(s), { kind: 'zone', id: null }, 'Zone nicht gehalten');
   // Welle auf die FOB nur im Ziel Angriff, mit gehaltener Zone

@@ -574,7 +574,7 @@ export const STRAT_STRONG = 2.5; // eigene Stärke ÷ (Wellenstärke + Gegnerst�
 // train produce (lange Warteschlange ab QUEUE_RICH ÷ f). STYLE liefert weitere Profile als solche Sätze.
 export const STRAT_EXPAND = { w: { base: 0.2, fobGap: 1.0, early: 0.4, alarm: -1 }, p: { fob: 1.5 } }; // ausbauen: FOBs zuerst
 export const STRAT_ECONOMY = { w: { base: 0.2, cityGap: 0.8, strong: 0.3, alarm: -1 }, p: { city: 1.5, train: 0.8, attack: 0.85 } }; // Wirtschaft: Stadt zuerst
-export const STRAT_TECH = { w: { base: 0.1, techGap: 0.8, rich: 0.4, alarm: -1 }, p: { research: 1.15 } }; // Forschung früher
+export const STRAT_TECH = { w: { base: 0, techGap: 0.4, rich: 0.8, alarm: -1 }, p: { research: 1.15 } }; // Forschung früher, vor allem mit voller Kasse
 export const STRAT_AIR = { w: { base: 0, airUse: 1.0, rich: 0.2, alarm: -0.5 }, p: { air: 1.5, train: 0.9 } }; // Luft: länger auf Jets sparen
 export const STRAT_ATTACK = { w: { base: 0.1, strong: 1.0, lostZone: 0.2, early: -0.3 }, p: { attack: 1.1 } }; // Angriff: Wellen früher
 export const STRAT_DEFEND = { w: { base: 0, alarm: 1.5, weak: 0.4, lostZone: 0.2 }, p: { reserve: 1.5, defense: 1.5 } }; // verteidigen

@@ -57,6 +57,7 @@ export const AI_GAPS = {
     repairBridge: 'selten',
     setPreset: 'ui',
     mortarTarget: 'selten',
+    land: 'selten', // Landen von Hubschraubern; seit Paket AISTR in den 3 Referenz-Seeds nicht erreicht, über 12 Seeds genutzt
     layMine: 'selten',
     board: 'selten',
     ungarrison: 'selten',

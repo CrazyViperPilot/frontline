@@ -6,7 +6,7 @@ import { trisOf } from './geohelp.js';
 
 test('Grundstücksrasen ist eine durchgehende, schneefähige Bodenfläche', () => {
   const kit = new Kit3D();
-  kit.lawn(-25, 25, -25, 25);
+  kit.flat(-25, 25, -25, 25, null, 0.02, { lawn: true });
   const geo = kit.geometry();
   const info = geo.getAttribute('aInfo');
   const green = geo.getAttribute('color');
@@ -18,7 +18,7 @@ test('Grundstücksrasen ist eine durchgehende, schneefähige Bodenfläche', () =
   assert.ok(new Set(Array.from({ length: green.count }, (_, i) => green.getY(i))).size > 1, 'Rasen hat einen Farbverlauf');
 });
 
-test('Gartenbaum trägt Winterlaub an beiden Kronen und hat eine günstigere Fernform', () => {
+test('Gartenbaum trägt Winterlaub an den Kronen und hat eine günstigere Fernform', () => {
   const leaves = glossIndex('leaves');
   const build = (coarse) => {
     const kit = new Kit3D({ coarse });

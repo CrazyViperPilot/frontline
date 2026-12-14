@@ -61,7 +61,7 @@ function flatRoof(k, u0, u1, v0, v1, h, t, rim, deck = DECK) {
 function res1(k, o) {
   const wall = RES_WALL[o.v];
   const acc = RES_ACC[o.v];
-  k.lawn(-25, 25, -25, 25);
+  k.flat(-25, 25, -25, 25, null, 0.02, { lawn: true });
   k.flat(-6, -1.6, 6, 25, PATH, 0.07, { snow: false });
   k.flat(11, 23, 3, 25, PAVE, 0.07, { snow: false });
   hedges(k);
@@ -92,7 +92,7 @@ function res1(k, o) {
 function res2(k, o) {
   const wall = RES_WALL[o.v];
   const acc = RES_ACC[o.v];
-  k.lawn(-25, 25, -25, 25);
+  k.flat(-25, 25, -25, 25, null, 0.02, { lawn: true });
   k.flat(-7, 3, 9, 25, PATH, 0.07, { snow: false });
   k.flat(18.4, 24.6, -6, 25, PAVE, 0.07, { snow: false });
   hedges(k);
@@ -130,8 +130,8 @@ function res3(k, o) {
   const acc = RES_ACC[o.v];
   const H = 60;
   k.flat(-25, 25, -25, 25, PAVE, 0.02, { snow: false });
-  k.lawn(-25, 25, 17, 25, 0.04);
-  k.lawn(21.5, 25, -25, 17, 0.04);
+  k.flat(-25, 25, 17, 25, null, 0.04, { lawn: true });
+  k.flat(21.5, 25, -25, 17, null, 0.04, { lawn: true });
   k.tree(22.5, -21, 0.85, o.v);
   k.box(-21, 18, -20, 13, 0, H, wall, wall, { top: false });
   k.wallBand(-21, 18, -20, 13, 0, 11, shade(wall, 0.12)); // Erdgeschoss etwas dunkler
@@ -495,7 +495,7 @@ function dcHall(k, u0, u1, v0, v1, H) {
 /** Stufe 1: Datenhalle mit Lüftern, Notstrom und Zaun. */
 function dc1(k, o) {
   k.flat(-25, 25, -25, 25, '#c3c5bf', 0.02, { snow: false });
-  k.lawn(-25, 25, 13, 25, 0.04);
+  k.flat(-25, 25, 13, 25, null, 0.04, { lawn: true });
   k.fence(-24, 24, -24, 24);
   dcHall(k, -19, 9, -17, 5, 12);
   for (const v of [-12, -5]) for (const u of [-13, -5, 3]) k.fan(u, v, 12.4, 2.2);
@@ -508,7 +508,7 @@ function dc1(k, o) {
 /** Stufe 2: größere Halle, Antenne auf dem Dach, Rückkühler daneben. */
 function dc2(k, o) {
   k.flat(-25, 25, -25, 25, '#c3c5bf', 0.02, { snow: false });
-  k.lawn(-25, 25, 15, 25, 0.04);
+  k.flat(-25, 25, 15, 25, null, 0.04, { lawn: true });
   k.fence(-24, 24, -24, 24);
   dcHall(k, -22, 10, -21, 6, 16);
   for (const v of [-16, -9]) for (const u of [-17, -10, -3, 4]) k.fan(u, v, 16.4, 2.2);
@@ -613,7 +613,7 @@ function canopy(k, u0, u1, v0, v1, h) {
 
 /** Stufe 1: Klinik mit zwei Geschossen, Vordach, Schild und Krankenwagen. */
 function hosp1(k, o) {
-  k.lawn(-25, 25, -25, 25);
+  k.flat(-25, 25, -25, 25, null, 0.02, { lawn: true });
   k.flat(-25, 25, 9, 25, '#c9c4b8', 0.04, { snow: false });
   k.flat(3, 25, 11, 25, ASPH, 0.06, { snow: false });
   for (const u of [8, 13, 18]) line(k, u, 12, u, 18, '#f0f0eb', 0.5, 0.08);
@@ -629,7 +629,7 @@ function hosp1(k, o) {
 
 /** Stufe 2: drei Geschosse, gläserne Eingangshalle, zwei Krankenwagen. */
 function hosp2(k, o) {
-  k.lawn(-25, 25, -25, 25);
+  k.flat(-25, 25, -25, 25, null, 0.02, { lawn: true });
   k.flat(-25, 25, 10, 25, '#c9c4b8', 0.04, { snow: false });
   k.flat(9, 25, 3, 25, ASPH, 0.06, { snow: false });
   k.tree(21, -21, 0.8, o.v);
@@ -646,7 +646,7 @@ function hosp2(k, o) {
 
 /** Stufe 3: vier Geschosse mit Hubschrauber-Landeplatz auf dem Dach. */
 function hosp3(k, o) {
-  k.lawn(-25, 25, -25, 25);
+  k.flat(-25, 25, -25, 25, null, 0.02, { lawn: true });
   k.flat(-25, 25, 10, 25, '#c9c4b8', 0.04, { snow: false });
   k.flat(9, 25, 3, 25, ASPH, 0.06, { snow: false });
   const H = clinic(k, -22, 16, -21, 1, 4, o.seed);

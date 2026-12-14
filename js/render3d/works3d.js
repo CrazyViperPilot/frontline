@@ -25,7 +25,7 @@ function fl(k, u0, u1, v0, v1, col) {
 /** Rasenfläche (Schnee wie gemalt). */
 function grass(k, u0, u1, v0, v1) {
   k.fh += 0.012;
-  k.lawn(u0, u1, v0, v1, k.fh);
+  k.flat(u0, u1, v0, v1, null, k.fh, { lawn: true });
 }
 
 const ground = (k, col) => fl(k, -E, E, -E, E, col);

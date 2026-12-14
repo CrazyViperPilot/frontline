@@ -1,25 +1,10 @@
-// Baukasten 3D (Plan „3D mit three.js“, Stufe 2, Paket „Baukasten 3D“): die Bauteile aus render/isokit.js als echte three-Geometrie
-// (alle Seiten, auch die hinteren), damit Gebäude in jeder Drehung stimmen. Gleiche Namen und Maße wie isokit.js: örtliche
-// Koordinaten u = Welt-x, v = Welt-y ab dem Ankerpunkt, h = Höhe (Welt-px). Ein Gebäude ist ein Kit3D, in das alle Teile schreiben;
-// geometry() liefert eine einzige BufferGeometry (zusammengeführt wie mergeGeometries, nur ohne Umweg): ein Draw-Call je Gebäude,
-// ein Material (makeKitMaterial) für alle Gebäude. Gebaut wird je Variante einmal, unabhängig von Jahreszeit und Tageszeit.
-//
-// Je Ecke: position, normal (Spielachsen, z oben), color (sRGB wie die gemalten Farben, ohne Umrechnung), aUv (Welt-px entlang der
-// Fläche: Wände waagrecht/senkrecht, Dächer entlang First/Hang, Flächen u/v) und aInfo = (Material, Fenster, Schnee):
-//   Material 0 = ohne Foto, sonst 1 + Index in KIT_MATS (Fotos aus materials.js, Mischung „overlay“ mit Deckkraft und Kachelgröße
-//   aus MATS wie im gemalten Bild); Fenster = Zufallswert / Anteil beleuchteter Fenster (≤ 1: am Tag warm beleuchtet wie gemalt,
-//   nachts gehen mehr an, NIGHT_MORE), sonst 99; Schnee 1 = Oberseite darf Schnee tragen (Dächer), 2 = Bodenfläche (Rasen, Wege:
-//   Schnee, aber kein Sonnenlicht, volle Farbe wie die gemalten Bodenflächen), 0 = nie.
-// aGloss = Glanzklasse (Paket „Glanz – Gebäude“, Nummer aus BALANCE.gloss3d.classes, shade3d.js glossIndex): o.gloss der Fläche, sonst
-//   Fenster → glass, Foto Blech → sheet, Ziegel und Dachziegel → brick, Putz und Beton → plaster, Lack → paint; Bodenflächen, Glut,
-//   Teamfarbe und Flächen ohne Foto matt (kitGloss).
-// aDmg = Schadensstufe / 3 je Instanz (Paket „Zerstörung – Grundlage“, Town3D, damage3d.js): Ruß, Einschüsse, Löcher (discard) mit dunklen
-//   Innenseiten; fehlt das Attribut, gilt 0 (heil).
-// Schnee und Nacht wirken im Shader (uSnow, uNight): Schnee auf Flächen, die nach oben zeigen, gemischt wie season.js snowy (0,72).
-// Licht wie Einheiten und Bäume (units3d.js): Helligkeit 0,56 + 0,44 · max(0, n · Sonne), Sonne = Renderer.lightVec. Gebäude
-// werfen Schatten (Ebene CAST) und empfangen sie (Schattenkarte der Sonne, sun3d.js; Stärke wie der Schattenfänger, uShade).
-// Umlaufsinn: gegen den Uhrzeiger um die Außennormale in Spielachsen (three spiegelt selbst, camera3d.js); poly() dreht nach dem
-// Normalenhinweis um. Nur Darstellung, liest nichts vom Spiel.
+// Gebäude-Baukasten in Weltkoordinaten (u/v am Ankerpunkt, h nach oben). Ein Kit3D sammelt Teile in einer BufferGeometry,
+// die alle Varianten mit makeKitMaterial zeichnen. Instanzen teilen Form und Texturen; Jahreszeit und Tageszeit wirken im Shader.
+// Je Ecke: position, normal, color (sRGB), aUv in Welt-px und aInfo (Material, Fenster, Schnee).
+// aInfo.x: 0 ohne Foto, sonst 1 + Index in KIT_MATS. aInfo.y: Leuchtwert fürs Fenster, 96 Wandtönung je Instanz, 97 Teamfarbe, 99 sonst.
+// aInfo.z: 0 schneefrei, 1 normale Schneefläche, 2 Boden, 3 schneefreier Boden, 4 selbstleuchtend, 5 Innenboden.
+// aGloss ist die Glanzklasse aus BALANCE.gloss3d.classes. aDmg = Schadensstufe / 3 je Instanz, ohne Attribut gilt 0.
+// Umlaufsinn gegen den Uhrzeiger um die Außennormale (three spiegelt in camera3d.js). poly richtet Flächen am Normalenhinweis aus.
 import * as THREE from '../vendor/three/three.module.min.js';
 import { SHADE_GLSL, GLOSS_VS_GLSL, GLOSS_UNIFORMS, POINT_LIGHT_UNIFORMS, glossIndex } from './shade3d.js';
 import { BALANCE } from '../data/balance.js';
@@ -47,7 +32,7 @@ const SNOW_MIX = 0.72; // wie season.js ROOF_SNOW
 const SNOW_COL = [226, 232, 240];
 const LOT_SNOW = [216, 224, 230];
 const LOT_GRASS = ['#6a854b', '#738d53'];
-const LEAVES = { gloss: 'leaves' };
+const foliage = (color) => ({ color, gloss: 'leaves' });
 const FACE_N = { s: [0, 1, 0], n: [0, -1, 0], e: [1, 0, 0], w: [-1, 0, 0] };
 const FACE_SEED = { s: 0, e: 7, n: 3, w: 11 }; // Zufall der Fensterbeleuchtung je Seite ('s', 'e' wie isokit.js)
 const TAU = Math.PI * 2;
@@ -173,15 +158,15 @@ export class Kit3D {
 
   /** Fläche am Boden (Rasen, Weg) auf Höhe h: ungeschattet in voller Farbe wie isokit.flat (nur Schatten und Schnee wirken). */
   flat(u0, u1, v0, v1, col, h = 0.05, o = {}) {
-    this.poly([[u0, v0, h], [u1, v0, h], [u1, v1, h], [u0, v1, h]], col, { ground: true, ...o, mat: o.mat !== undefined ? o.mat : flatMat(col), n: [0, 0, 1] });
-  }
-
-  /** Grundstücksrasen mit weichen Farbverläufen über dieselbe Fläche, ohne aufgesetzte Mähstreifen. */
-  lawn(u0, u1, v0, v1, h = 0.02) {
-    const corner = Math.floor(rnd(u0 * 73 + v0 * 31 + u1 * 17 + v1 * 47) * 4);
-    const colors = Array(4).fill(LOT_GRASS[0]);
-    colors[corner] = LOT_GRASS[1];
-    this.flat(u0, u1, v0, v1, colors, h, { mat: null });
+    let mat = o.mat;
+    if (o.lawn) {
+      // Eine hellere Ecke ergibt einen Verlauf über die Fläche und spart die Mähstreifen.
+      const corner = Math.floor(rnd(u0 * 73 + v0 * 31 + u1 * 17 + v1 * 47) * 4);
+      col = Array(4).fill(LOT_GRASS[0]);
+      col[corner] = LOT_GRASS[1];
+      mat = null;
+    }
+    this.poly([[u0, v0, h], [u1, v0, h], [u1, v1, h], [u0, v1, h]], col, { ground: true, ...o, mat: mat === undefined ? flatMat(col) : mat, n: [0, 0, 1] });
   }
 
   /**
@@ -426,14 +411,15 @@ export class Kit3D {
   }
 
   /** Kugel (Baumkrone, Busch), Halbachsen r (waagrecht) und rz (senkrecht), Mitte auf Höhe h. */
-  ball(u, v, h, r, col, rz = r, n = 10, rings = 6, o = {}) {
-    this.dome(u, v, h, r, rz, col, -1, n, rings, o);
+  ball(u, v, h, r, col, rz = r, n = 10, rings = 6) {
+    this.dome(u, v, h, r, rz, col, -1, n, rings);
   }
 
   /** Ellipsoid-Kappe von Breite lat0 (−1 = Südpol, 0 = Äquator) bis zum Nordpol, glatte Normalen. */
-  dome(u, v, h, r, rz, col, lat0, n, rings, o = {}) {
-    const C = colOf(col);
-    const info = this.info(o);
+  dome(u, v, h, r, rz, col, lat0, n, rings) {
+    const surface = typeof col === 'string' ? { color: col } : col;
+    const C = colOf(surface.color);
+    const info = this.info(surface);
     const b0 = lat0 * (Math.PI / 2);
     const P = (i, k) => {
       const b = b0 + ((Math.PI / 2 - b0) * i) / rings;
@@ -462,11 +448,11 @@ export class Kit3D {
     if (lat0 === 0) {
       const pts = [];
       for (let k = 0; k < n; k++) pts.push([u + Math.cos((k / n) * TAU) * r, v + Math.sin((k / n) * TAU) * r, h]);
-      this.poly(pts, shade(col, 0.2), { ...o, n: [0, 0, -1] }); // Boden der Haube (falls sie frei steht)
+      this.poly(pts, shade(surface.color, 0.2), { gloss: surface.gloss, n: [0, 0, -1] }); // Boden der Haube (falls sie frei steht)
     }
   }
 
-  /** Grundstücksbaum mit versetzter Krone. Die grobe Form wirft den Schatten und bleibt aus der Ferne lesbar. */
+  /** Laubbaum der Grundstücke (wie isokit.tree: Stamm, drei Kronenkugeln; t wählt das Grün). */
   tree(u, v, s = 1, t = 0) {
     const L = LEAF[((t % 3) + 3) % 3];
     const ang = TAU * rnd(u * 13 + v * 29 + t * 7);
@@ -475,13 +461,14 @@ export class Kit3D {
     const trunk = '#655747';
     this.frustum(u, v, s, 0.5 * s, 0, 14 * s, trunk, { n: 6, top: false, mat: null });
     if (!this.coarse) this.rod([u, v, 6.5 * s], [u + 4 * dx, v + 4 * dy, 13 * s], 0.7 * s, trunk);
-    this.ball(u + 2.8 * dx, v + 2.8 * dy, 13.1 * s, 4.65 * s, shade(L[1], 0.05), 4.1 * s, 7, 4, LEAVES);
-    this.ball(u - 1.2 * dx, v - 1.2 * dy, 16.8 * s, 6.2 * s, shade(L[0], 0.12), 6 * s, 8, this.coarse ? 4 : 5, LEAVES);
+    this.ball(u + 2.8 * dx, v + 2.8 * dy, 13.1 * s, 4.65 * s, foliage(shade(L[1], 0.05)), 4.1 * s, 7, 4);
+    this.ball(u - 1.2 * dx, v - 1.2 * dy, 16.8 * s, 6.2 * s, foliage(shade(L[0], 0.12)), 6 * s, 8, this.coarse ? 4 : 5);
+    this.ball(u - 3.4 * dy, v + 3.4 * dx, 13.9 * s, 3.6 * s, foliage(L[1]), 3.5 * s, 6, 3);
   }
 
   /** Busch (flache Kugel, wie isokit.bush); h: Boden darunter (Pflanzkübel auf einem Sockel). */
   bush(u, v, s = 1, t = 0, h = 0) {
-    this.ball(u, v, h + 2.6 * s, 3.8 * s, LEAF[((t % 3) + 3) % 3][1], 3 * s, this.coarse ? 6 : 8, 4, LEAVES);
+    this.ball(u, v, h + 2.6 * s, 3.8 * s, foliage(LEAF[((t % 3) + 3) % 3][1]), 3 * s, this.coarse ? 6 : 8, 4);
   }
 
   /** Auto (Kasten mit Kabine), along = 'u' oder 'v' (wie isokit.car). */

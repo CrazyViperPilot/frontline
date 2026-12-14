@@ -100,7 +100,7 @@ function res1Villa(k, o) {
   const wall = VILLA_WALL[o.v];
   const wood = VILLA_WOOD[o.v];
   const trim = VILLA_TRIM[o.v];
-  k.lawn(-25, 25, -25, 25);
+  k.flat(-25, 25, -25, 25, null, 0.02, { lawn: true });
   // Moderne dunkle Einfahrt und Holzterrasse am Pool
   k.flat(10, 23, -10, 25, '#8b8d8e', 0.06, { snow: false });
   k.flat(-20, 6, 4, 18, '#b48a5c', 0.06, { mat: 'wood', snow: false });
@@ -145,7 +145,7 @@ function res1Stadthaus(k, o) {
   const wall = ['#ddd4c2', '#c7cbc9', '#cfc2ab'][o.v];
   const roof = ['#4c545c', '#565c62', '#784b3a'][o.v];
   const brick = ['#8e4d3c', '#6c6f73', '#9d6245'][o.v];
-  k.lawn(-25, 25, -25, 25);
+  k.flat(-25, 25, -25, 25, null, 0.02, { lawn: true });
   k.flat(-6, 1, 7, 25, PAVE, 0.06, { snow: false });
   k.flat(11, 23, -8, 25, '#86898b', 0.06, { snow: false });
   k.box(-25, 25, -25, -23.2, 0, 3.4, HEDGE, HEDGE, { mat: null });
@@ -178,7 +178,7 @@ function res1Stadthaus(k, o) {
 function res1Klinker(k, o) {
   const wall = ['#8f5140', '#7c483b', '#9b624b'][o.v];
   const roof = ['#4c545c', '#964a38', '#784b3a'][o.v];
-  k.lawn(-25, 25, -25, 25);
+  k.flat(-25, 25, -25, 25, null, 0.02, { lawn: true });
   k.flat(-4, 1, 6, 25, PATH, 0.06, { snow: false });
   k.fence(-24, 24, -24, 24, 2.8);
   k.box(-16, 10, -13, 6, 0, 14.5, wall, wall, { top: false, mat: 'brick' });
@@ -217,7 +217,7 @@ function res2Sozialbau(k, o) {
   const wall = SOZ_WALL[o.v];
   const acc = SOZ_BAND[o.v];
   const H = 40;
-  k.lawn(-25, 25, -25, 25, 0.02);
+  k.flat(-25, 25, -25, 25, null, 0.02, { lawn: true });
   k.flat(-25, 25, 14, 25, '#8a8d8e', 0.04, { snow: false }); // Parkstreifen vorn
   k.flat(-4, 2, 10, 25, PAVE, 0.06, { snow: false });
   // Hauptkörper (4 Geschosse + Sockel)
@@ -263,7 +263,7 @@ function res2Stadtvilla(k, o) {
   const wall = ['#f3f0e8', '#e8e4da', '#eaecef'][o.v];
   const acc = ['#464e56', '#7b6855', '#4c6272'][o.v];
   const H = 29;
-  k.lawn(-25, 25, -25, 25, 0.02);
+  k.flat(-25, 25, -25, 25, null, 0.02, { lawn: true });
   k.flat(-22, 22, 11, 25, PAVE, 0.05, { snow: false });
   k.box(-19, 17, -17, 11, 0, H, wall, wall, { top: false });
   k.wallBand(-19, 17, -17, 11, 0, 9.2, shade(wall, 0.08));
@@ -301,7 +301,7 @@ function res2Mietshaus(k, o) {
   const roof = ['#515861', '#8e4a38', '#46544e'][o.v];
   const H = 31;
   k.flat(-25, 25, -25, 25, PAVE, 0.02, { snow: false });
-  k.lawn(-25, 25, -25, -14, 0.04); // kleiner Hinterhofgarten
+  k.flat(-25, 25, -25, -14, null, 0.04, { lawn: true }); // kleiner Hinterhofgarten
   k.box(-22, 22, -14, 13, 0, H, wall, wall, { top: false });
   k.wallBand(-22, 22, -14, 13, 0, 9.5, '#c4b8a4'); // Erdgeschoss in Sandstein
   k.ledge(-22, 22, -14, 13, 9.8, '#f0eadc', 0.45, 0.9);
@@ -344,7 +344,7 @@ function res3Plattenbau(k, o) {
   const FH = 9.2;
   const B0 = 4;
   const H = B0 + FL * FH; // 68.4
-  k.lawn(-25, 25, -25, 25, 0.02);
+  k.flat(-25, 25, -25, 25, null, 0.02, { lawn: true });
   k.flat(-25, 25, 14, 25, '#7f8285', 0.04, { snow: false });
   k.flat(-5, 3, 10, 25, PAVE, 0.06, { snow: false });
   k.box(-19, 17, -18, 11, 0, H, wall, wall, { top: false });
@@ -392,7 +392,7 @@ function res3KlinkerTurm(k, o) {
   const trim = '#373d44';
   const H = 62;
   k.flat(-25, 25, -25, 25, PAVE, 0.02, { snow: false });
-  k.lawn(-25, 25, 17, 25, 0.04);
+  k.flat(-25, 25, 17, 25, null, 0.04, { lawn: true });
   // Zweigeschossiger Klinkersockel + heller Putz darüber + dunkle Fensterrahmen
   k.box(-20, 18, -19, 12, 0, H, upper, upper, { top: false });
   k.wallBand(-20, 18, -19, 12, 0, 22, brick);
@@ -429,7 +429,7 @@ function res3Terrasse(k, o) {
   const wood = ['#ba8752', '#a17042', '#c49662'][o.v];
   const trim = '#3c434a';
   k.flat(-25, 25, -25, 25, PAVE, 0.02, { snow: false });
-  k.lawn(-25, 25, 16, 25, 0.04);
+  k.flat(-25, 25, 16, 25, null, 0.04, { lawn: true });
   // Unterer Teil (3 Geschosse, breiter)
   const H1 = 34;
   k.box(-21, 19, -19, 13, 0, H1, wall, wall, { top: false });
@@ -507,7 +507,7 @@ function com1Praxis(k, o) {
   const dark = '#363c42';
   const H = 22;
   k.flat(-25, 25, -25, 25, PAVE, 0.02, { snow: false });
-  k.lawn(-25, -14, -25, 25, 0.04);
+  k.flat(-25, -14, -25, 25, null, 0.04, { lawn: true });
   k.flat(14, 25, -25, 10, ASPH, 0.04, { snow: false });
   k.car(19.5, -13, 'u', CAR_COLORS[(o.seed + 1) % CAR_COLORS.length]);
   k.car(19.5, -3, 'u', CAR_COLORS[(o.seed + 5) % CAR_COLORS.length]);

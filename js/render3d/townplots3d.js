@@ -124,8 +124,8 @@ function comMallLarge(k, o) {
 
   // Grundfläche: Asphalt-Parkplatz, heller Vorplatz vor dem Haupteingang, Grünstreifen am Rand
   k.flat(...R(-HA, HA, -HB, HB), ASPH, 0.02, { snow: false });
-  k.lawn(...R(-HA, HA, -HB, -HB + 8), 0.04);
-  k.lawn(...R(-HA, HA, HB - 8, HB), 0.04);
+  k.flat(...R(-HA, HA, -HB, -HB + 8), null, 0.04, { lawn: true });
+  k.flat(...R(-HA, HA, HB - 8, HB), null, 0.04, { lawn: true });
   k.flat(...R(-90, 90, 26, HB - 8), PLAZA, 0.05, { snow: false });
   // Zufahrten und Parkplatz-Reihen links, rechts und vorn
   parkingRow(k, f, -HA + 12, -96, 36, 56, o.seed + 1, { fill: 0.72 });
@@ -139,7 +139,7 @@ function comMallLarge(k, o) {
   parkingRow(k, f, 196, HA - 12, -24, -4, o.seed + 127, { fill: 0.65 });
   // Bäume in grünen Inseln im Parkplatz
   for (const a of [-218, -145, 145, 218]) {
-    k.lawn(...R(a - 5, a + 5, 59, 69), 0.06);
+    k.flat(...R(a - 5, a + 5, 59, 69), null, 0.06, { lawn: true });
     k.tree(...f.at(a, 64), 0.9, o.v + (a > 0 ? 1 : 0));
   }
   for (const a of [-235, -120, 120, 235]) k.tree(...f.at(a, HB - 4), 0.85, o.v + 2);
@@ -252,8 +252,8 @@ function comMallMedium(k, o) {
   const E = 122;
 
   k.flat(-E, E, -E, E, ASPH, 0.02, { snow: false });
-  k.lawn(-E, E, -E, -E + 7, 0.04);
-  k.lawn(-E, E, E - 7, E, 0.04);
+  k.flat(-E, E, -E, -E + 7, null, 0.04, { lawn: true });
+  k.flat(-E, E, E - 7, E, null, 0.04, { lawn: true });
 
   if (!s) {
     // Stil 0: Kompaktes Einkaufszentrum mit zentralem Glas-Atrium und Vorplatz
@@ -346,7 +346,7 @@ function com2x2Lv1(k, o) {
   const E = 58;
   const trim = '#363c42';
   k.flat(-E, E, -E, E, ASPH, 0.02, { snow: false });
-  k.lawn(-E, E, -E, -E + 5, 0.04);
+  k.flat(-E, E, -E, -E + 5, null, 0.04, { lawn: true });
 
   if (!s) {
     // Supermarkt mit großem Parkplatz vorn
@@ -409,7 +409,7 @@ function com2x2Lv2(k, o) {
   if (!s) {
     // U-förmiger Bürokomplex (4 Geschosse) um einen begrünten Innenhof mit Brunnen
     const H = 44;
-    k.lawn(-24, 24, -14, 52, 0.04);
+    k.flat(-24, 24, -14, 52, null, 0.04, { lawn: true });
     k.flat(-8, 8, -10, 58, PAVE, 0.06, { snow: false });
     // Rückflügel + linker & rechter Flügel
     const wings = [[-50, 50, -50, -14], [-50, -20, -14, 42], [20, 50, -14, 42]];
@@ -677,7 +677,7 @@ function com2x1Lv3(k, o) {
 function res2x2Lv1(k, o) {
   const s = o.style & 1;
   const E = 58;
-  k.lawn(-E, E, -E, E, 0.02);
+  k.flat(-E, E, -E, E, null, 0.02, { lawn: true });
   // Umfassende Hecke mit offener Einfahrt vorn rechts
   k.box(-E, E, -E, -E + 2.5, 0, 4.5, HEDGE, HEDGE, { mat: null });
   k.box(-E, -E + 2.5, -E, E, 0, 4.5, HEDGE, HEDGE, { mat: null });
@@ -756,9 +756,9 @@ function res2x2Lv1(k, o) {
 function res2x2Lv2(k, o) {
   const s = o.style & 1;
   const E = 58;
-  k.lawn(-E, E, -E, E, 0.02);
+  k.flat(-E, E, -E, E, null, 0.02, { lawn: true });
   // Begrünter Innenhof mit Gehwegen & kleinem Spielplatz
-  k.lawn(-18, 22, -12, 54, 0.04);
+  k.flat(-18, 22, -12, 54, null, 0.04, { lawn: true });
   k.flat(-5, 5, -14, 58, PAVE, 0.06, { snow: false });
   k.flat(-22, 22, 18, 26, PAVE, 0.06, { snow: false });
 
@@ -818,14 +818,14 @@ function res2x2Lv2(k, o) {
 function res2x2Lv3(k, o) {
   const s = o.style & 1;
   const E = 58;
-  k.lawn(-E, E, -E, E, 0.02);
+  k.flat(-E, E, -E, E, null, 0.02, { lawn: true });
 
   if (!s) {
     // Stil 0: L-förmiger 7-geschossiger Sozialbau-Plattenbau (Polen/Ostdeutschland) mit grünem Hof, Spielplatz & Wandbild
     const wall = ['#e6ded0', '#dae1db', '#dfe1e3'][o.v];
     const acc = ['#c96f42', '#4c8b72', '#4b7aa8'][o.v];
     const FL = 7, FH = 9, B0 = 4, H = B0 + FL * FH; // 67
-    k.lawn(-14, 52, -12, 52, 0.04);
+    k.flat(-14, 52, -12, 52, null, 0.04, { lawn: true });
     k.flat(22, 56, 38, 56, '#7f8285', 0.05, { snow: false }); // Parkbucht
     const wings = [[-52, 50, -52, -18], [-52, -18, -18, 48]];
     const rows = Array.from({ length: FL }, (_, f) => [B0 + f * FH + 2.2, B0 + f * FH + 6.8]);
@@ -903,7 +903,7 @@ function res2x1Lv1(k, o) {
   const R = f.R;
   const s = o.style & 1;
   const HA = 58, HB = 26;
-  k.lawn(...R(-HA, HA, -HB, HB), 0.02);
+  k.flat(...R(-HA, HA, -HB, HB), null, 0.02, { lawn: true });
 
   if (!s) {
     // 4 moderne Reihenhäuser nebeneinander
@@ -952,7 +952,7 @@ function res2x1Lv2(k, o) {
   const R = f.R;
   const s = o.style & 1;
   const HA = 58, HB = 26;
-  k.lawn(...R(-HA, HA, -HB, HB), 0.02);
+  k.flat(...R(-HA, HA, -HB, HB), null, 0.02, { lawn: true });
 
   if (!s) {
     // Langer 4-geschossiger Sozialbau-Plattenbau-Riegel mit 2 Treppenhäusern
@@ -1018,7 +1018,7 @@ function res2x1Lv3(k, o) {
   const R = f.R;
   const s = o.style & 1;
   const HA = 58, HB = 26;
-  k.lawn(...R(-HA, HA, -HB, HB), 0.02);
+  k.flat(...R(-HA, HA, -HB, HB), null, 0.02, { lawn: true });
 
   if (!s) {
     // Großer 7-geschossiger Sozialbau-Plattenbau-Riegel (wie in Warschau / Łódź / Berlin-Marzahn)

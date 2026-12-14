@@ -1,6 +1,6 @@
 # frontline6immersion – Frontline 6.0 / Immersive Warfare
 
-Stand: 2026-12-14 (Koordination überarbeitet) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (11/23 fertig; FRONT entfällt).
+Stand: 2026-12-14 (Koordination überarbeitet) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (13/23 fertig; FRONT entfällt).
 Dieser Plan ist keine Implementierungsfreigabe für einzelne Features. Daniel startet die Pakete ausdrücklich. Bestehende geparkte Ideen bleiben bis dahin geparkt.
 
 ## Ziel und Grenzen
@@ -41,7 +41,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | GRADE | 3 | Grafik-Feinabstimmung | GEO, BLD, MAT, FX | Sonnet | M | OFFEN | — | — |
 | CITYPERF | 3 | Stadt-KI-Spitzen senken | AISTR | Sonnet | S | OFFEN | — | — |
 | AUTO | 3 | Optionale Routineautomatisierung | GRP | Sonnet | L | FERTIG | Codex, Entwurf und Umsetzung / Branch codex/auto / 2026-12-14 | v5.435 · [Entwurf](../specs/frontline6-auto.md) · [Prüfnachweis](#auto-prüfnachweis) · Daniel gibt AUTO am 2026-12-14 frei |
-| ZOOM | 3 | Strategische Zoomstufen | GRP, UX | Sonnet | M | WARTET | Codex, Entwurf und Umsetzung / codex/zoom / 2026-12-14 | [Entwurf](../specs/frontline6-zoom.md) · [Prüfnachweis](#zoom-prüfnachweis) · Daniel prüft Zoomstufen und Geräte |
+| ZOOM | 3 | Strategische Zoomstufen | GRP, UX | Sonnet | M | FERTIG | Codex, Entwurf und Umsetzung / codex/zoom / 2026-12-14 | [Entwurf](../specs/frontline6-zoom.md) · [Prüfnachweis](#zoom-prüfnachweis) · von Daniel auf Geräten freigegeben 2026-12-14 · Überarbeitung nach Frontline 6 vorgemerkt (ideen.md) |
 | STYLE | 3 | KI-Persönlichkeiten | AISTR | Sonnet | M | OFFEN | — | — |
 | QA | 5 | Integration und Abnahme | ERR, SND, REPLAY, TRUST, WORK, GLB, GRADE, AUTO, STYLE, CITYPERF | Opus + Haiku | L | OFFEN | — | — |
 | REL | 6 | Frontline 6.0 Release | QA | Opus | S | OFFEN | — | — |
@@ -269,6 +269,7 @@ flowchart TD
 - Lagekarte separat im isolierten Chromium mit `?stress=1&seed=7&detail=mid&perf=1`, 10 s je Profil. Telefon 59,7 Bilder/s, längstes Bild 50 ms. iPad Air 53,0 Bilder/s, 133,3 ms. Über 20 s erneut 51,2 Bilder/s und 133,3 ms. Bei deaktivierter GPU-Komposition im selben Software-Browser 60,0 Bilder/s und 33,4 ms. Die Spitze überschreitet mit Standardkomposition das 100-ms-Ziel. Echte Geräte bleiben offen.
 - Referenzbilder mit Seed 7, Tag, Basis Blau und hoher Detailstufe. [Vorher 0,5](frontline6immersion-references/zoom-vorher.jpg) · [Taktisch 0,5](frontline6immersion-references/zoom-taktisch.jpg) · [Nah 1,2](frontline6immersion-references/zoom-nah.jpg) · [Lagekarte](frontline6immersion-references/zoom-karte.jpg) · [Genordete Kontrolle](frontline6immersion-references/zoom-nord.jpg) · [Telefon mit Ebenen](frontline6immersion-references/zoom-telefon.jpg).
 - Daniel prüft auf iPad und Android mit `?stress=1&perf=1` bei Detail „Mittel“ die Bildrate und das langsamste Bild (Ziel ≥ 30 Bilder/s, ≤ 100 ms). Im normalen Spiel bitte die Abzeichen unter 0,6, M, ⤢, Mausrad, Fingerspreizen und Verbandsbefehle testen.
+| 2026-12-14 | ZOOM | Daniel gibt die Zoomstufen nach Geräteprüfung frei (v5.437) → FERTIG. Sperre von Codex (Limit) auf Daniels Anweisung übernommen. Daniel: Zoomstufen/Lagekarte nach Frontline 6 nochmals überarbeiten (in docs/prd/ideen.md, nicht in diesem Plan). | Daniel / eingetragen von Claude Code | v5.437 · 047f53d · Test, KI-Partien, Deploy grün |
 
 ### AIREF-Prüfnachweis
 

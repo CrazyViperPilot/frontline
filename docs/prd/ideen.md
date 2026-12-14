@@ -104,4 +104,5 @@ Ideen von Daniel, die festgehalten, aber **noch nicht umgesetzt** werden. Gebaut
   (gemessen über 25 min KI gegen KI auf Seeds 3, 7, 11: 0 zufällige 4 × 4-Quadrate gleicher Stufe-3-Werke;
   `CITY.parkPlan` stellt die Werke 2 × 4 entlang des Güterbahnhofs statt 2 × 2).
   Später könnte die Stadt-KI eigene 4 × 4-Blöcke aus vier gleichen Werken neben einem Güterbahnhof mit zweispuriger Anbindung planen.
-
+- **Zoomstufen überarbeiten** (2026-12-14, Daniel nach Freigabe von ZOOM v5.437): Die Zoomstufen und die Lagekarte sind gut,
+  lassen sich aber noch besser machen. Erst angehen, wenn Frontline 6 fertig ist (nach REL); Ansatzpunkte: `docs/superpowers/specs/frontline6-zoom.md`.

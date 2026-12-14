@@ -153,6 +153,7 @@ export const KEYS = [
   ['Verbandsleiste', 'Chips links: Gruppen und Verbände · Klick wählt, Rechtsklick bzw. Halten = Menü, Touch: ＋ speichert die Auswahl · „Verband führen“ macht eine Gruppe ' +
     'dauerhaft (Name, Sollstärke, Formation, Status: bereit ✓, im Gefecht ⚔, geschwächt ▼, füllt auf ↻; gilt für Spielstand und Replay) · F bei gewähltem Verband = seine Formation'],
   ['Automatik', 'Geführte Verbände: Auffüllen, Reparatur und LKW-Nachschub in der Verbandskarte. ⚙ in der Leiste: alles anhalten, Schalter für alle Verbände, Jet-Bereitschaft, Forschung und Stadtprioritäten. Einzelbefehle haben Vorrang.'],
+  ['M / ⤢', 'Lagekarte öffnen oder schließen · auch weiter herauszoomen · Chip oder Bündel wählen, Rechtsklick oder Tippen befiehlt · Esc zurück · Debug-Geld mit Umschalt+M'],
   ['Pfeile / Rand', 'Kamera bewegen · Mausrad = Zoom · rechte Taste ziehen'],
   ['Leertaste', 'Kamera auf Auswahl oder letzte Meldung · H = Hauptstadt'],
   ['+ / −', 'Spielgeschwindigkeit'],

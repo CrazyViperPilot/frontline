@@ -3,6 +3,7 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
+- v5.437: **Zoomstufen und Lagekarte** Die Lagekarte (M oder ⤢) zeigt Verbände, Truppenbündel und auf Wunsch Versorgung und Stadt. Weit herausgezoomt wählen Abzeichen ganze Gruppen und Verbände. Cache v439.
 - v5.436: **GLB-Pilot entfernt (GLB)** (§18 „Art Direction“): Experimentellen `?modelle=glb`-Zweig samt Kampfpanzer-Datenmodul (`heavytank.js`), `meshunit.js`, `tools/glb2mesh.mjs` und Precache-Einträgen nach Messung und Fotovergleich entfernt; der gebaute Kampfpanzer mit MAT-Markern bleibt Standard. Cache v438.
 - v5.435: **Routineautomatik** (§8): Geführte Verbände können Verluste auffüllen, Fahrzeuge zur Reparatur schicken und LKW mit Nachschub beauftragen. Im Zahnrad-Menü stehen Massenschalter, Automatikpause und die armeeweiten Routinen für Forschung, Stadtprioritäten und neue Jets. Cache v437.
 - v5.434: **Terrain und Landschaft (GEO)** (§7 „Gelände“, §18 „Art Direction“, nur Bild): Winter ohne grüne Rasenstreifen auf Kaserne, Fabrik, Universität und Lichtungen; kachelfreie mehrfarbige Wiese und weiche Schneeverwehungen; Bankett-Übergänge, Fahrspuren und Asphalt-Patina an Straßen, weich ausblendendes 3D-Gras ohne Bewuchs auf Betonhöfen sowie geerdete Baumfuß-Übergänge auf „Mittel“ und „Hoch“ („Niedrig“ unverändert). Cache v436.

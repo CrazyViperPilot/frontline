@@ -41,7 +41,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | GRADE | 3 | Grafik-Feinabstimmung | GEO, BLD, MAT, FX | Sonnet | M | OFFEN | — | — |
 | CITYPERF | 3 | Stadt-KI-Spitzen senken | AISTR | Sonnet | S | OFFEN | — | — |
 | AUTO | 3 | Optionale Routineautomatisierung | GRP | Sonnet | L | FERTIG | Codex, Entwurf und Umsetzung / Branch codex/auto / 2026-12-14 | v5.435 · [Entwurf](../specs/frontline6-auto.md) · [Prüfnachweis](#auto-prüfnachweis) · Daniel gibt AUTO am 2026-12-14 frei |
-| ZOOM | 3 | Strategische Zoomstufen | GRP, UX | Sonnet | M | OFFEN | — | — |
+| ZOOM | 3 | Strategische Zoomstufen | GRP, UX | Sonnet | M | WARTET | Codex, Entwurf und Umsetzung / codex/zoom / 2026-12-14 | [Entwurf](../specs/frontline6-zoom.md) · [Prüfnachweis](#zoom-prüfnachweis) · Daniel prüft Zoomstufen und Geräte |
 | STYLE | 3 | KI-Persönlichkeiten | AISTR | Sonnet | M | OFFEN | — | — |
 | QA | 5 | Integration und Abnahme | ERR, SND, REPLAY, TRUST, WORK, GLB, GRADE, AUTO, STYLE, CITYPERF | Opus + Haiku | L | OFFEN | — | — |
 | REL | 6 | Frontline 6.0 Release | QA | Opus | S | OFFEN | — | — |
@@ -249,6 +249,26 @@ flowchart TD
 | 2026-12-14 | AUTO | Auffüllen bis Sollstärke, Werkstatt und Bergepanzer, LKW-Nachschub, Forschung weiterführen, Stadtprioritäten und Vorgabe für neue Jets. Verbandskarte, Zahnrad und Fachfenster angebunden. WARTET auf Daniels Spielprüfung. | Codex, Entwurf und Umsetzung | v5.435 · npm test 1497 grün · Golden, metrics und econ zahlengleich · Simulation Natur +0,83 %, p95 +0,23 %, Last 300 -8,97 % · [AUTO-Prüfnachweis](#auto-prüfnachweis) |
 | 2026-12-14 | AUTO | Daniel gibt die Routineautomatik frei → FERTIG. | Daniel / eingetragen von Codex | v5.435 · 70c156fd · [AUTO-Prüfnachweis](#auto-prüfnachweis) |
 | 2026-12-14 | GLB | Daniel entscheidet **(c) Pilot entfernen (No-Go)** → FERTIG. Datenmodul `heavytank.js` (CC0), `meshunit.js`, `tools/glb2mesh.mjs`, `test/meshunit.test.js`, `?modelle=glb`-Zweig (`main.js`, `unitpaint.js`, `solids3d.js`, `unitpreview.mjs`), `sw.js`-Einträge und Doku (`units/CLAUDE.md`, `docs/testen.md`, `rezept-einheiten.md`, `feature-landkarte.md`, `art-direction.md`) entfernt; `npm run index` und Release v5.436 (`CACHE_VERSION` frontline-v438). | Daniel / umgesetzt von Antigravity | v5.436 · [GLB-Prüfnachweis](#glb-prüfnachweis) · `test:quick` 45/45, 81/81 Render-/3D-/Golden-/Assets-/Form-Tests & `deadcode` (0 ungenutzt) grün |
+| 2026-12-14 | ZOOM | Nah, taktisch und Lagekarte mit GRP-Symbolen, Bündeln, Stadt und Versorgung. WARTET auf Daniels Geräte- und Sichtprüfung. | Codex, Entwurf und Umsetzung | 786da88 · npm test 1500 grün · v5.437 · Smoke 63/63 · Stress 0,35 unverändert 202,5 Draws / 1 011 380 Dreiecke, Lagekarte 0 / 0 · [Nachweis](#zoom-prüfnachweis) |
+
+### ZOOM-Prüfnachweis
+
+- Ausgangsstand `87525c5`. Keine Änderung an Simulation, Befehlen, Spielstand oder Referenzwerten. Golden 10/10, `npm run metrics` und `npm run econ` für Seeds 3, 7 und 11 vor und nach ZOOM zahlengleich.
+- `npm run docs`, `npm run index`, `npm run test:quick` 45/45, `test/zoom.test.js` 8/8. Auswahl, Zielbefehle und Sicht über den bestehenden Controller. Beim Öffnen per M und Wählen des Verbandes im Browser keine WebGL-Bilder.
+- `npm run bench3d -- --json` vor/nach über 20 Läufe ohne Abweichung bei Draw-Calls, Dreiecken, Schatten, Geometrie und Uploads. Zusätzliche Stressreihe mit `--scene stress --levels --json` (120 Bilder, vorab 1,2 und 0,35 über ZOOMS). Werte pro Bild, stehend und beim Schwenk. Die Lagekarte überspringt WebGL. Canvas und HUD benötigen weiterhin CPU-Zeit.
+
+| Stufe | Draw vorher → nachher | Dreiecke vorher → nachher |
+|---|---|---|
+| Nah 1,2 | 98 / 99 → gleich | 420 305 / 423 704 → gleich |
+| Taktisch 0,5 | 155,2 / 165 → gleich | 793 647 / 813 405 → gleich |
+| Taktisch 0,35 | 202,5 / 193,9 → gleich | 1 011 380 / 949 904 → gleich |
+| Strategisch | bisher keine Lagekarte → 0 | bisher keine Lagekarte → 0 |
+
+- Die taktische Untergrenze war schon teurer als die BAS-Reihe bei 0,5. Die weiteste Stufe (Lagekarte) bleibt unter dem Stressbudget.
+- `npm run smoke -- --device all` mit System-Chromium, SwiftShader und verlängerten Playwright-Wartezeiten. Sieben Profile mit je neun erfolgreichen Schritten. Die 3D-Bildrate der Cloud lag bei 0,3 bis 0,5 Bildern/s. Es liefen mehrere Geräteprüfungen nacheinander, Änderungen während des Laufs betrafen insbesondere die separat geprüfte Lagekarte.
+- Lagekarte separat im isolierten Chromium mit `?stress=1&seed=7&detail=mid&perf=1`, 10 s je Profil. Telefon 59,7 Bilder/s, längstes Bild 50 ms. iPad Air 53,0 Bilder/s, 133,3 ms. Über 20 s erneut 51,2 Bilder/s und 133,3 ms. Bei deaktivierter GPU-Komposition im selben Software-Browser 60,0 Bilder/s und 33,4 ms. Die Spitze überschreitet mit Standardkomposition das 100-ms-Ziel. Echte Geräte bleiben offen.
+- Referenzbilder mit Seed 7, Tag, Basis Blau und hoher Detailstufe. [Vorher 0,5](frontline6immersion-references/zoom-vorher.jpg) · [Taktisch 0,5](frontline6immersion-references/zoom-taktisch.jpg) · [Nah 1,2](frontline6immersion-references/zoom-nah.jpg) · [Lagekarte](frontline6immersion-references/zoom-karte.jpg) · [Genordete Kontrolle](frontline6immersion-references/zoom-nord.jpg) · [Telefon mit Ebenen](frontline6immersion-references/zoom-telefon.jpg).
+- Daniel prüft auf iPad und Android mit `?stress=1&perf=1` bei Detail „Mittel“ die Bildrate und das langsamste Bild (Ziel ≥ 30 Bilder/s, ≤ 100 ms). Im normalen Spiel bitte die Abzeichen unter 0,6, M, ⤢, Mausrad, Fingerspreizen und Verbandsbefehle testen.
 
 ### AIREF-Prüfnachweis
 

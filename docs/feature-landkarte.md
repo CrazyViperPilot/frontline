@@ -83,6 +83,7 @@ Je neuem Feature eine Zeile mit höchstens 200 Zeichen ergänzen.
 | Untätige LKW (Taste V, Knopf „LKW“ mit Zahl) | `steuerung-oberflaeche` | `ui/controller.js` `idleTrucks` | `ui/input.js`, `ui/hud/core.js` | `untaetige-lkw` |
 | Wischleiste der Befehlskarte | `steuerung-oberflaeche` | `ui/hud/commands.js` | – | – |
 | Anzeigen auf der Karte | `steuerung-oberflaeche` | `render/marks.js` | `render/layers/overlays.js` | `marks` |
+| Zoomstufen, Lagekarte | `steuerung-oberflaeche` | `render/minimap.js` | `ui/input.js`, `ui/hud/core.js` | `zoom` |
 | Kamera, Iso-Ansicht, Minimap | `steuerung-oberflaeche` | `render/renderer.js` | `render/iso.js`, `render/minimap.js` | – |
 | Detailstufen beim Herauszoomen | `steuerung-oberflaeche` | `render/layers/core.js` | `render/layers/top.js` | – |
 | Bildauflösung „Scharf“ oder „Leistung“ | `steuerung-oberflaeche` | `main.js` | `ui/menu/prefs.js` | – |

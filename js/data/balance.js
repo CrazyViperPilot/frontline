@@ -581,8 +581,8 @@ export const BALANCE = {
   // je Verblassdurchlauf, fadeSteps = dabei abgezogene 8-Bit-Stufen für Spur, Brand, Asche, Frische.
   // dirtDark/snowDark = Abdunklung der Spur auf Erde/Schnee, grassBurn = Brandstärke ab der kein Gras wächst.
   tracks3d: {
-    texel: 6, maxSize: 2048, minMove: 5, maxMove: 90, trackOffset: 0.64, wheelOffset: 0.63, trackWidth: 6.5, wheelWidth: 4.5,
-    impactRadius: 28, craterScale: 1.3, fadeEvery: 8, fadeSteps: [6, 8, 8, 26], dirtDark: 0.37, snowDark: 0.58, grassBurn: 0.24,
+    texel: 6, maxSize: 2048, minMove: 5, maxMove: 90, trackOffset: 0.64, wheelOffset: 0.63, trackWidth: 7.5, wheelWidth: 5.2,
+    impactRadius: 36, craterScale: 1.6, fadeEvery: 8, fadeSteps: [4, 5, 4, 26], dirtDark: 0.5, snowDark: 0.62, grassBurn: 0.24,
   },
   // Kampfeffekte der Ansicht 3D (rein optisch, render3d/fx3d.js): Nachwirkungen eines Einschlags, nachdem der Feuerball (effects.life.explosion)
   // vorbei ist; Zeiten in Spielsekunden (Pause hält sie an), Maße in Welt-px × Größe des Einschlags (SIZE in render/fx.js).
@@ -592,6 +592,15 @@ export const BALANCE = {
     clods: { life: 1.3, n: 9, speed: 70, up: 110, fall: 190 }, // Erdklumpen: Flugzeit (s), Anzahl, seitlich und aufwärts (px/s), Fall (px/s²)
     max: 48, // so viele Einschläge merkt sich die Ansicht höchstens (älteste fallen weg)
     columnSpread: 2.6, // Rauchsäulen mit weichem Rauch: Halbmesser wächst bis zum (1 + so viel)-fachen (sonst 1,8)
+    // Dichte, geneigte Rauchsäulen (Paket FX, nur Detailstufe Mittel/Hoch mit weichem Rauch; Niedrig bleibt wie vorher): puffs Faktor der Schwaden je
+    // Säule, height Höhe der Säule (Welt-px je Größe, vorher 6,2), lean Neigung nach rechts (vorher 2,2), alpha Faktor der Deckkraft, foot Faktor
+    // des Halbmessers am Fuß (breiterer, dichterer Fuß); lit Aufhellung der Sonnenseite (Anteil bis Weiß, vorher 0,32), die Schattenseite wird auf
+    // (1 − 1,25 × lit) abgedunkelt (vorher 0,6): mehr Kontrast, die Säule liest sich als Körper (Form SMOKE)
+    plume: { puffs: 1.35, height: 8.4, lean: 3.6, alpha: 1.25, foot: 1.15, lit: 0.4 },
+    // Staubfahne hinter fahrenden Kettenfahrzeugen und Radfahrzeugen (Paket FX, nur Mittel/Hoch): speedMin ab diesem Tempo (px/s), puffs Schwaden
+    // je Fahrzeug bei vollem Tempo, spacing Abstand der Schwaden hinter dem Fahrzeug (Welt-px je Fahrzeugradius), speedFull Tempo für volle Fahne,
+    // rise Steigen am Ende (Welt-px), k Deckkraft, max Fahrzeuge je Bild (Obergrenze gegen Spitzen, sonst die nächsten an der Bildmitte)
+    trail: { speedMin: 22, speedFull: 60, puffs: 4, spacing: 0.9, rise: 9, k: 0.34, max: 36 },
     // Kamerawackeln bei großen Einschlägen nahe der Bildmitte (render3d/camera3d.js shakeOffset; nur three-Kamera, Klicks und Minikarte bleiben):
     // amp Ausschlag (CSS-px) bei Größe 1 in der Mitte, max größter Gesamtausschlag (CSS-px), life Dauer (s, höchstens effects.life.explosion),
     // freq Schwingungen je s (Hz), reach Entfernung von der Bildmitte (Welt-px) bis 0, minSize kleinste Größe (SIZE in render/fx.js; hit 0,75 wackelt nicht)
@@ -606,7 +615,8 @@ export const BALANCE = {
     // dust Staubwolke aus Öffnungen (life s, puffs Schwaden, rise Steigen, spread Ausbreitung, radius Halbmesser, k Deckkraft);
     // debris Trümmer im Bogen (chunks Brocken, bricks Ziegel, glass glitzerndes Glas, speed/up/fall Bahn, collapseMul Faktor bei Einsturz);
     // collapse Einsturz-Staubwalze am Boden (life s, puffs, reach Reichweite, rise, radius, k) und kurzes Kamerawackeln (shakeSize, shakeLife s);
-    // fire Stufe-3-Fensterbrände (flames Öffnungen, size Flammengröße, smokePuffs/smokeScale/smokeAlpha dichter Rauch, lightR/lightK Gefechtslicht)
+    // fire Stufe-3-Fensterbrände (flames Öffnungen, size Flammengröße, smokePuffs/smokeScale/smokeAlpha dichter Rauch, lightR/lightK Gefechtslicht,
+    // sootSize/sootAlpha Rußkragen über jeder Öffnung: Größe in Flammengrößen und Deckkraft, nur weicher Rauch)
     ruin: {
       refSize: 64,
       minScale: 0.6,
@@ -618,7 +628,7 @@ export const BALANCE = {
       dust: { life: 2.2, puffs: 7, rise: 16, spread: 24, radius: 10, k: 0.62 },
       debris: { life: 1.5, chunks: 6, bricks: 6, glass: 5, speed: 58, up: 92, fall: 185, collapseMul: 1.6 },
       collapse: { life: 3.4, puffs: 14, reach: 66, rise: 18, radius: 14, k: 0.72, shakeSize: 1.35, shakeLife: 0.35 },
-      fire: { flames: 3, size: 7.5, smokePuffs: 6, smokeScale: 11.5, smokeAlpha: 0.65, lightR: 120, lightK: 0.78 },
+      fire: { flames: 3, size: 7.5, smokePuffs: 6, smokeScale: 11.5, smokeAlpha: 0.65, lightR: 120, lightK: 0.78, sootSize: 1.5, sootAlpha: 0.6 },
     },
   },
   // Nachbearbeitung der Ansicht 3D (rein optisch, render3d/post3d.js; an ab Detailstufe Mittel; ersetzt dort die Umrisslinien).

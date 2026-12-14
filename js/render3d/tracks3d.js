@@ -70,7 +70,7 @@ void main() {
     float ring = smoothstep(0.18, 0.46, r) * (1.0 - smoothstep(0.53, 0.84, r));
     float core = 1.0 - smoothstep(0.15, 0.66, r);
     float soot = 1.0 - smoothstep(0.32, 1.0, r);
-    gl_FragColor = vec4(0.0, max(ring, core * 0.70), soot, max(ring, core));
+    gl_FragColor = vec4(0.0, max(ring, core * 0.85), soot, max(ring, core));
   }
 }`;
 

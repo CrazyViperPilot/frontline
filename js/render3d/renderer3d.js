@@ -23,7 +23,7 @@ import { setKitWet, setKitGlow, setKitWear } from './kit3d.js';
 import { Lights3D, GLOW, glowOf, nightOf, elevOf, lightSources, flashSources, fireSources, selectCombatLights, flashOf } from './lights3d.js';
 import { Screen3D } from './screen3d.js';
 import { Post3D } from './post3d.js';
-import { Fx3D, aftermath3d, effect3d, shell3d, missile3d, MISSILE_TRAIL, smoke3d, steam3d, megaSmoke3d, megaSpark3d, citySmoke3d, isWaterImpact, fordVehicles, fordWake3d, ruinBurstsFromEvents, pruneRuinBursts, ruinBursts3d, collapseShakeEvents, stage3Buildings, stage3Fire3d } from './fx3d.js';
+import { Fx3D, aftermath3d, effect3d, shell3d, missile3d, MISSILE_TRAIL, smoke3d, steam3d, megaSmoke3d, megaSpark3d, citySmoke3d, isWaterImpact, fordVehicles, fordWake3d, ruinBurstsFromEvents, pruneRuinBursts, ruinBursts3d, collapseShakeEvents, stage3Buildings, stage3Fire3d, trailVehicles, vehicleDust3d } from './fx3d.js';
 import { megaWorksFx } from './megaworks3d.js';
 import { drawMine } from '../render/fx.js';
 import { bridgeUnder } from '../game/river.js';
@@ -1445,6 +1445,11 @@ export class Renderer3D extends Renderer {
         if (ruinBudget.left <= 0) break;
         stage3Fire3d(fx, b, t, ground, ruinBudget);
       }
+    }
+    if (fx.soft && fx.after > 0) {
+      // Staubfahnen hinter fahrenden Fahrzeugen (Paket FX; Detailstufe Mittel/Hoch)
+      const dc = this.camera.screenToWorldFlat(this.cssW / 2, this.cssH / 2);
+      for (const u of trailVehicles(g.units, f.shown, f.inRect, dc.x, dc.y)) vehicleDust3d(fx, u, ground);
     }
     fx.end();
     if (fx.n > 0) {

@@ -80,8 +80,8 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 ## core/digest.js (2.4 KB)
 - digest(value) – Prüfsumme (12 Hex-Zeichen) über einen Wert (siehe Kopf)
 
-## core/loop.js (3.9 KB)
-- createLoop({ update, render, tickRate = 20, onFrame = null, maxFps = 0 })
+## core/loop.js (4.8 KB)
+- createLoop({ update, render, tickRate = 20, onFrame = null, onSimError = null, maxFps = 0 })
 
 ## core/rng.js (0.9 KB)
 - makeRng(seed)
@@ -105,7 +105,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - stackTarget(map, kind, x, y) – Einzelstück am Weltpunkt (x, y), auf das sich ein weiteres derselben Art stapel…
 - blockerName(b) – Name eines Hindernisses für die Meldung „Kein Platz: …“
 
-## main.js (39 KB)
+## main.js (41 KB)
 - (keine Exporte)
 
 ## version.js (0.0 KB)

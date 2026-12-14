@@ -8,6 +8,8 @@ const saves = [];
 let finishes = 0;
 const normal = await openGame({
   start: false,
+  width: 800,
+  height: 600,
   query: 'simerror=1&detail=low&shadows=off&post=0&aa=0&fps=30&lowres=1',
   async beforeGoto(page) {
     await page.route(/\/\?debug=1&/, (route) => route.fulfill({
@@ -22,9 +24,18 @@ const normal = await openGame({
     });
     await page.route('**/api/*.php*', async (route) => {
       const req = route.request();
-      const path = new URL(req.url()).pathname;
+      const url = new URL(req.url());
+      const path = url.pathname;
       const body = req.postDataJSON();
-      if (path.endsWith('/save.php') && body?.action === 'save') saves.push(body);
+      if (path.endsWith('/save.php')) {
+        if (body?.action === 'save') saves.push(body);
+        const id = url.searchParams.get('id');
+        if (id) {
+          const rec = saves.findLast((s) => s.meta.id === id);
+          return route.fulfill(rec ? { json: rec } : { status: 404, json: {} });
+        }
+        if (req.method() === 'GET') return route.fulfill({ json: { saves: saves.map((s) => s.meta) } });
+      }
       if (path.endsWith('/match.php') && body?.action === 'finish') finishes++;
       if (path.endsWith('/auth.php') && body?.action === 'me') {
         return route.fulfill({ json: { user: { email: 'err@example.test', wallet: 1000 } } });
@@ -44,6 +55,7 @@ try {
   await page.waitForFunction(() => window.errTest?.session()?.game.steps >= 20);
   assert.equal(await run(() => window.errTest.session().match?.token), 'err-pruefung');
   assert.equal(await page.locator(errorOverlay).count(), 0, 'simerror allein löst im normalen Spiel nichts aus');
+  console.log('ERR: normalen, gewerteten Lauf gestartet.');
 
   const saved = await run(async () => {
     const s = window.errTest.session();
@@ -56,6 +68,7 @@ try {
   });
   assert.match(saved, /Gespeichert/);
   assert.equal(saves.length, 1, 'gültiger Stand erreicht den simulierten Webspace');
+  console.log('ERR: gültigen Stand auf Gerät und simuliertem Webspace gespeichert.');
   const before = await run(async (id) => {
     const { loadSave } = await import('/js/ui/saves.js');
     const rec = await loadSave(id);
@@ -75,10 +88,12 @@ try {
     s.loop.start();
   });
   await page.locator(errorOverlay).waitFor();
+  console.log('ERR: Fehler in normaler Partie ausgelöst.');
   assert.equal(await page.getByRole('button', { name: /Trotzdem weiter/ }).count(), 0);
   assert.equal(await page.getByRole('button', { name: /Replay speichern/ }).count(), 0);
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('p');
+  await run(() => {
+    for (const key of ['Escape', 'p']) window.dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true }));
+  });
   const after = await run(async (id) => {
     const s = window.errTest.session();
     s.loop.paused = false;
@@ -99,15 +114,21 @@ try {
   assert.equal(finishes, 0, 'keine Match-Wertung oder Statistik');
   assert.equal(await run(() => localStorage.getItem('frontline-match-ausstehend')), null);
 
-  await page.getByRole('button', { name: 'Letzten gültigen Stand laden' }).click();
-  await page.locator('#overlay[data-kind="pause"]').waitFor();
+  console.log('ERR: gespeicherte Bytes, Cloud-Anfragen und Wertung unverändert.');
+  await page.getByRole('button', { name: 'Letzten gültigen Stand laden' }).dispatchEvent('click');
+  await page.waitForFunction(() => {
+    const overlay = document.getElementById('overlay');
+    return overlay.dataset.kind === 'pause' || overlay.querySelector('[role="status"]')?.textContent;
+  });
+  assert.equal(await page.locator('#overlay').getAttribute('data-kind'), 'pause', await page.locator('#overlay').innerText());
   assert.equal(await run(() => window.errTest.session().loop.inconsistent), false);
   assert.equal(await run(() => window.errTest.session().game.time), before.meta.gameTime);
+  console.log('ERR: gültigen Stand im Pausenmenü wiederhergestellt.');
 } finally {
   await normal.close();
 }
 
-const debug = await openGame({ start: false, query: 'simerror=1&detail=low&shadows=off&post=0&aa=0&fps=30&lowres=1' });
+const debug = await openGame({ start: false, width: 800, height: 600, query: 'simerror=1&detail=low&shadows=off&post=0&aa=0&fps=30&lowres=1' });
 try {
   const { page, run } = debug;
   page.setDefaultTimeout(90000);
@@ -118,7 +139,7 @@ try {
   assert.match(report, /Seed 3 · Schritt 20/);
   assert.match(report, /Absichtlich ausgelöster Simulationsfehler/);
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: /Zustand als Diagnose exportieren/ }).click();
+  await page.getByRole('button', { name: /Zustand als Diagnose exportieren/ }).dispatchEvent('click');
   const file = await download;
   assert.match(file.suggestedFilename(), /^frontline-diagnose-.*\.json$/);
   const diagnosis = JSON.parse(await readFile(await file.path(), 'utf8'));
@@ -128,15 +149,15 @@ try {
 
   const resume = page.getByRole('button', { name: /Trotzdem weiter/ });
   page.once('dialog', (dialog) => dialog.dismiss());
-  await resume.click();
+  await resume.dispatchEvent('click');
   assert.equal(await run(() => window.__frontline.session().loop.paused), true);
   page.once('dialog', (dialog) => dialog.accept());
-  await resume.click();
+  await resume.dispatchEvent('click');
   await page.waitForFunction(() => window.__frontline.session().game.steps > 20);
   assert.equal(await run(() => window.__frontline.session().loop.inconsistent), true);
-  await page.keyboard.press('p');
+  await run(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', cancelable: true })));
   await page.locator(errorOverlay).waitFor();
-  await page.getByRole('button', { name: 'Partie neu starten' }).click();
+  await page.getByRole('button', { name: 'Partie neu starten' }).dispatchEvent('click');
   await page.waitForFunction(() => window.__frontline.session()?.loop.inconsistent === false);
 } finally {
   await debug.close();

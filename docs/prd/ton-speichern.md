@@ -77,6 +77,12 @@ Ein Schuss, Mündungsblitz oder Einschlag kann zusätzlich `shotSound` (bzw. `im
   In der Debug-Konsole zeigt `frontlineSound.budget` die aktuelle Zahl (`live`) und den Höchststand (`peak`).
 
 ## 16. Spielstand speichern
+
+Ein Simulationsfehler hält die Partie sofort an. Der Dialog zeigt Version, Seed, Schritt, Spielzeit und Fehlerdetails und bietet einen
+Diagnosebericht sowie eine separate JSON-Datei des inkonsistenten Zustands an. Reguläres Speichern, Autosave, Cloud-Save, Replay-Export,
+Match-Wertung und Statistik sind für diesen Lauf gesperrt. Spieler können einen gültigen Stand laden oder neu starten. Im Debug-Modus
+können sie nach Bestätigung auch weiterlaufen lassen, wobei die Sperren bestehen bleiben. Zeichenfehler halten die Partie weiter am
+Laufen und erscheinen als Zähler in der F3-Messanzeige.
 - **Beliebig viele Stände** (seit SP2): jede Partie ist ein Stand mit **id** (UUID, vom Client erzeugt), **Name**,
   **Spielversion** (`js/version.js`), **erstellt am** (`createdAt`) und **zuletzt gespeichert** (`updatedAt`, ms seit 1970).
   Der Name ist beim ersten Speichern „Partie TT.MM.JJJJ HH:MM“ (Ortszeit, `defaultName` in `js/ui/saves.js`).

@@ -142,6 +142,8 @@ npm run bench3d -- --scene wald --frames 30 --by   # eine Szene, kürzer, Upload
 
 - `tools/smoke.mjs` exportiert `openGame({ seed, query })` → `run(fn)` wertet im Browser aus.
 - Mit `?debug=1` ist die Partie unter `window.__frontline.session()` erreichbar.
+- `?debug=1&seed=7&simerror=1` löst beim Starten einmal im 20. Simulationsschritt den ERR-Dialog aus.
+  `node tools/smoke-err.mjs` prüft den Debug-Dialog und simuliert in einem normalen, gewerteten Lauf einen Fehler mit bereits gespeichertem Stand.
 - `shot(name)` macht ein Foto.
 - Das Skript ist die Vorlage für eigene Prüfskripte.
 - Beispiel: `node tools/smoke-scramble.mjs` legt einen Fliegerhorst an, löst einen Alarmstart aus (Alarmrotte) und fotografiert den rollenden und den fliegenden Jet nach `.smoke/scramble/`.

@@ -93,6 +93,7 @@ Je neuem Feature eine Zeile mit höchstens 200 Zeichen ergänzen.
 | Ton, Funk, Umgebung, Musik | `ton-speichern` | `audio/sound.js`, `audio/mix.js` | `audio/engines.js`, `audio/music.js` | `sound`, `music` |
 | Schneller Einstieg im Startmenü | `steuerung-oberflaeche` | `ui/menu/start.js` | `start-html.js`, `start-state.js`, `tools/smoke.mjs` | – |
 | Spielstand speichern und laden | `ton-speichern` | `game/savegame.js` | `core/snapshot.js`; `ui/saves.js` | `save`, `saves` |
+| Simulationsfehler und Diagnose | `ton-speichern` | `core/loop.js`, `ui/simerror.js` | `main.js`, `ui/saves.js` | `renderguard` |
 | Replays (§16a) | `ton-speichern` | `game/replay.js` | `game/replayplay.js`, `ui/replayfile.js` | `replay` |
 | Offline, Installation | `PRD.md` | `sw.js` | `manifest.json` | `assets` |
 | Benutzerkonten, Konto-Bereich | `konto` | `api/auth.php` | `api/lib/konto.php`; UI `ui/menu/account-html.js` | `konto` |

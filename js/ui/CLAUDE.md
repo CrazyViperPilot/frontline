@@ -30,6 +30,7 @@
 - `match.js` – signierter Match-Start und Endstand (Token, kein DOM). `matchStart`, `finishMatch`, `matchSync`
 - `stats.js` – Spielstatistik des Kontos als HTML, kein DOM. `statsHtml`, `hm`
 - `perfmeter.js` – Messanzeige (F3, `?perf=1`): Messung ohne DOM, Textfeld getrennt. `PerfMeter`, `PerfPanel`, `watchInput`
+- `simerror.js` – Fehlerdialog und Diagnoseexport. `simErrorReport`, `showSimError`
 - `menu.js` – Einstieg der Overlay-Menüs, nur Re-Exporte aus `menu/`. `showStartMenu`, `showPause`, `showHelp`, `showEnd`
 
 ## Besonderheiten

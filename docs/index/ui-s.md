@@ -19,11 +19,15 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - resetWallet() – „zurücksetzen“ im Startmenü: die Kasse des Kontos auf den Startbetrag setzen
 - listSaves() – Alle Stände (lokal und Webspace), neueste zuerst
 - loadSave(id) – Einen Stand laden: der neuere von Gerät und Webspace (ein neuerer Webspace-Stan…
-- storeSave(rec) – Speichert einen Stand (rec = { meta, bytes }) lokal und auf dem Webspace
+- storeSave(rec, canStore) – Speichert einen Stand (rec = { meta, bytes }) lokal und auf dem Webspace
 - renameSave(id, name) – Umbenennen (Name 1 bis 60 Zeichen)
 - deleteSave(id) – Löscht einen Stand lokal und auf dem Webspace; ist dieser nicht erreichbar, wir…
 - syncUp() – Abgleich nach dem Start oder nach Offline-Spielen: Löschungen nachholen, neuere…
 - describe(meta, source) – Eine Zeile für die Anzeige: Spielzeit, Punkte (Eroberung: Tickets) aller Teams,…
+
+## simerror.js (3.4 KB)
+- simErrorReport(game, err)
+- showSimError(root, report, { state, load, restart, quit, resume })
 
 ## stats.js (3.6 KB)
 - hm(sec) – Spielzeit in Sekunden als „12 min“ oder „2 h 05 min“

@@ -41,6 +41,7 @@ function howtoHtml() {
         <li>Routineautomatik: Geführte Verbände können auffüllen, beschädigte Fahrzeuge zur Reparatur schicken und sich per LKW versorgen. Das Zahnrad in der Verbandsleiste bündelt die Schalter und kann die Routinen anhalten.</li>
         <li>Spielstände: Die Liste oben zeigt alle Partien (Spielzeit, Punkte, Schwierigkeit, Version); je Zeile laden, umbenennen oder löschen. ` +
         `Beendete Partien bleiben zum Ansehen in der Liste.</li>
+        <li>Bei einem Simulationsfehler pausiert die Partie. Im Fehlerdialog kannst du einen Diagnosebericht sichern, einen gültigen Stand laden oder neu starten.</li>
         <li>Replays: Jede Partie wird mitgeschrieben; „Replay speichern“ im Pausenmenü oder auf dem Endbildschirm lädt sie als Datei herunter. ` +
         `„Replay ansehen …“ öffnet eine solche Datei (nur aus derselben Spielversion): Die Partie läuft neu ab, mit Pause, Tempo und dem Blick jedes Teams oder alles sichtbar, ohne Eingriffe.</li>
         <li>Konto (oben, optional): Ohne Konto bleiben Spielstände auf diesem Gerät, und jede Partie startet mit dem Startbetrag und zählt nicht für eine Kasse. ` +

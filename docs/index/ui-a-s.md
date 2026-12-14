@@ -162,7 +162,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - showEnd (aus end.js)
 - showReplayEnd (aus end.js)
 
-## perfmeter.js (6.9 KB)
+## perfmeter.js (7.1 KB)
 - WINDOW_MS – Fenster der Mittelwerte (ms)
 - INPUT_KEEP – Zahl der letzten Eingaben für Mittel und Höchstwert
 - fmtMs(v) – Zahl für die Anzeige mit deutschem Komma
@@ -174,7 +174,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - add(layer, ms) – Zeit einer Ebene zum laufenden Bild addieren (mehrfach aufrufbar)
   - lap(layer, t) – Ebene messen: t = Zeit am Anfang der Ebene; liefert die Zeit am Ende (Anfang de…
   - input(ts) – Eingabe (pointerdown, keydown) mit ihrem event.timeStamp; wartet auf das nächst…
-  - endFrame({ now, simMs = 0, steps = 0, renderMs = 0 }) – Ende eines Bildes (aus der Schleife): now = rAF-Zeitstempel am Bildbeginn, simM…
+  - endFrame({ now, simMs = 0, steps = 0, renderMs = 0, renderErrors = 0 }) – Ende eines Bildes (aus der Schleife): now = rAF-Zeitstempel am Bildbeginn, simM…
   - summary(now) – Auswertung der Bilder der letzten 2 s bis now (Standard: letztes Bild)
 - formatPanel(s, info) – Textzeilen des Messfelds aus einer Auswertung (summary) und den Angaben zur Par…
 - class PerfPanel – Textfeld oben links unter der Kopfleiste (nur Anzeige, keine Klicks)

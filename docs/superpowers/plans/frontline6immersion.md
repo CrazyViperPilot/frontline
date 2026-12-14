@@ -40,7 +40,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | AISTR | 2 | Strategische KI-Ebene | AIREF, UX, WORK, REPLAY | Opus + Sonnet | L | OFFEN | — | — |
 | GRADE | 3 | Grafik-Feinabstimmung | GEO, BLD, MAT, FX | Sonnet | M | OFFEN | — | — |
 | CITYPERF | 3 | Stadt-KI-Spitzen senken | AISTR | Sonnet | S | OFFEN | — | — |
-| AUTO | 3 | Optionale Routineautomatisierung | GRP | Sonnet | L | WARTET | Codex, Entwurf und Umsetzung / Branch codex/auto / 2026-12-14 | v5.435 · [Entwurf](../specs/frontline6-auto.md) · [Prüfnachweis](#auto-prüfnachweis) · Daniels Spielprüfung steht aus |
+| AUTO | 3 | Optionale Routineautomatisierung | GRP | Sonnet | L | FERTIG | Codex, Entwurf und Umsetzung / Branch codex/auto / 2026-12-14 | v5.435 · [Entwurf](../specs/frontline6-auto.md) · [Prüfnachweis](#auto-prüfnachweis) · Daniel gibt AUTO am 2026-12-14 frei |
 | ZOOM | 3 | Strategische Zoomstufen | GRP, UX | Sonnet | M | OFFEN | — | — |
 | STYLE | 3 | KI-Persönlichkeiten | AISTR | Sonnet | M | OFFEN | — | — |
 | QA | 5 | Integration und Abnahme | ERR, SND, REPLAY, TRUST, WORK, GLB, GRADE, AUTO, STYLE, CITYPERF | Opus + Haiku | L | OFFEN | — | — |
@@ -247,6 +247,7 @@ flowchart TD
 | 2026-12-13 | GLB | GLB-Pilot (`?modelle=glb`, `heavytank.js`, CC0 32kda/OpenGameArt) gegen gebauten Kampfpanzer (`armor.js` + MAT) gemessen: `bench3d stress` Z 1 Draw 110 → 110, Schatten 107 → 107, Dreiecke 496 301 → 493 701 (−2 600; Einzelmodell 1 358 vs 1 295 Tris, aber 1 652 → 3 006 Ecken +82 %, GPU-Puffer 67,6 → 116,0 KB +71,5 %, `stress` +83,3 KB); PWA-Dateigröße 19,3 + 3,1 KB roh / 11,4 KB gzip für 1 Panzer (~14× größer als `armor.js` je Fahrzeug). Optik & MAT: kein Dach-Formcode (`!type.includes('@')`), kein dunkler `#14181c`-Rand, kein `GUN`/`GLASS`-Kontrast, stilisierte Sci-Fi-Silhouette. Entscheidungsvorlage (a) Standard / (b) anderes schwaches Modell / (c) Pilot entfernen — Empfehlung **(c) Pilot entfernen (No-Go)**. Keine Codeänderung. WARTET auf Daniels Entscheidung | Antigravity, Entwurf/Abnahme | d6b0f1f · [GLB-Prüfnachweis](#glb-prüfnachweis) · 4 Fotos `glb-…` (Ordner 5,4 MB) · `test/meshunit.test.js` 2/2 & `test:quick` 45/45 grün |
 | 2026-12-13 | PLAN | Daniel: neues Paket CITYPERF (Stadt-KI-Spitzen: Bahnhofssuche, Stadtzellen) nach AISTR-Messung; AISTR verzichtet auf die Verteilung von think() | Daniel / eingetragen von Claude Code | — |
 | 2026-12-14 | AUTO | Auffüllen bis Sollstärke, Werkstatt und Bergepanzer, LKW-Nachschub, Forschung weiterführen, Stadtprioritäten und Vorgabe für neue Jets. Verbandskarte, Zahnrad und Fachfenster angebunden. WARTET auf Daniels Spielprüfung. | Codex, Entwurf und Umsetzung | v5.435 · npm test 1497 grün · Golden, metrics und econ zahlengleich · Simulation Natur +0,83 %, p95 +0,23 %, Last 300 -8,97 % · [AUTO-Prüfnachweis](#auto-prüfnachweis) |
+| 2026-12-14 | AUTO | Daniel gibt die Routineautomatik frei → FERTIG. | Daniel / eingetragen von Codex | v5.435 · 70c156fd · [AUTO-Prüfnachweis](#auto-prüfnachweis) |
 
 ### AIREF-Prüfnachweis
 
@@ -363,7 +364,7 @@ Bewertung des vorhandenen Piloten (`?modelle=glb`, `js/render/units/meshunit.js`
   Econ Minute 25 (Einfuhr/s, Ausbildung, Einwohner): Seed 3 26,43/65,37 · 58/58 · 2276/3056, Seed 7 56,24/48,81 · 87/90 · 2161/2251, Seed 11 38,88/24,30 · 84/37 · 2880/1068.
 - `npm run smoke -- --device all` erreichte im Cloud-Chromium beim Starten der 3D-Partie das Zeitlimit. Auch der Ausgangsstand blieb beim 3D-Partiestart stehen.
   Der vollständige Desktop-Rundgang lief in der vereinfachten 3D-Prüfszene grün. Ein separater Chromium-Prüflauf für HUD, Stadt, Forschung und Fliegerhorst war in allen sieben Geräteprofilen grün.
-  Daniels Spielprüfung auf dem Zielgerät steht aus.
+  Daniel gibt die Routineautomatik am 2026-12-14 frei.
 
 Simulationsmessung auf demselben Cloud-Rechner. Für beide Stände wurden unveränderte Spielaufbauten, Schritte und Statistiken aus `tools/f6-simbench.mjs` im selben Prozess abwechselnd gemessen.
 Die Zahlen sind Mittel über die drei Seeds 3, 7 und 11. Die absoluten Zeiten schwankten unter der parallelen Last der Prüfungen.

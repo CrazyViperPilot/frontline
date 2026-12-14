@@ -1,4 +1,4 @@
-# Symbol-Index data (Teil 3 von 4, ai.js)
+# Symbol-Index data (Teil 3 von 5, ai.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/data/`. Pfade relativ zu `js/data/`.
 

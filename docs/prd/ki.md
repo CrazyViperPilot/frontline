@@ -22,6 +22,26 @@ Die Startarmee rückt sofort aus; ein Fünftel bleibt als Reserve an der Hauptst
   *Normal*: 2 s, Späher, Konter-Mix und Wetter.
   *Schwer*: 1 s, niedrigere Angriffsschwelle, dazu Überfälle und Gruppen-Rückzug; **kein Einkommensbonus mehr**.
 
+### Strategieebene (Paket AISTR)
+
+Über den Fachmodulen wählt die KI auf **Normal** ein Strategieziel (`js/ai/strategy.js`, Werte `STRAT_*` in `js/data/ai.js`, `STRAT_DIFFS`);
+*Leicht* und *Schwer* spielen ohne Strategie wie vorher (Prüfsummen gleich; Schwer war mit Strategie in KI-gegen-KI-Messungen schwächer).
+- **Ziele:** ausbauen (FOBs), Wirtschaft (Stadt), Forschung, Luft (Jets und Kampfhubschrauber), Angriff, verteidigen; es gilt immer genau eines.
+- **Wahl:** alle `STRAT_EVERY` s (je Team versetzt) und sofort, wenn ein Alarm beginnt oder das Angriffsziel fällt.
+  Punkte je Ziel aus Merkmalen der Lage (Alarm, Zone verloren, Stärke, fehlende FOBs, Kasse, Rückstand bei Forschung und Stadt,
+  gesehene gegnerische Fahrzeuge gegen gesichtete Flugabwehr, Spielbeginn) mit Gewichten je Ziel.
+  Ein Ziel gilt mindestens `STRAT_HOLD` s (Verteidigen ausgenommen); ein neues braucht `STRAT_MARGIN` mehr Punkte.
+- **Wirkung über Prioritäten** (Faktor je Bereich, Standard 1): Das Ziel verschiebt vorhandene Schwellen, schaltet aber nichts ab.
+  Angriff senkt die Wellenschwelle und die Reserve, Verteidigen hebt beide und baut die Festung früher,
+  Ausbauen erlaubt eine FOB mehr, Wirtschaft beschleunigt die Stadt-KI und bildet sparsamer aus,
+  Forschung beginnt früher mit kleinerer Reserve, Luft spart früher und länger auf Kampfhubschrauber und Jets.
+- **Wellenziel FOB (Klassisch):** Im Ziel Angriff darf eine Welle eine gesehene gegnerische FOB nahe der Zone angreifen (nie die Hauptstadt),
+  wenn die KI die Zone mit Überzahl hält; es rückt nur ein Teil der freien Einheiten aus, höchstens alle `STRAT_FOB_EVERY` s (`STRAT_FOB_*`);
+  sonst bleibt die Zone das Wellenziel. In der Eroberung wählt `flagTarget` die Flaggen.
+- **Sicht:** Die Strategie nutzt nur, was die KI ohnehin weiß (eigene Lage, gesehene Gegner, gesehene FOBs und Flugabwehr, Zone, Flaggen, Spielzeit).
+- **Spielstand und Replay:** Ziel, Angriffsziel und Prioritäten stehen im Spielstand und in der Prüfsumme der Aufzeichnung;
+  ältere Stände beginnen mit dem Startziel. Der Spieler sieht das Ziel der KI nicht.
+
 ### Bauen: FOBs, Verteidigung, Festung, Brücken
 
 - **Zonen-FOB-Verteidigung:** Mörser und Flugabwehr der Zonen-FOB setzt die KI zur Gegnerseite hin (andere FOBs wie bisher zur Zone hin;

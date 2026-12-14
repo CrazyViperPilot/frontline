@@ -8,6 +8,9 @@
 //
 // Aufruf (im Repo-Wurzelordner):  npm run metrics                 vergleichen (Exit-Code 1 nur bei Ausfall)
 //                                  npm run metrics -- --update     Referenzwerte neu setzen (nach gewollten Änderungen an KI oder Wirtschaft)
+//   Weitere Läufe (ohne Referenzvergleich, Paket AISTR): --ki easy,normal (Schwierigkeit Blau,Rot), --seeds 1,2,3, --min 25.
+//   Dazu je Seed die Strategie-Kennzahlen: Zielwechsel, Anteil Spielzeit je Ziel (E ausbauen, W Wirtschaft, F Forschung, L Luft,
+//   A Angriff, V verteidigen), Wellen (davon auf eine FOB), Sieger und Ende (Spielzeit) bzw. „offen“.
 // Läuft in der CI nach npm test; von Hand bei Paketen, die KI, Stadt-Wirtschaft oder Kampf ändern. Je Seed ein Worker (parallel).
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -32,12 +35,15 @@ export const COVER = { units: 'Einheit', buildings: 'Gebäude', kinds: 'Stadtzel
 const NOISY = new Set(['kills', 'points']);
 
 /** Ein Lauf: Kennzahlen je Team. Läuft im Worker (oder direkt, z. B. in Tests). */
-export async function runSeed(seed, minutes = MINUTES) {
+export async function runSeed(seed, minutes = MINUTES, ki = ['normal', 'normal']) {
   const { Game } = await import('../js/game/game.js');
   const { AI } = await import('../js/ai/ai.js');
   const { KINDS } = await import('../js/data/citykinds.js');
   const g = new Game({ seed, ...OPTS });
-  const ais = [new AI(g, 0, 'normal'), new AI(g, 1, 'normal')];
+  const ais = [new AI(g, 0, ki[0]), new AI(g, 1, ki[1])];
+  // Strategie-Kennzahlen (Paket AISTR): nur beobachtet, nicht im Spielzustand
+  const strat = [0, 1].map(() => ({ switches: 0, goals: {}, waves: 0, fobWaves: 0, last: null, lastWave: 0, fobAt: null }));
+  let endTime = null;
   const peak = [0, 1].map(() => ({ houses: 0, storms: 0, workRoutes: 0, airDef: 0 }));
   // KI-Abdeckung: was die KI dieser Partie nutzt (Einheiten, fertige Gebäude, Stadtzellenarten, Befehle über game.issue)
   const seen = { units: new Set(), buildings: new Set(), kinds: new Set(), cmds: new Set() };
@@ -52,6 +58,25 @@ export async function runSeed(seed, minutes = MINUTES) {
     ais[0].update(DT);
     ais[1].update(DT);
     g.update(DT);
+    if (g.winner !== null && endTime === null) endTime = g.time; // Partie entschieden (der Lauf geht weiter wie bisher)
+    for (let t = 0; t < 2; t++) {
+      const st = strat[t];
+      const a = ais[t];
+      if (a.lastWave !== st.lastWave) {
+        st.lastWave = a.lastWave;
+        st.waves++;
+      }
+      const fobAt = a.strat?.fobWaveAt ?? null; // Wellen auf eine gegnerische FOB (eigene Sperrzeit)
+      if (fobAt !== st.fobAt) {
+        st.fobAt = fobAt;
+        st.waves++;
+        st.fobWaves++;
+      }
+      const goal = a.strat?.goal ?? '-';
+      if (st.last !== null && goal !== st.last) st.switches++;
+      st.last = goal;
+      st.goals[goal] = (st.goals[goal] ?? 0) + DT;
+    }
     if (k % 50 !== 0) continue; // alle 5 s Spielzeit: Höchstwerte
     for (const u of g.units) if (u.alive) seen.units.add(u.type);
     for (const b of g.buildings) if (b.alive && b.built) seen.buildings.add(b.type);
@@ -86,6 +111,8 @@ export async function runSeed(seed, minutes = MINUTES) {
       cells: c?.list.length ?? 0,
       ...peak[t],
       points: Math.round(g.teams[t].points),
+      strat: { switches: strat[t].switches, goals: strat[t].goals, waves: strat[t].waves, fobWaves: strat[t].fobWaves },
+      ...(t === 0 ? { end: { winner: g.winner, time: endTime === null ? null : Math.round(endTime) } } : {}),
       ...(t === 0 ? { cover } : {}), // Abdeckung je Partie (beide KIs zusammen), nur bei Team 0
     };
   });
@@ -149,23 +176,47 @@ export function compare(now, ref) {
   return { errors, warnings };
 }
 
+// Kürzel der Strategieziele für die Ausgabe (js/data/ai.js STRAT_GOALS)
+const GOAL_SHORT = { expand: 'E', economy: 'W', tech: 'F', air: 'L', attack: 'A', defend: 'V', '-': '-' };
+const stratLine = (seed, v) => {
+  const team = (t) => {
+    const s = v[t].strat;
+    if (!s) return '-';
+    const all = Object.values(s.goals).reduce((a, b) => a + b, 0) || 1;
+    const share = Object.entries(s.goals).sort((a, b) => b[1] - a[1]).map(([k, x]) => `${GOAL_SHORT[k] ?? k}${Math.round((100 * x) / all)}`).join(' ');
+    return `Wechsel ${s.switches} · ${share} · Wellen ${s.waves} (FOB ${s.fobWaves})`;
+  };
+  const e = v[0].end;
+  const end = e ? (e.winner === null ? 'offen' : `Sieg ${e.winner ? 'Rot' : 'Blau'} nach ${e.time} s`) : '';
+  return `  Strategie ${seed}: Blau ${team(0)} | Rot ${team(1)} | ${end}`;
+};
+
 const line = (seed, v) =>
   `Seed ${seed}: ` + Object.keys(KEYS).map((k) => `${KEYS[k]} ${v[0][k]}/${v[1][k]}`).join(' · ');
 
 if (!isMainThread) {
-  runSeed(workerData.seed).then((v) => parentPort.postMessage(v));
+  runSeed(workerData.seed, workerData.minutes, workerData.ki).then((v) => parentPort.postMessage(v));
 } else if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const update = process.argv.includes('--update');
+  const arg = (k) => {
+    const i = process.argv.indexOf(`--${k}`);
+    return i > 0 ? process.argv[i + 1] : null;
+  };
+  const ki = arg('ki') ? arg('ki').split(',') : ['normal', 'normal'];
+  const seeds = arg('seeds') ? arg('seeds').split(',').map(Number) : SEEDS;
+  const minutes = arg('min') ? Number(arg('min')) : MINUTES;
+  // Eigener Lauf (andere Schwierigkeit, Seeds oder Dauer): nur ausgeben, kein Vergleich mit der Referenz, kein --update
+  const custom = !!(arg('ki') || arg('seeds') || arg('min'));
+  const update = !custom && process.argv.includes('--update');
   const t0 = Date.now();
-  const n = Math.max(1, Math.min(SEEDS.length, cpus().length));
+  const n = Math.max(1, Math.min(seeds.length, cpus().length));
   const results = {};
-  const queue = [...SEEDS];
+  const queue = [...seeds];
   await Promise.all(
     Array.from({ length: n }, async () => {
       while (queue.length) {
         const seed = queue.shift();
         results[seed] = await new Promise((resolve, reject) => {
-          const w = new Worker(fileURLToPath(import.meta.url), { workerData: { seed } });
+          const w = new Worker(fileURLToPath(import.meta.url), { workerData: { seed, minutes, ki } });
           w.once('message', resolve);
           w.once('error', reject);
         });
@@ -173,11 +224,15 @@ if (!isMainThread) {
     }),
   );
   const ref = existsSync(REF) ? JSON.parse(readFileSync(REF, 'utf8')) : {};
-  console.log(`KI-Kennzahlen (Blau/Rot), ${MINUTES} min je Seed, ${((Date.now() - t0) / 1000).toFixed(0)} s:`);
-  for (const seed of SEEDS) console.log(line(seed, results[seed]));
+  console.log(`KI-Kennzahlen (Blau/Rot, ${ki.join('/')}), ${minutes} min je Seed, ${((Date.now() - t0) / 1000).toFixed(0)} s:`);
+  for (const seed of seeds) console.log(line(seed, results[seed]) + '\n' + stratLine(seed, results[seed]));
   const ci = !!process.env.GITHUB_ACTIONS;
   let res = { errors: [], warnings: [] };
-  if (update) {
+  if (custom) {
+    console.log(line('Summe', sumSeeds(results, seeds)).replace('Seed Summe', 'Summe'));
+    const wins = [0, 1].map((t) => seeds.filter((x) => results[x][0].end?.winner === t).length);
+    console.log(`Siege Blau/Rot: ${wins[0]}/${wins[1]}, offen ${seeds.length - wins[0] - wins[1]}`);
+  } else if (update) {
     writeFileSync(REF, JSON.stringify(results, null, 1) + '\n');
     console.log('Referenzwerte gesetzt: tools/metrics-ref.json');
   } else if (!Object.keys(ref).length) console.log('Keine Referenzwerte: npm run metrics -- --update');

@@ -815,6 +815,70 @@
 | `EXCAV_MAX` | 1 | höchstens so viele Bagger gleichzeitig (Fabrikhalle) |
 | `EXCAV_RESERVE` | 300 | Geld, das nach dem Kauf eines Baggers übrig bleiben soll |
 | `EXCAV_SAFE_R` | 450 | px: kein Baggern, solange sichtbare bewaffnete Gegner so nah an der zu räumenden Zelle stehen |
+
+### ---- Strategieebene
+
+> ---- Strategieebene (Paket AISTR, js/ai/strategy.js, docs/superpowers/specs/frontline6-aistr.md) -------------------------
+> Die KI wählt ein Strategieziel (ausbauen, Wirtschaft, Forschung, Luft, Angriff, verteidigen); es setzt Prioritäten (Faktoren),
+> die die Fachmodule an ihren Schwellen lesen. Leicht und Schwer nutzen die Strategie nicht (alle Faktoren 1, Verhalten wie vor AISTR).
+
+| Konstante | Wert | Bedeutung |
+|---|---|---|
+| `STRAT_DIFFS` | `normal` | Schwierigkeiten mit Strategieebene (Schwer vorerst ohne: in KI-gegen-KI-Messungen schwächer, siehe Prüfnachweis AISTR) |
+| `STRAT_EVERY` | 20 | s Spielzeit zwischen zwei Neubewertungen (je Team versetzt um den Bruchteil team / Teamzahl) |
+| `STRAT_HOLD` | 45 | s: so lange gilt ein Ziel mindestens (Verteidigen darf es früher ablösen) |
+| `STRAT_MARGIN` | 0,15 | ein neues Ziel braucht so viel mehr Punkte als das aktuelle (Hysterese) |
+| `STRAT_JITTER` | 0,02 | höchstens so viel Zufall (this.rng) auf jede Punktzahl: Gleichstände lösen sich je Seed verschieden |
+| `STRAT_START` | `expand` | Startziel und Standard für Spielstände vor AISTR |
+| `STRAT_PRIO_MIN` | 0,5 | Faktoren werden auf STRAT_PRIO_MIN … STRAT_PRIO_MAX begrenzt |
+| `STRAT_PRIO_MAX` | 2 | obere Grenze der Faktoren |
+
+### Merkmale
+
+> Merkmale (0 … 1) der Lage, nur aus eigener Sicht und öffentlichen Daten (Zone, Flaggen, Spielzeit):
+
+| Konstante | Wert | Bedeutung |
+|---|---|---|
+| `STRAT_EARLY` | 300 | s: bis dahin zählt „früh“ (fällt linear von 1 auf 0) |
+| `STRAT_RICH` | 1500 | Geld, ab dem die Kasse als voll gilt (Merkmal rich = 1) |
+| `STRAT_TECH_EVERY` | 120 | s Spielzeit je Forschung, die die KI „im Plan“ hält (Merkmal techGap) |
+| `STRAT_CITY_PER_S` | 0,5 | Stadtzellen je s Spielzeit, die die KI „im Plan“ hält (Merkmal cityGap) |
+| `STRAT_AIR_ARMOR` | 3000 | Wert gesehener gegnerischer Fahrzeuge, ab dem sich die Luftwaffe voll lohnt (Merkmal airUse) |
+| `STRAT_AIR_AA` | 4 | so viele gesichtete gegnerische Flugabwehrstellungen heben airUse ganz auf |
+| `STRAT_STRONG` | 2,5 | eigene Stärke ÷ (Wellenstärke + Gegnerstärke), ab der die KI als „stark“ gilt (strong = 1; ab 0,5 über 0) |
+
+### Je Ziel
+
+> Je Ziel (Profil default): w = Gewichte der Merkmale (Punkte = base + Summe Gewicht × Merkmal), p = Faktoren der Prioritäten.
+> Fehlt ein Faktor, gilt 1 (Verhalten vor AISTR). Es lesen: attack waveNeed/conquestArmy (Wellenstärke ÷ f), reserve army (Reserve × f),
+> fob expand (> 1: eine FOB mehr; < 1: nicht auf das FOB-Fahrzeug sparen), defense fortify (Festung ab fort.from ÷ f),
+> research research (Start und Reserve ÷ f), air gunships/jets (Sparbeginn ÷ f, Sparzeit × f), city Stadt-KI-Takt (÷ f),
+> train produce (lange Warteschlange ab QUEUE_RICH ÷ f). STYLE liefert weitere Profile als solche Sätze.
+
+| Konstante | Wert | Bedeutung |
+|---|---|---|
+| `STRAT_EXPAND` | w (base 0,2, fobGap 1, early 0,4, alarm -1), p (fob 1,5) | ausbauen: FOBs zuerst |
+| `STRAT_ECONOMY` | w (base 0,2, cityGap 0,8, strong 0,3, alarm -1), p (city 1,5, train 0,8, attack 0,85) | Wirtschaft: Stadt zuerst |
+| `STRAT_TECH` | w (base 0, techGap 0,4, rich 0,8, alarm -1), p (research 1,15) | Forschung früher, vor allem mit voller Kasse |
+| `STRAT_AIR` | w (base 0, airUse 1, rich 0,2, alarm -0,5), p (air 1,5, train 0,9) | Luft: länger auf Jets sparen |
+| `STRAT_ATTACK` | w (base 0,1, strong 1, lostZone 0,2, early -0,3), p (attack 1,1) | Angriff: Wellen früher |
+| `STRAT_DEFEND` | w (base 0, alarm 1,5, weak 0,4, lostZone 0,2), p (reserve 1,5, defense 1,5) | verteidigen |
+
+### Wellenziel gegnerische FOB
+
+> Wellenziel gegnerische FOB (Klassisch, Stufen STRAT_FOB_DIFFS; Daniel 2026-12-13: Normal und Schwer erlaubt): nur im Ziel Angriff, wenn die KI die Zone mit Überzahl hält
+> und eine gesehene gegnerische FOB (nie die Hauptstadt) nahe der Zone steht.
+
+| Konstante | Wert | Bedeutung |
+|---|---|---|
+| `STRAT_FOB_DIFFS` | `normal` | Schwierigkeiten, deren Wellen eine FOB als Ziel nehmen dürfen |
+| `STRAT_FOB_ZONE_ODDS` | 3 | Überzahl in der Zone (eigene ÷ stärkstes anderes Team), ab der eine Welle auf eine FOB gehen darf |
+| `STRAT_FOB_RANGE` | 2200 | px: höchstens so weit von der Zone steht eine FOB, die Wellenziel werden kann |
+| `STRAT_FOB_GUARD_R` | 600 | px: gesehene Gegner so nah an der FOB zählen als ihre Besatzung |
+| `STRAT_FOB_ODDS` | 1,5 | Welle auf die FOB mindestens so viel × Wert ihrer gesehenen Besatzung |
+| `STRAT_FOB_NEED` | 0,6 | und mindestens so viel × attackStrength |
+| `STRAT_FOB_SHARE` | 0,4 | Anteil aller freien Einheiten (auch in der Zone), der auf die FOB geht (nächste zuerst); er allein muss die Stärke bringen |
+| `STRAT_FOB_EVERY` | 360 | s zwischen zwei Wellen auf eine FOB; sie setzen die Geduld der Zonenwellen (lastWave) nicht zurück |
 <!-- auto:aiconst:end -->
 
 ## Stadt-KI (`CITY.ai` in `js/data/city.js`)

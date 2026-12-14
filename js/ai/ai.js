@@ -1,5 +1,5 @@
 // KI-Gegner (docs/archiv/verlauf.md §5, §10.2, §11.5). Steuert nur über game.issue und liest den Zustand. Kein DOM.
-// Reihenfolge je Denkschritt: Baustellen pflegen, Verteidigung, Rückzug, Expansion (FOB-Baustellen: Zone, Relais, Flanken),
+// Reihenfolge je Denkschritt: Stadt-KI, Lagebild, Strategieziel (strategy.js, Paket AISTR), Baustellen pflegen, Verteidigung, Rückzug, Expansion (FOB-Baustellen: Zone, Relais, Flanken),
 // Forschung, Produktion (nur Hauptstadt), Verteidigungsgebäude und Mauer, Brücken, Baufahrzeuge, LKW (Lieferant/Pendler/Versorger), Sammelpunkte, Armee.
 
 import { CITY } from '../data/city.js';
@@ -18,6 +18,9 @@ import { combatMethods } from './army/combat.js';
 import { conquestMethods } from './army/conquest.js';
 import { coverMethods } from './army/cover.js';
 import { transportMethods } from './army/transport.js';
+import { strategyMethods, stratMemory } from './strategy.js';
+import { STRAT_EVERY, STRAT_START } from '../data/ai.js';
+import { bindAi } from '../game/replay.js';
 
 export class AI {
   constructor(game, team, difficulty = 'normal') {
@@ -71,8 +74,12 @@ export class AI {
     this.zoneBan = 0; // bis dahin keine neue Zonen-FOB (nach Verlust, gegen Nachschub in den Tod)
     // Buchhaltung der Stadt-KI (seit v5.58 hier statt im Stadtzustand): Ausbautakte, Zeit seit dem letzten Überfall, letzter Verteidigungsbefehl
     this.cityMem = cityAiMemory();
+    // Strategieebene (Paket AISTR, strategy.js): Ziel und Prioritäten; erste Bewertung je Team versetzt. Profil: Gewichtssatz (STYLE)
+    this.profile = 'default';
+    this.strat = stratMemory(STRAT_START, (STRAT_EVERY * team) / n);
 
     game.issue(team, { type: 'setDifficulty', difficulty: this.difficulty }); // Team als KI markieren, Einkommensfaktor (Regel 2)
+    bindAi(game, this); // Prüfsumme der Aufzeichnung nimmt den KI-Zustand (Replay-Vertrag §5, Selbstbindung)
   }
 
   update(dt) {
@@ -88,11 +95,12 @@ export class AI {
     this.cityTimer = (this.cityTimer ?? 0) + this.cfg.think;
     aiRaid(this.game, this.team, this.difficulty, this.cfg.think, this.cityMem); // Angriffe auf die gegnerische Stadt (Werke zuerst)
     aiDefend(this.game, this.team, this.cityMem); // eigene Stadt verteidigen
-    if (this.cityTimer >= CITY.ai.interval[this.difficulty]) {
+    if (this.cityTimer >= CITY.ai.interval[this.difficulty] / this.prio('city')) {
       this.cityTimer = 0;
       aiCity(this.game, this.team, this.difficulty, this.cityMem); // Stadt ausbauen: Ringe, Viertel, Einfuhr, Markt (cityai.js)
     }
     const s = this.snapshot();
+    this.strategize(s); // Strategieziel und Prioritäten (Paket AISTR), bevor die Fachmodule sie lesen
     this.budget = MAX_PLACE;
     if (this.hadZoneFob && !s.zoneFob) this.zoneBan = this.game.time + ZONE_BAN;
     this.hadZoneFob = !!s.zoneFob;
@@ -211,7 +219,7 @@ export class AI {
   /**
    * Ergänzt nach dem Laden eines älteren Standes fehlende Felder: cityMem bekommt die Standardfelder dazu, die alten Sperrfelder
    * (importNext, defendAt, parkFail, linkFail, laneFail) entfallen (dann beginnt nur die Drosselung neu), die Map memo wird eine
-   * Tabelle und airMemo entsteht, falls es fehlt.
+   * Tabelle und airMemo entsteht, falls es fehlt. Bindet die KI an ihr Spiel (Prüfsumme der Aufzeichnung).
    */
   restoreMemory() {
     this.cityMem = { ...cityAiMemory(), ...this.cityMem };
@@ -233,7 +241,13 @@ export class AI {
     if (!(this.transports instanceof Map)) this.transports = new Map();
     if (!(this.boardSince instanceof Map)) this.boardSince = new Map();
     if (!(this.cargoSince instanceof Map)) this.cargoSince = new Map();
+    // Paket AISTR: Stände ohne Strategie beginnen mit dem Startziel und bewerten sofort neu; ohne Profil gilt `default`
+    if (!this.strat) this.strat = stratMemory(STRAT_START, this.game?.time ?? 0);
+    if (this.strat.alarm === undefined) this.strat.alarm = false;
+    if (this.strat.fobWaveAt === undefined) this.strat.fobWaveAt = null;
+    if (!this.profile) this.profile = 'default';
+    if (this.game) bindAi(this.game, this); // nach dem Laden neu binden (Replay-Vertrag §5)
   }
 }
 
-Object.assign(AI.prototype, buildMethods, produceMethods, logisticsMethods, combatMethods, conquestMethods, coverMethods, transportMethods);
+Object.assign(AI.prototype, buildMethods, produceMethods, logisticsMethods, combatMethods, conquestMethods, coverMethods, transportMethods, strategyMethods);

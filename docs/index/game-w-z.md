@@ -1,8 +1,12 @@
-# Symbol-Index game (Teil 5 von 5, workshop.js bis zonegeo.js)
+# Symbol-Index game (Teil 5 von 5, weather.js bis zonegeo.js)
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/game/`. Pfade relativ zu `js/game/`.
 
-## workshop.js (Fortsetzung)
+## weather.js (Fortsetzung)
+- setWeather(game, kind, season, christmas) – Test- und Debug-Hilfe: schaltet sofort auf dieses Wetter (ohne Übergang und Mel…
+
+## workshop.js (4.1 KB)
+- workshopUnit(u) – Fahrzeug, das in die Werkstatt darf: Boden, keine Infanterie
 - isWorkshop(game, e) – Fertige Fabrikhalle der Stadt (Ziel-Entity, Stufe ≥ 1): hat eine Werkstatt
 - cmdWorkshop(game, team, cmd) – { type: 'workshop', ids, buildingId }: eigene Bodenfahrzeuge fahren auf freie R…
 - freeBays(game, e) – Anzahl freier Reparaturplätze der Werkstatt e (für die KI: nur hinschicken, wen…

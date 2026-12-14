@@ -37,7 +37,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | FX | 2 | Gefechtsatmosphäre | ART | Sonnet | M | OFFEN | — | — |
 | GLB | 2 | Vorhandenen GLB-Piloten bewerten | ART | Sonnet | S | FERTIG | Antigravity, Entwurf/Abnahme / Branch antigravity/glb / 2026-12-14 | v5.436 · [Prüfnachweis](#glb-prüfnachweis) · 4 Vergleichsfotos `glb-…` · Daniel entscheidet **(c) Pilot entfernen (No-Go)**; `?modelle=glb`, `heavytank.js`, `meshunit.js`, `glb2mesh.mjs` und Tests entfernt |
 | GRP | 2 | Persistente Verbände | UX, WORK, REPLAY | Sonnet | L | FERTIG | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/admiring-planck-et2sos / 2026-12-13 | [Entwurf](../specs/frontline6-grp.md), [PRD §8b](../../prd/verbaende.md); Verbände im Spielzustand, 7 Befehle, Verbandsleiste und -karte v5.431; Golden/metrics/econ zahlengleich; von Daniel freigegeben 2026-12-13 |
-| AISTR | 2 | Strategische KI-Ebene | AIREF, UX, WORK, REPLAY | Opus + Sonnet | L | OFFEN | — | — |
+| AISTR | 2 | Strategische KI-Ebene | AIREF, UX, WORK, REPLAY | Opus + Sonnet | L | WARTET | Claude Code, Umsetzung / claude/friendly-gauss-bogjhi / 2026-12-14 | [Prüfnachweis](#aistr-prüfnachweis) · Duell 20/40 wie alt · wartet auf Spielgefühl Normal |
 | GRADE | 3 | Grafik-Feinabstimmung | GEO, BLD, MAT, FX | Sonnet | M | OFFEN | — | — |
 | CITYPERF | 3 | Stadt-KI-Spitzen senken | AISTR | Sonnet | S | OFFEN | — | — |
 | AUTO | 3 | Optionale Routineautomatisierung | GRP | Sonnet | L | FERTIG | Codex, Entwurf und Umsetzung / Branch codex/auto / 2026-12-14 | v5.435 · [Entwurf](../specs/frontline6-auto.md) · [Prüfnachweis](#auto-prüfnachweis) · Daniel gibt AUTO am 2026-12-14 frei |
@@ -250,6 +250,7 @@ flowchart TD
 | 2026-12-14 | AUTO | Daniel gibt die Routineautomatik frei → FERTIG. | Daniel / eingetragen von Codex | v5.435 · 70c156fd · [AUTO-Prüfnachweis](#auto-prüfnachweis) |
 | 2026-12-14 | GLB | Daniel entscheidet **(c) Pilot entfernen (No-Go)** → FERTIG. Datenmodul `heavytank.js` (CC0), `meshunit.js`, `tools/glb2mesh.mjs`, `test/meshunit.test.js`, `?modelle=glb`-Zweig (`main.js`, `unitpaint.js`, `solids3d.js`, `unitpreview.mjs`), `sw.js`-Einträge und Doku (`units/CLAUDE.md`, `docs/testen.md`, `rezept-einheiten.md`, `feature-landkarte.md`, `art-direction.md`) entfernt; `npm run index` und Release v5.436 (`CACHE_VERSION` frontline-v438). | Daniel / umgesetzt von Antigravity | v5.436 · [GLB-Prüfnachweis](#glb-prüfnachweis) · `test:quick` 45/45, 81/81 Render-/3D-/Golden-/Assets-/Form-Tests & `deadcode` (0 ungenutzt) grün |
 | 2026-12-14 | ZOOM | Nah, taktisch und Lagekarte mit GRP-Symbolen, Bündeln, Stadt und Versorgung. WARTET auf Daniels Geräte- und Sichtprüfung. | Codex, Entwurf und Umsetzung | 786da88 · npm test 1500 grün · v5.437 · Smoke 63/63 · Stress 0,35 unverändert 202,5 Draws / 1 011 380 Dreiecke, Lagekarte 0 / 0 · [Nachweis](#zoom-prüfnachweis) |
+| 2026-12-14 | AISTR | Strategieebene der KI (Normal): Ziele ausbauen/Wirtschaft/Forschung/Luft/Angriff/verteidigen alle 20 s mit Haltezeit 45 s, Prioritäten für Wellen, Reserve, FOB, Verteidigung, Forschung, Luft, Stadt, Ausbildung; Wellenziel FOB bei dreifacher Überzahl in der Zone. KI bindet sich ans Spiel, `stateValue` in der Prüfsumme. Leicht und Schwer bitgleich. Verteilung von think() entfällt (CITYPERF). WARTET auf Daniels Spielgefühl. | Claude Code, Umsetzung / claude/friendly-gauss-bogjhi | v5.438 · [Prüfnachweis](#aistr-prüfnachweis) · npm test grün |
 
 ### ZOOM-Prüfnachweis
 
@@ -397,3 +398,31 @@ Die Zahlen sind Mittel über die drei Seeds 3, 7 und 11. Die absoluten Zeiten sc
 | Natur Minute 14–20, Mittel | 15,57 ms | 15,70 ms | +0,83 % | höchstens +10 % |
 | Natur Minute 14–20, p95 | 35,71 ms | 35,80 ms | +0,23 % | höchstens +15 % |
 | Last, 300 Zusatzeinheiten je Team, Mittel | 101,73 ms | 92,60 ms | -8,97 % | höchstens +10 % |
+
+### AISTR-Prüfnachweis
+
+Entwurf und Festlegungen: [frontline6-aistr.md](../specs/frontline6-aistr.md). Alter Stand zum Vergleich: origin/main vor AISTR als Worktree, gleiche Messskripte.
+
+**Verteilung von think() entfällt.** Phasen von `think()`, Seed 7, Eroberung mit 4 KIs, 10 min: Jede KI-Spitze über 16,7 ms enthält die Stadt-KI (11–43 ms).
+Davon kommen 6 von 10 Spitzen aus der Bahnhofssuche (`aiStation`, bis 35 ms), dazu das Setzen der Stadtzellen (`growCells`, bis 30 ms); Armee-Phasen liegen unter 1 ms.
+Keine Phase lässt sich mit kleiner Änderung verschieben; die Kosten stecken in einem Aufruf. Folgepaket CITYPERF (Daniel 2026-12-13).
+
+**KI-Spitzen** (Seed 7, 10 min, je zwei Läufe): KI-Schritte über 16,7 ms alt 8/9, neu 7/9. Alle Schritte über 16,7 ms alt 12/11, neu 18/19 (andere Partie, Spielanteil).
+**Simulationszeit** (`f6-simbench natur`, Seeds 3/7/11, Minuten 14–20): Mittel 4,02 → 4,17 ms (+4 %), p95 6,47 → 6,68 ms (+3 %), Einheiten 166 → 171.
+
+**Leicht und Schwer unverändert:** Prüfsummen alle 30 s über 240 s (Seeds 2 und 3) bitgleich mit dem alten Stand (Test `ai-strategie`); `metrics --ki easy,easy` zahlengleich.
+Schwer mit Strategie war in Duellen schwächer (15–17 von 40 Siegen gegen alt, Bezug 20), deshalb `STRAT_DIFFS = ['normal']`.
+
+**Stärke Normal** (Duell klassisch 30 min, 20 Seeds, neue KI je einmal als Blau und als Rot gegen die alte): 20 von 40 Siegen (12 als Blau, 8 als Rot),
+Punkteanteil 0,64 als Blau und 0,34 als Rot; Bezug alt gegen alt 20 von 40 (Blau 13:7, Anteil 0,67). Eroberung 20 min, 10 Seeds (Zwischenstand): 9 von 20 gegen Bezug 10 von 20.
+Gegen Leicht (10 Seeds): Leicht schlägt Normal alt wie neu in beiden Rollen (alt 1:9, neu 0:9 als Blau), bestehender Befund.
+
+**Kennzahlen** (`npm run metrics`, neu: Zielwechsel, Zeitanteile je Ziel, Wellen, FOB-Wellen): 12 Seeds 15 min, 42 Zielwechsel in 24 Team-Partien,
+FOB-Wellen in 8 von 24. Summen gegen alt (Blau/Rot): Stahl −6/+24 %, Munition −3/+30 %, Ausbildung +14/+9 %, FOB −12/−8 %, Stadt −9/0 %.
+Rot-Munition liegt über ±25 % (Baseline §6): Rot ist im klassischen Modus die schwächere Seite und kämpft mit der Strategie mehr (Punkte Rot 88 statt 76).
+
+**Golden und metrics-Referenz** getrennt neu gesetzt: Karten und Start gleich, nur `play` (Verhalten Normal und KI-Zustand in der Prüfsumme). metrics-Referenz: neue Kennzahlen;
+bei 3 Seeds fehlen Rot-Sturm und der Befehl `land` (über 12 Seeds Streuung: Sturm in 6 statt 7 Seeds, `land` genutzt), `land` in `AI_GAPS` als selten.
+
+**Korrektur aus dem Volltest:** citynet Seed 13 Team 0 kam auf 12 Werke statt 27, weil es arm und schwach 15 min im Ziel Forschung hing, ohne zu forschen.
+Ziel Forschung zählt jetzt vor allem mit voller Kasse (`STRAT_TECH`): 23 Werke.

@@ -109,9 +109,9 @@ export const airMethods = {
       }
     }
     const needFirstJet = standsOf(g, this.team).length > 0 && !s.units.some((u) => u.def.jet && !u.def.highAlt);
-    if (g.time >= GUN_SAVE_FROM && !needFirstJet && !s.alarm && cooldownReady(this.memo, 'gunSavePause', g.time)) {
+    if (g.time >= GUN_SAVE_FROM / this.prio('air') && !needFirstJet && !s.alarm && cooldownReady(this.memo, 'gunSavePause', g.time)) {
       if (this.gunSaveSince === null) this.gunSaveSince = g.time;
-      if (g.time - this.gunSaveSince >= GUN_SAVE_MAX) {
+      if (g.time - this.gunSaveSince >= GUN_SAVE_MAX * this.prio('air')) {
         this.gunSaveSince = null;
         block(this.memo, 'gunSavePause', GUN_SAVE_PAUSE, g.time);
       } else {
@@ -239,7 +239,7 @@ export const airMethods = {
         // höchstens JET_SAVE_MAX s je Versuch (danach JET_SAVE_PAUSE s Pause), damit Bodentruppen nicht dauerhaft einfrieren
         if ((s.combat?.length ?? 0) >= JET_SAVE_MIN_ARMY && !s.alarm && cooldownReady(this.memo, 'jetSavePause', g.time)) {
           if (this.jetSaveSince === null) this.jetSaveSince = g.time;
-          if (g.time - this.jetSaveSince >= JET_SAVE_MAX) {
+          if (g.time - this.jetSaveSince >= JET_SAVE_MAX * this.prio('air')) {
             this.jetSaveSince = null;
             block(this.memo, 'jetSavePause', JET_SAVE_PAUSE, g.time);
           } else {

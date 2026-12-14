@@ -1,6 +1,6 @@
 # frontline6immersion – Frontline 6.0 / Immersive Warfare
 
-Stand: 2026-12-13 (Koordination überarbeitet) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (10/23 fertig; FRONT entfällt).
+Stand: 2026-12-14 (Koordination überarbeitet) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (11/23 fertig; FRONT entfällt).
 Dieser Plan ist keine Implementierungsfreigabe für einzelne Features. Daniel startet die Pakete ausdrücklich. Bestehende geparkte Ideen bleiben bis dahin geparkt.
 
 ## Ziel und Grenzen
@@ -35,7 +35,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | BLD | 2 | Gebäude und Stadt | ART | Sonnet | M | OFFEN | — | — |
 | MAT | 2 | Einheiten und Materialien | ART | Sonnet | M | FERTIG | Claude Code, Umsetzung (Sonnet-Rolle) / Branch claude/serene-sagan-ofdxd1 / 2026-12-13 | [Art Direction §3–§7](../../prd/art-direction.md), [Einheiten](../../prd/einheiten.md); 6 Bilder `mat-…` in [frontline6immersion-references/](frontline6immersion-references/); bench3d stress im Budget; Golden/metrics/econ zahlengleich; von Daniel freigegeben 2026-12-13 |
 | FX | 2 | Gefechtsatmosphäre | ART | Sonnet | M | OFFEN | — | — |
-| GLB | 2 | Vorhandenen GLB-Piloten bewerten | ART | Sonnet | S | WARTET | Antigravity, Entwurf/Abnahme / Branch antigravity/glb / 2026-12-13 | [Prüfnachweis & Entscheidungsvorlage](#glb-prüfnachweis) · 4 Vergleichsfotos `glb-…` (Ordner 5,4 MB) · Empfehlung **(c) Pilot entfernen (No-Go)** · wartet auf Daniels Entscheidung |
+| GLB | 2 | Vorhandenen GLB-Piloten bewerten | ART | Sonnet | S | FERTIG | Antigravity, Entwurf/Abnahme / Branch antigravity/glb / 2026-12-14 | v5.436 · [Prüfnachweis](#glb-prüfnachweis) · 4 Vergleichsfotos `glb-…` · Daniel entscheidet **(c) Pilot entfernen (No-Go)**; `?modelle=glb`, `heavytank.js`, `meshunit.js`, `glb2mesh.mjs` und Tests entfernt |
 | GRP | 2 | Persistente Verbände | UX, WORK, REPLAY | Sonnet | L | FERTIG | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/admiring-planck-et2sos / 2026-12-13 | [Entwurf](../specs/frontline6-grp.md), [PRD §8b](../../prd/verbaende.md); Verbände im Spielzustand, 7 Befehle, Verbandsleiste und -karte v5.431; Golden/metrics/econ zahlengleich; von Daniel freigegeben 2026-12-13 |
 | AISTR | 2 | Strategische KI-Ebene | AIREF, UX, WORK, REPLAY | Opus + Sonnet | L | OFFEN | — | — |
 | GRADE | 3 | Grafik-Feinabstimmung | GEO, BLD, MAT, FX | Sonnet | M | OFFEN | — | — |
@@ -248,6 +248,7 @@ flowchart TD
 | 2026-12-13 | PLAN | Daniel: neues Paket CITYPERF (Stadt-KI-Spitzen: Bahnhofssuche, Stadtzellen) nach AISTR-Messung; AISTR verzichtet auf die Verteilung von think() | Daniel / eingetragen von Claude Code | — |
 | 2026-12-14 | AUTO | Auffüllen bis Sollstärke, Werkstatt und Bergepanzer, LKW-Nachschub, Forschung weiterführen, Stadtprioritäten und Vorgabe für neue Jets. Verbandskarte, Zahnrad und Fachfenster angebunden. WARTET auf Daniels Spielprüfung. | Codex, Entwurf und Umsetzung | v5.435 · npm test 1497 grün · Golden, metrics und econ zahlengleich · Simulation Natur +0,83 %, p95 +0,23 %, Last 300 -8,97 % · [AUTO-Prüfnachweis](#auto-prüfnachweis) |
 | 2026-12-14 | AUTO | Daniel gibt die Routineautomatik frei → FERTIG. | Daniel / eingetragen von Codex | v5.435 · 70c156fd · [AUTO-Prüfnachweis](#auto-prüfnachweis) |
+| 2026-12-14 | GLB | Daniel entscheidet **(c) Pilot entfernen (No-Go)** → FERTIG. Datenmodul `heavytank.js` (CC0), `meshunit.js`, `tools/glb2mesh.mjs`, `test/meshunit.test.js`, `?modelle=glb`-Zweig (`main.js`, `unitpaint.js`, `solids3d.js`, `unitpreview.mjs`), `sw.js`-Einträge und Doku (`units/CLAUDE.md`, `docs/testen.md`, `rezept-einheiten.md`, `feature-landkarte.md`, `art-direction.md`) entfernt; `npm run index` und Release v5.436 (`CACHE_VERSION` frontline-v438). | Daniel / umgesetzt von Antigravity | v5.436 · [GLB-Prüfnachweis](#glb-prüfnachweis) · `test:quick` 45/45, 81/81 Render-/3D-/Golden-/Assets-/Form-Tests & `deadcode` (0 ungenutzt) grün |
 
 ### AIREF-Prüfnachweis
 
@@ -351,6 +352,7 @@ Bewertung des vorhandenen Piloten (`?modelle=glb`, `js/render/units/meshunit.js`
 - **(a) Als Standard übernehmen:** Nicht empfohlen. Der gebaute Kampfpanzer ist laut [art-direction.md §2](../../prd/art-direction.md) die gelungene Referenz; `tank@glb` wirkt stilisiert (Rammbügel, Rundturm, Rohr in Rumpffarbe), bricht mit der mitteleuropäischen Bildsprache, verbraucht mehr GPU-Puffer und 14× mehr PWA-Volumen und verliert im aktuellen Stand MAT-Dachzeichen und Kontrastrand.
 - **(b) Für ein anderes schwaches Modell nutzen:** Kein klarer Kandidat nach [art-direction.md §2](../../prd/art-direction.md). Die dort genannten Einheiten-Schwächen (Spielzeugfarben, Infanterie-Uniformen, fehlender Bodenschmutz) hat MAT bereits behoben; Infanterie braucht zudem Geh-Frames (von `glb2mesh.mjs` nicht unterstützt), und Garten-Kugelbäume gehören zu BLD (mit Winterregeln).
 - **(c) Pilot entfernen (No-Go) — Empfehlung:** `?modelle=glb`, `meshunit.js`, `mesh/heavytank.js`, `test/meshunit.test.js` (und optional `tools/glb2mesh.mjs`) entfernen. Spart 22,4 KB roh (11,4 KB gzip) im PWA-Cache und beseitigt Sonderfälle (`wound`, `VARIANTS`, `!type.includes('@')`) ohne Optik- oder Leistungsverlust. Alternativ bei No-Go nur dokumentiert abschließen und Pilot unberührt lassen, falls Daniel das Experiment behalten will.
+- **Entscheidung Daniel (2026-12-14):** **(c) Pilot entfernen** — vollständig umgesetzt in **v5.436** (`heavytank.js`, `meshunit.js`, `tools/glb2mesh.mjs`, `test/meshunit.test.js`, `?modelle=glb`-Zweig, `sw.js`-Precache und Doku entfernt; `npm run index`, `test:quick` 45/45, 81/81 Render-/3D-/Golden-/Assets-/Form-Tests und `deadcode` grün).
 
 ### AUTO-Prüfnachweis
 

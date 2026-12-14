@@ -16,5 +16,3 @@ Kein Modul über 20 KB; wer eine Einheit zeichnet, liest `shapes.js` und eine Fa
 - `emblem.js` – Dachzeichen (Form-Code ▲ ◆ ■ ● je Team, Shader in `render3d/units3d.js`). `addEmblem`
 - `soldier.js` – Soldat für alle Infanterie-Arten (`o.kind`, Register `INFANTRY` in `unitpaint.js`), liegender Scharfschütze. `soldier`
 - `camo.js` – Tarnfarben des Scharfschützen nach Umgebung und Jahreszeit. `CAMO`, `camoOf`, `setCamoWorld`
-- `meshunit.js` – Modelle aus Dateien (Variante `typ@glb`, `?modelle=glb`): Datenmodul → Körperliste. `meshModel`, `tankMesh`
-- `mesh/heavytank.js` – Kampfpanzer (CC0). Datenmodule unter `mesh/`, erzeugt mit `tools/glb2mesh.mjs` aus freien .glb-Dateien (Quelle und Lizenz im Kopf), nie von Hand ändern

@@ -131,7 +131,6 @@ Je neuem Feature eine Zeile mit höchstens 200 Zeichen ergänzen.
 | Tilt-Shift: Randunschärfe (Hoch), Pausenmenü „Tiefenschärfe“, `?dof=0` | `steuerung-oberflaeche` | `render3d/dof3d.js` | `post3d.js` `end` | `dof3d` |
 | Kamerawackeln & Feuerschein im Rauch (Pausenmenü „Bildschirmwackeln“, `?shake=0`) | `steuerung-oberflaeche` | `render3d/camera3d.js` `shakeOffset`, `render3d/fx3d.js` | `ui/menu/prefs.js` | `fx3d`, `grafik` |
 | Höhennebel (Hoch, Mittel), Lichtschächte (Hoch), `?fog=0` | `steuerung-oberflaeche` | `render3d/fog3dpost.js` `Shafts3D` | `post3d.js` `end` | `fog3dpost` |
-| Modelle aus Dateien (.glb, `?modelle=glb`, Kampfpanzer) | – | `render/units/meshunit.js`, `tools/glb2mesh.mjs` | `unitpaint.js` `setUnitStyle` | `meshunit` |
 | Wasser 3D: Fresnel, HDR-Glitzern, Wellen, Tiefe, Schaum, Fontäne, Furt-Kielwelle | `zone-gelaende` | `render3d/ground3d.js` `FS_WATER`, `render3d/fx3d.js` | `renderer3d.js` `terrain3d`, `fx3dPass` | `water3d` |
 | Gefechtslicht: 3D-Punktlichter von Feuer & Explosionen (Mittel 4, Hoch 8) | `wetter-forschung` | `shade3d.js` `shadePoints`, `lights3d.js`, `kit3d.js` | `renderer3d.js` `lights3dPass` | `lights3d` |
 | Megawerk (4 × 4-Großwerk, ×8, 5 3D-Modelle) | `stadt-wirtschaft` | `game/city/mega.js`, `render3d/megaworks3d.js` | `economy.js`, `town3d.js` | `megawerk` |

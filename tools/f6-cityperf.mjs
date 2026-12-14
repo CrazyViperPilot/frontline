@@ -6,7 +6,7 @@
 //   summe    Prüfsumme der Partie (stateSum: Städte, Einheiten, Kasse …) alle 30 s Spielzeit, zum Vergleich vor und nach einem Umbau
 //   Modus natur: Eroberung, alle 4 Teams mit KI (wie f6-simbench natur); drei: Eroberung, Team 0 ohne KI (Spieler), 3 KIs; duell: klassisch
 // Aufruf: node tools/f6-cityperf.mjs spitzen|profil|summe [--seed 7] [--min 10] [--mode natur|drei|duell] [--limit 16.7] [--runs 3]
-import { performance } from 'node:perf_hooks';
+import { performance, PerformanceObserver } from 'node:perf_hooks';
 import inspector from 'node:inspector';
 import { Game } from '../js/game/game.js';
 import { AI } from '../js/ai/ai.js';
@@ -34,6 +34,7 @@ function makeGame() {
 }
 
 /** Ein Schritt: Spiel, dann jede KI; liefert die Zeiten. */
+let lastWin = [0, 0];
 function step(g, ais) {
   const t0 = performance.now();
   g.update(DT);
@@ -43,6 +44,7 @@ function step(g, ais) {
     a.update(DT);
     return performance.now() - s;
   });
+  lastWin = [t0, performance.now()];
   return { game: t1 - t0, ai };
 }
 
@@ -101,7 +103,13 @@ if (process.argv[2] === 'summe') {
 // Lauf über der Grenze liegt (Minimum über die Läufe), sonst wäre es Rauschen (Speicherbereinigung, JIT).
 const runs = Number(arg('runs', process.argv.includes('--steps') ? 0 : 3));
 const spikes = [];
+const gcs = []; // Speicherbereinigungen: { start, ms, major } (V8 meldet sie nur, wenn die Ereignisschleife läuft: darum ein Halt je Schritt)
+new PerformanceObserver((l) => {
+  for (const e of l.getEntries()) gcs.push({ start: e.startTime, ms: e.duration, major: e.detail?.kind === 4 || e.kind === 4 });
+}).observe({ entryTypes: ['gc'] });
+const tick = () => new Promise((r) => setImmediate(r));
 if (runs > 0) {
+  const wins = [];
   const worst = []; // je Lauf Float64Array der KI-Zeit je Schritt (teuerste KI)
   const who = new Int8Array(steps + 1);
   const gameMs = [];
@@ -109,8 +117,13 @@ if (runs > 0) {
     const { g, ais } = makeGame();
     const w = new Float64Array(steps + 1);
     const gm = new Float64Array(steps + 1);
+    const win = new Float64Array(2 * (steps + 1));
+    wins.push(win);
     for (let k = 1; k <= steps && !g.over; k++) {
       const x = step(g, ais);
+      win[2 * k] = lastWin[0];
+      win[2 * k + 1] = lastWin[1];
+      if (k % 4 === 0) await tick();
       gm[k] = x.game;
       w[k] = Math.max(...x.ai);
       who[k] = x.ai.indexOf(w[k]);
@@ -140,6 +153,13 @@ if (runs > 0) {
     const list = [];
     for (let k = 2; k <= steps; k++) if (w[k] > limit) list.push(`${k} (${w[k].toFixed(1)} ms)`);
     console.log(`  Lauf ${r + 1}: Schritt 1 ${w[1].toFixed(1)} ms; über ${limit} ms: ${list.length ? list.join(', ') : 'keiner'}`);
+    // Speicherbereinigung im Schritt? (Zeit der Bereinigungen, die das Fenster des Schritts schneiden)
+    const gcIn = (k) => gcs.filter((e) => e.start < wins[r][2 * k + 1] + 20 && e.start + e.ms > wins[r][2 * k] - 20);
+    for (let k = 2; k <= steps; k++) {
+      if (w[k] <= limit) continue;
+      const hit = gcIn(k);
+      console.log(`      Schritt ${k}: Speicherbereinigung ${hit.length ? hit.map((e) => `${e.ms.toFixed(1)} ms${e.major ? ' (groß)' : ''}`).join(', ') : 'keine'}`);
+    }
   });
   const mx = Math.max(...worst.map((w) => Math.max(...w.slice(2))));
   const all = worst.map((w) => [...w.slice(2)].filter((v) => v > 0).sort((a, b) => a - b));
@@ -149,7 +169,11 @@ if (runs > 0) {
 
 if (process.argv.includes('--steps')) for (const k of arg('steps', '').split(',').map(Number)) spikes.push({ k });
 if (process.argv[2] === 'profil') {
-  // Lauf 2: gleiche Partie (deterministisch), die Spitzenschritte mit Profil
+  // Lauf 2: gleiche Partie (deterministisch), die Spitzenschritte mit Profil; --warm n: vorher n Partien unvermessen laufen lassen (warmes JIT)
+  for (let w = 0; w < Number(arg('warm', 0)); w++) {
+    const x = makeGame();
+    for (let k = 1; k <= steps && !x.g.over; k++) step(x.g, x.ais);
+  }
   const { g, ais } = makeGame();
   const session = new inspector.Session();
   session.connect();

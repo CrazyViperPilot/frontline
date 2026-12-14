@@ -472,3 +472,28 @@ Langlauf (`node tools/fxmeasure.mjs 8 "detail=high"`, KI gegen KI, 15 Spielsekun
 - `fx-seed3-telefon-mittel-gefecht-vorher-nachher.jpg`: Telefon, Detail „Mittel“.
 
 **6. Offen für Daniel**: Sichtprüfung der Bilder und des Spielgefühls (Staubfahne bewusst braun, auch im Schnee); Gerätemessung der Bildzeit.
+
+### CITYPERF-Prüfnachweis
+
+Werkzeug: `tools/f6-cityperf.mjs` (`spitzen`, `profil`, `summe`, Seed 7, 10 min, Eroberung mit 4 KIs wie `f6-simbench natur`). Alter Stand zum Vergleich: Worktree von `main` vor CITYPERF, gleiche Skripte. Ein KI-Schritt zählt als Spitze nur, wenn er in **jedem** von drei Läufen derselben Partie über 16,7 ms liegt (Minimum über die Läufe); einzelne Ausreißer eines Laufs (Kaltstart, JIT) stehen getrennt.
+
+**Ursachen vor dem Umbau** (V8-Profil der vier Spitzenschritte 6050, 7960, 9890, 10360; Zeiten mit Profil, daher höher als ohne):
+- Alle vier Spitzen liegen in der **Stationssuche**: `aiStation` → `parkSite` macht 153 von 186 ms `aiCity` (82 %), je Schritt 15, 90 (kalt), 28 und 19 ms.
+- In `parkSite` stecken 128 ms in `roadOk`: Die Suche prüfte dieselben Zellen für jede Lage des Grundrisses neu, 30 000 bis 72 000 Prüfungen je Aufruf bei 29 929 Zellen (je Zelle `canZone`, `buildWhy` mit `isExplored`, `cellFree` über alle Kacheln, `inDanger`).
+- Darin wiederum `enemyNear` (Feindnähe-Karte): Jede Anfrage baute zuerst eine Zeichenkette (`join` über die Städte) für die Gültigkeitsprüfung (35 ms eigene Zeit, dazu `isExplored` 51 ms), und die Karte selbst wird je Spielschritt und Team neu gestempelt: 4,4–5,0 ms je Schritt, weil jede Stempelung alle (2·⌈500/Zelle⌉+1)² Zellen einzeln prüft.
+- **Zellplatzierung** (`growCells`): 1–7 ms je Schritt (Profil), nie allein eine Spitze. Die im Plan genannten 30 ms ließen sich nicht nachstellen; sie bestehen im Kern aus denselben Zellprüfungen (`buildAllowed` → `buildWhy` → `enemyNear`) und werden durch die `enemyNear`-Änderung mit billiger.
+
+**Umbau** (Ergebnisse unverändert): `parkSite` rechnet `open`, `roadOk`, `railOk`, `houseOk` je Zelle einmal je Aufruf (Zwischenspeicher je Aufruf), die Startzellen der Zufahrt kommen aus einer Maske der Zellen am Netz (aufsteigend wie vorher), billigste Prüfung zuerst, in der Lagensuche erst der Gleisabstand, dann die Hilfsfunktion. `enemyNear` prüft die Gültigkeit ohne Zeichenkette (`sameFoeVer`) und stempelt Scheiben zeilenweise als Bereich (`stampDisc`, Grenzzellen mit demselben Ausdruck wie früher; Test `cityperf.test.js` gegen die Zelle-für-Zelle-Rechnung).
+
+**Zahlen** (CPU-Zeit dieses Rechners, drei Läufe je Modus, KI-Schritte über 16,7 ms; „sicherer Höchstwert“ = größtes Minimum über die Läufe, ohne Schritt 1):
+
+| Modus (Seed 7, 10 min) | Spitzen in jedem Lauf vorher → nachher | sicherer Höchstwert vorher → nachher | Schritte über 16,7 ms je Lauf 1/2/3 vorher → nachher |
+|---|---|---|---|
+| Eroberung, 4 KIs (natur) | 4 (6050, 7960, 9890, 10360: 21–59 ms) → 0 | 34,1 → 13,0 ms | 16/7/4 → 5/1/0 |
+| Eroberung, Spieler + 3 KIs | 2 (6900, 9300: 19–30 ms) → 0 | 23,2 → 8,3 ms | 5/3/2 → 1/0/0 |
+| klassisch Duell | 2 (6260, 9560: 19–32 ms) → 0 | 22,6 → 9,7 ms | 4/2/2 → 0/0/0 |
+
+Spielschritte über 16,7 ms: 0 in allen Läufen (vorher wie nachher; Schritt 1 mit kaltem JIT ausgenommen). Mittel der KI-Zeit je Schritt Eroberung 0,32/0,29/0,27 → 0,26/0,25/0,22 ms; `f6-simbench natur` Seed 7 Mittel 3,55 → 3,64 ms (innerhalb der Streuung), p95 6,12 → 6,53 ms.
+**Rest:** Im ersten Lauf (kaltes JIT) und vereinzelt im zweiten liegen noch einzelne Schritte über der Grenze (natur: 5410 mit 28 ms, 9890 mit 26–28 ms); sie fehlen im dritten Lauf, die Speicherbereinigung erklärt sie nicht (unter 1 ms je Schritt), und 5410 steht schon im alten Stand. Der reproduzierbare Rechenaufwand liegt bei höchstens 13 ms. Offen bleibt der Straßentransport (`transportOf` baut nach jedem Bauauftrag neu: 1–2 ms je Neuaufbau, bis zu zwei im Schritt); er ist nicht Teil dieses Pakets.
+
+**Ergebnisse identisch:** `stateSum` alle 30 s über 15 min bitgleich zwischen altem und neuem Stand: Eroberung 4 KIs Seeds 3, 7, 11, 13, Seed 7 mit Spieler + 3 KIs, Seed 7 klassisch (6 Partien × 30 Prüfsummen). `npm run metrics` (Seeds 3, 7, 11, 15 min): Ausgabe zeilengleich, keine Ausreißer; `npm run econ` (Seeds 3, 7, 11, 25 min, und Eroberung Seeds 3, 7): JSON-Dateien byteweise gleich. Golden-Test und Replay-Prüfsummen ohne neue Referenz, `npm test` 1516 Tests grün.

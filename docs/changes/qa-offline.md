@@ -1,1 +1,0 @@
-**Offline-Start repariert** (PWA, Befund QA): Der Service Worker wird jetzt auch registriert, wenn das Spiel erst nach dem Laden der Seite fertig ist (Warten auf three.js); vorher blieb er aus, und das Spiel startete ohne Netz nicht. Prüfung im Browser: `node tools/smoke-pwa.mjs`.

@@ -42,7 +42,7 @@ const aim = (g, x, y, z) =>
 for (const [look, q] of looks.filter(([l]) => !only || only.includes(l))) {
   for (const scene of scenes) {
     const g = await openGame({
-      seed: 7, out, query: `${process.env.DEFAULT_DETAIL ? '' : 'detail=high&'}shake=0&${q}${extra}`, device,
+      seed: 7, out, query: `${/(^|&)detail=/.test(extra) || process.env.DEFAULT_DETAIL ? '' : 'detail=high&'}shake=0&${q}${extra}`, device,
       // Teamreihe: Eroberung mit 3 Computergegnern (Startmenü merkt die Zahl in localStorage)
       beforeGoto: scene === 'teams' ? (page) => page.addInitScript(() => localStorage.setItem('frontline-gegner', '3')) : null,
     });

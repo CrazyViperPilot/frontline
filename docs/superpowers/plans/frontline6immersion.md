@@ -1,6 +1,6 @@
 # frontline6immersion – Frontline 6.0 / Immersive Warfare
 
-Stand: 2026-12-15 (BLD freigegeben) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (17/23 fertig; FRONT entfällt).
+Stand: 2026-12-15 (FX freigegeben) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (18/23 fertig; FRONT entfällt).
 Dieser Plan ist keine Implementierungsfreigabe für einzelne Features. Daniel startet die Pakete ausdrücklich. Bestehende geparkte Ideen bleiben bis dahin geparkt.
 
 ## Ziel und Grenzen
@@ -34,7 +34,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | GEO | 2 | Terrain und Landschaft | ART | Sonnet | M | FERTIG | Antigravity, Umsetzung / Branch antigravity/geo / 2026-12-13 | v5.434 · cf43c5c, b8e7875, bcf9b9d, 4ed3ac7 · [Vorher/Nachher](#geo-prüfnachweis) · 6 Bilder `geo-…` (Ordner 4,69 MiB) · bench3d im Budget, Niedrig unverändert · Golden/metrics/econ zahlengleich · von Daniel freigegeben 2026-12-13 (e932ebd) |
 | BLD | 2 | Gebäude und Stadt | ART | — | M | FERTIG | Claude Code, Umsetzung / claude/bld / 2026-12-15 | v5.441 · 38290657 · [Prüfnachweis](#bld-prüfnachweis) · Daniel gibt frei 2026-12-15 |
 | MAT | 2 | Einheiten und Materialien | ART | Sonnet | M | FERTIG | Claude Code, Umsetzung (Sonnet-Rolle) / Branch claude/serene-sagan-ofdxd1 / 2026-12-13 | [Art Direction §3–§7](../../prd/art-direction.md), [Einheiten](../../prd/einheiten.md); 6 Bilder `mat-…` in [frontline6immersion-references/](frontline6immersion-references/); bench3d stress im Budget; Golden/metrics/econ zahlengleich; von Daniel freigegeben 2026-12-13 |
-| FX | 2 | Gefechtsatmosphäre | ART | Sonnet | M | WARTET | Claude Code, Umsetzung / claude/fx / 2026-12-14 | v5.439 · [Prüfnachweis](#fx-prüfnachweis) · 4 Bilder `fx-…` · Teilchen Höchstlast Hoch +4 %, Mittel +5 %, Niedrig gleich · bench3d, Golden, metrics gleich · wartet auf Daniels Sichtprüfung |
+| FX | 2 | Gefechtsatmosphäre | ART | Sonnet | M | FERTIG | Claude Code, Umsetzung / claude/fx / 2026-12-14 | v5.439 · [Prüfnachweis](#fx-prüfnachweis) · 4 Bilder `fx-…` · Teilchen Höchstlast Hoch +4 %, Mittel +5 %, Niedrig gleich · bench3d, Golden, metrics gleich · von Daniel freigegeben 2026-12-15 |
 | GLB | 2 | Vorhandenen GLB-Piloten bewerten | ART | Sonnet | S | FERTIG | Antigravity, Entwurf/Abnahme / Branch antigravity/glb / 2026-12-14 | v5.436 · [Prüfnachweis](#glb-prüfnachweis) · 4 Vergleichsfotos `glb-…` · Daniel entscheidet **(c) Pilot entfernen (No-Go)**; `?modelle=glb`, `heavytank.js`, `meshunit.js`, `glb2mesh.mjs` und Tests entfernt |
 | GRP | 2 | Persistente Verbände | UX, WORK, REPLAY | Sonnet | L | FERTIG | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/admiring-planck-et2sos / 2026-12-13 | [Entwurf](../specs/frontline6-grp.md), [PRD §8b](../../prd/verbaende.md); Verbände im Spielzustand, 7 Befehle, Verbandsleiste und -karte v5.431; Golden/metrics/econ zahlengleich; von Daniel freigegeben 2026-12-13 |
 | AISTR | 2 | Strategische KI-Ebene | AIREF, UX, WORK, REPLAY | Opus + Sonnet | L | FERTIG | Claude Code, Umsetzung / claude/friendly-gauss-bogjhi / 2026-12-14 | [Prüfnachweis](#aistr-prüfnachweis) · Duell 20/40 wie alt · Daniel gibt frei 2026-12-14 |
@@ -268,6 +268,7 @@ flowchart TD
 - `node tools/smoke-err.mjs`: Normale gewertete Browserpartie mit vorhandenem Gerätestand und simuliertem Webspace. Nach Fehler mit bereits verändertem Spielzustand bleiben ID und Bytes des Gerätestands gleich. Kein weiterer Webspace-Save oder Eintrag für Wertung und Statistik. Fehlerdialog, Diagnoseexport, gültigen Stand laden, Neustart und Debug-Fortsetzen mit Bestätigung geprüft.
 - Replay-Export bleibt für den fehlerhaften Lauf gesperrt. `game.steps` steigt schon am Anfang von `Game.update`. Die Replay-Aufzeichnung hat nur periodische Prüfsummen, und `replayBody` berechnet die Endsumme aus dem aktuellen Zustand. Bei einem Fehler mitten im Tick fehlt daher im Allgemeinen die belegbare Endsumme des letzten vollständigen Ticks. Eine Prüfsumme pro Tick würde zusätzliche Rechenzeit beanspruchen. Gemessen bei Tick 400 (Eroberung, vier Teams, 20 Aufrufe je Seed) für Seeds 3/7/11: 12,77/10,97/10,51 ms CPU je Prüfsumme. Der Diagnoseexport enthält den inkonsistenten Zustandsgraphen als separate JSON-Datei.
 - **Daniels Browser-Abnahme:** [Fehlerdialog öffnen](https://phpexpert.de/frontline/?debug=1&seed=7&simerror=1). Im Startmenü „Starten“ wählen. Im 20. Simulationsschritt erscheint der Fehlerdialog. „Partie neu starten“ startet mit demselben Seed. „Trotzdem weiter (Debug)“ verlangt eine Bestätigung, die Speicher- und Wertungssperre bleibt bestehen. Daniel hat ERR am 2026-12-15 freigegeben.
+| 2026-12-15 | FX | Daniel gibt die Gefechtsatmosphäre frei → FERTIG. Gerätemessung der Bildzeit (Baseline §7) bleibt bei Daniel. | Daniel / eingetragen von Claude Code | v5.439 · a55d999 · [FX-Prüfnachweis](#fx-prüfnachweis) |
 
 ### ZOOM-Prüfnachweis
 
@@ -476,7 +477,7 @@ Langlauf (`node tools/fxmeasure.mjs 8 "detail=high"`, KI gegen KI, 15 Spielsekun
 - `fx-seed3-spuren-krater-z2.6-vorher-nachher.jpg`: Krater, Rußringe, Nachrauch (Desktop, Hoch).
 - `fx-seed3-telefon-mittel-gefecht-vorher-nachher.jpg`: Telefon, Detail „Mittel“.
 
-**6. Offen für Daniel**: Sichtprüfung der Bilder und des Spielgefühls (Staubfahne bewusst braun, auch im Schnee); Gerätemessung der Bildzeit.
+**6. Freigabe**: Daniel gibt FX am 2026-12-15 frei. Offen bleibt die Gerätemessung der Bildzeit (Baseline §7, `FPS=1 node tools/fxstress.mjs "detail=mid"` auf einem Gerät mit GPU); Staubfahne bewusst braun, auch im Schnee.
 
 ### BLD-Prüfnachweis
 

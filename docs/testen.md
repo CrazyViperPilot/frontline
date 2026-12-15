@@ -162,6 +162,9 @@ node tools/fxmeasure.mjs 8 "detail=high"   # Teilchenzahl je Spielminute im KI-L
   (Stufenwechsel, jedes vierte stürzt ein) und fotografiert 0,5 und 2 Spielsekunden danach (Staub, Trümmer, Staubwalze, Brand).
 - `node tools/abnahmeshots.mjs <ordner> [abfrage]` (Paket „Grafik – Gesamtabnahme“): Kartenstadt nah, Stadt fern, Basis und ein Gefecht mit
   brennenden Häusern bei Tag, Morgen, Abend, Nacht, Regen, Winter; läuft auch in alten Ständen (Skript in ein `git worktree` kopieren).
+- `node tools/gradeshots.mjs <ordner> [abfrage]` (Paket GRADE): Referenzszene der Art Direction (Seed 7, Kartenmitte, Gefecht, Teamreihe mit vier Farben,
+  Einschläge) in allen sechs Stimmungen; `DEVICE`, `LOOKS`, `SCENES`, `ZOOM`, `AIMY`, `DEFAULT_DETAIL`; `TWEAK='{…}'` überschreibt `BALANCE`- und `MOODS`-Werte für
+  einen Probelauf, ohne die Daten zu ändern. Vorher/Nachher in einem `git worktree` des alten Stands aufnehmen.
 - Mit `device: 'tablet'` bzw. `'phone'` öffnet es das Spiel mit Bildschirm, Pixeldichte und Touch des Geräts.
   Eigene Geräte: `'ipadair'` (iPad Air M1 quer, 1180 × 820), `'ipadairhoch'` (820 × 1180), `'ipadsafari'` bzw. `'ipadsafariquer'` (sichtbare Fläche
   in Safari mit Tableiste und Adresszeile, 820 × 1040 bzw. 1180 × 690).

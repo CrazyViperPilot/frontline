@@ -21,7 +21,7 @@ Code: `lights3d.js` multipliziert die additiven Bodenflecken von Mündungsfeuer,
 - `teams`: ein Panzer und ein Schütze je Teamfarbe, Eroberung mit drei Computergegnern;
 - `boom`: Granaten, Gebäudetreffer und Mündungsfeuer um einen Panzer (Prüfung gegen grelle Scheiben).
 
-Vorher: Stand `6f0c6c7` (v5.442), nachher: Stand dieses Pakets. Geräte: Desktop (1280 × 800) in `high`, `mid`, `low` und Telefon (Pixel 7 quer, Standard-Detailstufe der Geräteklasse). 42 Fotos vorher, 50 nachher; die Ordner `.smoke/grade/vorher` und `.smoke/grade/nachher` liegen nicht im Repository (der Referenzordner ist fast voll), hier stehen die Ausschnitte mit den Unterschieden.
+Vorher: Stand `6f0c6c7` (v5.442), nachher: Stand dieses Pakets. Geräte: Desktop (1280 × 800) in `high`, `mid`, `low` und Telefon (Pixel 7 quer, Standard-Detailstufe der Geräteklasse). je 50 Fotos vorher und nachher; die Ordner `.smoke/grade/vorher` und `.smoke/grade/nachher` liegen nicht im Repository (der Referenzordner ist fast voll), hier stehen die Ausschnitte mit den Unterschieden.
 
 | Ansicht | Datei |
 |---|---|

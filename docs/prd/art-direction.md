@@ -85,7 +85,8 @@ Je Bereich die drei auffälligsten Schwächen mit genauem Bildausschnitt als Arb
    *Tilt-Shift und Vignette in ART entschärft*; der zusätzliche dunkle HUD-Verlauf `.bottom` in `css/style.css` bleibt UI-Sache (GRP/ZOOM).
 3. **Abendrot verschluckt Teamfarben:** In BAS `seed7-abend-basis-z1.jpg` färbte starkes Orange (`mult [255,214,178]`, `glow 0,26`) blaue Panzer grau und rote Panzer braun.
    *In ART gemildert*; Feinschliff über alle Detailstufen (inkl. „Niedrig“ ohne Post) übernimmt GRADE.
-   *In GRADE umgesetzt* (siehe §6 und [GRADE-Vergleich](../superpowers/plans/frontline6immersion-references/grade-pruefnachweis.md)): Abendrot und Mondlicht tragen weniger Farbstich, Gefechtslicht-Flecken brennen nicht mehr aus.
+   *In GRADE umgesetzt* (siehe §6 und [GRADE-Vergleich](../superpowers/plans/frontline6immersion-references/grade-pruefnachweis.md)):
+   Abendrot und Mondlicht tragen weniger Farbstich, Gefechtslicht-Flecken brennen nicht mehr aus.
 
 ### Gelungene Referenz: Kampfpanzer (`tank`) und F-16 (`f16`)
 

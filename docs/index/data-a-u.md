@@ -3,6 +3,12 @@
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/data/`. Pfade relativ zu `js/data/`.
 
 ## ai.js (Fortsetzung)
+- STRAT_FOB_ZONE_ODDS – Überzahl in der Zone (eigene ÷ stärkstes anderes Team), ab der eine Welle auf e…
+- STRAT_FOB_RANGE – px: höchstens so weit von der Zone steht eine FOB, die Wellenziel werden kann
+- STRAT_FOB_GUARD_R – px: gesehene Gegner so nah an der FOB zählen als ihre Besatzung
+- STRAT_FOB_ODDS – Welle auf die FOB mindestens so viel × Wert ihrer gesehenen Besatzung
+- STRAT_FOB_NEED – und mindestens so viel × attackStrength
+- STRAT_FOB_SHARE – Anteil aller freien Einheiten (auch in der Zone), der auf die FOB geht (nächste…
 - STRAT_FOB_EVERY – s zwischen zwei Wellen auf eine FOB; sie setzen die Geduld der Zonenwellen (las…
 
 ## balance.js (79 KB)

@@ -119,10 +119,11 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - STRAT_AIR – Luft: länger auf Jets sparen
 - STRAT_ATTACK – Angriff: Wellen früher
 - STRAT_DEFEND – verteidigen
+- STYLE_KEYS – ---- KI-Persönlichkeiten (Paket STYLE, js/ai/strategy.js) ---------------------…
+- STYLE_AGGRESSOR – Aggressor: greift früh und oft an, kleine Reserve
+- STYLE_DEFENDER – Verteidiger: hohe Wellenschwelle, große Reserve, Festung früh
+- STYLE_ECONOMIST – Ökonom: Stadt zuerst, bildet weniger aus
+- STYLE_TECHNOLOGIST – Technologe: forscht früh und mit kleiner Reserve
+- STYLE_AIRFORCE – Luftwaffe: doppelt so viele Jets und Kampfhubschrauber
+- STYLE_OPPORTUNIST – Opportunist: folgt der Lage, schlägt bei Überlegenheit zu
 - STRAT_FOB_DIFFS – Wellenziel gegnerische FOB (Klassisch, Stufen STRAT_FOB_DIFFS; Daniel 2026-12-1…
-- STRAT_FOB_ZONE_ODDS – Überzahl in der Zone (eigene ÷ stärkstes anderes Team), ab der eine Welle auf e…
-- STRAT_FOB_RANGE – px: höchstens so weit von der Zone steht eine FOB, die Wellenziel werden kann
-- STRAT_FOB_GUARD_R – px: gesehene Gegner so nah an der FOB zählen als ihre Besatzung
-- STRAT_FOB_ODDS – Welle auf die FOB mindestens so viel × Wert ihrer gesehenen Besatzung
-- STRAT_FOB_NEED – und mindestens so viel × attackStrength
-- STRAT_FOB_SHARE – Anteil aller freien Einheiten (auch in der Zone), der auf die FOB geht (nächste…

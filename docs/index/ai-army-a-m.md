@@ -2,7 +2,7 @@
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/ai/army/`. Pfade relativ zu `js/ai/army/`.
 
-## air.js (27 KB)
+## air.js (28 KB)
 - needA10(heavy, a10Have, total) – A-10 fällig (K3): gesehene schwere Fahrzeuge ab CITY.ai.a10Heavy, und ihr Antei…
 - airReach(def, cls, min) – Größte Reichweite (px) der Waffen von def, die Luftziele treffen (0 = keine); W…
 - airMethods

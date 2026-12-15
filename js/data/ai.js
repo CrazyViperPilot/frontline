@@ -551,7 +551,7 @@ export const EXCAV_SAFE_R = 450; // px: kein Baggern, solange sichtbare bewaffne
 // ---- Strategieebene (Paket AISTR, js/ai/strategy.js, docs/superpowers/specs/frontline6-aistr.md) -------------------------
 // Die KI wählt ein Strategieziel (ausbauen, Wirtschaft, Forschung, Luft, Angriff, verteidigen); es setzt Prioritäten (Faktoren),
 // die die Fachmodule an ihren Schwellen lesen. Leicht und Schwer nutzen die Strategie nicht (alle Faktoren 1, Verhalten wie vor AISTR).
-export const STRAT_DIFFS = ['normal', 'hard']; // Schwierigkeiten mit Strategieebene (Schwer vorerst ohne: in KI-gegen-KI-Messungen schwächer, siehe Prüfnachweis AISTR)
+export const STRAT_DIFFS = ['normal']; // Schwierigkeiten mit Strategieebene und Persönlichkeit (Schwer ohne: in KI-gegen-KI-Duellen schwächer bzw. nicht nachweisbar stärker, Prüfnachweise AISTR und STYLE)
 export const STRAT_EVERY = 20; // s Spielzeit zwischen zwei Neubewertungen (je Team versetzt um den Bruchteil team / Teamzahl)
 export const STRAT_HOLD = 45; // s: so lange gilt ein Ziel mindestens (Verteidigen darf es früher ablösen)
 export const STRAT_MARGIN = 0.15; // ein neues Ziel braucht so viel mehr Punkte als das aktuelle (Hysterese)

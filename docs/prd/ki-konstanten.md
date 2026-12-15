@@ -824,7 +824,7 @@
 
 | Konstante | Wert | Bedeutung |
 |---|---|---|
-| `STRAT_DIFFS` | `normal` | Schwierigkeiten mit Strategieebene (Schwer vorerst ohne: in KI-gegen-KI-Messungen schwächer, siehe Prüfnachweis AISTR) |
+| `STRAT_DIFFS` | `normal` | Schwierigkeiten mit Strategieebene und Persönlichkeit (Schwer ohne: in KI-gegen-KI-Duellen schwächer bzw. nicht nachweisbar stärker, Prüfnachweise AISTR und STYLE) |
 | `STRAT_EVERY` | 20 | s Spielzeit zwischen zwei Neubewertungen (je Team versetzt um den Bruchteil team / Teamzahl) |
 | `STRAT_HOLD` | 45 | s: so lange gilt ein Ziel mindestens (Verteidigen darf es früher ablösen) |
 | `STRAT_MARGIN` | 0,15 | ein neues Ziel braucht so viel mehr Punkte als das aktuelle (Hysterese) |
@@ -863,6 +863,25 @@
 | `STRAT_AIR` | w (base 0, airUse 1, rich 0,2, alarm -0,5), p (air 1,5, train 0,9) | Luft: länger auf Jets sparen |
 | `STRAT_ATTACK` | w (base 0,1, strong 1, lostZone 0,2, early -0,3), p (attack 1,1) | Angriff: Wellen früher |
 | `STRAT_DEFEND` | w (base 0, alarm 1,5, weak 0,4, lostZone 0,2), p (reserve 1,5, defense 1,5) | verteidigen |
+
+### ---- KI-Persönlichkeiten
+
+> ---- KI-Persönlichkeiten (Paket STYLE, js/ai/strategy.js) --------------------------------------------------------------
+> Jede KI mit Strategieebene (STRAT_DIFFS) bekommt zu Partiebeginn eine Persönlichkeit, gezogen mit game.rng (je Seed gleich), getrennt
+> von der Schwierigkeit und dem Spieler nicht angezeigt (Daniel, AISTR). Eine Persönlichkeit ist ein Gewichtssatz über dem Profil default:
+> je Ziel ersetzt sie einzelne Gewichte (w) und Faktoren (p); `all` sind Faktoren, die in jedem Ziel zusätzlich gelten (multipliziert,
+> danach auf STRAT_PRIO_MIN … STRAT_PRIO_MAX begrenzt). Faktor `fleet` (nur hier): Zahl der Jets und Kampfhubschrauber × f (gerundet).
+> `first`: Einheiten, die die Forschung vor UNLOCK_ORDER freischaltet (in dieser Reihenfolge).
+
+| Konstante | Wert | Bedeutung |
+|---|---|---|
+| `STYLE_KEYS` | `aggressor`, `defender`, `economist`, `technologist`, `airforce`, `opportunist` | Reihenfolge der Ziehung (nie umsortieren: ändert die Partien) |
+| `STYLE_AGGRESSOR` | attack (w (base 0,5, strong 1,3, early 0)), defend (w (weak 0)), all (attack 1,4, reserve 0,6, train 1,3, city 0,8) | Aggressor: greift früh und oft an, kleine Reserve |
+| `STYLE_DEFENDER` | defend (w (base 0,3, alarm 2, weak 0,8)), attack (w (base 0, strong 0,7)), all (attack 0,7, reserve 1,6, defense 2), first `manpads`, `mortarteam`, `gepard` | Verteidiger: hohe Wellenschwelle, große Reserve, Festung früh |
+| `STYLE_ECONOMIST` | economy (w (base 0,6, cityGap 1,2, strong 0,5)), all (city 1,8, train 0,7, attack 0,85) | Ökonom: Stadt zuerst, bildet weniger aus |
+| `STYLE_TECHNOLOGIST` | tech (w (base 0,4, techGap 1, rich 1)), all (research 2) | Technologe: forscht früh und mit kleiner Reserve |
+| `STYLE_AIRFORCE` | air (w (base 0,4, airUse 1,5, rich 0,4)), all (air 1,8, fleet 2, research 2), first `littlebird`, `gunship`, `f16` | Luftwaffe: doppelt so viele Jets und Kampfhubschrauber |
+| `STYLE_OPPORTUNIST` | attack (w (base 0, strong 2, lostZone 0,6, early 0)), defend (w (alarm 2, weak 0)), expand (w (fobGap 1,4)), all (fob 1,3) | Opportunist: folgt der Lage, schlägt bei Überlegenheit zu |
 
 ### Wellenziel gegnerische FOB
 

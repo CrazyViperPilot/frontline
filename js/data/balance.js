@@ -180,11 +180,10 @@ export const BALANCE = {
     // houseStorm: stürmt vom Gegner besetzte Häuser in der Konfliktzone, wenn genug freie Infanterie daneben steht
     // houseWorks: baut eigene Besatzungshäuser aus (Sandsäcke, MG-Nest, Stacheldraht)
     // scramble: lässt ihre Jets mit Luft-Luft-Waffe in Alarmbereitschaft (Alarmrotte, CITY.air.scramble); false = schaltet sie ab
-    // stratClamp: Grenzen [min, max] je Faktor der Strategieebene und Persönlichkeit (js/ai/strategy.js); fehlt er, gelten STRAT_PRIO_MIN … MAX (Schwer: nie später angreifen, weniger ausbilden oder mehr Reserve als ohne Strategie)
     // Weitere KI-Werte: js/data/ai.js (Armee), CITY.ai in js/data/city.js (Stadt).
-    easy: { think: 3.0, incomeMult: 0.8, attackStrength: 2500, scout: false, mines: false, counter: false, raid: false, fallback: false, weather: false, research: [240, 720], upgrades: false, fobCap: 3, cratePickers: 1, fort: { from: Infinity, fobs: 0, towers: 0 }, houseStorm: false, houseWorks: false, scramble: false, stratClamp: null },
-    normal: { think: 2.0, incomeMult: 1.0, attackStrength: 2000, scout: true, mines: true, counter: true, raid: false, fallback: false, weather: true, research: [150, 540], upgrades: true, fobCap: 5, cratePickers: 2, fort: { from: 600, fobs: 1, towers: 1 }, houseStorm: true, houseWorks: true, scramble: true, stratClamp: null },
-    hard: { think: 1.0, incomeMult: 1.0, attackStrength: 1600, scout: true, mines: true, counter: true, raid: true, fallback: true, weather: true, research: [90, 420], upgrades: true, fobCap: 7, cratePickers: 3, fort: { from: 420, fobs: 2, towers: 2 }, houseStorm: true, houseWorks: true, scramble: true, stratClamp: { attack: [1.15, 2], train: [1, 2], reserve: [0.5, 1], fob: [1, 1], defense: [1, 1], research: [1, 1], air: [1, 1], city: [1, 1], fleet: [1, 1] } },
+    easy: { think: 3.0, incomeMult: 0.8, attackStrength: 2500, scout: false, mines: false, counter: false, raid: false, fallback: false, weather: false, research: [240, 720], upgrades: false, fobCap: 3, cratePickers: 1, fort: { from: Infinity, fobs: 0, towers: 0 }, houseStorm: false, houseWorks: false, scramble: false },
+    normal: { think: 2.0, incomeMult: 1.0, attackStrength: 2000, scout: true, mines: true, counter: true, raid: false, fallback: false, weather: true, research: [150, 540], upgrades: true, fobCap: 5, cratePickers: 2, fort: { from: 600, fobs: 1, towers: 1 }, houseStorm: true, houseWorks: true, scramble: true },
+    hard: { think: 1.0, incomeMult: 1.0, attackStrength: 1600, scout: true, mines: true, counter: true, raid: true, fallback: true, weather: true, research: [90, 420], upgrades: true, fobCap: 7, cratePickers: 3, fort: { from: 420, fobs: 2, towers: 2 }, houseStorm: true, houseWorks: true, scramble: true },
   },
   // Gelände (§7): wer höher steht, trifft härter (Direktfeuer, ab `dead` Höhenunterschied, voll ab `full`), tiefer stehend schwächer
   height: { bonus: 0.25, dead: 6, full: 36 },

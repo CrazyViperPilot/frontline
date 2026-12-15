@@ -55,8 +55,17 @@ Draw Calls und Uploads steigen in keiner gemessenen Szene. Die übrigen Zähler 
 
 Der Zehn-Minuten-Vorlauf (`stress=1`) erreichte im Container das Zeitlimit. Der Kurzdurchlauf (`stress=2`) wurde ebenfalls ohne belastbare Werte beendet. Das Mobilbudget (≥ 30 FPS und langsamstes Bild ≤ 100 ms) bleibt auf iPad und Android im `stress=1` auf „Mittel“ zu verifizieren.
 
-## Simulation
+Ergänzende Renderzeit in Chromium/SwiftShader über der blauen Basis, Seed 7, Detail „Mittel“, pausierte Simulation. Ein Aufwärmbild und acht Bilder pro Ansicht, gemessen bis `gl.finish()`. Die Messung erfasst ausschließlich Zeichnen in Software. Shader-Aufbau und parallele Testläufe beeinflussen hier vor allem die langen Einzelbilder.
 
-Golden und Replay laufen mit den bestehenden Prüfsummen. `npm run metrics` und `npm run econ` sind vor und nach BLD in allen ausgegebenen Werten außer der Laufdauer identisch. Bei einer zusätzlichen 120-s-Aufzeichnung und Wiedergabe mit drei KIs und allen Schaltern enden die Seeds 3, 7 und 11 vor und nach BLD bei `ea086810e869`, `f31cdb8ecaac` und `23be69e8ba0a`.
+| Emuliertes Profil | Zoom | Ø Renderzeit in ms, vorher → nachher | Langsamstes Bild in ms |
+|---|---:|---:|---:|
+| iPad | 1,0 | 3.931 → 3.751 | 26.370 → 24.494 |
+| iPad | 0,5 | 770 → 625 | 1.487 → 1.095 |
+| Android | 1,0 | 10.891 → 5.331 | 70.236 → 36.724 |
+| Android | 0,5 | 1.012 → 665 | 1.912 → 1.269 |
+
+## Tests und Simulation
+
+`npm test` für v5.441 mit 1.517 bestandenen Tests, 0 Fehlern und 0 übersprungenen Tests. Golden und Replay laufen mit den bestehenden Prüfsummen. `npm run metrics` und `npm run econ` sind vor und nach BLD in allen ausgegebenen Werten außer der Laufdauer identisch. Bei einer zusätzlichen 120-s-Aufzeichnung und Wiedergabe mit drei KIs und allen Schaltern enden die Seeds 3, 7 und 11 vor und nach BLD bei `ea086810e869`, `f31cdb8ecaac` und `23be69e8ba0a`.
 
 `git fetch origin antigravity/bld` meldete einen fehlenden Remote-Ref. Die Entwicklung setzte bei `54146ea2` auf dem damaligen `main` samt Übernahme-Commit auf.

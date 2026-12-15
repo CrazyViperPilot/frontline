@@ -25,7 +25,7 @@ const looks = [
   ['schnee', 'weather=winter&wx=snow&mood=day'],
 ];
 const only = process.env.LOOKS?.split(',');
-const scenes = process.env.SCENES?.split(',') ?? ['gefecht', 'teams'];
+const scenes = process.env.SCENES?.split(',') ?? ['gefecht', 'teams']; // dazu: boom (Einschläge und Mündungsfeuer, Prüfung gegen grelle Scheiben)
 const CX = 5536;
 const CY = 5536;
 
@@ -69,6 +69,24 @@ for (const [look, q] of looks.filter(([l]) => !only || only.includes(l))) {
         const near = gm.houses.filter((h) => h.alive).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
         near.slice(0, 2).forEach((h, i) => (h.hp = h.maxHp * (i === 0 ? 0.15 : 0.45)));
         for (let i = 0; i < 120; i++) gm.update(0.05);
+      }, [CX, CY]);
+    } else if (scene === 'boom') {
+      // Einschläge: Granaten, Gebäudetreffer und Mündungsfeuer um einen Panzer, ein Haus brennt; kurz vor dem Foto 0,1 s weiterrechnen
+      await g.run(([x, y]) => {
+        const s = window.__frontline.session();
+        const gm = s.game;
+        s.loop.paused = true;
+        const t = gm.spawnUnit('tank', 0, x - 90, y + 40);
+        gm.spawnUnit('tank', 1, x + 110, y + 20);
+        const near = gm.houses.filter((h) => h.alive).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
+        near[0].hp = near[0].maxHp * 0.15;
+        for (let i = 0; i < 20; i++) gm.update(0.05);
+        const k = [[-20, 10, 'artillery'], [60, 60, 'cannon'], [150, 10, 'cannon'], [20, -50, 'artillery']];
+        for (const [dx, dy, snd] of k) gm.addEffect('explosion', x + dx, y + dy, 1, t.x, t.y, snd);
+        gm.addEffect('muzzle', x - 60, y + 30, 0, x + 110, y + 20, 'cannon');
+        gm.addEffect('shell', x - 70, y + 36, 0, x + 110, y + 20, 'cannon');
+        gm.update(0.05);
+        gm.update(0.05);
       }, [CX, CY]);
     } else {
       // Teamreihe: je Team ein Panzer und ein Schütze nebeneinander (Eroberung mit drei Computergegnern, echte Teams 0 bis 3)

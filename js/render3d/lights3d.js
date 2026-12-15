@@ -96,7 +96,7 @@ export function flashSources(effects, shown, cx, cy, F = CFG.flash) {
       const age = 1 - e.t / F.boomTime;
       const flicker = 0.85 + 0.15 * Math.sin(e.t * 97 + e.x * 0.31 + e.y * 0.17);
       const rise = Math.min(1, e.t / 0.04 + 0.35); // erstes Aufblitzen in 0,03 s
-      out.push({ x: e.x, y: e.y, z: F.boomHeight, r: F.boom.r * S * (0.7 + 0.3 * Math.sqrt(1 - age)), k: F.boom.k * Math.min(F.boomKMax, S) * age * age * rise * flicker, color: F.boom.color });
+      out.push({ combat: true, x: e.x, y: e.y, z: F.boomHeight, r: F.boom.r * S * (0.7 + 0.3 * Math.sqrt(1 - age)), k: F.boom.k * Math.min(F.boomKMax, S) * age * age * rise * flicker, color: F.boom.color });
       continue;
     }
     if (e.t >= F.time || !(e.type === 'shell' || e.type === 'tracer' || e.type === 'muzzle')) continue;
@@ -104,7 +104,7 @@ export function flashSources(effects, shown, cx, cy, F = CFG.flash) {
     const L = e.type === 'shell' ? F.cannon : e.type === 'muzzle' ? F.mortar : FLAK.test(e.snd ?? '') ? F.flak : F.gun;
     const age = 1 - e.t / F.time;
     const flicker = 0.8 + 0.2 * Math.sin(e.t * 157 + e.x * 0.37 + e.y * 0.23);
-    out.push({ x: e.x, y: e.y, z: F.pointHeight, r: L.r * (0.85 + 0.15 * age), k: L.k * age * age * flicker, color: L.color });
+    out.push({ combat: true, x: e.x, y: e.y, z: F.pointHeight, r: L.r * (0.85 + 0.15 * age), k: L.k * age * age * flicker, color: L.color });
   }
   if (out.length > F.max) {
     out.sort((p, q) => (p.x - cx) ** 2 + (p.y - cy) ** 2 - ((q.x - cx) ** 2 + (q.y - cy) ** 2));
@@ -338,13 +338,14 @@ export class Lights3D {
       C.set([(col[0] / 255) * s, (col[1] / 255) * s, (col[2] / 255) * s, head ? 1 : 0], n * 4);
       n++;
     };
+    const spotK = CFG.flash.spotK ?? 1; // Gefechtslichter als Bodenfleck dämpfen (BALANCE.lights3d.flash.spotK)
     for (const p of list) {
       const h = ground(p.x, p.y);
       if (p.headOnly) {
         put(p.x, p.y, h + (p.z ?? CFG.lamp.z), p.r, p.color, p.k * (p.mul ?? k), true);
         continue;
       }
-      put(p.x, p.y, h + 0.6, p.r, p.color, p.k * (p.mul ?? k), false); // mul: eigene Stärke der Stimmung (Mündungsfeuer)
+      put(p.x, p.y, h + 0.6, p.r, p.color, p.k * (p.mul ?? k) * (p.combat || p.fire ? spotK : 1), false); // mul: eigene Stärke der Stimmung (Mündungsfeuer)
       if (p.head) put(p.x, p.y, h + CFG.lamp.z, CFG.lamp.head, [255, 246, 214], Math.min(1, 1.2 * k), true);
     }
     this.geometry.instanceCount = n;

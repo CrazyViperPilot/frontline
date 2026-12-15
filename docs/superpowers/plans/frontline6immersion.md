@@ -1,6 +1,6 @@
 # frontline6immersion – Frontline 6.0 / Immersive Warfare
 
-Stand: 2026-12-15 (TRUST integriert) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (18/23 fertig; FRONT entfällt).
+Stand: 2026-12-15 (TRUST freigegeben) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (19/23 fertig; FRONT entfällt).
 Dieser Plan ist keine Implementierungsfreigabe für einzelne Features. Daniel startet die Pakete ausdrücklich. Bestehende geparkte Ideen bleiben bis dahin geparkt.
 
 ## Ziel und Grenzen
@@ -29,7 +29,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | UX | 1 | Bedienkonzept (UI-Vertrag); Frontlinie entfällt | BAS | Opus | S | FERTIG | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/cool-cori-iy42i2 / 2026-12-13 | [UI-Vertrag](../specs/frontline6-ux.md), [Skizze](../specs/frontline6-ux-mockup.html), [Frontlinie entfällt](../specs/frontline6-front.md); von Daniel freigegeben 2026-12-13 (M für die Lagekarte); npm test 1458 grün (a00b3fb) |
 | SND | 1 | Sound und Atmosphäre | BAS | Sonnet | M | FERTIG | Codex, Umsetzung / Branch codex/snd / 2026-12-13 | v5.433 · 62225ae9, e472ad82 · npm test 1482 grün · 161 von 256 Knoten · von Daniel freigegeben am 2026-12-13 (5e34c6de) |
 | REPLAY | 1 | Replay-Lückenprüfung | BAS | Sonnet/Haiku | S | FERTIG | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/youthful-goldberg-as53si / 2026-12-13 | [Replay-Vertrag](../specs/frontline6-replay.md); Passagiere in der Prüfsumme (v5.429); npm test 1461 grün; metrics zahlengleich |
-| TRUST | 1 | Vertrauensgrenze der Kontowirtschaft prüfen | BAS | — | S | WARTET | Codex, Umsetzung und Abnahme / codex/trust / 2026-12-15 | v5.443 · [TRUST-Prüfnachweis](#trust-prüfnachweis) · Daniels Freigabe offen |
+| TRUST | 1 | Vertrauensgrenze der Kontowirtschaft prüfen | BAS | — | S | FERTIG | Codex, Umsetzung und Abnahme / codex/trust / 2026-12-15 | v5.443 · [TRUST-Prüfnachweis](#trust-prüfnachweis) · Daniel gibt TRUST am 2026-12-15 frei |
 | WORK | 1 | Web-Worker-Gate und Architekturvertrag (Prototyp nur bei Go) | BAS | Opus + Haiku | S (Go: L) | FERTIG | Entscheidung Daniel, eingetragen von Claude Code / 2026-12-13 | No-Go (Baseline §4): Simulation ≈ 5 ms je Schritt in der KI-Partie, Spitzen aus KI-Denkschritten; Main-Thread-Architektur bleibt, kein Worker-Vertrag nötig |
 | GEO | 2 | Terrain und Landschaft | ART | Sonnet | M | FERTIG | Antigravity, Umsetzung / Branch antigravity/geo / 2026-12-13 | v5.434 · cf43c5c, b8e7875, bcf9b9d, 4ed3ac7 · [Vorher/Nachher](#geo-prüfnachweis) · 6 Bilder `geo-…` (Ordner 4,69 MiB) · bench3d im Budget, Niedrig unverändert · Golden/metrics/econ zahlengleich · von Daniel freigegeben 2026-12-13 (e932ebd) |
 | BLD | 2 | Gebäude und Stadt | ART | — | M | FERTIG | Claude Code, Umsetzung / claude/bld / 2026-12-15 | v5.441 · 38290657 · [Prüfnachweis](#bld-prüfnachweis) · Daniel gibt frei 2026-12-15 |
@@ -218,6 +218,7 @@ flowchart TD
 ## Fortschrittsprotokoll
 | Datum | Paket | Änderung | Modell / Agent | Commit / Nachweis |
 |---|---|---|---|---|
+| 2026-12-15 | TRUST | Daniel gibt die Prüfung der Vertrauensgrenze der Kontowirtschaft frei → FERTIG. | Daniel / eingetragen von Codex | v5.443 · a1dbf6d9 · [TRUST-Prüfnachweis](#trust-prüfnachweis) |
 | 2026-12-15 | TRUST | Vertrauensgrenze der Konto-Kasse und der Partie-Infos dokumentiert, Token-Ablehnungen getestet, Texte in Hilfe, Startmenü und Spielstatistik präzisiert. WARTET auf Daniels Freigabe. | Codex, Umsetzung und Abnahme | v5.443 · 48708d1e · npm test 1525 grün · [TRUST-Prüfnachweis](#trust-prüfnachweis) |
 | 2026-12-15 | CITYPERF | Daniel gibt die Senkung der Stadt-KI-Spitzen frei → FERTIG. | Daniel / eingetragen von Claude Code | v5.442 · 932aa5d · [CITYPERF-Prüfnachweis](#cityperf-prüfnachweis) |
 | 2026-12-15 | CITYPERF | Stationssuche der Stadt-KI (`parkSite`) mit Zwischenspeicher je Zelle, Feindnähe-Karte (`enemyNear`) zeilenweise gestempelt und ohne Zeichenkette geprüft; Messwerkzeug `tools/f6-cityperf.mjs`. Die vier reproduzierbaren KI-Spitzen (21–59 ms) entfallen, der sichere Höchstwert sinkt von 34,1 auf 13,0 ms (Eroberung, Seed 7, 10 min); einzelne Ausreißer im Kaltlauf bleiben. Ergebnisse identisch (Prüfsummen 6 Partien, metrics, econ). WARTET auf Daniels Freigabe. | Claude Code, Umsetzung | v5.442 · npm test 1518 grün · [CITYPERF-Prüfnachweis](#cityperf-prüfnachweis) |

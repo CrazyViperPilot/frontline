@@ -8,6 +8,7 @@
 //   DEVICE=phone        anderes Gerät (desktop, tablet, phone); SCENES=gefecht,teams  nur diese Szenen; ZOOM=1 (Standard)
 //   TWEAK='{"post3d":{"mood":{"night":{"sat":1}}},"MOODS":{"night":{"vig":0.1}}}'
 //                       Werte aus BALANCE (und MOODS aus render/mood.js) für diesen Lauf überschreiben, tief gemischt: Probe vor der Änderung
+//   AIMY=0.62           Bildhöhe (Anteil), auf der das Ziel liegt (Standard 0,45; Telefon: tiefer, sonst deckt die Leiste die Einheiten)
 //   DEFAULT_DETAIL=1    Detailstufe des Geräts statt `detail=high` (Telefon: Standardwerte der Geräteklasse)
 // Läuft auch in alten Ständen (Vergleich in einem git worktree, Skript dorthin kopieren).
 import { openGame } from './smoke.mjs';
@@ -31,15 +32,15 @@ const CY = 5536;
 
 /** Kamera auf (x, y) mit Zoom; Ziel auf 45 % der Bildhöhe (unten liegen Minimap und Auswahl). */
 const aim = (g, x, y, z) =>
-  g.run(([x, y, z]) => {
+  g.run(([x, y, z, fy]) => {
     const cam = window.__frontline.session().renderer.camera;
     cam.zoom = z;
     cam.centerOn(x, y);
     for (let k = 0; k < 3; k++) {
       const p = cam.worldToScreen(x, y);
-      cam.pan(cam.viewW / 2 - p.x, cam.viewH * 0.45 - p.y);
+      cam.pan(cam.viewW / 2 - p.x, cam.viewH * fy - p.y);
     }
-  }, [x, y, z]);
+  }, [x, y, z, Number(process.env.AIMY ?? 0.45)]);
 
 for (const [look, q] of looks.filter(([l]) => !only || only.includes(l))) {
   for (const scene of scenes) {

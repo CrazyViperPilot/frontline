@@ -4,7 +4,7 @@ Werte aus `js/data/ai.js` und `BALANCE.difficulty`. Die KI ändert das Spiel nur
 Die Stadt-KI liegt in `js/ai/city/` (eigene Datei dort).
 
 - `ai.js` – Klasse `AI`: `update(dt)` ruft im Takt `BALANCE.difficulty.<stufe>.think` die Methode `think()`. `AI`, `snapshot`, `once`
-- `strategy.js` – Strategieebene (AISTR): Ziel, Prioritäten `this.prio(k)` für die Fachmodule, Wellenziel FOB. `strategyMethods`, `stratMemory`
+- `strategy.js` – Strategieebene (AISTR) und Persönlichkeiten (STYLE): Ziel, Prioritäten `this.prio(k)`, Wellenziel FOB. `strategyMethods`, `stratMemory`, `pickStyle`
 - `cityai.js` – Einstieg der Stadt-KI, nur Re-Exporte aus `city/`. `cityAiMemory`, `aiCity`, `aiAirport`, `aiRaid`, `aiDefend`
 - `cooldown.js` – Sperrzeiten-Helfer (Tabelle Schlüssel → Spielzeit), keine Imports. `block`, `ready`, `take`, `prune`
 - `army/build.js` – Stellungen, FOB-Fahrzeuge, Verteidigung, Mauer, Festung, Heliport, Brücken, Baufahrzeuge, Funkmast. `buildMethods`

@@ -78,7 +78,7 @@ Je neuem Feature eine Zeile mit höchstens 200 Zeichen ergänzen.
 | Wärmesuchraketen und Flares der Flugzeuge | `einheiten` | `game/heatseeker.js` | `game/combat.js`; Bild `render3d/fx3d.js` | `heatseeker` |
 | Luftschlag (Knopf im HUD, Taste H) | `stadt-luft` | `game/airstrike.js` | UI `hud/core.js`, `controller/modes.js` | `airstrike` |
 | Heliport als Landeplatz | `stadt-luft` | `game/helipad.js` | KI `ai/army/produce.js` | `helipad` |
-| KI, Strategieebene | `ki` | `ai/ai.js`, `strategy.js` | – | `ai`, `ai-strategie` |
+| KI-Strategie, Stil | `ki` | `ai/strategy.js` | – | `ai`, `ai-strategie`, `ai-stil` |
 | Steuerung, Befehlskarte, HUD, Hilfe | `steuerung-oberflaeche` | `game/commands.js` | UI `ui/controller.js`, `ui/hud.js` | `commands` |
 | Untätige LKW (Taste V, Knopf „LKW“ mit Zahl) | `steuerung-oberflaeche` | `ui/controller.js` `idleTrucks` | `ui/input.js`, `ui/hud/core.js` | `untaetige-lkw` |
 | Wischleiste der Befehlskarte | `steuerung-oberflaeche` | `ui/hud/commands.js` | – | – |

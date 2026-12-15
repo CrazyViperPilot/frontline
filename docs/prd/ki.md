@@ -44,7 +44,8 @@ Die Startarmee rückt sofort aus; ein Fünftel bleibt als Reserve an der Hauptst
 
 ### Persönlichkeiten (Paket STYLE)
 
-Jede KI mit Strategieebene bekommt zu Partiebeginn eine von sechs Persönlichkeiten (`STYLE_KEYS`, Werte `STYLE_*` in `js/data/ai.js`),
+Jede KI mit Strategieebene (heute *Normal*; *Schwer* war mit Strategie in Duellen nicht stärker und bleibt ohne)
+bekommt zu Partiebeginn eine von sechs Persönlichkeiten (`STYLE_KEYS`, Werte `STYLE_*` in `js/data/ai.js`),
 gezogen mit dem Zufall des Spiels: je Seed gleich, unabhängig von der Schwierigkeit. Der Spieler sieht sie nicht.
 - **Gewichtssatz:** Eine Persönlichkeit ersetzt einzelne Gewichte und Faktoren der Ziele (Profil `default` aus AISTR) und legt Faktoren
   fest, die in jedem Ziel gelten (`all`); keine eigene Logik je Persönlichkeit.

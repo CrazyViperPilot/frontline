@@ -73,7 +73,7 @@ mit Strategie in KI-gegen-KI-Messungen schwächer (Prüfnachweis im Plan) und bl
 **Schnittstelle für STYLE:** je Ziel eine Konstante in `js/data/ai.js` (`STRAT_EXPAND`, `STRAT_ECONOMY`, `STRAT_TECH`, `STRAT_AIR`,
 `STRAT_ATTACK`, `STRAT_DEFEND`), jede `{ w: Gewichte der Merkmale, p: Faktoren }`; `STRAT_PROFILES` in `strategy.js` fasst sie als Profil
 `default` zusammen (einzeilige Konstanten, damit `npm run docs` sie tabelliert). STYLE liefert nur weitere solche Sätze; die KI nimmt
-`this.profile` (heute immer `default`, später aus `start.ais[i].profile`, Vertrag §5.4). Keine Logik je Profil.
+`this.profile` (aus `start.ais[i].profile`, Vertrag §5.4). Keine Logik je Profil. **Umgesetzt mit STYLE:** sechs Persönlichkeiten `STYLE_*`, gezogen über `game.rng` (Prüfnachweis STYLE im Plan).
 
 ## 4. Welche Information die KI nutzt
 

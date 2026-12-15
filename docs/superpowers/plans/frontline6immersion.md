@@ -1,6 +1,6 @@
 # frontline6immersion – Frontline 6.0 / Immersive Warfare
 
-Stand: 2026-12-15 (GRADE integriert) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (19/23 fertig; FRONT entfällt).
+Stand: 2026-12-15 (GRADE freigegeben) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (20/23 fertig; FRONT entfällt).
 Dieser Plan ist keine Implementierungsfreigabe für einzelne Features. Daniel startet die Pakete ausdrücklich. Bestehende geparkte Ideen bleiben bis dahin geparkt.
 
 ## Ziel und Grenzen
@@ -38,7 +38,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | GLB | 2 | Vorhandenen GLB-Piloten bewerten | ART | Sonnet | S | FERTIG | Antigravity, Entwurf/Abnahme / Branch antigravity/glb / 2026-12-14 | v5.436 · [Prüfnachweis](#glb-prüfnachweis) · 4 Vergleichsfotos `glb-…` · Daniel entscheidet **(c) Pilot entfernen (No-Go)**; `?modelle=glb`, `heavytank.js`, `meshunit.js`, `glb2mesh.mjs` und Tests entfernt |
 | GRP | 2 | Persistente Verbände | UX, WORK, REPLAY | Sonnet | L | FERTIG | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/admiring-planck-et2sos / 2026-12-13 | [Entwurf](../specs/frontline6-grp.md), [PRD §8b](../../prd/verbaende.md); Verbände im Spielzustand, 7 Befehle, Verbandsleiste und -karte v5.431; Golden/metrics/econ zahlengleich; von Daniel freigegeben 2026-12-13 |
 | AISTR | 2 | Strategische KI-Ebene | AIREF, UX, WORK, REPLAY | Opus + Sonnet | L | FERTIG | Claude Code, Umsetzung / claude/friendly-gauss-bogjhi / 2026-12-14 | [Prüfnachweis](#aistr-prüfnachweis) · Duell 20/40 wie alt · Daniel gibt frei 2026-12-14 |
-| GRADE | 3 | Grafik-Feinabstimmung | GEO, BLD, MAT, FX | Sonnet | M | WARTET | Claude Code, Umsetzung / claude/grade / 2026-12-15 | v5.444 · df7e494 · [GRADE-Prüfnachweis](#grade-prüfnachweis) · 6 Bilder `grade-…` · bench3d zahlengleich · Daniels Freigabe offen |
+| GRADE | 3 | Grafik-Feinabstimmung | GEO, BLD, MAT, FX | Sonnet | M | FERTIG | Claude Code, Umsetzung / claude/grade / 2026-12-15 | v5.444 · df7e494 · [GRADE-Prüfnachweis](#grade-prüfnachweis) · 6 Bilder `grade-…` · bench3d zahlengleich · Daniel gibt frei 2026-12-15 |
 | CITYPERF | 3 | Stadt-KI-Spitzen senken | AISTR | Sonnet | S | FERTIG | Claude Code, Umsetzung / claude/cityperf / 2026-12-15 | v5.442 · 932aa5d · [Prüfnachweis](#cityperf-prüfnachweis) · KI-Spitzen Eroberung 4 → 0, sicherer Höchstwert 34,1 → 13,0 ms · Prüfsummen, metrics, econ gleich · Daniel gibt frei 2026-12-15 |
 | AUTO | 3 | Optionale Routineautomatisierung | GRP | Sonnet | L | FERTIG | Codex, Entwurf und Umsetzung / Branch codex/auto / 2026-12-14 | v5.435 · [Entwurf](../specs/frontline6-auto.md) · [Prüfnachweis](#auto-prüfnachweis) · Daniel gibt AUTO am 2026-12-14 frei |
 | ZOOM | 3 | Strategische Zoomstufen | GRP, UX | Sonnet | M | FERTIG | Codex, Entwurf und Umsetzung / codex/zoom / 2026-12-14 | [Entwurf](../specs/frontline6-zoom.md) · [Prüfnachweis](#zoom-prüfnachweis) · von Daniel auf Geräten freigegeben 2026-12-14 · Überarbeitung nach Frontline 6 vorgemerkt (ideen.md) |
@@ -218,6 +218,7 @@ flowchart TD
 ## Fortschrittsprotokoll
 | Datum | Paket | Änderung | Modell / Agent | Commit / Nachweis |
 |---|---|---|---|---|
+| 2026-12-15 | GRADE | Daniel gibt die Grafik-Feinabstimmung frei → FERTIG. | Daniel / eingetragen von Claude Code | v5.444 · df7e494 · [GRADE-Prüfnachweis](#grade-prüfnachweis) |
 | 2026-12-15 | GRADE | Feinabstimmung auf der ART-Licht-Basis: Abendrot und Mondlicht färben weniger (`MOODS.evening.mult`, `night.mult`, `post3d.mood.evening/night`), Gefechtslicht-Flecken gedämpft (`lights3d.flash.spotK`, Detailstufe „Niedrig“ ohne ausgebrannte Scheiben). Teamabstand nachts auf „Hoch“ +60 %, `bench3d` in allen Zeilen zahlengleich. Fotowerkzeug `tools/gradeshots.mjs`. WARTET auf Daniels Sicht- und Geräteprüfung. | Claude Code, Umsetzung | v5.444 · df7e494 · npm test 1525 grün · Smoke 7 Geräte 63/63 · [GRADE-Prüfnachweis](#grade-prüfnachweis) |
 | 2026-12-15 | TRUST | Daniel gibt die Prüfung der Vertrauensgrenze der Kontowirtschaft frei → FERTIG. | Daniel / eingetragen von Codex | v5.443 · a1dbf6d9 · [TRUST-Prüfnachweis](#trust-prüfnachweis) |
 | 2026-12-15 | TRUST | Vertrauensgrenze der Konto-Kasse und der Partie-Infos dokumentiert, Token-Ablehnungen getestet, Texte in Hilfe, Startmenü und Spielstatistik präzisiert. WARTET auf Daniels Freigabe. | Codex, Umsetzung und Abnahme | v5.443 · 48708d1e · npm test 1525 grün · [TRUST-Prüfnachweis](#trust-prüfnachweis) |

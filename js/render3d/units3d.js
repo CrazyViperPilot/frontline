@@ -10,7 +10,7 @@ import * as THREE from '../vendor/three/three.module.min.js';
 import { unitModel, unitLook, paintOf, SHOWROOM, FLAME, unitBurn, ISO_SCALE } from '../render/unitpaint.js';
 import { rgbOf } from '../render/color.js';
 import { MATS } from '../render/materials.js';
-import { modelTeamGeometry, UNIT_MATS, UNIT_ROLES, trisOf } from './solids3d.js';
+import { modelTeamGeometry, cachedTeamGeometry, UNIT_MATS, UNIT_ROLES, trisOf } from './solids3d.js';
 import { HEIGHT_SCALE } from './camera3d.js';
 import { CAST } from './sun3d.js';
 import { SHADE_GLSL, GLOSS_VS_GLSL, GLOSS_UNIFORMS, POINT_LIGHT_UNIFORMS } from './shade3d.js';
@@ -568,6 +568,10 @@ export class Units3D {
 
   /** Gemeinsame Team-Geometrie für Wanne oder Turm (alle 4 Teams einmal zerlegt, gecacht). */
   geoOf(partKey, type, look, turret) {
+    // Je Einheit und Bild gerufen: nach dem ersten Mal nur den Zwischenspeicher lesen (Befund QA: Körper und Schmutzhöhe je Bild neu
+    // berechnet kosteten in der Szene stress rund 45 ms je Bild)
+    const hit = cachedTeamGeometry(partKey);
+    if (hit) return hit;
     const isInf = UNITS[type]?.armor === 'inf';
     const solidsByTeam = [0, 1, 2, 3].map((tm) => {
       const m = unitModel(type, tm, look);

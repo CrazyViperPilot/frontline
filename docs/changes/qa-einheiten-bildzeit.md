@@ -1,0 +1,1 @@
+**Einheiten zeichnen wieder schnell** (Ansicht 3D, Befund QA): Seit dem Bodenschmutz an Fahrzeugen rechnete jedes Bild für jede Einheit Modell und Schmutzhöhe neu; jetzt nur beim ersten Mal. In der Messszene `stress` (160 Einheiten) sinkt die Rechenzeit der Objekte von rund 50 auf 3 ms je Bild, das Bild bleibt gleich.

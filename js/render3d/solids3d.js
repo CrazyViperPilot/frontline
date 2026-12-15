@@ -423,6 +423,11 @@ export function modelTeamGeometry(key, solidsByTeam, palettes, opts = {}) {
   return g;
 }
 
+/** Schon zerlegte Team-Geometrie zum Schlüssel oder null (Aufrufer je Bild sparen sich damit das Zusammensuchen der Körper). */
+export function cachedTeamGeometry(key) {
+  return teamCache.get(key) ?? null;
+}
+
 /** Zwischenspeicher leeren (Geometrien freigeben). */
 export function clearModelCache() {
   for (const g of cache.values()) g.dispose();

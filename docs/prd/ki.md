@@ -42,6 +42,19 @@ Die Startarmee rückt sofort aus; ein Fünftel bleibt als Reserve an der Hauptst
 - **Spielstand und Replay:** Ziel, Angriffsziel und Prioritäten stehen im Spielstand und in der Prüfsumme der Aufzeichnung;
   ältere Stände beginnen mit dem Startziel. Der Spieler sieht das Ziel der KI nicht.
 
+### Persönlichkeiten (Paket STYLE)
+
+Jede KI mit Strategieebene bekommt zu Partiebeginn eine von sechs Persönlichkeiten (`STYLE_KEYS`, Werte `STYLE_*` in `js/data/ai.js`),
+gezogen mit dem Zufall des Spiels: je Seed gleich, unabhängig von der Schwierigkeit. Der Spieler sieht sie nicht.
+- **Gewichtssatz:** Eine Persönlichkeit ersetzt einzelne Gewichte und Faktoren der Ziele (Profil `default` aus AISTR) und legt Faktoren
+  fest, die in jedem Ziel gelten (`all`); keine eigene Logik je Persönlichkeit.
+- **Aggressor** greift früh und oft an (Wellenschwelle niedriger, kleine Reserve), **Verteidiger** wartet mit großer Reserve, baut die
+  Festung früh und erforscht zuerst Flugabwehr und Mörser, **Ökonom** baut vor allem die Stadt aus und bildet sparsamer aus,
+  **Technologe** forscht früh und mit kleiner Reserve, **Luftwaffe** erforscht zuerst Hubschrauber und Jets und hält doppelt so viele
+  Kampfhubschrauber und Jets (`fleet`), **Opportunist** baut mehr FOBs und greift an, sobald er überlegen ist.
+- **Spielstand und Replay:** Die Persönlichkeit steht im Spielstand, in der Prüfsumme und im Start der Aufzeichnung; ältere Stände
+  spielen mit `default`. Leicht hat keine Strategie und zieht keine Persönlichkeit.
+
 ### Bauen: FOBs, Verteidigung, Festung, Brücken
 
 - **Zonen-FOB-Verteidigung:** Mörser und Flugabwehr der Zonen-FOB setzt die KI zur Gegnerseite hin (andere FOBs wie bisher zur Zone hin;

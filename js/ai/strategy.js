@@ -135,11 +135,15 @@ export const strategyMethods = {
     return out;
   },
 
-  /** Faktoren des Ziels (begrenzt), als Tabelle in der Reihenfolge STRAT_PRIO_KEYS. */
+  /** Faktoren des Ziels (begrenzt, je Schwierigkeit über cfg.stratClamp enger), als Tabelle in der Reihenfolge STRAT_PRIO_KEYS. */
   stratPrio(goal) {
     const set = this.stratProfile()[goal]?.p ?? {};
     const out = {};
-    for (const k of STRAT_PRIO_KEYS) out[k] = Math.max(STRAT_PRIO_MIN, Math.min(STRAT_PRIO_MAX, set[k] ?? 1));
+    const lim = this.cfg.stratClamp ?? {}; // je Schwierigkeit engere Grenzen (BALANCE.difficulty, Schwer)
+    for (const k of STRAT_PRIO_KEYS) {
+      const [lo, hi] = lim[k] ?? [STRAT_PRIO_MIN, STRAT_PRIO_MAX];
+      out[k] = Math.max(lo, STRAT_PRIO_MIN, Math.min(hi, STRAT_PRIO_MAX, set[k] ?? 1));
+    }
     return out;
   },
 

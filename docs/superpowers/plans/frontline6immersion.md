@@ -590,3 +590,162 @@ und hing, weil der Aggressor allein nach 13 min gewinnt; er endet jetzt auch bei
 **Tests** `test/ai-stil.test.js`: Ziehung je Seed gleich, alle sechs kommen vor; Leicht zieht nicht und lässt `game.rng` unberührt;
 vorgegebene Persönlichkeit zieht trotzdem; Gewichtssatz und `all`; Negativtest Prüfsumme (Persönlichkeit geändert → andere Summe, zurück → gleich);
 Spielstand; Replay-Start mit Persönlichkeit spielt ohne Abweichung.
+
+### QA-Prüfnachweis
+
+Prüfstand `claude/qa` gegen BAS (Zählwerte `bf396342`, v5.428; Spielstände v5.427 `ee038b80` und Planmitte v5.437 `047f53de`),
+Budgets aus der Baseline §6. Messskripte im Arbeitsordner; im Repo neu `tools/f6-duel.mjs` und `tools/smoke-pwa.mjs`.
+
+**Zwei Blocker behoben** (je ein Test, je ein Eintrag in `docs/changes/`):
+
+| Blocker | Ursache | Korrektur | Test |
+|---|---|---|---|
+| Offline-Start (PWA): Service Worker nie registriert, Cache 0/323, ohne Netz kein Start | Seit dem Top-Level-`await import` des 3D-Renderers (`js/main.js`) ist `load` beim Registrieren schon vorbei | Registrieren sofort, wenn `document.readyState === 'complete'`, sonst bei `load` | `test/qa-pwa.test.js`, `tools/smoke-pwa.mjs` |
+| Einheiten-Bildzeit: bench3d `stress` 35–60 ms statt ≈ 4 ms (Bisect: Bodenschmutz-Commit `3e52ca30`) | `geoOf` baute die Teamgeometrie samt Eckhöhen je Einheit und Bild neu | `geoOf` nimmt zuerst die zwischengespeicherte Teamgeometrie (`cachedTeamGeometry` in `solids3d.js`) | `test/qa-units3d.test.js` |
+
+**a) npm test** – GRÜN. Drei volle Läufe: 1532/1532 (983 s, parallel zu Messläufen), 1539/1539 (1122 s, mit den neuen QA-Tests),
+1540/1540 (490 s, ruhig). Kein wackelnder Test. Warnungen über 8 s nur unter Parallellast; ruhig liegen nur `ai-manoever` 6,6 s,
+`replay` 5,8 s und `ai-hot-zone` 5,3 s über 5 s.
+
+**b) metrics und econ** – GRÜN mit Befund. metrics (Seeds 3/7/11, 15 min, Summe Blau/Rot):
+
+| Wert | BAS | jetzt | Abweichung |
+|---|---|---|---|
+| Stahl | 7116/4243 | 5580/5672 | −22/+34 %, Summe −1 % |
+| Munition | 13271/7049 | 9693/9813 | −27/+39 %, Summe −4 % |
+| Ausbildung | 160/154 | 136/122 | −15/−21 % |
+| FOB | 15/13 | 12/9 | −20/−31 %, Summe −25 % |
+| Stadt | 1327/1022 | 1086/1062 | −18/+4 % |
+| Abschüsse | 237/154 | 202/205 | |
+| Punkte | 68/6 | 58/27 | |
+
+Abweichungen über 25 % nur je Seite: Normal zieht seit STYLE je Seed eine Persönlichkeit, Rot ist dadurch stärker (Punkte 6 → 27), die
+Summen von Stahl und Munition bleiben gleich (−1 %, −4 %). Das Munitionsplus von Rot hat AISTR schon begründet. **Befund:** FOB
+zusammen −25 % (28 → 21), an der Grenze; kleine Zahlen, kein Ausfall in der Abdeckung.
+econ Minute 25 (3 Seeds × 2 Teams, gleiches Werkzeug auch im BAS-Stand): Einfuhr 43,3 → 48,9/s (+13 %), Ausbildung 69,0 → 61,5 (−11 %),
+Einwohner 2282 → 2242 (−2 %), Lager unter 200 zusammen 39,4 → 35,3 % (Baumaterial 6 → 2, Munition 76 → 66, Metall 32 → 25,
+Kerosin 84 → 83, Treibstoff 0 → 0). Alles in ±20 %, Unterversorgung besser.
+
+**c) bench3d und simbench** – GRÜN nach Blocker 2. bench3d Zählwerte (Desktop `high`, Mobil-Emulation `mid`/`off` = Detail Mittel/Niedrig,
+30 Bilder): Draw ≤ +3 %, Schatten-Draw ≤ 0 %, Dreiecke −2…+1 %, Schatten-Dreiecke −7…0 %, MB −4…−1 %, Upl/B ≤ +0,27; Niedrig nicht teurer
+als BAS. Bildzeit `objects3d` high nach der Korrektur: Summe 18,0 → 18,0 ms, `stress` 1,78/1,21/1,71/1,30 → 1,63/1,00/1,44/1,17 ms
+(vor der Korrektur 35–60 ms). simbench (ruhig, nacheinander): natur Seeds 3/7/11 Minute 14–20 Mittel 5,02 → 5,24 ms (+4 %, Budget +10 %),
+p95 8,18 → 8,94 (+9 %, Budget +15 %), Höchstwert 61,6 → 42,6; last 300 Mittel ≈ 15,1 → 14,8 ms (−2 %), p95 ≈ 29,3 → 29,7.
+KI-Schritte über 16,7 ms (cityperf `spitzen` Seed 7, 10 min, drei Läufe): 10/21/17 → 15/6/1, sicherer Höchstwert 32,9 → 19,9 ms,
+größter 52,8 → 40,1 ms.
+
+**d) Lange Läufe 60 min** – GRÜN. KI Normal gegen KI Normal mit Menüschaltern; Eroberung mit drei KIs; Speicherbereinigung alle 5 min:
+
+| Lauf | Ende | Rechenzeit | Heap MB | Einheiten max | Fehler | Speichern und Laden |
+|---|---|---|---|---|---|---|
+| klassisch 3 | offen nach 60 min | 195 s | 20,0 → 27,5 | 261 | keine | 1,6 MB |
+| klassisch 7 | Sieg Blau, Punkte, 3312 s | 195 s | 20,4 → 26,9 | 232 | keine | 1,6 MB |
+| klassisch 11 | Sieg Blau, Punkte, 3043 s | 149 s | 20,7 → 26,6 | 233 | keine | 1,6 MB |
+| Eroberung 3 | Sieg Rot, Tickets, 3260 s | 422 s | 21,5 → 28,6 | 504 | keine | 2,2 MB |
+| Eroberung 7 | offen nach 60 min | 732 s | 21,3 → 32,1 | 725 | keine | 3,1 MB |
+| Eroberung 11 | offen nach 60 min | 598 s | 21,6 → 29,8 | 571 | keine | 2,8 MB |
+
+Effekte, Raketen und Wracks schwanken begrenzt, der Heap folgt der Einheitenzahl. `game.events` wächst nur im Lauf ohne Oberfläche,
+weil `drainEvents` je Bild in `js/main.js` die Liste leert; im Browser wächst sie nicht.
+
+**e) Alte Spielstände** – GRÜN. v5.427 klassisch Seed 3, v5.427 Eroberung mit vier Teams Seed 7, v5.437 klassisch Seed 11 (mit
+Aufzeichnung, 264 Befehle) und v5.437 Eroberung Seed 3 (323 Befehle): geladen, 3 min weiter, gespeichert (1,9–3,7 MB), neu geladen
+prüfsummengleich, Aufzeichnung ab dem Stand abgespielt ohne Abweichung. Alte Normal-KI lädt mit Profil `default`.
+
+**f) Replay** – GRÜN. `test/qa-replay.test.js` (Seed 3, 125 s): eine Aufnahme mit Verband, Automatik-Schaltern (Versorgung, Stadt),
+Passagieren im Schützenpanzer und gezogener Persönlichkeit spielt prüfsummengleich ab. Je Zustand ein Abweichungstest: Persönlichkeit
+im Start verfälscht, Automatik-Schalter verfälscht, Strategieziel kurz vor der Prüfsumme verfälscht, Lebenspunkte eines Passagiers
+verfälscht, Fehlerhalt (ERR) mitten im Schritt; jeder meldet die Abweichung.
+
+**g) Browser** – GRÜN nach Blocker 1, Rundgang-Korrektur und Hinweis zur Rechenzeit. Software-WebGL im Container, etwa 1 Bild/s; Bildraten hier nur
+Hinweis, die echten Werte bringt Daniels Geräteprüfung.
+- `npm run smoke -- --device all`: desktop, tablet, phone, ipadair, ipadairhoch, ipadsafari alle Schritte ok, keine Browserfehler;
+  ipadsafariquer im Gesamtlauf fünfmal „page.tap: Timeout“ (Playwright wartet auf ein ruhig stehendes Element, bei 1 Bild/s und
+  Last zu lange; die Knöpfe sind frei, nichts verdeckt sie), allein wiederholt alle Schritte ok.
+- `node tools/smoke-3d.mjs`: alles in Ordnung, keine Browserfehler.
+- `npm run smoke -- --long 30`: kein Einfrieren und keine Fehler bis 14,5 Spielminuten (5 min: 91 Einheiten, 10 min: 102); dann
+  bricht das Skript an seiner Zeitgrenze ab, weil 1 Bild/s die 30 Spielminuten nicht schafft. Die 60-min-Läufe aus d decken die Simulation ab.
+- `node tools/smoke-err.mjs`, `smoke-conquest.mjs`: grün. `smoke-scramble.mjs` scheiterte schon im BAS-Stand mit „F-16 abgelehnt“
+  (Forschung ist im Startmenü an); das Skript trägt die F-16 jetzt als erforscht ein, danach grün (Alarmstart ausgelöst).
+- PWA (`tools/smoke-pwa.mjs`, desktop und phone): vor der Korrektur kein Service Worker, Cache 0/323, ohne Netz kein Start; danach
+  Service Worker aktiv, Cache `frontline-v447` 323/323 Dateien (alle `ASSETS` aus `sw.js`, also auch alle neuen Dateien), offline Partie
+  läuft, keine Browserfehler (nur `api/auth.php` offline gescheitert, gewollt). Alle seit v5.427 neuen oder geänderten JS-Dateien stehen in `ASSETS` (`test/assets.test.js`).
+
+**h) Sichtprüfung** – GRÜN, ohne Befund. 60 Fotos, Detail Hoch: `tools/abnahmeshots.mjs` (Seed 3; Tag, Morgen, Abend, Nacht,
+Regen, Winter; Kartenstadt nah, Stadt fern, eigene Basis, Gefecht mit zwei brennenden Häusern) und `tools/gradeshots.mjs` (Seed 7, alle
+sechs Stimmungen, Gefecht und vier Teams) bei Zoom 2 (nah), 1 (taktisch) und 0,4 (Lagekarte unter `BALANCE.strategic.badges` 0,6).
+Gegen `docs/prd/art-direction.md`: Winter ohne grüne Inseln und ohne ausgefressene Flächen (Schneekontrast bleibt, auch bei 0,4);
+Wiese mehrfarbig ohne Kachelmuster; Dächer bei 0,4 nach Wohnen, Gewerbe und Hallen trennbar; Fassaden mit Sockelschmutz; Brandrauch als
+lesbare Säule mit Flammenkern, Mündungsfeuer und Leuchtspur im Gefecht; Nacht mit warmen Fenstern ohne grelle Scheiben; Abend und
+Morgen mit eigenem Farbton, Regen gedämpft. Fahrzeuge in Tarnton mit Teammarke (Infanterie ist auf den Fotos zu klein zum Bewerten). Die Lagekarten-Abzeichen
+erscheinen nur für Gruppen und Verbände des Spielers (`js/ui/input.js`), die Fotoszenen haben keine; geprüft im ZOOM-Nachweis.
+Kontaktbögen im Arbeitsordner.
+
+**i) Balancing** – Persönlichkeiten GRÜN, Schwierigkeiten mit Befund. `tools/f6-duel.mjs`, klassisch 30 min mit
+Menüschaltern; Sieg = Sieger oder mehr Punkte (alle Partien gingen über die Zeit und wurden nach Punkten gewertet).
+
+Jede Persönlichkeit auf Normal gegen jede andere, Seeds 1–10, je Seed eine Partie, Seiten abwechselnd (`--einmal`):
+
+| A gegen B | A gewinnt | A als Blau/Rot | | A gegen B | A gewinnt | A als Blau/Rot |
+|---|---:|---|---|---|---:|---|
+| Aggressor – Verteidiger | 7/10 | 3/4 | | Verteidiger – Luftwaffe | 6/10 (1 offen) | 4/2 |
+| Aggressor – Ökonom | 5/10 | 4/1 | | Verteidiger – Opportunist | 5/10 | 3/2 |
+| Aggressor – Technologe | 5/10 | 4/1 | | Ökonom – Technologe | 5/10 | 4/1 |
+| Aggressor – Luftwaffe | 6/10 | 5/1 | | Ökonom – Luftwaffe | 6/10 | 4/2 |
+| Aggressor – Opportunist | 6/10 | 4/2 | | Ökonom – Opportunist | 6/10 | 4/2 |
+| Verteidiger – Ökonom | 6/10 | 4/2 | | Technologe – Luftwaffe | 7/10 | 4/3 |
+| Verteidiger – Technologe | 5/10 | 4/1 | | Technologe – Opportunist | 6/10 | 4/2 |
+| | | | | Luftwaffe – Opportunist | 4/10 | 3/1 |
+
+Siege je Persönlichkeit aus 50 Partien: Aggressor 58 %, Technologe 56 %, Ökonom 52 %, Verteidiger 50 %, Opportunist 46 %, Luftwaffe 36 %.
+Keine über 75 %, kein Paar über 7 von 10. **Befund Seitenvorteil:** Blau gewinnt rund 70 % der Partien zwischen gleich starken KIs
+(A als Blau 58 von 75, A als Rot 27 von 75); Punkteanteil des Siegers als Blau meist 0,7–0,9, als Rot 0,25–0,5.
+
+Schwierigkeiten (Seeds 1–20, je Seed beide Seiten, 40 Partien):
+
+| Paarung | Siege der ersten | als Blau/Rot | Punkteanteil als Blau/Rot | Soll |
+|---|---:|---|---|---|
+| Schwer gegen Normal | 28/40 | 15/13 | 0,74/0,55 | erfüllt |
+| Normal gegen Leicht | 1/40 | 1/0 | 0,21/0,15 | **nicht erfüllt** |
+| Schwer gegen Leicht | 2/40 | 0/2 | 0,13/0,21 | (Bezug) |
+
+**Befund „Leicht schlägt Normal“ gilt weiter, deutlicher als bei AISTR** (dort 10 Seeds, alt 1:9, neu 0:9 als Blau): Leicht gewinnt
+39 von 40 gegen Normal und 38 von 40 gegen Schwer, obwohl Leicht 0,8 Einkommen hat. Nicht behoben (Auftrag; `docs/prd/ideen.md`
+„Schwierigkeitsstufen überarbeiten“).
+
+**Offene STYLE-Punkte**
+- Ökonom 24,9 Wellen: **kein Zählerfehler** in `tools/metrics.mjs`; echtes Verhalten, für Daniel. Seeds 1–10, 25 min: Ökonom 25,9
+  Wellen je Team (Median 11 Einheiten, Wert 3500), default 5,1, Aggressor 11,0. Je Seed 311, 9, 7, 11, 120, 25, 8, 9, 7, 12: zwei
+  Ausreißer. 73 % der Welleneinheiten waren in den 120 s davor schon in einer Welle (default 2 %). Seed 1 ab 840 s: alle 2 s eine Welle
+  im Ziel Wirtschaft; ein Panzer bei (1272, 10207) nimmt den Angriffsbefehl an, bewegt sich kaum und ist im nächsten Denkschritt wieder
+  frei (vermutlich eingeschlossen; Mauerbau dort „Fläche bereits belegt“). Die KI schickt dieselben festsitzenden Einheiten immer wieder.
+  Vorschlag: eine Einheit, die in einer Welle war und nicht vorankam, eine Zeit lang nicht neu einplanen.
+- Technologe Seed 13 an der citynet-Grenze: Gewichte nicht geändert, Prüfung begründet auf **10 Werke** gesenkt (`test/citynet.test.js`,
+  `CITYNET_WORKS`). Nachgemessen Seeds 3 und 13, 20 min, alle Persönlichkeiten beidseitig: Werke Team 0/Team 1 nach 20 min Seed 3
+  13/18 (Luftwaffe) bis 35/23, Seed 13 15/47 (Technologe gegen Ökonom) bis 27/21; Seed 3 Technologe 13/39. Die Zahl hängt an der
+  Persönlichkeit, nicht am Netz; die Prüfung soll zeigen, dass Werke über das Netz wachsen, nicht wie stark eine Persönlichkeit baut.
+- Duellskript `tools/f6-duel.mjs` im Repo (neu gegen alt per `--alt REF` im git worktree, Seiten getauscht, Ergebnis X von 40; Zeile in
+  `docs/testen.md`).
+
+**Offene Befunde** (nicht im Code): 
+1. **Leicht schlägt Normal und Schwer** (i): Normal gewinnt 1 von 40 gegen Leicht, Schwer 2 von 40; vorhandener Eintrag in `docs/prd/ideen.md`.
+2. **Seitenvorteil Blau** (i): Zwischen gleich starken Persönlichkeiten gewinnt Blau rund 70 % (klassisch 30 min, Menüschalter).
+3. **Ökonom schickt festsitzende Einheiten immer wieder** (STYLE-Punkt, Seeds 1 und 5): 311 und 120 Wellen in 25 min statt etwa 10.
+4. **FOB −25 %** (b): metrics Seeds 3/7/11, Summe 28 → 21, genau an der Grenze.
+
+**Prüfliste für Daniel** (nach dem Deploy der Integration; je Gerät etwa 10 min):
+1. **Messanzeige:** <https://phpexpert.de/frontline/?stress=1&perf=1> öffnen, warten bis die Partie läuft, Messanzeige ablesen
+   (Fenster 2 s): einmal über der eigenen Stadt bei Zoom 1, einmal ganz herausgezoomt; Grafik „Mittel“ (Pausenmenü), dann „Hoch“.
+   Werte in die Tabelle der Baseline §7 (Bilder/s, je Bild ms, langsamstes ms, Simulation und Zeichnen max). Erwartung: mit vielen Einheiten
+   (`stress`) flüssig; vor der QA-Korrektur kostete das Zeichnen der Einheiten hier ein Vielfaches.
+2. **Offline (PWA):** <https://phpexpert.de/frontline/> normal laden und eine Partie kurz starten, dann Flugmodus an, Seite neu laden
+   (iPad und Handy: vom Home-Bildschirm öffnen) und eine Partie starten. Erwartung: Spiel startet ohne Netz.
+3. **Partie im Startmenü** (Desktop, iPad, Handy): Schalter wie voreingestellt, Normal, 10 min spielen: Bauen, Ausbildung, ein Verband
+   (Verbandsleiste), ein Automatik-Schalter (AUTO), Schützen in einen Schützenpanzer, herauszoomen bis zur Lagekarte und zurück.
+   Erwartung: keine Fehlermeldung, kein Hänger, Lagekarten-Abzeichen bei Gruppen.
+4. **Stimmungen und Gefecht** (Desktop): <https://phpexpert.de/frontline/?debug=1&mood=night> und `?debug=1&weather=winter&wx=snow`
+   in der Nähe eines Gefechts mit brennendem Haus ansehen. Erwartung: Rauchsäule, warme Fenster, Schnee ohne grelle Flächen.
+5. **Speichern und Laden** (ein Gerät): Partie speichern, neu laden, weiterspielen; dazu ein Stand aus v5.427 oder später, falls
+   vorhanden. Erwartung: Stand läuft weiter.
+6. **Fehlerdialog** (Desktop): <https://phpexpert.de/frontline/?debug=1&simerror=1>. Erwartung: Debug-Dialog mit Diagnoseexport,
+   Speichern und Wertung gesperrt.

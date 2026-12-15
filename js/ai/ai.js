@@ -18,12 +18,12 @@ import { combatMethods } from './army/combat.js';
 import { conquestMethods } from './army/conquest.js';
 import { coverMethods } from './army/cover.js';
 import { transportMethods } from './army/transport.js';
-import { strategyMethods, stratMemory } from './strategy.js';
+import { strategyMethods, stratMemory, pickStyle } from './strategy.js';
 import { STRAT_EVERY, STRAT_START } from '../data/ai.js';
 import { bindAi } from '../game/replay.js';
 
 export class AI {
-  constructor(game, team, difficulty = 'normal') {
+  constructor(game, team, difficulty = 'normal', profile = null) {
     this.game = game;
     this.team = team;
     this.difficulty = BALANCE.difficulty[difficulty] ? difficulty : 'normal';
@@ -74,8 +74,9 @@ export class AI {
     this.zoneBan = 0; // bis dahin keine neue Zonen-FOB (nach Verlust, gegen Nachschub in den Tod)
     // Buchhaltung der Stadt-KI (seit v5.58 hier statt im Stadtzustand): Ausbautakte, Zeit seit dem letzten Überfall, letzter Verteidigungsbefehl
     this.cityMem = cityAiMemory();
-    // Strategieebene (Paket AISTR, strategy.js): Ziel und Prioritäten; erste Bewertung je Team versetzt. Profil: Gewichtssatz (STYLE)
-    this.profile = 'default';
+    // Strategieebene (Paket AISTR, strategy.js): Ziel und Prioritäten; erste Bewertung je Team versetzt. Profil: Persönlichkeit (STYLE),
+    // gezogen mit game.rng (je Seed gleich) oder vorgegeben (Replay-Start, Messläufe); dem Spieler nicht angezeigt
+    this.profile = pickStyle(game, this.usesStrategy(), profile);
     this.strat = stratMemory(STRAT_START, (STRAT_EVERY * team) / n);
 
     game.issue(team, { type: 'setDifficulty', difficulty: this.difficulty }); // Team als KI markieren, Einkommensfaktor (Regel 2)
@@ -97,6 +98,7 @@ export class AI {
     aiDefend(this.game, this.team, this.cityMem); // eigene Stadt verteidigen
     if (this.cityTimer >= CITY.ai.interval[this.difficulty] / this.prio('city')) {
       this.cityTimer = 0;
+      if (this.usesStrategy()) this.cityMem.fleet = this.prio('fleet'); // Stellplätze für die Jets der Persönlichkeit (STYLE)
       aiCity(this.game, this.team, this.difficulty, this.cityMem); // Stadt ausbauen: Ringe, Viertel, Einfuhr, Markt (cityai.js)
     }
     const s = this.snapshot();

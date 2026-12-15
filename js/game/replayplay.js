@@ -26,7 +26,7 @@ export function createPlayback(body) {
     ais = [r.ai].flat().filter(Boolean);
   } else {
     game = new Game({ ...st.opts, map: st.map ? JSON.parse(st.map) : null });
-    ais = st.ais.map((a) => new AI(game, a.team, a.difficulty));
+    ais = st.ais.map((a) => new AI(game, a.team, a.difficulty, a.profile ?? null)); // Persönlichkeit wie bei der Aufnahme (STYLE)
   }
   if (game.steps !== st.step) throw new Error('Die Replay-Datei ist beschädigt (Startschritt passt nicht).');
   game.replay = null; // beim Abspielen nichts aufnehmen

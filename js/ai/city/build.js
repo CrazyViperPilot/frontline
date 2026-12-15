@@ -52,7 +52,7 @@ export function aiCity(game, team, difficulty, mem = cityAiMemory()) {
   // Fliegerhorst erst, wenn ein Mehrzweckjet erforscht ist oder gerade erforscht wird (Forschung schaltet Jets frei, RESEARCH.unitReq)
   const jetsSoon = unitSoon(game, city.team, 'f16') || unitSoon(game, city.team, 'su27');
   if (!jetsSoon) mem.airportSave = false;
-  else if (aiAirport(game, city, main, reserve, CITY.ai.jets[difficulty] ?? CITY.ai.jets.normal, difficulty, mem)) n++;
+  else if (aiAirport(game, city, main, reserve, Math.round((CITY.ai.jets[difficulty] ?? CITY.ai.jets.normal) * (mem.fleet ?? 1)), difficulty, mem)) n++;
   const saving = !!(mem.jetSave || mem.airportSave || mem.gunSave); // Paket „KI-Sparlogik“ / „KI-Heliports“: beim Sparen pausiert der nicht-kritische Ausbau
   if (!saving && n < CITY.ai.perStep && aiHeliDepots(game, city, main, reserve, mem)) n++;
   if (!saving && n < CITY.ai.perStep && aiStation(game, city, main, money(), reserve, difficulty, mem)) n++;

@@ -79,7 +79,7 @@ export function stateSum(game) {
 /**
  * Aufzeichnung beginnen (main.js nach new Game und den KIs bzw. nach dem Laden eines Stands ohne passende Aufzeichnung).
  * version: Spielversion (js/version.js); saveFormat: SAVE_FORMAT; opts: Optionen von new Game ohne Karte (nur ohne snap);
- * map: Karte als JSON-Text, wenn sie nicht aus dem Seed entsteht (Editor-Karte), sonst null; ais: [{ team, difficulty }];
+ * map: Karte als JSON-Text, wenn sie nicht aus dem Seed entsteht (Editor-Karte), sonst null; ais: [{ team, difficulty, profile? }] (Persönlichkeit, STYLE);
  * human: Teams, deren Befehle aufgenommen werden (ohne KI); reveal: Debug-Sicht der Spieler-Teams (main.js deckt sie je Schritt auf);
  * snap: Spielstand als JSON-Text, wenn die Aufzeichnung an einem geladenen Stand beginnt (dann ohne opts und map);
  * date: Beginn der Aufnahme (ms seit 1970, von main.js; die Simulation liest keine Uhr).
@@ -92,7 +92,7 @@ export function startReplay(game, { version, saveFormat, opts = null, map = null
     date,
     dt: 1 / BALANCE.tickRate,
     every: Math.round(BALANCE.replay.sumEvery * BALANCE.tickRate), // Schritte zwischen zwei Prüfsummen
-    start: { step: game.steps, time: game.time, opts: snap ? null : opts, map: snap ? null : map, ais: ais.map(({ team, difficulty }) => ({ team, difficulty })), reveal: !!reveal, snap },
+    start: { step: game.steps, time: game.time, opts: snap ? null : opts, map: snap ? null : map, ais: ais.map(({ team, difficulty, profile }) => (profile && profile !== 'default' ? { team, difficulty, profile } : { team, difficulty })), reveal: !!reveal, snap },
     human: [...human],
     cmds: [], // [Schritt, Team, Befehl]
     sums: [], // [Schritt, Prüfsumme]

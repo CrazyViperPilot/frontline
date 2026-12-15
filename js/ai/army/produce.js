@@ -10,7 +10,7 @@ import { UNITS } from '../../data/units.js';
 import { hasCommander } from '../../game/commander.js';
 import { researchBlock, unitOpen, unitSoon, trainType, RESEARCH_KEYS } from '../../game/research.js';
 import { RESEARCH } from '../../data/research.js';
-import { COUNTER_FLOOR, QUEUE_RICH, QUEUE_LONG, QUEUE_SHORT, MIX, COUNTER_MIN, COUNTER_WEIGHT, AIR_PER, AIR_MAX, AIR_SPLIT, AIR_MEMORY, SNIPER_FROM, SNIPER_ARMY, SNIPER_SHARE, SHARE_CAP, MEDIC_EVERY, MEDIC_MAX, MANPADS_SPLIT, MANPADS_MAX, FLAMER_MAX, RECON_ARMY, RECOVERY_VEH, JAM_TARGETS, JAM_PUSH_AHEAD, ESCORT_TYPES, ESCORT_EVERY, ESCORT_DIST, GATHER_DIST, FIELD_MUL, ART_SHARE, ART_FROM, ARTY_ARMY, ARTY_MONEY, MORTAR_MAX, MLRS_MAX, CMD_RESERVE, CMD_FROM, UPGRADES, UNLOCK_ORDER, UPGRADE_RESERVE, HELI_MIN_MONEY, ENG_BASE, ENG_MORE, ENG_MORE_FOBS, TRUCK_QUEUE_MAX, TRAIN_PER_THINK, SAVE_DEFICIT, SAVE_STEEL_DEFICIT, COUNTER_ARMOR_W, TANK_MIN_SHARE, UPGRADE_QUEUE, UPGRADE_LEAN_MUL, CLUSTER_R } from '../../data/ai.js';
+import { COUNTER_FLOOR, QUEUE_RICH, QUEUE_LONG, QUEUE_SHORT, MIX, COUNTER_MIN, COUNTER_WEIGHT, AIR_PER, AIR_MAX, AIR_SPLIT, AIR_MEMORY, SNIPER_FROM, SNIPER_ARMY, SNIPER_SHARE, SHARE_CAP, MEDIC_EVERY, MEDIC_MAX, MANPADS_SPLIT, MANPADS_MAX, FLAMER_MAX, RECON_ARMY, RECOVERY_VEH, JAM_TARGETS, JAM_PUSH_AHEAD, ESCORT_TYPES, ESCORT_EVERY, ESCORT_DIST, GATHER_DIST, FIELD_MUL, ART_SHARE, ART_FROM, ARTY_ARMY, ARTY_MONEY, MORTAR_MAX, MLRS_MAX, CMD_RESERVE, CMD_FROM, UPGRADES, UPGRADE_RESERVE, HELI_MIN_MONEY, ENG_BASE, ENG_MORE, ENG_MORE_FOBS, TRUCK_QUEUE_MAX, TRAIN_PER_THINK, SAVE_DEFICIT, SAVE_STEEL_DEFICIT, COUNTER_ARMOR_W, TANK_MIN_SHARE, UPGRADE_QUEUE, UPGRADE_LEAN_MUL, CLUSTER_R } from '../../data/ai.js';
 import { dist, unitVec, mainCluster } from './util.js';
 
 export const produceMethods = {
@@ -425,7 +425,7 @@ export const produceMethods = {
       (a, b) => items[a].tier - items[b].tier || UPGRADES.indexOf(items[a].lane) - UPGRADES.indexOf(items[b].lane),
     );
     let key = open[0];
-    for (const u of UNLOCK_ORDER) {
+    for (const u of this.unlockOrder()) { // Persönlichkeit (STYLE) kann Einheiten vorziehen
       if (unitSoon(g, t, u)) continue;
       const goal = items[RESEARCH.unitReq[u]];
       const step = open.find((k) => items[k].lane === goal.lane && items[k].tier <= goal.tier); // nächster Schritt im Ast zur Einheit

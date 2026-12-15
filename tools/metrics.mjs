@@ -8,7 +8,8 @@
 //
 // Aufruf (im Repo-Wurzelordner):  npm run metrics                 vergleichen (Exit-Code 1 nur bei Ausfall)
 //                                  npm run metrics -- --update     Referenzwerte neu setzen (nach gewollten Änderungen an KI oder Wirtschaft)
-//   Weitere Läufe (ohne Referenzvergleich, Paket AISTR): --ki easy,normal (Schwierigkeit Blau,Rot), --seeds 1,2,3, --min 25.
+//   Weitere Läufe (ohne Referenzvergleich, Paket AISTR): --ki easy,normal (Schwierigkeit Blau,Rot), --seeds 1,2,3, --min 25,
+//   --stil aggressor,defender (Persönlichkeit Blau,Rot, Paket STYLE; sonst je Seed gezogen); dazu eine Zeile „Stil“ über alle Seeds.
 //   Dazu je Seed die Strategie-Kennzahlen: Zielwechsel, Anteil Spielzeit je Ziel (E ausbauen, W Wirtschaft, F Forschung, L Luft,
 //   A Angriff, V verteidigen), Wellen (davon auf eine FOB), Sieger und Ende (Spielzeit) bzw. „offen“.
 // Läuft in der CI nach npm test; von Hand bei Paketen, die KI, Stadt-Wirtschaft oder Kampf ändern. Je Seed ein Worker (parallel).
@@ -35,14 +36,17 @@ export const COVER = { units: 'Einheit', buildings: 'Gebäude', kinds: 'Stadtzel
 const NOISY = new Set(['kills', 'points']);
 
 /** Ein Lauf: Kennzahlen je Team. Läuft im Worker (oder direkt, z. B. in Tests). */
-export async function runSeed(seed, minutes = MINUTES, ki = ['normal', 'normal']) {
+export async function runSeed(seed, minutes = MINUTES, ki = ['normal', 'normal'], stil = null) {
   const { Game } = await import('../js/game/game.js');
   const { AI } = await import('../js/ai/ai.js');
   const { KINDS } = await import('../js/data/citykinds.js');
   const g = new Game({ seed, ...OPTS });
-  const ais = [new AI(g, 0, ki[0]), new AI(g, 1, ki[1])];
+  const { UNITS } = await import('../js/data/units.js');
+  const ais = [new AI(g, 0, ki[0], stil?.[0] ?? null), new AI(g, 1, ki[1], stil?.[1] ?? null)];
   // Strategie-Kennzahlen (Paket AISTR): nur beobachtet, nicht im Spielzustand
-  const strat = [0, 1].map(() => ({ switches: 0, goals: {}, waves: 0, fobWaves: 0, last: null, lastWave: 0, fobAt: null }));
+  const strat = [0, 1].map(() => ({ switches: 0, goals: {}, waves: 0, fobWaves: 0, last: null, lastWave: 0, fobAt: null, firstWave: null }));
+  // Persönlichkeit (Paket STYLE): Geldwert neu gesehener Einheiten (Luft/alle, ohne Startaufstellung)
+  const made = [0, 1].map(() => ({ ids: new Set(), air: 0, all: 0 }));
   let endTime = null;
   const peak = [0, 1].map(() => ({ houses: 0, storms: 0, workRoutes: 0, airDef: 0 }));
   // KI-Abdeckung: was die KI dieser Partie nutzt (Einheiten, fertige Gebäude, Stadtzellenarten, Befehle über game.issue)
@@ -65,6 +69,7 @@ export async function runSeed(seed, minutes = MINUTES, ki = ['normal', 'normal']
       if (a.lastWave !== st.lastWave) {
         st.lastWave = a.lastWave;
         st.waves++;
+        if (st.firstWave === null) st.firstWave = Math.round(g.time);
       }
       const fobAt = a.strat?.fobWaveAt ?? null; // Wellen auf eine gegnerische FOB (eigene Sperrzeit)
       if (fobAt !== st.fobAt) {
@@ -79,6 +84,15 @@ export async function runSeed(seed, minutes = MINUTES, ki = ['normal', 'normal']
     }
     if (k % 50 !== 0) continue; // alle 5 s Spielzeit: Höchstwerte
     for (const u of g.units) if (u.alive) seen.units.add(u.type);
+    for (const u of g.units) {
+      const m = made[u.team];
+      if (!m || !u.alive || m.ids.has(u.id)) continue;
+      m.ids.add(u.id);
+      if (k === 0) continue; // Startaufstellung
+      const v = UNITS[u.type].cost.money || 0;
+      m.all += v;
+      if (UNITS[u.type].air) m.air += v;
+    }
     for (const b of g.buildings) if (b.alive && b.built) seen.buildings.add(b.type);
     for (const c of g.city ?? []) if (c) for (const id of new Set(c.kind)) if (id > 0) seen.kinds.add(KINDS[id - 1]);
     for (let t = 0; t < 2; t++) {
@@ -112,6 +126,7 @@ export async function runSeed(seed, minutes = MINUTES, ki = ['normal', 'normal']
       ...peak[t],
       points: Math.round(g.teams[t].points),
       strat: { switches: strat[t].switches, goals: strat[t].goals, waves: strat[t].waves, fobWaves: strat[t].fobWaves },
+      style: { profile: ais[t].profile, firstWave: strat[t].firstWave, air: made[t].all ? made[t].air / made[t].all : 0, tech: g.teams[t].tech?.done.length ?? 0 },
       ...(t === 0 ? { end: { winner: g.winner, time: endTime === null ? null : Math.round(endTime) } } : {}),
       ...(t === 0 ? { cover } : {}), // Abdeckung je Partie (beide KIs zusammen), nur bei Team 0
     };
@@ -191,21 +206,52 @@ const stratLine = (seed, v) => {
   return `  Strategie ${seed}: Blau ${team(0)} | Rot ${team(1)} | ${end}`;
 };
 
+/**
+ * Persönlichkeits-Kennzahlen (Paket STYLE) über alle Seeds und beide Teams: Zielanteile, erste Welle (Median s), Wellen je Partie,
+ * Luftanteil am Geldwert neuer Einheiten, Forschungen je Partie, Persönlichkeiten.
+ */
+export function styleSummary(results, seeds) {
+  const rows = seeds.flatMap((s) => [0, 1].map((t) => results[s][t]));
+  const goals = {};
+  let all = 0;
+  for (const r of rows) for (const [k, x] of Object.entries(r.strat.goals)) {
+    goals[k] = (goals[k] ?? 0) + x;
+    all += x;
+  }
+  const first = rows.map((r) => r.style.firstWave ?? Infinity).sort((a, b) => a - b);
+  const mid = first[Math.floor(first.length / 2)];
+  const mean = (f) => rows.reduce((a, r) => a + f(r), 0) / rows.length;
+  const styles = {};
+  for (const r of rows) styles[r.style.profile] = (styles[r.style.profile] ?? 0) + 1;
+  return {
+    goals: Object.fromEntries(Object.entries(goals).map(([k, x]) => [k, x / (all || 1)])),
+    firstWave: mid, waves: mean((r) => r.strat.waves), air: mean((r) => r.style.air), tech: mean((r) => r.style.tech), styles,
+  };
+}
+
+const styleLine = (results, seeds) => {
+  const m = styleSummary(results, seeds);
+  const share = Object.entries(m.goals).sort((a, b) => b[1] - a[1]).map(([k, x]) => `${GOAL_SHORT[k] ?? k}${Math.round(100 * x)}`).join(' ');
+  const st = Object.entries(m.styles).map(([k, n]) => `${k} ${n}`).join(', ');
+  return `Stil: Ziele ${share} · erste Welle ${Number.isFinite(m.firstWave) ? m.firstWave + ' s' : 'keine'} · Wellen ${m.waves.toFixed(1)} · Luft ${Math.round(100 * m.air)} % · Forschung ${m.tech.toFixed(1)} · ${st}`;
+};
+
 const line = (seed, v) =>
   `Seed ${seed}: ` + Object.keys(KEYS).map((k) => `${KEYS[k]} ${v[0][k]}/${v[1][k]}`).join(' · ');
 
 if (!isMainThread) {
-  runSeed(workerData.seed, workerData.minutes, workerData.ki).then((v) => parentPort.postMessage(v));
+  runSeed(workerData.seed, workerData.minutes, workerData.ki, workerData.stil).then((v) => parentPort.postMessage(v));
 } else if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const arg = (k) => {
     const i = process.argv.indexOf(`--${k}`);
     return i > 0 ? process.argv[i + 1] : null;
   };
   const ki = arg('ki') ? arg('ki').split(',') : ['normal', 'normal'];
+  const stil = arg('stil') ? arg('stil').split(',') : null; // Persönlichkeit Blau,Rot (Paket STYLE), sonst gezogen
   const seeds = arg('seeds') ? arg('seeds').split(',').map(Number) : SEEDS;
   const minutes = arg('min') ? Number(arg('min')) : MINUTES;
   // Eigener Lauf (andere Schwierigkeit, Seeds oder Dauer): nur ausgeben, kein Vergleich mit der Referenz, kein --update
-  const custom = !!(arg('ki') || arg('seeds') || arg('min'));
+  const custom = !!(arg('ki') || arg('seeds') || arg('min') || stil);
   const update = !custom && process.argv.includes('--update');
   const t0 = Date.now();
   const n = Math.max(1, Math.min(seeds.length, cpus().length));
@@ -216,7 +262,7 @@ if (!isMainThread) {
       while (queue.length) {
         const seed = queue.shift();
         results[seed] = await new Promise((resolve, reject) => {
-          const w = new Worker(fileURLToPath(import.meta.url), { workerData: { seed, minutes, ki } });
+          const w = new Worker(fileURLToPath(import.meta.url), { workerData: { seed, minutes, ki, stil } });
           w.once('message', resolve);
           w.once('error', reject);
         });
@@ -232,6 +278,7 @@ if (!isMainThread) {
     console.log(line('Summe', sumSeeds(results, seeds)).replace('Seed Summe', 'Summe'));
     const wins = [0, 1].map((t) => seeds.filter((x) => results[x][0].end?.winner === t).length);
     console.log(`Siege Blau/Rot: ${wins[0]}/${wins[1]}, offen ${seeds.length - wins[0] - wins[1]}`);
+    console.log(styleLine(results, seeds));
   } else if (update) {
     writeFileSync(REF, JSON.stringify(results, null, 1) + '\n');
     console.log('Referenzwerte gesetzt: tools/metrics-ref.json');

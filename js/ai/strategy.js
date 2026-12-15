@@ -9,7 +9,8 @@ import {
   STRAT_DIFFS, STRAT_EVERY, STRAT_HOLD, STRAT_MARGIN, STRAT_JITTER, STRAT_START, STRAT_PRIO_MIN, STRAT_PRIO_MAX, STRAT_EARLY,
   STRAT_RICH, STRAT_TECH_EVERY, STRAT_CITY_PER_S, STRAT_AIR_ARMOR, STRAT_AIR_AA, STRAT_STRONG, STRAT_FOB_RANGE, STRAT_EXPAND,
   STRAT_ECONOMY, STRAT_TECH, STRAT_AIR, STRAT_ATTACK, STRAT_DEFEND,
-  STRAT_FOB_GUARD_R, STRAT_FOB_ODDS, STRAT_FOB_NEED, STRAT_FOB_DIFFS, STRAT_FOB_ZONE_ODDS, STRAT_FOB_EVERY, THREAT_PER_UNIT,
+  STYLE_KEYS, STYLE_AGGRESSOR, STYLE_DEFENDER, STYLE_ECONOMIST, STYLE_TECHNOLOGIST, STYLE_AIRFORCE, STYLE_OPPORTUNIST,
+  STRAT_FOB_GUARD_R, STRAT_FOB_ODDS, STRAT_FOB_NEED, STRAT_FOB_DIFFS, STRAT_FOB_ZONE_ODDS, STRAT_FOB_EVERY, THREAT_PER_UNIT, UNLOCK_ORDER,
 } from '../data/ai.js';
 import { standsOf } from '../game/aircraft.js';
 import { dist } from './army/util.js';
@@ -17,12 +18,43 @@ import { dist } from './army/util.js';
 /** Reihenfolge der Ziele: bei Gleichstand gewinnt das frühere (feste Reihenfolge, deterministisch). */
 export const STRAT_GOAL_KEYS = ['defend', 'attack', 'expand', 'economy', 'tech', 'air'];
 /** Bereiche der Prioritäten in fester Reihenfolge (ai.stateValue). */
-const STRAT_PRIO_KEYS = ['attack', 'reserve', 'fob', 'defense', 'research', 'air', 'city', 'train'];
+const STRAT_PRIO_KEYS = ['attack', 'reserve', 'fob', 'defense', 'research', 'air', 'city', 'train', 'fleet'];
 
-/** Profile: je Ziel Gewichte (w) und Faktoren (p). Heute nur `default`; STYLE ergänzt weitere aus js/data/ai.js. */
-const STRAT_PROFILES = {
-  default: { expand: STRAT_EXPAND, economy: STRAT_ECONOMY, tech: STRAT_TECH, air: STRAT_AIR, attack: STRAT_ATTACK, defend: STRAT_DEFEND },
+/** Profil default (AISTR): je Ziel Gewichte (w) und Faktoren (p). Gilt für Spielstände ohne Persönlichkeit. */
+const DEFAULT_PROFILE = { expand: STRAT_EXPAND, economy: STRAT_ECONOMY, tech: STRAT_TECH, air: STRAT_AIR, attack: STRAT_ATTACK, defend: STRAT_DEFEND };
+
+/**
+ * Persönlichkeit (Paket STYLE) als volles Profil: je Ziel die Gewichte und Faktoren von default, ersetzt durch die der Persönlichkeit;
+ * die Faktoren `all` gelten in jedem Ziel zusätzlich (multipliziert). Für alle Persönlichkeiten gleich, keine Logik je Persönlichkeit.
+ */
+export function styleProfile(style) {
+  const all = style.all ?? {};
+  const out = {};
+  for (const k of STRAT_GOAL_KEYS) {
+    const w = { ...DEFAULT_PROFILE[k].w, ...style[k]?.w };
+    const p = { ...DEFAULT_PROFILE[k].p, ...style[k]?.p };
+    for (const [m, f] of Object.entries(all)) p[m] = (p[m] ?? 1) * f;
+    out[k] = { w, p };
+  }
+  if (style.first) out.first = style.first;
+  return out;
+}
+
+const STYLES = {
+  aggressor: STYLE_AGGRESSOR, defender: STYLE_DEFENDER, economist: STYLE_ECONOMIST, technologist: STYLE_TECHNOLOGIST, airforce: STYLE_AIRFORCE, opportunist: STYLE_OPPORTUNIST,
 };
+/** Profile: default (AISTR) und je Persönlichkeit aus STYLE_KEYS (js/data/ai.js). */
+const STRAT_PROFILES = { default: DEFAULT_PROFILE, ...Object.fromEntries(STYLE_KEYS.map((k) => [k, styleProfile(STYLES[k])])) };
+
+/**
+ * Persönlichkeit einer neuen KI (Paket STYLE): mit Strategie ein Zug aus game.rng (je Seed gleich, auch beim Abspielen, deshalb auch dann,
+ * wenn `given` sie vorgibt: Replay-Start, Messläufe); ohne Strategie `default` ohne Zug (Leicht bleibt bitgleich).
+ */
+export function pickStyle(game, strategy, given = null) {
+  if (!strategy) return 'default';
+  const drawn = STYLE_KEYS[Math.floor(game.rng.next() * STYLE_KEYS.length)];
+  return STRAT_PROFILES[given] ? given : drawn;
+}
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const value = (u) => UNITS[u.type].cost.money || 0;
@@ -43,9 +75,15 @@ export const strategyMethods = {
     return this.strat?.prio?.[key] ?? 1;
   },
 
-  /** Profil (Gewichte und Faktoren) dieser KI; heute immer `default`, STYLE liefert weitere. */
+  /** Profil (Gewichte und Faktoren) dieser KI: ihre Persönlichkeit (STYLE) oder `default`. */
   stratProfile() {
     return STRAT_PROFILES[this.profile] ?? STRAT_PROFILES.default;
+  },
+
+  /** Reihenfolge, in der die Forschung Einheiten freischaltet: zuerst die der Persönlichkeit (`first`), dann UNLOCK_ORDER. */
+  unlockOrder() {
+    const first = this.stratProfile().first;
+    return first ? [...new Set([...first, ...UNLOCK_ORDER])] : UNLOCK_ORDER;
   },
 
   /** Merkmale der Lage, je 0 … 1 (Gewichte in STRAT_PROFILES). Nur eigene Sicht und öffentliche Daten. */

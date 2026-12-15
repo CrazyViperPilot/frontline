@@ -80,7 +80,7 @@ export const airMethods = {
     const g = this.game;
     this.saveForGunship = false;
     this.cityMem.gunSave = false;
-    const want = GUNSHIPS[this.difficulty] ?? 0;
+    const want = Math.round((GUNSHIPS[this.difficulty] ?? 0) * this.prio('fleet')); // Persönlichkeit Luftwaffe (STYLE): mehr
     if (!want || (s.combat?.length ?? 0) < GUN_FROM) {
       this.gunSaveSince = null;
       return;
@@ -125,7 +125,7 @@ export const airMethods = {
 
   /** Wie viele Kampfhubschrauber fehlen noch (0, solange Armee unter GUN_FROM oder Schwierigkeit keine will)? */
   gunshipsMissing(s) {
-    const want = GUNSHIPS[this.difficulty] ?? 0;
+    const want = Math.round((GUNSHIPS[this.difficulty] ?? 0) * this.prio('fleet')); // Persönlichkeit Luftwaffe (STYLE): mehr
     if (!want || (s.combat?.length ?? 0) < GUN_FROM) return 0;
     const have = s.units.filter((u) => u.type === 'gunship').length + this.queued(s, 'gunship');
     return Math.max(0, want - have);
@@ -199,7 +199,7 @@ export const airMethods = {
     if (flip.length) g.issue(t, { type: 'scramble', ids: flip.map((u) => u.id), on: alert });
     const fighters = jets.filter((u) => !u.def.highAlt && !(u.def.seats > 0)); // U-2 (recon) und C-130 (paratroops) nicht mitzählen
     const queuedFighters = ports.flatMap((p) => p.queue.map((e) => e.unit ?? e)).filter((ty) => !UNITS[ty].highAlt && !(UNITS[ty].seats > 0));
-    const want = CITY.ai.jets[this.difficulty] ?? CITY.ai.jets.normal;
+    const want = Math.round((CITY.ai.jets[this.difficulty] ?? CITY.ai.jets.normal) * this.prio('fleet')); // Persönlichkeit Luftwaffe (STYLE): mehr Jets
     const total = fighters.length + queuedFighters.length;
     const f22Have = fighters.filter((u) => u.type === 'f22').length + queuedFighters.filter((ty) => ty === 'f22').length;
     const money = g.teams[t].res.money;

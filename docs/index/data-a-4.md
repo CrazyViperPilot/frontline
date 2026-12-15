@@ -123,7 +123,6 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - STYLE_AGGRESSOR – Aggressor: greift früh und oft an, kleine Reserve
 - STYLE_DEFENDER – Verteidiger: hohe Wellenschwelle, große Reserve, Festung früh
 - STYLE_ECONOMIST – Ökonom: Stadt zuerst, bildet weniger aus
-- STYLE_TECHNOLOGIST – Technologe: forscht früh und mit kleiner Reserve
+- STYLE_TECHNOLOGIST – Technologe: forscht früh und mit kleiner Reserve (im Ziel Forschung ×2; mehr in…
 - STYLE_AIRFORCE – Luftwaffe: doppelt so viele Jets und Kampfhubschrauber
 - STYLE_OPPORTUNIST – Opportunist: folgt der Lage, schlägt bei Überlegenheit zu
-- STRAT_FOB_DIFFS – Wellenziel gegnerische FOB (Klassisch, Stufen STRAT_FOB_DIFFS; Daniel 2026-12-1…

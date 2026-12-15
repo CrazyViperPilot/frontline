@@ -3,6 +3,7 @@
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/data/`. Pfade relativ zu `js/data/`.
 
 ## ai.js (Fortsetzung)
+- STRAT_FOB_DIFFS – Wellenziel gegnerische FOB (Klassisch, Stufen STRAT_FOB_DIFFS; Daniel 2026-12-1…
 - STRAT_FOB_ZONE_ODDS – Überzahl in der Zone (eigene ÷ stärkstes anderes Team), ab der eine Welle auf e…
 - STRAT_FOB_RANGE – px: höchstens so weit von der Zone steht eine FOB, die Wellenziel werden kann
 - STRAT_FOB_GUARD_R – px: gesehene Gegner so nah an der FOB zählen als ihre Besatzung

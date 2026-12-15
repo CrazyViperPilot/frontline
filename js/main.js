@@ -941,8 +941,10 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && session && !session.loop.paused && !session.playback) saveNow(session);
 });
 
+// Offline (PWA): Dieses Modul wartet oben auf three.js (await import); bis hierher ist das load-Ereignis meist schon vorbei, dann
+// sofort registrieren (sonst blieb der Service Worker aus und das Spiel startete offline nicht, Befund QA)
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  });
+  const registerSw = () => navigator.serviceWorker.register('./sw.js').catch(() => {});
+  if (document.readyState === 'complete') registerSw();
+  else window.addEventListener('load', registerSw);
 }

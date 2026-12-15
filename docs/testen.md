@@ -25,6 +25,7 @@ npm run smoke                     # Browser-Rundgang (Playwright): Start in 3D, 
                                   #   auch in der CI (Workflow „KI-Partien“, Job „Browser-Rundgang“): rot nur bei Browserfehlern oder stehendem Spiel
 npm run smoke -- --device all     # dasselbe als desktop, tablet (iPad quer, Tippen) und phone (Android quer); einzeln: --device phone
 npm run smoke -- --long 30        # langer Lauf: 30 Spielminuten bei 10× Tempo, beide Seiten KI, Kamera über Basis/Front/Städte in 3D; meldet Browserfehler und Einfrieren
+node tools/smoke-pwa.mjs          # Offline (PWA): Service Worker aktiv, alle ASSETS im Cache, ohne Netz neu laden und Partie starten (--device phone)
 node tools/unitpreview.mjs f22    # Einheiten-Modelle in 3D (8 Richtungen, steil, Spielgröße) neben f16 und tank: .preview/units.png (Rezept docs/rezept-einheiten.md; --gemalt: Rückfall)
 node tools/propspreview.mjs       # Props der Karte (Zäune, Mauern) in 3D: Sommer/Winter, gedreht, steil, Zoom 3 und 1,6, neben Panzer und Soldaten: .preview/props.png (--gemalt: Rückfall)
 npm run release                   # Versionen vergeben, Symbol-Index und PRD-Tabellen neu erzeugen (nur beim Zusammenführen auf main)

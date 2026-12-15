@@ -1,1 +1,0 @@
-**Grafik-Feinabstimmung** (§18 Bildsprache, nur Bild): Abendrot und Mondlicht färben Einheiten weniger ein (Teamfarben nachts und abends besser getrennt), Mündungsfeuer und Explosionen brennen auf Detailstufe „Niedrig“ nicht mehr zu gelben Scheiben aus (`BALANCE.lights3d.flash.spotK`).

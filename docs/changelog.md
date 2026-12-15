@@ -3,6 +3,7 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
+- v5.444: **Grafik-Feinabstimmung** (§18 Bildsprache, nur Bild): Abendrot und Mondlicht färben Einheiten weniger ein (Teamfarben nachts und abends besser getrennt), Mündungsfeuer und Explosionen brennen auf Detailstufe „Niedrig“ nicht mehr zu gelben Scheiben aus (`BALANCE.lights3d.flash.spotK`). Cache v446.
 - v5.443: **Vertrauensgrenze der Kontowirtschaft:** Hilfe, Startmenü und Spielstatistik erklären, was das Start-Token schützt und dass Kassenendstand und Ergebnisse aus dem Browser stammen. Cache v445.
 - v5.442: **Stadt-KI ohne Spitzen** (§15 „Stadt-KI“, nur Rechenzeit, Spielverlauf unverändert): Die Platzsuche des Güterbahnhofs rechnet jede Zelle nur einmal je Aufruf, und die Feindnähe-Karte (`enemyNear`) wird je Spielschritt als Zeilenbereiche gestempelt und ohne Zeichenkette geprüft; im Test Seed 7 (10 min, Eroberung) entfallen die vier reproduzierbaren KI-Spitzen über 16,7 ms (vorher 21–59 ms, jetzt höchstens 13 ms). Cache v444.
 - v5.441: **Gebäude und Stadt:** Patina an Fassaden und Fenstern, klarere Ziegel- und Blechdächer, natürliche Grundstücke und Winterlaub. Cache v443.

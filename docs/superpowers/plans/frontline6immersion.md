@@ -1,6 +1,6 @@
 # frontline6immersion – Frontline 6.0 / Immersive Warfare
 
-Stand: 2026-12-15 (TRUST freigegeben) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (19/23 fertig; FRONT entfällt).
+Stand: 2026-12-15 (GRADE integriert) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (19/23 fertig; FRONT entfällt).
 Dieser Plan ist keine Implementierungsfreigabe für einzelne Features. Daniel startet die Pakete ausdrücklich. Bestehende geparkte Ideen bleiben bis dahin geparkt.
 
 ## Ziel und Grenzen
@@ -38,7 +38,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | GLB | 2 | Vorhandenen GLB-Piloten bewerten | ART | Sonnet | S | FERTIG | Antigravity, Entwurf/Abnahme / Branch antigravity/glb / 2026-12-14 | v5.436 · [Prüfnachweis](#glb-prüfnachweis) · 4 Vergleichsfotos `glb-…` · Daniel entscheidet **(c) Pilot entfernen (No-Go)**; `?modelle=glb`, `heavytank.js`, `meshunit.js`, `glb2mesh.mjs` und Tests entfernt |
 | GRP | 2 | Persistente Verbände | UX, WORK, REPLAY | Sonnet | L | FERTIG | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/admiring-planck-et2sos / 2026-12-13 | [Entwurf](../specs/frontline6-grp.md), [PRD §8b](../../prd/verbaende.md); Verbände im Spielzustand, 7 Befehle, Verbandsleiste und -karte v5.431; Golden/metrics/econ zahlengleich; von Daniel freigegeben 2026-12-13 |
 | AISTR | 2 | Strategische KI-Ebene | AIREF, UX, WORK, REPLAY | Opus + Sonnet | L | FERTIG | Claude Code, Umsetzung / claude/friendly-gauss-bogjhi / 2026-12-14 | [Prüfnachweis](#aistr-prüfnachweis) · Duell 20/40 wie alt · Daniel gibt frei 2026-12-14 |
-| GRADE | 3 | Grafik-Feinabstimmung | GEO, BLD, MAT, FX | Sonnet | M | OFFEN | — | — |
+| GRADE | 3 | Grafik-Feinabstimmung | GEO, BLD, MAT, FX | Sonnet | M | WARTET | Claude Code, Umsetzung / claude/grade / 2026-12-15 | v5.444 · df7e494 · [GRADE-Prüfnachweis](#grade-prüfnachweis) · 6 Bilder `grade-…` · bench3d zahlengleich · Daniels Freigabe offen |
 | CITYPERF | 3 | Stadt-KI-Spitzen senken | AISTR | Sonnet | S | FERTIG | Claude Code, Umsetzung / claude/cityperf / 2026-12-15 | v5.442 · 932aa5d · [Prüfnachweis](#cityperf-prüfnachweis) · KI-Spitzen Eroberung 4 → 0, sicherer Höchstwert 34,1 → 13,0 ms · Prüfsummen, metrics, econ gleich · Daniel gibt frei 2026-12-15 |
 | AUTO | 3 | Optionale Routineautomatisierung | GRP | Sonnet | L | FERTIG | Codex, Entwurf und Umsetzung / Branch codex/auto / 2026-12-14 | v5.435 · [Entwurf](../specs/frontline6-auto.md) · [Prüfnachweis](#auto-prüfnachweis) · Daniel gibt AUTO am 2026-12-14 frei |
 | ZOOM | 3 | Strategische Zoomstufen | GRP, UX | Sonnet | M | FERTIG | Codex, Entwurf und Umsetzung / codex/zoom / 2026-12-14 | [Entwurf](../specs/frontline6-zoom.md) · [Prüfnachweis](#zoom-prüfnachweis) · von Daniel auf Geräten freigegeben 2026-12-14 · Überarbeitung nach Frontline 6 vorgemerkt (ideen.md) |
@@ -218,6 +218,7 @@ flowchart TD
 ## Fortschrittsprotokoll
 | Datum | Paket | Änderung | Modell / Agent | Commit / Nachweis |
 |---|---|---|---|---|
+| 2026-12-15 | GRADE | Feinabstimmung auf der ART-Licht-Basis: Abendrot und Mondlicht färben weniger (`MOODS.evening.mult`, `night.mult`, `post3d.mood.evening/night`), Gefechtslicht-Flecken gedämpft (`lights3d.flash.spotK`, Detailstufe „Niedrig“ ohne ausgebrannte Scheiben). Teamabstand nachts auf „Hoch“ +60 %, `bench3d` in allen Zeilen zahlengleich. Fotowerkzeug `tools/gradeshots.mjs`. WARTET auf Daniels Sicht- und Geräteprüfung. | Claude Code, Umsetzung | v5.444 · df7e494 · npm test 1518 grün · Smoke 7 Geräte 63/63 · [GRADE-Prüfnachweis](#grade-prüfnachweis) |
 | 2026-12-15 | TRUST | Daniel gibt die Prüfung der Vertrauensgrenze der Kontowirtschaft frei → FERTIG. | Daniel / eingetragen von Codex | v5.443 · a1dbf6d9 · [TRUST-Prüfnachweis](#trust-prüfnachweis) |
 | 2026-12-15 | TRUST | Vertrauensgrenze der Konto-Kasse und der Partie-Infos dokumentiert, Token-Ablehnungen getestet, Texte in Hilfe, Startmenü und Spielstatistik präzisiert. WARTET auf Daniels Freigabe. | Codex, Umsetzung und Abnahme | v5.443 · 48708d1e · npm test 1525 grün · [TRUST-Prüfnachweis](#trust-prüfnachweis) |
 | 2026-12-15 | CITYPERF | Daniel gibt die Senkung der Stadt-KI-Spitzen frei → FERTIG. | Daniel / eingetragen von Claude Code | v5.442 · 932aa5d · [CITYPERF-Prüfnachweis](#cityperf-prüfnachweis) |
@@ -516,3 +517,14 @@ Spielschritte über 16,7 ms: 0 in allen Läufen (vorher wie nachher; Schritt 1 m
 - **Grenze:** Der Server begrenzt den gemeldeten numerischen Kassenendstand auf 0 bis 5000 Geld und den Zuwachs auf 3000 je Wertung. Mit einem eigenen gültigen Token kann ein manipulierter Browser einen falschen Endstand und gültig formatierte Ergebnisdaten melden. Das folgt aus dem Handler und der Formatprüfung. Der Server simuliert die Partie nicht. Ungültige Statistikfelder werden `null`, wie die Tests zu `match_game_info` zeigen.
 - **Anzeige:** `git grep` nach „geprüft“, „verifiziert“ und `verified` in den Quelltexten für Spiel und Website ergab keine entsprechende Auszeichnung von Partieergebnissen. Hilfe, Startmenü und „Meine Spiele“ erklären die Herkunft der Angaben. Die Rangliste steht als Idee in `docs/prd/ideen.md`.
 - **Verifikation:** PHP-Syntax und Gleichheit der ausführbaren PHP-Tokens vor und nach der Änderung geprüft. `npm test` für die Integration von v5.443: 1525 bestanden, 0 fehlgeschlagen, 0 übersprungen. Die neuen Ablehnungstests verwenden eine PDO-Attrappe. Die MariaDB-Abläufe wurden für dieses Paket nicht erneut ausgeführt.
+
+### GRADE-Prüfnachweis
+
+Integriert mit v5.444. Ausführliche Tabellen, Bilder und offene Punkte: [GRADE-Vergleich](frontline6immersion-references/grade-pruefnachweis.md).
+
+- **Geändert** (nur Daten und ein Faktor): `MOODS.evening.mult` `[255,222,188]` → `[255,230,205]`, `MOODS.night.mult` `[176,192,236]` → `[188,200,238]`, `post3d.mood.evening` (`hazeK 0,30`, `sat 1,10`, `warm +0,03`), `post3d.mood.night` (`sat 1,08`, `warm 0`, `contrast 0,10`), neu `lights3d.flash.spotK 0,65` (`lights3d.js`). `post3d.js`, Tonkurve, Bloom, Nebel und `emit` unverändert; Schnee und Nachtfenster zeigten keine ausgefressenen Flächen (höchstens 0,02 % über 0,95).
+- **Fotos:** `tools/gradeshots.mjs`, Seed 7, Gefecht mit Gebäuden und Effekten, Teamreihe mit vier Teams, Einschläge; 6 Stimmungen, Desktop `high`/`mid`/`low` und Telefon; je 50 Fotos vorher (Stand 6f0c6c7) und nachher in `.smoke/grade/` (nicht im Repository), 6 Vorher/Nachher-Ausschnitte `grade-…` im Referenzordner (jetzt etwa 9,5 MiB).
+- **Lesbarkeit:** kleinster Teamabstand der Panzerfarben nachts auf „Hoch“ 0,032 → 0,052, abends 0,037 → 0,042, übrige Stimmungen im Rauschen (±0,01); auf „Niedrig“ keine gelben Scheiben mehr bei Einschlägen (Abend).
+- **Leistung:** `bench3d --frames 30 --json` (`--shadows high` und `mid`): Draw, Schatten-Draw, Dreiecke, S-Dreiecke, Ecken, Bytes und Uploads in allen 20 Zeilen beider Läufe gleich; Zeitsumme vorher 100,7 bis 115,9 ms, nachher 100,9 bis 112,0 ms (Rauschen). Detailstufe „Niedrig“ nicht teurer.
+- **Tests:** `npm test` 1518 bestanden, 0 fehlgeschlagen; `npm run test:quick` 45 grün; `npm run smoke -- --device all` 63 von 63 Schritten auf 7 Geräten, Exit 0, keine Konsolenfehler. Golden in `npm test` grün; `metrics` und `econ` nicht neu gemessen, weil keine Datei der Simulation geändert wurde.
+- **Offen:** Daniels Sicht- und Geräteprüfung (Baseline §7); Umfeldkontrast einzelner Panzer bei Regen und auf „Niedrig“ nachts bleibt schwach (Wetterschleier und Fahrzeuglack, nicht im Umfang von GRADE); auf dem Telefon quer deckt die Leiste A–P Einheiten im oberen Bilddrittel (UI).

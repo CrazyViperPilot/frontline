@@ -1,6 +1,6 @@
 # frontline6immersion – Frontline 6.0 / Immersive Warfare
 
-Stand: 2026-12-15 (BLD freigegeben) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (15/23 fertig; FRONT entfällt).
+Stand: 2026-12-15 (BLD freigegeben) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (16/23 fertig; FRONT entfällt).
 Dieser Plan ist keine Implementierungsfreigabe für einzelne Features. Daniel startet die Pakete ausdrücklich. Bestehende geparkte Ideen bleiben bis dahin geparkt.
 
 ## Ziel und Grenzen
@@ -39,7 +39,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | GRP | 2 | Persistente Verbände | UX, WORK, REPLAY | Sonnet | L | FERTIG | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/admiring-planck-et2sos / 2026-12-13 | [Entwurf](../specs/frontline6-grp.md), [PRD §8b](../../prd/verbaende.md); Verbände im Spielzustand, 7 Befehle, Verbandsleiste und -karte v5.431; Golden/metrics/econ zahlengleich; von Daniel freigegeben 2026-12-13 |
 | AISTR | 2 | Strategische KI-Ebene | AIREF, UX, WORK, REPLAY | Opus + Sonnet | L | FERTIG | Claude Code, Umsetzung / claude/friendly-gauss-bogjhi / 2026-12-14 | [Prüfnachweis](#aistr-prüfnachweis) · Duell 20/40 wie alt · Daniel gibt frei 2026-12-14 |
 | GRADE | 3 | Grafik-Feinabstimmung | GEO, BLD, MAT, FX | Sonnet | M | OFFEN | — | — |
-| CITYPERF | 3 | Stadt-KI-Spitzen senken | AISTR | Sonnet | S | OFFEN | — | — |
+| CITYPERF | 3 | Stadt-KI-Spitzen senken | AISTR | Sonnet | S | WARTET | Claude Code, Umsetzung / claude/cityperf / 2026-12-15 | v5.442 · [Prüfnachweis](#cityperf-prüfnachweis) · KI-Spitzen Eroberung 4 → 0, sicherer Höchstwert 34,1 → 13,0 ms · Prüfsummen, metrics, econ gleich · wartet auf Daniels Freigabe |
 | AUTO | 3 | Optionale Routineautomatisierung | GRP | Sonnet | L | FERTIG | Codex, Entwurf und Umsetzung / Branch codex/auto / 2026-12-14 | v5.435 · [Entwurf](../specs/frontline6-auto.md) · [Prüfnachweis](#auto-prüfnachweis) · Daniel gibt AUTO am 2026-12-14 frei |
 | ZOOM | 3 | Strategische Zoomstufen | GRP, UX | Sonnet | M | FERTIG | Codex, Entwurf und Umsetzung / codex/zoom / 2026-12-14 | [Entwurf](../specs/frontline6-zoom.md) · [Prüfnachweis](#zoom-prüfnachweis) · von Daniel auf Geräten freigegeben 2026-12-14 · Überarbeitung nach Frontline 6 vorgemerkt (ideen.md) |
 | STYLE | 3 | KI-Persönlichkeiten | AISTR | Sonnet | M | OFFEN | — | — |
@@ -218,6 +218,7 @@ flowchart TD
 ## Fortschrittsprotokoll
 | Datum | Paket | Änderung | Modell / Agent | Commit / Nachweis |
 |---|---|---|---|---|
+| 2026-12-15 | CITYPERF | Stationssuche der Stadt-KI (`parkSite`) mit Zwischenspeicher je Zelle, Feindnähe-Karte (`enemyNear`) zeilenweise gestempelt und ohne Zeichenkette geprüft; Messwerkzeug `tools/f6-cityperf.mjs`. Die vier reproduzierbaren KI-Spitzen (21–59 ms) entfallen, der sichere Höchstwert sinkt von 34,1 auf 13,0 ms (Eroberung, Seed 7, 10 min); einzelne Ausreißer im Kaltlauf bleiben. Ergebnisse identisch (Prüfsummen 6 Partien, metrics, econ). WARTET auf Daniels Freigabe. | Claude Code, Umsetzung | v5.442 · npm test 1518 grün · [CITYPERF-Prüfnachweis](#cityperf-prüfnachweis) |
 | 2026-12-15 | BLD | Daniel gibt Gebäude und Stadt frei → FERTIG. | Daniel / eingetragen von Claude Code | v5.441 · 92ef6f7e · [BLD-Prüfnachweis](#bld-prüfnachweis) |
 | 2026-12-15 | BLD | Fassadenalterung, unterscheidbare Dächer, Grundstücksrasen und Winterkronen. WARTET auf Daniels Sicht- und Geräteprüfung. | Claude Code, Umsetzung | v5.441 · 38290657 · 1517 Tests grün · [Prüfnachweis](#bld-prüfnachweis) |
 | 2026-12-12 | PLAN | Plan erstellt; keine Implementierung begonnen | GPT-6.2 (Planung) | — |

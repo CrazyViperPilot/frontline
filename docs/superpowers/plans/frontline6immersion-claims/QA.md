@@ -7,4 +7,4 @@
 - Stand: 2026-12-15
 - Schreibdateien (exklusiv): tools/f6-duel.mjs, tools/metrics.mjs, test/qa-*.test.js, docs/changes/qa-*.md, Abschnitt „### QA-Prüfnachweis“ im Plan; js/data/ai.js nur STYLE_*-Gewichte; Blocker-Korrekturen nach Befund
 - Gemeinsame Dateien (nur beim Integrieren): sw.js, docs/testen.md, docs/feature-landkarte.md, Plan frontline6immersion.md
-- Letzte Meldung: Claim angelegt, Prüfungen a–i beginnen.
+- Letzte Meldung: e, f grün; zwei Blocker behoben (Offline-Start, Einheiten-Bildzeit stress 50 → 3 ms); Messläufe a–d, i laufen.

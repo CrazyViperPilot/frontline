@@ -1,1 +1,0 @@
-**KI-Persönlichkeiten** (§10 „Persönlichkeiten“): Jede Computer-KI mit Strategieebene spielt eine von sechs Persönlichkeiten (Aggressor, Verteidiger, Ökonom, Technologe, Luftwaffe, Opportunist), je Seed gleich gezogen und nicht angezeigt; sie verschiebt die Gewichte der Strategieziele, Luftwaffe und Verteidiger forschen zuerst andere Einheiten frei.

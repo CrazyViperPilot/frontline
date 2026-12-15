@@ -1,6 +1,6 @@
 # frontline6immersion – Frontline 6.0 / Immersive Warfare
 
-Stand: 2026-12-15 (GRADE freigegeben) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (20/23 fertig; FRONT entfällt).
+Stand: 2026-12-15 (STYLE freigegeben) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (21/23 fertig; FRONT entfällt).
 Dieser Plan ist keine Implementierungsfreigabe für einzelne Features. Daniel startet die Pakete ausdrücklich. Bestehende geparkte Ideen bleiben bis dahin geparkt.
 
 ## Ziel und Grenzen
@@ -42,7 +42,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | CITYPERF | 3 | Stadt-KI-Spitzen senken | AISTR | Sonnet | S | FERTIG | Claude Code, Umsetzung / claude/cityperf / 2026-12-15 | v5.442 · 932aa5d · [Prüfnachweis](#cityperf-prüfnachweis) · KI-Spitzen Eroberung 4 → 0, sicherer Höchstwert 34,1 → 13,0 ms · Prüfsummen, metrics, econ gleich · Daniel gibt frei 2026-12-15 |
 | AUTO | 3 | Optionale Routineautomatisierung | GRP | Sonnet | L | FERTIG | Codex, Entwurf und Umsetzung / Branch codex/auto / 2026-12-14 | v5.435 · [Entwurf](../specs/frontline6-auto.md) · [Prüfnachweis](#auto-prüfnachweis) · Daniel gibt AUTO am 2026-12-14 frei |
 | ZOOM | 3 | Strategische Zoomstufen | GRP, UX | Sonnet | M | FERTIG | Codex, Entwurf und Umsetzung / codex/zoom / 2026-12-14 | [Entwurf](../specs/frontline6-zoom.md) · [Prüfnachweis](#zoom-prüfnachweis) · von Daniel auf Geräten freigegeben 2026-12-14 · Überarbeitung nach Frontline 6 vorgemerkt (ideen.md) |
-| STYLE | 3 | KI-Persönlichkeiten | AISTR | Sonnet | M | OFFEN | — | — |
+| STYLE | 3 | KI-Persönlichkeiten | AISTR | Sonnet | M | FERTIG | Claude Code, Entwurf/Abnahme und Umsetzung / claude/style / 2026-12-15 | v5.445 · [Prüfnachweis](#style-prüfnachweis) · 6 Persönlichkeiten messbar verschieden · Schwer bleibt ohne Strategie (Duelle 14–19 von 40) · Daniel gibt frei 2026-12-15 |
 | QA | 5 | Integration und Abnahme | ERR, SND, REPLAY, TRUST, WORK, GLB, GRADE, AUTO, STYLE, CITYPERF | Opus + Haiku | L | OFFEN | — | — |
 | REL | 6 | Frontline 6.0 Release | QA | Opus | S | OFFEN | — | — |
 
@@ -218,6 +218,7 @@ flowchart TD
 ## Fortschrittsprotokoll
 | Datum | Paket | Änderung | Modell / Agent | Commit / Nachweis |
 |---|---|---|---|---|
+| 2026-12-15 | STYLE | Sechs KI-Persönlichkeiten (Aggressor, Verteidiger, Ökonom, Technologe, Luftwaffe, Opportunist) als Gewichtssätze der Strategieebene (`STYLE_*` in `js/data/ai.js`), je Seed über `game.rng` gezogen, nicht angezeigt, in Spielstand, Prüfsumme und Replay-Start; messbar verschieden (Zielanteile, erste Welle, Luft, Forschung). Schwer bleibt ohne Strategie: sechs Abstimmungen 14–19 von 40 Duellen, Ziel 20. Leicht und Schwer bitgleich. Golden `play` und metrics-Referenz begründet neu. Daniel gibt frei (2026-12-15) → FERTIG. | Claude Code, Entwurf/Abnahme und Umsetzung | v5.445 · ea16c27 · npm test 1525 grün · [STYLE-Prüfnachweis](#style-prüfnachweis) |
 | 2026-12-15 | GRADE | Daniel gibt die Grafik-Feinabstimmung frei → FERTIG. | Daniel / eingetragen von Claude Code | v5.444 · df7e494 · [GRADE-Prüfnachweis](#grade-prüfnachweis) |
 | 2026-12-15 | GRADE | Feinabstimmung auf der ART-Licht-Basis: Abendrot und Mondlicht färben weniger (`MOODS.evening.mult`, `night.mult`, `post3d.mood.evening/night`), Gefechtslicht-Flecken gedämpft (`lights3d.flash.spotK`, Detailstufe „Niedrig“ ohne ausgebrannte Scheiben). Teamabstand nachts auf „Hoch“ +60 %, `bench3d` in allen Zeilen zahlengleich. Fotowerkzeug `tools/gradeshots.mjs`. WARTET auf Daniels Sicht- und Geräteprüfung. | Claude Code, Umsetzung | v5.444 · df7e494 · npm test 1525 grün · Smoke 7 Geräte 63/63 · [GRADE-Prüfnachweis](#grade-prüfnachweis) |
 | 2026-12-15 | TRUST | Daniel gibt die Prüfung der Vertrauensgrenze der Kontowirtschaft frei → FERTIG. | Daniel / eingetragen von Codex | v5.443 · a1dbf6d9 · [TRUST-Prüfnachweis](#trust-prüfnachweis) |
@@ -529,3 +530,63 @@ Integriert mit v5.444. Ausführliche Tabellen, Bilder und offene Punkte: [GRADE-
 - **Leistung:** `bench3d --frames 30 --json` (`--shadows high` und `mid`): Draw, Schatten-Draw, Dreiecke, S-Dreiecke, Ecken, Bytes und Uploads in allen 20 Zeilen beider Läufe gleich; Zeitsumme vorher 100,7 bis 115,9 ms, nachher 100,9 bis 112,0 ms (Rauschen). Detailstufe „Niedrig“ nicht teurer.
 - **Tests:** `npm test` 1525 bestanden, 0 fehlgeschlagen; `npm run test:quick` 45 grün; `npm run smoke -- --device all` 63 von 63 Schritten auf 7 Geräten, Exit 0, keine Konsolenfehler. Golden in `npm test` grün; `metrics` und `econ` nicht neu gemessen, weil keine Datei der Simulation geändert wurde.
 - **Offen:** Daniels Sicht- und Geräteprüfung (Baseline §7); Umfeldkontrast einzelner Panzer bei Regen und auf „Niedrig“ nachts bleibt schwach (Wetterschleier und Fahrzeuglack, nicht im Umfang von GRADE); auf dem Telefon quer deckt die Leiste A–P Einheiten im oberen Bilddrittel (UI).
+
+### STYLE-Prüfnachweis
+
+Sechs Persönlichkeiten als Gewichtssätze über dem Profil `default` aus AISTR (`STYLE_*` in `js/data/ai.js`, `styleProfile` in `strategy.js`):
+je Ziel ersetzte Gewichte und Faktoren, dazu Faktoren für alle Ziele (`all`), neu der Faktor `fleet` (Zahl der Jets und Kampfhubschrauber)
+und die Forschungsreihenfolge `first` (Luftwaffe: Hubschrauber und Jets zuerst, Verteidiger: Flugabwehr und Mörser). Gezogen beim Anlegen
+der KI mit `game.rng` (je Seed gleich), nur für Stufen mit Strategie; dem Spieler nicht angezeigt. Persönlichkeit im Spielstand, in
+`ai.stateValue()` (Prüfsumme) und in `start.ais[i].profile` der Aufzeichnung. Beim Abspielen wird trotzdem gezogen, damit `game.rng` gleich bleibt.
+
+**Messbar verschieden** (`npm run metrics -- --stil X,X --seeds 1,…,10 --min 25`, beide Teams dieselbe Persönlichkeit, 20 Team-Partien je Zeile;
+Ziele: E ausbauen, W Wirtschaft, F Forschung, L Luft, A Angriff, V verteidigen; Luft = Anteil am Geldwert neu ausgebildeter Einheiten):
+
+| Persönlichkeit | Zielanteile % | erste Welle (Median) | Wellen je Team | Luft | Forschungen 25 min | Forschungen 15 min |
+|---|---|---:|---:|---:|---:|---:|
+| default (AISTR, nur alte Spielstände) | E43 A42 V8 F6 | 208 s | 4,1 | 27 % | 19,6 | 7,5 |
+| Aggressor | A73 E25 F2 | 163 s | 10,0 | 32 % | 21,9 | – |
+| Verteidiger | V48 A26 E19 F4 W3 | 219 s | 3,2 | 29 % | 19,1 | – |
+| Ökonom | W74 E22 F2 V1 L1 | 214 s | 24,9 | 28 % | 19,4 | – |
+| Technologe | F46 A27 E22 V4 | 208 s | 5,9 | 34 % | 21,3 | 9,9 |
+| Luftwaffe | A38 E38 L13 V9 F1 | 208 s | 4,5 | 42 % | 20,6 | 9,7 |
+| Opportunist | A62 E31 F6 V1 | 198 s | 7,3 | 33 % | 19,9 | – |
+
+Jede Persönlichkeit hat ein eigenes Hauptziel oder eine eigene Spitze: Aggressor greift 45 s früher an und mehr als doppelt so oft; Verteidiger
+verteidigt die Hälfte der Zeit und greift am seltensten an; Ökonom ist drei Viertel der Zeit im Ziel Wirtschaft (Stadt 8 377/8 074 Zellen
+statt 7 168/6 476); Technologe ist fast die Hälfte der Zeit im Ziel Forschung (default 6 %) und forscht nach 15 min ein Drittel mehr; Luftwaffe hat den
+höchsten Luftanteil (42 % statt 27 %, nach 15 min 15 % statt 7 %);
+Opportunist greift viel an, baut aber die meisten FOBs (53/49 statt 45/36). Der Ökonom zählt viele Wellen (24,9): Zähler `lastWave` in
+`tools/metrics.mjs`, spät in der Partie viele kleine Wellen; nicht weiter untersucht (offener Punkt).
+
+**Schwer** (Duell klassisch 30 min, Seeds 1–20, neue Schwer-KI je einmal als Blau und als Rot gegen die alte Schwer-KI aus `origin/main`,
+Sieg = Sieger oder mehr Punkte; Messskript im Arbeitsordner wie bei AISTR). Ziel: mindestens 20 von 40.
+
+| Versuch | Schwer mit Strategie und Persönlichkeit | Siege | Blau/Rot | Punkteanteil Blau/Rot |
+|---|---|---:|---:|---|
+| 1 | wie Normal | 15/40 | 12/3 | 0,61/0,22 |
+| 2 | Faktoren begrenzt: Angriff ≥ 1, Ausbildung ≥ 1, Reserve ≤ 1, Flotte ≤ 1,5 | 14/40 | 12/2 | 0,62/0,22 |
+| 3 | alle Faktoren 1 (Ursachensuche: nur Ziehung und Forschungsreihenfolge) | 18/40 | 10/8 | 0,58/0,38 |
+| 4 | nur kampfnahe Faktoren (Angriff, Reserve, Ausbildung, FOB, Festung) | 16/40 | 10/6 | 0,60/0,36 |
+| 5 | nur Angriff ≥ 1, Ausbildung ≥ 1, Reserve ≤ 1 | 19/40 | 11/8 | 0,65/0,39 |
+| 6 | wie 5, Angriff ≥ 1,15 | 19/40 | 11/8 | 0,60/0,36 |
+
+Bezug alt gegen alt (AISTR): 20/40. Keine Abstimmung erreicht 20; die besten liegen im Rauschen von Versuch 3 (Strategie ohne Wirkung).
+Wo die Strategie wirkt, schwächt sie Schwer (vor allem als Rot) oder ändert nichts Messbares. **Schwer bleibt ohne Strategie und ohne
+Persönlichkeit** (`STRAT_DIFFS = ['normal']`), die Begrenzung je Schwierigkeit ist nicht im Code geblieben. Schwer und Leicht sind bitgleich
+(Test `ai-strategie`, Prüfsummen vor AISTR).
+
+**Golden und metrics** in eigenen Commits neu: Golden nur `play` (Karte, Fluss, Start gleich), weil Normal eine Persönlichkeit zieht und
+mit ihr spielt. metrics (Seeds 3/7/11, 15 min) gegen die Referenz vor STYLE, Blau/Rot: Stahl −4/+13 %, Munition −6/+10 %, Ausbildung −9/−1 %,
+Stadt −5/−2 %, alle in ±25 %; kein Ausfall in der Abdeckung.
+
+**Stadt geschont** (aus `npm test`): Die erste Fassung ließ den Technologen in jedem Ziel doppelt so schnell forschen, die Luftwaffe
+länger sparen und den Aggressor die Stadt langsamer ausbauen; dann fielen `citynet` (Seed 3 Luftwaffe 12 Werke, Seed 13 Technologe 14,
+Grenze 15) und `ki-partie` Seed 8 (Aggressor ohne Stahl). Jetzt forscht der Technologe vor allem mit voller Kasse und nur im Ziel
+Forschung schneller, die Luftwaffe spart kürzer, der Aggressor lässt die Stadt in Ruhe. Werke nach 20 min je Persönlichkeit als Team 0:
+Seed 3 21–33, Seed 13 15–26 (Technologe 15, knapp an der Grenze). Der Mörsertest in `ai.test.js` lief bis 15 min ohne Abbruch beim Sieg
+und hing, weil der Aggressor allein nach 13 min gewinnt; er endet jetzt auch beim Sieg (zwei Mörser ab 653 s).
+
+**Tests** `test/ai-stil.test.js`: Ziehung je Seed gleich, alle sechs kommen vor; Leicht zieht nicht und lässt `game.rng` unberührt;
+vorgegebene Persönlichkeit zieht trotzdem; Gewichtssatz und `all`; Negativtest Prüfsumme (Persönlichkeit geändert → andere Summe, zurück → gleich);
+Spielstand; Replay-Start mit Persönlichkeit spielt ohne Abweichung.

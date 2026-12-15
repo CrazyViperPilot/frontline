@@ -99,7 +99,7 @@ angemeldete Spieler und liegt dann im Konto, also auf jedem Gerät gleich.
   alten Kasse sind danach veraltet.
 - **Abmelden:** Die Kasse verschwindet aus der Anzeige; das Spiel startet dann mit dem Startbetrag, ungewertet.
 - **Admin-Panel:** Spalte „Kasse“ und der Knopf „Kasse setzen“ (`setwallet {id, value}`, 0 bis 5000, ganze Zahl; ohne Bremse).
-- **Ehrlichkeit:** Die Kasse wird im Browser berechnet. Der Server rechnet die Partie nicht nach (siehe unten „Grenzen des Schutzes“).
+- **Ehrlichkeit:** Der Browser berechnet den Endstand der Kasse. Der Server übernimmt ihn innerhalb seiner Grenzen (siehe unten „Grenzen des Schutzes“).
 - **Zahlen:** Startbetrag und Obergrenze stehen in `js/data/balance.js` (`QUICK.startMoney`, `QUICK.walletMax`) und als Spiegel in
   `api/lib/konto.php` (`FL_WALLET_START`, `FL_WALLET_MAX`). Bei einer Änderung beide Stellen anpassen.
 - **Dateien:** `api/auth.php` (`walletreset`, Antwort `user`), `api/lib/konto.php` (Spalte, Spiegel), `api/admin.php` (Liste,
@@ -111,13 +111,19 @@ angemeldete Spieler und liegt dann im Konto, also auf jedem Gerät gleich.
 
 ## Signierter Match-Start (MS1)
 
-Eine **gewertete** Partie, also eine, die die Kasse verändert, muss der Server begonnen haben. Beim Melden des Partieendes prüft er
-die Echtheit. So kommt kein Kassen-Gewinn ohne echten Start zustande, keine Partie wird doppelt gewertet, und ein veraltetes Gerät
-überschreibt keinen neueren Stand. Offline bleibt es möglich: Der Server gibt **Tokens auf Vorrat** aus (bis 3 je Konto).
+Eine **gewertete** Partie ist eine Meldung, die der Server mit einem gültigen Start-Token für die Konto-Kasse angenommen hat.
+Der Server gibt bis zu drei Tokens auf Vorrat aus. Damit lassen sich auch Partien ohne Netz später melden.
 
-**Ehrlich:** Das Spiel rechnet im Browser; der Server rechnet die Partie nicht nach. Der Match-Start verhindert Melden ohne Start,
-Doppeln und unmögliche Sprünge, ist aber **kein vollständiger Betrugsschutz**. Wer den Browser verändert, kann eine gewertete Partie
-mit beliebigem Ergebnis melden, solange die Start-Kasse stimmt und die Grenze je Partie nicht überschritten wird.
+### Grenzen des Schutzes
+
+- **Abgewiesen:** Ohne Sitzung (401), fremdes Konto (403), fehlender, manipulierter, unbekannter oder abgelaufener Token (400),
+  nicht numerischer Endstand (400), verbrauchter Token oder abweichender Kassenbetrag (409).
+- **Begrenzt:** Numerische Endstände werden abgerundet und auf 0 bis 5000 Geld sowie maximal 3000 Zuwachs je Wertung gekappt.
+- **Vom Browser gemeldet:** Mit gültigem eigenem Token kann ein manipulierter Browser einen falschen Kassenendstand, Sieg,
+  Niederlage, Dauer, Schwierigkeit, Seed, Punkte und Abschüsse melden. Der Server kann weder feststellen, ob gespielt wurde,
+  noch die Partie nachrechnen. Die HMAC schützt den Start-Token. Ungültige Statistikfelder werden als unbekannt gespeichert.
+
+### Ablauf
 
 - **Geheimnis:** Tabelle `meta`, Schlüssel `match_secret` (64 Hex, `random_bytes`). Beim ersten Bedarf angelegt und wiederverwendet.
   Es steht nicht in `api/config.php` und nicht in einem GitHub-Secret; es übersteht Deploys, weil es in der Datenbank liegt.
@@ -126,12 +132,9 @@ mit beliebigem Ergebnis melden, solange die Start-Kasse stimmt und die Grenze je
   `used_at` (leer, solange nicht gewertet).
 - **Vorrat:** `tokens` gibt die Tokens zurück, die noch gelten (unverbraucht, mit der **aktuellen** Kasse, nicht älter als 7 Tage),
   und füllt auf 3 auf. Tokens mit alter Kasse fallen weg.
-- **Wertung:** `finish {token, wallet}` prüft in dieser Reihenfolge: Sitzung (sonst 401), Format und Signatur (sonst 400), Konto
-  (fremdes Konto 403), Token in der Datenbank (unbekannt oder abgelaufen 400), noch nicht gewertet (sonst 409 „schon gewertet“),
-  Start-Kasse `w0` gleich der aktuellen Kasse (sonst 409 „Kasse hat sich geändert“, veraltetes Gerät). Die Prüfung und das Setzen
+- **Wertung:** `finish {token, wallet}` prüft in dieser Reihenfolge: Sitzung, Pflichtfelder, Token-Format und Signatur, Kontobindung,
+  Vorhandensein in der Datenbank, Einmaligkeit, Ablauf und Start-Kasse `w0` gegen die aktuelle Kasse. Die Prüfung und das Setzen
   laufen in einer Transaktion mit Sperre der Kontozeile: Ausgabe und Wertung desselben Kontos laufen nacheinander.
-- **Grenzen der Wertung:** Neue Kasse = Endstand, auf 0 bis 5000 begrenzt und höchstens `w0 + FL_MATCH_MAX_GAIN` (3000). Größere
-  Sprünge werden auf diese Grenze gekappt.
 - **Antworten:** `tokens` → `{tokens: [{token, w0, iat}], wallet}`; `finish` → `{ok, wallet}`. Fehler `{"error": "…"}` wie bei
   `auth.php`: 400, 401, 403, 405, 409, 500.
 - **Client** (`js/ui/match.js`): Der Vorrat liegt in `localStorage` (`frontline-match-vorrat`, je Konto). `matchStart()` liefert ein
@@ -144,8 +147,8 @@ mit beliebigem Ergebnis melden, solange die Start-Kasse stimmt und die Grenze je
   und die Antwort des Servers ändert daran nichts mehr. Eine **abgebrochene** Partie (kein Endstand) verbraucht kein Token: der
   Vorrat bleibt unverändert, der nächste Start nimmt denselben Token. Das Startmenü zählt ein laufendes Spiel mit seinem Token noch mit.
 - **Token im Spielstand (MS2):** Beim Speichern einer gewerteten Partie trägt die Meta des Standes `match: { token, w0 }`. Das Feld
-  ist **nur lokal** (IndexedDB): `remoteMeta` in `js/ui/saves.js` lässt es beim Hochschicken zu `api/save.php` weg, das Token liegt also
-  nie auf dem Server. Eine beendete Partie (`ended`) trägt es nicht mehr. Beim **Fortsetzen** (`matchResume`) bleibt die Partie gewertet,
+  ist **nur im lokalen Spielstand** (IndexedDB). `remoteMeta` in `js/ui/saves.js` lässt es beim Hochschicken zu `api/save.php` weg.
+  Eine beendete Partie (`ended`) trägt es nicht mehr. Beim **Fortsetzen** (`matchResume`) bleibt die Partie gewertet,
   wenn das Token auf diesem Gerät noch im Vorrat steht (gleiche Kasse, nicht abgelaufen); sonst läuft sie ungewertet weiter, ohne Fehler.
   Folge: Ein Stand, der auf einem **anderen Gerät** fortgesetzt wird, läuft dort ungewertet (das Token kennt das andere Gerät nicht);
   und ein Stand, dessen Token inzwischen durch eine andere Wertung verbraucht ist, ebenso.
@@ -155,8 +158,8 @@ mit beliebigem Ergebnis melden, solange die Start-Kasse stimmt und die Grenze je
   erfolgreichen Wertung. Ist noch eine Meldung vorgemerkt, wird der Vorrat nicht geholt: der Server kennt die Kasse dann noch nicht.
 - **Ungewertet:** Gäste, Konten ohne Token (kein Netz und leerer Vorrat) und fortgesetzte Stände ohne verfügbares Token (siehe
   „Token im Spielstand“) laufen ungewertet. Das Spiel sagt es im Verlauf. Abgebrochene Partien verbrauchen ihren Token nicht.
-- **Lebensdauer:** Ein Token gilt 7 Tage ab Ausgabe (`BALANCE.match.tokenDays`, Spiegel `FL_MATCH_TOKEN_DAYS`); danach löscht der
-  Server die Zeile.
+- **Lebensdauer:** Ein Token gilt 7 Tage ab Ausgabe (`BALANCE.match.tokenDays`, Spiegel `FL_MATCH_TOKEN_DAYS`). Beim nächsten
+  Auffüllen des Vorrats löscht der Server abgelaufene Zeilen.
 - **Zahlen:** `FL_MATCH_TOKENS` = 3, `FL_MATCH_TOKEN_DAYS` = 7, `FL_MATCH_RECENT` = 50, `FL_MATCH_SECONDS_MAX` = 86400 (`api/lib/match.php`), `FL_MATCH_MAX_GAIN` = 3000 (`api/lib/konto.php`).
 - **Statistik:** `finish` nimmt optional `game` mit (Partie-Infos, siehe „Spielstatistik“) und legt in derselben Transaktion
   eine Zeile in `matches` an. Die Antwort bleibt `{ok, wallet}`.
@@ -165,7 +168,10 @@ mit beliebigem Ergebnis melden, solange die Start-Kasse stimmt und die Grenze je
   `js/ui/saves.js` (`remoteMeta`: kein `match` zum Webspace), `js/ui/menu/start-saves.js` (Zeile „Gewertete Partien bereit“).
 - **Tests:** `test/match.test.js` (Client mit gefälschtem fetch: Gast, Vorrat, Abbruch verbraucht nichts, Wertung verbraucht den Token,
   Fortsetzen mit und ohne Token, Vorrat mit alter Kasse, Vormerkung ohne Netz, Reihenfolge, 409/400/403/401, fremdes Konto, Frist),
-  `test/saves.test.js` (Token nur lokal: Speichern und Abgleich mit Attrappe der IndexedDB, nie im Upload). Server gegen MariaDB und `php -S` von Hand geprüft: Vorrat
+  `test/saves.test.js` (Token nur lokal: Speichern und Abgleich mit Attrappe der IndexedDB, nie im Upload).
+  `test/matchphp.test.js` (PHP-Handler mit PDO-Attrappe: Ablauf, unbekannter Token, Wiederverwendung, fremdes Konto, ungültige
+  Signatur, nicht numerischer Endstand und abweichende Start-Kasse werden ohne Schreibzugriff abgewiesen).
+  Server gegen MariaDB und `php -S` von Hand geprüft: Vorrat
   (höchstens 3, stabil), Wertung, doppelte Wertung (409), veraltete Kasse (409), Zuwachsgrenze (3000) und Obergrenze (5000), falsche
   und veränderte Signatur (400), fremdes Geheimnis (400), unbekannte `jti` (400), Konto fremd (403), ohne Sitzung (401), abgelaufener
   Token (400), gleichzeitige Wertung desselben Tokens (genau eine), Geheimnis genau einmal in `meta`.
@@ -307,7 +313,7 @@ Der Spieler sieht sie in seinem Profil.
 - **Wie eine Zeile entsteht:** `finish` (MS1) schreibt sie in der Transaktion, die die Kasse setzt. `wallet_before` ist die Startkasse
   (`w0` des Tokens), `wallet_after` die neue Kasse, `earned = wallet_after − wallet_before` (darf negativ sein).
   `started_at` ist die Ausgabezeit des Tokens (nicht der Startklick), `finished_at` die Zeit der Wertung. `jti` ist eindeutig: eine
-  Partie zählt nur einmal (eine Doppelmeldung scheitert schon an der Kasse mit 409).
+  Partie zählt nur einmal (eine Doppelmeldung scheitert am verbrauchten Token mit 409).
 - **Partie-Infos (`game`, optional):** Der Browser schickt sie mit `finish` (aus `gameInfo` in `js/ui/match.js`): `result` (`win` oder
   `loss`), `duration` (Spielzeit in Sekunden, gerundet), `difficulty` (`easy`, `normal`, `hard`), `seed` (Karte), `points` (`[eigene, feindliche]`),
   `kills` (Abschüsse des Spielers). Die Prüfung ist streng: nur diese Felder (andere werden ignoriert), Ergebnis und Schwierigkeit nur aus
@@ -318,8 +324,8 @@ Der Spieler sieht sie in seinem Profil.
   totalEarned, avgEarned, bestEarned, worstEarned, totalPlaySeconds, recent: [{finishedAt, result, duration, difficulty, walletBefore,
   walletAfter, earned, pointsOwn, pointsEnemy, kills}]}`. `wins` und `losses` zählen nur Partien mit bekanntem Ergebnis; `recent` sind die
   letzten `FL_MATCH_RECENT` (50) Partien. Ohne Partie sind die Zahlen `null` bzw. 0.
-- **Ehrlich:** Die Partie-Infos kommen aus dem Browser wie die Kasse selbst. Sie sind Anzeige, kein Beleg: Wer den Browser verändert,
-  kann Punkte und Abschüsse beliebig melden. Die Begrenzung der Kasse (MS1) bleibt die einzige Wertungsregel.
+- **Ehrlichkeit:** „Meine Spiele“ weist auf die Herkunft der Ergebnisse hin. Die gemeldeten Partie-Infos sind ein persönlicher Verlauf.
+  Die Wertung der Konto-Kasse und ihre Grenzen stehen unter „Grenzen des Schutzes“.
 - **Dateien:** `api/match.php` (`match_stats_action`, `match_finish_action`), `api/lib/match.php` (Tabelle `matches`, `match_game_info`),
   `js/ui/match.js` (`gameInfo`, `tidyGame`, `matchStats`), `js/main.js` (Partieende), `js/ui/stats.js` (Anzeige als HTML),
   `js/ui/menu/account-html.js` (Knopf und Anzeige im Konto-Bereich), `js/ui/menu/account.js` (Option `stats` von `wireAccount`), `css/style.css` (`.acc-stats`).

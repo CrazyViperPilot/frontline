@@ -138,7 +138,8 @@ test('KI: Gruppen-Rückzug bei klarer Unterlegenheit (schwer, Seed 1, 20 min) un
 const MORTAR_MIN = 15;
 test(`KI: Zonen-FOB bekommt zwei Mörser (Seed 7, ${MORTAR_MIN} min) [langsam]`, () => {
   const { game, ai } = soloSeed7(); // gemeinsamer Lauf Seed 7, ab dem Endstand weiter
-  while (game.time < MORTAR_MIN * 60) {
+  // bis MORTAR_MIN oder bis zum Sieg: danach steht die Spielzeit (Paket STYLE: die Persönlichkeit Aggressor gewinnt allein bei 13 min)
+  while (game.time < MORTAR_MIN * 60 && game.winner === null) {
     ai.update(DT);
     game.update(DT);
   }

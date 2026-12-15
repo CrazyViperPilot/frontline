@@ -2,7 +2,7 @@
 // render/townhouses.js (Wohnen, Gewerbe, Markt, Rechenzentrum, Krankenhaus, Heliport je Stufe 1 bis 3) mit denselben Maßen, Farben
 // und Bauteilen, dazu die Rückseiten (Fenster, Läden, Schilder auf allen Wänden), die gemalt nie zu sehen sind. Gemalte Schatten
 // entfallen (Schattenkarte); Schnee legt der Shader auf Rasen und Dächer, Pflaster, Wege und Markierungen bleiben wie gemalt frei;
-// feine Linien werden schmale Leisten oder Stäbe. Gartenbäume sind Kugelbäume des Baukastens wie gemalt (Begründung in docs/archiv/plan-3d.md, „Stand“).
+// feine Linien werden schmale Leisten oder Stäbe. Gartenbäume erhalten Winterlaub und gröbere Kronen für den Schattenwurf.
 // Örtliche Koordinaten wie townhouses.js: u = Welt-x, v = Welt-y ab der Zellmitte, h = Höhe.
 // Town3D zeigt Gebäude im Spiel: eine Liste von Familien (FAMILIES: Stadthäuser 1 × 1 hier, Werke aus works3d.js), je Variante (Art,
 // Stufe, Farbvariante; Teamfarbe bei TEAM_SHOWN und Werken über instanceColor) ein InstancedMesh, also ein
@@ -13,10 +13,10 @@ import { Kit3D, makeKitMaterial, setKitFrame, NIGHT_MORE } from './kit3d.js';
 import { GLOW } from './lights3d.js';
 import { CAST } from './sun3d.js';
 import {
-  RES_WALL, RES_ROOF, RES_ACC, COM_FACADE, COM_AWN, COM_GLASS, STALL, MARKET_ROOF, MARKET_WALL, DC_WALL, DC_RIM, DC_LED, HOSP, RED,
+  RES_ACC, COM_FACADE, COM_AWN, COM_GLASS, STALL, MARKET_ROOF, MARKET_WALL, DC_WALL, DC_RIM, DC_LED, HOSP, RED,
   APRON,
 } from '../render/townhouses.js';
-import { CAR_COLORS, HEDGE, LAWN, LAWN2, PATH, PAVE, PLAZA, ASPH, DECK, shade, tint, clampLv, k3, rnd } from '../render/isokit.js';
+import { CAR_COLORS, HEDGE, PATH, PAVE, PLAZA, ASPH, DECK, shade, tint, clampLv, k3, rnd } from '../render/isokit.js';
 import { mix, rgbOf } from '../render/color.js';
 import { hasWorks3d, worksGeometry, worksKey } from './works3d.js';
 import { hasMegaWorks3d, megaWorksGeometry, megaWorksKey } from './megaworks3d.js';
@@ -34,15 +34,13 @@ import { townPlotKey, townPlotGeometry } from './townplots3d.js';
 
 // ---------- Gemeinsames ----------
 
+const RES_WALL = ['#ddd4c2', '#cfc2ab', '#c7cbc9'];
+const RES_ROOF = ['#964a38', '#4c545c', '#784b3a'];
+
 /** Hecke hinten und links am Grundstück (in 3D auch die Seiten). */
 function hedges(k) {
   k.box(-25, 25, -25, -22.8, 0, 4, HEDGE, HEDGE, { mat: null });
   k.box(-25, -22.8, -22.8, 25, 0, 4, HEDGE, HEDGE, { mat: null });
-}
-
-function lawn(k, stripes = true) {
-  k.flat(-25, 25, -25, 25, LAWN, 0.02);
-  if (stripes) for (const s of [-17.5, -7.5, 2.5, 12.5]) k.flat(s, s + 5, -25, 25, LAWN2, 0.04);
 }
 
 /** Feine Linie am Boden (Parkplatzmarkierung, Fugen) als schmale Fläche. */
@@ -63,7 +61,7 @@ function flatRoof(k, u0, u1, v0, v1, h, t, rim, deck = DECK) {
 function res1(k, o) {
   const wall = RES_WALL[o.v];
   const acc = RES_ACC[o.v];
-  lawn(k);
+  k.flat(-25, 25, -25, 25, null, 0.02, { lawn: true });
   k.flat(-6, -1.6, 6, 25, PATH, 0.07, { snow: false });
   k.flat(11, 23, 3, 25, PAVE, 0.07, { snow: false });
   hedges(k);
@@ -94,7 +92,7 @@ function res1(k, o) {
 function res2(k, o) {
   const wall = RES_WALL[o.v];
   const acc = RES_ACC[o.v];
-  lawn(k);
+  k.flat(-25, 25, -25, 25, null, 0.02, { lawn: true });
   k.flat(-7, 3, 9, 25, PATH, 0.07, { snow: false });
   k.flat(18.4, 24.6, -6, 25, PAVE, 0.07, { snow: false });
   hedges(k);
@@ -132,8 +130,8 @@ function res3(k, o) {
   const acc = RES_ACC[o.v];
   const H = 60;
   k.flat(-25, 25, -25, 25, PAVE, 0.02, { snow: false });
-  k.flat(-25, 25, 17, 25, LAWN, 0.04);
-  k.flat(21.5, 25, -25, 17, LAWN, 0.04);
+  k.flat(-25, 25, 17, 25, null, 0.04, { lawn: true });
+  k.flat(21.5, 25, -25, 17, null, 0.04, { lawn: true });
   k.tree(22.5, -21, 0.85, o.v);
   k.box(-21, 18, -20, 13, 0, H, wall, wall, { top: false });
   k.wallBand(-21, 18, -20, 13, 0, 11, shade(wall, 0.12)); // Erdgeschoss etwas dunkler
@@ -497,7 +495,7 @@ function dcHall(k, u0, u1, v0, v1, H) {
 /** Stufe 1: Datenhalle mit Lüftern, Notstrom und Zaun. */
 function dc1(k, o) {
   k.flat(-25, 25, -25, 25, '#c3c5bf', 0.02, { snow: false });
-  k.flat(-25, 25, 13, 25, LAWN, 0.04);
+  k.flat(-25, 25, 13, 25, null, 0.04, { lawn: true });
   k.fence(-24, 24, -24, 24);
   dcHall(k, -19, 9, -17, 5, 12);
   for (const v of [-12, -5]) for (const u of [-13, -5, 3]) k.fan(u, v, 12.4, 2.2);
@@ -510,7 +508,7 @@ function dc1(k, o) {
 /** Stufe 2: größere Halle, Antenne auf dem Dach, Rückkühler daneben. */
 function dc2(k, o) {
   k.flat(-25, 25, -25, 25, '#c3c5bf', 0.02, { snow: false });
-  k.flat(-25, 25, 15, 25, LAWN, 0.04);
+  k.flat(-25, 25, 15, 25, null, 0.04, { lawn: true });
   k.fence(-24, 24, -24, 24);
   dcHall(k, -22, 10, -21, 6, 16);
   for (const v of [-16, -9]) for (const u of [-17, -10, -3, 4]) k.fan(u, v, 16.4, 2.2);
@@ -615,7 +613,7 @@ function canopy(k, u0, u1, v0, v1, h) {
 
 /** Stufe 1: Klinik mit zwei Geschossen, Vordach, Schild und Krankenwagen. */
 function hosp1(k, o) {
-  lawn(k, false);
+  k.flat(-25, 25, -25, 25, null, 0.02, { lawn: true });
   k.flat(-25, 25, 9, 25, '#c9c4b8', 0.04, { snow: false });
   k.flat(3, 25, 11, 25, ASPH, 0.06, { snow: false });
   for (const u of [8, 13, 18]) line(k, u, 12, u, 18, '#f0f0eb', 0.5, 0.08);
@@ -631,7 +629,7 @@ function hosp1(k, o) {
 
 /** Stufe 2: drei Geschosse, gläserne Eingangshalle, zwei Krankenwagen. */
 function hosp2(k, o) {
-  lawn(k, false);
+  k.flat(-25, 25, -25, 25, null, 0.02, { lawn: true });
   k.flat(-25, 25, 10, 25, '#c9c4b8', 0.04, { snow: false });
   k.flat(9, 25, 3, 25, ASPH, 0.06, { snow: false });
   k.tree(21, -21, 0.8, o.v);
@@ -648,7 +646,7 @@ function hosp2(k, o) {
 
 /** Stufe 3: vier Geschosse mit Hubschrauber-Landeplatz auf dem Dach. */
 function hosp3(k, o) {
-  lawn(k, false);
+  k.flat(-25, 25, -25, 25, null, 0.02, { lawn: true });
   k.flat(-25, 25, 10, 25, '#c9c4b8', 0.04, { snow: false });
   k.flat(9, 25, 3, 25, ASPH, 0.06, { snow: false });
   const H = clinic(k, -22, 16, -21, 1, 4, o.seed);

@@ -14,8 +14,8 @@ import { gate3d, lorry3d } from './works3d.js';
 import { shade, tint, GLASS } from '../render/isokit.js';
 import {
   mapInfo, HOUSE_TALL, towerSide, q8, TW, TW_SIDE, TW_HUT, TW_RADAR, TW_ANT, TW_LAMP, TW_LEG, TW_DECK, TW_GRATE, TW_WALL, TW_RIM, TW_ROOF, TW_GLASS,
-  TW_RAIL, PLASTER, TILES, BRICK, SHUTTER, TIMBER, FACH_WALL, NEU_WALL, NEU_ACC, PLATTE_WALL, PLATTE_ACC, PLATTE_FLOORS, PLATTE_FH, PLATTE_BASE, HOUSE_TINT, BARN, HALL_WALL, HALL_BAND, METAL_ROOF, FACT_WALL,
-  FACT_ROOF, SKY, CONC, YARD, CONTAINER, ALT_WALL, ALT_ROOF, ALT_STONE, ALT_QUOIN, ALT_H, ALT_RH, altPlan, spots,
+  TW_RAIL, PLASTER, SHUTTER, TIMBER, FACH_WALL, NEU_WALL, NEU_ACC, PLATTE_WALL, PLATTE_ACC, PLATTE_FLOORS, PLATTE_FH, PLATTE_BASE, HOUSE_TINT, BARN, HALL_WALL, HALL_BAND, FACT_WALL,
+  SKY, CONC, YARD, CONTAINER, ALT_STONE, ALT_QUOIN, ALT_H, ALT_RH, altPlan, spots,
 } from '../render/maptown.js';
 import { PLANT_BRICK, PLANT_CLAD, PLANT_ROOF, PLANT_SKY, PLANT_STEEL, PY, PYLON_WIRES } from '../render/landmarks.js';
 import { CITY_HOUSE_MAP } from '../game/mapdata.js';
@@ -24,6 +24,12 @@ import { townPlotGeometry, townPlotKey } from './townplots3d.js';
 import { skylineGeometry, skylineKey } from './skyline3d.js';
 
 // Neutrale zeitgenössische Akzentfarben für Fahnen und Zierbänder in der Konfliktzone (ohne Blau/Rot-Teamverwechslung)
+const ALT_WALL = ['#ddd4c2', '#cfc2ab', '#d2bba9', '#c7cbc9', '#cdd0bb', '#ded8c9'];
+const ALT_ROOF = ['#4c545c', '#964a38'];
+const TILES = ['#964a38', '#784b3a', '#a05e48'];
+const BRICK = ['#8f5140', '#7c483b', '#9b624b'];
+const METAL_ROOF = '#7b8388'; // kühles Zinkblech der Lagerhallen
+const FACT_ROOF = '#6a7074'; // dunklere Werkdächer mit hellen Shedkanten
 const MODERN_ACCENT = ['#3c6e8c', '#b85c3a', '#3d7d5a', '#c49232', '#5c6670', '#7c5268'];
 
 // ---------- Rahmen ----------
@@ -113,7 +119,7 @@ function altbau(k, o) {
   const roof = ALT_ROOF[o.c % ALT_ROOF.length];
   const H = ALT_H;
   const R = f.R;
-  const light = '#ece6da';
+  const light = '#e2dacb';
   // Hofmauer ringsum, Tor am Weg
   const dA = p.dA;
   yardWall(k, f, p.ya0, p.yb0, p.ya1, p.yb0);
@@ -220,7 +226,7 @@ function klinker(k, o) {
   const H = 33;
   const R = f.R;
   k.tint = true;
-  k.box(...R(a0, a1, b0, b1), 0, H, '#ffffff', '#ffffff', { top: false });
+  k.box(...R(a0, a1, b0, b1), 0, H, '#ffffff', '#ffffff', { top: false, mat: 'brick' });
   k.tint = false;
   k.plinth(...R(a0, a1, b0, b1), '#6f6a66', 2);
   k.tint = true;
@@ -864,10 +870,12 @@ function sawRoof(k, f, a0, a1, b0, b1, H, rt, wall) {
   const n = Math.max(2, Math.round((a1 - a0) / 21));
   const len = (a1 - a0) / n;
   const P = (a, b, h) => [...f.at(a, b), h];
+  const eave = shade(FACT_ROOF, 0.12);
+  const ridge = tint(FACT_ROOF, 0.12);
   for (let i = 0; i < n; i++) {
     const t0 = a0 + i * len;
     const t1 = t0 + len;
-    k.poly([P(t0, b0, H), P(t1, b0, H + rt), P(t1, b1, H + rt), P(t0, b1, H)], FACT_ROOF, { mat: 'metal', n: f.n(-rt, 0, len) });
+    k.poly([P(t0, b0, H), P(t1, b0, H + rt), P(t1, b1, H + rt), P(t0, b1, H)], [eave, ridge, ridge, eave], { mat: 'metal', n: f.n(-rt, 0, len) });
     k.poly([P(t1, b0, H), P(t1, b1, H), P(t1, b1, H + rt), P(t1, b0, H + rt)], SKY, { mat: null, snow: false, gloss: 'glass', n: f.n(1, 0, 0) });
     k.poly([P(t0, b1, H), P(t1, b1, H), P(t1, b1, H + rt)], wall, { mat: null, snow: false, n: f.n(0, 1, 0) });
     k.poly([P(t0, b0, H), P(t1, b0, H + rt), P(t1, b0, H)], wall, { mat: null, snow: false, n: f.n(0, -1, 0) });

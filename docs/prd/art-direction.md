@@ -238,6 +238,10 @@ Für **alle** Grafikpakete gilt das Basisbudget aus [Baseline §6](../superpower
    ≤ 13 (Z 0,5).
 
 ### BLD – Gebäude und Stadt (`townstyles3d.js`, `town3d.js`, `bigbuild3d.js`)
+
+Im BLD-Stand betonen dunkle Traufen und helle Firste die Dachform. Die Gartenkronen erhalten im Winter mattes, entsättigtes Laub
+und Schnee auf den Oberseiten. Gebäude behalten ihre vorhandenen Typen und Varianten. [Bildvergleich und Messwerte](../superpowers/plans/frontline6immersion-references/bld-pruefnachweis.md)
+
 1. **Fassadenalterung und Sockelschmutz:** In `art-seed7-tag-mitte-z2.jpg` und `art-seed7-tag-basis-z2.jpg` zeigen Wohn-, Gewerbe- und Industriefassaden abgedunkelte Sockelzonen,
    leichte Putz-/Ziegelvariation und weniger sterile Fensterreihen.
 2. **Dachvariation und Typ-Lesbarkeit bei Zoom 0,5:** In `seed7-tag-mitte-z0.5.jpg` sind Wohnen (warme Ziegel-/Schieferdächer), Gewerbe (Flach-/Glasdächer mit Aufbauten), Werke/Hallen

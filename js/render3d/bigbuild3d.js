@@ -133,7 +133,7 @@ export function bigGeometry(kind, level) {
 
 // ---------- Universität (university.js) ----------
 
-const { LV, TOWER, WALL, STONE, FLAT, ROOF, SLATE, GOLD, DOME, LEAF } = UNI_DIM;
+const { LV, TOWER, WALL, STONE, FLAT, ROOF, SLATE, GOLD, DOME } = UNI_DIM;
 const DOME_COL = tint(DOME[1], 0.14); // gemalt Verlauf Licht → Schatten, hier eine Farbe, das Licht schattiert
 
 /** Fenster einer Wand (Mitte der Fenster gleichmäßig zwischen a0 und a1, wie university.windows), Rundbogen wahlweise. */
@@ -237,12 +237,6 @@ function core(k, L) {
   k.banner(0, 0, top + 13, 10, 6, TEAM0, true);
 }
 
-/** Baum des Hofs wie university.tree: Stamm bis 9, Krone (Kugel, Radius 9,5) auf 17. */
-function oak(k, u, v) {
-  k.cyl(u, v, 1.1, 0, 9, '#5a4030', { n: 6, top: false, mat: null });
-  k.ball(u, v, 17, 9.5, LEAF[1], 9, 10, 6);
-}
-
 /** Universität, Stufe 1 bis 3: wie university.drawUniversityIso (Kuppelbau, Portale, Flügel, Ecktürme, Bäume), an allen vier Seiten. */
 function university(k, lv) {
   const L = LV[lv];
@@ -250,7 +244,7 @@ function university(k, lv) {
   const t = L.trees;
   const colTop = L.arm ? 20 : 18;
   const d = L.arm || L.core;
-  for (const [u, v] of [[-t, -t], [t, -t], [-t, t], [t, t]]) oak(k, u, v);
+  for (const [u, v] of [[-t, -t], [t, -t], [-t, t], [t, t]]) k.tree(u, v, 1.24);
   if (L.towers) for (const [u, v] of [[-T, -T], [T, -T], [-T, T], [T, T]]) tower(k, u, v);
   for (const axis of ['u', 'v']) {
     for (const s of [-1, 1]) {

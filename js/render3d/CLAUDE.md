@@ -19,7 +19,7 @@ three nur aus `../vendor/three/three.module.min.js` (Regel 5).
 - `testscene.js` – Würfel (`?cubes=1`)
 - `solids3d.js` – Körperliste → Geometrie: `solidsToGeometry`, `modelGeometry`, `modelTeamGeometry`
 - `index3d.js` – gleiche Ecken zusammenlegen. `indexGeometry`, `joinIndex`
-- `kit3d.js` – Gebäude-Baukasten. `Kit3D`, `makeKitMaterial`, `setKitFrame`, `setKitGlow`
+- `kit3d.js` – Gebäude-Baukasten (Patina, Winterlaub). `Kit3D`, `makeKitMaterial`, `setKitFrame`, `setKitGlow`
 - `damage3d.js` – Schadensstufen (`aDmg`, Löcher, Ruß). `damageStage`, `scanDamage`
 - `town3d.js` – Gebäudefamilien als InstancedMesh. `townGeometry`, `FAMILIES`, `Town3D`
 - `townstyles3d.js` – 1×1-Stile (Wohnen/Gewerbe). `townStyleBuilder`

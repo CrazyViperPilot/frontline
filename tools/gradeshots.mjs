@@ -6,7 +6,8 @@
 //   node tools/gradeshots.mjs <Ordner> [Abfrage]       z. B. node tools/gradeshots.mjs .smoke/grade/vorher "detail=high"
 //   LOOKS=nacht,abend   nur diese Lagen (tag, morgen, abend, nacht, regen, schnee)
 //   DEVICE=phone        anderes Gerät (desktop, tablet, phone); SCENES=gefecht,teams  nur diese Szenen; ZOOM=1 (Standard)
-//   TWEAK='{"post3d":{"mood":{"night":{"sat":1}}}}'  Werte aus BALANCE für diesen Lauf überschreiben (tief gemischt, nur Probe vor der Änderung in js/data)
+//   TWEAK='{"post3d":{"mood":{"night":{"sat":1}}},"MOODS":{"night":{"vig":0.1}}}'
+//                       Werte aus BALANCE (und MOODS aus render/mood.js) für diesen Lauf überschreiben, tief gemischt: Probe vor der Änderung
 //   DEFAULT_DETAIL=1    Detailstufe des Geräts statt `detail=high` (Telefon: Standardwerte der Geräteklasse)
 // Läuft auch in alten Ständen (Vergleich in einem git worktree, Skript dorthin kopieren).
 import { openGame } from './smoke.mjs';
@@ -85,8 +86,11 @@ for (const [look, q] of looks.filter(([l]) => !only || only.includes(l))) {
     if (process.env.TWEAK) {
       await g.run(async (t) => {
         const { BALANCE } = await import('/js/data/balance.js');
+        const { MOODS } = await import('/js/render/mood.js');
         const merge = (a, b) => { for (const k of Object.keys(b)) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])) merge(a[k], b[k]); else a[k] = b[k]; } };
-        merge(BALANCE, JSON.parse(t));
+        const { MOODS: m, ...rest } = JSON.parse(t); // Schlüssel „MOODS“ = js/render/mood.js, alles andere = BALANCE
+        merge(BALANCE, rest);
+        if (m) merge(MOODS, m);
       }, process.env.TWEAK);
     }
     await aim(g, CX, scene === 'teams' ? CY + 270 : CY, zoom);

@@ -85,6 +85,8 @@ Je Bereich die drei auffälligsten Schwächen mit genauem Bildausschnitt als Arb
    *Tilt-Shift und Vignette in ART entschärft*; der zusätzliche dunkle HUD-Verlauf `.bottom` in `css/style.css` bleibt UI-Sache (GRP/ZOOM).
 3. **Abendrot verschluckt Teamfarben:** In BAS `seed7-abend-basis-z1.jpg` färbte starkes Orange (`mult [255,214,178]`, `glow 0,26`) blaue Panzer grau und rote Panzer braun.
    *In ART gemildert*; Feinschliff über alle Detailstufen (inkl. „Niedrig“ ohne Post) übernimmt GRADE.
+   *In GRADE umgesetzt* (siehe §6 und [GRADE-Vergleich](../superpowers/plans/frontline6immersion-references/grade-pruefnachweis.md)):
+   Abendrot und Mondlicht tragen weniger Farbstich, Gefechtslicht-Flecken brennen nicht mehr aus.
 
 ### Gelungene Referenz: Kampfpanzer (`tank`) und F-16 (`f16`)
 
@@ -202,12 +204,12 @@ Kontrast in `post3d.js`.
 
 | Parameter | Morgen | Tag | Abend | Nacht | Quelle |
 |---|---|---|---|---|---|
-| `MOODS.*.mult` | `[255, 242, 234]` | `[255, 255, 255]` | `[255, 222, 188]` | `[176, 192, 236]` | `js/render/mood.js` |
+| `MOODS.*.mult` | `[255, 242, 234]` | `[255, 255, 255]` | `[255, 230, 205]` | `[188, 200, 238]` | `js/render/mood.js` |
 | `MOODS.*.glow` (Stärke) | `0,18` | `0,05` | `0,20` | `0,14` | `js/render/mood.js` |
 | `MOODS.*.vig` (Rand) | `0,09` | `0,06` | `0,13` | `0,15` | `js/render/mood.js` |
-| `post3d.mood.*.hazeK` | `0,34` | `0,28` | `0,34` | `0,28` | `BALANCE.post3d.mood` |
-| `post3d.mood.*.sat` / `warm` | `1,03` / `+0,03` | `1,02` / `+0,02` | `1,04` / `+0,04` | `0,95` / `-0,02` | `BALANCE.post3d.mood` |
-| `post3d.mood.*.contrast` | `0,16` | `0,18` | `0,16` | `0,08` | `BALANCE.post3d.mood` |
+| `post3d.mood.*.hazeK` | `0,34` | `0,28` | `0,30` | `0,28` | `BALANCE.post3d.mood` |
+| `post3d.mood.*.sat` / `warm` | `1,03` / `+0,03` | `1,02` / `+0,02` | `1,10` / `+0,03` | `1,08` / `0` | `BALANCE.post3d.mood` |
+| `post3d.mood.*.contrast` | `0,16` | `0,18` | `0,16` | `0,10` | `BALANCE.post3d.mood` |
 | `post3d.fog.mood` (`k` / `max`) | `0,045` / `0,45` | `0,010` / `0,30` | `0,026` / `0,40` | `0,028` / `0,38` | `BALANCE.post3d.fog` |
 | `shadows3d.opacity` | `0,35` | `0,40` | `0,34` | `0,16` | `BALANCE.shadows3d.opacity` |
 | `lights3d.elev` / `flash.mood` | `0,42` / `0,55` | `0,62` / `0,35` | `0,38` / `0,85` | `0,62` / `1,00` | `BALANCE.lights3d` |
@@ -217,6 +219,8 @@ Kontrast in `post3d.js`.
 - **Bloom (`BALANCE.post3d.bloom`):** `k: 0,6`, `threshold: 1`, `knee: 0,5` bleibt; nur echte Lichtquellen (`BALANCE.post3d.emit`) gehen über 1.
 - **Tilt-Shift (`BALANCE.post3d.dof`):** `band: 0,32`, `reach: 0,38`, `radius: 2,6`, `zoomFar: 0,6`, `zoomNear: 1,6`, `min: 0,05` – entschärft die starke Randunschärfe im unteren und
   oberen Bilddrittel.
+- **Gefechtslicht als Bodenfleck (`BALANCE.lights3d.flash.spotK`, GRADE):** `0,65` – Mündungsfeuer, Explosionen und Brände, die nicht als 3D-Punktlicht laufen (auf Detailstufe „Niedrig“ alle),
+  addieren ohne Tonkurve direkt auf 8 Bit und brannten bei Abendrot zu gelben Scheiben aus; mit `0,65` bleiben Einheiten im Schein sichtbar.
 - **Leistung (`bench3d`):** Vorher und nachher exakt zahlengleich über alle 5 Szenen und Zoomstufen (0 zusätzliche Draw-Calls, 0 zusätzliche Dreiecke, Detailstufe „Niedrig“ unberührt).
 
 ## 7. Prüfbare Abnahmeziele für die Folgepakete

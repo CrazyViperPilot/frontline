@@ -22,6 +22,7 @@ test('hm: Spielzeit als Minuten oder Stunden', () => {
 
 test('Kennzahlen: Kasse, Partien mit Siegen und Niederlagen, Summe, Ø, Bestes und Schwächstes, Spielzeit', () => {
   const html = statsHtml(full);
+  assert.match(html, /Die Ergebnisse stammen aus dem Browser\. Der Server rechnet die Partien nicht nach\./);
   assert.match(html, /Kasse<\/dt><dd>900 Geld<\/dd>/);
   assert.match(html, /von 5\.000 möglichen/);
   assert.match(html, /Gewertete Partien<\/dt><dd>2<\/dd><small class="muted">1 Sieg · 1 Niederlage<\/small>/);

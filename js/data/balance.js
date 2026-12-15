@@ -645,8 +645,8 @@ export const BALANCE = {
     mood: {
       morning: { haze: [214, 200, 196], hazeK: 0.34, sat: 1.03, warm: 0.03, contrast: 0.16 },
       day: { haze: [196, 210, 222], hazeK: 0.28, sat: 1.02, warm: 0.02, contrast: 0.18 },
-      evening: { haze: [226, 178, 142], hazeK: 0.34, sat: 1.04, warm: 0.04, contrast: 0.16 },
-      night: { haze: [54, 70, 104], hazeK: 0.28, sat: 0.95, warm: -0.02, contrast: 0.08 },
+      evening: { haze: [226, 178, 142], hazeK: 0.30, sat: 1.10, warm: 0.03, contrast: 0.16 },
+      night: { haze: [54, 70, 104], hazeK: 0.28, sat: 1.08, warm: 0, contrast: 0.10 },
     },
     // HDR-Bildkette (Paket „Grafik HDR – Grundlage“, nur bei Detailstufe mit hdr und Fließkomma-Zwischenbild): Tonkurve auf den hellsten
     // Farbkanal. Bis knee unverändert, darüber weiche Schulter gegen 1 (Farbton bleibt); whiten: Anteil, um den sehr helle Werte Richtung
@@ -874,6 +874,9 @@ export const BALANCE = {
       // Explosion (Effekt explosion, ohne Baggerstaub dig): Schein am Einschlag, leuchtet boomTime s nach; r und k × Größe der
       // Explosion (SIZE in render/fx.js: Treffer 0,75, Granate 1, Gebäude 1,7; k höchstens × boomKMax)
       boomTime: 0.45,
+      // spotK: Faktor auf die additiven Bodenflecken der Gefechtslichter (Mündungsfeuer, Explosionen, Brände, die nicht als 3D-Punktlicht
+      // laufen; auf Detailstufe low alle). Ohne Tonkurve addieren sie direkt auf 8 Bit und brennen bei Abendrot zu gelben Scheiben aus.
+      spotK: 0.65,
       boom: { r: 105, k: 1.05, color: [255, 160, 72] },
       boomKMax: 1.3,
       // Gefechtslicht (Paket „Gefechtslicht“, render3d/shade3d.js, lights3d.js): Die stärksten pointMax Quellen (Explosionen,

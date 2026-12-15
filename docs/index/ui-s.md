@@ -29,7 +29,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - simErrorReport(game, err)
 - showSimError(root, report, { state, load, restart, quit, resume })
 
-## stats.js (3.6 KB)
+## stats.js (3.7 KB)
 - hm(sec) – Spielzeit in Sekunden als „12 min“ oder „2 h 05 min“
 - statsHtml(st) – HTML der Spielstatistik aus der Antwort von matchStats(): Kasse, Kennzahlen und…
 

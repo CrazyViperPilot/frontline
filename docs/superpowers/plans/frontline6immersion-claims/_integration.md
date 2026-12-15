@@ -1,3 +1,0 @@
-Paket: TRUST
-Agent: Codex
-Zeit UTC: 2026-12-15T08:26:52Z

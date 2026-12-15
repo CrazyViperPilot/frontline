@@ -3,13 +3,19 @@
 //   POST match.php {"action":"tokens"}                            → {"tokens":[{"token","w0","iat"}],"wallet":Zahl}
 //        füllt den Vorrat des Kontos auf bis zu 3 gültige Tokens auf (gültig = mit der aktuellen Kasse, unverbraucht, nicht abgelaufen)
 //   POST match.php {"action":"finish","token":"…","wallet":Zahl,"game":{…}?} → {"ok":true,"wallet":Zahl}
-//        wertet eine gestartete Partie: setzt die Kasse auf den Endstand (begrenzt, siehe unten) und legt eine Zeile in matches an.
+//        wertet eine Meldung mit gültigem Start-Token: übernimmt den gemeldeten Endstand begrenzt und legt eine Zeile in matches an.
 //        game (optional, nur für die Statistik): result "win"|"loss", duration (Sekunden), difficulty "easy"|"normal"|"hard",
 //        seed, points [eigene, feindliche], kills. Ungültige Felder werden null, sie lassen die Wertung nicht scheitern.
 //   POST match.php {"action":"stats"}                              → Spielstatistik des Kontos (games, wins, totalEarned, recent …)
 // Nur mit Sitzung (Cookie fl_session). Fehler: {"error": "…"} mit HTTP-Code: 400 Anfrage oder Token ungültig/abgelaufen/unbekannt,
 // 401 nicht angemeldet, 403 Token gehört zu einem anderen Konto, 405 Methode, 409 schon gewertet oder Kasse hat sich geändert,
-// 500 Server oder Datenbank. Der Server rechnet die Partie nicht nach: er prüft Echtheit, Einmaligkeit und Start-Kasse.
+// 500 Server oder Datenbank.
+//
+// Vertrauensgrenze: Die HMAC schützt nur den Start-Token. Der Server prüft Sitzung, Signatur, Kontobindung,
+// Datenbankeintrag, Einmaligkeit, Frist und aktuelle Kasse. Er verbraucht den Token, schreibt die Kasse und legt den
+// Statistikeintrag in derselben Transaktion an. Ein numerischer Endstand wird begrenzt, ungültige Statistikfelder werden null.
+// Ein manipulierter Browser kann einen abweichenden Endstand und gültig formatierte Partie-Infos für das eigene Konto melden.
+// Der Server hat keinen Beleg dafür, dass die Partie gespielt wurde, und rechnet weder Kasse noch Ergebnis aus Spielaktionen nach.
 
 require_once __DIR__ . '/lib/http.php';
 require_once __DIR__ . '/lib/db.php';

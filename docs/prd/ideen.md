@@ -7,6 +7,9 @@
 
 Ideen von Daniel, die festgehalten, aber **noch nicht umgesetzt** werden. Gebaut wird erst auf sein Zeichen, dann zuerst mit einem Vorschlag zur Ausgestaltung.
 
+- **Rangliste mit serverseitiger Prüfung:** Die Rangliste soll Ergebnisse aus einer Partie erst aufnehmen, wenn der Server sie
+  anhand des Spielverlaufs nachrechnen kann. Die heutige Kontostatistik beruht auf Browsermeldungen. Ein eigenes Paket klärt
+  die Anforderungen an Spielversion, Startzustand und Befehlsverlauf sowie den Aufwand der Prüfung.
 - **SimCity-Stadt** (2026-10-26): gewählt am 2026-10-31 als Zonenstadt, Schritt 1 gebaut in v4.75 (§15), Gebiet über die ganze Karte in v4.82.
   Aus Schritt 2 inzwischen gebaut: Angriff und Verteidigung der Stadt (v4.83), KI mit freier Planung (v4.85), Strom und Zufriedenheit/Sicherheit (v4.88).
   Verkehr ist seit v5.20 als Straßentransport gebaut (§15).

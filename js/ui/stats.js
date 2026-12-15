@@ -15,7 +15,7 @@ export function hm(sec) {
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`;
 }
 
-/** Eine Kennzahl: Name, Wert (schon als HTML geprüft), optionale Zeile darunter. */
+/** Eine Kennzahl mit Anzeigewert und optionaler Zeile darunter. */
 const kpi = (label, value, note = '') =>
   `<div class="acc-kpi"><dt>${esc(label)}</dt><dd>${value}</dd>${note ? `<small class="muted">${note}</small>` : ''}</div>`;
 
@@ -55,6 +55,7 @@ export function statsHtml(st) {
        <p class="muted small">Die letzten ${st.recent.length} Partien, neueste zuerst. Gezählt werden nur gewertete Partien.</p>`
     : '<p class="muted small">Noch keine gewertete Partie. Sie zählt, wenn du mit Konto startest und die Partie gewertet ist (Startmenü: „Gewertete Partien bereit“).</p>';
   return `<div class="acc-stats" data-stats>
+    <p class="muted small">Die Ergebnisse stammen aus dem Browser. Der Server rechnet die Partien nicht nach.</p>
     <dl class="acc-kpis">${kpis}</dl>
     ${list}
   </div>`;

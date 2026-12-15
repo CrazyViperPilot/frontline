@@ -1,6 +1,6 @@
 # frontline6immersion – Frontline 6.0 / Immersive Warfare
 
-Stand: 2026-12-15 (FX freigegeben) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (18/23 fertig; FRONT entfällt).
+Stand: 2026-12-15 (TRUST integriert) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (18/23 fertig; FRONT entfällt).
 Dieser Plan ist keine Implementierungsfreigabe für einzelne Features. Daniel startet die Pakete ausdrücklich. Bestehende geparkte Ideen bleiben bis dahin geparkt.
 
 ## Ziel und Grenzen
@@ -29,7 +29,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | UX | 1 | Bedienkonzept (UI-Vertrag); Frontlinie entfällt | BAS | Opus | S | FERTIG | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/cool-cori-iy42i2 / 2026-12-13 | [UI-Vertrag](../specs/frontline6-ux.md), [Skizze](../specs/frontline6-ux-mockup.html), [Frontlinie entfällt](../specs/frontline6-front.md); von Daniel freigegeben 2026-12-13 (M für die Lagekarte); npm test 1458 grün (a00b3fb) |
 | SND | 1 | Sound und Atmosphäre | BAS | Sonnet | M | FERTIG | Codex, Umsetzung / Branch codex/snd / 2026-12-13 | v5.433 · 62225ae9, e472ad82 · npm test 1482 grün · 161 von 256 Knoten · von Daniel freigegeben am 2026-12-13 (5e34c6de) |
 | REPLAY | 1 | Replay-Lückenprüfung | BAS | Sonnet/Haiku | S | FERTIG | Claude Code, Entwurf/Abnahme (Opus-Rolle) / Branch claude/youthful-goldberg-as53si / 2026-12-13 | [Replay-Vertrag](../specs/frontline6-replay.md); Passagiere in der Prüfsumme (v5.429); npm test 1461 grün; metrics zahlengleich |
-| TRUST | 1 | Vertrauensgrenze der Kontowirtschaft prüfen | BAS | Sonnet + Opus | S | OFFEN | — | — |
+| TRUST | 1 | Vertrauensgrenze der Kontowirtschaft prüfen | BAS | — | S | WARTET | Codex, Umsetzung und Abnahme / codex/trust / 2026-12-15 | v5.443 · [TRUST-Prüfnachweis](#trust-prüfnachweis) · Daniels Freigabe offen |
 | WORK | 1 | Web-Worker-Gate und Architekturvertrag (Prototyp nur bei Go) | BAS | Opus + Haiku | S (Go: L) | FERTIG | Entscheidung Daniel, eingetragen von Claude Code / 2026-12-13 | No-Go (Baseline §4): Simulation ≈ 5 ms je Schritt in der KI-Partie, Spitzen aus KI-Denkschritten; Main-Thread-Architektur bleibt, kein Worker-Vertrag nötig |
 | GEO | 2 | Terrain und Landschaft | ART | Sonnet | M | FERTIG | Antigravity, Umsetzung / Branch antigravity/geo / 2026-12-13 | v5.434 · cf43c5c, b8e7875, bcf9b9d, 4ed3ac7 · [Vorher/Nachher](#geo-prüfnachweis) · 6 Bilder `geo-…` (Ordner 4,69 MiB) · bench3d im Budget, Niedrig unverändert · Golden/metrics/econ zahlengleich · von Daniel freigegeben 2026-12-13 (e932ebd) |
 | BLD | 2 | Gebäude und Stadt | ART | — | M | FERTIG | Claude Code, Umsetzung / claude/bld / 2026-12-15 | v5.441 · 38290657 · [Prüfnachweis](#bld-prüfnachweis) · Daniel gibt frei 2026-12-15 |
@@ -218,6 +218,7 @@ flowchart TD
 ## Fortschrittsprotokoll
 | Datum | Paket | Änderung | Modell / Agent | Commit / Nachweis |
 |---|---|---|---|---|
+| 2026-12-15 | TRUST | Vertrauensgrenze der Konto-Kasse und der Partie-Infos dokumentiert, Token-Ablehnungen getestet, Texte in Hilfe, Startmenü und Spielstatistik präzisiert. WARTET auf Daniels Freigabe. | Codex, Umsetzung und Abnahme | v5.443 · 48708d1e · npm test 1525 grün · [TRUST-Prüfnachweis](#trust-prüfnachweis) |
 | 2026-12-15 | CITYPERF | Daniel gibt die Senkung der Stadt-KI-Spitzen frei → FERTIG. | Daniel / eingetragen von Claude Code | v5.442 · 932aa5d · [CITYPERF-Prüfnachweis](#cityperf-prüfnachweis) |
 | 2026-12-15 | CITYPERF | Stationssuche der Stadt-KI (`parkSite`) mit Zwischenspeicher je Zelle, Feindnähe-Karte (`enemyNear`) zeilenweise gestempelt und ohne Zeichenkette geprüft; Messwerkzeug `tools/f6-cityperf.mjs`. Die vier reproduzierbaren KI-Spitzen (21–59 ms) entfallen, der sichere Höchstwert sinkt von 34,1 auf 13,0 ms (Eroberung, Seed 7, 10 min); einzelne Ausreißer im Kaltlauf bleiben. Ergebnisse identisch (Prüfsummen 6 Partien, metrics, econ). WARTET auf Daniels Freigabe. | Claude Code, Umsetzung | v5.442 · npm test 1518 grün · [CITYPERF-Prüfnachweis](#cityperf-prüfnachweis) |
 | 2026-12-15 | BLD | Daniel gibt Gebäude und Stadt frei → FERTIG. | Daniel / eingetragen von Claude Code | v5.441 · 92ef6f7e · [BLD-Prüfnachweis](#bld-prüfnachweis) |
@@ -507,3 +508,10 @@ Spielschritte über 16,7 ms: 0 in allen Läufen (vorher wie nachher; Schritt 1 m
 **Rest:** Im ersten Lauf (kaltes JIT) und vereinzelt im zweiten liegen noch einzelne Schritte über der Grenze (natur: 5410 mit 28 ms, 9890 mit 26–28 ms); sie fehlen im dritten Lauf, die Speicherbereinigung erklärt sie nicht (unter 1 ms je Schritt), und 5410 steht schon im alten Stand. Der reproduzierbare Rechenaufwand liegt bei höchstens 13 ms. Offen bleibt der Straßentransport (`transportOf` baut nach jedem Bauauftrag neu: 1–2 ms je Neuaufbau, bis zu zwei im Schritt); er ist nicht Teil dieses Pakets.
 
 **Ergebnisse identisch:** `stateSum` alle 30 s über 15 min bitgleich zwischen altem und neuem Stand: Eroberung 4 KIs Seeds 3, 7, 11, 13, Seed 7 mit Spieler + 3 KIs, Seed 7 klassisch (6 Partien × 30 Prüfsummen). `npm run metrics` (Seeds 3, 7, 11, 15 min): Ausgabe zeilengleich, keine Ausreißer; `npm run econ` (Seeds 3, 7, 11, 25 min, und Eroberung Seeds 3, 7): JSON-Dateien byteweise gleich. Golden-Test und Replay-Prüfsummen ohne neue Referenz, `npm test` 1516 Tests grün.
+
+### TRUST-Prüfnachweis
+
+- **Abgewiesen:** `test/matchphp.test.js` ruft `match_finish_action` mit einer PDO-Attrappe auf. Abgelaufener oder unbekannter Token, fehlerhafte Signatur und nicht numerischer Endstand ergeben 400. Ein fremdes Konto erhält 403, Wiederverwendung oder abweichende Start-Kasse 409. Die Fälle schreiben weder Kasse noch Statistik. Bei Ablehnung innerhalb der Transaktion prüft der Test den Rollback.
+- **Grenze:** Der Server begrenzt den gemeldeten numerischen Kassenendstand auf 0 bis 5000 Geld und den Zuwachs auf 3000 je Wertung. Mit einem eigenen gültigen Token kann ein manipulierter Browser einen falschen Endstand und gültig formatierte Ergebnisdaten melden. Das folgt aus dem Handler und der Formatprüfung. Der Server simuliert die Partie nicht. Ungültige Statistikfelder werden `null`, wie die Tests zu `match_game_info` zeigen.
+- **Anzeige:** `git grep` nach „geprüft“, „verifiziert“ und `verified` in den Quelltexten für Spiel und Website ergab keine entsprechende Auszeichnung von Partieergebnissen. Hilfe, Startmenü und „Meine Spiele“ erklären die Herkunft der Angaben. Die Rangliste steht als Idee in `docs/prd/ideen.md`.
+- **Verifikation:** PHP-Syntax und Gleichheit der ausführbaren PHP-Tokens vor und nach der Änderung geprüft. `npm test` für die Integration von v5.443: 1525 bestanden, 0 fehlgeschlagen, 0 übersprungen. Die neuen Ablehnungstests verwenden eine PDO-Attrappe. Die MariaDB-Abläufe wurden für dieses Paket nicht erneut ausgeführt.

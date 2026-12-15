@@ -48,7 +48,8 @@ function howtoHtml() {
         `Anmelden und Abmelden geht auch im Pausenmenü (P): Die laufende Partie bleibt, wie sie begonnen hat; ` +
         `eine gewertete Partie lässt sich dort erst nach dem Endstand wechseln. Mit Konto (E-Mail und Passwort, ` +
         `Bestätigung per Mail) liegen Spielstände und die Kasse (Geld von Runde zu Runde) auf dem Server und sind nach dem Anmelden auf jedem Gerät da. ` +
-        `Eine Partie zählt für die Kasse, wenn der Server sie begonnen hat: Er gibt bis zu 3 Tokens auf Vorrat aus, auch für Partien ohne Netz. ` +
+        `Für die Kasse zählt eine Endstandsmeldung mit gültigem Start-Token. Der Server gibt bis zu 3 Tokens auf Vorrat aus, auch für Partien ohne Netz. ` +
+        `Der Browser meldet Endstand und Ergebnis. Der Server begrenzt die Änderung der Kasse und rechnet die Partie nicht nach. ` +
         `Ohne Token läuft die Partie ungewertet. Ein Token wird erst mit dem Endstand verbraucht: Eine abgebrochene Partie kostet keins. ` +
         `Ein gespeicherter Stand bleibt auf diesem Gerät gewertet, solange sein Token im Vorrat ist.</li>
         <li>Eroberung: 16 Flaggen (A bis P) in der Konfliktzone (feste Karten wie East Europe Railway: eigene Flaggen, Baugebiete an den Kartenseiten). Wer im Gebiet einer Flagge die meisten Einheiten hat, nimmt sie ein. Wer weniger Flaggen hält als der Führende, ` +

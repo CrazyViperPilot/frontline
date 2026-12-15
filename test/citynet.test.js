@@ -53,7 +53,7 @@ const PARK_STEPS = Math.round((18 * 60) / 0.05); // Paket „Ausbildung: Wartesc
  * „Straßennetz der KI“ (Seeds 3, 13), „Offenes Netz“ (Seed 11) und „Industriepark“ (Seeds 3, 13: die ersten 15 Minuten derselben
  * Partie). Die Abfragen unterwegs (Spuren am Start, Güterbahnhof je Schritt, Netz jede Minute) lesen nur: Spielstand mit und ohne sie
  * bitgleich (gemessen bei den Paketen „Schnellere Tests“ und „Gemeinsame KI-Partien“).
- * Spielminuten je Seed (Paket „Gemeinsame KI-Partien“): die Schwellen des Straßennetzes (≥ 15 Werke, ≥ 80 Straßenzellen, +10 Spuren) gelten
+ * Spielminuten je Seed (Paket „Gemeinsame KI-Partien“): die Schwellen des Straßennetzes (≥ 10 Werke, bis QA 15, ≥ 80 Straßenzellen, +10 Spuren) gelten
  * auf Seed 3 und Seed 7 mit 20 min (nach „KI-Heliports“ bzw. „KI-Pioniere“ waren Kürzungen auf 16 bzw. 18 min knapp zu kurz).
  * Paket „Main grün“: Seed 5 statt Seed 7. Seit „KI-Phalanx und Feldstellungen“ weist die Stadt-KI auf Seed 7 (Team 1) bei 345 s Stahl-
  * und Munitionswerk im selben Takt aus; beide sind bei 360 s fertig und bekommen ihre Einfuhrstraße 1 bis 9 s später, die Prüfung zu
@@ -66,8 +66,13 @@ const PARK_STEPS = Math.round((18 * 60) / 0.05); // Paket „Ausbildung: Wartesc
  * Minuten in Folge besteht; Güterbahnhof-Fenster 15 min.
  * Nach dem Zusammenführen mit „Werkstatt“ gemessen (KI reiht nur bei freiem Platz ein): Werke nach 20 min je Team, Seed 2 36/35,
  * 3 31/23, 5 26/28, 9 31/35, 11 28/25, 13 33/19; Güterbahnhof Seed 3 beide bis 15 min, Seed 13 Team 1 bis 10 min.
+ * Paket QA (nach STYLE, Persönlichkeiten je Seed gezogen): Die Werkzahl soll nur sichern, dass die Netzprüfung eine gewachsene Stadt sieht;
+ * sie hängt stark von der Partie ab. Werke nach 20 min, Seeds 3 und 13, jede Persönlichkeit auf beiden Seiten: Team 0 13 bis 35, Team 1
+ * 13 bis 50; im Testlauf (gezogen) Seed 3 23/34, Seed 13 15/47 (Technologe gegen Ökonom). Schwelle daher 10 statt 15 (Abstand zum
+ * kleinsten gemessenen Wert); der Befund im Netz (Werk ohne Weg zum Lager) bleibt die eigentliche Regel.
  */
 const ROAD_MIN = { 3: 20, 13: 20, 11: 10 };
+const CITYNET_WORKS = 10; // Werke je Team nach ROAD_MIN, damit die Netzprüfung eine gewachsene Stadt sieht (Messung oben, Paket QA)
 
 /** Straßennetz einer Stadt: Werke ohne Weg zum Lager, Straßen-Inseln an der Hauptstadt (eigene Straßen im Ausbau-Umkreis ohne Weg zum Lager). */
 function netOf(g, t) {
@@ -140,7 +145,7 @@ for (const seed of [3, 13]) {
     for (let t = 0; t < 2; t++) {
       const n = netOf(g, t);
       assert.ok(n, `Team ${t}: Hauptstadt steht`);
-      assert.ok(n.works >= 15, `Team ${t}: ${n.works} Werke`);
+      assert.ok(n.works >= CITYNET_WORKS, `Team ${t}: ${n.works} Werke`);
       assert.ok(n.roads >= 80, `Team ${t}: ${n.roads} Straßenzellen an der Hauptstadt`);
       const c = g.city[t];
       assert.ok(lanesOf(g, c) >= lanes0[t] + 10, `Team ${t}: mehrspurige Zellen ${lanes0[t]} → ${lanesOf(g, c)}`);

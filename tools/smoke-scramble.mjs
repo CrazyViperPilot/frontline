@@ -72,6 +72,10 @@ try {
     const [atc] = of('atc');
     if (!stand || !atc) return { error: 'Fliegerhorst nicht gewachsen' };
     for (const e of [...of('ktank'), ...of('mdepot')]) e.stock = 1000;
+    // Forschung ist im Startmenü an: die F-16 hier als erforscht eintragen (sonst lehnt die Ausbildung sie ab)
+    const { RESEARCH } = await import('/js/data/research.js');
+    const tech = game.teams[0].tech;
+    if (game.research && !tech.done.includes(RESEARCH.unitReq.f16)) tech.done.push(RESEARCH.unitReq.f16);
     if (!game.issue(0, { type: 'train', buildingId: stand.id, unit: 'f16' }).ok) return { error: 'F-16 abgelehnt' };
     let jet = null;
     for (let k = 0; k < 120 / 0.05 && !(jet?.parked && jet.jet?.ready); k++) {

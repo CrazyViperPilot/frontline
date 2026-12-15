@@ -1,6 +1,6 @@
 # frontline6immersion – Frontline 6.0 / Immersive Warfare
 
-Stand: 2026-12-15 (BLD integriert) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (14/23 fertig; FRONT entfällt).
+Stand: 2026-12-15 (BLD freigegeben) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (15/23 fertig; FRONT entfällt).
 Dieser Plan ist keine Implementierungsfreigabe für einzelne Features. Daniel startet die Pakete ausdrücklich. Bestehende geparkte Ideen bleiben bis dahin geparkt.
 
 ## Ziel und Grenzen
@@ -32,7 +32,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | TRUST | 1 | Vertrauensgrenze der Kontowirtschaft prüfen | BAS | Sonnet + Opus | S | OFFEN | — | — |
 | WORK | 1 | Web-Worker-Gate und Architekturvertrag (Prototyp nur bei Go) | BAS | Opus + Haiku | S (Go: L) | FERTIG | Entscheidung Daniel, eingetragen von Claude Code / 2026-12-13 | No-Go (Baseline §4): Simulation ≈ 5 ms je Schritt in der KI-Partie, Spitzen aus KI-Denkschritten; Main-Thread-Architektur bleibt, kein Worker-Vertrag nötig |
 | GEO | 2 | Terrain und Landschaft | ART | Sonnet | M | FERTIG | Antigravity, Umsetzung / Branch antigravity/geo / 2026-12-13 | v5.434 · cf43c5c, b8e7875, bcf9b9d, 4ed3ac7 · [Vorher/Nachher](#geo-prüfnachweis) · 6 Bilder `geo-…` (Ordner 4,69 MiB) · bench3d im Budget, Niedrig unverändert · Golden/metrics/econ zahlengleich · von Daniel freigegeben 2026-12-13 (e932ebd) |
-| BLD | 2 | Gebäude und Stadt | ART | — | M | WARTET | Claude Code, Umsetzung / claude/bld / 2026-12-15 | v5.441 · 38290657 · [Prüfnachweis](#bld-prüfnachweis) · wartet auf Daniels Sicht- und Geräteprüfung |
+| BLD | 2 | Gebäude und Stadt | ART | — | M | FERTIG | Claude Code, Umsetzung / claude/bld / 2026-12-15 | v5.441 · 38290657 · [Prüfnachweis](#bld-prüfnachweis) · Daniel gibt frei 2026-12-15 |
 | MAT | 2 | Einheiten und Materialien | ART | Sonnet | M | FERTIG | Claude Code, Umsetzung (Sonnet-Rolle) / Branch claude/serene-sagan-ofdxd1 / 2026-12-13 | [Art Direction §3–§7](../../prd/art-direction.md), [Einheiten](../../prd/einheiten.md); 6 Bilder `mat-…` in [frontline6immersion-references/](frontline6immersion-references/); bench3d stress im Budget; Golden/metrics/econ zahlengleich; von Daniel freigegeben 2026-12-13 |
 | FX | 2 | Gefechtsatmosphäre | ART | Sonnet | M | WARTET | Claude Code, Umsetzung / claude/fx / 2026-12-14 | v5.439 · [Prüfnachweis](#fx-prüfnachweis) · 4 Bilder `fx-…` · Teilchen Höchstlast Hoch +4 %, Mittel +5 %, Niedrig gleich · bench3d, Golden, metrics gleich · wartet auf Daniels Sichtprüfung |
 | GLB | 2 | Vorhandenen GLB-Piloten bewerten | ART | Sonnet | S | FERTIG | Antigravity, Entwurf/Abnahme / Branch antigravity/glb / 2026-12-14 | v5.436 · [Prüfnachweis](#glb-prüfnachweis) · 4 Vergleichsfotos `glb-…` · Daniel entscheidet **(c) Pilot entfernen (No-Go)**; `?modelle=glb`, `heavytank.js`, `meshunit.js`, `glb2mesh.mjs` und Tests entfernt |
@@ -218,6 +218,7 @@ flowchart TD
 ## Fortschrittsprotokoll
 | Datum | Paket | Änderung | Modell / Agent | Commit / Nachweis |
 |---|---|---|---|---|
+| 2026-12-15 | BLD | Daniel gibt Gebäude und Stadt frei → FERTIG. | Daniel / eingetragen von Claude Code | v5.441 · 92ef6f7e · [BLD-Prüfnachweis](#bld-prüfnachweis) |
 | 2026-12-15 | BLD | Fassadenalterung, unterscheidbare Dächer, Grundstücksrasen und Winterkronen. WARTET auf Daniels Sicht- und Geräteprüfung. | Claude Code, Umsetzung | v5.441 · 38290657 · 1517 Tests grün · [Prüfnachweis](#bld-prüfnachweis) |
 | 2026-12-12 | PLAN | Plan erstellt; keine Implementierung begonnen | GPT-6.2 (Planung) | — |
 | 2026-12-12 | PLAN | Review übernommen: REPLAY, TRUST, GLB, WORK gekürzt; Abhängigkeiten GRP, FRONT, QA korrigiert; Licht-Basis zu ART; Status nur in der Tabelle; LLM zurückgestellt | Opus-Rolle (Review) | frontline6immersion-prompts.md |

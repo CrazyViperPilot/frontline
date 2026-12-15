@@ -541,6 +541,46 @@ export function growLinked(c, i) {
 // der Gebäude sich ändert. So kostet jede Zellprüfung nur einen Feldzugriff (KI-Suchen, Baumodus je Bild).
 const ENEMY_CACHE = new WeakMap(); // Game → [je Team { slot, nb, foeVer, near: Uint8Array } | null]
 
+/**
+ * Zellen, deren Mitte höchstens R von (x, y) entfernt liegt, im Feld `near` (Uint8Array über das Stadtraster) auf 1 setzen. Je Zeile
+ * ein zusammenhängender Bereich (Paket CITYPERF; vorher prüfte jede Stempelung alle (2·⌈R/Zelle⌉+1)² Zellen einzeln: 4–5 ms je KI-Schritt).
+ * Die Grenzzellen prüft derselbe Ausdruck wie früher, das Ergebnis ist zellengleich.
+ */
+export function stampDisc(near, c, x, y, R) {
+  const cell = c.cell;
+  const rc = Math.ceil(R / cell);
+  const cr = Math.floor((y - c.y0) / cell);
+  const cc = Math.floor((x - c.x0) / cell);
+  const R2 = R * R;
+  const lo = Math.max(0, cc - rc);
+  const hi = Math.min(c.cols - 1, cc + rc);
+  for (let r = Math.max(0, cr - rc); r <= Math.min(c.rows - 1, cr + rc); r++) {
+    const dy = c.y0 + (r + 0.5) * cell - y;
+    const rest = R2 - dy * dy;
+    if (rest < 0) continue;
+    const hw = Math.sqrt(rest);
+    let q0 = Math.max(lo, Math.ceil((x - hw - c.x0) / cell - 0.5) - 1);
+    let q1 = Math.min(hi, Math.floor((x + hw - c.x0) / cell - 0.5) + 1);
+    const inside = (q) => {
+      const dx = c.x0 + (q + 0.5) * cell - x;
+      return dx * dx + dy * dy <= R2;
+    };
+    while (q0 <= q1 && !inside(q0)) q0++;
+    while (q1 >= q0 && !inside(q1)) q1--;
+    if (q0 <= q1) near.fill(1, r * c.cols + q0, r * c.cols + q1 + 1);
+  }
+}
+
+/** Stimmen die Stände (ver) der gegnerischen Städte noch mit dem gemerkten Feld überein? (eigene und fehlende Städte zählen -1) */
+function sameFoeVer(foeVer, cities, team) {
+  if (foeVer.length !== cities.length) return false;
+  for (let k = 0; k < cities.length; k++) {
+    const o = cities[k];
+    if (foeVer[k] !== (o && o.team !== team ? o.ver : -1)) return false;
+  }
+  return true;
+}
+
 function enemyNear(game, c) {
   const team = c.team;
   const cities = game.city ?? [];
@@ -554,23 +594,13 @@ function enemyNear(game, c) {
     hit = [null, null];
     ENEMY_CACHE.set(game, hit);
   }
-  const foeVer = cities.map((o) => (o && o.team !== team ? o.ver : -1)).join(',');
+  // Gültigkeit je Aufruf ohne Zeichenkette prüfen (jede Zellprüfung der KI fragt hier an; vorher baute ein join je Aufruf Zeichenketten, Paket CITYPERF)
   const h = hit[team];
-  if (h && h.slot === slot && h.nb === game.buildings.length && h.foeVer === foeVer) return h.near;
+  if (h && h.slot === slot && h.nb === game.buildings.length && sameFoeVer(h.foeVer, cities, team)) return h.near;
+  const foeVer = cities.map((o) => (o && o.team !== team ? o.ver : -1));
   const near = new Uint8Array(c.cols * c.rows);
   const R = CITY.build.enemyR;
-  const rc = Math.ceil(R / c.cell);
-  const stamp = (x, y) => {
-    const cc = Math.floor((x - c.x0) / c.cell);
-    const cr = Math.floor((y - c.y0) / c.cell);
-    for (let r = Math.max(0, cr - rc); r <= Math.min(c.rows - 1, cr + rc); r++) {
-      const dy = c.y0 + (r + 0.5) * c.cell - y;
-      for (let q = Math.max(0, cc - rc); q <= Math.min(c.cols - 1, cc + rc); q++) {
-        const dx = c.x0 + (q + 0.5) * c.cell - x;
-        if (dx * dx + dy * dy <= R * R) near[r * c.cols + q] = 1;
-      }
-    }
-  };
+  const stamp = (x, y) => stampDisc(near, c, x, y, R);
   const seen = game.fog[team];
   for (const u of game.units) {
     if (u.alive && u.team !== team && !u.def.air && seen.isVisible(u.x, u.y)) stamp(u.x, u.y);

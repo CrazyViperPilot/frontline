@@ -876,11 +876,11 @@
 | Konstante | Wert | Bedeutung |
 |---|---|---|
 | `STYLE_KEYS` | `aggressor`, `defender`, `economist`, `technologist`, `airforce`, `opportunist` | Reihenfolge der Ziehung (nie umsortieren: ändert die Partien) |
-| `STYLE_AGGRESSOR` | attack (w (base 0,5, strong 1,3, early 0)), defend (w (weak 0)), all (attack 1,4, reserve 0,6, train 1,3, city 0,8) | Aggressor: greift früh und oft an, kleine Reserve |
+| `STYLE_AGGRESSOR` | attack (w (base 0,5, strong 1,3, early 0)), defend (w (weak 0)), all (attack 1,4, reserve 0,6, train 1,3) | Aggressor: greift früh und oft an, kleine Reserve |
 | `STYLE_DEFENDER` | defend (w (base 0,3, alarm 2, weak 0,8)), attack (w (base 0, strong 0,7)), all (attack 0,7, reserve 1,6, defense 2), first `manpads`, `mortarteam`, `gepard` | Verteidiger: hohe Wellenschwelle, große Reserve, Festung früh |
 | `STYLE_ECONOMIST` | economy (w (base 0,6, cityGap 1,2, strong 0,5)), all (city 1,8, train 0,7, attack 0,85) | Ökonom: Stadt zuerst, bildet weniger aus |
-| `STYLE_TECHNOLOGIST` | tech (w (base 0,4, techGap 1, rich 1)), all (research 2) | Technologe: forscht früh und mit kleiner Reserve |
-| `STYLE_AIRFORCE` | air (w (base 0,4, airUse 1,5, rich 0,4)), all (air 1,8, fleet 2, research 2), first `littlebird`, `gunship`, `f16` | Luftwaffe: doppelt so viele Jets und Kampfhubschrauber |
+| `STYLE_TECHNOLOGIST` | tech (w (base 0,2, techGap 0,4, rich 1,4), p (research 1,6, city 1,2)) | Technologe: forscht früh und mit kleiner Reserve (im Ziel Forschung ×2; mehr in jedem Ziel kostet die Stadt Werke) |
+| `STYLE_AIRFORCE` | air (w (base 0,4, airUse 1,5, rich 0,4)), all (air 1,4, fleet 2, research 1,4), first `littlebird`, `gunship`, `f16` | Luftwaffe: doppelt so viele Jets und Kampfhubschrauber |
 | `STYLE_OPPORTUNIST` | attack (w (base 0, strong 2, lostZone 0,6, early 0)), defend (w (alarm 2, weak 0)), expand (w (fobGap 1,4)), all (fob 1,3) | Opportunist: folgt der Lage, schlägt bei Überlegenheit zu |
 
 ### Wellenziel gegnerische FOB

@@ -9,7 +9,8 @@ import { createPlayback } from '../js/game/replayplay.js';
 import { snapshotGame, restoreGame, SAVE_FORMAT } from '../js/game/savegame.js';
 import { pack, unpack } from '../js/core/snapshot.js';
 import { STYLE_KEYS, STYLE_AIRFORCE, STRAT_PRIO_MAX, STRAT_DIFFS, UNLOCK_ORDER } from '../js/data/ai.js';
-import { styleProfile, STRAT_GOAL_KEYS } from '../js/ai/strategy.js';
+import { styleProfile, pickStyle, STRAT_GOAL_KEYS } from '../js/ai/strategy.js';
+import { makeRng } from '../js/core/rng.js';
 import { run } from './util.js';
 
 const profiles = (seed, diff = 'normal') => {
@@ -17,10 +18,10 @@ const profiles = (seed, diff = 'normal') => {
   return [new AI(game, 0, diff).profile, new AI(game, 1, diff).profile];
 };
 
-test('Persönlichkeit je Seed gleich, über viele Seeds kommen alle vor', () => {
+test('Persönlichkeit je Seed gleich, über viele Zufallszustände kommen alle vor', () => {
   assert.deepEqual(profiles(5), profiles(5));
   const seen = new Set();
-  for (let s = 1; s <= 40; s++) for (const p of profiles(s)) seen.add(p);
+  for (let s = 1; s <= 40; s++) seen.add(pickStyle({ rng: makeRng(s) }, true)); // wie im Konstruktor, ohne Karte (schnell)
   assert.deepEqual([...seen].sort(), [...STYLE_KEYS].sort());
 });
 

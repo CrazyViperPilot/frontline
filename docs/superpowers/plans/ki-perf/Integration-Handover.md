@@ -11,7 +11,7 @@ Basis: `origin/main` (`3cc57563`). Branch `perf/integration`.
 | Schritt | Branch | Commit | Merge-Commit | Status |
 |---|---|---|---|---|
 | 1 | `perf/takt` | `b9b271c1` | `f1387bb1` | zusammengeführt, Tests grün |
-| 2 | `perf/schnitt` | `760b15e5` | offen | offen |
+| 2 | `perf/schnitt` | `760b15e5` | `4bdb5af6` | zusammengeführt, Tests grün |
 | 3 | `perf/transport-p21` | `036996b7` | offen | offen |
 | 4 | `perf/hud` | `d5c7216a` | offen | offen |
 | 5 | `perf/sicht` | `166590de` | offen | offen |
@@ -23,10 +23,11 @@ Nicht zusammenzuführen: `perf/darstellung`, `perf/transport-check` (nur Doku).
 - Arbeits-Worktree `../frontline-integration` auf `perf/integration` angelegt, `core.autocrlf input` gesetzt.
 - `CLAUDE.md`, `AGENTS.md`, `docs/testen.md` und die Ergebnis-/Risiko-Abschnitte der Paketberichte gelesen.
 - Merge 1 `perf/takt`: ohne Konflikt, `test/takt.test.js` grün, `npm run test:quick` 49/49 grün.
+- Merge 2 `perf/schnitt`: ohne Konflikt (enthält Schutz + Gedächtnis), `ki-ablauf`/`ki-ablauf-spur`/`ki-gedaechtnis` 19 Tests grün, `npm run test:quick` 49/49 grün.
 
 ## Offen
 
-- Merges 2–5 mit den jeweils vorgeschriebenen Tests.
+- Merges 3–5 mit den jeweils vorgeschriebenen Tests.
 - `npm test` komplett nach allen Merges (nach Rückfrage bei Daniel, ob der Rechner ruhig ist).
 - Ergebnisgleichheit `npm run metrics` und `npm run econ` gegen `origin/main`.
 - Messvergleich `tools/f6-simbench.mjs browser` (3 Läufe je Stand, Median je Seed) gegen `origin/main` mit temporär ausgecheckten Werkzeugen aus `perf/takt`.
@@ -41,6 +42,7 @@ Nicht zusammenzuführen: `perf/darstellung`, `perf/transport-check` (nur Doku).
 ## Tests
 
 - Nach Merge 1: `node --test --test-reporter=dot test/takt.test.js` grün; `npm run test:quick` 49/49 grün.
+- Nach Merge 2: `node --test --test-reporter=dot test/ki-ablauf.test.js test/ki-ablauf-spur.test.js test/ki-gedaechtnis.test.js` 19/19 grün; `npm run test:quick` 49/49 grün.
 
 ## Risiken
 
@@ -50,4 +52,4 @@ Nicht zusammenzuführen: `perf/darstellung`, `perf/transport-check` (nur Doku).
 
 ## Nächster Schritt
 
-Merge 2: `origin/perf/schnitt` mit Schutz-Tests und `npm run test:quick`.
+Merge 3: `origin/perf/transport-p21` mit Schutz-, Transport-, Straßen- und Save-Tests sowie `npm run test:quick`.

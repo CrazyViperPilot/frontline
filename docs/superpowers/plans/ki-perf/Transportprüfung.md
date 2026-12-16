@@ -1,0 +1,36 @@
+# Transportprüfung für P2
+
+Analysestand ist `3cc57563` auf `main`. Die vorangegangene Architekturanalyse ordnet `transportOf` einschließlich Unteraufrufen rund 35,8 % der Rechenzeit von `aiCity` zu. Diese Prüfung übernimmt den Wert als Ausgangsbefund. Die parallelen Browsermessungen liefern die Laufzeitdaten für P2.
+
+## Ursache und kontrollierte Stichprobe
+
+`transportOf` ist bereits lazy und hält pro Stadtobjekt einen Eintrag in einer `WeakMap`. Bei einem Treffer prüft die Funktion `depotCell(c)`, den Eintrag und drei Schlüssel. Mit festem Hauptlager ist `depotCell` eine Ankerprüfung. Bei `depotMain == null` sucht die Funktion in `c.list`, was in einer Stadt ohne Lager bei jedem Aufruf die ganze Belegungsliste kosten kann.
+
+Bei einem Fehltreffer zahlt der erste Leser nach der Änderung für **das gesamte Transportnetz**, auch wenn er nur einen Einfuhrpunkt oder einen fehlenden Pendlerweg abfragt. `build` berechnet die mehrspurigen Straßen, Kapazität, Straßenliste und die aktiven Stauzellen, sammelt fertige Anker und Quellen, füllt vier Mehrquellen-BFS-Felder und erzeugt alle Wegtabellen. In `laneGrid` entstehen sechs rastergroße Typed Arrays. Der Transport nutzt davon `lanes`. `dir`, `width` und `idx` werden für den gemeinsamen Aufrufer im Renderer berechnet. Die Transportfelder verwenden ihre Puffer bereits wieder, doch `gridBfs` setzt `dist` und `prev` über das gesamte Raster zurück, `nearestField` ebenso `owner`. Das fällt auch bei leeren Quellen an. Die BFS selbst besucht nur erreichbare Zellen bis `CITY.transport.maxDist`. [Transport](../../../../js/game/transport.js#L229) · [Spuren](../../../../js/game/roads.js#L69) · [Breitensuche](../../../../js/game/city/gridbfs.js#L25)
+
+Eine kurze Node-Stichprobe zählte die Funktionsaufrufe mit V8 Precise Coverage. Je Seed wurde eine frische Partie mit `startMoney: 5000` und `buildRules: true` erzeugt, danach einmal `aiCity(g, 1, 'normal')` und einmal `g.update(0.05)` aufgerufen. Die Zählung wurde nach jeder Phase zurückgesetzt. Die zwei Seeds dokumentieren den Ablauf beim Start mit kaltem Cache.
+
+| Seeds | Phase | `transportOf` | `build` | `nearestField` |
+| --- | --- | ---: | ---: | ---: |
+| 3 und 11, jeweils | Konstruktor | 0 | 0 | 0 |
+| 3 und 11, jeweils | Erster `aiCity`-Aufruf | 30 | 3 | 12 |
+| 3 und 11, jeweils | Folgender `Game.update` | 2 | 2 | 8 |
+
+## Was den Cache invalidiert
+
+Der gegenwärtige Schlüssel lautet **Stadtobjekt, `built`, `c.ver`, Ergebnis von `depotCell(c)`, Referenz auf `c.mapRoads`**. Eine neue Stadt oder ein geladenes Stadtobjekt beginnt ohne Eintrag. Ein Schlüsselwechsel baut beim nächsten Zugriff neu auf. Mehrere Änderungen ohne Zwischenleser fallen zu einem Neuaufbau zusammen. Zeit, gewöhnliche Änderungen an Lagerbeständen, Auslastung, Stauwerten, `claimVer` und Fluchtzeit im offenen Intervall über null ändern den Schlüssel nicht. `game.roads.ver` wird derzeit vom Transport nicht gelesen. [Cache](../../../../js/game/transport.js#L349) · [Stadtinitialisierung](../../../../js/game/city/create.js#L64) · [Spielstand](../../../../js/game/savegame.js#L71)
+
+| Schreiber und Auslöser | Betroffene Transportdaten |
+| --- | --- |
+| `city/state.js: rebuildList` in `create.js` (Startviertel), `roadnet.js: connectCells/connectEdge` (unbezahlte Wege) sowie `commands.js: placeBig/cmdCity/digCityCell` (bezahlte Wege über `game.issue`, Ausweisen, Abriss, Räumen inkl. Bäume und Kartenhäuser). | Eigene Straßen und Randquellen, Gleise, Gebäudeanker oder Anschlüsse je nach Änderung. Reines Räumen kann nur das Bauraster betreffen. Auch unfertige Zonen können wegen der Anschlusskette gleichartiger Nachbarn (`res/com/bm`) Wege beeinflussen. |
+| `city/commands.js: cmdCityUpgrade` für Stellplatz/Fabrikhalle. | Ein höheres Level allein verändert die fertige Geometrie und die Wege nicht. |
+| `city/economy.js: growCells` bei Fertigstellung und jeder höheren Stufe. | Ab Stufe 1 neue fertige Quellen bzw. Abnehmer. Weitere Stufen allein beeinflussen Wirtschaft und Ausbildung, können jedoch anschließend eine Grundstücks- oder Megawerkfusion auslösen. |
+| `city/plots.js: mergePlot/unmergePlot` und `city/mega.js: formMega`. | Geänderte Anker, Grundflächen und Anschlussreihenfolgen. `splitMegaRuin` läuft bei `clearRuins`, das die Version selbst erhöht. |
+| `city/economy.js: clearRuins` nach Zerstörung einer Stadt-Entity. | Fertige Anker fallen weg, eventuell ändern sich Grundstücks- oder Megawerkgeometrie, Pendler- und Einfuhrquellen, Lagerrollen oder Flugplatzversorgung. |
+| `city/state.js: cityNoise` bei Flucht (`0 → >0`) und `city/economy.js: refreshClaim` bei Rückkehr (`>0 → 0`). | Pendlerquellen. Die Rückkehr kann `c.ver` auch für Teilzellen erhöhen. Die Quelle richtet sich nach dem Anker. |
+| `city/economy.js: syncDepot` bei Auswahl eines Hauptlagers, zusätzlich Ergebnis von `depotCell` in `transportOf`. | Hauptlagerzugang, Außenlagerrolle, Lager-, Liefer- und Ausbildungswege. Ein Ankerwechsel oder Wegfall kann schon über den Schlüssel auffallen. `depotCell` liefert bei fehlender Zuordnung das erste fertige Lager in `c.list`. Bei gesetztem, ungültigem Anker liefert es bis zur Neuzuweisung `-1`. |
+| `roadwar.js: destroyRoad/clearRubble` via `touch`, bei eigener Straße zusätzlich `rebuildList` beim Besitzer. | Eigene Straße betrifft die Topologie ihres Besitzers. `touch` erhöht trotzdem `c.ver` aller Städte sowie `game.roads.ver`. Kartenstraßen werden in-place für alle geändert. Teilbeschuss ohne Zerstörung invalidiert nicht. Schutt räumen kann `touch` auch dann auslösen, wenn auf der Zelle keine Straße wiederhergestellt wurde. |
+| `excavator.js: dig` beim Abriss einer gegnerischen Straße bzw. Kartenstraße. | Beim Gegnerabriss `rebuildList` beim Besitzer plus Versionssprung aller Städte. Bei Kartenabriss ändert sich das gemeinsame Array in-place, `game.roads.ver` und alle `c.ver` steigen. Schutt läuft über `clearRubble`, eigene Zellen über `digCityCell`. |
+| Neue Referenz auf `c.mapRoads`. | Alle Teile werden vorsorglich ungültig. `createRoads` rastert befestigte Zonenstraßen und Brücken beim Spielstart einmal und der Editor erzeugt sein Straßenbild bei Kartenänderungen neu. Im laufenden Spiel sind die oben genannten in-place-Schreiber entscheidend. |
+
+`mainAccess` nimmt bei vorhandenem Hauptlager auch Straßen am lebenden Rathaus auf. Der Cache vergleicht den **Lageranker**, während `townHallCells` Existenz und Geometrie von `game.mainFob` liest. Ändert sich nur das Rathaus, ist das kein eigener Invalidierungsgrund. Das ist eine Lücke, sobald sich die geordneten Quellzellen dabei tatsächlich ändern. Eine neue Rathaus-Invalidierung kann bestehende Wege ändern und braucht eine eigene Verhaltensentscheidung. Die Bauanschlussmaske `roadLinked` kennt bereits einen eigenen Rathaus-Schlüssel. Ebenfalls nicht Bestandteil des heutigen Schlüssels sind Rastergröße, Austausch von `c.congestion`, Laufzeitänderungen an `CITY.transport` und direkte Array-Mutationen ohne Versionssprung. Das normale Spiel hält Raster und Faktorenpuffer je Stadt stabil. Testaufbauten ändern teils Zellen direkt und erhöhen danach `c.ver`. [Lager und Zugänge](../../../../js/game/city/cells.js#L47) · [Rathaus-Zugänge und Anschlussmaske](../../../../js/game/city/cells.js#L426) · [Bestehender Cachetest](../../../../test/transport.test.js#L156)

@@ -262,6 +262,7 @@ function newTransport(c) {
     active: new Int32Array(n), // Straßenzellen mit Last oder Stau (die ersten nActive), nur sie rechnet der Schritt
     nActive: 0,
     on: new Uint8Array(n), // 1 = Zelle steht in active
+    ready: false, // nach erstem Vollaufbau: Nicht-Straßen sind sauber, danach genügt Bereinigung entfernter Straßen
     fields,
   };
 }
@@ -332,35 +333,73 @@ function build(game, c, tr, main) {
   const listBuf = tr.listBuf;
   const ROAD = KIND_ID.road;
   let count = 0;
-  // Straßenmaske und geordnete Straßenliste in einem Durchlauf; Nicht-Straßen nur bei Bedarf bereinigen
-  if (mapRoads) {
-    for (let i = 0; i < n; i++) {
-      if (kind[i] === ROAD || mapRoads[i]) {
-        lanes[i] = 1;
-        listBuf[count++] = i;
-      } else {
-        lanes[i] = 0;
-        if (cap[i] || on[i] || factor[i] !== 1 || load[i]) {
-          cap[i] = 0;
-          factor[i] = 1; // keine Straße (mehr): frei
-          load[i] = 0;
-          on[i] = 0;
+  // Straßenmaske und geordnete Straßenliste in einem Durchlauf; ab dem zweiten Aufbau nur entfernte Straßen bereinigen
+  if (!tr.ready) {
+    if (mapRoads) {
+      for (let i = 0; i < n; i++) {
+        if (kind[i] === ROAD || mapRoads[i]) {
+          lanes[i] = 1;
+          listBuf[count++] = i;
+        } else {
+          lanes[i] = 0;
+          if (cap[i] || on[i] || factor[i] !== 1 || load[i]) {
+            cap[i] = 0;
+            factor[i] = 1; // keine Straße (mehr): frei
+            load[i] = 0;
+            on[i] = 0;
+          }
+        }
+      }
+    } else {
+      for (let i = 0; i < n; i++) {
+        if (kind[i] === ROAD) {
+          lanes[i] = 1;
+          listBuf[count++] = i;
+        } else {
+          lanes[i] = 0;
+          if (cap[i] || on[i] || factor[i] !== 1 || load[i]) {
+            cap[i] = 0;
+            factor[i] = 1; // keine Straße (mehr): frei
+            load[i] = 0;
+            on[i] = 0;
+          }
         }
       }
     }
+    tr.ready = true;
   } else {
-    for (let i = 0; i < n; i++) {
-      if (kind[i] === ROAD) {
-        lanes[i] = 1;
-        listBuf[count++] = i;
-      } else {
-        lanes[i] = 0;
-        if (cap[i] || on[i] || factor[i] !== 1 || load[i]) {
-          cap[i] = 0;
-          factor[i] = 1; // keine Straße (mehr): frei
-          load[i] = 0;
-          on[i] = 0;
-        }
+    if (mapRoads) {
+      for (let i = 0; i < n; i++) {
+        if (kind[i] === ROAD || mapRoads[i]) {
+          lanes[i] = 1;
+          listBuf[count++] = i;
+        } else lanes[i] = 0;
+      }
+    } else {
+      for (let i = 0; i < n; i++) {
+        if (kind[i] === ROAD) {
+          lanes[i] = 1;
+          listBuf[count++] = i;
+        } else lanes[i] = 0;
+      }
+    }
+    const prevList = tr.list;
+    for (let k = 0; k < prevList.length; k++) {
+      const i = prevList[k];
+      if (!lanes[i]) {
+        cap[i] = 0;
+        factor[i] = 1; // keine Straße (mehr): frei
+        load[i] = 0;
+        on[i] = 0;
+      }
+    }
+    for (let k = 0; k < tr.nActive; k++) {
+      const i = active[k];
+      if (!lanes[i]) {
+        cap[i] = 0;
+        factor[i] = 1;
+        load[i] = 0;
+        on[i] = 0;
       }
     }
   }

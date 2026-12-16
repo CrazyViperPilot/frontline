@@ -7,7 +7,7 @@ Verhalten zu ändern: gleiche `stateSum`, gleiche Befehle in gleicher Reihenfolg
 - **Branch:** `perf/stadt-c` (Basis `origin/perf/schnitt`, `760b15e5`), Worktree `/home/daniel/projects/frontline-stadt-c`
 - **Werkzeug-Commit:** `c8142ed4` (`tools/ki-profil.mjs`, `tools/f6-takt.mjs`, `tools/f6-simbench.mjs` übernommen)
 - **Umgebung:** Linux (WSL2), Node v24.16.0; Vorher-Messung nach Rückfrage bei Daniel auf ruhigem Rechner
-- **Stand:** Punkte 2–4 umgesetzt; Punkte 5–6 offen (dieser Bericht wird nach jedem Punkt fortgeschrieben)
+- **Stand:** Punkte 2–5 umgesetzt; Punkt 6 offen (dieser Bericht wird nach jedem Punkt fortgeschrieben)
 
 ## 1. Befehle
 
@@ -47,9 +47,9 @@ Zusatzwerte min25: S3 `a71a9f92554f`, S7 `0f11243f7c0f`, S11 `daa27e84dcaf`, S7 
 | Seed | Modus | `aiCity` direkt Mittel / p95 / Max | `connectCells`/`connectPath` | `gridBfs` | Heap unter `aiCity` |
 | ---: | --- | --- | ---: | ---: | ---: |
 | 3 | stress | 7,60 / 19,05 / 29,88 ms | 5 144 / 5 144 | 17 962 | 2 263,3 MiB |
-| 7 | stress | 3,39 / 9,99 / 26,55 ms | 132 / 132 | 3 237 | 377,4 MiB |
-| 11 | stress | 3,04 / 9,48 / 27,60 ms | 49 / 49 | 2 789 | 326,1 MiB |
-| 7 | natur | 7,68 / 13,76 / 20,35 ms | 379 / 379 | 3 473 | 1 416,8 MiB |
+| 7 | stress | 3,39 / 9,99 / 26,55 ms | n. Top 15 | 3 237 | 377,4 MiB |
+| 11 | stress | 3,04 / 9,48 / 27,60 ms | n. Top 15 | 2 789 | 326,1 MiB |
+| 7 | natur | 7,68 / 13,76 / 20,35 ms | n. Top 15 | n. Top 15 | 1 416,8 MiB |
 
 `metrics` und `econ` Vorher: Exit 0, keine Ausreißer (Dateien `../stadt-c-metrics-vorher.txt`, `../stadt-c-econ-vorher.txt`).
 
@@ -97,7 +97,17 @@ Zusatzwerte min25: S3 `a71a9f92554f`, S7 `0f11243f7c0f`, S11 `daa27e84dcaf`, S7 
   `7546e49dcf54`/`a207dd3df7ac` unverändert. Im Messfenster liegt `parkSite` unter den Top 15; die Änderung beseitigt
   Closures/Arrays je Prüfung, die Spitze tritt in dieser Umgebung nur selten auf.
 
-### Punkte 5–6
+### Punkt 5 – `outletsOf`/`keepsOutlets` (`js/ai/city/roads.js` L61, L75)
+
+- `outletsOf` speichert die Ausgangsliste je Stadt in einer `WeakMap`, gültig nur für denselben `game.time`, dieselbe
+  `roadLinked`-Maske (ändert sich mit `c.ver`/Hauptstadt), dasselbe `buildRules`, dieselben `mapRoads`/`own`/`blocked`/`rubble`-
+  Referenzen und dieselben `c.ver` der übrigen Städte. Jede Abweichung (auch unklare) verwirft den Eintrag und rechnet neu.
+- **Vorher/Nachher S7 natur (coarse+insp):** `aiCity` direkt 7,51/13,44/19,98 → 7,64/13,09/22,07 ms (Messrauschen),
+  `outletsOf` inklusiv 345,3 → 311,4 ms, selbst 110,4 → 77,7 ms; `enemyNear`-Aufrufe 264 500 → 225 086 (weniger
+  `roadFree`-Prüfungen auf Cache-Treffern), Heap 1 416,9 → 1 363,4 MiB. `connectPath`/`gridBfs` nicht in den Top 15
+  (`stateSum` min20/min30 `d0f9e70d72d4`/`db3c64cf463e` unverändert).
+
+### Punkt 6
 
 Noch offen.
 

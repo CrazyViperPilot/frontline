@@ -57,14 +57,35 @@ export function linkSpare(game, c, anchor, rad) {
   return n;
 }
 
-/** Ausgänge des Netzes: freie Zelle j an einer Straße zum Lager mit einem freien Nachbarn x außerhalb des Netzes ([{ j, x }]). */
+/**
+ * Ausgänge des Netzes: freie Zelle j an einer Straße zum Lager mit einem freien Nachbarn x außerhalb des Netzes ([{ j, x }]).
+ * Zwischenspeicher je Stadt und Takt (game.time): gültig nur bei unveränderter Netzkennung (c.ver/Hauptstadt → neue
+ * roadLinked-Maske), unverändertem Baugebiet und unveränderten übrigen Städten; sonst konservativ neu rechnen.
+ */
+const OUTLETS_CACHE = new WeakMap(); // Stadt → { time, mask, rules, others, mapRoads, own, blocked, rubble, out }
 function outletsOf(game, c) {
   const mask = roadLinked(game, c);
+  let others = '';
+  for (const o of game.city ?? []) if (o !== c) others += `${o.ver};`;
+  const rules = !!game.buildRules;
+  const hit = OUTLETS_CACHE.get(c);
+  if (
+    hit &&
+    hit.time === game.time &&
+    hit.mask === mask &&
+    hit.rules === rules &&
+    hit.others === others &&
+    hit.mapRoads === c.mapRoads &&
+    hit.own === c.own &&
+    hit.blocked === c.blocked &&
+    hit.rubble === game.rubble
+  ) return hit.out;
   const out = [];
   for (let j = 0; j < mask.length; j++) {
     if (!mask[j] || !roadFree(game, c, j)) continue;
     for (const x of nbrsOf(c, j)) if (!mask[x] && roadFree(game, c, x)) out.push({ j, x });
   }
+  OUTLETS_CACHE.set(c, { time: game.time, mask, rules, others, mapRoads: c.mapRoads, own: c.own, blocked: c.blocked, rubble: game.rubble, out });
   return out;
 }
 

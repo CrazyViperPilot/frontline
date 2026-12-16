@@ -7,5 +7,8 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - cityWehr(ai)
 - cityPhase(ai)
 
+## phases.js (3.1 KB)
+- PHASES – Geordnete Phasentabelle: feste Phasen und danach die 51 Fachmethoden
+
 ## sense.js (2.9 KB)
 - sense(g, t, pickupWorks)

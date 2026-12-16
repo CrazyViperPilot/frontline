@@ -3,9 +3,8 @@
 // Forschung, Produktion (nur Hauptstadt), Verteidigungsgebäude und Mauer, Brücken, Baufahrzeuge, LKW (Lieferant/Pendler/Versorger), Sammelpunkte, Armee.
 
 import { take } from './cooldown.js';
-import { MAX_PLACE, ZONE_BAN } from '../data/ai.js';
 import { freshMemory, migrateMemory } from './memory.js';
-import { clockTick, cityWehr, cityPhase } from './think/citytick.js';
+import { PHASES } from './think/phases.js';
 import { sense } from './think/sense.js';
 import { buildMethods } from './army/build.js';
 import { produceMethods } from './army/produce.js';
@@ -36,65 +35,8 @@ export class AI {
   }
 
   think() {
-    clockTick(this);
-    cityWehr(this);
-    cityPhase(this);
-    const s = this.snapshot();
-    this.strategize(s); // Strategieziel und Prioritäten (Paket AISTR), bevor die Fachmodule sie lesen
-    this.budget = MAX_PLACE;
-    if (this.hadZoneFob && !s.zoneFob) this.zoneBan = this.game.time + ZONE_BAN;
-    this.hadZoneFob = !!s.zoneFob;
-    this.manageTransports(s); // laufende Truppentransporte pflegen, Not-Absitzen & Sicherheits-Timeouts (Paket „KI-Truppentransport“)
-    this.defend(s);
-    this.retreat(s);
-    this.fallBack(s);
-    this.useAbilities(s); // Forschungs-Fähigkeiten: Nebelwerfer (log5) und Minenleger (log7) (Paket „KI-Fähigkeiten“)
-    this.expand(s); // FOB-Fahrzeuge ausbilden, hinschicken und aufbauen
-    this.updateSead(s); // gesichtete gegnerische Flugabwehr für SEAD-Schleife erfassen (Paket „KI-Aufklärung und SEAD“)
-    this.scout(s); // vor produce: der Späher bekommt das Geld zuerst
-    this.replaceCommander(s);
-    this.research(s); // vor produce: die nächste Stufe bekommt das Geld zuerst
-    this.gunships(s); // vor produce: der erste Kampfhubschrauber bekommt das Geld zuerst (Paket „KI-Einheiten“)
-    this.gunshipOps(s); // Kampfhubschrauber: Luftnahunterstützung vom Heliport aus (Paket „Hubschrauber im Gefecht“)
-    this.jets(s); // Fliegerhorst: Jets kaufen und losschicken (seit v5.03); vor produce, sonst bekommen die Bodentruppen alles Geld (Paket „Jets und Späher“)
-    this.recon(s); // Fliegerhorst: U-2 zur Aufklärung (seit v5.83)
-    this.produce(s);
-    this.paratroops(s); // Fliegerhorst: C-130 + Fallschirmjäger im Spätspiel aus Überschuss (Paket „KI-Truppentransport“)
-    this.artillery(s); // Panzerhaubitzen hinter der Armee in Stellung (seit v5.26)
-    this.artilleryFire(s); // Mörsertrupps und Raketenwerfer feuern auf Ziele (K2)
-    this.shellEnemyRoads(s); // Straßenkrieg per Artillerie auf Schwer (Paket „KI-Pioniertechnik und Straßenkrieg“)
-    this.buildDefense(s);
-    this.buildWall(s);
-    this.fortify(s);
-    this.crewTowers(s); // Türme besetzen, jeden Denkschritt (Paket „Turmbesatzung“)
-    this.buildDrill(s); // Bohrer an der Zonen-FOB (Klassisch, Normal & Schwer; Paket „KI-Hot-Zone“)
-    this.manageDrills(s); // bereite Bohrer aktivieren, wenn Treibstoff und Zonenpräsenz reichen
-    this.drone(s); // Aufklärungsdrohne am Heliport, nach der Festung: sie bekommt nur Geld, das übrig ist (K3)
-    this.kamikaze(s); // Kamikazedrohnen greifen Panzer nahe der Zone an (K3)
-    this.sappers(s); // Pioniere in der Kaserne (K4)
-    this.minesweep(s); // sichtbare gegnerische Minen räumen, wenn sicher (Paket „KI-Pioniere reparieren“)
-    this.minelay(s); // Pioniere legen Minen im Bauradius der vordersten FOB (K4)
-    this.rebuildBridges(s);
-    this.bridgeLayers(s); // Brückenleger für umkämpfte/ferne zerstörte Schlüsselbrücken (Paket „KI-Pioniertechnik und Straßenkrieg“)
-    this.repairRoads(s); // Schutt eigener Straßen räumen (Paket „Straßen“)
-    this.excavators(s); // situativer Bagger bei blockiertem Stadtwachstum (Paket „KI-Pioniertechnik und Straßenkrieg“)
-    this.manageEngineers(s);
-    this.manageTrucks(s);
-    this.rally(s);
-    this.ungarrisonSmart(s); // einsturzgefährdete Gebäude und sichere Hinterland-Häuser räumen (Paket „KI-Einheiten-Mikro“)
-    this.garrisonZone(s);
-    this.stormHouses(s); // Häuser stürmen (seit v5.67)
-    this.fortifyHouses(); // eigene Besatzungshäuser ausbauen (seit v5.67)
-    this[this.game.mode.aiArmy](s); // Armee je Spielart (modes.js: army bzw. conquestArmy)
-    this.heliAssault(s); // Transporthubschrauber-Luftlandung bei freier Kapazität (Paket „KI-Truppentransport“)
-    this.focusFire(s); // Fokusfeuer auf Hochwertziele und besetzte Häuser (Paket „KI-Einheiten-Mikro“)
-    this.clearEnemyProps(s); // gegnerische Feldstellungen räumen (Paket „KI-Pioniertechnik und Straßenkrieg“)
-    this.sniperMicro(s); // Scharfschützen hinter der Front hinlegen und ausweichen (Paket „KI-Einheiten-Mikro“)
-    this.digIn(s); // nach der Armee: wer untätig bleibt, gräbt sich ein (Paket „Deckung“, cover.js)
-    this.takeCover(s); // und besetzt freie eigene Sandsack-Stellungen
-    this.engineerFieldworks(s); // untätige Baufahrzeuge setzen Hesco-/Jersey-Barrieren an vorderen FOBs und Engpässen (Paket „KI-Phalanx und Feldstellungen“)
-    this.guardCommander(s);
-    this.collectCrates(s); // nach der Welle: Kisten holen nur, die zurückbleiben (Reserve, Nachschub)
+    const ctx = { s: null };
+    for (const p of PHASES) p.run(this, ctx);
   }
 
   // ---- Lesen des Zustands ---------------------------------------------------------

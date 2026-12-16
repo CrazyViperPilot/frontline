@@ -97,7 +97,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - closeSquadWindow()
   - squadCard(n) – Verbandskarte (Verband) bzw. Gruppenkarte für Platz n; ersetzt das Infofeld, so…
 
-## top.js (8.2 KB)
+## top.js (9.1 KB)
 - topMethods
   - updateTop()
   - updateResources(g, t) – Ressourcenfelder (Wert, Rate, Tooltip), Markt- und Forschungsknopf

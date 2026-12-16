@@ -4,7 +4,7 @@
 import { CITY } from '../../data/city.js';
 import { KINDS, KIND_ID, WORKS } from '../../data/citykinds.js';
 import { isPart, cellAt, cellFree, buildAllowed, buildWhy, canZone, nbrsOf, roadsAround, roadAt } from '../../game/city/cells.js';
-import { connectCells, connectPath, mainRoadReach, mainZone } from '../../game/city/roadnet.js';
+import { connectCells, mainRoadReach, mainZone } from '../../game/city/roadnet.js';
 import { gridBfs } from '../../game/city/gridbfs.js';
 import { block, ready } from '../cooldown.js';
 import { inDanger, touchesRoad } from './common.js';
@@ -390,8 +390,6 @@ export function aiHeliDepots(game, c, main, reserve, mem = null) {
           if (d < minD) minD = d;
         }
         if (minD > maxRoad) continue;
-        const path = connectPath(game, c, cand.cells, true, null, have, maxRoad);
-        if (path === null) continue;
         if (connectCells(game, c, cand.cells, true, null, have, maxRoad) < 0) continue;
       }
       if (game.issue(c.team, { type: 'city', kind, c0: cand.q, r0: cand.r, c1: cand.q, r1: cand.r }).ok) return true;

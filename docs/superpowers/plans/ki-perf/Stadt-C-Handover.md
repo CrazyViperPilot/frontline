@@ -3,7 +3,7 @@
 Diese Datei hält den Stand so fest, dass ein anderer Agent übernehmen kann; sie wird nach jedem Punkt aktualisiert.
 
 - **Branch:** `perf/stadt-c` (Basis `origin/perf/schnitt`, `760b15e5`), Worktree `/home/daniel/projects/frontline-stadt-c`
-- **Stand:** Vorbereitung, Vorher-Messung und Punkt 2 (`putDepot`) umgesetzt und grün; Punkte 3–6 offen
+- **Stand:** Vorbereitung, Vorher-Messung, Punkt 2 (`putDepot`) und Punkt 3 (Doppelaufrufe) umgesetzt und grün; Punkte 4–6 offen
 - **Zuletzt aktualisiert:** 2026-12-16
 
 ## 1. Ziel und Auftrag
@@ -21,7 +21,7 @@ Referenzwerten, Balance oder Speicherformat.
       coarse+insp für Aufrufzahlen/Heap; `metrics`/`econ` vorher; `stateSum` deckt sich mit Profil-Handover §2.
 - [x] Punkt 2 `putDepot`: Anker-Deduplizierung + gemeinsame `netDist`-Vorbereitung, kein Cooldown; Schutz-Tests + `test:quick` grün;
       S3 stress `stateSum` unverändert, `connectPath` 5 144 → 188, `gridBfs` 17 962 → 3 566, Heap 2 263,3 → 485,0 MiB.
-- [ ] Punkt 3 Doppelaufrufe (`airbase.js` L329+331, `warehouse.js` L65+71, `build.js` L44–45).
+- [x] Punkt 3 Doppelaufrufe (`airbase.js`, `warehouse.js`, `build.js`/`extendNet`): `connectPath`-Doppelung entfernt, `linkSpare` nur bei nachweislich unverändertem Zustand wiederverwendet; Schutz-Tests + `test:quick` grün; S7 natur `stateSum` unverändert.
 - [ ] Punkt 4 `parkSite` ohne `at`-Closures/Arrays je Prüfung.
 - [ ] Punkt 5 `outletsOf`/`keepsOutlets` Takt-Cache.
 - [ ] Punkt 6 Takt-Cache `totals`/`count`/`homeless` (oder begründet weglassen).
@@ -54,6 +54,7 @@ Nicht angefasst: `js/game/**`, `js/ai/think/**`, `js/ai/memory.js`, `test/kiabla
 | Punkt | Schutz-Tests | `test:quick` | `stateSum` |
 |---|---|---|---|
 | 2 `putDepot` | grün | 45/45 nach `npm run index` | S3 stress unverändert (`c7738df271bc`/`ec3a32fc2972`) |
+| 3 Doppelaufrufe | grün | 45/45 nach `npm run index` | S7 natur unverändert (`d0f9e70d72d4`/`db3c64cf463e`) |
 
 ## 6. Risiken und Hinweise
 

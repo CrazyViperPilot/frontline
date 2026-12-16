@@ -144,10 +144,10 @@ export function keepsPassage(game, c, cells) {
  * Straße zur Lagerstraße (connectNear); sonst eine Straßenzelle auf den Ausgang mit dem meisten freien Land im eigenen Gebiet dahinter
  * (bei Gleichstand der nächste zum Anker). true, wenn gebaut.
  */
-export function extendNet(game, c, anchor, rad, mem) {
+export function extendNet(game, c, anchor, rad, mem, sparePre = null) {
   const main = game.mainFob(c.team);
   if (!main || main.store.bm < CITY.ai.linkBm) return false; // Baumaterial zuerst für Gebäude und Anschlüsse der Werke
-  const spare = linkSpare(game, c, anchor, rad);
+  const spare = sparePre ?? linkSpare(game, c, anchor, rad);
   if (spare >= CITY.ai.linkSpare) return false;
   const outs = outletsOf(game, c);
   const [ac, ar] = cellAt(c, anchor.x, anchor.y);

@@ -41,8 +41,18 @@ export function aiCity(game, team, difficulty, mem = cityAiMemory()) {
   // Anschlusspflicht (Paket „Straßen“): Netz verlängern, wenn um den Anker zu wenige freie Zellen an einer Straße zum Lager liegen
   // (auch ein FOB-Viertel ohne Anschluss bekommt so seine Straße); hat ein FOB-Viertel danach noch keinen Anschluss, baut dieser Takt
   // an der Hauptstadt weiter
-  if (linkNeeded(game) && money() >= CITY.cost.road + reserve && extendNet(game, city, anchor, rad, mem)) n++;
-  if (anchor !== main && linkNeeded(game) && !linkSpare(game, city, anchor, rad)) {
+  const needLink = linkNeeded(game);
+  let spare = null;
+  if (needLink && money() >= CITY.cost.road + reserve) {
+    const mf = game.mainFob(city.team);
+    const canLink = !!(mf && mf.store.bm >= CITY.ai.linkBm); // sonst steigt extendNet vor linkSpare aus
+    if (canLink) spare = linkSpare(game, city, anchor, rad);
+    if (extendNet(game, city, anchor, rad, mem, spare)) {
+      n++;
+      spare = null; // Straße gebaut: Zustand geändert, linkSpare unten neu rechnen
+    }
+  }
+  if (anchor !== main && needLink && !(spare ?? linkSpare(game, city, anchor, rad))) {
     anchor = main;
     rad = CITY.territory.main + CITY.territory.building * CITY.ai.growRing;
     if (!anchor) return;

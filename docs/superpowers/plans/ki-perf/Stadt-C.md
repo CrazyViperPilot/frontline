@@ -7,7 +7,7 @@ Verhalten zu ändern: gleiche `stateSum`, gleiche Befehle in gleicher Reihenfolg
 - **Branch:** `perf/stadt-c` (Basis `origin/perf/schnitt`, `760b15e5`), Worktree `/home/daniel/projects/frontline-stadt-c`
 - **Werkzeug-Commit:** `c8142ed4` (`tools/ki-profil.mjs`, `tools/f6-takt.mjs`, `tools/f6-simbench.mjs` übernommen)
 - **Umgebung:** Linux (WSL2), Node v24.16.0; Vorher-Messung nach Rückfrage bei Daniel auf ruhigem Rechner
-- **Stand:** Punkt 2 umgesetzt; Punkte 3–6 offen (dieser Bericht wird nach jedem Punkt fortgeschrieben)
+- **Stand:** Punkte 2–3 umgesetzt; Punkte 4–6 offen (dieser Bericht wird nach jedem Punkt fortgeschrieben)
 
 ## 1. Befehle
 
@@ -67,7 +67,27 @@ Zusatzwerte min25: S3 `a71a9f92554f`, S7 `0f11243f7c0f`, S11 `daa27e84dcaf`, S7 
   `connectPath` 5 144 → 188, `gridBfs` 17 962 → 3 566, Heap 2 263,3 → 485,0 MiB.
   `stateSum` min20/min30 `c7738df271bc`/`ec3a32fc2972` unverändert.
 
-### Punkte 3–6
+### Punkt 3 – doppelte Aufrufe (`airbase.js`, `warehouse.js`, `build.js`, `roads.js`)
+
+- **`airbase.js` L329+331 (`aiHeliDepots`):** Zwischen `connectPath(...)` und `connectCells(...)` lag nur die Prüfung
+  `path === null`; `connectPath` ist eine reine Lesefunktion (nur Caches, kein `game.issue`), also liefert der zweite Aufruf
+  denselben Weg. Jetzt nur noch `connectCells(...) < 0` (es enthält `connectPath`); `null` → −1, `[]` → 0, sonst gleiche
+  Straßenbefehle in gleicher Reihenfolge.
+- **`warehouse.js` L65+71:** Zwischen dem ersten `connectPath` und `connectCells` werden nur `path.length`, `main.store.bm` und
+  `money` gelesen und verglichen (keine Mutation). Der zweite `connectPath` hätte denselben Weg geliefert; die bereits
+  berechneten Straßenzellen werden mit derselben Bezahlprüfung und denselben `game.issue`-Befehlen wie in `connectCells`
+  gelegt (keine zweite Suche). Bei zu wenig Baumaterial/Geld bricht die KI weiterhin **vor** dem Straßenbau ab.
+- **`build.js` L44–45 (`linkSpare`):** `extendNet` nimmt den in `build.js` einmal berechneten Wert optional entgegen
+  (`sparePre`). `linkSpare` wird in `build.js` nur vorgezogen, wenn `extendNet` die Hauptstadt-/Baumaterialprüfung bestehen
+  würde; gibt `extendNet` `false` zurück, hat es keine Straße gebaut und keinen Stadtzustand geändert (nur Lesezugriffe und
+  Sperr-/Versuchsgedächtnis), daher ist `linkSpare` für Zeile 45 nachweislich gleich und wird wiederverwendet. Baut
+  `extendNet` eine Straße (`true`), wird für Zeile 45 frisch gerechnet wie bisher. Wenn Zeile 44 wegen Geld fehlt, ruft
+  Zeile 45 wie bisher einmal. **Messung Seed 7 natur (coarse+insp):** `aiCity` direkt 7,68/13,76/20,35 → 7,51/13,44/19,98 ms,
+  Heap 1 416,8 → 1 416,9 MiB; `linkSpare` bleibt bei 372 Aufrufen (92 Schritte mit 2×), weil in diesem Fenster `extendNet`
+  bei jedem FOB-Anker tatsächlich eine Straße baut (Zustand ändert sich) – die Einsparung greift nur im nachweislich
+  zustandsgleichen Fall. `stateSum` min20/min30 `d0f9e70d72d4`/`db3c64cf463e` unverändert.
+
+### Punkte 4–6
 
 Noch offen.
 

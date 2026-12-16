@@ -926,20 +926,14 @@ function sameFoeBlds(bldRef, bldX, bldY, bldCount, buildings, team) {
   return k === bldCount;
 }
 
-/** Stimmen die statischen Scheibenmasken der gegnerischen Städte noch mit dem gemerkten Stand überein (ohne Zeichenkette)? */
-function sameFoeVer(h, cities, team, c, R) {
-  if (h.foeRef.length !== cities.length) return false;
-  let same = true;
+/** Stimmen die Stände (ver) der gegnerischen Städte noch mit dem gemerkten Feld überein? (eigene und fehlende Städte zählen -1) */
+function sameFoeVer(foeVer, cities, team) {
+  if (foeVer.length !== cities.length) return false;
   for (let k = 0; k < cities.length; k++) {
     const o = cities[k];
-    if (!o || o.team === team) {
-      if (h.foeRef[k] !== null) same = false;
-      continue;
-    }
-    const cm = cityDiscMask(o, c, R);
-    if (h.foeRef[k] !== o || h.foeRev[k] !== cm.rev) same = false;
+    if (foeVer[k] !== (o && o.team !== team ? o.ver : -1)) return false;
   }
-  return same;
+  return true;
 }
 
 function enemyNear(game, c) {
@@ -956,6 +950,9 @@ function enemyNear(game, c) {
     ENEMY_CACHE.set(game, hit);
   }
   let h = hit[team];
+  // O(1)-Schnellpfad innerhalb desselben Simulationsschritts (hunderttausende Aufrufe je Partie ohne Gebäudelisten-Scan)
+  if (h && h.slot === slot && h.c === c && h.R === R && h.nb === buildings.length && sameFoeVer(h.foeVer, cities, team)) return h.near;
+
   const n = c.cols * c.rows;
   const geoOk = !!h &&
     h.c === c &&
@@ -967,17 +964,25 @@ function enemyNear(game, c) {
     h.R === R;
 
   // Statische Gegnerstädte prüfen (per-Stadt-Maske mit Versions- und Gebäudelisten-Abgleich)
-  let citiesChanged = !geoOk || !sameFoeVer(h, cities, team, c, R);
+  let citiesChanged = !geoOk || h.foeRef.length !== cities.length;
+  for (let k = 0; k < cities.length; k++) {
+    const o = cities[k];
+    if (!o || o.team === team) {
+      if (!citiesChanged && h.foeRef[k] !== null) citiesChanged = true;
+      continue;
+    }
+    const cm = cityDiscMask(o, c, R);
+    if (!citiesChanged && (h.foeRef[k] !== o || h.foeRev[k] !== cm.rev)) citiesChanged = true;
+  }
 
   // Lebende gegnerische Militärgebäude exakt prüfen (konservativ: erkennt auch Tod/Tausch/Verschiebung bei gleicher Array-Länge)
   let bldsOk = geoOk && sameFoeBlds(h.bldRef, h.bldX, h.bldY, h.bldCount, buildings, team);
-
-  if (geoOk && !citiesChanged && bldsOk && h.slot === slot) return h.near;
 
   if (!geoOk) {
     const reuse = h && h.near.length === n;
     h = {
       slot: -1,
+      nb: -1,
       c,
       cols: c.cols,
       rows: c.rows,
@@ -985,6 +990,7 @@ function enemyNear(game, c) {
       y0: c.y0,
       cell: c.cell,
       R,
+      foeVer: [],
       foeRef: [],
       foeRev: [],
       bldRef: [],
@@ -1042,6 +1048,13 @@ function enemyNear(game, c) {
     }
   }
 
+  const foeVer = h.foeVer;
+  foeVer.length = cities.length;
+  for (let k = 0; k < cities.length; k++) {
+    const o = cities[k];
+    foeVer[k] = o && o.team !== team ? o.ver : -1;
+  }
+
   const near = h.near;
   near.set(h.staticNear);
   const seen = game.fog[team];
@@ -1051,6 +1064,7 @@ function enemyNear(game, c) {
     if (u.alive && u.team !== team && !u.def.air && seen.isVisible(u.x, u.y)) stampDisc(near, c, u.x, u.y, R);
   }
   h.slot = slot;
+  h.nb = buildings.length;
   return near;
 }
 

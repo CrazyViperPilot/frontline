@@ -50,15 +50,16 @@ test('Negativtest: Strategieziel einer KI ändern ändert stateSum, zurücksetze
 });
 
 test('Leicht und Schwer nutzen keine Strategie: Prüfsummen wie vor AISTR (Daniel 2026-12-13) [langsam]', () => {
-  // Werte vom Stand vor AISTR (main 8e1da1a), gleiche Stufe auf beiden Seiten, alle 30 s über 240 s; ändern sich nur mit dem Spiel selbst
+  // Werte vom Stand vor AISTR (main 8e1da1a), gleiche Stufe auf beiden Seiten, alle 30 s über 240 s; ändern sich nur mit dem Spiel selbst.
+  // Neu gesetzt in v5.448 (Paket QA): KI-Pendler ab dem Rathaus behalten ihre Route (vorher alle 2 s neu geplant), betrifft alle Stufen.
   const OLD = {
     easy: {
       2: ['67d87730340f', 'bb76988597fe', '7aeac015d686', 'fe438bdf96d7', 'aefb8cd849c6', '68266d037b87', '91f0b6459684', 'de8d42ae518a'],
-      3: ['7371de064f30', '90745d74d41a', '4005efb64b99', '4307344a1049', '239879fc3f13', '64a2433a6bd9', '7353c1b54b51', '51af7911b9f4'],
+      3: ['7371de064f30', '90745d74d41a', '4005efb64b99', '4307344a1049', '239879fc3f13', '64a2433a6bd9', '7353c1b54b51', 'e2c922078d85'],
     },
     hard: {
-      2: ['ea526ba97a65', '7b0128b16b8b', 'cf5e2106132d', 'aaec0c03b220', 'd640e0312b6e', '155a28978d16', 'f9c7de098fa6', '13d1e5a3d1d1'],
-      3: ['9c9ff23fc500', 'a257528fd80f', '2433d614c7bb', '25b76bfca083', 'eefa47e836ee', '5445d58a5a7b', '0ddd185955c2', 'a494425f5c97'],
+      2: ['ea526ba97a65', '7b0128b16b8b', 'cf5e2106132d', '1e308da38605', '228b02eb3ec1', '439d9ad78716', '5bcbbb730700', '329203b3f247'],
+      3: ['9c9ff23fc500', 'a257528fd80f', '2433d614c7bb', '6d77bcb9fa2f', 'ce679b20abc6', 'e542f972d934', '121d012dc0a1', 'ba2b0bebec0b'],
     },
   };
   for (const diff of ['easy', 'hard']) {

@@ -3,13 +3,12 @@
 // Forschung, Produktion (nur Hauptstadt), Verteidigungsgebäude und Mauer, Brücken, Baufahrzeuge, LKW (Lieferant/Pendler/Versorger), Sammelpunkte, Armee.
 
 import { CITY } from '../data/city.js';
-import { cityAiMemory, aiCity, aiRaid, aiDefend } from './cityai.js';
+import { aiCity, aiRaid, aiDefend } from './cityai.js';
 import { take, prune } from './cooldown.js';
 import { cityTrainers } from '../game/city/query.js';
-import { BALANCE } from '../data/balance.js';
 import { UNITS } from '../data/units.js';
-import { makeRng } from '../core/rng.js';
 import { ZONE_BAN, MAX_PLACE, ALARM_TIME, ZONE_FOB_SLACK } from '../data/ai.js';
+import { freshMemory, migrateMemory } from './memory.js';
 import { DEF_RANGE, ZONE_FOB_R, dist, unitVec } from './army/util.js';
 import { buildMethods } from './army/build.js';
 import { produceMethods } from './army/produce.js';
@@ -18,66 +17,14 @@ import { combatMethods } from './army/combat.js';
 import { conquestMethods } from './army/conquest.js';
 import { coverMethods } from './army/cover.js';
 import { transportMethods } from './army/transport.js';
-import { strategyMethods, stratMemory, pickStyle } from './strategy.js';
-import { STRAT_EVERY, STRAT_START } from '../data/ai.js';
+import { strategyMethods } from './strategy.js';
 import { bindAi } from '../game/replay.js';
 
 export class AI {
   constructor(game, team, difficulty = 'normal', profile = null) {
-    this.game = game;
-    this.team = team;
-    this.difficulty = BALANCE.difficulty[difficulty] ? difficulty : 'normal';
-    this.cfg = BALANCE.difficulty[this.difficulty];
-    this.rng = makeRng(game.seed + team);
-    // erster Denkschritt sofort; Rot (Team 1) einen halben Takt später, damit nie beide KIs im selben Schritt rechnen (seit v5.93: weniger
-    // Ruckler). Ebenso der Takt der Stadt-KI (cityTimer, siehe think).
-    const n = game.teams.length; // jede KI um einen Bruchteil des Takts versetzt (bei zwei Teams wie bisher ein halber Takt)
-    this.timer = this.cfg.think * (1 + team / n); // Team 1: erster Schritt auch sofort, der nächste nach einem halben Takt
-    this.cityTimer = (CITY.ai.interval[this.difficulty] * team) / n;
-    this.budget = 0;
-    this.corridor = null; // Gasse vor der Hauptstadt, in der nichts gebaut wird (Ausgang bleibt frei)
-    this.badSites = []; // { x, y, until } fehlgeschlagene FOB-Ziele
-    this.fobGoal = new Map(); // FOB-Fahrzeug-ID -> { x, y, tries } Ziel, an dem es aufbaut
-    this.rallyAt = new Map(); // Gebäude-ID -> zuletzt gesetzter Sammelpunkt
-    this.roles = new Map(); // LKW-ID -> 'pend' | 'vers'
-    this.routes = new Map(); // LKW-ID -> { fromId, toId, k, t0, orderFrom, orderTo } (Pendler; fromId = Quelle, eine FOB oder ein eigenes Werk, seit v5.70; orderFrom/orderTo: Kennungen im Auftrag, Rathaus → Lager)
-    this.engTarget = new Map(); // Baufahrzeug-ID -> Baustelle, zu der es geschickt wurde
-    this.supplyAt = new Map(); // Versorger-ID -> letzter Zielpunkt
-    this.memo = {}; // Befehlsschlüssel → Spielzeit, bis zu der once() ihn sperrt (cooldown.js)
-    this.airMemo = {}; // Zielart → { n, t }: gemerkte Zahl gesehener Ziele (rememberSeen)
-    this.hadZoneFob = false; // eine Zonen-FOB (auch Baustelle) existierte im letzten Denkschritt
-    this.saveForScout = false; // produce bildet keine Kampfeinheiten aus, bis der Späher bezahlt ist
-    this.saveForFob = false; // ebenso, bis das nächste FOB-Fahrzeug bezahlt ist
-    this.saveForResearch = false; // ebenso, bis die nächste Stufe bezahlt ist
-    this.saveForJet = false; // ebenso, bis der nächste Jet bezahlt ist (CITY.ai.jetSave, combat.js jets)
-    this.jetSaveSince = null; // Spielzeit (s), seit der saveForJet ununterbrochen aktiv ist (null = gerade nicht; Paket „KI-Sparlogik“)
-    this.saveForGunship = false; // ebenso, begrenzt bis der nächste Kampfhubschrauber bezahlt ist (GUN_SAVE_MAX, combat.js gunships)
-    this.gunSaveSince = null; // Spielzeit (s), seit der saveForGunship ununterbrochen aktiv ist (null = gerade nicht)
-    this.scoutHome = false; // Späher fliegt zum Auftanken heim
-    this.scoutHurt = false; // Späher angeschlagen: landet am Heliport, bis er repariert ist (airSafety)
-    this.droneHurt = false; // ebenso die Aufklärungsdrohne
-    this.scoutPatrolIdx = 0; // aktueller Wegpunkt-Index der Späher-Patrouille (Paket „KI-Aufklärung und SEAD“)
-    this.scoutPatrolSince = 0; // Spielzeit (s), seit der der Späher den aktuellen Patrouillenpunkt anfliegt
-    this.dronePatrolIdx = 0; // aktueller Wegpunkt-Index der Drohnen-Patrouille
-    this.dronePatrolSince = 0; // Spielzeit (s), seit der die Drohne den aktuellen Patrouillenpunkt anfliegt
-    this.seenFobs = new Map(); // Gebäude-ID -> gesehene gegnerische FOB
-    this.seadTargets = new Map(); // Entity-ID -> gesichtete gegnerische Flugabwehr für SEAD (Paket „KI-Aufklärung und SEAD“)
-    this.fallbackUntil = 0; // bis dahin greift army nicht an (Gruppen-Rückzug läuft)
-    this.raid = null; // laufender Flankenangriff { ids, targetId }
-    this.flankSign = 0; // Flankenseite (+1 / -1), wechselt deterministisch über this.rng (Paket „KI-Manöver und Flanken“)
-    this.hpRetreat = new Set(); // Einheiten-IDs im Reparatur-/Heilungsrückzug (Paket „KI-Einheiten-Mikro“)
-    this.transports = new Map(); // Fahrzeug-ID -> laufende Truppentransport-Mission (Paket „KI-Truppentransport“)
-    this.boardSince = new Map(); // Einheiten-ID -> Spielzeit (s) seit Beginn des board-Befehls (Timeout)
-    this.cargoSince = new Map(); // Fahrzeug-ID -> Spielzeit (s) seit Beginn einer Passagierbeförderung (Timeout)
-    this.lastWave = 0; // Zeitpunkt der letzten Angriffswelle
-    this.lastCqWave = 0; // Zeitpunkt der letzten gebündelten Eroberungsgruppe
-    this.zoneBan = 0; // bis dahin keine neue Zonen-FOB (nach Verlust, gegen Nachschub in den Tod)
-    // Buchhaltung der Stadt-KI (seit v5.58 hier statt im Stadtzustand): Ausbautakte, Zeit seit dem letzten Überfall, letzter Verteidigungsbefehl
-    this.cityMem = cityAiMemory();
-    // Strategieebene (Paket AISTR, strategy.js): Ziel und Prioritäten; erste Bewertung je Team versetzt. Profil: Persönlichkeit (STYLE),
-    // gezogen mit game.rng (je Seed gleich) oder vorgegeben (Replay-Start, Messläufe); dem Spieler nicht angezeigt
-    this.profile = pickStyle(game, this.usesStrategy(), profile);
-    this.strat = stratMemory(STRAT_START, (STRAT_EVERY * team) / n);
+    // Alle Felder (Bindung, Takt, Gedächtnis, cityMem, Profil, Strategie) kommen aus dem Register in js/ai/memory.js;
+    // Vorgaben sind Fabriken (eigene Behälter je Team), die Reihenfolge entspricht dem bisherigen Konstruktor.
+    Object.assign(this, freshMemory(game, team, difficulty, profile));
 
     game.issue(team, { type: 'setDifficulty', difficulty: this.difficulty }); // Team als KI markieren, Einkommensfaktor (Regel 2)
     bindAi(game, this); // Prüfsumme der Aufzeichnung nimmt den KI-Zustand (Replay-Vertrag §5, Selbstbindung)
@@ -219,35 +166,12 @@ export class AI {
   }
 
   /**
-   * Ergänzt nach dem Laden eines älteren Standes fehlende Felder: cityMem bekommt die Standardfelder dazu, die alten Sperrfelder
-   * (importNext, defendAt, parkFail, linkFail, laneFail) entfallen (dann beginnt nur die Drosselung neu), die Map memo wird eine
-   * Tabelle und airMemo entsteht, falls es fehlt. Bindet die KI an ihr Spiel (Prüfsumme der Aufzeichnung).
+   * Ergänzt nach dem Laden eines älteren Standes fehlende Felder und Migrationen nach dem Register in js/ai/memory.js
+   * (cityMem-Defaults und alte Sperrfelder, memo Map → Tabelle, hpRetreat Array → Set, strat/profile). Bindet die KI an ihr
+   * Spiel (Prüfsumme der Aufzeichnung).
    */
   restoreMemory() {
-    this.cityMem = { ...cityAiMemory(), ...this.cityMem };
-    for (const k of ['importNext', 'defendAt', 'parkFail', 'linkFail', 'laneFail']) delete this.cityMem[k];
-    if (this.cityMem.importAt === undefined) this.cityMem.importAt = null;
-    if (!Array.isArray(this.cityMem.digCells)) this.cityMem.digCells = [];
-    if (this.memo instanceof Map || !this.memo) this.memo = {};
-    if (!this.airMemo) this.airMemo = {};
-    if (this.jetSaveSince === undefined) this.jetSaveSince = null;
-    if (this.gunSaveSince === undefined) this.gunSaveSince = null;
-    if (this.lastCqWave === undefined) this.lastCqWave = 0;
-    if (this.flankSign === undefined) this.flankSign = 0;
-    if (this.scoutPatrolIdx === undefined) this.scoutPatrolIdx = 0;
-    if (this.scoutPatrolSince === undefined) this.scoutPatrolSince = 0;
-    if (this.dronePatrolIdx === undefined) this.dronePatrolIdx = 0;
-    if (this.dronePatrolSince === undefined) this.dronePatrolSince = 0;
-    if (!(this.seadTargets instanceof Map)) this.seadTargets = new Map();
-    if (!(this.hpRetreat instanceof Set)) this.hpRetreat = new Set(Array.isArray(this.hpRetreat) ? this.hpRetreat : []);
-    if (!(this.transports instanceof Map)) this.transports = new Map();
-    if (!(this.boardSince instanceof Map)) this.boardSince = new Map();
-    if (!(this.cargoSince instanceof Map)) this.cargoSince = new Map();
-    // Paket AISTR: Stände ohne Strategie beginnen mit dem Startziel und bewerten sofort neu; ohne Profil gilt `default`
-    if (!this.strat) this.strat = stratMemory(STRAT_START, this.game?.time ?? 0);
-    if (this.strat.alarm === undefined) this.strat.alarm = false;
-    if (this.strat.fobWaveAt === undefined) this.strat.fobWaveAt = null;
-    if (!this.profile) this.profile = 'default';
+    migrateMemory(this);
     if (this.game) bindAi(this.game, this); // nach dem Laden neu binden (Replay-Vertrag §5)
   }
 }

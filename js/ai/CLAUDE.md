@@ -3,21 +3,22 @@
 Werte aus `js/data/ai.js` und `BALANCE.difficulty`. Die KI ändert das Spiel nur über `game.issue`, liest sonst nur. Kein DOM.
 Die Stadt-KI liegt in `js/ai/city/` (eigene Datei dort).
 
-- `ai.js` – Klasse `AI`: `update(dt)` ruft im Takt `BALANCE.difficulty.<stufe>.think` die Methode `think()`. `AI`, `snapshot`, `once`
-- `strategy.js` – Strategieebene (AISTR) und Persönlichkeiten (STYLE): Ziel, Prioritäten `this.prio(k)`, Wellenziel FOB. `strategyMethods`, `stratMemory`, `pickStyle`
-- `cityai.js` – Einstieg der Stadt-KI, nur Re-Exporte aus `city/`. `cityAiMemory`, `aiCity`, `aiAirport`, `aiRaid`, `aiDefend`
+- `ai.js` – Klasse `AI`: `update(dt)` denkt im Takt `BALANCE.difficulty.<stufe>.think` (`think()`). `AI`, `snapshot`, `once`
+- `memory.js` – Gedächtnis-Register: `AI_MEMORY`, `CITY_MEMORY`, `STRAT_MEMORY`, `freshMemory`, `migrateMemory`
+- `strategy.js` – Strategie (AISTR) und Persönlichkeit (STYLE): Ziel, `this.prio(k)`, Wellenziel FOB. `strategyMethods`, `stratMemory`, `pickStyle`
+- `cityai.js` – Einstieg der Stadt-KI, Re-Exporte aus `city/`. `cityAiMemory`, `aiCity`, `aiAirport`, `aiRaid`, `aiDefend`
 - `cooldown.js` – Sperrzeiten-Helfer (Tabelle Schlüssel → Spielzeit), keine Imports. `block`, `ready`, `take`, `prune`
-- `army/build.js` – Stellungen, FOB-Fahrzeuge, Verteidigung, Mauer, Festung, Heliport, Brücken, Baufahrzeuge, Funkmast. `buildMethods`
-- `army/produce.js` – Ausbildung in Kaserne, Fabrikhalle, Heliport der Stadt, Gegenmischung, Forschung, Kommandeur. `produceMethods`
+- `army/build.js` – FOB-Fahrzeuge, Verteidigung, Mauer, Festung, Heliport, Brücken, Baufahrzeuge, Funkmast. `buildMethods`
+- `army/produce.js` – Ausbildung (Kaserne, Fabrikhalle, Heliport), Gegenmischung, Forschung, Kommandeur. `produceMethods`
 - `army/logistics.js` – LKW-Rollen, Lieferant, Pendler, Versorger, Kisten einsammeln. `logisticsMethods`
-- `army/cover.js` – Deckung: Infanterie gräbt sich in der Zone mit Sandsack-Stellungen ein und besetzt sie. `coverMethods`
+- `army/cover.js` – Deckung: Infanterie gräbt sich in Sandsack-Stellungen ein und besetzt sie. `coverMethods`
 - `army/conquest.js` – Eroberung: `conquestArmy` statt `army()`, Flaggenziele, Erscheinungsort per `spawnAt`. `conquestMethods`
-- `army/transport.js` – Truppentransport: mechanisierte Infanterie (IFV), Hubschrauber-Luftlandung, C-130-Fallschirmjäger, Timeouts. `transportMethods`
+- `army/transport.js` – Truppentransport: IFV, Hubschrauber-Luftlandung, C-130-Fallschirmjäger, Timeouts. `transportMethods`
 - `army/util.js` – gemeinsame Konstanten und Hilfen der Armee-Module. `DEF_RANGE`, `ZONE_FOB_R`, `dist`, `unitVec`
 
 ## Kampfmethoden
 Klammern zählen Zeilen ab Signatur bis einschließlich Schlusszeile. Pfeile zeigen direkte Aufrufe zwischen den neun Modulen.
-- `army/combat.js` – Klassische Armee und Einstieg für `combatMethods`, `airReach`, `needA10`. → waves, retreat, mines
+- `army/combat.js` – Armee und Einstieg für `combatMethods`, `airReach`, `needA10`. → waves, retreat, mines
   gatherPoint(8) danger(3) defend(15) rally(11) waveNeed(19) army(148)
 - `army/waves.js` – Formation, Flanke und Überfälle.
   rememberFobs(9) updateRaid(22) pickFormation(13) launchWave(28) startRaid(23)
@@ -38,8 +39,8 @@ Klammern zählen Zeilen ab Signatur bis einschließlich Schlusszeile. Pfeile zei
   sniperMicro(44) focusFire(72) guardCommander(23)
 
 ## Besonderheiten
-- `combatMethods` bündelt die Methoden in bisheriger Reihenfolge für `Object.assign(AI.prototype, …)`. Kein Modul importiert die Klasse.
-- `think()`: `snapshot()`, `strategize(s)`, Methoden. Zustand und `restoreMemory()` in `AI`; sie bindet sich ans Spiel (`bindAi`).
+- `combatMethods` bündelt die Methoden in bisheriger Reihenfolge für `Object.assign(AI.prototype, …)`; kein Modul importiert `AI`.
+- `think()`: `snapshot()`, `strategize(s)`, Methoden. Zustand/`restoreMemory()` in `AI` (Register `memory.js`); `bindAi` bindet ans Spiel.
 - `game.mode.aiArmy` wählt `army` oder `conquestArmy`.
 - Konstanten je Feature mit Präfix in `js/data/ai.js` (`WAVE_*`, `AIR_*`, `CQ_*` …);
   Verhalten: `docs/prd/ki.md`, `docs/prd/ki-luft-stadt.md`.

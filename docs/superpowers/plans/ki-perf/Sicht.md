@@ -224,4 +224,4 @@ Mittel je Tick über 12 000 Ticks (Summe der instrumentierten Aufrufe; `updateCi
 
 - Nicht ausgeführt: `--verify`-Replay-Abgleich für `sicht-prof.mjs`, Browser-Smoke/`npm run smoke`, `npm run metrics` (keine Änderung unter `js/`), `npm run test:fast` separat (nur `test:quick` und `npm test`).
 - `npm test` (alle Tests inklusive `[langsam]`) vor dem letzten Push: grün (1534 bestanden, 10 übersprungen, 0 Fehler; 154 s). Hinweis aus dem Slow-Reporter: `sicht-gleich.test.js` brauchte unter Parallellast 6,3 s (ohne `[langsam]`, nur Warnung, kein Fehler).
-- Ein Push auf `origin perf/sicht` war in dieser Sitzung nicht möglich, weil keine Git-Anmeldedaten/kein Credential-Helper vorhanden sind (HTTP `could not read Username for 'https://github.com'`; siehe Übergabe). Die Commits liegen lokal auf `perf/sicht`.
+- Der Branch `perf/sicht` wurde nach `origin` gepusht (Werkzeug-Commit `4820e8f8`, Phase-2-Bericht `cb740c74`, Testergebnis-Commit `24b877c8`).

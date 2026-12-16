@@ -22,7 +22,7 @@ Sichtberechnung (Nebel, `js/game/fog.js`) und `game.update` analysieren: Kosten,
 
 ## Offen
 
-- Push auf `origin perf/sicht` scheitert in dieser Sitzung an fehlenden Git-Anmeldedaten (HTTP `could not read Username for 'https://github.com'`, kein Credential-Helper/Token/SSH-Key vorhanden); lokale Commits liegen auf `perf/sicht`. Nach Nachtrag der Zugangsdaten `git push origin perf/sicht` ausführen.
+- Push auf `origin perf/sicht` erfolgreich (Werkzeug `4820e8f8`, Phase-2-Bericht `cb740c74`, Testergebnis `24b877c8`, Berichtskorrektur danach).
 - Nicht ausgeführt: `--verify`-Replay-Abgleich von `sicht-prof.mjs`, `npm run smoke`, `npm run metrics` (keine `js/`-Änderung).
 
 ## Entscheidungen
@@ -57,4 +57,4 @@ Sichtberechnung (Nebel, `js/game/fog.js`) und `game.update` analysieren: Kosten,
 
 ## Nächster Schritt
 
-Nach Klärung der Git-Anmeldedaten `git push origin perf/sicht`; optional Folgepaket für die drei Rest-Verdächtigen und die drei Optimierungsvorschläge (Umsetzung nur mit neuer Freigabe, Ergebnisgleichheit über `test/sicht-gleich.test.js` und Prüfsummen prüfen).
+Optional Folgepaket für die drei Rest-Verdächtigen und die drei Optimierungsvorschläge (Umsetzung nur mit neuer Freigabe, Ergebnisgleichheit über `test/sicht-gleich.test.js` und Prüfsummen prüfen).

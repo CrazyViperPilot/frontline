@@ -1,0 +1,1 @@
+**Zellprüfung und Straßennetz beschleunigt** (Leistung, bitgenau): `enemyNear` nutzt eine statische Gebäudeschicht je Gegnerstadt und Militärgebäude, `stampDisc` stempelt ohne Zeilen-Closure, und `roadsAround`/`roadLinked`/`roadLinkWhy`/`cellFree`/`nbrsOf`/`atEnd` sparen Kurzzeit-Allokationen bei identischen Prüfsummen.

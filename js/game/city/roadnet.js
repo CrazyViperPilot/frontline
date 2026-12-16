@@ -4,9 +4,11 @@
 import { CITY } from '../../data/city.js';
 import { KIND_ID } from '../../data/citykinds.js';
 import { mainAccess } from '../transport.js';
-import { atEdge, stationLinked, anchorOf, isPart, cellsOf, cellRect, cellFree, roadAt, accessCells, roadsAround, canZone, buildAllowed, nbrsOf, depotCell, townHallCells } from './cells.js';
+import { atEdge, stationLinked, anchorOf, isPart, cellsOf, cellFree, roadAt, accessCells, roadsAround, canZone, buildAllowed, depotCell, townHallCells } from './cells.js';
 import { rebuildList, placeBuilt } from './state.js';
 import { gridBfs, bfsPath } from './gridbfs.js';
+
+const BFS_SCRATCH = { scratch: true };
 
 /**
  * Straßenzellen, die über Straßen von den Startzellen `starts` aus erreichbar sind (seit v5.20, AP4): Breitensuche, höchstens
@@ -17,10 +19,14 @@ function roadReach(c, starts) {
   const n = c.cols * c.rows;
   // Nur Straßen als Startzellen (wie die Prüfung der Zellen beim Weg)
   const from = [];
-  for (const i of starts) if (roadAt(c, i)) from.push(i);
-  const r = gridBfs(c, from, (j) => roadAt(c, j), CITY.transport.maxDist, { scratch: true });
+  for (let k = 0; k < starts.length; k++) {
+    const i = starts[k];
+    if (roadAt(c, i)) from.push(i);
+  }
+  const r = gridBfs(c, from, (j) => roadAt(c, j), CITY.transport.maxDist, BFS_SCRATCH);
   const reach = new Uint8Array(n);
-  for (let k = 0; k < r.count; k++) reach[r.queue[k]] = 1;
+  const q = r.queue;
+  for (let k = 0; k < r.count; k++) reach[q[k]] = 1;
   return reach;
 }
 
@@ -32,11 +38,23 @@ export function mainRoadReach(game, c) {
 /** Zellen um das Lager und das Rathaus (Paket „Rathaus und Lager“: die Nachbarzellen des Großbaus depot und townHallCells; wie
  *  mainAccess, aber für alle Zellen, nicht nur Straßen; seit v5.20, AP4). Ohne Lager leer. */
 export function mainZone(game, c) {
-  const zone = new Uint8Array(c.cols * c.rows);
+  const cols = c.cols;
+  const rows = c.rows;
+  const zone = new Uint8Array(cols * rows);
   const a = depotCell(c);
   if (a < 0) return zone;
-  for (const j of cellsOf(c, a)) for (const n of nbrsOf(c, j)) zone[n] = 1;
-  for (const j of townHallCells(game, c, false)) zone[j] = 1;
+  const cells = cellsOf(c, a);
+  for (let k = 0; k < cells.length; k++) {
+    const j = cells[k];
+    const col = j % cols;
+    const row = (j - col) / cols;
+    if (col > 0) zone[j - 1] = 1;
+    if (col < cols - 1) zone[j + 1] = 1;
+    if (row > 0) zone[j - cols] = 1;
+    if (row < rows - 1) zone[j + cols] = 1;
+  }
+  const th = townHallCells(game, c, false);
+  for (let k = 0; k < th.length; k++) zone[th[k]] = 1;
   return zone;
 }
 
@@ -84,25 +102,57 @@ export function connectPath(game, c, cells, pay, goal = null, have = roadsAround
   const reach = goal ?? mainRoadReach(game, c);
   // Ohne Ziel (Lager): auch eine freie Zelle in der Zone des Lagers ist Anschluss, sie wird Straße dort
   const zone = goal ? null : mainZone(game, c);
-  const atEnd = (i) => !!zone?.[i] || nbrsOf(c, i).some((j) => reach[j]);
-  if (have.some((j) => reach[j])) return [];
+  const cols = c.cols;
+  const rows = c.rows;
+  const atEnd = (i) => {
+    if (zone && zone[i]) return true;
+    const col = i % cols;
+    const row = (i - col) / cols;
+    return (
+      (col > 0 && !!reach[i - 1]) ||
+      (col < cols - 1 && !!reach[i + 1]) ||
+      (row > 0 && !!reach[i - cols]) ||
+      (row < rows - 1 && !!reach[i + cols])
+    );
+  };
+  for (let k = 0; k < have.length; k++) if (reach[have[k]]) return [];
   // Ohne erlaubte Länge (max < 1) wird keine Schicht geprüft: kein Weg (gridBfs prüfte die Startzellen sonst trotzdem)
   if (max < 1) return null;
-  const n = c.cols * c.rows;
+  const n = cols * rows;
   // Baugebiet (seit v5.78) gilt für Anschlüsse, die der Spieler oder die KI bezahlen (pay); das Startviertel (pay false) baut ohne Regel
   const inside = new Set(cells);
-  const ok = (j) => !c.kind[j] && !inside.has(j) && (pay ? buildAllowed(game, c, j, 'road') : canZone(game, c, j)) && cellFree(game, c, j % c.cols, Math.floor(j / c.cols));
-  // Startzellen (Schicht 1): freie Nachbarn der Zellen des Gebäudes
+  const ok = (j) => {
+    if (c.kind[j] || inside.has(j)) return false;
+    if (!(pay ? buildAllowed(game, c, j, 'road') : canZone(game, c, j))) return false;
+    const col = j % cols;
+    return cellFree(game, c, col, (j - col) / cols);
+  };
+  // Startzellen (Schicht 1): freie Nachbarn der Zellen des Gebäudes (exakte nbrsOf-Reihenfolge: links, rechts, oben, unten)
   const starts = [];
-  for (const i of cells) for (const j of nbrsOf(c, i)) if (ok(j)) starts.push(j);
+  for (let k = 0; k < cells.length; k++) {
+    const i = cells[k];
+    const col = i % cols;
+    const row = (i - col) / cols;
+    if (col > 0 && ok(i - 1)) starts.push(i - 1);
+    if (col < cols - 1 && ok(i + 1)) starts.push(i + 1);
+    if (row > 0 && ok(i - cols)) starts.push(i - cols);
+    if (row < rows - 1 && ok(i + cols)) starts.push(i + cols);
+  }
   // Auch vom Straßennetz aus, an dem das Gebäude schon hängt (seit v5.82): Sind seine freien Nachbarn schon Straße, muss der neue
   // Anschluss am Rand dieses Netzes beginnen (sonst findet die KI nie einen Weg zu einem Zielnetz, das mit dem Netz des Gebäudes nur über
   // die Hauptstadt zusammenhängt, durch die keine Ware fährt).
   // Nur für bezahlte Anschlüsse (KI, Spieler); das Startviertel (pay false) baut wie bisher, damit Startzustände je Seed gleich bleiben.
   const own = pay ? roadReach(c, have) : null;
-  for (let i = 0; own && i < n; i++) {
-    if (!own[i] || !roadAt(c, i)) continue;
-    for (const j of nbrsOf(c, i)) if (ok(j)) starts.push(j);
+  if (own) {
+    for (let i = 0; i < n; i++) {
+      if (!own[i] || !roadAt(c, i)) continue;
+      const col = i % cols;
+      const row = (i - col) / cols;
+      if (col > 0 && ok(i - 1)) starts.push(i - 1);
+      if (col < cols - 1 && ok(i + 1)) starts.push(i + 1);
+      if (row > 0 && ok(i - cols)) starts.push(i - cols);
+      if (row < rows - 1 && ok(i + cols)) starts.push(i + cols);
+    }
   }
   // Breitensuche in Schichten (gridBfs, Startabstand 1): Schicht d hat Wege mit d neuen Zellen; Ende an der ersten Zelle, die an eine
   // verbundene Straße grenzt. Zellen mit Abstand max werden nicht mehr erweitert.
@@ -134,16 +184,27 @@ export function importReach(c) {
  */
 export function connectEdge(game, c, starts, pay, max = c.cols + c.rows) {
   const reach = roadReach(c, starts);
-  const n = c.cols * c.rows;
+  const cols = c.cols;
+  const rows = c.rows;
+  const n = cols * rows;
   for (let i = 0; i < n; i++) if (reach[i] && c.kind[i] === KIND_ID.road && atEdge(c, i)) return 0;
   // Ohne erlaubte Länge (max < 1) wird keine Schicht geprüft: wie vorher −1
   if (max < 1) return -1;
-  const ok = (j) => (pay ? buildAllowed(game, c, j, 'road') : canZone(game, c, j)) && !c.kind[j] && cellFree(game, c, j % c.cols, Math.floor(j / c.cols));
-  // Startzellen (Schicht 1) in fester Reihenfolge: Zellindex aufsteigend, Nachbarn mit ok
+  const ok = (j) => {
+    if (!(pay ? buildAllowed(game, c, j, 'road') : canZone(game, c, j)) || c.kind[j]) return false;
+    const col = j % cols;
+    return cellFree(game, c, col, (j - col) / cols);
+  };
+  // Startzellen (Schicht 1) in fester Reihenfolge: Zellindex aufsteigend, Nachbarn mit ok (exakte nbrsOf-Reihenfolge)
   const front = [];
   for (let i = 0; i < n; i++) {
     if (!reach[i]) continue;
-    for (const j of nbrsOf(c, i)) if (ok(j)) front.push(j);
+    const col = i % cols;
+    const row = (i - col) / cols;
+    if (col > 0 && ok(i - 1)) front.push(i - 1);
+    if (col < cols - 1 && ok(i + 1)) front.push(i + 1);
+    if (row > 0 && ok(i - cols)) front.push(i - cols);
+    if (row < rows - 1 && ok(i + cols)) front.push(i + cols);
   }
   // Breitensuche in Schichten (gridBfs, Startabstand 1), Ende an der ersten Randzelle
   const r = gridBfs(c, front, ok, max, { base: 1, goal: (i) => atEdge(c, i), scratch: true });

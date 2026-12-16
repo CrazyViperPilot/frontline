@@ -44,7 +44,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | ZOOM | 3 | Strategische Zoomstufen | GRP, UX | Sonnet | M | FERTIG | Codex, Entwurf und Umsetzung / codex/zoom / 2026-12-14 | [Entwurf](../specs/frontline6-zoom.md) · [Prüfnachweis](#zoom-prüfnachweis) · von Daniel auf Geräten freigegeben 2026-12-14 · Überarbeitung nach Frontline 6 vorgemerkt (ideen.md) |
 | STYLE | 3 | KI-Persönlichkeiten | AISTR | Sonnet | M | FERTIG | Claude Code, Entwurf/Abnahme und Umsetzung / claude/style / 2026-12-15 | v5.445 · [Prüfnachweis](#style-prüfnachweis) · 6 Persönlichkeiten messbar verschieden · Schwer bleibt ohne Strategie (Duelle 14–19 von 40) · Daniel gibt frei 2026-12-15 |
 | QA | 5 | Integration und Abnahme | ERR, SND, REPLAY, TRUST, WORK, GLB, GRADE, AUTO, STYLE, CITYPERF | Opus + Haiku | L | FERTIG | Claude Code, Entwurf/Abnahme / claude/qa / 2026-12-15 | v5.448 · [Prüfnachweis](#qa-prüfnachweis) · a–i geprüft, 3 Fehler behoben (Offline-Start, Einheiten-Bildzeit, KI-LKW pendelte) · Befund: Leicht schlägt Normal und Schwer, Ruckeln im Belastungstest · Daniel 2026-12-16 freigegeben |
-| REL | 6 | Frontline 6.0 Release | QA | Opus | S | WARTET | Claude Code, Umsetzung und Messung / claude/rel / 2026-12-16 | v6.0 · Integrations-Commit (Hash im Nachtrag) · [REL-Prüfnachweis](#rel-prüfnachweis) |
+| REL | 6 | Frontline 6.0 Release | QA | Opus | S | WARTET | Claude Code, Umsetzung und Messung / claude/rel / 2026-12-16 | v6.0 · 7d9793ad · [REL-Prüfnachweis](#rel-prüfnachweis) |
 
 ## Umfang und Abnahmekriterien je Paket
 ### BAS – Baseline, Bestandsaufnahme, Abnahmeziele
@@ -218,7 +218,7 @@ flowchart TD
 ## Fortschrittsprotokoll
 | Datum | Paket | Änderung | Modell / Agent | Commit / Nachweis |
 |---|---|---|---|---|
-| 2026-12-16 | REL | `npm run release -- --major` (erster Eintrag v6.0, weitere zählen weiter, `--dry` geht auch); Eintrag „Frontline 6.0“; belegt, dass nichts an der Hauptversion 5 hängt (Spielstand v5.448 lädt und läuft in v6.0, Replay v5.448 wird mit der Versionsmeldung abgelehnt). Release v6.0 integriert. WARTET auf Daniels Abnahme (Startmenü zeigt v6.0, Offline-Start nach dem Update, alter Spielstand lädt). | Claude Code, Umsetzung und Messung | v6.0 · Integrations-Commit (Hash im Nachtrag) · npm test 1548 grün · [REL-Prüfnachweis](#rel-prüfnachweis) |
+| 2026-12-16 | REL | `npm run release -- --major` (erster Eintrag v6.0, weitere zählen weiter, `--dry` geht auch); Eintrag „Frontline 6.0“; belegt, dass nichts an der Hauptversion 5 hängt (Spielstand v5.448 lädt und läuft in v6.0, Replay v5.448 wird mit der Versionsmeldung abgelehnt). Release v6.0 integriert. WARTET auf Daniels Abnahme (Startmenü zeigt v6.0, Offline-Start nach dem Update, alter Spielstand lädt). | Claude Code, Umsetzung und Messung | v6.0 · 7d9793ad · npm test 1548 grün · [REL-Prüfnachweis](#rel-prüfnachweis) |
 | 2026-12-16 | QA | Daniel gibt Integration und Abnahme frei → FERTIG. | Daniel / eingetragen von Claude Code | v5.448 · 56e22e47 · [QA-Prüfnachweis](#qa-prüfnachweis) |
 | 2026-12-16 | QA | Daniels Geräteprüfung (Desktop): KI-LKW pendelten an der Hauptstadt (Route Rathaus → Lager, seit „Rathaus und Lager“) → behoben, Test in `pickupai`; Ruckeln im Belastungstest nachgestellt (KI-Denkschritt plus Spielschritt über 16,7 ms, kein Rückschritt gegen BAS) → Befund 5 mit Vorschlag. QA bleibt WARTET (iPad, Handy). | Claude Code | v5.448 · [QA-Prüfnachweis](#qa-prüfnachweis) |
 | 2026-12-15 | QA | Integration und Abnahme gegen BAS: npm test dreimal grün, metrics/econ, bench3d/simbench, sechs 60-min-Läufe, alte Spielstände, Replay mit Abweichungstests, alle Smoke-Varianten, Sichtprüfung, Balancing. Zwei Blocker behoben: Service Worker wurde nie registriert (Offline-Start), Einheiten-Geometrie je Bild neu gebaut (stress 35–60 → 1,6 ms); citynet-Prüfung begründet auf 10 Werke; `tools/f6-duel.mjs`, `tools/smoke-pwa.mjs`. Befunde: Leicht schlägt Normal (39/40) und Schwer (38/40), Blau-Seitenvorteil ≈ 70 %, Ökonom schickt festsitzende Einheiten erneut, FOB −25 %. → WARTET (Daniels Geräteprüfung). | Claude Code | v5.447 · [QA-Prüfnachweis](#qa-prüfnachweis) |
@@ -770,7 +770,7 @@ Munition 9693/9813 → 10476/11401, Ausbildung 136/122 → 147/142, FOB 12/9 →
 
 ### REL-Prüfnachweis
 
-**Version und Stand:** v6.0 (`js/version.js`), `CACHE_VERSION` `frontline-v451` (vorher v450), Integrations-Commit auf `main` (Hash im Nachtrag unten). Vorgänger v5.449.
+**Version und Stand:** v6.0 (`js/version.js`), `CACHE_VERSION` `frontline-v451` (vorher v450), Commit 7d9793ad auf `main`. Vorgänger v5.449.
 Eintrag `docs/changes/frontline-6.md` (eine Zeile, Themen: Grafik, Ton, Verbände, Automatik, Strategie-KI mit Persönlichkeiten, Zoomstufen
 und Lagekarte, Replay, Fehlerhalt, Offline). `docs/changelog.md` nur durch `npm run release`.
 
@@ -800,4 +800,10 @@ ist v6.0.“ Dazu: v6.0 passt in die Anzeige (`describe`) und in die API-Grenze.
 **Schritt 5 – Integration:** Sperre `_integration.md` am 2026-12-16 10:25 UTC belegt (vorher frei), `main` eingemischt (dazwischen lag nichts außer Claim und Sperre),
 `npm run release -- --major` (v6.0, Cache v451), `npm test` vollständig: **1548/1548 grün**, Exit-Code 0, 446 s (davon 7 neue Tests: 4 in
 `test/release.test.js`, 3 in `test/rel-major.test.js`). Erst danach gepusht; Sperre und Claim fallen im selben Commit weg.
-Ergebnis von CI, Deploy und Startmenü: Nachtrag unten.
+
+**CI und Deploy für 7d9793ad (2026-12-16):** Workflows „Test“ und „KI-Partien“ auf `main` grün (ebenso auf `claude/rel`), „Deploy“ danach
+grün (Lauf 49776957167, 10:39 UTC). Webspace geprüft: <https://phpexpert.de/frontline/sw.js> liefert `CACHE_VERSION = 'frontline-v451'`,
+`js/version.js` liefert `GAME_VERSION = 'v6.0'` (daraus baut das Startmenü „Version v6.0“; Anzeige im Browser prüft Daniel).
+**Daniel nimmt ab:** (1) Startmenü zeigt „Version v6.0“; (2) Offline-Start nach dem Update (einmal online laden, dann ohne Netz starten);
+(3) ein alter Spielstand lädt und läuft weiter (die Aufzeichnung beginnt dabei neu, ein altes Replay aus v5.x lässt sich in v6.0 nicht
+abspielen, mit Meldung).

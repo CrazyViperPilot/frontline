@@ -23,7 +23,6 @@ Sichtberechnung (Nebel, `js/game/fog.js`) und `game.update` analysieren: Kosten,
 ## Offen
 
 - Push auf `origin perf/sicht` scheitert in dieser Sitzung an fehlenden Git-Anmeldedaten (HTTP `could not read Username for 'https://github.com'`, kein Credential-Helper/Token/SSH-Key vorhanden); lokale Commits liegen auf `perf/sicht`. Nach Nachtrag der Zugangsdaten `git push origin perf/sicht` ausführen.
-- `npm test` (alle Tests inklusive `[langsam]`) vor dem letzten Push: Ergebnis im Commit/Endbericht; `npm run test:quick` grün.
 - Nicht ausgeführt: `--verify`-Replay-Abgleich von `sicht-prof.mjs`, `npm run smoke`, `npm run metrics` (keine `js/`-Änderung).
 
 ## Entscheidungen
@@ -46,7 +45,9 @@ Sichtberechnung (Nebel, `js/game/fog.js`) und `game.update` analysieren: Kosten,
 
 - `node --test --test-reporter=dot test/sicht-gleich.test.js`: grün (1 Test, ca. 2,1 s).
 - `npm run test:quick`: grün.
-- `npm test` (alle Tests inklusive `[langsam]`): siehe Abschlussbericht/Commit; vorletzter Stand grün, Ergebnis wird vor Abschluss eingetragen.
+- `npm test` (alle Tests inklusive `[langsam]`) vor dem letzten Push: grün (1534 bestanden, 10 übersprungen, 0 Fehler, 154 s; langsamste Datei `conquest.test.js` 89,5 s). Slow-Reporter-Hinweis (keine Fehlerbedingung): `test/sicht-gleich.test.js` 6,3 s ohne `[langsam]` unter Parallellast.
+- `test/sicht-gleich.test.js` einzeln: grün, ca. 2,1 s.
+- `npm run test:quick`: grün (45 Tests).
 
 ## Bekannte Risiken
 

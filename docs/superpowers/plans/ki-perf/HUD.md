@@ -1,6 +1,7 @@
 # HUD: DOM-Neubauten in der Kopfleiste vermeiden (Versuch 1)
 
 Basis: `origin/main` bei `3cc57563` (Branch `perf/hud`, Worktree `../frontline-hud`).
+Code-Commit: `3e0f2397` (Diff-Guards, Test, Skripte, erste Doku), Symbol-Index: `cbd4d1e7`.
 Umgebung: Linux 6.6.87.2-microsoft-standard-WSL2, Node `v24.16.0`, Playwright `1.66.0`, Chromium Headless Shell `160.0.8195.19`.
 **Software-WebGL (SwiftShader), keine GPU-Messung.** Die Layout-Zahlen sind deshalb nur relativ aussagekräftig; `?perf=1` schreibt zusätzlich 4×/s das Messfeld (außerhalb von `#hud`) und erzeugt allein rund 240 Layouts je Minute.
 Browserstart brauchte lokal vier nachgeladene Systembibliotheken (`LD_LIBRARY_PATH=/tmp/pwlibs/root/usr/lib/x86_64-linux-gnu`: libnspr4, libnss3, libnssutil3, libasound2); das Repo selbst wurde dafür nicht geändert.
@@ -11,6 +12,7 @@ Browserstart brauchte lokal vier nachgeladene Systembibliotheken (`LD_LIBRARY_PA
 - `test/hud-diff.test.js`: prüft mit Fake-Elementen ohne DOM, dass ein zweiter Aufruf mit unveränderten Werten nicht erneut schreibt und geänderte Werte schreiben.
 - `docs/superpowers/plans/ki-perf/hud-skripte/hud-zaehlen.mjs`: 60-s-Messung bei `/?stress=5&perf=1&seed=7` (MutationObserver auf `#hud` für DOM-Schreibvorgänge, CDP `Performance.getMetrics` für `LayoutCount`/`RecalcStyleCount` und Dauer).
 - `docs/superpowers/plans/ki-perf/hud-skripte/hud-vergleich.mjs`: HUD-Inhalte zu festen Simulationszeitpunkten (t = 0, 1, 2 Spielminuten, `?debug=1&seed=7`, Schleife pausiert und deterministisch weitergerechnet) sowie Fotos.
+- `docs/index/ui-hud.md`: mit `npm run index` aktualisierte Dateigröße von `top.js`.
 - Rohwerte: `docs/superpowers/plans/ki-perf/hud-skripte/ergebnis-vorher.json`, `ergebnis-nachher.json`, `vergleich-vorher.json`, `vergleich-nachher.json`.
 
 ## Befehle
@@ -67,6 +69,11 @@ Einordnung: DOM-Schreibvorgänge insgesamt −53 %, `childList` (die früheren `
 - Fotos `?debug=1&seed=7` bei 1 und 2 Spielminuten (1280 × 800, Software-WebGL): HUD unten und links pixelgleich; in der oberen Leiste weichen nur 41 bzw. 36 von 1 024 000 Pixeln um höchstens 6/255 ab (Textkantenglättung; HUD-Inhalte laut DOM-Vergleich identisch).
 - `node tools/smoke-conquest.mjs`: grün („Ticketanzeige, Flaggenknöpfe und klassische Punkte geprüft“), Fotos in `.smoke/eroberungs-hud/`.
 - `node --test test/hud-diff.test.js test/eroberungs-hud.test.js`: grün.
+
+## Tests
+
+- `npm run test:quick`: 49 Tests, 49 bestanden, 0 fehlgeschlagen.
+- `npm test`: 1550 Tests, 1540 bestanden, 0 fehlgeschlagen, 10 übersprungen (Exit 0, ca. 170 s). Hinweise des Runners: drei bestehende Tests ohne „[langsam]“ über 8 s (`assets.test.js`, `index3d.test.js`, `imports.test.js`), keine Fehler.
 
 ## Nicht ausgeführte Prüfungen
 

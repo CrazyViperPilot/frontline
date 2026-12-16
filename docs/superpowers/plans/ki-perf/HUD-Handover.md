@@ -4,7 +4,7 @@
 Unnötige DOM-Neubauten der HUD-Kopfleiste vermeiden (Versuch 1 aus `docs/superpowers/plans/ki-perf/Darstellung.md`), ohne Inhalt, Reihenfolge, Tooltips, Farben oder 200-ms-Takt zu ändern. Nur Oberfläche, keine Simulation, kein neues vom Browser geladenes Modul.
 
 ## Stand
-Code, Test, Messskripte und Rohwerte liegen vor. Messung und visuelle Prüfung sind abgeschlossen; Tests `test:quick` und `npm test` werden vor dem Push ausgeführt (Ergebnis unten nachgetragen).
+Umgesetzt, gemessen, visuell geprüft und getestet; Branch `perf/hud` ist gepusht (Code-Commit `3e0f2397`, Symbol-Index `cbd4d1e7`). `npm run test:quick` und `npm test` sind grün; dieser Doku-Nachtrag wird als letzter Commit gepusht.
 
 ## Erledigt
 - Vorher-Messung 3 × 60 s und Vorher-Snapshots/Fotos erstellt.
@@ -14,7 +14,6 @@ Code, Test, Messskripte und Rohwerte liegen vor. Messung und visuelle Prüfung s
 - Änderungseintrag `docs/changes/hud-diff.md` und Bericht `HUD.md` geschrieben.
 
 ## Offen
-- `npm run test:quick` und `npm test` vor den Pushes abschließen und hier nachtragen.
 - Optional als Folgeschritt: restliche Attributschreibvorgänge in anderen HUD-Dateien (`commands.js`, `info.js`, `squadbar.js`) prüfen; nicht Teil dieses Pakets.
 
 ## Entscheidungen mit Begründung
@@ -27,6 +26,7 @@ Code, Test, Messskripte und Rohwerte liegen vor. Messung und visuelle Prüfung s
 - `js/ui/hud/top.js`
 - `test/hud-diff.test.js`
 - `docs/changes/hud-diff.md`
+- `docs/index/ui-hud.md` (von `npm run index` erzeugt)
 - `docs/superpowers/plans/ki-perf/HUD.md`
 - `docs/superpowers/plans/ki-perf/HUD-Handover.md`
 - `docs/superpowers/plans/ki-perf/hud-skripte/hud-zaehlen.mjs`
@@ -39,8 +39,8 @@ Code, Test, Messskripte und Rohwerte liegen vor. Messung und visuelle Prüfung s
 ## Testergebnisse
 - `node --test --test-reporter=dot test/hud-diff.test.js test/eroberungs-hud.test.js`: grün (4 Tests).
 - `node tools/smoke-conquest.mjs`: grün.
-- `npm run test:quick`: offen, wird vor dem ersten Push ausgeführt.
-- `npm test`: offen, wird vor dem letzten Push ausgeführt.
+- `npm run test:quick`: 49/49 grün.
+- `npm test`: 1540 bestanden, 0 fehlgeschlagen, 10 übersprungen (Exit 0, ca. 170 s); Hinweise auf drei bestehende Tests über 8 s ohne „[langsam]“, keine Fehler.
 
 ## Risiken
 - WeakMap-Cache geht davon aus, dass die betroffenen Elemente der Kopfleiste nur von `top.js` beschrieben werden; ein externes direktes Leeren/Überschreiben der Elemente würde erst beim nächsten geänderten Wert sichtbar. Im HUD gibt es dafür keine Stelle.
@@ -48,4 +48,4 @@ Code, Test, Messskripte und Rohwerte liegen vor. Messung und visuelle Prüfung s
 - Textkantenglättung in Software-WebGL-Screenshots weicht um wenige Pixel minimal ab; HUD-DOM ist exakt gleich.
 
 ## Nächster Schritt
-`npm run test:quick`, committen, `git push -u origin perf/hud`; danach `npm test` und letzten Push mit aktualisiertem Bericht/Übergabe.
+Doku-Nachtrag committen und als letzten Push auf `origin/perf/hud` schieben; danach ist das Paket für die Abnahme fertig.

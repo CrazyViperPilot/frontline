@@ -2,59 +2,63 @@
 
 Diese Datei hält den Stand so fest, dass ein anderer Agent übernehmen kann; sie wird nach jedem Teilschritt aktualisiert.
 
-- **Branch:** `perf/stadt-b`, Basis `origin/perf/schnitt` (`760b15e`), Messwerkzeuge übernommen (`6958fd8`)
+- **Branch:** `perf/stadt-b` (gepusht auf `origin/perf/stadt-b`)
+- **Basis:** `origin/perf/schnitt` (`760b15e`)
 - **Worktree:** `../frontline-stadt-b`
-- **Stand:** Vorher-Messungen vollständig (alle 6 `stateSum`-Paare exakt wie `Profil-Handover.md` §2), Gleichheitstest `test/zellpruefung-gleich.test.js` erstellt und gegen Basisstand grün; jetzt startet die Optimierung in `cells.js` und `roadnet.js`.
+- **Code-Stand:** `464316b` (plus abschließender Doku-Commit für Bericht, Übergabe, Änderungseintrag)
+- **Stand:** Abgeschlossen. Alle Vorher-/Nachher-Messungen, Gleichheitstest, Schutz-Tests, `metrics`/`econ` und Gesamttestlauf (`test:fast` a–m + n–z + `test:langsam`) sind 100 % grün und bitgenau.
 - **Zuletzt aktualisiert:** 2026-12-16
 
 ## 1. Ziel und Auftrag
 
-`enemyNear`/`stampDisc` und Kurzzeit-Allokationen in `js/game/city/cells.js` (`stampDisc`, `enemyNear`, `roadsAround`, `roadLinked`, `nbrsOf`, `cellFree`, `roadLinkWhy`, `accessCells`, `hasRoad`) und `js/game/city/roadnet.js` (`atEnd` sowie heiße Nachbarschleifen) **100 % bitgenau** beschleunigen (gleiche `stateSum`, gleiche Befehle, gleiche RNG-Folge). Zuerst Gleichheitstest `test/zellpruefung-gleich.test.js` nach Auflage `Schutz.md` §9 anlegen.
+`enemyNear`/`stampDisc` (P3) und Allokations-Hotspots in `js/game/city/cells.js` (`roadsAround`, `roadLinked`, `roadLinkWhy`, `nbrsOf`, `cellFree`, `accessCells`, `hasRoad`, `buildWhy`) sowie `js/game/city/roadnet.js` (`atEnd`, `mainZone`, `connectPath`, `connectEdge`) **100 % bitgenau** beschleunigen (gleiche `stateSum`, gleiche Befehle, gleiche RNG-Folge). Zuerst Gleichheitstest `test/zellpruefung-gleich.test.js` (Auflage `Schutz.md` §9).
 
 ## 2. Erledigt / offen
 
-- [x] Vorbereitung: Worktree `../frontline-stadt-b`, Branch `perf/stadt-b` ab `origin/perf/schnitt` (`760b15e`).
-- [x] Vorgaben gelesen: `CLAUDE.md`, `AGENTS.md`, `js/game/CLAUDE.md`, `js/game/city/CLAUDE.md`, `docs/testen.md`, `Profil-Handover.md`, `Profil.md` (P3/P7), `Schutz.md` (§6 Lücke 4, §9).
-- [x] Messwerkzeuge übernommen (`tools/ki-profil.mjs`, `tools/f6-takt.mjs`, `tools/f6-simbench.mjs`) als Commit `6958fd8`.
-- [x] Vorher-Messungen vollständig (alle 6 `stateSum`-Paare bei Tick 24000 / 36000 bitgleich zu `Profil-Handover.md` §2):
-  - Seed 3 `natur/full`: `min20=6ca642eff572` / `min30=f25fc3d45176` | `aiCity` direkt Ø 21,07 · p95 41,37 · p99 56,01 · Max 67,43 ms (>16,7: 225/359) | `enemyNear` 2 367,9 ms (31,3 %) | `stampDisc` 533 300 Aufrufe / 2 039,9 ms
-  - Seed 7 `natur/full`: `min20=d0f9e70d72d4` / `min30=db3c64cf463e` | `aiCity` direkt Ø 22,66 · p95 42,04 · p99 53,25 · Max 79,34 ms (>16,7: 214/300) | `enemyNear` 1 777,3 ms (26,1 %) | `stampDisc` 399 830 Aufrufe / 1 509,6 ms
-  - Seed 11 `natur/full`: `min20=971016a07d72` / `min30=6ec459856620` | `aiCity` direkt Ø 23,51 · p95 45,02 · p99 56,90 · Max 117,59 ms (>16,7: 220/300) | `enemyNear` 1 853,2 ms (26,3 %) | `stampDisc` 413 387 Aufrufe / 1 562,2 ms
-  - Seed 7 `natur/raw --inspector`: äußere `aiCity` Ø 25,48 · p95 43,90 · p99 56,44 · Max 65,65 ms | Heap-Churn `aiCity`: **1 040,08 MiB**
-  - Seed 7 `stress/raw`: `min20=8a2ebfcbf7b0` / `min30=0153a0d83de9` | äußere `aiCity` Ø 12,20 · p95 29,60 · p99 32,50 · Max 67,86 ms (>16,7: 94/300); `--inspector` Heap-Churn: **250,47 MiB**
-  - Seed 3 `stress/raw --inspector`: `min20=c7738df271bc` / `min30=ec3a32fc2972` | äußere `aiCity` Ø 22,36 · p95 47,68 · p99 61,13 · Max 75,08 ms | Heap-Churn `aiCity`: **2 093,13 MiB** (`cellFree` 645,5 ms, `atEnd` 617,7 ms)
-  - Seed 11 `stress/raw --inspector`: `min20=7546e49dcf54` / `min30=a207dd3df7ac` | äußere `aiCity` Ø 14,60 · p95 36,83 · p99 54,38 · Max 91,86 ms | Heap-Churn `aiCity`: **234,35 MiB**
-  - `npm run metrics` und `npm run econ` Vorher-Ausgaben gesichert.
-- [x] Gleichheitstest `test/zellpruefung-gleich.test.js` angelegt und gegen Basisstand verifiziert (5/5 grün).
-- [ ] Optimierungen in `js/game/city/cells.js` und `js/game/city/roadnet.js` umsetzen.
-- [ ] Nachher-Prüfungen (`zellpruefung-gleich`, `ki-ablauf`, `ki-ablauf-spur`, `golden`, `save`, `replay`, `test:quick`, `metrics`, `econ`, `ki-profil`, `stateSum` 3/7/11 stress & natur).
-- [ ] Bericht `Stadt-B.md`, Übergabe finalisieren, Eintrag in `docs/changes/`, `npm test` (alle grün), pushen.
+- [x] Worktree `../frontline-stadt-b` auf `perf/stadt-b` ab `origin/perf/schnitt` (`760b15e`) eingerichtet, alle Vorgaben gelesen.
+- [x] Messwerkzeuge (`tools/ki-profil.mjs`, `tools/f6-takt.mjs`, `tools/f6-simbench.mjs`) als Commit `6958fd8` übernommen.
+- [x] Vorher-Messungen vollständig (Seeds 3/7/11 `natur/full` und `stress/raw+inspector`, Seed 7 `natur/raw+inspector` und `stress/raw`, `metrics`, `econ`); alle 6 `stateSum`-Paare bei Tick 24000/36000 exakt wie `Profil-Handover.md` §2.
+- [x] Gleichheitstest `test/zellpruefung-gleich.test.js` zuerst angelegt, gegen Basisstand grün, Commit `47565ab`.
+- [x] Optimierungen in `js/game/city/cells.js` und `js/game/city/roadnet.js` (+ `npm run index`) umgesetzt: Commits `24b50b3` und `464316b` (O(1)-Schnellpfad im selben Tick für `enemyNear`).
+- [x] Nachher-Messungen auf derselben Maschine vollständig:
+  - `natur/full` (`aiCity` direkt): Seed 3 Ø **21,07 → 13,78 ms (−34,6 %)** (`> 16,7`: 62,7 → 27,6 %), Seed 7 Ø **22,66 → 16,74 ms (−26,1 %)** (`> 16,7`: 71,3 → 45,3 %), Seed 11 Ø **23,51 → 16,89 ms (−28,2 %)** (Max 117,59 → 60,16 ms, `> 16,7`: 73,3 → 39,7 %).
+  - `s7-natur-raw --inspector`: äußere `aiCity` Ø **25,48 → 19,39 ms**, Heap-Churn **1 040,08 → 285,32 MiB (−72,6 %)**.
+  - `s3-stress-raw --inspector`: äußere `aiCity` Ø **22,36 → 17,50 ms** (p95 47,68 → 33,75 ms, Max 75,08 → 50,57 ms), Heap-Churn **2 093,13 → 217,24 MiB (−89,6 %)**.
+  - `s7-stress-raw` (rein): äußere `aiCity` Ø **12,20 → 11,77 ms**, Max 67,86 → 63,33 ms; Heap-Churn (`--inspector`) **250,47 → 157,33 MiB (−37,2 %)**.
+  - `s11-stress-raw --inspector`: Heap-Churn **234,35 → 125,76 MiB (−46,3 %)**, p95 36,83 → 34,97 ms.
+  - Alle 18 `stateSum`-Prüfsummen (`min20`/`min25`/`min30` über Seeds 3/7/11 in `natur` und `stress`) **100 % identisch** zu Vorher und `Profil-Handover.md` §2.
+  - `npm run metrics` und `npm run econ` Vorher/Nachher **100 % inhaltsgleich**.
+- [x] Alle Tests grün: `test/zellpruefung-gleich.test.js` (5/5), `ki-ablauf` + `ki-ablauf-spur`, `golden`, `save`, `replay`, `buildrules`, `cityperf`, `test:quick` (45/45), sowie vollständiger Gesamtlauf (aufgeteilt wegen 10-Min-Limit: `test:fast` a–m 1 012/0, `test:fast` n–z 469/0, `test:langsam` 91/0).
+- [x] Bericht `docs/superpowers/plans/ki-perf/Stadt-B.md`, Änderungseintrag `docs/changes/stadt-b.md`, diese Übergabe und Push auf `origin/perf/stadt-b`.
 
 ## 3. Entscheidungen mit Begründung
 
-1. **`enemyNear` mit Per-Stadt-Scheibenmaske (`CITY_DISC_CACHE`) + exaktem Militärgebäude-Abgleich:**
-   - Pro Gegnerstadt `o` wird eine Scheibenmaske gepflegt (schlüsselbar über `o` und Rastergeometrie/`R`, zwischen allen Teams geteilt: nur 4 × 30 KB = 120 KB).
-   - Bei `o.ver === e.ver`: O(1)-Treffer. Bei geändertem `o.ver`: 3-µs-Vergleich der nicht-flachen Zellen in `o.list` gegen `e.cells` – keine Änderung (Straße/Wachstum/Flucht/Ruine/Plot-Merge) → 0 Stempel und `e.rev` bleibt gleich; nur neue Gebäude → nur diese 1–4 neuen Scheiben stempeln (monoton!); Entfernung → nur diese eine Stadt neu aufbauen.
-   - `game.buildings`: exakter Abgleich aller lebenden gegnerischen Gebäude über `(b, b.x, b.y)` (monoton bei reinen Neubauten, Neuaufbau bei Tod/Verschiebung/Teamwechsel).
-   - `staticNear` (30 KB je Team) kombiniert die Gegner-Stadtmasken + `bldMask`; pro neuem Tick (`game.time`) nur `near.set(staticNear)` + sichtbare gegnerische Bodeneinheiten stempeln. Keine `Uint8Array`-Allokation pro Tick!
-2. **`nbrsOf` verschachtelungssicher halten:** Kein geteilter Scratch-Puffer (externe Aufrufer wie `js/ai/city/roads.js:245` rufen `nbrsOf` verschachtelt auf). Stattdessen Direkt-Literal `[i - 1, i + 1, i - cols, i + cols]` im Innenfeld ohne `.push()`-Wachstum und vollständige Beseitigung aller internen `nbrsOf`-Aufrufe in `cells.js` und `roadnet.js`.
-3. **Literale-Regel (`test/literals.test.js`):** Keine neuen Zahlenliterale außer `0, 1, 2, 0.5` in `cells.js` und `roadnet.js`.
+1. **`enemyNear` zweistufig (O(1)-Same-Tick + `CITY_DISC_CACHE` + `sameFoeBlds`):** Im selben Tick reicht `h.slot === slot && h.c === c && h.R === R && h.nb === buildings.length && sameFoeVer(h.foeVer, cities, team)` (sonst erzeugt `sameFoeBlds` über hunderte Mauern/Gebäude ~2,1–2,5 s Eigenzeit). Bei jedem Tick-Wechsel oder Versionsänderung prüfen `cityDiscMask` (monotoner Zuwachs / 0 Stempel bei Straße, Wachstum, Flucht, Ruine) und `sameFoeBlds` (exaktes `(b, b.x, b.y)`) vollständig und konservativ.
+2. **`nbrsOf` bleibt verschachtelungssicher:** Kein geteilter Scratch-Puffer wegen verschachtelter externer Aufrufer (`js/ai/city/roads.js:245` → `touchesRoad`); stattdessen Direkt-Literal im Innenfeld und vollständige Beseitigung interner `nbrsOf`-Aufrufe in `cells.js` und `roadnet.js`.
+3. **`roadLinked` allokiert bei Cache-Miss weiter frisches `Uint8Array`:** Schützt Aufrufer, die Masken über `c.ver++` halten; Cache-Hits sparen alle Template-Strings und `nbrsOf`-Arrays.
+4. **Doku-Wächter & Symbol-Index:** `sameFoeVer`-Name für `docs/architektur/stadt.md` und ursprünglicher `nbrsOf`-JSDoc beibehalten; `docs/index/game-city-c-s.md` per `npm run index` (nur KB-Werte) aktuell gehalten.
 
 ## 4. Geänderte Dateien
 
-- `tools/ki-profil.mjs`, `tools/f6-takt.mjs`, `tools/f6-simbench.mjs` (übernommen, Commit `6958fd8`)
-- `test/zellpruefung-gleich.test.js` (neu, Gleichheitstest vor Umbau)
-- `docs/superpowers/plans/ki-perf/Stadt-B-Handover.md` (aktualisiert)
+- `tools/ki-profil.mjs`, `tools/f6-takt.mjs`, `tools/f6-simbench.mjs` (`6958fd8`)
+- `test/zellpruefung-gleich.test.js` (`47565ab`)
+- `js/game/city/cells.js`, `js/game/city/roadnet.js`, `docs/index/game-city-c-s.md` (`24b50b3`, `464316b`)
+- `docs/superpowers/plans/ki-perf/Stadt-B.md`, `docs/superpowers/plans/ki-perf/Stadt-B-Handover.md`, `docs/changes/stadt-b.md` (Abschluss-Commit)
 
 ## 5. Tests
 
-- `test/zellpruefung-gleich.test.js` gegen Basisstand: 5/5 grün (schnelle Tests 4,3 s, `[langsam]` Seeds 3/7/11 je ~37 s).
+- `npm run test:quick`: 45/45 grün
+- `test/zellpruefung-gleich.test.js`: 5/5 grün (inkl. `[langsam]` Seeds 3/7/11 früh & spät)
+- `test/ki-ablauf.test.js` + `test/ki-ablauf-spur.test.js` + `golden` + `save` + `replay` + `buildrules` + `cityperf`: 61/61 grün
+- Gesamtlauf über alle 236 Dateien (aufgeteilt wegen 10-Min-Befehlslimit): `test:fast` a–m **1 012/0**, `test:fast` n–z **469/0**, `test:langsam` **91/0** (alle grün)
+- `npm run metrics` & `npm run econ`: Vorher/Nachher 100 % inhaltsgleich
 
 ## 6. Risiken
 
-- `roadLinked` allokiert bei Cache-Miss weiter ein frisches `Uint8Array`, damit Aufrufer gehaltene Masken über `c.ver++` nicht überschrieben bekommen; Cache-Hit spart zwei Template-String-Allokationen pro Aufruf, Cache-Miss spart alle `nbrsOf`-Arrays.
-- Alle Exporte von `cells.js` und `roadnet.js` bleiben unverändert (`npm run index` / `test/altlasten.test.js` unberührt).
+- **Same-Tick-Mutation an `game.buildings` ohne Längenänderung:** Würde extern im selben Tick ein gegnerisches Gebäude getötet (`b.alive = false`, `buildings.length` gleich) und *danach* im selben Tick erneut `enemyNear` abgefragt, greift der O(1)-Same-Tick-Pfad (identisch zum früheren `cells.js`-Verhalten); im Spielverlauf tritt das nie auf, da `cleanup()` am Ende von `game.update()` läuft und ein Team nur eigene Gebäude abreißt. Ab dem nächsten Tick erkennt `sameFoeBlds` jede Änderung konservativ.
+- **Browser-Gegenmessung:** In dieser Container-Sitzung nicht ausgeführt (`npm run smoke` / `ki-profil browser`); bitgenaue Identität ist in Node vollständig belegt.
+- **Hinweis für Integration/Merge:** Enthält die drei übernommenen Messwerkzeuge aus `perf/profil` und `perf/takt` (`6958fd8`) sowie KB-Aktualisierung in `docs/index/game-city-c-s.md`; beim Zusammenführen mit anderen `perf/*`-Branches konfliktfrei zu `transport.js`, `roads.js`, `js/ai/**`, `state.js`, `commands.js`, `economy.js`.
 
 ## 7. Nächster Schritt
 
-Optimierungen in `js/game/city/cells.js` und `js/game/city/roadnet.js` umsetzen, sofort mit `test/zellpruefung-gleich.test.js`, `ki-ablauf*.test.js`, `golden`, `save`, `replay` und `test:quick` absichern.
+Review und Zusammenführen von `perf/stadt-b` mit den übrigen `perf/*`-Paketen (Paket A Transport/laneGrid, Paket C Stadt-KI-Hotspots `putDepot`/`parkSite`/`outletsOf`, Paket D inkrementelles `rebuildList`); abschließende Browser-Gegenmessung auf dem Integrationsstand.

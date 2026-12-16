@@ -1,10 +1,10 @@
-// Profil der KI-Denkschritte je Teilschritt (Messhilfe Paket „Grenzen“, kein Werkzeug des Spiels). Aufruf aus diesem Ordner: node aiprof.mjs <seed> <min> <cq|classic>
+// Profil der KI-Denkschritte je Teilschritt (Messhilfe Paket „Grenzen“, kein Werkzeug des Spiels). Aufruf aus diesem Ordner: node aiprof.mjs <seed> <min> <cq|classic> [easy|normal|hard]
 import { performance } from 'node:perf_hooks';
 import { Game } from '../../../../../js/game/game.js';
 import { AI } from '../../../../../js/ai/ai.js';
 import { BALANCE } from '../../../../../js/data/balance.js';
 
-const seed = Number(process.argv[2] ?? 7), min = Number(process.argv[3] ?? 10), mode = process.argv[4] ?? 'cq';
+const seed = Number(process.argv[2] ?? 7), min = Number(process.argv[3] ?? 10), mode = process.argv[4] ?? 'cq', diff = process.argv[5] ?? 'normal';
 const DT = 1 / BALANCE.tickRate;
 const src = AI.prototype.think.toString();
 const names = [...new Set([...src.matchAll(/this\.([a-zA-Z]+)\(s\)/g)].map((m) => m[1]))].filter((n) => n !== 'snapshot');
@@ -38,7 +38,7 @@ AI.prototype.think = function () {
 };
 g = mode === 'cq' ? new Game({ seed, conquest: true, players: 4, river: true, research: true, buildRules: true })
                   : new Game({ seed, river: true, research: true, buildRules: true });
-const ais = g.teams.map((_, t) => new AI(g, t, 'normal'));
+const ais = g.teams.map((_, t) => new AI(g, t, diff));
 const iss = Game.prototype.issue;
 g.issue = function (t, c) { const t0 = performance.now(); try { return iss.call(this, t, c); } finally { issueMs += performance.now() - t0; issueN++; } };
 const upd = [];

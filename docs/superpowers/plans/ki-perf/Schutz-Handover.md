@@ -35,13 +35,13 @@ Ergänzung (Sicherung): eigener Branch `perf/schutz`, Commit je Teilschritt, reg
 - [x] Bericht `Grenzen.md` mit allen Aufgaben 1–10, Empfehlung, Modulgrenzen, Risiken (Commit `0cea0338`).
 - [x] Messhilfen eingecheckt unter `docs/superpowers/plans/ki-perf/grenzen-skripte/` (vorher nur im Scratch-Ordner).
 - [x] Branch `perf/schutz`, diese Übergabedatei, erster Push (nach `npm test` grün).
-- [x] Zählskript für Transport-Neuaufbauten vorbereitet (`grenzen-skripte/trcount.mjs` mit Lade-Haken `trcount-hook.mjs`), noch nicht ausgewertet.
+- [x] Zählskript für Transport-Neuaufbauten (`grenzen-skripte/trcount.mjs` mit Lade-Haken `trcount-hook.mjs`) ausgewertet.
 
 ## 3. Offene Teilschritte
 
-- [ ] Optional vertiefen für P2: Zahl der `transportOf`-Neuaufbauten je `aiCity`-Takt zählen (heute nur Zeitanteil 36 % gemessen; die
-      Funktion `build` ist modulintern, zählbar z. B. über `c.ver`-Änderungen zwischen Lesezugriffen oder ein Messskript mit Kopie).
-- [ ] Optional: Phasenprofil auch für Schwer (think 1 s) und Leicht; heute nur Normal gemessen.
+- [x] Zahl der `transportOf`-Neuaufbauten gezählt (`trcount.mjs`): Bericht 4.3a.
+- [x] Phasenprofil Schwer, Eroberung Seed 7: Bericht 4.3b (`aiprof.mjs` hat dafür ein fünftes Argument Schwierigkeit).
+- [ ] Optional: Phasenprofil Leicht (think 3 s, Strategie aus).
 - [ ] Optional: Vorher/Nachher-Lauf von `f6-cityperf` gegen v5.442 auf **demselben** Rechner, um zu klären, ob seit CITYPERF eine
       Verschlechterung eintrat (Bericht 4.1: heute 6 reproduzierbare Spitzen, CITYPERF meldete 0 auf anderem Rechner).
 - [ ] Bericht durch Daniel bzw. den Koordinator abnehmen lassen; Statustabelle trägt der Koordinator ein (nicht dieses Paket).
@@ -57,6 +57,7 @@ Ergänzung (Sicherung): eigener Branch `perf/schutz`, Commit je Teilschritt, reg
 | `.../grenzen-skripte/cpuagg.mjs` | Inklusivzeit je Funktion unter einer Wurzel (`aiCity`, `think`) aus `.cpuprofile` |
 | `.../grenzen-skripte/deps.mjs` | statische Tabelle 2.3 (gelesene/geschriebene Felder, `s`-Felder, `cityMem`, issue-Stellen, RNG, prio) |
 | `.../grenzen-skripte/sizes.mjs` | Übertragungsgrößen (Stadtfelder, Raster, KI-Gedächtnis, Klonzeit) |
+| `.../grenzen-skripte/trcount-hook.mjs`, `trcount.mjs` | Zählung der Transport-Neuaufbauten je Ort (Lade-Haken, Datei bleibt unverändert) |
 
 Kein Spielcode, keine Tests, keine bestehenden Pläne geändert. Die Skripte liegen bewusst unter `docs/` (nicht `tools/`), damit kein
 Werkzeug des Spiels entsteht; sie importieren `js/` relativ innerhalb des Repositorys (Regel 5).
@@ -87,15 +88,16 @@ Werkzeug des Spiels entsteht; sie importieren `js/` relativ innerhalb des Reposi
 - `cityTimer` wird auf 0 gesetzt statt um den Takt verringert: `prio('city')` zwischen 1 und 1,33 wirkungslos (Bericht 3.2).
 - Kommentar `js/ai/army/build.js` Zeile 474 behauptet, `crewSent` sei nicht im Spielstand; es wird gespeichert (Bericht 3.6).
 - Erster Schritt: alle KIs denken gleichzeitig (Startwert `timer ≥ think` für jedes Team).
+- Einzelne Wegsuche in einem KI-Befehl kann allein eine Spitze sein (Schwer: 49 ms in einem `guardCommander`-Befehl, Bericht 4.3b).
 - Messwerkzeuge `f6-simbench`/`f6-cityperf` rechnen `g.update` vor den KIs, das Spiel umgekehrt.
 - Plandatei `ki-performance.md` fehlt im Repository.
 - Messzahlen stammen aus einem Cloud-Container; nicht mit Geräten oder anderen Rechnern vergleichbar.
 
 ## 8. Konkreter nächster Arbeitsschritt
 
-Den ersten offenen Punkt aus Abschnitt 3 angehen (Zählen der Transport-Neuaufbauten je `aiCity`-Takt) mit einer Kopie von `aiprof.mjs`,
-die vor jedem Teilaufruf `game.city[team].ver` mitschreibt; Ergebnis als kurzer Absatz in `Grenzen.md` 4.3 und hier eintragen, committen,
-pushen. Wenn das Kontingent knapp ist: nichts weiter nötig, der Bericht ist vollständig.
+Vorher/Nachher-Lauf `node tools/f6-cityperf.mjs spitzen --seed 7 --min 10 --mode natur` auf v5.442 (Worktree, `git worktree add ../fl-442 932aa5d`)
+und auf dem aktuellen Stand **auf demselben Rechner nacheinander**, um zu klären, ob seit CITYPERF Spitzen dazugekommen sind; Ergebnis in
+`Grenzen.md` 4.1 nachtragen. Danach ist das Paket aus Sicht der Analyse abgeschlossen (Abnahme durch Daniel/Koordinator).
 
 ## 9. Hinweise für den übernehmenden Agenten
 

@@ -325,6 +325,32 @@ Teuerste Fachmethoden (Summe über 10 min, Eroberung Seed 7): `produce` 417 ms (
 Bezogen auf **alle** Denkzeit (`think`, gleiches Profil): `aiCity` 41,5 %, `transportOf` 18,8 %, `game.issue` 12,4 %, davon Wegsuche
 (`planUnitPath` → `findUnitPath`) 8,4 % bzw. 7,2 %.
 
+### 4.3a Neuaufbauten des Straßentransports (Zählung, Nachtrag)
+
+Zählung über einen Lade-Haken, der in `transport.js` `build` einen Zähler einsetzt (`grenzen-skripte/trcount.mjs`; deterministisch,
+keine Zeiten). Je 10 min, KI Normal:
+
+| | Eroberung Seed 7 | Eroberung Seed 3 | klassisch Seed 7 |
+|---|---:|---:|---:|
+| Neuaufbauten gesamt | 993 | 1 115 | 294 |
+| im Stadtteil der KI (`aiRaid`/`aiDefend`/`aiCity`) | 365 (37 %) | 421 (38 %) | 111 (38 %) |
+| in den Fachmethoden (nach dem Lagebild) | 74 (7 %) | 114 (10 %) | 9 (3 %) |
+| in `game.update` | 554 (56 %) | 580 (52 %) | 174 (59 %) |
+| Stadt-Takte (`aiCity`) / davon mit Neuaufbau | 301 / 208 | 353 / 241 | 150 / 79 |
+| Neuaufbauten je Stadt-Takt: Mittel / Höchstwert | 1,21 / 3 | 1,19 / 3 | 0,74 / 3 |
+| Stadtänderungen (`c.ver`) im Stadtteil | 739 | 817 | 200 |
+
+Lesart: Die Stadt-KI ändert je Takt im Mittel 2–3 Mal die Stadt und liest zwischendurch Transportwerte; dabei entstehen bis zu drei
+Neuaufbauten in einem Schritt, danach meist ein weiterer in `game.update`. Wie viele davon bei geänderter Lesereihenfolge entfallen
+könnten, zeigt die Zählung nicht (das wäre eine Verhaltensänderung, siehe Paket P2: zuerst den Neuaufbau selbst billiger machen).
+
+### 4.3b Schwer (think 1 s, Stadt alle 5 s), Eroberung Seed 7, 10 min
+
+2 404 Denkschritte; `think` Mittel 2,56 ms, p99 15,2 ms, max 51,1 ms; 96 über 10 ms, 15 über 16,7 ms, davon 9 vom Stadtteil dominiert
+(Stadtteil, wenn `aiCity` lief: Mittel 4,9 ms, p99 21,0 ms). Auffällig: ein Denkschritt mit 51 ms, davon 49 ms in **einem**
+`game.issue` aus `guardCommander` (20 031 untersuchte Wegzellen): Eine einzelne Wegsuche in einem KI-Befehl kann selbst eine Spitze
+erzeugen, obwohl das Wegbudget (`BALANCE.path.budget`) die Summe je Schritt begrenzt; die Suche bis `slice` läuft im Befehl am Stück.
+
 ### 4.4 Übertragungsgrößen (Eroberung Seed 7 nach 10 min)
 
 | Größe | Wert |

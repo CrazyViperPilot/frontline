@@ -1,0 +1,1 @@
+**KI-Denkschritt in Phasen** (Struktur, ergebnisgleich): `AI.think()` durchläuft die geordnete Phasentabelle `PHASES` in `js/ai/think/` (Lagebild `sense`, Stadt-Takt `citytick`, 51 Fachmethoden am Prototyp); Befehle, Zufall, Prüfsummen und Takt unverändert.

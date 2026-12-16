@@ -4,7 +4,7 @@ Ziel: `AI.think()` in klar gekapselte, synchron in fester Reihenfolge laufende P
 Gleiche Befehle in gleicher Reihenfolge, gleiche RNG-Folge, gleiche Prüfsummen, gleicher Takt. Reine Strukturänderung.
 
 - **Branch:** `perf/schnitt` (Basis `origin/perf/gedaechtnis`, Commit `7cfc9508`)
-- **Stand:** Schritt 1 (Plan), noch kein Produktivcode geändert
+- **Code-Stand:** Commit `0868e902` (Phasenmodule, `PHASES` eingefroren, `think()` synchron); Bericht/Übergabe folgen im Doku-Commit
 - **Umgebung:** Linux (WSL2), Node v24.16.0, Worktree `/home/daniel/projects/frontline-schnitt`
 
 ## 1. Heutige Abfolge in `AI.think` (`js/ai/ai.js:41–107`)

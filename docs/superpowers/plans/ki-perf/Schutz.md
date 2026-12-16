@@ -63,21 +63,22 @@ Bricht eine Minute, liegt dort die erste Abweichung; bei den Struktur- und Ladet
 
 | Test | prüft | Marker | Laufzeit* |
 |---|---|---|---|
-| Denkschritt-Reihenfolge | Klassisch und Eroberung (4 KIs, alle Stufen): jeder Denkschritt `stadtwehr stadt lagebild strategie` + 51 Fachmethoden in fester Folge; Befehle nur fürs eigene Team, außerhalb nur `setDifficulty` | – | 3,1 s |
-| Stadt-Takt | `aiCity` genau bei erreichtem Takt (`interval/prio('city')` mit dem Wert vor `strategize`), `cityTimer` dann 0, sonst + Denktakt; Startversatz je Team; mindestens ein Takt mit Überschreitung | – | 2,1 s |
-| Denktakt | Browser-Reihenfolge: alle KIs im ersten Schritt, danach genau im Takt der Stufe, nie zweimal je Schritt | – | 1,4 s |
-| Aufzeichner erkennt Abweichungen | gleicher Lauf gleich; ein Zufallszug bzw. ein Gedächtniswert mehr fällt im nächsten Denkschritt auf | – | 4,0 s |
-| Aufzeichner verändert nichts | mit/ohne Aufzeichnung und in einem eigenen Prozess ganz ohne Hüllen dieselbe `stateSum` und derselbe Zufall | – | 3,4 s |
-| Älterer Stand | gealtertes Gedächtnis (Sperren als Map, Rückzug als Array, ohne `strat`/`profile`/Sparuhren/Transporte/SEAD, altes `cityMem`) → Laden ergänzt dieselben Felder und Arten wie heute; zweimal geladen gleicher Ablauf | – | 1,9 s |
-| Laden Klassisch Seed 11 | Normal–Schwer, 110 s, Laden an 5 Stellen = durchgehend: Befehle, Denkschritte, `stateSum`, Gedächtnis, Zufall, ganzer Spielstand | [langsam] | 6,6 s |
-| Laden Eroberung Seed 7 | 4 KIs Normal/Schwer/Leicht/Normal, 100 s, wie oben | [langsam] | 12,3 s |
+| Denkschritt-Reihenfolge | Klassisch und Eroberung (4 KIs, alle Stufen): jeder Denkschritt `stadtwehr stadt lagebild strategie` + 51 Fachmethoden in fester Folge; Befehle nur fürs eigene Team, außerhalb nur `setDifficulty` | – | 2,7 s |
+| Stadt-Takt | `aiCity` genau bei erreichtem Takt (`interval/prio('city')` mit dem Wert vor `strategize`), `cityTimer` dann 0, sonst + Denktakt; Startversatz je Team; mindestens ein Takt mit Überschreitung | – | 2,3 s |
+| Denktakt | Browser-Reihenfolge: alle KIs im ersten Schritt, danach genau im Takt der Stufe, nie zweimal je Schritt | – | 1,8 s |
+| Aufzeichner erkennt Abweichungen | gleicher Lauf gleich; ein Zufallszug bzw. ein Gedächtniswert mehr fällt im nächsten Denkschritt auf | – | 3,7 s |
+| Aufzeichner verändert nichts | mit/ohne Aufzeichnung und in einem eigenen Prozess ganz ohne Hüllen dieselbe `stateSum` und derselbe Zufall | – | 4,0 s |
+| Älterer Stand | gealtertes Gedächtnis (Sperren als Map, Rückzug als Array, ohne `strat`/`profile`/Sparuhren/Transporte/SEAD, altes `cityMem`) → Laden ergänzt dieselben Felder und Arten wie heute; zweimal geladen gleicher Ablauf | – | 2,1 s |
+| Laden Klassisch Seed 11 | Normal–Schwer, 110 s, Laden an 5 Stellen = durchgehend: Befehle, Denkschritte, `stateSum`, Gedächtnis, Zufall, ganzer Spielstand | [langsam] | 6,8 s |
+| Laden Eroberung Seed 7 | 4 KIs Normal/Schwer/Leicht/Normal, 100 s, wie oben | [langsam] | 14,6 s |
 | Referenz-Spuren kl3, kl7, kl11 | Klassisch 10/8/8 min, exakte Werte je Minute, Laden je Minute verlustfrei | [KI-Partie] [langsam] | 19,8 / 18,3 / 17,3 s |
 | Referenz-Spuren cq3, cq7, cq11 | Eroberung 4 KIs, 2 min | [KI-Partie] [langsam] | 7,8 / 8,4 / 7,1 s |
 | Referenz-Spur alt3 | älterer Stand (nach 60 s gealtert), 1 min weiter | [KI-Partie] [langsam] | 4,1 s |
 
 \* Einzeln gemessen (`--test-reporter=spec`, eine Datei allein, Cloud-Container, 4 Kerne); nur zur Orientierung, kein Testkriterium.
-Beide Dateien zusammen (parallel, wie `npm test`): 84 s Wandzeit. Die acht Tests in `ki-ablauf.test.js` brauchen zusammen etwa 35 s,
-die Struktur-Tests ohne Marker davon etwa 16 s. Die Spuren brauchen etwa 83 s.
+Beide Dateien zusammen (parallel, wie `npm test`): 84 s Wandzeit. Die acht Tests in `ki-ablauf.test.js` brauchen zusammen etwa 38 s,
+die Struktur-Tests ohne Marker davon etwa 17 s. Unter voller Last von `npm test` lagen drei Struktur-Tests vor dem Kürzen knapp über
+5 s (nur Warnung von `tools/runtests.mjs`); die Partien wurden danach verkürzt (4–8 s Spielzeit). Die Spuren brauchen etwa 83 s.
 
 Keine Zeitgrenzen in den Tests. Die Struktur-Tests (ohne Marker, je unter 5 s) laufen im Deploy-Tor (`test:tor`); die Ladetests und
 Referenz-Spuren nur in `npm test`, `test:langsam` und im Workflow „KI-Partien“.

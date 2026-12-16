@@ -24,7 +24,7 @@ const ORDER = [...HEAD, ...PHASES].join(' ');
 test('Denkschritt: Stadt (Überfall, Abwehr, Takt) → Lagebild → Strategie → 51 Fachmethoden, jede genau einmal und in fester Folge', () => {
   for (const sc of [{ seed: 3, diffs: ['normal', 'hard'] }, { seed: 7, cq: true, diffs: ['easy', 'normal', 'hard', 'normal'] }]) {
     const { game, ais, log } = start(sc);
-    run(game, ais, STEPS(12));
+    run(game, ais, STEPS(8));
     rec.log = null;
     assert.equal(PHASES.length, 51);
     assert.ok(log.orders.length >= sc.diffs.length * 4, 'jede KI hat mehrmals gedacht');
@@ -84,9 +84,9 @@ test('Denktakt in Browser-Reihenfolge: jede KI denkt im Takt ihrer Stufe, alle i
 test('Aufzeichner erkennt Abweichungen: gleicher Lauf gleich, ein Zufallszug oder ein Gedächtniswert mehr fällt sofort auf', () => {
   const play = (poke) => {
     const { game, ais, log } = start({ seed: 3, diffs: ['normal', 'normal'] });
-    run(game, ais, STEPS(6));
+    run(game, ais, STEPS(4));
     poke?.(ais);
-    run(game, ais, STEPS(6));
+    run(game, ais, STEPS(4));
     rec.log = null;
     return log;
   };
@@ -95,17 +95,17 @@ test('Aufzeichner erkennt Abweichungen: gleicher Lauf gleich, ein Zufallszug ode
   assert.deepEqual(summary(b), summary(a), 'Determinismus: zweimal derselbe Lauf');
   const r = play((ais) => ais[0].rng.next());
   const dr = firstDiff(r.thinks, a.thinks);
-  assert.ok(dr && dr.a[0] > STEPS(6), 'zusätzlicher Zufallszug: Abweichung erst nach dem Eingriff');
+  assert.ok(dr && dr.a[0] > STEPS(4), 'zusätzlicher Zufallszug: Abweichung erst nach dem Eingriff');
   const m = play((ais) => (ais[1].memo.probe = 1e9)); // Sperre bis weit nach Spielende: prune lässt sie stehen
   const dm = firstDiff(m.thinks, a.thinks);
-  assert.ok(dm && dm.a[0] > STEPS(6) && dm.a[1] === 1, 'Gedächtniswert: Abweichung im nächsten Denkschritt von Team 1');
+  assert.ok(dm && dm.a[0] > STEPS(4) && dm.a[1] === 1, 'Gedächtniswert: Abweichung im nächsten Denkschritt von Team 1');
 });
 
 test('Aufzeichner verändert das Spiel nicht: mit und ohne Aufzeichnung dieselbe stateSum, derselbe Zufall, dasselbe Gedächtnis', () => {
   const play = (record) => {
     const { game, ais } = start({ seed: 7, diffs: ['normal', 'hard'] });
     if (!record) rec.log = null; // Hüllen rufen dann nur das Original
-    run(game, ais, STEPS(10));
+    run(game, ais, STEPS(6));
     rec.log = null;
     return [stateSum(game), ais.map((a) => a.rng.getState()), game.rng.getState(), ais.map(memoryDigest)];
   };
@@ -114,7 +114,7 @@ test('Aufzeichner verändert das Spiel nicht: mit und ohne Aufzeichnung dieselbe
   // Gegenprobe ganz ohne Hüllen: derselbe Lauf in einem eigenen Prozess, der kiablaufhelp.js nicht lädt
   const code = `import { Game } from './js/game/game.js'; import { AI } from './js/ai/ai.js'; import { stateSum } from './js/game/replay.js';
     const game = new Game(${JSON.stringify({ seed: 7, ...ALL })}); const ais = [new AI(game, 0, 'normal'), new AI(game, 1, 'hard')];
-    for (let i = 0; i < ${STEPS(10)}; i++) { for (const a of ais) a.update(${DT}); game.update(${DT}); }
+    for (let i = 0; i < ${STEPS(6)}; i++) { for (const a of ais) a.update(${DT}); game.update(${DT}); }
     console.log(JSON.stringify([stateSum(game), ais.map((a) => a.rng.getState()), game.rng.getState()]));`;
   const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);

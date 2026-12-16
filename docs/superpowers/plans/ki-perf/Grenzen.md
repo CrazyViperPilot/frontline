@@ -360,6 +360,11 @@ könnten, zeigt die Zählung nicht (das wäre eine Verhaltensänderung, siehe Pa
 `game.issue` aus `guardCommander` (20 031 untersuchte Wegzellen): Eine einzelne Wegsuche in einem KI-Befehl kann selbst eine Spitze
 erzeugen, obwohl das Wegbudget (`BALANCE.path.budget`) die Summe je Schritt begrenzt; die Suche bis `slice` läuft im Befehl am Stück.
 
+**Leicht** (think 3 s, Stadt alle 12 s, ohne Strategie), gleiche Partie-Einstellungen: 803 Denkschritte; `think` Mittel 2,68 ms, p99 18,6 ms,
+max 59,0 ms (Spielzeit 0, alle KIs zugleich); 33 über 10 ms, 11 über 16,7 ms, davon 5 vom Stadtteil dominiert, 3 von `retreat`,
+2 von `conquestArmy` (Stadtteil, wenn `aiCity` lief: Mittel 4,2 ms, p99 30,5 ms). Bild wie bei Normal und Schwer: Stadtteil und
+Wegsuche in Befehlen sind die Spitzenquellen, die Fachmethoden selbst selten.
+
 ### 4.4 Übertragungsgrößen (Eroberung Seed 7 nach 10 min)
 
 | Größe | Wert |

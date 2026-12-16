@@ -5,7 +5,7 @@ Diese Datei hält den Stand so fest, dass ein anderer Agent jederzeit übernehme
 - **Branch:** `perf/schutz` (auf GitHub gepusht). Er enthält den Analyse-Commit aus dem lokalen Branch `perf/grenzen` (dieser wurde
   nicht gepusht; `perf/schutz` ist der maßgebliche Stand).
 - **Basis:** `main` v5.449, Commit `1ca7a9b`.
-- **Stand:** Analyse vollständig, Nachmessungen eingetragen; offen nur Abnahme und ein optionaler Leicht-Lauf.
+- **Stand:** Analyse vollständig, alle Nachmessungen eingetragen; offen nur die Abnahme.
 - **Zuletzt aktualisiert:** 2026-12-16.
 
 ## 1. Ursprünglicher Auftrag und Ziel
@@ -41,7 +41,7 @@ Ergänzung (Sicherung): eigener Branch `perf/schutz`, Commit je Teilschritt, reg
 
 - [x] Zahl der `transportOf`-Neuaufbauten gezählt (`trcount.mjs`): Bericht 4.3a.
 - [x] Phasenprofil Schwer, Eroberung Seed 7: Bericht 4.3b (`aiprof.mjs` hat dafür ein fünftes Argument Schwierigkeit).
-- [ ] Optional: Phasenprofil Leicht (think 3 s, Strategie aus).
+- [x] Phasenprofil Leicht, Eroberung Seed 7: Bericht 4.3b.
 - [x] Vorher/Nachher `f6-cityperf` v5.442 gegen v5.449 auf demselben Rechner: je 4 Spitzen, kein Rückschritt (Bericht 4.1).
 - [ ] Bericht durch Daniel bzw. den Koordinator abnehmen lassen; Statustabelle trägt der Koordinator ein (nicht dieses Paket).
 
@@ -98,8 +98,7 @@ Werkzeug des Spiels entsteht; sie importieren `js/` relativ innerhalb des Reposi
 ## 8. Konkreter nächster Arbeitsschritt
 
 Die Analyse ist vollständig. Nächster Schritt ist die Abnahme des Berichts `Grenzen.md` durch Daniel bzw. den Koordinator; danach können
-die Umsetzungspakete P1–P4 (Bericht Abschnitt 10) parallel vergeben werden. Optional vorher: Phasenprofil Leicht
-(`node docs/superpowers/plans/ki-perf/grenzen-skripte/aiprof.mjs 7 10 cq easy`) und in 4.3b ergänzen.
+die Umsetzungspakete P1–P4 (Bericht Abschnitt 10) parallel vergeben werden.
 
 ## 9. Hinweise für den übernehmenden Agenten
 

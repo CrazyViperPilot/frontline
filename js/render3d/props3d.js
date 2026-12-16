@@ -239,6 +239,9 @@ export function formsOf(key, S, charred = false) {
 
 // ---------- Props im Bild ----------
 
+/** Durchscheinende Deckkraftwerte der Props-Körper (render/civprops.js, fences.js, milprops.js, refprops.js). */
+const PROP_GLASS_ALPHAS = [0.18, 0.32, 0.35, 0.55, 0.88];
+
 export class Props3D {
   constructor() {
     this.uLight = { value: new THREE.Vector3(0, 0, 1) };
@@ -258,6 +261,10 @@ export class Props3D {
     };
     this.mats = new Map([['o', make(1, false, false)], ['t', make(1, true, false)], ['i', make(1, false, true)]]);
     this.makeMat = make;
+    // Vorwärmen: alle in den Props vorkommenden Varianten (Deckkraftwerte aus render/civprops.js, fences.js, milprops.js, refprops.js
+    // sowie TEAM+TINT) schon beim Aufbau anlegen, damit sie gemeinsam kompiliert werden können.
+    for (const a of PROP_GLASS_ALPHAS) this.matOf(a, false, false);
+    this.matOf(1, true, true);
     this.group = new THREE.Group();
     this.group.name = 'props';
     this.sets = new Map(); // Schlüssel → { mesh, n, cap, team, tint, hasCol, art, dyn }

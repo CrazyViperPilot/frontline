@@ -15,7 +15,7 @@ import { Ground3D } from './ground3d.js';
 import { Tracks3D } from './tracks3d.js';
 import { Billboards } from './billboards.js';
 import { Units3D } from './units3d.js';
-import { setGlossFrame, setPointLights, glossLift } from './shade3d.js';
+import { setGlossFrame, setPointLights, glossLift, glossLiftParts } from './shade3d.js';
 import { Wrecks3D } from './wrecks3d.js';
 import { Fog3D } from './fog3d.js';
 import { Weather3D, weatherShares } from './weather3d.js';
@@ -453,6 +453,250 @@ export class Renderer3D extends Renderer {
           ['Schatten', (r, f) => r.decalPass(f, () => r.isoShadows(f, f.items))],
         ]);
     this.resize();
+    this._prewarm3d();
+  }
+
+  /**
+   * Vorwärmen (Paket „Vorwärmen“): legt alle Material-/Programmvarianten der 3D-Ansicht einmalig als Stellvertreter in unsichtbaren
+   * Szenen an und lässt three.js sie über `renderer.compileAsync` (KHR_parallel_shader_compile) bzw. `renderer.compile` übersetzen.
+   * Danach werden die Stellvertreter-Geometrien freigegeben; die echten Materialien (und ggf. Muster) bleiben erhalten, damit die
+   * Programme im Cache bleiben. Kein Zeichnen, keine Änderung des Aussehens.
+   */
+  _prewarm3d() {
+    const gl = this.gl;
+    const info = gl?.info;
+    const t0 = performance.now();
+    if (!gl || !info || (typeof gl.compile !== 'function' && typeof gl.compileAsync !== 'function')) {
+      this.prewarm = { done: true, mode: 'ohne', ms: 0, programsBefore: 0, programsAfter: 0, programsNew: 0, parallel: false };
+      return;
+    }
+    const before = new Set(info.programs ?? []);
+    const geos = [];
+    const keep = [];
+    const materials = new Set();
+    const use = (m) => { if (m) materials.add(m); return m; };
+    const geo = ({ normal = false, color = false, uv = false } = {}) => {
+      const g = new THREE.BufferGeometry();
+      const n = 3;
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+      if (normal) g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+      if (color) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+      if (uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+      geos.push(g);
+      return g;
+    };
+    const gPos = geo();
+    const gPosN = geo({ normal: true });
+    const gPosC = geo({ color: true });
+    const gPosNC = geo({ normal: true, color: true });
+    const gPosUv = geo({ uv: true });
+    const plane = new THREE.PlaneGeometry(2, 2);
+    geos.push(plane);
+    const add = (scene, material, geometry, { instanced = false, color = false, line = false } = {}) => {
+      use(material);
+      let o;
+      if (line) o = new THREE.LineSegments(geometry, material);
+      else if (instanced) {
+        o = new THREE.InstancedMesh(geometry, material, 1);
+        if (color) o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3);
+        o.count = 0;
+      } else o = new THREE.Mesh(geometry, material);
+      o.frustumCulled = false;
+      scene.add(o);
+      return o;
+    };
+    const litScene = (castShadow) => {
+      const sc = new THREE.Scene();
+      const light = new THREE.DirectionalLight(0xffffff, 1);
+      light.castShadow = castShadow;
+      sc.add(light, light.target);
+      sc.updateMatrixWorld(true);
+      return sc;
+    };
+    const envShadow = litScene(true);
+    const envNoShadow = litScene(false);
+    const envNone = new THREE.Scene();
+    const shadowOn = !!this.sun.on;
+    const mainEnv = shadowOn ? envShadow : envNoShadow;
+    const otherEnv = shadowOn ? envNoShadow : envShadow;
+    const cam = this.cam3;
+    const calls = [];
+
+    // ---- Objekte (objScene, mit Sonne/Schatten) ----
+    const pwObj = new THREE.Scene();
+    pwObj.visible = false;
+    add(pwObj, this.billboards.material, gPos);
+    add(pwObj, this.sun.catcherMat, gPos);
+    add(pwObj, this.units3d.material, gPosNC, { instanced: true });
+    add(pwObj, this.units3d.fxMaterial, gPosC, { instanced: true });
+    add(pwObj, this.wrecks3d.material, gPosNC, { instanced: true });
+    add(pwObj, this.wrecks3d.fadeMaterial, gPosNC, { instanced: true });
+    add(pwObj, this.trees3d.material, gPosNC, { instanced: true });
+    add(pwObj, this.nature3d.bushMat, gPosNC, { instanced: true });
+    add(pwObj, this.nature3d.solidMat, gPosNC, { instanced: true });
+    add(pwObj, this.grass3d.mat, gPos, { instanced: true });
+    add(pwObj, this.grass3d.baseMat, gPos, { instanced: true });
+    for (const [k, m] of this.props3d.mats) {
+      const colored = k === 't' || k === 'i' || k === 'ti';
+      add(pwObj, m, gPosNC, { instanced: true, color: colored });
+    }
+    add(pwObj, this.bridges3d.mat, gPosNC, { instanced: true });
+    add(pwObj, this.wires3d.mat, gPos, { line: true });
+    // Town3D: Hauptmaterial mit und ohne instanceColor (Baustellen/Schutt/Forts ohne Teamfarbe)
+    add(pwObj, this.towns3d.material, gPosNC, { instanced: true });
+    add(pwObj, this.towns3d.material, gPosNC, { instanced: true, color: true });
+    for (const m of this.towns3d.glassMats.values()) add(pwObj, m, gPosNC, { instanced: true, color: true });
+    // Umrisslinien: overrideMaterial depthMat auf Gelände (normale) und Objekten (Instanzen mit/ohne instanceColor, ohne Normalen)
+    const od = this.outline3d.depthMat;
+    add(pwObj, od, gPos);
+    add(pwObj, od, gPosN);
+    add(pwObj, od, gPos, { instanced: true });
+    add(pwObj, od, gPosN, { instanced: true });
+    add(pwObj, od, gPosN, { instanced: true, color: true });
+
+    // ---- Boden/Nebel/Effekte/Wetter/Post (Szenen ohne Lichter) ----
+    const pwNo = new THREE.Scene();
+    pwNo.visible = false;
+    const g3 = this.ground3d;
+    add(pwNo, g3.groundMat, gPos);
+    add(pwNo, g3.skirt.material, gPos);
+    add(pwNo, g3.water.material, gPos);
+    add(pwNo, g3.waterGlint.material, gPos);
+    add(pwNo, this.ways3d.railMat, gPosN);
+    add(pwNo, this.ways3d.prewarmTileMat, gPos);
+    add(pwNo, this.fog3d.material, gPos);
+    add(pwNo, this.tracks3d.stampMat, plane);
+    add(pwNo, this.tracks3d.fadeMat, plane);
+    for (const pass of [this.screen3d.decal, this.screen3d.veil, this.screen3d.mult, this.screen3d.glow, this.screen3d.vig]) add(pwNo, pass.mat, gPosUv);
+    if (this.screen3d.projMat) add(pwNo, this.screen3d.projMat, gPos);
+    add(pwNo, this.outline3d.mat, plane);
+    add(pwNo, od, gPos);
+    add(pwNo, od, gPosN);
+    add(pwNo, this.post3d.mat, plane);
+    add(pwNo, this.post3d.clampMat, plane);
+    add(pwNo, this.post3d.bloom.matPre, plane);
+    add(pwNo, this.post3d.bloom.matDown, plane);
+    add(pwNo, this.post3d.bloom.matUp, plane);
+    add(pwNo, this.post3d.aa.mat, plane);
+    add(pwNo, this.post3d.dof.blurMat, plane);
+    add(pwNo, this.post3d.dof.mixMat, plane);
+    for (const m of this.post3d.shafts.mats) add(pwNo, m, plane);
+    const lift = glossLiftParts();
+    add(pwNo, lift.material, plane);
+    add(pwNo, this.fx3d.material, gPos);
+    add(pwNo, this.weather3d.rain.material, gPos);
+    add(pwNo, this.weather3d.snow.material, gPos);
+    add(pwNo, this.weather3d.splash.material, gPos);
+    add(pwNo, this.lights3d.material, gPos);
+    add(pwNo, this.lights3d.maskMaterial, gPos);
+
+    // ---- Kit-Materialien mit dem jeweils anderen Schattenzustand (Pausenmenü Schatten an/aus) ----
+    const pwKitOther = new THREE.Scene();
+    pwKitOther.visible = false;
+    add(pwKitOther, this.towns3d.material, gPosNC, { instanced: true });
+    add(pwKitOther, this.towns3d.material, gPosNC, { instanced: true, color: true });
+    for (const m of this.towns3d.glassMats.values()) add(pwKitOther, m, gPosNC, { instanced: true, color: true });
+
+    // ---- Tiefenmaterialien: eigener Schadenstiefenshader (Town3D) und Standard-Schattentiefe (three-intern) ----
+    const pwTownDepth = new THREE.Scene();
+    pwTownDepth.visible = false;
+    add(pwTownDepth, this.towns3d.depthMat, gPosNC, { instanced: true });
+    add(pwTownDepth, this.towns3d.depthMat, gPosNC, { instanced: true, color: true });
+    const stdDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+    keep.push(stdDepth);
+    const pwStdDepth = new THREE.Scene();
+    pwStdDepth.visible = false;
+    add(pwStdDepth, stdDepth, gPosNC, { instanced: true });
+    add(pwStdDepth, stdDepth, gPosNC, { instanced: true, color: true });
+
+    const compileScene = (scene, lightScene) => {
+      if (typeof gl.compileAsync === 'function') calls.push(gl.compileAsync(scene, cam, lightScene));
+      else gl.compile(scene, cam, lightScene);
+    };
+    compileScene(pwNo, envNone);
+    compileScene(pwObj, mainEnv);
+    {
+      const prev = gl.shadowMap.enabled;
+      if (otherEnv === envShadow && !prev) gl.shadowMap.enabled = true;
+      compileScene(pwKitOther, otherEnv);
+      gl.shadowMap.enabled = prev;
+    }
+    for (const [dm, scene] of [[this.towns3d.depthMat, pwTownDepth], [stdDepth, pwStdDepth]]) {
+      const prevSide = dm.side;
+      for (const side of [THREE.BackSide, THREE.DoubleSide]) {
+        dm.side = side;
+        const prev = gl.shadowMap.enabled;
+        gl.shadowMap.enabled = true;
+        compileScene(scene, envShadow);
+        gl.shadowMap.enabled = prev;
+      }
+      dm.side = prevSide;
+    }
+
+    const newPrograms = (info.programs ?? []).filter((p) => !before.has(p));
+    const raw = gl.getContext?.();
+    const parallel = !!raw?.getExtension?.('KHR_parallel_shader_compile');
+    const finish = () => {
+      if (this._disposed) return;
+      for (const g of geos) g.dispose();
+      this._prewarmKeep = keep;
+      // Texturen der vorbereiteten Materialien einmal hochladen (Ground-Rausch-/Detailtextur, Paletten, Wetter-Höhenkarte …)
+      const seen = new Set();
+      for (const m of materials) {
+        const u = m.uniforms;
+        if (u) {
+          for (const k in u) {
+            const v = u[k]?.value;
+            if (v?.isTexture && !v.isRenderTargetTexture && !seen.has(v)) {
+              seen.add(v);
+              try { gl.initTexture(v); } catch { /* ohne Bild/Quelle überspringen */ }
+            }
+          }
+        }
+        for (const f of ['map', 'alphaMap', 'emissiveMap']) {
+          const v = m[f];
+          if (v?.isTexture && !v.isRenderTargetTexture && !seen.has(v)) {
+            seen.add(v);
+            try { gl.initTexture(v); } catch { /* überspringen */ }
+          }
+        }
+      }
+      const ext = typeof gl.compileAsync === 'function';
+      this.prewarm = {
+        done: true,
+        mode: ext ? 'compileAsync' : 'compile',
+        ms: +(performance.now() - t0).toFixed(1),
+        programsBefore: before.size,
+        programsAfter: info.programs?.length ?? 0,
+        programsNew: newPrograms.length,
+        parallel,
+      };
+    };
+    const waitReady = () => new Promise((resolve) => {
+      const check = () => {
+        if (this._disposed) return resolve();
+        let pending = false;
+        for (const p of newPrograms) {
+          try { if (typeof p.isReady === 'function' && !p.isReady()) { pending = true; break; } } catch { /* als fertig werten */ }
+        }
+        if (!pending) resolve();
+        else setTimeout(check, 10);
+      };
+      check();
+    });
+    try {
+      if (typeof gl.compileAsync === 'function') {
+        Promise.allSettled(calls).then(() => waitReady()).then(finish).catch(() => finish());
+      } else {
+        // Kein compileAsync: synchron auf Link-Ergebnis warten, damit beim ersten Zeichnen nichts mehr übersetzt wird.
+        for (const p of newPrograms) {
+          try { if (raw && p.program !== undefined) raw.getProgramParameter(p.program, raw.LINK_STATUS); } catch { /* überspringen */ }
+        }
+        finish();
+      }
+    } catch {
+      finish();
+    }
   }
 
   /**
@@ -547,6 +791,17 @@ export class Renderer3D extends Renderer {
 
   /** Ein Bild mit den Ersatz-Durchläufen (swaps). */
   render(view = null) {
+    if (this.prewarm && !this.prewarm.done) {
+      // Vorwärmen läuft noch (compileAsync): leere Leinwand in Hintergrundfarbe zeigen, kein halbfertiges Bild
+      const gl = this.gl;
+      if (gl) {
+        gl.setRenderTarget?.(null);
+        gl.setClearColor?.(BG, 1);
+        gl.autoClear = true;
+        gl.clear?.(true, true, true);
+      }
+      return;
+    }
     if (!this.budgetOn) {
       this.budgetOn = true; // erstes Bild: Pixelbudget (dprLimit) anwenden
       this.resize();
@@ -1500,6 +1755,9 @@ export class Renderer3D extends Renderer {
 
   /** Partie beendet: WebGL-Leinwand aus dem DOM nehmen, Kontext und Grafikspeicher freigeben. */
   dispose() {
+    this._disposed = true;
+    for (const m of this._prewarmKeep ?? []) m.dispose();
+    this._prewarmKeep = null;
     this.ground3d.dispose();
     this.tracks3d.dispose();
     this.fx3d.dispose();

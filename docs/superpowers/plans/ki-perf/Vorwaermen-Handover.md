@@ -44,7 +44,22 @@ keine Simulation). Ursache in Phase 1 belegen, Phase 2 erst nach Freigabe.
 
 ## Nächster Schritt
 
-Freigabe durch Daniel abwarten; danach Phase 2: Vorwärmen der Town3D-Materialvarianten (mit/ohne `instanceColor`,
-Glas-Deckkraftwerte, ggf. `DOUBLE_SIDED`), `Units3D.fxMaterial` und ggf. weiterer Zweige über `renderer.compile`/
-`renderer.initTexture` beim Laden der 3D-Ansicht; Ladezeit und `ki-frames` vorher/nachher messen (Rechner ruhig),
-Fotos bei Minute 21 vergleichen, Bericht/Übergabe/`docs/changes/`-Eintrag ergänzen.
+Phase 2 umgesetzt (Commit folgt), Messung wartet auf Daniels Freigabe „Rechner ruhig“:
+
+- Lazy erzeugte Materialien werden beim Aufbau der 3D-Ansicht angelegt: `Town3D` legt die Glas-Materialien für beide
+  Fliegerhorst-Deckkraftwerte an (`airbaseAlphas`), `Props3D` alle Deckkraft-/Team-/Tint-Varianten, `Ways3D` ein
+  Kachel-Muster (`prewarmTileMat`), `shade3d.glossLiftParts()` die Glanz-Rückgabe-Szene; `Units3D.fxMaterial` war schon eager.
+- `Renderer3D._prewarm3d()` legt unsichtbare Stellvertreter-Szenen mit allen Material-/Programmvarianten an (Objekte mit/ohne
+  `instanceColor`, Instancing, Normalen/Vertexfarben, transparent, Schatten der Kit-Materialien an/aus, Tiefenmaterialien
+  inkl. Standard-Schatten- und Umriss-Tiefe, Wetter, Nebel, Post/Bloom/AA/DoF/Lichtschächte) und ruft `compileAsync`
+  (KHR_parallel_shader_compile) bzw. `compile`; danach Stellvertreter-Geometrien frei, `initTexture` für vorhandene Texturen.
+  Bis zum Ende des Vorwärmens zeigt `render()` eine leere Leinwand in Hintergrundfarbe (kein halbfertiges Bild).
+- Neue Messskripte: `load-probe.mjs` (Ladezeit bis erstes Bild), `program-probe.mjs` (Programmzuwachs nach Vorwärmen,
+  10 Spielminuten bei 10×), `photos-probe.mjs` (Fotos an exakten Spielzeitpunkten Baustelle/Glas/Helikopter).
+
+## Offen (Phase 2)
+
+1. Daniel fragen, ob der Rechner ruhig ist; danach Messläufe: Ladezeit vorher/nachher, `ki-frames` (Seeds 7/3/11, 3 Läufe,
+   `--stress 20 --mode 3d --duration 120`) vorher/nachher, früher Lauf über 10 Spielminuten vorher/nachher, Programmliste
+   nach Vorwärmen gegen 10-min-Lauf, Fotos vorher/nachher.
+2. Bei Abweichungen (neue Programme nach Vorwärmen) Varianten ergänzen; Bericht, `docs/changes/`-Eintrag, Commit/Push.

@@ -6,7 +6,7 @@ Diese Datei hält den Stand so fest, dass ein anderer Agent jederzeit übernehme
 - **Basis:** `main` v5.449, Commit `1ca7a9b`. `origin/main` steht inzwischen auf v6.0 (`3cc57563`), ändert aber nur `js/version.js`,
   `tools/release.mjs` und Tests, keine Simulation: kein Merge (Auftrag „Kein Merge“), Referenzwerte werden gegen einen Worktree von
   `origin/main` gegengeprüft.
-- **Stand:** Analyse der vorhandenen Tests fertig; Aufzeichner und `test/ki-ablauf.test.js` in Arbeit.
+- **Stand:** Tests, Referenzen, Mutationsnachweis und Bericht `Schutz.md` fertig; offen nur `npm test` vor dem Push und die Abnahme.
 - **Zuletzt aktualisiert:** 2026-12-16.
 
 ## 1. Ursprünglicher Auftrag und Ziel
@@ -30,24 +30,34 @@ Parallel arbeiten andere Agenten an „Takt“ und „Bild“: deren Dateien nic
 
 ## 2. Erledigte Teilschritte
 
-- [x] Vorhandene Tests gelesen und Überdeckung bestimmt (Ergebnis in Abschnitt 5, „Abgrenzung“).
+- [x] Vorhandene Tests gelesen und Überdeckung bestimmt (Bericht Abschnitt 1).
+- [x] Testhilfe `test/kiablaufhelp.js` (Aufzeichner, Digest, Gedächtnis-Digest, Zufallszählung, gemeinsame Fälle).
+- [x] `test/ki-ablauf.test.js` (8 Tests: Reihenfolge, Stadt-Takt, Denktakt, Erkennung, Gegenprobe ohne Hüllen, Laden an 5 Stellen
+      Klassisch und Eroberung, älterer Stand) und `test/ki-ablauf-spur.test.js` (7 Referenz-Spuren, je Minute auch Laden verlustfrei).
+- [x] Referenzwerte gesetzt (`KIABLAUF=print`), zweimal gleich gedruckt, gegen Worktree `origin/main` v6.0 grün.
+- [x] Mutationsnachweis (9 Mutationen in Worktrees, je zurückgenommen, `git diff` leer); dabei gefundene Lücke (Laden verwirft
+      Gedächtnisfeld) durch „Laden je Minute“ geschlossen; Stadt-Takt-Test nachgeschärft.
+- [x] Laufzeiten gemessen, Marker gesetzt; Hinweis in `docs/testen.md`.
+- [x] Bericht `Schutz.md` (Abdeckung P2–P5, Mutationen, Lücken, Risiken, Befunde, Einschätzung).
 
 ## 3. Offene Teilschritte
 
-- [ ] Testhilfe `test/kiablauf.js` (Aufzeichner über `AI.prototype`/`Game.prototype.issue`, Digest, Gedächtnis-Digest, RNG-Zählung).
-- [ ] `test/ki-ablauf.test.js`: Phasenreihenfolge, Kopplung `cityTimer` ↔ `aiCity`, Referenz-Spuren (Klassisch Seeds 3/7/11,
-      Eroberung 4 KIs, Stufen gemischt), Speichern/Laden an vier Stellen, alte Stände.
-- [ ] Referenzwerte setzen (`KIABLAUF=print`), gegen Worktree `origin/main` gegenprüfen.
-- [ ] Mutationsnachweis (vorübergehende Änderung, `git diff` danach leer), Ergebnis im Bericht.
-- [ ] Laufzeiten messen, Marker „[langsam]“/„[KI-Partie]“ setzen.
-- [ ] Bericht `Schutz.md` (Abdeckung P2–P5, Lücken, Risiken, Befunde, Laufzeiten).
-- [ ] `npm run test:quick`, `npm test`, Push.
+- [ ] `npm run test:quick` und `npm test` auf dem letzten Stand, dann Push nach `perf/schutz`.
+- [ ] Abnahme durch Daniel bzw. den Koordinator.
 
 ## 4. Geänderte Dateien und Zweck
 
 | Datei | Zweck |
 |---|---|
+| `test/kiablaufhelp.js` | Aufzeichner (Hüllen auf `AI.prototype`, `Game.prototype.issue`), `digest`, `norm`/`memoryOf`, `draws`, `run`, `roundtrip`, gemeinsame Fälle (`start`, `oldSave` …) |
+| `test/ki-ablauf.test.js` | Struktur-Tests (Deploy-Tor), Laden an Takt-Grenzen [langsam], älterer Stand |
+| `test/ki-ablauf-spur.test.js` | 7 Referenz-Spuren [KI-Partie] [langsam], `REF`, Druckmodus `KIABLAUF=print` |
+| `docs/testen.md` | zwei Zeilen unter „Prüfsummen und Prüftests“ |
+| `docs/superpowers/plans/ki-perf/Schutz.md` | Ergebnisbericht |
 | `docs/superpowers/plans/ki-perf/Schutz-Handover.md` | diese Übergabedatei |
+
+Kein produktiver Code (`js/`), keine bestehende Referenz, kein Messwerkzeug geändert (`git diff origin/perf/schutz~ -- js tools` leer).
+`test/CLAUDE.md` nicht ergänzt: Die Datei ist bei 3 061 von 3 072 erlaubten Bytes (`test/docs.test.js`).
 
 ## 5. Architekturentscheidungen mit Begründung
 
@@ -66,20 +76,32 @@ Parallel arbeiten andere Agenten an „Takt“ und „Bild“: deren Dateien nic
    `undefined` weggelassen), damit P4 (Register) nicht an bloßer Darstellung scheitert, aber jede Wertänderung auffällt.
 5. **Zwei Arten Test:** Struktur-Tests (Reihenfolge, Kopplung, Laden = durchgehend) ohne Referenzzahlen und schnell; Referenz-Spuren
    (exakte Digests) als „[KI-Partie]“ wie `golden.test.js`, mit Druckmodus `KIABLAUF=print`.
+6. **Spuren in eigener Datei**, damit `node --test` sie parallel zu den anderen Dateien rechnet (beide zusammen 84 s statt 118 s).
+7. **Längen nach Abdeckung:** Klassisch 10/8/8 min statt 4–6 min: 33 statt 25 Fachmethoden geben Befehle (Artillerie, Minen,
+   Späher, Festung, Turmbesatzung). Eroberung 2 min (4 KIs sind teuer).
+8. **Laden je Minute in den Spuren:** Die Mutation „`routes` beim Laden verworfen“ blieb in Runde 1 unentdeckt, weil es bis 110 s
+   keine Pendlerrouten gibt. Ein Speichern-und-Laden-Vergleich je Minute (Gedächtnis, `stateSum`) schließt das billig.
 
 ## 6. Ausgeführte Tests und Ergebnisse
 
 | Wann | Befehl | Ergebnis |
 |---|---|---|
-| — | — | noch keine im Paket „Schutz“ |
+| nach den Spuren (`1cccefce`) | `node --test test/ki-ablauf.test.js` | 14/14 grün, 80 s |
+| gegen Worktree `origin/main` v6.0 | Spuren, Laden, älterer Stand | grün (Referenzwerte gelten auch dort) |
+| während des Pakets | `npm run test:quick` | 45/45 grün |
+| Mutationen Runde 1 und 2 | `ki-ablauf`, `golden`, `save` je Mutation | Tabelle in `Schutz.md` Abschnitt 5 |
+| nach Aufteilung (`722d1b80`) | `node --test test/ki-ablauf.test.js test/ki-ablauf-spur.test.js` | 15/15 grün, 84 s Wandzeit |
 
 ## 7. Bekannte Fehler und offene Probleme
 
-Befunde aus „Grenzen“ (nicht behoben, gehören nicht in dieses Paket): siehe Anhang A. Neue Befunde aus „Schutz“: noch keine.
+Befunde aus „Grenzen“: Anhang A. Neu aus „Schutz“ (nicht behoben, Bericht Abschnitt 8): abgelehnte KI-Befehle (`buildWall` auf
+belegter Fläche, Stadt-KI auf belegter Zelle, Ausbildung ohne Einwohner/Stahl); `prio('city')` in allen sieben Partien 1. Lücken und
+Risiken der Sicherung: Bericht Abschnitte 6 und 7 (u. a. 18 Spätspiel-Fachmethoden ohne Befehl in den Spuren).
 
 ## 8. Konkreter nächster Arbeitsschritt
 
-Testhilfe `test/kiablauf.js` schreiben (Abschnitt 5, Punkte 2–4), dann die Struktur-Tests in `test/ki-ablauf.test.js`.
+`npm test` auf dem letzten Stand abwarten (alle grün), Ergebnis in Abschnitt 6 eintragen, committen, nach `perf/schutz` pushen.
+Danach Abnahme; P2–P5 können laut Bericht Abschnitt 9 beginnen.
 
 ## 9. Hinweise für den übernehmenden Agenten
 
@@ -87,7 +109,11 @@ Testhilfe `test/kiablauf.js` schreiben (Abschnitt 5, Punkte 2–4), dann die Str
 - Vor jedem Push `npm test` (alle grün, auch [langsam]); Läufe dauern Minuten.
 - Produktiven Code (`js/`) nur für den Mutationsnachweis anfassen und sofort mit `git checkout -- <datei>` zurücknehmen; danach
   `git diff --stat js/` muss leer sein.
-- Bestehende Referenzen (`golden.test.js`, `ai-strategie.test.js` …) nicht neu setzen.
+- Bestehende Referenzen (`golden.test.js`, `ai-strategie.test.js` …) nicht neu setzen; die neuen (`REF` in
+  `test/ki-ablauf-spur.test.js`) für P2–P5 ebenso wenig.
+- Mutationen nie im Arbeitsverzeichnis, sondern in einem Worktree (`git worktree add --detach <pfad> perf/schutz`), danach entfernen.
+- Eine Spur bricht: die Meldung nennt die Minute; dann mit `rec.log` aus `test/kiablaufhelp.js` und `firstDiff` die erste abweichende
+  Zeile suchen (Befehl: [schritt, team, phase, tiefe, typ, befehl, ok, ergebnis]; Denkschritt: siehe Kommentar an `rec`).
 
 ## Anhang A: Paket „Grenzen“ (abgeschlossen und ausgewertet)
 

@@ -57,14 +57,35 @@ export function linkSpare(game, c, anchor, rad) {
   return n;
 }
 
-/** Ausgänge des Netzes: freie Zelle j an einer Straße zum Lager mit einem freien Nachbarn x außerhalb des Netzes ([{ j, x }]). */
+/**
+ * Ausgänge des Netzes: freie Zelle j an einer Straße zum Lager mit einem freien Nachbarn x außerhalb des Netzes ([{ j, x }]).
+ * Zwischenspeicher je Stadt und Takt (game.time): gültig nur bei unveränderter Netzkennung (c.ver/Hauptstadt → neue
+ * roadLinked-Maske), unverändertem Baugebiet und unveränderten übrigen Städten; sonst konservativ neu rechnen.
+ */
+const OUTLETS_CACHE = new WeakMap(); // Stadt → { time, mask, rules, others, mapRoads, own, blocked, rubble, out }
 function outletsOf(game, c) {
   const mask = roadLinked(game, c);
+  let others = '';
+  for (const o of game.city ?? []) if (o !== c) others += `${o.ver};`;
+  const rules = !!game.buildRules;
+  const hit = OUTLETS_CACHE.get(c);
+  if (
+    hit &&
+    hit.time === game.time &&
+    hit.mask === mask &&
+    hit.rules === rules &&
+    hit.others === others &&
+    hit.mapRoads === c.mapRoads &&
+    hit.own === c.own &&
+    hit.blocked === c.blocked &&
+    hit.rubble === game.rubble
+  ) return hit.out;
   const out = [];
   for (let j = 0; j < mask.length; j++) {
     if (!mask[j] || !roadFree(game, c, j)) continue;
     for (const x of nbrsOf(c, j)) if (!mask[x] && roadFree(game, c, x)) out.push({ j, x });
   }
+  OUTLETS_CACHE.set(c, { time: game.time, mask, rules, others, mapRoads: c.mapRoads, own: c.own, blocked: c.blocked, rubble: game.rubble, out });
   return out;
 }
 
@@ -144,10 +165,10 @@ export function keepsPassage(game, c, cells) {
  * Straße zur Lagerstraße (connectNear); sonst eine Straßenzelle auf den Ausgang mit dem meisten freien Land im eigenen Gebiet dahinter
  * (bei Gleichstand der nächste zum Anker). true, wenn gebaut.
  */
-export function extendNet(game, c, anchor, rad, mem) {
+export function extendNet(game, c, anchor, rad, mem, sparePre = null) {
   const main = game.mainFob(c.team);
   if (!main || main.store.bm < CITY.ai.linkBm) return false; // Baumaterial zuerst für Gebäude und Anschlüsse der Werke
-  const spare = linkSpare(game, c, anchor, rad);
+  const spare = sparePre ?? linkSpare(game, c, anchor, rad);
   if (spare >= CITY.ai.linkSpare) return false;
   const outs = outletsOf(game, c);
   const [ac, ar] = cellAt(c, anchor.x, anchor.y);

@@ -68,7 +68,16 @@ export function aiWarehouse(game, c, main, money, reserve, difficulty, mem) {
     // die Halle, und die Straße von 60 bis 70 Zellen zur fernen FOB scheiterte an jedem Platz). Reicht es nicht: später, nicht woanders
     const bm = path.length * CITY.costBm.road + (CITY.costBm.depot ?? 0) + A.hallBm;
     if (main.store.bm < bm || money < path.length * CITY.cost.road + keep + A.hallMoney + CITY.cost.depot) break;
-    if (connectCells(game, c, cells, true, null, undefined, A.hallConnect) < 0) continue;
+    // Weg ist unverändert (zwischen den Aufrufen nur gelesen): dieselben Straßenbefehle wie connectCells, ohne zweite Suche
+    if (path.length) {
+      const mainNow = game.mainFob(c.team);
+      if (!mainNow || mainNow.store.bm < CITY.costBm.road * path.length || game.teams[c.team].res.money < CITY.cost.road * path.length) continue;
+      for (const i of path) {
+        const col = i % c.cols;
+        const row = (i - col) / c.cols;
+        game.issue(c.team, { type: 'city', kind: 'road', c0: col, r0: row, c1: col, r1: row });
+      }
+    }
     if (game.issue(c.team, { type: 'city', kind: 'depot', c0: q, r0: r, c1: q + 1, r1: r + 1 }).ok) return true;
   }
   block(mem.wait, 'hall', A.hallRetry, game.time); // kein Platz oder kein Weg: nicht jeden Takt neu suchen

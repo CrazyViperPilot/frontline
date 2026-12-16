@@ -103,17 +103,25 @@ export function parkSite(game, c, reach) {
   let best = null;
   for (let t = 0; t < PARK_TURNS.length; t++) {
     const P = PARK_TURNS[t];
-    for (let oy = Math.max(0, r0 - P.h); oy <= Math.min(c.rows - P.h, r1); oy++) {
-      for (let ox = Math.max(0, q0 - P.w); ox <= Math.min(cols - P.w, q1); ox++) {
-        const g = (oy + P.rail[1]) * cols + ox + P.rail[0];
-        if (rail.dist[g] < 0) continue; // fast alle Lagen scheiden hier aus: erst danach die Hilfsfunktion anlegen
-        const at = ([x, y]) => (oy + y) * cols + ox + x;
-        // Zufahrt: die Parkstraße mit der kürzesten Zufahrt
+    const sx = P.station[0];
+    const sy = P.station[1];
+    const railOff = P.rail[1] * cols + P.rail[0];
+    const oxMin = Math.max(0, q0 - P.w);
+    const oxMax = Math.min(cols - P.w, q1);
+    const oyMin = Math.max(0, r0 - P.h);
+    const oyMax = Math.min(c.rows - P.h, r1);
+    for (let oy = oyMin; oy <= oyMax; oy++) {
+      const rowBase = oy * cols;
+      for (let ox = oxMin; ox <= oxMax; ox++) {
+        const base = rowBase + ox;
+        const g = base + railOff;
+        if (rail.dist[g] < 0) continue;
+        // Zufahrt: die Parkstraße mit der kürzesten Zufahrt (direkte Indexrechnung statt Closure/Array je Prüfung)
         let lk = Infinity;
         let lj = -1;
         let ok = true;
         for (const p of P.road) {
-          const j = at(p);
+          const j = base + p[1] * cols + p[0];
           if (!roadOk(j)) {
             ok = false;
             break;
@@ -124,14 +132,15 @@ export function parkSite(game, c, reach) {
           }
         }
         if (!ok || lj < 0) continue;
-        const [sx, sy] = P.station;
-        for (let y = sy - STATION_HALF; y <= sy + STATION_HALF && ok; y++) for (let x = sx - STATION_HALF; x <= sx + STATION_HALF && ok; x++) ok = houseOk(at([x, y]), 'station');
-        for (const p of P.work) if (ok) ok = houseOk(at(p), 'bm');
+        for (let y = sy - STATION_HALF; y <= sy + STATION_HALF && ok; y++) for (let x = sx - STATION_HALF; x <= sx + STATION_HALF && ok; x++) ok = houseOk(base + y * cols + x, 'station');
+        for (const p of P.work) if (ok) ok = houseOk(base + p[1] * cols + p[0], 'bm');
         if (!ok) continue;
         let wd = 0;
         if (works.length) {
           wd = Infinity;
-          for (const w of works) wd = Math.min(wd, Math.max(Math.abs((w % cols) - (ox + sx)), Math.abs(Math.floor(w / cols) - (oy + sy))));
+          const cx = ox + sx;
+          const cy = oy + sy;
+          for (const w of works) wd = Math.min(wd, Math.max(Math.abs((w % cols) - cx), Math.abs(Math.floor(w / cols) - cy)));
         }
         const score = rail.dist[g] + A.parkLinkCost * lk + A.stationNear * wd;
         if (best && score >= best.score) continue;
@@ -141,13 +150,15 @@ export function parkSite(game, c, reach) {
   }
   if (!best) return null;
   const P = PARK_TURNS[best.t];
-  const at = ([x, y]) => (best.oy + y) * cols + best.ox + x;
+  const base = best.oy * cols + best.ox;
   const foot = new Set();
-  const roads = P.road.map(at);
-  const workCells = P.work.map(at);
-  const [sx, sy] = P.station;
-  for (let y = sy - 1; y <= sy + 1; y++) for (let x = sx - 1; x <= sx + 1; x++) foot.add(at([x, y]));
-  for (const j of [...roads, ...workCells]) foot.add(j);
+  const roads = P.road.map((p) => base + p[1] * cols + p[0]);
+  const workCells = P.work.map((p) => base + p[1] * cols + p[0]);
+  const sx = P.station[0];
+  const sy = P.station[1];
+  for (let y = sy - 1; y <= sy + 1; y++) for (let x = sx - 1; x <= sx + 1; x++) foot.add(base + y * cols + x);
+  for (const j of roads) foot.add(j);
+  for (const j of workCells) foot.add(j);
   // Zufahrt: vom Netz (dist 0) bis zur Parkstraße, ohne die Parkstraße selbst; Gleis: von der Gleiszelle bis zum Rand
   const linkPath = [];
   for (let i = link.prev[best.lj]; i >= 0 && !roads.includes(i); i = link.dist[i] > 0 ? link.prev[i] : -1) linkPath.push(i);
@@ -159,7 +170,7 @@ export function parkSite(game, c, reach) {
   const order = [best.lj];
   const seen = new Set(order);
   for (let h = 0; h < order.length; h++) for (const j of nbrsOf(c, order[h])) if (roads.includes(j) && !seen.has(j)) seen.add(j), order.push(j);
-  return { center: at(P.station), roads: order, link: linkPath, rail: railPath, works: workCells };
+  return { center: base + sy * cols + sx, roads: order, link: linkPath, rail: railPath, works: workCells };
 }
 
 /**

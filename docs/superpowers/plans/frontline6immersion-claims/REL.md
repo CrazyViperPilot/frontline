@@ -1,7 +1,7 @@
 # Claim REL
 - Agent/Werkzeug: Claude Code
 - Modellrolle: Umsetzung und Messung
-- Sitzung: https://claude.ai/code/session_017b5nuMQRQjkKUF64ANd3Ha
+- Sitzung: https://claude.ai/code/session_017b5nuMUCsVGRRn4B4HvAi9
 - Branch: claude/rel
 - Start: 2026-12-16
 - Stand: 2026-12-16

@@ -459,8 +459,10 @@ export class Renderer3D extends Renderer {
   /**
    * Vorwärmen (Paket „Vorwärmen“): legt alle Material-/Programmvarianten der 3D-Ansicht einmalig als Stellvertreter in unsichtbaren
    * Szenen an und lässt three.js sie über `renderer.compileAsync` (KHR_parallel_shader_compile) bzw. `renderer.compile` übersetzen.
-   * Danach werden die Stellvertreter-Geometrien freigegeben; die echten Materialien (und ggf. Muster) bleiben erhalten, damit die
-   * Programme im Cache bleiben. Kein Zeichnen, keine Änderung des Aussehens.
+   * Die Programmvariante hängt u. a. vom Ziel-Farbraum ab (Post-Zwischenbild = linear, Leinwand = sRGB), von Instancing/instanceColor,
+   * Schattenzustand der Kit-Materialien und den Tiefenmaterialien; deshalb werden die Stellvertreter in der passenden Umgebung
+   * (Licht, Schatten, Ziel) angelegt. Danach werden die Stellvertreter-Geometrien freigegeben; die echten Materialien (und ggf.
+   * Muster) bleiben erhalten, damit die Programme im Cache bleiben. Kein Zeichnen, keine Änderung des Aussehens.
    */
   _prewarm3d() {
     const gl = this.gl;
@@ -517,14 +519,24 @@ export class Renderer3D extends Renderer {
     const envNoShadow = litScene(false);
     const envNone = new THREE.Scene();
     const shadowOn = !!this.sun.on;
+    const postOn = !!this.postOn;
+    const aaOn = !!this.aaOn;
+    const dofOn = !!this.dofOn;
     const mainEnv = shadowOn ? envShadow : envNoShadow;
     const otherEnv = shadowOn ? envNoShadow : envShadow;
     const cam = this.cam3;
     const calls = [];
+    const prewarmRT = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, stencilBuffer: false });
+
+    const mkScene = () => { const s = new THREE.Scene(); s.visible = false; return s; };
+    const pwObj = mkScene();
+    const pwNoLin = mkScene(); // Ziel mit Farbraum des Post-Zwischenbilds (linear)
+    const pwNoSrgb = mkScene(); // Ziel Leinwand (sRGB)
+    const pwOther = mkScene();
+    const pwTownDepth = mkScene();
+    const pwStdDepth = mkScene();
 
     // ---- Objekte (objScene, mit Sonne/Schatten) ----
-    const pwObj = new THREE.Scene();
-    pwObj.visible = false;
     add(pwObj, this.billboards.material, gPos);
     add(pwObj, this.sun.catcherMat, gPos);
     add(pwObj, this.units3d.material, gPosNC, { instanced: true });
@@ -546,7 +558,7 @@ export class Renderer3D extends Renderer {
     add(pwObj, this.towns3d.material, gPosNC, { instanced: true });
     add(pwObj, this.towns3d.material, gPosNC, { instanced: true, color: true });
     for (const m of this.towns3d.glassMats.values()) add(pwObj, m, gPosNC, { instanced: true, color: true });
-    // Umrisslinien: overrideMaterial depthMat auf Gelände (normale) und Objekten (Instanzen mit/ohne instanceColor, ohne Normalen)
+    // Umrisslinien: overrideMaterial depthMat auf Objekten (Instanzen mit/ohne instanceColor, mit/ohne Normalen, nicht instanziert)
     const od = this.outline3d.depthMat;
     add(pwObj, od, gPos);
     add(pwObj, od, gPosN);
@@ -554,81 +566,83 @@ export class Renderer3D extends Renderer {
     add(pwObj, od, gPosN, { instanced: true });
     add(pwObj, od, gPosN, { instanced: true, color: true });
 
-    // ---- Boden/Nebel/Effekte/Wetter/Post (Szenen ohne Lichter) ----
-    const pwNo = new THREE.Scene();
-    pwNo.visible = false;
+    // ---- Szenen ohne Lichter: Ziel hängt davon ab, ob in das Post-Zwischenbild (linear) oder auf die Leinwand (sRGB) gezeichnet wird ----
+    const no = postOn ? pwNoLin : pwNoSrgb;
     const g3 = this.ground3d;
-    add(pwNo, g3.groundMat, gPos);
-    add(pwNo, g3.skirt.material, gPos);
-    add(pwNo, g3.water.material, gPos);
-    add(pwNo, g3.waterGlint.material, gPos);
-    add(pwNo, this.ways3d.railMat, gPosN);
-    add(pwNo, this.ways3d.prewarmTileMat, gPos);
-    add(pwNo, this.fog3d.material, gPos);
-    add(pwNo, this.tracks3d.stampMat, plane);
-    add(pwNo, this.tracks3d.fadeMat, plane);
-    for (const pass of [this.screen3d.decal, this.screen3d.veil, this.screen3d.mult, this.screen3d.glow, this.screen3d.vig]) add(pwNo, pass.mat, gPosUv);
-    if (this.screen3d.projMat) add(pwNo, this.screen3d.projMat, gPos);
-    add(pwNo, this.outline3d.mat, plane);
-    add(pwNo, od, gPos);
-    add(pwNo, od, gPosN);
-    add(pwNo, this.post3d.mat, plane);
-    add(pwNo, this.post3d.clampMat, plane);
-    add(pwNo, this.post3d.bloom.matPre, plane);
-    add(pwNo, this.post3d.bloom.matDown, plane);
-    add(pwNo, this.post3d.bloom.matUp, plane);
-    add(pwNo, this.post3d.aa.mat, plane);
-    add(pwNo, this.post3d.dof.blurMat, plane);
-    add(pwNo, this.post3d.dof.mixMat, plane);
-    for (const m of this.post3d.shafts.mats) add(pwNo, m, plane);
-    const lift = glossLiftParts();
-    add(pwNo, lift.material, plane);
-    add(pwNo, this.fx3d.material, gPos);
-    add(pwNo, this.weather3d.rain.material, gPos);
-    add(pwNo, this.weather3d.snow.material, gPos);
-    add(pwNo, this.weather3d.splash.material, gPos);
-    add(pwNo, this.lights3d.material, gPos);
-    add(pwNo, this.lights3d.maskMaterial, gPos);
+    add(no, g3.groundMat, gPos);
+    add(no, g3.skirt.material, gPos);
+    add(no, g3.water.material, gPos);
+    add(no, g3.waterGlint.material, gPos);
+    add(no, this.ways3d.railMat, gPosN);
+    add(no, this.ways3d.prewarmTileMat, gPos);
+    add(no, this.fog3d.material, gPos);
+    for (const pass of [this.screen3d.decal, this.screen3d.veil, this.screen3d.mult, this.screen3d.glow, this.screen3d.vig]) add(no, pass.mat, gPosUv);
+    if (this.screen3d.projMat) add(no, this.screen3d.projMat, gPos);
+    add(no, this.outline3d.mat, plane);
+    add(no, this.fx3d.material, gPos);
+    add(no, this.weather3d.rain.material, gPos);
+    add(no, this.weather3d.snow.material, gPos);
+    add(no, this.weather3d.splash.material, gPos);
+    add(no, this.lights3d.material, gPos);
+    add(no, this.lights3d.maskMaterial, gPos);
+    add(no, liftOrGloss().material, plane);
+    // Tracks und Umrisstiefe zeichnen immer in Render-Ziele (linear)
+    add(pwNoLin, this.tracks3d.stampMat, plane);
+    add(pwNoLin, this.tracks3d.fadeMat, plane);
+    add(pwNoLin, od, gPos);
+    add(pwNoLin, od, gPosN);
+    // Post-Kette: eigene Ziele (linear), nur die Kantenglättung zeichnet auf die Leinwand (sRGB)
+    const postScene = postOn && (aaOn || dofOn) ? pwNoLin : pwNoSrgb;
+    add(postScene, this.post3d.mat, plane);
+    add(postOn ? pwNoLin : pwNoSrgb, this.post3d.clampMat, plane);
+    add(pwNoLin, this.post3d.bloom.matPre, plane);
+    add(pwNoLin, this.post3d.bloom.matDown, plane);
+    add(pwNoLin, this.post3d.bloom.matUp, plane);
+    add(pwNoSrgb, this.post3d.aa.mat, plane);
+    add(pwNoLin, this.post3d.dof.blurMat, plane);
+    add(aaOn ? pwNoLin : pwNoSrgb, this.post3d.dof.mixMat, plane);
+    for (const m of this.post3d.shafts.mats) add(pwNoLin, m, plane);
 
     // ---- Kit-Materialien mit dem jeweils anderen Schattenzustand (Pausenmenü Schatten an/aus) ----
-    const pwKitOther = new THREE.Scene();
-    pwKitOther.visible = false;
-    add(pwKitOther, this.towns3d.material, gPosNC, { instanced: true });
-    add(pwKitOther, this.towns3d.material, gPosNC, { instanced: true, color: true });
-    for (const m of this.towns3d.glassMats.values()) add(pwKitOther, m, gPosNC, { instanced: true, color: true });
+    add(pwOther, this.towns3d.material, gPosNC, { instanced: true });
+    add(pwOther, this.towns3d.material, gPosNC, { instanced: true, color: true });
+    for (const m of this.towns3d.glassMats.values()) add(pwOther, m, gPosNC, { instanced: true, color: true });
 
-    // ---- Tiefenmaterialien: eigener Schadenstiefenshader (Town3D) und Standard-Schattentiefe (three-intern) ----
-    const pwTownDepth = new THREE.Scene();
-    pwTownDepth.visible = false;
+    // ---- Tiefenmaterialien: eigener Schadenstiefenshader (Town3D) und Standard-Schattentiefe (three-intern), immer in Render-Ziele ----
     add(pwTownDepth, this.towns3d.depthMat, gPosNC, { instanced: true });
     add(pwTownDepth, this.towns3d.depthMat, gPosNC, { instanced: true, color: true });
-    const stdDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+    const stdDepth = new THREE.MeshDepthMaterial();
     keep.push(stdDepth);
-    const pwStdDepth = new THREE.Scene();
-    pwStdDepth.visible = false;
     add(pwStdDepth, stdDepth, gPosNC, { instanced: true });
     add(pwStdDepth, stdDepth, gPosNC, { instanced: true, color: true });
 
-    const compileScene = (scene, lightScene) => {
-      if (typeof gl.compileAsync === 'function') calls.push(gl.compileAsync(scene, cam, lightScene));
-      else gl.compile(scene, cam, lightScene);
-    };
-    compileScene(pwNo, envNone);
-    compileScene(pwObj, mainEnv);
-    {
-      const prev = gl.shadowMap.enabled;
-      if (otherEnv === envShadow && !prev) gl.shadowMap.enabled = true;
-      compileScene(pwKitOther, otherEnv);
-      gl.shadowMap.enabled = prev;
+    function liftOrGloss() {
+      return glossLiftParts();
     }
+
+    const compileScene = (scene, lightScene, toRT, forceShadow = null) => {
+      const prevTarget = gl.getRenderTarget?.();
+      const prevShadow = gl.shadowMap?.enabled;
+      if (toRT) gl.setRenderTarget?.(prewarmRT);
+      else gl.setRenderTarget?.(null);
+      if (forceShadow !== null && gl.shadowMap) gl.shadowMap.enabled = forceShadow;
+      try {
+        if (typeof gl.compileAsync === 'function') calls.push(gl.compileAsync(scene, cam, lightScene));
+        else gl.compile(scene, cam, lightScene);
+      } finally {
+        gl.setRenderTarget?.(prevTarget ?? null);
+        if (forceShadow !== null && gl.shadowMap) gl.shadowMap.enabled = prevShadow;
+      }
+    };
+    compileScene(pwObj, mainEnv, postOn);
+    compileScene(pwNoLin, envNone, true);
+    compileScene(pwNoSrgb, envNone, false);
+    compileScene(pwOther, otherEnv, postOn, otherEnv === envShadow ? true : null);
     for (const [dm, scene] of [[this.towns3d.depthMat, pwTownDepth], [stdDepth, pwStdDepth]]) {
       const prevSide = dm.side;
       for (const side of [THREE.BackSide, THREE.DoubleSide]) {
         dm.side = side;
-        const prev = gl.shadowMap.enabled;
-        gl.shadowMap.enabled = true;
-        compileScene(scene, envShadow);
-        gl.shadowMap.enabled = prev;
+        compileScene(scene, envShadow, true, true);
       }
       dm.side = prevSide;
     }
@@ -639,6 +653,7 @@ export class Renderer3D extends Renderer {
     const finish = () => {
       if (this._disposed) return;
       for (const g of geos) g.dispose();
+      prewarmRT.dispose();
       this._prewarmKeep = keep;
       // Texturen der vorbereiteten Materialien einmal hochladen (Ground-Rausch-/Detailtextur, Paletten, Wetter-Höhenkarte …)
       const seen = new Set();

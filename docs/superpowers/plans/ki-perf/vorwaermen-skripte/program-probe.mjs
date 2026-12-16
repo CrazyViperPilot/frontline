@@ -25,25 +25,35 @@ await page.goto(`http://127.0.0.1:${port}/?debug=1&seed=${seed}&device=desktop&s
 await page.waitForFunction(() => window.__frontline?.session()?.stress, null, { timeout: 180000 });
 const ready = await page.evaluate(async () => {
   const s = window.__frontline.session();
+  const r = s.renderer;
+  if (!window.__keysAtPrewarm && r.prewarm?.done) window.__keysAtPrewarm = r.gl.info.programs.map((p) => p.cacheKey);
+  if (!window.__keysAtPrewarm && r.prewarm === undefined) {
+    let pw;
+    Object.defineProperty(r, 'prewarm', {
+      configurable: true,
+      get() { return pw; },
+      set(v) { pw = v; if (v?.done) window.__keysAtPrewarm = r.gl.info.programs.map((p) => p.cacheKey); },
+    });
+  }
   const t0 = performance.now();
-  while (s.renderer.prewarm && !s.renderer.prewarm.done && performance.now() - t0 < 30000) await new Promise((r) => setTimeout(r, 20));
+  while (!window.__keysAtPrewarm && performance.now() - t0 < 30000) await new Promise((res) => setTimeout(res, 5));
   return {
-    prewarm: s.renderer.prewarm ?? null,
+    prewarm: r.prewarm ?? null,
     gameTime: s.game.time / 60,
-    programs: s.renderer.gl.info.programs.length,
-    keys: s.renderer.gl.info.programs.map((p) => p.cacheKey),
-    error: s.renderer.prewarmError ?? null,
+    programs: (window.__keysAtPrewarm ?? r.gl.info.programs.map((p) => p.cacheKey)).length,
+    keys: window.__keysAtPrewarm ?? r.gl.info.programs.map((p) => p.cacheKey),
+    error: r.prewarmError ?? null,
   };
 });
 console.log('Nach Vorwärmen:', JSON.stringify({ prewarm: ready.prewarm, gameTime: +ready.gameTime.toFixed(2), programs: ready.programs }));
-await page.evaluate(() => {
+await page.evaluate((keysAt) => {
   const s = window.__frontline.session();
   const r = s.renderer;
   const state = {
     active: true,
     startGameTime: s.game.time,
-    startPrograms: r.gl.info.programs.length,
-    startKeys: new Set(r.gl.info.programs.map((p) => p.cacheKey)),
+    startPrograms: keysAt.length,
+    startKeys: new Set(keysAt),
     added: [],
     frames: 0,
     framesOver25: 0,
@@ -76,6 +86,7 @@ await page.evaluate(() => {
     stop() {
       state.active = false;
       s.loop.onFrame = origOnFrame;
+      const keysEnd = r.gl.info.programs.map((p) => p.cacheKey);
       return {
         gameTimeEnd: s.game.time / 60,
         frames: state.frames,
@@ -83,8 +94,8 @@ await page.evaluate(() => {
         framesOver50: state.framesOver50,
         maxRenderMs: +state.maxRenderMs.toFixed(1),
         added: state.added,
-        programsEnd: r.gl.info.programs.length,
-        keysEnd: r.gl.info.programs.map((p) => p.cacheKey),
+        programsEnd: keysEnd.length,
+        keysEnd,
         typesSeen: [...state.typesSeen],
         units: s.game.units.length,
         buildings: s.game.buildings.length,
@@ -92,7 +103,7 @@ await page.evaluate(() => {
       };
     },
   };
-});
+}, ready.keys);
 const done = await page.waitForFunction((min) => {
   const s = window.__frontline.session();
   return s.game.time >= window.__progProbe.state.startGameTime + min * 60 || s.game.winner !== null;

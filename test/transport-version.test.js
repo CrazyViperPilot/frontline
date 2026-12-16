@@ -374,10 +374,15 @@ function exercisePaths(g, c, tag) {
     let mapRoad = -1;
     for (let i = 0; i < g.roads.kind.length; i++) if (g.roads.kind[i] === 1) { mapRoad = i; break; }
     if (mapRoad >= 0) {
+      // Altverhalten: roadwar.touch erhöht c.ver aller Städte, deshalb verwarf der alte Cache auch die Daten anderer Städte.
+      const otherRoutesBefore = transportOf(g, g.city[1]).routes;
       assert.ok(destroyRoad(g, mapRoad), `${tag}: Kartenstraße zerstört`);
+      assert.notEqual(transportOf(g, g.city[1]).routes, otherRoutesBefore, `${tag}: Kartenstraße verwirft andere Stadt wie bisher`);
       assertFresh(g, c, `${tag}: Kartenstraße zerstört`);
       assertFresh(g, g.city[1], `${tag}: Kartenstraße zerstört Team 1`);
+      const otherRoutes2 = transportOf(g, g.city[1]).routes;
       assert.ok(clearRubble(g, mapRoad), `${tag}: Kartenstraße geräumt`);
+      assert.notEqual(transportOf(g, g.city[1]).routes, otherRoutes2, `${tag}: Kartenstraße geräumt verwirft andere Stadt wie bisher`);
       assertFresh(g, c, `${tag}: Kartenstraße geräumt`);
       assertFresh(g, g.city[1], `${tag}: Kartenstraße geräumt Team 1`);
     }

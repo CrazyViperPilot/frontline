@@ -67,3 +67,27 @@ test('Transport: Kapazität einer Straße × Spuren je Richtung', () => {
   assert.equal(tr.lanes[i], 2);
   assert.equal(tr.cap[i], CITY.transport.cap * 2);
 });
+
+test('laneGrid: Randzellen, L-Kurve, Einzelzelle, leeres Raster und verschiedene maxLanes', () => {
+  const empty = laneGrid(6, 5, () => false);
+  assert.ok(empty.lanes.every((v) => v === 0));
+  assert.ok(empty.dir.every((v) => v === 0));
+
+  const { cols, g } = grid([
+    '##....#',
+    '##..###',
+    '.....##',
+    '#..####',
+    '...####',
+  ]);
+  const at = (q, r) => r * cols + q;
+  assert.equal(g.lanes[at(0, 0)], 2, '2×2 Block am Rand');
+  assert.equal(g.lanes[at(0, 3)], 1, 'Einzelzelle');
+  assert.equal(g.lanes[at(6, 0)], 1, 'Stich nach oben');
+  assert.equal(g.lanes[at(5, 1)], Math.min(CITY.transport.maxLanes, 3), 'Kreuzung 3×4 begrenzt auf min(3, 4, maxLanes)');
+  assert.equal(g.lanes[at(4, 3)], 2, 'Band unten 4×2');
+  assert.equal(g.dir[at(4, 3)], 1, 'waagrechtes Band unten');
+  assert.equal(g.width[at(4, 3)], 2);
+  assert.deepEqual([g.idx[at(4, 3)], g.idx[at(4, 4)]], [0, 1]);
+});
+

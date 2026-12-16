@@ -9,7 +9,8 @@ import { UNITS } from '../js/data/units.js';
 import { KIND_ID } from '../js/data/citykinds.js';
 import { supplyOf, trainRate, transportOf } from '../js/game/transport.js';
 import { cityTrainers, trainersOf } from '../js/game/city/query.js';
-import { rebuildList } from '../js/game/city/state.js';
+import { rebuildList, placeBuilt, placeBuiltBig } from '../js/game/city/state.js';
+import { canZone, cellFree, roadAt, depotCell, cellsOf } from '../js/game/city/cells.js';
 import { snapshotGame, restoreGame } from '../js/game/savegame.js';
 import { pack, unpack } from '../js/core/snapshot.js';
 
@@ -170,3 +171,116 @@ test('Spielstand: Ausbildung mit Versorgung (Weg, Last, Stau) speichern, laden u
   run(g2, 6);
   assert.deepEqual(snapshotGame(g2), snapshotGame(g1));
 });
+
+/** Freie Fläche W × H auf Team 0 ohne Berührung zum Startviertel (1 Zelle Rand). */
+function clearStrip(g, W, H) {
+  const c = g.city[0];
+  for (const i of [...c.list]) {
+    const q = i % c.cols;
+    const r = (i - q) / c.cols;
+    g.issue(0, { type: 'city', kind: 'erase', c0: q, r0: r, c1: q, r1: r });
+  }
+  c.depotMain = null;
+  for (let r = 2; r < c.rows - H - 2; r++) {
+    for (let q = 2; q < c.cols - W - 2; q++) {
+      let ok = true;
+      for (let y = r - 1; ok && y <= r + H; y++) {
+        for (let x = q - 1; ok && x <= q + W; x++) {
+          const j = y * c.cols + x;
+          ok = canZone(g, c, j) && !c.kind[j] && !roadAt(c, j) && cellFree(g, c, x, y);
+        }
+      }
+      if (ok) return { c, q, r, at: (dx, dy) => (r + dy) * c.cols + (q + dx) };
+    }
+  }
+  assert.fail('keine freie Testfläche');
+}
+
+test('Ausbildungsversorgung: Hauptlager gewinnt bei Gleichstand, kürzeres Außenlager gewinnt, Lagerwechsel aktualisiert Wege', () => {
+  const g = new Game({ seed: 3, startMoney: 50000 });
+  rich(g);
+  const f = clearStrip(g, 18, 8);
+  const { c, at } = f;
+  // Straße in Zeile dy = 2 von dx = 0..17
+  for (let dx = 0; dx <= 17; dx++) placeBuilt(g, c, at(dx, 2), 'road');
+  // Hauptlager (2×2) bei dx = 0..1, dy = 0..1 -> Zugangsstraßen (0, 2), (1, 2)
+  const mainDep = at(0, 0);
+  placeBuiltBig(g, c, mainDep, 'depot');
+  c.depotMain = mainDep;
+  // Außenlager A (2×2) bei dx = 14..15, dy = 0..1 -> Zugangsstraßen (14, 2), (15, 2)
+  const hallFar = at(14, 0);
+  placeBuiltBig(g, c, hallFar, 'depot');
+  // Kaserne (4×4, bigSpan [1, 2]): Anker (7, 4) belegt dx = 6..9, dy = 3..6 -> Zugangsstraßen (6, 2)..(9, 2)
+  // Abstand (6, 2) -> (1, 2) = 5 Kanten (6 Zellen); Abstand (9, 2) -> (14, 2) = 5 Kanten (6 Zellen) -> exakter Gleichstand!
+  const kas = at(7, 4);
+  placeBuiltBig(g, c, kas, 'barracks');
+  rebuildList(c);
+
+  const sTie = supplyOf(g, c, kas);
+  assert.equal(sTie.hall, false, 'bei Gleichstand gewinnt das Hauptlager');
+  assert.equal(sTie.dist, 6);
+  assert.deepEqual([...sTie.path], [at(6, 2), at(5, 2), at(4, 2), at(3, 2), at(2, 2), at(1, 2)]);
+  assert.equal(transportOf(g, c).supplyHall.has(kas), false);
+  assert.ok(transportOf(g, c).store.get(hallFar), 'Außenlager hat Zulaufweg zum Hauptlager');
+
+  // Näheres Außenlager B (2×2) bei dx = 11..12, dy = 0..1 -> Zugang (11, 2), Abstand ab (9, 2) = 2 Kanten (3 Zellen)
+  const hallNear = at(11, 0);
+  placeBuiltBig(g, c, hallNear, 'depot');
+  rebuildList(c);
+  const sNear = supplyOf(g, c, kas);
+  assert.equal(sNear.hall, true, 'kürzeres Außenlager gewinnt');
+  assert.equal(sNear.dist, 3);
+  assert.deepEqual([...sNear.path], [at(9, 2), at(10, 2), at(11, 2)]);
+  assert.equal(transportOf(g, c).supplyHall.has(kas), true);
+  assert.ok(transportOf(g, c).store.get(hallNear), 'näheres Außenlager hat Zulaufweg zum Hauptlager');
+
+  // Lagerwechsel: Hauptlager entfernen, syncDepot/depotCell wechselt Hauptlager auf das verbleibende Lager
+  for (const j of cellsOf(c, mainDep)) { c.kind[j] = 0; c.level[j] = 0; c.part[j] = 0; }
+  c.ents.delete(mainDep);
+  c.depotMain = hallNear;
+  rebuildList(c);
+  assert.equal(depotCell(c), hallNear, 'hallNear ist neues Hauptlager');
+  const sSwitch = supplyOf(g, c, kas);
+  assert.equal(sSwitch.hall, false, 'nach Lagerwechsel zählt der Weg zum neuen Hauptlager nicht mehr als Außenlager');
+  assert.equal(sSwitch.dist, 3);
+  assert.deepEqual([...sSwitch.path], [at(9, 2), at(10, 2), at(11, 2)]);
+  assert.equal(transportOf(g, c).store.has(hallNear), false, 'neues Hauptlager ist kein Außenlager mehr');
+  assert.ok(transportOf(g, c).store.get(hallFar), 'verbleibendes Außenlager versorgt sich über das neue Hauptlager');
+});
+
+test('Stellplatz/Heliport ohne Straße: Leerweg über Kerosintank im Umkreis unterscheidet sich von null', () => {
+  const g = new Game({ seed: 3, startMoney: 50000 });
+  rich(g);
+  const f = clearStrip(g, 14, 10);
+  const { c, at } = f;
+  // Straße in Zeile dy = 2 von dx = 0..8
+  for (let dx = 0; dx <= 8; dx++) placeBuilt(g, c, at(dx, 2), 'road');
+  const mainDep = at(0, 0);
+  placeBuiltBig(g, c, mainDep, 'depot');
+  c.depotMain = mainDep;
+  // Kerosintank an der Straße bei dx = 7..8, dy = 0..1
+  const tank = at(7, 0);
+  placeBuiltBig(g, c, tank, 'ktank');
+  // Heliport ohne Straßenanschluss innerhalb von CITY.air.supplyRadius bei dx = 7..8, dy = 5..6
+  const heli = at(7, 5);
+  placeBuiltBig(g, c, heli, 'heliport');
+  rebuildList(c);
+
+  const tr1 = transportOf(g, c);
+  assert.ok(tr1.depot.get(tank), 'Tank hat Straßenweg zum Hauptlager');
+  const sHeli = supplyOf(g, c, heli);
+  assert.ok(sHeli.path instanceof Int32Array && sHeli.path.length === 0, 'Leerweg (Int32Array Länge 0) über Tank im Umkreis');
+  assert.equal(sHeli.dist, 0);
+  assert.equal(sHeli.rate, 1);
+  assert.equal(sHeli.hall, false);
+
+  // Straßenverbindung des Tanks kappen -> Heliport fällt von Leerweg auf null zurück
+  c.kind[at(4, 2)] = 0;
+  c.level[at(4, 2)] = 0;
+  rebuildList(c);
+  const tr2 = transportOf(g, c);
+  assert.equal(tr2.depot.get(tank), null, 'Tank ohne Weg zum Hauptlager');
+  assert.equal(tr2.supply.get(heli), null, 'Heliport ohne versorgten Tank: null statt Leerweg');
+  assert.equal(supplyOf(g, c, heli).rate, 0);
+});
+

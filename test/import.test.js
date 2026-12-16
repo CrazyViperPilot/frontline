@@ -310,3 +310,80 @@ test('Gleis ist keine Straße: ein Gleis bis zum Kartenrand allein bringt einem 
   assert.equal(tr.imports.get(a), null, 'kein Einfuhrpunkt über das Gleis');
   assert.equal(s.c.stats.importCost, 0);
 });
+
+test('Gleisbruch ohne Straßenänderung: Direktlieferung, Gleichstand und Wiederaufbau wechseln exakt', () => {
+  const s = site({ seed: 3, money: 100000 });
+  road(s, 0, 12); // Kartenrand-Einfuhr bei (0, r)
+  const st = station(s, true); // Bahnhof 3×3 bei (9..11, r+1..r+3), Zugangsstraßen bei (9..11, r)
+  // Direkt angrenzendes Werk links am Bahnhof (Spalten 7..8, Zeilen r+1..r+2): Direktlieferung (Weg Länge 0)
+  const adjWork = works(s, 'steel', 7, s.r + 1);
+  // Gleichweit entferntes Werk: Spalten 4..5, Zeilen r+1..r+2 -> Anschlüsse (4, r) und (5, r):
+  //   zu Kartenrand (0, r): 4 Kanten ab (4, r); zu Bahnhof-Anschluss (9, r): 4 Kanten ab (5, r) -> Gleichstand!
+  const tieWork = works(s, 'mun', 4, s.r + 1);
+  settle(s);
+  run(s.g, 3);
+
+  const snapPaths = () => {
+    const tr = transportOf(s.g, s.c);
+    return {
+      stations: [...tr.stations],
+      adjImp: tr.imports.get(adjWork) ? { from: tr.imports.get(adjWork).from, dist: tr.imports.get(adjWork).dist, path: [...tr.imports.get(adjWork).path] } : null,
+      tieImp: tr.imports.get(tieWork) ? { from: tr.imports.get(tieWork).from, dist: tr.imports.get(tieWork).dist, path: [...tr.imports.get(tieWork).path] } : null,
+      adjRoute: [...(tr.routes.get(adjWork)?.path ?? [])],
+      tieRoute: [...(tr.routes.get(tieWork)?.path ?? [])],
+      adjComm: [...(tr.commute.get(adjWork) ?? [])],
+      tieComm: [...(tr.commute.get(tieWork) ?? [])],
+      cap: Array.from(tr.cap),
+      lanes: Array.from(tr.lanes),
+    };
+  };
+
+  const before = snapPaths();
+  assert.deepEqual(before.stations, [st]);
+  assert.equal(before.adjImp.from, st, 'angrenzendes Werk nutzt Direktlieferung vom Bahnhof');
+  assert.equal(before.adjImp.dist, 0);
+  assert.deepEqual(before.adjImp.path, [], 'Direktlieferung hat leeren Weg (nicht null)');
+  assert.equal(before.tieImp.dist, 5, 'Gleichstand-Werk: 5 Straßenzellen (4 Kanten)');
+  assert.equal(before.tieImp.from, 'edge', 'bei Gleichstand gewinnt der erste Anschluss (4, r) zum Kartenrand');
+
+  // Separates Werk ohne Straßenanbindung, nur direkt am Bahnhof: unterscheidet Nullweg von fehlendem Einfuhrweg (null)
+  const isoWork = s.at(12, s.r + 1);
+  placeBuiltBig(s.g, s.c, isoWork, 'bm');
+  rebuildList(s.c);
+  // Straße über Spalte 12 entfernen, damit isoWork nur direkt am Bahnhof hängt
+  s.g.issue(0, { type: 'city', kind: 'erase', c0: 12, r0: s.r, c1: 12, r1: s.r });
+  const trIso = transportOf(s.g, s.c);
+  assert.equal(trIso.imports.get(isoWork).from, st);
+  assert.equal(trIso.imports.get(isoWork).dist, 0);
+  assert.equal(trIso.imports.get(isoWork).path.length, 0);
+
+  // Kritisches Gleis per Räumbefehl entfernen (keine Straße geändert)
+  const beforeCut = snapPaths();
+  assert.ok(s.g.issue(0, { type: 'city', kind: 'erase', c0: 5, r0: s.r + 4, c1: 5, r1: s.r + 4 }).ok);
+  run(s.g, 1);
+  const cut = snapPaths();
+  assert.deepEqual(cut.stations, [], 'Bahnhof ohne Gleisverbindung');
+  assert.equal(cut.adjImp.from, 'edge', 'angrenzendes Werk fällt auf Kartenrand zurück');
+  assert.ok(cut.adjImp.dist > 0 && cut.adjImp.path.length === cut.adjImp.dist);
+  assert.equal(transportOf(s.g, s.c).imports.get(isoWork), null, 'isoliertes Werk am getrennten Bahnhof hat null statt Nullweg');
+  assert.deepEqual(cut.adjRoute, beforeCut.adjRoute, 'Lieferweg bleibt unverändert');
+  assert.deepEqual(cut.tieRoute, beforeCut.tieRoute, 'Lieferweg Gleichstand-Werk bleibt unverändert');
+  assert.deepEqual(cut.adjComm, beforeCut.adjComm, 'Pendlerweg bleibt unverändert');
+  assert.deepEqual(cut.tieComm, beforeCut.tieComm, 'Pendlerweg Gleichstand-Werk bleibt unverändert');
+  assert.deepEqual(cut.lanes, beforeCut.lanes, 'Spuren unverändert');
+  assert.deepEqual(cut.cap, beforeCut.cap, 'Kapazitäten unverändert');
+
+  // Gleis per Baubefehl wieder schließen
+  s.g.mainFob(0).store.bm = 30000;
+  const railRes = s.g.issue(0, { type: 'city', kind: 'rail', c0: 5, r0: s.r + 4, c1: 5, r1: s.r + 4 });
+  assert.ok(railRes.ok, railRes.reason);
+  run(s.g, CITY.growTime + 2);
+  const restored = snapPaths();
+  assert.deepEqual(restored.stations, beforeCut.stations, 'Bahnhof wieder angeschlossen');
+  assert.deepEqual(restored.adjImp, beforeCut.adjImp, 'Direktlieferung exakt wiederhergestellt');
+  assert.deepEqual(restored.tieImp, beforeCut.tieImp, 'Gleichstand-Einfuhrweg exakt wiederhergestellt');
+  assert.equal(transportOf(s.g, s.c).imports.get(isoWork).from, st, 'isoliertes Werk wieder mit Nullweg');
+  assert.equal(transportOf(s.g, s.c).imports.get(isoWork).dist, 0);
+  assert.ok(s.c.stats.importCost > 0, 'Einfuhrkosten laufen wieder');
+});
+

@@ -8,6 +8,7 @@ import { connectEdge, mainZone } from '../js/game/city/roadnet.js';
 import { KIND_ID } from '../js/data/citykinds.js';
 import { UNITS } from '../js/data/units.js';
 import { transportOf, transportInfo, mainAccess, pathEff, addLoad, beginLoads, settleLoads } from '../js/game/transport.js';
+import { cityNoise } from '../js/game/city/state.js';
 
 const run = (g, s) => { for (let t = 0; t < s * 20; t++) g.update(0.05); };
 
@@ -396,3 +397,132 @@ test('Ohne Hauptstadt (zerstört): Werke fordern nichts an, liefern nichts, Gewe
   assert.equal(s.shopSupply, 0, 'Gewerbe ohne Waren');
   for (const v of [s.money, s.jam, s.lost, s.shop, s.happy]) assert.ok(Number.isFinite(v), `Zahl ${v}`);
 });
+
+test('Zwischenleser nach mehreren Befehlen in derselben game.time, Staupflege und reiner Hallen-Ausbau', () => {
+  const g = new Game({ seed: 3, startMoney: 20000 });
+  g.mainFob(0).store.bm = 30000;
+  clearStart(g);
+  put(g, 'road', 0, 0, 5, 0);
+  put(g, 'road', 7, 0, 9, 0); // Lücke bei (6, 0)
+  put(g, 'steel', 8, 1, 9, 2);
+  const c = g.city[0];
+  assert.ok(connectEdge(g, c, [at(g, 0, 0)], false) >= 0, 'Straße zum Kartenrand');
+  const stahl = finish(g, 8, 1);
+  c.ver++;
+  const t0 = g.time;
+
+  // 1) Mit Zwischenlesern in derselben game.time: null -> exakter Weg -> null
+  assert.equal(transportOf(g, c).imports.get(stahl), null, 'vorher kein Weg');
+  put(g, 'road', 6, 0, 6, 0);
+  assert.equal(g.time, t0);
+  const trOpen = transportOf(g, c);
+  const impOpen = trOpen.imports.get(stahl);
+  assert.ok(impOpen && impOpen.from === 'edge' && impOpen.path.length === impOpen.dist, 'nach Bau exakter Weg');
+  assert.ok([...impOpen.path].includes(at(g, 6, 0)), 'Weg läuft über geschlossene Zelle');
+
+  // Stau auf Zelle (6, 0) setzen, räumen, mit Zwischenleser lesen -> Stau zurückgesetzt
+  const gapCell = at(g, 6, 0);
+  trOpen.factor[gapCell] = 0.4;
+  trOpen.on[gapCell] = 1;
+  put(g, 'erase', 6, 0, 6, 0);
+  assert.equal(g.time, t0);
+  const trCut = transportOf(g, c);
+  assert.equal(trCut.imports.get(stahl), null, 'nach Räumen wieder null');
+  assert.equal(trCut.factor[gapCell], 1, 'Zwischenleser setzt Stau entfernter Straße zurück');
+  assert.equal(trCut.load[gapCell], 0);
+  assert.equal(trCut.on[gapCell], 0);
+
+  // 2) Zwei Änderungen ohne Zwischenleser: Entfernen + Wiederbauen in derselben game.time erhält Stau
+  put(g, 'road', 6, 0, 6, 0);
+  const trAgain = transportOf(g, c);
+  assert.deepEqual([...trAgain.imports.get(stahl).path], [...impOpen.path], 'Weg exakt wiederhergestellt');
+  trAgain.factor[gapCell] = 0.5;
+  put(g, 'erase', 6, 0, 6, 0);
+  put(g, 'road', 6, 0, 6, 0);
+  assert.equal(g.time, t0);
+  const trCoalesced = transportOf(g, c);
+  assert.deepEqual([...trCoalesced.imports.get(stahl).path], [...impOpen.path], 'zusammengefasst: exakter Weg');
+  assert.ok(Math.abs(trCoalesced.factor[gapCell] - 0.5) < 1e-6, 'ohne Zwischenleser bleibt Stau auf wiederhergestellter Zelle erhalten');
+
+  // 3) Reiner Ausbau einer bestehenden Fabrikhalle ändert weder Route noch Kapazität
+  const g2 = new Game({ seed: 3, startMoney: 20000 });
+  g2.mainFob(0).store.bm = 30000;
+  const c2 = g2.city[0];
+  const fab = [...c2.ents.values()].find((e) => e.produces?.includes('tank'));
+  assert.ok(fab, 'Start-Fabrikhalle vorhanden');
+  const before = transportOf(g2, c2);
+  const beforeCap = Array.from(before.cap);
+  const beforeLanes = Array.from(before.lanes);
+  const beforeList = [...before.list];
+  const beforeSupply = [...(before.supply.get(fab.cityCell) ?? [])];
+  const beforeRoutes = [...before.routes.entries()].map(([k, v]) => [k, v.to, v.dist, v.path ? [...v.path] : null]);
+  assert.ok(g2.issue(0, { type: 'cityUpgrade', buildingId: fab.id }).ok, 'Fabrikhalle ausbauen');
+  const after = transportOf(g2, c2);
+  assert.deepEqual(Array.from(after.cap), beforeCap, 'Kapazität nach Ausbau unverändert');
+  assert.deepEqual(Array.from(after.lanes), beforeLanes, 'Spuren nach Ausbau unverändert');
+  assert.deepEqual([...after.list], beforeList, 'Straßenliste nach Ausbau unverändert');
+  assert.deepEqual([...(after.supply.get(fab.cityCell) ?? [])], beforeSupply, 'Versorgungsweg nach Ausbau unverändert');
+  assert.deepEqual([...after.routes.entries()].map(([k, v]) => [k, v.to, v.dist, v.path ? [...v.path] : null]), beforeRoutes, 'Lieferwege unverändert');
+});
+
+test('Gleichstand und Rückkehr eines Wohnankers: Pendlerweg und Besitzer wechseln exakt hin und zurück', () => {
+  const g = new Game({ seed: 3, startMoney: 10000 });
+  const c = netEdge(g);
+  // Start-Wohnen aus netBase (0..2, 1) räumen, damit exakt zwei gleichweit entfernte Wohnanker zählen
+  put(g, 'erase', 0, 1, 2, 1);
+  // Zwei einzelne Wohnanker bei (2, 1) und (7, 1); Werk 2×2 bei (4..5, 1..2) mit Anschlüssen (4, 0) und (5, 0):
+  //   (4, 0) -> (2, 0) = 2 Kanten; (5, 0) -> (7, 0) = 2 Kanten -> exakter Gleichstand!
+  put(g, 'res', 2, 1, 2, 1);
+  put(g, 'res', 7, 1, 7, 1);
+  put(g, 'steel', 4, 1, 5, 2);
+  const resL = finish(g, 2, 1);
+  const resR = finish(g, 7, 1);
+  const work = finish(g, 4, 1);
+  c.ver++;
+
+  const snap = () => {
+    const tr = transportOf(g, c);
+    const comm = tr.commute.get(work);
+    const startCell = comm ? comm[0] : -1;
+    return {
+      comm: comm ? [...comm] : null,
+      owner: startCell >= 0 ? tr.fields.res.owner[startCell] : -1,
+      route: tr.routes.get(work) ? { to: tr.routes.get(work).to, dist: tr.routes.get(work).dist, path: tr.routes.get(work).path ? [...tr.routes.get(work).path] : null } : null,
+      imp: tr.imports.get(work) ? { from: tr.imports.get(work).from, dist: tr.imports.get(work).dist, path: [...tr.imports.get(work).path] } : null,
+      cap: Array.from(tr.cap),
+      lanes: Array.from(tr.lanes),
+    };
+  };
+
+  const s0 = snap();
+  assert.ok(s0.comm && s0.comm.length === 3, 'Pendlerweg mit 3 Straßenzellen (2 Kanten)');
+  assert.equal(s0.owner, resL, 'bei Gleichstand gewinnt der erste Anschluss/Wohnanker');
+  assert.deepEqual(s0.comm, [at(g, 4, 0), at(g, 3, 0), at(g, 2, 0)]);
+
+  // Beschuss nahe resL löst Flucht nur bei resL aus (cityNoise wirkt auf Wohnzellen in der Konfliktzone)
+  c.inZone[resL] = 1;
+  c.inZone[resR] = 0;
+  const qL = resL % c.cols;
+  const rL = (resL - qL) / c.cols;
+  cityNoise(g, (qL + 0.5) * c.cell, (rL + 0.5) * c.cell);
+  assert.ok(c.flee[resL] > 0, 'linker Wohnanker geflohen');
+  assert.equal(c.flee[resR], 0, 'rechter Wohnanker bleibt bewohnt');
+
+  const sFled = snap();
+  assert.equal(sFled.owner, resR, 'während Flucht wechselt Besitzer auf den zweiten Wohnanker');
+  assert.deepEqual(sFled.comm, [at(g, 5, 0), at(g, 6, 0), at(g, 7, 0)], 'exakter Weg zum zweiten Wohnanker');
+  assert.deepEqual(sFled.route, s0.route, 'Lieferweg unverändert');
+  assert.deepEqual(sFled.imp, s0.imp, 'Einfuhrweg unverändert');
+  assert.deepEqual(sFled.cap, s0.cap, 'Kapazität unverändert');
+  assert.deepEqual(sFled.lanes, s0.lanes, 'Spuren unverändert');
+
+  // Zeit ablaufen lassen bis Rückkehr (flee -> 0)
+  run(g, CITY.flee.calm + 1);
+  assert.equal(c.flee[resL], 0, 'linker Wohnanker zurückgekehrt');
+  const sBack = snap();
+  assert.equal(sBack.owner, s0.owner, 'nach Rückkehr gewinnt wieder der erste Gleichstand-Anker');
+  assert.deepEqual(sBack.comm, s0.comm, 'Pendlerweg exakt wiederhergestellt');
+  assert.deepEqual(sBack.route, s0.route, 'Lieferweg weiterhin unverändert');
+  assert.deepEqual(sBack.imp, s0.imp, 'Einfuhrweg weiterhin unverändert');
+});
+

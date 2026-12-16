@@ -1,11 +1,13 @@
 // Messwerkzeug Simulationszeit (Plan frontline6immersion, Paket BAS, Worker-Gate): wie viele Millisekunden kostet ein
-// Simulationsschritt (game.update plus alle KIs) bei wachsender Einheitenzahl? Nur Node, kein Bild. Zwei Arten:
-//   natur  KI gegen KI wie im Startmenü (Eroberung, 4 KIs, Fluss, Forschung, Baugebiet), je Zeitfenster Mittel und p95 je Schritt
+// Simulationsschritt (game.update plus alle KIs) bei wachsender Einheitenzahl? Nur Node, kein Bild.
+//   natur  Eroberung, 4 KIs, Fluss, Forschung, Baugebiet; historisch mit Spiel vor KI, je Zeitfenster Mittel und p95
 // Einheiten zählt Feld plus Passagiere in Fahrzeugen und Hubschraubern.
 //   last   wie natur, aber am Start je Team zusätzliche Einheiten neben dem Startplatz (Stufen --levels), je Stufe ein Lauf
-// Zeiten sind CPU-Zeiten dieses Rechners; Geräte sind langsamer (Faktor in der Baseline-Datei). Gleicher Seed = gleiche Partie.
+//   browser  wie der Browser-Stresstest, KI vor Spiel, getrennte Tickzeiten und Replay-Abgleich (siehe f6-takt.mjs)
+// Zeiten sind vergangene Zeit auf diesem Rechner; Geräte sind langsamer (Faktor in der Baseline-Datei). Gleicher Seed = gleiche Partie.
 //
 // Aufruf (im Repo-Wurzelordner):
+//   node tools/f6-simbench.mjs browser [--seeds 3,7,11] [--from 20] [--to 30] [--stress-min 10] [--verify] [--json]
 //   node tools/f6-simbench.mjs natur [--seeds 3,7,11] [--min 20] [--window 60]
 //   node tools/f6-simbench.mjs last  [--seeds 3,7,11] [--levels 0,60,120,200,300] [--sec 40]
 import { performance } from 'node:perf_hooks';
@@ -104,8 +106,11 @@ function last(seeds, levels, sec) {
 const mode = process.argv[2];
 const seeds = list(arg('seeds', '3,7,11'));
 if (mode === 'natur') natur(seeds, Number(arg('min', 20)), Number(arg('window', 60)));
-else if (mode === 'last') last(seeds, list(arg('levels', '0,60,120,200,300')), Number(arg('sec', 40)));
+else if (mode === 'browser') {
+  const { browserBenchmark } = await import('./f6-takt.mjs');
+  browserBenchmark(process.argv.slice(3));
+} else if (mode === 'last') last(seeds, list(arg('levels', '0,60,120,200,300')), Number(arg('sec', 40)));
 else {
-  console.error('Aufruf: node tools/f6-simbench.mjs natur|last [Optionen], siehe Kopf der Datei');
+  console.error('Aufruf: node tools/f6-simbench.mjs natur|last|browser [Optionen], siehe Kopf der Datei');
   process.exit(1);
 }

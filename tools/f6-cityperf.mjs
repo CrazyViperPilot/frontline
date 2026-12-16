@@ -5,6 +5,8 @@
 //            gemessen und die Zeit je Funktion (einschließlich Aufrufe) summiert
 //   summe    Prüfsumme der Partie (stateSum: Städte, Einheiten, Kasse …) alle 30 s Spielzeit, zum Vergleich vor und nach einem Umbau
 //   Modus natur: Eroberung, alle 4 Teams mit KI (wie f6-simbench natur); drei: Eroberung, Team 0 ohne KI (Spieler), 3 KIs; duell: klassisch
+//   browser  wie der Browser-Stresstest, KI vor Spiel, getrennte Tickzeiten und Replay-Abgleich (siehe f6-takt.mjs)
+// Aufruf: node tools/f6-cityperf.mjs browser [--seeds 3,7,11] [--from 20] [--to 30] [--stress-min 10] [--verify] [--json]
 // Aufruf: node tools/f6-cityperf.mjs spitzen|profil|summe [--seed 7] [--min 10] [--mode natur|drei|duell] [--limit 16.7] [--runs 3]
 import { performance, PerformanceObserver } from 'node:perf_hooks';
 import inspector from 'node:inspector';
@@ -89,8 +91,14 @@ function printTree(profile, name, depth) {
   if (root) walk(root, 0);
 }
 
+const command = process.argv[2];
+if (command === 'browser') {
+  const { browserBenchmark } = await import('./f6-takt.mjs');
+  browserBenchmark(process.argv.slice(3));
+}
+
 const steps = Math.round((min * 60) / DT);
-if (process.argv[2] === 'summe') {
+if (command === 'summe') {
   const { g, ais } = makeGame();
   const every = Math.round(30 / DT);
   for (let k = 1; k <= steps && !g.over; k++) {
@@ -101,14 +109,14 @@ if (process.argv[2] === 'summe') {
 }
 // Lauf 1: Spitzen suchen. Mehrere Läufe derselben Partie (gleicher Seed = gleiche Schritte): ein Schritt zählt nur, wenn er in jedem
 // Lauf über der Grenze liegt (Minimum über die Läufe), sonst wäre es Rauschen (Speicherbereinigung, JIT).
-const runs = Number(arg('runs', process.argv.includes('--steps') ? 0 : 3));
+const runs = command === 'browser' ? 0 : Number(arg('runs', process.argv.includes('--steps') ? 0 : 3));
 const spikes = [];
 const gcs = []; // Speicherbereinigungen: { start, ms, major } (V8 meldet sie nur, wenn die Ereignisschleife läuft: darum ein Halt je Schritt)
-new PerformanceObserver((l) => {
-  for (const e of l.getEntries()) gcs.push({ start: e.startTime, ms: e.duration, major: e.detail?.kind === 4 || e.kind === 4 });
-}).observe({ entryTypes: ['gc'] });
 const tick = () => new Promise((r) => setImmediate(r));
 if (runs > 0) {
+  new PerformanceObserver((l) => {
+    for (const e of l.getEntries()) gcs.push({ start: e.startTime, ms: e.duration, major: e.detail?.kind === 4 || e.kind === 4 });
+  }).observe({ entryTypes: ['gc'] });
   const wins = [];
   const worst = []; // je Lauf Float64Array der KI-Zeit je Schritt (teuerste KI)
   const who = new Int8Array(steps + 1);
@@ -167,8 +175,8 @@ if (runs > 0) {
   console.log(`  größte KI-Zeit eines Schritts (ohne Schritt 1): ${mx.toFixed(1)} ms; p99 der KI-Schritte mit Arbeit je Lauf: ${p99.map((v) => v.toFixed(1)).join(' / ')} ms`);
 }
 
-if (process.argv.includes('--steps')) for (const k of arg('steps', '').split(',').map(Number)) spikes.push({ k });
-if (process.argv[2] === 'profil') {
+if (command === 'profil') {
+  if (process.argv.includes('--steps')) for (const k of arg('steps', '').split(',').map(Number)) spikes.push({ k });
   // Lauf 2: gleiche Partie (deterministisch), die Spitzenschritte mit Profil; --warm n: vorher n Partien unvermessen laufen lassen (warmes JIT)
   for (let w = 0; w < Number(arg('warm', 0)); w++) {
     const x = makeGame();

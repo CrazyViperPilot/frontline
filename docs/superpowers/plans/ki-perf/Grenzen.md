@@ -281,8 +281,17 @@ und ein Phasenprofil (Hilfsskript im Scratch-Ordner, nicht im Repository: umhül
 - 6 KI-Schritte über 16,7 ms **in jedem Lauf** (Schritte 4610, 6050, 8920, 11480, 11810, 11960), 0 Spielschritte.
 - Sicherer Höchstwert 22,6 ms; KI-Zeit je Schritt im Mittel 0,34–0,36 ms; p99 der Schritte mit KI-Arbeit 8,9–9,7 ms; Schritt 1:
   35,4 / 12,3 / 11,5 ms.
-- Der CITYPERF-Prüfnachweis (v5.442, anderer Rechner) meldete 0 reproduzierbare Spitzen. Ob seither eine Verschlechterung eintrat, lässt
-  sich hier nicht entscheiden (anderer Rechner, andere Version); das wäre ein Vorher/Nachher-Lauf auf demselben Rechner.
+- Der CITYPERF-Prüfnachweis (v5.442, anderer Rechner) meldete 0 reproduzierbare Spitzen. **Nachtrag, Vorher/Nachher auf diesem Rechner,
+  direkt nacheinander** (je 3 Läufe, gleiche Einstellungen):
+
+  | Stand | Spitzen in jedem Lauf | sicherer Höchstwert | KI-Zeit je Schritt (Mittel) | p99 KI-Schritte mit Arbeit | Spielschritte > 16,7 ms |
+  |---|---:|---:|---|---|---:|
+  | v5.442 (`932aa5d`, CITYPERF) | 4 | 22,9 ms | 0,35–0,38 ms | 9,8–11,5 ms | 1 |
+  | v5.449 (`1ca7a9b`) | 4 | 25,2 ms | 0,33–0,39 ms | 9,4–10,3 ms | 0 |
+
+  Kein Hinweis auf eine Verschlechterung seit CITYPERF; dieser Rechner ist langsamer als der des CITYPERF-Nachweises. Zwischen zwei
+  Läufen desselben Stands schwankt die Zahl (oben 6, hier 4 bei v5.449); die Schrittnummern unterscheiden sich, weil die Partien seit
+  v5.442 anders verlaufen.
 
 ### 4.2 Phasenprofil, je 10 min
 

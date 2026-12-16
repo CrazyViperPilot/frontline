@@ -5,7 +5,7 @@ Diese Datei hält den Stand so fest, dass ein anderer Agent jederzeit übernehme
 - **Branch:** `perf/schutz` (auf GitHub gepusht). Er enthält den Analyse-Commit aus dem lokalen Branch `perf/grenzen` (dieser wurde
   nicht gepusht; `perf/schutz` ist der maßgebliche Stand).
 - **Basis:** `main` v5.449, Commit `1ca7a9b`.
-- **Stand:** Analysebericht fertig; Sicherung und Messhilfen eingecheckt; Feinarbeiten offen (Checkliste unten).
+- **Stand:** Analyse vollständig, Nachmessungen eingetragen; offen nur Abnahme und ein optionaler Leicht-Lauf.
 - **Zuletzt aktualisiert:** 2026-12-16.
 
 ## 1. Ursprünglicher Auftrag und Ziel
@@ -42,8 +42,7 @@ Ergänzung (Sicherung): eigener Branch `perf/schutz`, Commit je Teilschritt, reg
 - [x] Zahl der `transportOf`-Neuaufbauten gezählt (`trcount.mjs`): Bericht 4.3a.
 - [x] Phasenprofil Schwer, Eroberung Seed 7: Bericht 4.3b (`aiprof.mjs` hat dafür ein fünftes Argument Schwierigkeit).
 - [ ] Optional: Phasenprofil Leicht (think 3 s, Strategie aus).
-- [ ] Optional: Vorher/Nachher-Lauf von `f6-cityperf` gegen v5.442 auf **demselben** Rechner, um zu klären, ob seit CITYPERF eine
-      Verschlechterung eintrat (Bericht 4.1: heute 6 reproduzierbare Spitzen, CITYPERF meldete 0 auf anderem Rechner).
+- [x] Vorher/Nachher `f6-cityperf` v5.442 gegen v5.449 auf demselben Rechner: je 4 Spitzen, kein Rückschritt (Bericht 4.1).
 - [ ] Bericht durch Daniel bzw. den Koordinator abnehmen lassen; Statustabelle trägt der Koordinator ein (nicht dieses Paket).
 
 ## 4. Geänderte Dateien und Zweck
@@ -91,13 +90,15 @@ Werkzeug des Spiels entsteht; sie importieren `js/` relativ innerhalb des Reposi
 - Einzelne Wegsuche in einem KI-Befehl kann allein eine Spitze sein (Schwer: 49 ms in einem `guardCommander`-Befehl, Bericht 4.3b).
 - Messwerkzeuge `f6-simbench`/`f6-cityperf` rechnen `g.update` vor den KIs, das Spiel umgekehrt.
 - Plandatei `ki-performance.md` fehlt im Repository.
+- Kein Rückschritt seit CITYPERF nachweisbar (gleicher Rechner: v5.442 und v5.449 je 4 wiederholbare Spitzen); die Spitzen sind auf
+  langsameren Rechnern weiter vorhanden (Bericht 4.1).
 - Messzahlen stammen aus einem Cloud-Container; nicht mit Geräten oder anderen Rechnern vergleichbar.
 
 ## 8. Konkreter nächster Arbeitsschritt
 
-Vorher/Nachher-Lauf `node tools/f6-cityperf.mjs spitzen --seed 7 --min 10 --mode natur` auf v5.442 (Worktree, `git worktree add ../fl-442 932aa5d`)
-und auf dem aktuellen Stand **auf demselben Rechner nacheinander**, um zu klären, ob seit CITYPERF Spitzen dazugekommen sind; Ergebnis in
-`Grenzen.md` 4.1 nachtragen. Danach ist das Paket aus Sicht der Analyse abgeschlossen (Abnahme durch Daniel/Koordinator).
+Die Analyse ist vollständig. Nächster Schritt ist die Abnahme des Berichts `Grenzen.md` durch Daniel bzw. den Koordinator; danach können
+die Umsetzungspakete P1–P4 (Bericht Abschnitt 10) parallel vergeben werden. Optional vorher: Phasenprofil Leicht
+(`node docs/superpowers/plans/ki-perf/grenzen-skripte/aiprof.mjs 7 10 cq easy`) und in 4.3b ergänzen.
 
 ## 9. Hinweise für den übernehmenden Agenten
 

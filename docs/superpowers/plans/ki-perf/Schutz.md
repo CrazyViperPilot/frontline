@@ -162,7 +162,7 @@ Arbeitsverzeichnis des Branches wurde `js/` nie geändert (die Mutationen liefen
 3. **Versuchung, Referenzen neu zu setzen:** Der Druckmodus macht es leicht. Für P2–P5 gilt: Referenzwerte bleiben unverändert. Ein neu
    gesetzter Wert braucht eine Begründung im Commit, wie bei `golden.test.js`.
 4. **Laufzeit:** `npm test` wird um etwa 83 s CPU (Spuren) und 35 s (übrige) länger; parallel zu den anderen Dateien fällt das weniger ins
-   Gewicht. Das Deploy-Tor wird um etwa 16 s länger. Kein Test hat eine Zeitgrenze.
+   Gewicht. Das Deploy-Tor wird um etwa 17 s länger. Kein Test hat eine Zeitgrenze. `npm test` gesamt: 1557 Tests, 632 s Wandzeit.
 5. **Plattform:** Exakte Werte hängen an derselben Gleitkomma-Rechnung wie `golden.test.js` (gleiches Risiko bei einem Wechsel der
    Node-/V8-Version, nicht größer).
 6. **Absichtliche Verhaltensänderungen** (z. B. den Stadt-Takt-Befund unten beheben) machen Struktur-Test und Spuren rot. Das ist

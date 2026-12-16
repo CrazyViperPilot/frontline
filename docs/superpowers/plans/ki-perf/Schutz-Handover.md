@@ -6,7 +6,7 @@ Diese Datei hält den Stand so fest, dass ein anderer Agent jederzeit übernehme
 - **Basis:** `main` v5.449, Commit `1ca7a9b`. `origin/main` steht inzwischen auf v6.0 (`3cc57563`), ändert aber nur `js/version.js`,
   `tools/release.mjs` und Tests, keine Simulation: kein Merge (Auftrag „Kein Merge“), Referenzwerte werden gegen einen Worktree von
   `origin/main` gegengeprüft.
-- **Stand:** Tests, Referenzen, Mutationsnachweis und Bericht `Schutz.md` fertig; offen nur `npm test` vor dem Push und die Abnahme.
+- **Stand:** Paket fertig und gepusht (Tests, Referenzen, Mutationsnachweis, Bericht `Schutz.md`); offen nur die Abnahme.
 - **Zuletzt aktualisiert:** 2026-12-16.
 
 ## 1. Ursprünglicher Auftrag und Ziel
@@ -42,7 +42,7 @@ Parallel arbeiten andere Agenten an „Takt“ und „Bild“: deren Dateien nic
 
 ## 3. Offene Teilschritte
 
-- [ ] `npm run test:quick` und `npm test` auf dem letzten Stand, dann Push nach `perf/schutz`.
+- [x] `npm test` auf dem letzten Teststand grün (1557/1557), Push nach `perf/schutz`.
 - [ ] Abnahme durch Daniel bzw. den Koordinator.
 
 ## 4. Geänderte Dateien und Zweck
@@ -91,6 +91,9 @@ Kein produktiver Code (`js/`), keine bestehende Referenz, kein Messwerkzeug geä
 | während des Pakets | `npm run test:quick` | 45/45 grün |
 | Mutationen Runde 1 und 2 | `ki-ablauf`, `golden`, `save` je Mutation | Tabelle in `Schutz.md` Abschnitt 5 |
 | nach Aufteilung (`722d1b80`) | `node --test test/ki-ablauf.test.js test/ki-ablauf-spur.test.js` | 15/15 grün, 84 s Wandzeit |
+| vor dem Push (`722d1b80`) | `npm test` (alle, auch [langsam]) | 1557/1557 grün, Exit 0, 665 s; drei Struktur-Tests knapp über 5 s (Warnung) |
+| vor dem Push (`10fd6654`, Struktur-Tests gekürzt) | `npm test` (alle, auch [langsam]) | 1557/1557 grün, Exit 0, 632 s; keine Warnung für die neuen Tests |
+| danach (nur Doku geändert) | `npm run test:quick` | 45/45 grün |
 
 ## 7. Bekannte Fehler und offene Probleme
 
@@ -100,8 +103,7 @@ Risiken der Sicherung: Bericht Abschnitte 6 und 7 (u. a. 18 Spätspiel-Fachmetho
 
 ## 8. Konkreter nächster Arbeitsschritt
 
-`npm test` auf dem letzten Stand abwarten (alle grün), Ergebnis in Abschnitt 6 eintragen, committen, nach `perf/schutz` pushen.
-Danach Abnahme; P2–P5 können laut Bericht Abschnitt 9 beginnen.
+Abnahme des Berichts `Schutz.md` durch Daniel bzw. den Koordinator; danach können P2–P5 laut Bericht Abschnitt 9 beginnen (Auflagen dort).
 
 ## 9. Hinweise für den übernehmenden Agenten
 

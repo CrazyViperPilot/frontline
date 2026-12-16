@@ -81,6 +81,7 @@ Werkzeug des Spiels entsteht; sie importieren `js/` relativ innerhalb des Reposi
 | nach Bericht (Branch `perf/grenzen`) | `npm run test:quick` | 45/45 grün |
 | vor erstem Push (`perf/schutz`, Commit `1244be5d`) | `npm run test:quick` | 45/45 grün |
 | vor erstem Push (`perf/schutz`, Commit `1244be5d`) | `npm test` (alle, auch [langsam]) | 1541 Tests, 1541 bestanden, 0 fehlgeschlagen, 0 übersprungen, Exit 0 |
+| vor zweitem Push (Commit `554184c8`) | `npm test` (alle, auch [langsam]) | 1541 Tests, 1541 bestanden, 0 fehlgeschlagen, 0 übersprungen, Exit 0 |
 
 ## 7. Bekannte Fehler und offene Probleme (Befunde, nicht behoben)
 

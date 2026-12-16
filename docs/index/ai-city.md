@@ -2,7 +2,7 @@
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/ai/city/`. Pfade relativ zu `js/ai/city/`.
 
-## airbase.js (18 KB)
+## airbase.js (21 KB)
 - aiAirport(game, c, main, reserve, want, difficulty, mem) – Fliegerhorst der KI (ersetzt den Flughafen): ab CITY.ai.airportFrom Arbeitsstät…
 - aiHeliDepots(game, c, main, reserve, mem) – Kerosintank und Munitionslager für Heliports (Paket „KI-Heliports und Kampfhubs…
 

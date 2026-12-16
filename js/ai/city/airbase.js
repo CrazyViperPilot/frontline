@@ -62,15 +62,79 @@ export function aiAirport(game, c, main, reserve, want = 2, difficulty = 'normal
   // Kerosintank oder Munitionslager 2 × 2 neben einer Bahnzelle: zuerst die Straße zum Lager (connectCells), dann der Bau, der den
   // Anschluss verlangt. true, wenn gebaut.
   const putDepot = (kind) => {
+    const cols = c.cols;
+    const rows = c.rows;
+    const seen = new Set(); // Anker je Aufruf nur einmal prüfen (Reihenfolge der ersten Fundstelle bleibt)
+    let net = null; // gemeinsame netDist-Vorbereitung: Abstand des Straßennetzes zu jeder baubaren Zelle, einmal je Aufruf
+    const netPrep = () => {
+      if (net) return net;
+      const reach = mainRoadReach(game, c);
+      const zone = mainZone(game, c);
+      const n = cols * rows;
+      const roadOk = (j) => !c.kind[j] && buildAllowed(game, c, j, 'road') && cellFree(game, c, j % cols, Math.floor(j / cols));
+      const starts = [];
+      for (let i = 0; i < n; i++) {
+        if (zone[i] && roadOk(i)) {
+          starts.push(i);
+          continue;
+        }
+        if (!reach[i]) continue;
+        for (const j of nbrsOf(c, i)) if (roadOk(j)) starts.push(j);
+      }
+      const dist = gridBfs(c, starts, roadOk, CITY.transport.connectMax, { base: 1 }).dist;
+      const main = game.mainFob(c.team);
+      const maxBm = !main ? 0 : CITY.costBm.road > 0 ? Math.floor(main.store.bm / CITY.costBm.road) : CITY.transport.connectMax;
+      const maxMoney = CITY.cost.road > 0 ? Math.floor(game.teams[c.team].res.money / CITY.cost.road) : CITY.transport.connectMax;
+      net = { reach, dist, maxRoad: Math.min(CITY.transport.connectMax, maxBm, maxMoney) };
+      return net;
+    };
     for (const i of c.list) {
       if (c.kind[i] !== KIND_ID.runway) continue;
-      const q = i % c.cols;
-      const r = (i - q) / c.cols;
+      const q = i % cols;
+      const r = (i - q) / cols;
       for (const [x, y] of beside(q, r)) {
+        const key = `${x},${y}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
         const cells = square(x, y);
-        if (cells.some(([u, v]) => u < 0 || v < 0 || u >= c.cols || v >= c.rows || !free(v * c.cols + u) || !buildAllowed(game, c, v * c.cols + u, kind))) continue;
-        if (connectCells(game, c, cells.map(([u, v]) => v * c.cols + u), true) < 0) continue;
+        if (cells.some(([u, v]) => u < 0 || v < 0 || u >= cols || v >= rows || !free(v * cols + u) || !buildAllowed(game, c, v * cols + u, kind))) continue;
+        const cellIds = cells.map(([u, v]) => v * cols + u);
+        const have = roadsAround(c, cellIds, []);
+        const p = netPrep();
+        if (!have.length) {
+          // Der Weg beginnt an freien Nachbarn der Ankerzellen. netDist ist höchstens so lang wie der echte Weg (Ankerzellen
+          // sind dort noch mit enthalten); ist selbst das zu weit, scheitert connectCells ohne Zustandsänderung.
+          let minD = Infinity;
+          for (const a of cellIds) {
+            const aq = a % cols;
+            const ar = (a - aq) / cols;
+            if (aq > 0 && !(aq - 1 >= x && aq - 1 < x + B && ar >= y && ar < y + B)) {
+              const nb = a - 1;
+              if (p.dist[nb] >= 0 && p.dist[nb] < minD) minD = p.dist[nb];
+            }
+            if (aq < cols - 1 && !(aq + 1 >= x && aq + 1 < x + B && ar >= y && ar < y + B)) {
+              const nb = a + 1;
+              if (p.dist[nb] >= 0 && p.dist[nb] < minD) minD = p.dist[nb];
+            }
+            if (ar > 0 && !(aq >= x && aq < x + B && ar - 1 >= y && ar - 1 < y + B)) {
+              const nb = a - cols;
+              if (p.dist[nb] >= 0 && p.dist[nb] < minD) minD = p.dist[nb];
+            }
+            if (ar < rows - 1 && !(aq >= x && aq < x + B && ar + 1 >= y && ar + 1 < y + B)) {
+              const nb = a + cols;
+              if (p.dist[nb] >= 0 && p.dist[nb] < minD) minD = p.dist[nb];
+            }
+          }
+          if (minD > p.maxRoad) continue;
+        }
+        const built = connectCells(game, c, cellIds, true, null, have);
+        if (built < 0) continue;
         if (put(kind, x, y)) return true;
+        if (built > 0) {
+          // Straßen gebaut, Lager aber abgelehnt: Zustand hat sich geändert, Anker und Netz neu bewerten
+          net = null;
+          seen.clear();
+        }
       }
     }
     return false;

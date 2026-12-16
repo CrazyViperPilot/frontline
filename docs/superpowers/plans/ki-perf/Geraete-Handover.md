@@ -9,8 +9,9 @@ vergleichen. Keine Änderungen am Spielcode.
 ## Stand
 
 - Branch `perf/geraete`, Worktree `../frontline-geraete` (Basis `origin/main` `3cc57563`).
-- Phase 1 erledigt: Werkzeug aus `origin/perf/bild` übernommen, Hardware-Startoption ergänzt, Test geschrieben.
-- Phase 2 offen (wartet auf Freigabe, Rechner muss ruhig sein).
+- Commits: `c534b2fd` (Werkzeug aus `perf/bild`), `38d5038a` (Hardware-Startoption, Exporte, Test).
+- Phase 1 erledigt und gepusht: Werkzeug übernommen, Hardware-Startoption ergänzt, Test geschrieben.
+- Phase 2 offen (wartet auf Freigabe, Rechner muss ruhig sein); `origin/perf/integration` liegt als `220d1835` bereit.
 
 ## Erledigt
 

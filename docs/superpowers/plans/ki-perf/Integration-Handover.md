@@ -12,7 +12,7 @@ Basis: `origin/main` (`3cc57563`). Branch `perf/integration`.
 |---|---|---|---|---|
 | 1 | `perf/takt` | `b9b271c1` | `f1387bb1` | zusammengeführt, Tests grün |
 | 2 | `perf/schnitt` | `760b15e5` | `4bdb5af6` | zusammengeführt, Tests grün |
-| 3 | `perf/transport-p21` | `036996b7` | offen | offen |
+| 3 | `perf/transport-p21` | `036996b7` | `2baad6ff` | zusammengeführt, Tests grün |
 | 4 | `perf/hud` | `d5c7216a` | offen | offen |
 | 5 | `perf/sicht` | `166590de` | offen | offen |
 
@@ -24,10 +24,11 @@ Nicht zusammenzuführen: `perf/darstellung`, `perf/transport-check` (nur Doku).
 - `CLAUDE.md`, `AGENTS.md`, `docs/testen.md` und die Ergebnis-/Risiko-Abschnitte der Paketberichte gelesen.
 - Merge 1 `perf/takt`: ohne Konflikt, `test/takt.test.js` grün, `npm run test:quick` 49/49 grün.
 - Merge 2 `perf/schnitt`: ohne Konflikt (enthält Schutz + Gedächtnis), `ki-ablauf`/`ki-ablauf-spur`/`ki-gedaechtnis` 19 Tests grün, `npm run test:quick` 49/49 grün.
+- Merge 3 `perf/transport-p21`: ohne Konflikt, Schutz-Tests 19/19 grün, `transport`/`roads`/`save` 23/23 grün, `npm run test:quick` 49/49 grün.
 
 ## Offen
 
-- Merges 3–5 mit den jeweils vorgeschriebenen Tests.
+- Merges 4–5 mit den jeweils vorgeschriebenen Tests.
 - `npm test` komplett nach allen Merges (nach Rückfrage bei Daniel, ob der Rechner ruhig ist).
 - Ergebnisgleichheit `npm run metrics` und `npm run econ` gegen `origin/main`.
 - Messvergleich `tools/f6-simbench.mjs browser` (3 Läufe je Stand, Median je Seed) gegen `origin/main` mit temporär ausgecheckten Werkzeugen aus `perf/takt`.
@@ -43,6 +44,7 @@ Nicht zusammenzuführen: `perf/darstellung`, `perf/transport-check` (nur Doku).
 
 - Nach Merge 1: `node --test --test-reporter=dot test/takt.test.js` grün; `npm run test:quick` 49/49 grün.
 - Nach Merge 2: `node --test --test-reporter=dot test/ki-ablauf.test.js test/ki-ablauf-spur.test.js test/ki-gedaechtnis.test.js` 19/19 grün; `npm run test:quick` 49/49 grün.
+- Nach Merge 3: Schutz-Tests 19/19 grün; `transport.test.js`/`roads.test.js`/`save.test.js` 23/23 grün; `npm run test:quick` 49/49 grün.
 
 ## Risiken
 
@@ -52,4 +54,4 @@ Nicht zusammenzuführen: `perf/darstellung`, `perf/transport-check` (nur Doku).
 
 ## Nächster Schritt
 
-Merge 3: `origin/perf/transport-p21` mit Schutz-, Transport-, Straßen- und Save-Tests sowie `npm run test:quick`.
+Merge 4: `origin/perf/hud` mit `test/hud-diff.test.js` und `npm run test:quick`.

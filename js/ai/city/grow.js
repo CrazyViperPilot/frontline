@@ -38,6 +38,7 @@ function growContext(game, team, city, main, anchor, rad, n, reserve, mem, hot, 
     keep: mem.parkKeep,
     add: {},
     skip: new Set(), // Großbauten, für die in diesem Takt kein Platz war
+    need: { ver: -1, t: null, count: null, homeless: undefined }, // Takt-Cache für aiNeed (nur bei unverändertem Zustand)
   };
   ctx.free = (j) => freeCell(ctx, j);
   return ctx;
@@ -107,7 +108,7 @@ function chooseKind(ctx, cand) {
   const { game, city, add, skip } = ctx;
   // nur neben einer (geplanten) Straße
   if (!hasRoad(city, cand.col, cand.row)) return null;
-  let kind = aiNeed(game, city, add, skip, ctx.difficulty);
+  let kind = aiNeed(game, city, add, skip, ctx.difficulty, ctx.need);
   // Wachstum vom Netz: die Straße daneben muss zum Lager führen (Wohnen und Gewerbe auch über ein Nachbarhaus gleicher Art)
   if (ctx.grow && sizeOf(kind) === 1 && !atNet(city, cand.i, kind, ctx.reach)) return null;
   // Großbau (Werke 2 × 2, Kraftwerk, Universität, Kaserne, Fabrikhalle, Krankenhaus …, seit v5.20 AP4): Platz über workSpot, zuerst
@@ -118,7 +119,7 @@ function chooseKind(ctx, cand) {
     spot = workSpot(ctx, kind);
     if (spot >= 0) break;
     skip.add(kind);
-    kind = aiNeed(game, city, add, skip, ctx.difficulty);
+    kind = aiNeed(game, city, add, skip, ctx.difficulty, ctx.need);
   }
   if (sizeOf(kind) === 1) return { kind, col: cand.col, row: cand.row };
   if (spot < 0) return null;
@@ -164,11 +165,13 @@ function placeCell(ctx, cand) {
     for (const j of path) {
       if (!game.issue(team, cellCmd(city, 'road', j)).ok) break;
       ctx.n++;
+      ctx.need.ver = -1; // Zustand geändert: aiNeed-Cache verwerfen
     }
     netChanged(ctx);
     return;
   }
   const r = game.issue(team, { type: 'city', kind, c0: col, r0: row, c1: col, r1: row });
+  if (r.ok) ctx.need.ver = -1; // Zustand geändert: aiNeed-Cache verwerfen
   if (r.ok && kind === 'road' && ctx.grow) netChanged(ctx);
   if (!r.ok) {
     if (kind !== 'road') skip.add(kind); // z. B. zu wenig Baumaterial: in diesem Takt etwas anderes (seit v5.03)

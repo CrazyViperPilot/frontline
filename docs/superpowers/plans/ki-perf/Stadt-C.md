@@ -7,7 +7,7 @@ Verhalten zu ändern: gleiche `stateSum`, gleiche Befehle in gleicher Reihenfolg
 - **Branch:** `perf/stadt-c` (Basis `origin/perf/schnitt`, `760b15e5`), Worktree `/home/daniel/projects/frontline-stadt-c`
 - **Werkzeug-Commit:** `c8142ed4` (`tools/ki-profil.mjs`, `tools/f6-takt.mjs`, `tools/f6-simbench.mjs` übernommen)
 - **Umgebung:** Linux (WSL2), Node v24.16.0; Vorher-Messung nach Rückfrage bei Daniel auf ruhigem Rechner
-- **Stand:** Punkte 2–5 umgesetzt; Punkt 6 offen (dieser Bericht wird nach jedem Punkt fortgeschrieben)
+- **Stand:** Punkte 2–6 umgesetzt; Nachher-Messung/`npm test` stehen aus (dieser Bericht wird fortgeschrieben)
 
 ## 1. Befehle
 
@@ -107,9 +107,19 @@ Zusatzwerte min25: S3 `a71a9f92554f`, S7 `0f11243f7c0f`, S11 `daa27e84dcaf`, S7 
   `roadFree`-Prüfungen auf Cache-Treffern), Heap 1 416,9 → 1 363,4 MiB. `connectPath`/`gridBfs` nicht in den Top 15
   (`stateSum` min20/min30 `d0f9e70d72d4`/`db3c64cf463e` unverändert).
 
-### Punkt 6
+### Punkt 6 – Takt-Cache für `totals`/`count`/`homeless` (`js/ai/city/grow.js`, `js/ai/city/need.js`)
 
-Noch offen.
+- `growContext` legt je Wachstums-Takt einen Cache `{ ver, t, count, homeless }` an und reicht ihn an `aiNeed` weiter.
+  Zwischen zwei `aiNeed`-Aufrufen innerhalb derselben Kandidatenprüfung (Großbau-Schleife bis `bigTries`, nur `skip` ändert
+  sich, `workSpot`/`parkSpot`/`fitBig`/`linkField` sind reine Lesezugriffe) ändert sich kein Zustand: `totals(c)` und der
+  Zellenbestand `count` werden wiederverwendet (add wird je Aufruf frisch aufaddiert), `homeless` erst bei Bedarf berechnet
+  und über `??=` gecacht. `growCells` setzt `need.ver = -1` nach jeder erfolgreichen Zustandsänderung (Straßenpfad oder
+  `game.issue` mit `r.ok`) und `aiNeed` akzeptiert den Cache nur bei gleichem `c.ver`; bei jeder Abweichung wird neu
+  gerechnet. Nicht gecacht werden `c.stats`/Spielzustand und `homeless` über Straßen-/Gebäudebauten hinweg (dazwischen ändert
+  sich `transportOf` mit `c.ver`, dann wird bewusst neu gerechnet).
+- **Vorher/Nachher S11 stress (coarse+insp):** `aiCity` direkt 3,04/9,48/27,60 → 3,05/9,14/25,97 ms; `homeless`-Aufrufe
+  418 → 332, `aiNeed` selbst 16,4 → 13,9 ms, `connectPath`/`gridBfs` unverändert (49/2 789 im Vorher-Profil), Heap
+  326,1 → 315,7 MiB. `stateSum` min20/min30 `7546e49dcf54`/`a207dd3df7ac` unverändert.
 
 ## 4. Vorschläge mit Verhaltensänderung (nicht umgesetzt)
 

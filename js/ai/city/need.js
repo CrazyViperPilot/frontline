@@ -20,16 +20,32 @@ export function heliportTarget(work, difficulty = 'normal') {
  * Welche Zone braucht die Stadt als Nächstes? (freie Planung seit v4.85) Wohnen, wenn Wohnraum oder freie Einwohner fehlen,
  * sonst die Arbeitsstätte mit dem größten Rückstand zum Mix; knappe Sorten (Lager, Metall, Geld) zählen CITY.ai.boost-fach.
  */
-export function aiNeed(game, c, add, skip = null, difficulty = 'normal') {
-  const t = totals(c);
+export function aiNeed(game, c, add, skip = null, difficulty = 'normal', cache = null) {
   const A = CITY.ai;
-  const count = { res: 0, com: 0, bm: 0, mun: 0, fuel: 0, steel: 0, kero: 0, market: 0, power: 0, uni: 0, dc: 0, barracks: 0, factory: 0, heliport: 0, hospital: 0 };
-  for (const k in add) count[k] += add[k];
-  for (const i of c.list) {
-    if (isPart(c, i)) continue; // Großbau zählt einmal
-    const k = KINDS[c.kind[i] - 1];
-    if (k in count) count[k]++;
+  // Takt-Cache (nur aus growCells): totals, Zellenbestand und Pendlerlage hängen nur vom Stadtzustand ab; cache.ver wird
+  // von growCells bei jeder Zustandsänderung und hier bei c.ver-Wechsel ungültig gemacht.
+  let t;
+  let baseCount;
+  if (cache && cache.ver === c.ver) {
+    t = cache.t;
+    baseCount = cache.count;
+  } else {
+    t = totals(c);
+    baseCount = { res: 0, com: 0, bm: 0, mun: 0, fuel: 0, steel: 0, kero: 0, market: 0, power: 0, uni: 0, dc: 0, barracks: 0, factory: 0, heliport: 0, hospital: 0 };
+    for (const i of c.list) {
+      if (isPart(c, i)) continue; // Großbau zählt einmal
+      const k = KINDS[c.kind[i] - 1];
+      if (k in baseCount) baseCount[k]++;
+    }
+    if (cache) {
+      cache.ver = c.ver;
+      cache.t = t;
+      cache.count = baseCount;
+      cache.homeless = undefined;
+    }
   }
+  const count = { ...baseCount };
+  for (const k in add) count[k] += add[k];
   const work = count.com + count.bm + count.mun + count.fuel + count.steel + count.kero + count.market;
   const free = c.stats.free ?? 0;
   // Strom, Universität, Rechenzentrum (seit v4.88) nach Bedarf
@@ -38,7 +54,7 @@ export function aiNeed(game, c, add, skip = null, difficulty = 'normal') {
   const supplyFull = CITY.power.base + t.power;
   if (supplyFull + (add.power ?? 0) * CITY.power.supply[1] < st.powerUse * A.powerMargin + A.powerSpare && (add.power ?? 0) < 1 && !skip?.has('power')) return 'power';
   // Wohnen zuerst (seit v5.20), wenn Arbeitsstätten keine Wohnung über die Straße erreichen (Pendler) oder Arbeiter fehlen
-  if (!skip?.has('res') && count.res <= work * A.resMax && ((st.fill ?? 1) < A.lowFill || homeless(game, c))) return 'res';
+  if (!skip?.has('res') && count.res <= work * A.resMax && ((st.fill ?? 1) < A.lowFill || (cache ? (cache.homeless ??= homeless(game, c)) : homeless(game, c)))) return 'res';
   // Ausbildungsgebäude (seit v4.96): ohne sie keine Truppen; Heliport erst mit einer Arbeitsstätte
   const more = work >= A.moreFrom ? 1 : 0;
   for (const [k, n] of Object.entries(A.producers)) {

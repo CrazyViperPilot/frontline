@@ -1,0 +1,1 @@
+**KI-Gedächtnis-Register** (Struktur, ergebnisgleich): Die Felder der KI werden in `js/ai/memory.js` registriert (Vorgabe-Fabriken je Team, Wiederherstellung); Konstruktor und `restoreMemory` nutzen dasselbe Register, gleiche Vorgaben, Reihenfolge und Behältertypen, Verhalten unverändert.

@@ -124,6 +124,8 @@ node tools/fxmeasure.mjs 8 "detail=high"   # Teilchenzahl je Spielminute im KI-L
 - `test/golden.test.js` hält Prüfsummen je Seed (Karte, Startzustand, kurzer Lauf KI gegen KI).
 - Reine Umbauten müssen sie unverändert lassen.
 - Nur bei gewollter Regeländerung neu setzen (`GOLDEN=print node --test test/golden.test.js`, Anleitung im Testkopf).
+- `test/ki-ablauf.test.js` (Paket „Schutz“) sichert den Ablauf der KI: Befehle je Phase mit Ergebnis, Zufallszüge, Gedächtnis,
+  Stadt-Takt, Laden an Takt-Grenzen; Referenz-Spuren neu setzen mit `KIABLAUF=print` (Anleitung im Testkopf).
 - `test/registry.test.js` prüft jede Stadtzellenart auf vollständige Einträge.
 - `test/assets.test.js` prüft die Liste in `sw.js`.
 - `test/imports.test.js` prüft, dass `js/` keinen Importzyklus hat (Stadt: Blattmodul `js/game/city/cells.js`, Stadt-KI in `js/ai/cityai.js` und `js/ai/city/`).

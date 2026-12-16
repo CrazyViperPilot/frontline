@@ -29,6 +29,7 @@ node tools/smoke-pwa.mjs          # Offline (PWA): Service Worker aktiv, alle AS
 node tools/unitpreview.mjs f22    # Einheiten-Modelle in 3D (8 Richtungen, steil, Spielgröße) neben f16 und tank: .preview/units.png (Rezept docs/rezept-einheiten.md; --gemalt: Rückfall)
 node tools/propspreview.mjs       # Props der Karte (Zäune, Mauern) in 3D: Sommer/Winter, gedreht, steil, Zoom 3 und 1,6, neben Panzer und Soldaten: .preview/props.png (--gemalt: Rückfall)
 npm run release                   # Versionen vergeben, Symbol-Index und PRD-Tabellen neu erzeugen (nur beim Zusammenführen auf main)
+npm run release -- --major        # wie oben, aber der erste Eintrag beginnt die nächste Hauptversion (v5.449 → v6.0); nur auf Daniels Auftrag; --dry zeigt nur
 npm run metrics                   # KI-Kennzahlen: 3 Seeds × 15 min KI gegen KI (~30 s), Summe über die Seeds: Fehler nur bei Ausfall auf 0, Abweichung nur Hinweis; auch in der CI
 npm run econ -- --seeds 3,7,11 --min 25   # Wirtschaft je Team alle 5 Spielminuten (tools/econ.mjs, Optionen im Dateikopf); compare a.json b.json
                                   #   auch Kassenbuch (ein/s je Quelle, aus/s je Zweck, Anteil Front) und Lagerbänder; siehe unten

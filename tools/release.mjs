@@ -6,6 +6,9 @@
 // Eintrag (docs/changes/<thema>.md, eine Zeile, Markdown wie im Änderungsverlauf, ohne „- vX.YY:“):
 //   **Staubwolke am Bagger** (§6 „Bagger“, nur Bild): Solange ein Bagger …
 // Aufruf (im Repo-Wurzelordner, auf dem neuesten main):  npm run release        (nur ansehen: npm run release -- --dry)
+// Hauptversion (selten, nur auf Daniels Auftrag):  npm run release -- --major   (--dry geht auch)
+//   Der erste Eintrag des Laufs bekommt die nächste Hauptversion mit .0 (v5.449 → v6.0), weitere Einträge desselben Laufs
+//   zählen von dort weiter (v6.1 …); CACHE_VERSION wie immer einmal + 1, js/version.js auf die oberste Version.
 import { readFileSync, writeFileSync, readdirSync, statSync, unlinkSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -46,9 +49,14 @@ export function versionSource(version) {
   return `export const GAME_VERSION = '${version}';\n`;
 }
 
-/** Neuer Änderungsverlauf und neues sw.js für die Einträge (rein, ohne Dateizugriff). */
-export function applyRelease(log, sw, changes) {
+/** Neuer Änderungsverlauf und neues sw.js für die Einträge (rein, ohne Dateizugriff).
+ *  Mit `major` beginnt der erste Eintrag die nächste Hauptversion (v5.80 → v6.0), die übrigen zählen von dort weiter. */
+export function applyRelease(log, sw, changes, { major: nextMajor = false } = {}) {
   let [major, minor] = topVersion(log);
+  if (nextMajor && changes.length) {
+    major++;
+    minor = -1; // der erste Eintrag zählt unten auf .0
+  }
   const m = sw.match(/const CACHE_VERSION = 'frontline-v(\d+)';/);
   if (!m) throw new Error('sw.js: CACHE_VERSION nicht gefunden');
   const cache = Number(m[1]) + 1;
@@ -65,6 +73,7 @@ export function applyRelease(log, sw, changes) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const dry = process.argv.includes('--dry');
+  const major = process.argv.includes('--major');
   const changes = pendingChanges();
   if (!changes.length) {
     console.log('Keine Einträge in docs/changes/: nichts zu tun.');
@@ -75,7 +84,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     for (const [n, e] of bad) console.error(`docs/changes/${n}: ${e}`);
     process.exit(1);
   }
-  const { newLog, newSw, versions, cache, top } = applyRelease(readFileSync(CHANGELOG, 'utf8'), readFileSync(SW, 'utf8'), changes);
+  const { newLog, newSw, versions, cache, top } = applyRelease(readFileSync(CHANGELOG, 'utf8'), readFileSync(SW, 'utf8'), changes, { major });
   changes.forEach((c, k) => console.log(`${versions[k]}  ← docs/changes/${c.name}`));
   console.log(`CACHE_VERSION → frontline-v${cache}, js/version.js → ${top}`);
   if (dry) process.exit(0);

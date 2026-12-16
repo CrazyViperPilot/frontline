@@ -1,0 +1,53 @@
+# Integration – Übergabe
+
+## Ziel
+
+Fertige Performance-Pakete auf eigenem Branch `perf/integration` zusammenführen, Ergebnisgleichheit gegen `main` prüfen und einen ersten Messvergleich main → Integration erstellen. Keine neuen Optimierungen.
+
+## Stand
+
+Basis: `origin/main` (`3cc57563`). Branch `perf/integration`.
+
+| Schritt | Branch | Commit | Merge-Commit | Status |
+|---|---|---|---|---|
+| 1 | `perf/takt` | `b9b271c1` | `f1387bb1` | zusammengeführt, Tests grün |
+| 2 | `perf/schnitt` | `760b15e5` | offen | offen |
+| 3 | `perf/transport-p21` | `036996b7` | offen | offen |
+| 4 | `perf/hud` | `d5c7216a` | offen | offen |
+| 5 | `perf/sicht` | `166590de` | offen | offen |
+
+Nicht zusammenzuführen: `perf/darstellung`, `perf/transport-check` (nur Doku).
+
+## Erledigt
+
+- Arbeits-Worktree `../frontline-integration` auf `perf/integration` angelegt, `core.autocrlf input` gesetzt.
+- `CLAUDE.md`, `AGENTS.md`, `docs/testen.md` und die Ergebnis-/Risiko-Abschnitte der Paketberichte gelesen.
+- Merge 1 `perf/takt`: ohne Konflikt, `test/takt.test.js` grün, `npm run test:quick` 49/49 grün.
+
+## Offen
+
+- Merges 2–5 mit den jeweils vorgeschriebenen Tests.
+- `npm test` komplett nach allen Merges (nach Rückfrage bei Daniel, ob der Rechner ruhig ist).
+- Ergebnisgleichheit `npm run metrics` und `npm run econ` gegen `origin/main`.
+- Messvergleich `tools/f6-simbench.mjs browser` (3 Läufe je Stand, Median je Seed) gegen `origin/main` mit temporär ausgecheckten Werkzeugen aus `perf/takt`.
+- Bericht `Integration.md` mit allen Ergebnissen und Rohwerten.
+
+## Entscheidungen
+
+- Doku-/Index-/`sw.js`-Konflikte werden vereinigt; `CACHE_VERSION` bleibt unverändert.
+- Konflikte in `js/` (Produktivcode) oder Testreferenzen werden nicht selbst gelöst, sondern gemeldet.
+- Keine Anpassung von Referenzwerten, keine Änderung an `js/version.js`, `CACHE_VERSION` oder `docs/changelog.md`.
+
+## Tests
+
+- Nach Merge 1: `node --test --test-reporter=dot test/takt.test.js` grün; `npm run test:quick` 49/49 grün.
+
+## Risiken
+
+- Mögliche Doku-/Index-Konflikte bei `perf/schnitt` (Basis älter als `main` v6.0) und `perf/sicht` (Basis vor `perf/takt`).
+- `js/ai/CLAUDE.md` (4-KB-Grenze) und `test/CLAUDE.md` (3 KB) müssen bei Konflikten knapp, aber inhaltlich vollständig bleiben.
+- Messvergleich nur aussagekräftig bei ruhigem Rechner und sequenzieller Ausführung.
+
+## Nächster Schritt
+
+Merge 2: `origin/perf/schnitt` mit Schutz-Tests und `npm run test:quick`.

@@ -15,7 +15,7 @@ import { CITY } from '../js/data/city.js';
 import { snapshotGame, restoreGame } from '../js/game/savegame.js';
 import { stateSum } from '../js/game/replay.js';
 import {
-  install, rec, newLog, run, roundtrip, summary, firstDiff, digest, stateDigest, memoryDigest, HEAD, PHASES, DT,
+  install, rec, newLog, run, roundtrip, summary, firstDiff, digest, stateDigest, memoryDigest, memoryOf, HEAD, PHASES, DT,
 } from './kiablaufhelp.js';
 
 install();
@@ -55,10 +55,13 @@ test('Denkschritt: Stadt (Überfall, Abwehr, Takt) → Lagebild → Strategie �
 });
 
 test('Stadt-Takt: aiCity läuft genau dann, wenn cityTimer den Takt erreicht, und setzt ihn auf 0; sonst wächst er um den Denktakt', () => {
-  const sc = { seed: 11, cq: true, diffs: ['hard', 'normal', 'easy', 'normal'] };
+  // Schwer auf Team 1 und 3: Startversatz 5·1/4 und 5·3/4 s ist kein Vielfaches des Denktakts (1 s), der Takt wird überschritten.
+  // Nur dann unterscheidet sich „auf 0 setzen“ (heute) von „um den Takt verringern“.
+  const sc = { seed: 11, cq: true, diffs: ['normal', 'hard', 'easy', 'hard'] };
   const { game, ais, log } = start(sc);
   // prio('city') wird in think vor strategize gelesen: es gilt der Wert nach dem vorigen Denkschritt desselben Teams
   const lastPrio = new Map();
+  let over = 0;
   run(game, ais, STEPS(40));
   rec.log = null;
   const per = new Map();
@@ -70,7 +73,9 @@ test('Stadt-Takt: aiCity läuft genau dann, wenn cityTimer den Takt erreicht, un
     assert.equal(after, reached ? 0 : before + ai.cfg.think, `Schritt ${step}, Team ${team}: cityTimer`);
     lastPrio.set(team, prio);
     per.set(team, (per.get(team) ?? 0) + ran);
+    if (ran && before + ai.cfg.think > need) over++;
   }
+  assert.ok(over > 0, 'mindestens ein Stadt-Takt mit Überschreitung (Rest verfällt)');
   for (const ai of ais) assert.ok(per.get(ai.team) >= 2, `Team ${ai.team} (${ai.difficulty}): Stadt-KI lief mehrmals`);
   // Startversatz: Team t beginnt bei interval·t/n (ai.js), die Stadt-Takte der Teams fallen nicht zusammen
   const first = sc.diffs.map((_, t) => log.thinks.find((x) => x[1] === t)[3]);
@@ -329,6 +334,11 @@ function trace(name) {
   for (let m = 1; m <= sc.secs / 60; m++) {
     run(game, ais, STEPS(60));
     out.push(`${stateDigest(game, ais)} ${digest(log.cmds.slice(c0))} ${digest(log.thinks.slice(t0))}`);
+    // Jede Minute: Speichern und Laden (JSON) lässt Gedächtnis und Prüfsumme unverändert; gespielt wird mit dem Original weiter.
+    // Später im Spiel sind mehr Felder belegt (Pendlerrouten, Transporte …) als an den Ladestellen der Tests oben.
+    const back = roundtrip(game, ais);
+    assert.deepEqual(back.ais.map(memoryOf), ais.map(memoryOf), `${name}: Gedächtnis nach Speichern und Laden, Minute ${m}`);
+    assert.equal(stateSum(back.game), stateSum(game), `${name}: stateSum nach Speichern und Laden, Minute ${m}`);
     c0 = log.cmds.length;
     t0 = log.thinks.length;
   }
@@ -340,7 +350,7 @@ function trace(name) {
 
 for (const [name, sc] of Object.entries(CASES)) {
   const what = sc.old ? `älterer Stand Seed ${sc.seed}` : `${sc.cq ? `Eroberung ${sc.diffs.length} KIs` : 'Klassisch'} Seed ${sc.seed} (${sc.diffs.join(', ')})`;
-  test(`Referenz-Spur ${name}: ${what}, ${sc.secs / 60} min, Befehle, Denkschritte und Prüfsumme je Minute unverändert [KI-Partie] [langsam]`, () => {
+  test(`Referenz-Spur ${name}: ${what}, ${sc.secs / 60} min, Befehle, Denkschritte und Prüfsumme je Minute unverändert, Laden je Minute verlustfrei [KI-Partie] [langsam]`, () => {
     const out = trace(name);
     if (PRINT) {
       console.log(`  ${name}: ${JSON.stringify(out)},`);

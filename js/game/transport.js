@@ -178,6 +178,7 @@ function newTransport(c) {
     load: new Float32Array(n),
     factor,
     cap: new Float32Array(n),
+    lanes: new Uint8Array(n),
     list: new Int32Array(0), // Straßenzellen mit Kapazität
     active: new Int32Array(n), // Straßenzellen mit Last oder Stau (die ersten nActive), nur sie rechnet der Schritt
     nActive: 0,
@@ -234,11 +235,19 @@ function build(game, c, tr) {
   let count = 0;
   tr.nActive = 0;
   // Mehrspurig (seit v5.38): parallele Straßen bilden ein Band, Kapazität × Spuren je Richtung (CITY.transport.maxLanes)
-  const L = laneGrid(c.cols, c.rows, (i) => c.kind[i] === KIND_ID.road || !!c.mapRoads?.[i], CITY.transport.maxLanes);
-  tr.lanes = L.lanes;
+  const lanes = tr.lanes;
+  const kind = c.kind;
+  const mapRoads = c.mapRoads;
+  const ROAD = KIND_ID.road;
+  if (mapRoads) {
+    for (let i = 0; i < n; i++) lanes[i] = kind[i] === ROAD || mapRoads[i] ? 1 : 0;
+  } else {
+    for (let i = 0; i < n; i++) lanes[i] = kind[i] === ROAD ? 1 : 0;
+  }
+  laneGrid(c.cols, c.rows, lanes, CITY.transport.maxLanes, { lanesOnly: true, out: lanes });
   for (let i = 0; i < n; i++) {
-    const own = c.kind[i] === KIND_ID.road;
-    tr.cap[i] = (own ? capRoad : c.mapRoads?.[i] ? capMap : 0) * (L.lanes[i] || 1);
+    const own = kind[i] === ROAD;
+    tr.cap[i] = (own ? capRoad : mapRoads?.[i] ? capMap : 0) * (lanes[i] || 1);
     if (tr.cap[i] > 0) {
       count++;
       // Liste der Zellen mit Last oder Stau neu (auch nach dem Laden eines Spielstands: Stau-Faktor < 1)
@@ -261,7 +270,6 @@ function build(game, c, tr) {
   const anchors = []; // fertige Gebäude (Anker)
   const stations = []; // Güterbahnhöfe mit Gleis zum Kartenrand (Paket „Import“)
   const imp = []; // Einfuhrpunkte: eigene Straßen am Kartenrand und Straßen an angeschlossenen Güterbahnhöfen
-  const ROAD = KIND_ID.road;
   for (const i of c.list) {
     if (c.kind[i] === ROAD && atEdge(c, i)) imp.push({ cells: [i], owner: EDGE });
     if (isPart(c, i) || !c.level[i]) continue;

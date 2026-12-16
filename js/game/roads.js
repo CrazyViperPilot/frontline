@@ -68,36 +68,99 @@ export function createRoads(game) {
 
 /**
  * Mehrspurige Straßen (seit v5.38, Daniels Wunsch „2 Straßenlinien nebeneinander“): Straßenzellen nebeneinander bilden ein Band.
- * isRoad(i) sagt, ob Zelle i Straße ist. Je Zelle: hl/vl = Länge der waagrechten/senkrechten Straßenreihe durch die Zelle;
- * dir 1 = Band läuft waagrecht (hl > vl), 2 = senkrecht, 0 = Kreuzung, Platz oder Einzelzelle; width = Breite des Bandes in Zellen
- * (alle Zellen quer durch das Band laufen in dieselbe Richtung), idx = Lage der Zelle im Band (0 = oben bzw. links);
- * lanes = Fahrspuren je Richtung für die Kapazität: min(hl, vl), höchstens maxLanes (Kreuzungen zählen so viel wie ihr breitestes Band).
+ * isRoad(i) sagt, ob Zelle i Straße ist (oder eine Wahrheitsmaske mit isRoad[i] !== 0). Je Zelle: hl/vl = Länge der
+ * waagrechten/senkrechten Straßenreihe durch die Zelle; dir 1 = Band läuft waagrecht (hl > vl), 2 = senkrecht, 0 = Kreuzung,
+ * Platz oder Einzelzelle; width = Breite des Bandes in Zellen (alle Zellen quer durch das Band laufen in dieselbe Richtung),
+ * idx = Lage der Zelle im Band (0 = oben bzw. links); lanes = Fahrspuren je Richtung für die Kapazität: min(hl, vl), höchstens
+ * maxLanes (Kreuzungen zählen so viel wie ihr breitestes Band).
+ * Mit `opts.lanesOnly` werden nur die Fahrspuren `{ lanes }` ohne Darstellungsfelder berechnet (optional in `opts.out`).
  */
-export function laneGrid(cols, rows, isRoad, maxLanes = CITY.transport.maxLanes) {
+export function laneGrid(cols, rows, isRoad, maxLanes = CITY.transport.maxLanes, opts = null) {
   const n = cols * rows;
+  const fn = typeof isRoad === 'function';
+  if (opts?.lanesOnly) {
+    const lanes = opts.out?.length === n ? opts.out : new Uint8Array(n);
+    if (maxLanes <= 0) {
+      lanes.fill(0);
+      return { lanes };
+    }
+    const cap = maxLanes;
+    let minR = rows;
+    let maxR = -1;
+    let minQ = cols;
+    let maxQ = -1;
+    for (let r = 0; r < rows; r++) {
+      const base = r * cols;
+      for (let q = 0; q < cols; ) {
+        const hit = fn ? isRoad(base + q) : isRoad[base + q];
+        if (!hit) {
+          lanes[base + q] = 0;
+          q++;
+          continue;
+        }
+        let e = q + 1;
+        if (fn) while (e < cols && isRoad(base + e)) e++;
+        else while (e < cols && isRoad[base + e]) e++;
+        const h = e - q;
+        const v = h < cap ? h : cap;
+        for (let k = q; k < e; k++) lanes[base + k] = v;
+        if (r < minR) minR = r;
+        if (r > maxR) maxR = r;
+        if (q < minQ) minQ = q;
+        if (e - 1 > maxQ) maxQ = e - 1;
+        q = e;
+      }
+    }
+    if (maxR >= 0) {
+      for (let q = minQ; q <= maxQ; q++) {
+        for (let r = minR; r <= maxR; ) {
+          if (!lanes[r * cols + q]) {
+            r++;
+            continue;
+          }
+          let e = r + 1;
+          while (e <= maxR && lanes[e * cols + q]) e++;
+          const v = e - r;
+          if (v < cap) {
+            for (let k = r; k < e; k++) {
+              const i = k * cols + q;
+              if (v < lanes[i]) lanes[i] = v;
+            }
+          }
+          r = e;
+        }
+      }
+    }
+    return { lanes };
+  }
   const hl = new Uint16Array(n);
   const vl = new Uint16Array(n);
   for (let r = 0; r < rows; r++) {
+    const base = r * cols;
     for (let q = 0; q < cols; ) {
-      if (!isRoad(r * cols + q)) {
+      const hit = fn ? isRoad(base + q) : isRoad[base + q];
+      if (!hit) {
         q++;
         continue;
       }
-      let e = q;
-      while (e < cols && isRoad(r * cols + e)) e++;
-      for (let k = q; k < e; k++) hl[r * cols + k] = e - q;
+      let e = q + 1;
+      if (fn) while (e < cols && isRoad(base + e)) e++;
+      else while (e < cols && isRoad[base + e]) e++;
+      const h = e - q;
+      for (let k = q; k < e; k++) hl[base + k] = h;
       q = e;
     }
   }
   for (let q = 0; q < cols; q++) {
     for (let r = 0; r < rows; ) {
-      if (!isRoad(r * cols + q)) {
+      if (!hl[r * cols + q]) {
         r++;
         continue;
       }
-      let e = r;
-      while (e < rows && isRoad(e * cols + q)) e++;
-      for (let k = r; k < e; k++) vl[k * cols + q] = e - r;
+      let e = r + 1;
+      while (e < rows && hl[e * cols + q]) e++;
+      const v = e - r;
+      for (let k = r; k < e; k++) vl[k * cols + q] = v;
       r = e;
     }
   }

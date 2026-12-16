@@ -89,5 +89,25 @@ test('laneGrid: Randzellen, L-Kurve, Einzelzelle, leeres Raster und verschiedene
   assert.equal(g.dir[at(4, 3)], 1, 'waagrechtes Band unten');
   assert.equal(g.width[at(4, 3)], 2);
   assert.deepEqual([g.idx[at(4, 3)], g.idx[at(4, 4)]], [0, 1]);
+
+  // Kapazitätsmodus (lanesOnly): Funktion, Wahrheitsmaske und wiederverwendeter Puffer liefern bitgleiche Spuren
+  const lines = ['##....#', '##..###', '.....##', '#..####', '...####'];
+  const rows = lines.length;
+  const mask = new Uint8Array(cols * rows);
+  lines.forEach((l, r) => [...l].forEach((ch, q) => { if (ch === '#') mask[r * cols + q] = 1; }));
+  const loFn = laneGrid(cols, rows, (i) => mask[i] === 1, CITY.transport.maxLanes, { lanesOnly: true });
+  assert.deepEqual(loFn.lanes, g.lanes, 'lanesOnly mit Prädikat identisch');
+  assert.equal(loFn.dir, undefined, 'lanesOnly legt keine Darstellungsfelder an');
+  const dirty = new Uint8Array(cols * rows).fill(9);
+  const loMask = laneGrid(cols, rows, mask, CITY.transport.maxLanes, { lanesOnly: true, out: dirty });
+  assert.equal(loMask.lanes, dirty, 'out-Puffer wiederverwendet');
+  assert.deepEqual(loMask.lanes, g.lanes, 'lanesOnly mit Maske und schmutzigem Puffer identisch');
+  const inPlace = mask.slice();
+  laneGrid(cols, rows, inPlace, CITY.transport.maxLanes, { lanesOnly: true, out: inPlace });
+  assert.deepEqual(inPlace, g.lanes, 'lanesOnly in-place identisch');
+  const emptyReuse = new Uint8Array(30).fill(5);
+  laneGrid(6, 5, () => false, CITY.transport.maxLanes, { lanesOnly: true, out: emptyReuse });
+  assert.ok(emptyReuse.every((v) => v === 0), 'leeres Raster löscht wiederverwendeten Puffer');
 });
+
 

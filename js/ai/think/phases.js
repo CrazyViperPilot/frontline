@@ -44,5 +44,7 @@ const methodPhase = (key, group) => {
   return { key, group, run: (ai, ctx) => ai[key](ctx.s) };
 };
 
-/** Geordnete Phasentabelle: feste Phasen und danach die 51 Fachmethoden. */
-export const PHASES = [...HEAD_PHASES, ...METHOD_PHASES.map(([key, group]) => methodPhase(key, group))];
+/** Geordnete, eingefrorene Phasentabelle: feste Phasen und danach die 51 Fachmethoden. */
+export const PHASES = Object.freeze(
+  [...HEAD_PHASES, ...METHOD_PHASES.map(([key, group]) => methodPhase(key, group))].map((p) => Object.freeze(p)),
+);

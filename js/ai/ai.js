@@ -36,7 +36,7 @@ export class AI {
 
   think() {
     const ctx = { s: null };
-    for (const p of PHASES) p.run(this, ctx);
+    for (let i = 0; i < PHASES.length; i++) PHASES[i].run(this, ctx);
   }
 
   // ---- Lesen des Zustands ---------------------------------------------------------

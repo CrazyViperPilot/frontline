@@ -145,6 +145,25 @@ Hinweis: Der ursprüngliche dritte Seed-3-Lauf wurde verworfen und als `3b` neu 
 | 7 | 0,054 | 2,913 | 0,053 | 2,746 | 0,109 | 3,736 | 0,059 | 2,951 | 32/43/53/51 | 33/37/45/36 |
 | 11 | 0,066 | 2,946 | 0,070 | 3,201 | 0,047 | 2,804 | 0,048 | 2,460 | 41/53/46/37 | 31/41/46/36 |
 
+**Tabelle D2 – Nachtrag: KI-Zeiten je Team und Gesamttick (KI + Simulation + Aufdecken), Median der 3 ungestörten Läufe je Seed, Minute 20–30 (ms).**
+
+| Seed | Team | KI Mittel | KI p99 | KI Max | KI >16,7 | Gesamttick Mittel | Gesamttick p99 | Gesamttick Max | Gesamttick >16,7 | davon mit KI-Denkschritt |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 3 | Team 0 | 0,048 | 1,655 | 7,326 | 0 | 2,938 | 10,830 | 19,104 | 1 | 100 % (1/1) |
+| 3 | Team 1 | 0,037 | 1,199 | 6,050 | 0 | | | | | |
+| 3 | Team 2 | 0,114 | 2,626 | 13,795 | 0 | | | | | |
+| 3 | Team 3 | 0,043 | 1,443 | 9,558 | 0 | | | | | |
+| 7 | Team 0 | 0,059 | 1,847 | 21,520 | 1 | 3,109 | 7,834 | 26,060 | 3 | 100 % (3/3) |
+| 7 | Team 1 | 0,041 | 1,104 | 20,225 | 1 | | | | | |
+| 7 | Team 2 | 0,053 | 1,519 | 10,535 | 0 | | | | | |
+| 7 | Team 3 | 0,042 | 1,212 | 8,963 | 0 | | | | | |
+| 11 | Team 0 | 0,054 | 1,701 | 14,766 | 0 | 2,883 | 7,415 | 22,895 | 4 | 100 % (4/4) |
+| 11 | Team 1 | 0,047 | 1,265 | 14,093 | 0 | | | | | |
+| 11 | Team 2 | 0,037 | 0,952 | 13,195 | 0 | | | | | |
+| 11 | Team 3 | 0,037 | 0,946 | 19,325 | 1 | | | | | |
+
+Die Rohwerte der Gesamttick-Zählungen (>16,7 ms) je Lauf: Seed 3 `2/1/0`, Seed 7 `3/4/2`, Seed 11 `3/4/4`; in allen diesen Ticks lief ein KI-Denkschritt (Anteil 100 %). Ohne Aufdecken (`reveal_ms`) bleiben die Zählungen gleich.
+
 **Tabelle E – Kontrolle Seed 3 ohne `revealAll` und gestörter Lauf Seed 3 (Lauf 3).**
 
 | Lauf | Sim Mittel | Sim p95 | Sim p99 | Sim Max | Sim >16,7 | >16,7 ohne Denkschritt | Stadt Mittel | Nebel ges. Mittel | Nebel T0/T1/T2/T3 Mittel | Nebel Max | Aufdecken Mittel/Max | Rest Mittel | Rest Max | KI Mittel/Max |

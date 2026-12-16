@@ -47,7 +47,6 @@ URL-Parameter, Smoke-Varianten, Prüfsummen und Prüftests: `docs/testen.md`.
   „Test“), zuerst das reparieren: Wer auf Rot weiterbaut, erbt es, und der Deploy bleibt aus.
 - **Versionen und Cache** vergibt nur `npm run release` (Regel 6, 7): Jedes Paket legt seinen Eintrag als Datei nach `docs/changes/`.
   Beim Zusammenführen: `git pull origin main`, `npm run release`, `npm test`, committen, nach `main` pushen.
-  Hauptversion nur auf Daniels Auftrag: `npm run release -- --major` (erster Eintrag v6.0, weitere zählen weiter).
 - **Vor dem Plan messen:** Annahmen über das Spiel (wie oft, wie weit, ob die KI etwas tut) vorher an echten Seeds prüfen,
   KI gegen KI: Wirtschaft mit `npm run econ`, sonst ein kurzes Skript (`new Game({ seed, … })`).
 

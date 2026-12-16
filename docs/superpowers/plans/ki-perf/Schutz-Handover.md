@@ -34,7 +34,8 @@ Ergänzung (Sicherung): eigener Branch `perf/schutz`, Commit je Teilschritt, reg
       V8-CPU-Profil `aiCity`; Übertragungsgrößen (Abschnitt 4 im Bericht).
 - [x] Bericht `Grenzen.md` mit allen Aufgaben 1–10, Empfehlung, Modulgrenzen, Risiken (Commit `0cea0338`).
 - [x] Messhilfen eingecheckt unter `docs/superpowers/plans/ki-perf/grenzen-skripte/` (vorher nur im Scratch-Ordner).
-- [x] Branch `perf/schutz`, diese Übergabedatei, erster Push.
+- [x] Branch `perf/schutz`, diese Übergabedatei, erster Push (nach `npm test` grün).
+- [x] Zählskript für Transport-Neuaufbauten vorbereitet (`grenzen-skripte/trcount.mjs` mit Lade-Haken `trcount-hook.mjs`), noch nicht ausgewertet.
 
 ## 3. Offene Teilschritte
 
@@ -78,10 +79,8 @@ Werkzeug des Spiels entsteht; sie importieren `js/` relativ innerhalb des Reposi
 | Wann | Befehl | Ergebnis |
 |---|---|---|
 | nach Bericht (Branch `perf/grenzen`) | `npm run test:quick` | 45/45 grün |
-| vor erstem Push (`perf/schutz`) | `npm run test:quick`, `npm test` | siehe Abschnitt 6a (wird nach dem Lauf eingetragen) |
-
-### 6a. Lauf vor dem ersten Push
-(wird ergänzt)
+| vor erstem Push (`perf/schutz`, Commit `1244be5d`) | `npm run test:quick` | 45/45 grün |
+| vor erstem Push (`perf/schutz`, Commit `1244be5d`) | `npm test` (alle, auch [langsam]) | 1541 Tests, 1541 bestanden, 0 fehlgeschlagen, 0 übersprungen, Exit 0 |
 
 ## 7. Bekannte Fehler und offene Probleme (Befunde, nicht behoben)
 

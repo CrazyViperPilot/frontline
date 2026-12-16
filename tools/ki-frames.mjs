@@ -21,22 +21,75 @@
 import { writeFile, mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { openGame } from './smoke.mjs';
+import { openGame, serve, DEVICES } from './smoke.mjs';
+import { createRequire } from 'node:module';
 
-const SOFTWARE_GL_RE = /SwiftShader|llvmpipe|Softpipe|Software|Subzero|Mesa OffScreen|Basic Render Driver/i;
+export const SOFTWARE_GL_RE = /SwiftShader|llvmpipe|Softpipe|Software|Subzero|Mesa OffScreen|Basic Render Driver/i;
+
+/** Playwright laden (lokales Paket oder über NODE_PATH/global). */
+async function loadPlaywright() {
+  try {
+    return await import('playwright');
+  } catch {
+    return createRequire(import.meta.url)('playwright');
+  }
+}
+
+/**
+ * Spiel mit Hardware-GPU öffnen: eigenes Fenster (headed) mit D3D11-ANGLE, damit der Browser die echte Grafikkarte nutzt.
+ * Gleiche Schnittstelle wie openGame aus tools/smoke.mjs ({ page, browser, errors, run, close }).
+ * start=false: im Startmenü bleiben (?stress= spult direkt vor).
+ */
+async function openGameHw({ seed = 7, query = '', start = false, device = 'desktop' } = {}) {
+  const { chromium, devices } = await loadPlaywright();
+  const { srv, port } = await serve();
+  const browser = await chromium.launch({
+    headless: false,
+    args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-gpu-rasterization'],
+  });
+  let ctx = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 };
+  if (DEVICES[device]) {
+    const { defaultBrowserType, ...d } = typeof DEVICES[device] === 'string' ? devices[DEVICES[device]] : DEVICES[device];
+    ctx = d;
+  }
+  const page = await (await browser.newContext(ctx)).newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(`Seite: ${e.message}`));
+  page.on('console', (m) => {
+    if (m.type() === 'error' && !/ERR_(TUNNEL|NAME|INTERNET|PROXY|CONNECTION)/.test(m.text())) errors.push(`Konsole: ${m.text()}`);
+  });
+  const cls = /(^|&)device=/.test(query) ? '' : `&device=${device}`;
+  await page.goto(`http://127.0.0.1:${port}/?debug=1&seed=${seed}${cls}${query ? '&' + query : ''}`);
+  await page.waitForTimeout(1000);
+  if (start) {
+    await page.click('button.primary', { timeout: 15000 });
+    await page.waitForFunction(() => window.__frontline?.session()?.game);
+    await page.waitForTimeout(1500);
+  }
+  return {
+    page,
+    browser,
+    errors,
+    run: (fn, arg) => page.evaluate(fn, arg),
+    close: async () => {
+      await browser.close();
+      srv.close();
+    },
+  };
+}
 
 /** Zahl mit d Nachkommastellen, deutsch (Komma). */
 const fmt = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d).replace('.', ',') : '–');
 
 /** Perzentil (0..1) aus einer aufsteigend sortierten Zahlenliste. */
-function pct(sorted, p) {
+export function pct(sorted, p) {
   if (!sorted.length) return 0;
   const idx = Math.min(sorted.length - 1, Math.max(0, Math.floor((sorted.length - 1) * p)));
   return sorted[idx];
 }
 
 /** Grundstatistik (n, mean, p50, p95, p99, max, sum) für eine Zahlenreihe. */
-function statsOf(values) {
+export function statsOf(values) {
   const n = values.length;
   if (!n) return { n: 0, mean: 0, p50: 0, p95: 0, p99: 0, max: 0, sum: 0 };
   let sum = 0;
@@ -84,6 +137,7 @@ export function parseArgs(argv) {
     gc: !has('no-gc'),
     json: get('json', null),
     timeoutSec: Math.max(60, Number(get('timeout', '300')) || 300),
+    launch: get('launch', 'hw'),
     quiet: has('quiet'),
   };
 }
@@ -1145,7 +1199,9 @@ async function runSingle(seed, runIndex, opts) {
   if (opts.detail) q.push(`detail=${opts.detail}`);
   if (opts.shadows) q.push(`shadows=${opts.shadows}`);
   const tLaunch = Date.now();
-  const g = await openGame({ seed, query: q.join('&'), start: false, device: opts.device, out: '.smoke/ki-frames' });
+  const g = opts.launch === 'default'
+    ? await openGame({ seed, query: q.join('&'), start: false, device: opts.device, out: '.smoke/ki-frames' })
+    : await openGameHw({ seed, query: q.join('&'), start: false, device: opts.device });
   try {
     await g.page.waitForFunction(() => window.__frontline?.session()?.stress, null, { timeout: opts.timeoutSec * 1000 });
     const stressReadySec = (Date.now() - tLaunch) / 1000;

@@ -8,6 +8,7 @@
 // und die ausgegebenen Zeilen in REF unten ersetzen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { Game } from '../js/game/game.js';
 import { AI } from '../js/ai/ai.js';
 import { CITY } from '../js/data/city.js';
@@ -109,6 +110,26 @@ test('Aufzeichner erkennt Abweichungen: gleicher Lauf gleich, ein Zufallszug ode
   const m = play((ais) => (ais[1].memo.probe = 1e9)); // Sperre bis weit nach Spielende: prune lässt sie stehen
   const dm = firstDiff(m.thinks, a.thinks);
   assert.ok(dm && dm.a[0] > STEPS(6) && dm.a[1] === 1, 'Gedächtniswert: Abweichung im nächsten Denkschritt von Team 1');
+});
+
+test('Aufzeichner verändert das Spiel nicht: mit und ohne Aufzeichnung dieselbe stateSum, derselbe Zufall, dasselbe Gedächtnis', () => {
+  const play = (record) => {
+    const { game, ais } = start({ seed: 7, diffs: ['normal', 'hard'] });
+    if (!record) rec.log = null; // Hüllen rufen dann nur das Original
+    run(game, ais, STEPS(10));
+    rec.log = null;
+    return [stateSum(game), ais.map((a) => a.rng.getState()), game.rng.getState(), ais.map(memoryDigest)];
+  };
+  const withLog = play(true);
+  assert.deepEqual(play(false), withLog);
+  // Gegenprobe ganz ohne Hüllen: derselbe Lauf in einem eigenen Prozess, der kiablaufhelp.js nicht lädt
+  const code = `import { Game } from './js/game/game.js'; import { AI } from './js/ai/ai.js'; import { stateSum } from './js/game/replay.js';
+    const game = new Game(${JSON.stringify({ seed: 7, ...ALL })}); const ais = [new AI(game, 0, 'normal'), new AI(game, 1, 'hard')];
+    for (let i = 0; i < ${STEPS(10)}; i++) { for (const a of ais) a.update(${DT}); game.update(${DT}); }
+    console.log(JSON.stringify([stateSum(game), ais.map((a) => a.rng.getState()), game.rng.getState()]));`;
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout), withLog.slice(0, 3), 'ohne Hüllen dieselbe stateSum und derselbe Zufall');
 });
 
 // ---- Speichern und Laden an Takt-Grenzen ----------------------------------------------------------------------------------

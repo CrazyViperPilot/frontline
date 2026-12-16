@@ -180,6 +180,7 @@ function newTransport(c) {
     cap: new Float32Array(n),
     lanes: new Uint8Array(n),
     list: new Int32Array(0), // Straßenzellen mit Kapazität
+    listBuf: new Int32Array(n), // Arbeitsliste für Straßenindizes beim Neuaufbau
     active: new Int32Array(n), // Straßenzellen mit Last oder Stau (die ersten nActive), nur sie rechnet der Schritt
     nActive: 0,
     on: new Uint8Array(n), // 1 = Zelle steht in active
@@ -232,38 +233,63 @@ function build(game, c, tr) {
   const n = c.cols * c.rows;
   const capRoad = CITY.transport.cap;
   const capMap = CITY.transport.mapCap;
-  let count = 0;
-  tr.nActive = 0;
-  // Mehrspurig (seit v5.38): parallele Straßen bilden ein Band, Kapazität × Spuren je Richtung (CITY.transport.maxLanes)
   const lanes = tr.lanes;
   const kind = c.kind;
   const mapRoads = c.mapRoads;
+  const cap = tr.cap;
+  const factor = tr.factor;
+  const load = tr.load;
+  const on = tr.on;
+  const active = tr.active;
+  const listBuf = tr.listBuf;
   const ROAD = KIND_ID.road;
+  let count = 0;
+  // Straßenmaske und geordnete Straßenliste in einem Durchlauf; Nicht-Straßen nur bei Bedarf bereinigen
   if (mapRoads) {
-    for (let i = 0; i < n; i++) lanes[i] = kind[i] === ROAD || mapRoads[i] ? 1 : 0;
-  } else {
-    for (let i = 0; i < n; i++) lanes[i] = kind[i] === ROAD ? 1 : 0;
-  }
-  laneGrid(c.cols, c.rows, lanes, CITY.transport.maxLanes, { lanesOnly: true, out: lanes });
-  for (let i = 0; i < n; i++) {
-    const own = kind[i] === ROAD;
-    tr.cap[i] = (own ? capRoad : mapRoads?.[i] ? capMap : 0) * (lanes[i] || 1);
-    if (tr.cap[i] > 0) {
-      count++;
-      // Liste der Zellen mit Last oder Stau neu (auch nach dem Laden eines Spielstands: Stau-Faktor < 1)
-      if (tr.on[i] || tr.factor[i] < 1) {
-        tr.on[i] = 1;
-        tr.active[tr.nActive++] = i;
+    for (let i = 0; i < n; i++) {
+      if (kind[i] === ROAD || mapRoads[i]) {
+        lanes[i] = 1;
+        listBuf[count++] = i;
+      } else {
+        lanes[i] = 0;
+        if (cap[i] || on[i] || factor[i] !== 1 || load[i]) {
+          cap[i] = 0;
+          factor[i] = 1; // keine Straße (mehr): frei
+          load[i] = 0;
+          on[i] = 0;
+        }
       }
-    } else {
-      tr.factor[i] = 1; // keine Straße (mehr): frei
-      tr.load[i] = 0;
-      tr.on[i] = 0;
+    }
+  } else {
+    for (let i = 0; i < n; i++) {
+      if (kind[i] === ROAD) {
+        lanes[i] = 1;
+        listBuf[count++] = i;
+      } else {
+        lanes[i] = 0;
+        if (cap[i] || on[i] || factor[i] !== 1 || load[i]) {
+          cap[i] = 0;
+          factor[i] = 1; // keine Straße (mehr): frei
+          load[i] = 0;
+          on[i] = 0;
+        }
+      }
     }
   }
-  tr.list = new Int32Array(count);
-  let m = 0;
-  for (let i = 0; i < n; i++) if (tr.cap[i] > 0) tr.list[m++] = i;
+  // Mehrspurig (seit v5.38): parallele Straßen bilden ein Band, Kapazität × Spuren je Richtung (CITY.transport.maxLanes)
+  laneGrid(c.cols, c.rows, lanes, CITY.transport.maxLanes, { lanesOnly: true, out: lanes });
+  let nActive = 0;
+  for (let k = 0; k < count; k++) {
+    const i = listBuf[k];
+    cap[i] = (kind[i] === ROAD ? capRoad : capMap) * (lanes[i] || 1);
+    // Liste der Zellen mit Last oder Stau neu (auch nach dem Laden eines Spielstands: Stau-Faktor < 1)
+    if (on[i] || factor[i] < 1) {
+      on[i] = 1;
+      active[nActive++] = i;
+    }
+  }
+  tr.nActive = nActive;
+  tr.list = listBuf.slice(0, count);
 
   // Quellen: fertige Gebäude (Anker), Wohnen nur bewohnt (Stufe ≥ 1, nicht geflohen)
   const res = [];

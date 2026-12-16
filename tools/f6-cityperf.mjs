@@ -1,5 +1,5 @@
 // Messwerkzeug Stadt-KI-Spitzen (Plan frontline6immersion, Paket CITYPERF): welche KI-Schritte kosten mehr als ein Bild (16,7 ms)
-// und welche Funktion in der Stadt-KI verursacht das? Nur Node, kein Bild. Zeiten sind CPU-Zeiten dieses Rechners.
+// und welche Funktion in der Stadt-KI verursacht das? Nur Node, kein Bild. Zeiten sind Laufzeiten auf diesem Rechner.
 //   spitzen  Seed, Minuten, Modus: je Schritt Spielzeit und je KI die Zeit; Liste der KI-Schritte über der Grenze
 //   profil   wie spitzen, aber jeder Schritt mit einer KI über der Grenze wird beim zweiten Lauf mit dem CPU-Profil von V8
 //            gemessen und die Zeit je Funktion (einschließlich Aufrufe) summiert
@@ -26,11 +26,11 @@ const mode = arg('mode', 'natur');
 const limit = Number(arg('limit', 16.7));
 
 function makeGame() {
-  // natur: wie im Startmenü (Eroberung, 4 KIs, Fluss, Forschung, Baugebiet); duell: klassisch, 2 KIs
+  // Historischer Aufbau: Eroberung mit vier Teams; duell: klassisch mit zwei Teams.
   const g = mode === 'duell'
     ? new Game({ seed, river: true, research: true, buildRules: true })
     : new Game({ seed, conquest: true, players: 4, river: true, research: true, buildRules: true });
-  // drei: wie im Spiel mit Spieler Blau (Team 0 ohne KI, drei KIs Rot, Grün, Gelb); sonst denkt jedes Team (wie f6-simbench)
+  // drei: Team 0 bleibt ohne KI (inaktiver Spieler); sonst denkt jedes Team wie in f6-simbench natur.
   const ais = g.teams.map((_, t) => (mode === 'drei' && t === 0 ? null : new AI(g, t, 'normal'))).filter(Boolean);
   return { g, ais };
 }

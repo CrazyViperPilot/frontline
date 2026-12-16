@@ -7,7 +7,7 @@ import { laneGrid } from './roads.js';
 import { CITY } from '../data/city.js';
 import { WORKS, WORKPLACE_KINDS, KINDS, KIND_ID } from '../data/citykinds.js'; // Arbeitsstätten mit Pendlerweg: alle Arten mit Arbeitsplätzen
 import { GOODS } from '../data/goods.js';
-import { isPart, accessCells, mainAccess, cellsOf, anchorOf, nbrsOf, atEdge, stationLinked, depotCell, isHall } from './city/cells.js';
+import { isPart, accessCells, mainAccess, cellsOf, anchorOf, nbrsOf, atEdge, stationLinked, depotCell } from './city/cells.js';
 import { gridBfs } from './city/gridbfs.js';
 export { mainAccess }; // liegt seit dem Paket „Straßen“ in cells.js (Anschlusspflicht des Baugebiets)
 
@@ -30,11 +30,28 @@ const FREE_EPS = 1e-4;
 /** Gruppen der Breitensuche-Felder, die transportOf anlegt. */
 const GROUPS = ['imp', 'res', 'main', 'hall']; // imp: Einfuhrpunkte (Paket „Import“); hall: angeschlossene Lagerhallen (Ausbildung)
 
+/** Schnelle numerische Art-Tabellen je Zellenart-ID (keine String-Suche in build). */
+const kindFlags = (keys) => {
+  const m = new Uint8Array(KINDS.length + 1);
+  for (const k of keys) m[KIND_ID[k]] = 1;
+  return m;
+};
+const IS_PRODUCT = kindFlags(PRODUCT_KINDS);
+const IS_WORKPLACE = kindFlags(WORKPLACE_KINDS);
+const IS_SHOP = kindFlags(['com', 'market']);
+const IS_AIR_DEPOT = kindFlags(['ktank', 'mdepot']);
 /** Ausbildungsgebäude der Stadt (CITY.produces: Kaserne, Fabrikhalle, Heliport, Stellplatz), versorgt über ihren Weg zum Lager (Paket „Straßen“). */
-const TRAINERS = new Set(Object.keys(CITY.produces).map((k) => KIND_ID[k]));
+const IS_TRAINER = kindFlags(Object.keys(CITY.produces));
 /** Flugplatz-Bauten, die ohne Straße auskommen (Paket „Fliegerhorst-Anschluss“): Stellplatz (über die Bahn) und Heliport (über Rollfeld).
  *  Sie werden versorgt, wenn ein Kerosintank oder Munitionslager mit Straßenweg im Umkreis steht (fedNearby). */
-const AIRFIELD_TRAINERS = new Set(['stand', 'heliport'].map((k) => KIND_ID[k]));
+const IS_AIRFIELD_TRAINER = kindFlags(['stand', 'heliport']);
+const NEED_ACCESS = new Uint8Array(KINDS.length + 1);
+for (let id = 1; id <= KINDS.length; id++) {
+  if (IS_PRODUCT[id] || IS_WORKPLACE[id] || IS_SHOP[id] || IS_AIR_DEPOT[id] || IS_TRAINER[id]) NEED_ACCESS[id] = 1;
+}
+const STATION_ID = KIND_ID.station;
+const RES_ID = KIND_ID.res;
+const DEPOT_ID = KIND_ID.depot;
 
 /**
  * Breitensuche von mehreren Startzellen (Quellen) aus über Straßenzellen (cap > 0), höchstens CITY.transport.maxDist Schritte.
@@ -206,9 +223,9 @@ function adjacentOwners(c, a, owners) {
  * Weg vom Gebäude a zum nächsten Ziel der Gruppe; ohne Weg { to: null, path: null, dist: 0 }. Grenzt ein Zielwerk der Gruppe direkt
  * an (`adj`, Anker sortiert), ist das erste davon das Ziel, mit leerem Weg (dist 0).
  */
-function routeOf(c, tr, a, group, adj = []) {
+function routeOf(c, tr, a, group, adj = [], starts = accessCells(c, a)) {
   if (adj.length) return { to: adj[0], path: NO_PATH, dist: 0 };
-  const hit = pathFrom(tr.fields[group], accessCells(c, a));
+  const hit = pathFrom(tr.fields[group], starts);
   if (!hit) return { to: null, path: null, dist: 0 };
   return { to: hit.owner === MAIN ? 'main' : hit.owner, path: hit.path, dist: hit.path.length };
 }
@@ -229,7 +246,7 @@ function fedNearby(c, a, depot) {
 }
 
 /** Berechnet Wege, Pendler und Stau-Puffer neu (Aufruf aus transportOf). */
-function build(game, c, tr) {
+function build(game, c, tr, main) {
   const n = c.cols * c.rows;
   const capRoad = CITY.transport.cap;
   const capMap = CITY.transport.mapCap;
@@ -296,23 +313,39 @@ function build(game, c, tr) {
   const anchors = []; // fertige Gebäude (Anker)
   const stations = []; // Güterbahnhöfe mit Gleis zum Kartenrand (Paket „Import“)
   const imp = []; // Einfuhrpunkte: eigene Straßen am Kartenrand und Straßen an angeschlossenen Güterbahnhöfen
+  let preAccess = null; // nur für Anker, deren Anschlüsse schon vor der Hauptschleife bestimmt wurden (Bahnhöfe, Außenlager)
   for (const i of c.list) {
-    if (c.kind[i] === ROAD && atEdge(c, i)) imp.push({ cells: [i], owner: EDGE });
+    const id = kind[i];
+    if (id === ROAD && atEdge(c, i)) imp.push({ cells: [i], owner: EDGE });
     if (isPart(c, i) || !c.level[i]) continue;
-    const k = KINDS[c.kind[i] - 1];
-    if (k === 'station' && stationLinked(c, i)) {
+    if (id === STATION_ID && stationLinked(c, i)) {
+      const cells = accessCells(c, i);
       stations.push(i);
-      imp.push({ cells: accessCells(c, i), owner: i });
+      imp.push({ cells, owner: i });
+      if (!preAccess) preAccess = new Map();
+      preAccess.set(i, cells);
     }
     anchors.push(i);
-    if (k === 'res' && c.flee[i] === 0) res.push({ cells: accessCells(c, i), owner: i });
+    if (id === RES_ID && c.flee[i] === 0) res.push({ cells: accessCells(c, i), owner: i });
   }
-  nearestField(c, res, tr.cap, tr.fields.res);
-  nearestField(c, imp, tr.cap, tr.fields.imp);
-  nearestField(c, [{ cells: mainAccess(game, c), owner: MAIN }], tr.cap, tr.fields.main);
+  nearestField(c, res, cap, tr.fields.res);
+  nearestField(c, imp, cap, tr.fields.imp);
+  nearestField(c, [{ cells: mainAccess(game, c), owner: MAIN }], cap, tr.fields.main);
   // Lagerhallen mit Straßenweg zum Lager (Paket „Ausbildung an der Lagerhalle“): Quelle für die Versorgung der Ausbildung
-  const halls = anchors.filter((a) => isHall(c, a) && pathFrom(tr.fields.main, accessCells(c, a)));
-  nearestField(c, halls.map((a) => ({ cells: accessCells(c, a), owner: a })), tr.cap, tr.fields.hall);
+  const halls = [];
+  const hallSources = [];
+  for (const a of anchors) {
+    if (kind[a] === DEPOT_ID && a !== main) {
+      const cells = accessCells(c, a);
+      if (!preAccess) preAccess = new Map();
+      preAccess.set(a, cells);
+      if (pathFrom(tr.fields.main, cells)) {
+        halls.push(a);
+        hallSources.push({ cells, owner: a });
+      }
+    }
+  }
+  nearestField(c, hallSources, cap, tr.fields.hall);
 
   const routes = new Map();
   const imports = new Map();
@@ -323,34 +356,37 @@ function build(game, c, tr) {
   const supply = new Map();
   const supplyHall = new Set();
   for (const a of anchors) {
-    const k = KINDS[c.kind[a] - 1];
-    if (PRODUCT_KINDS.includes(k)) {
-      routes.set(a, routeOf(c, tr, a, 'main'));
+    const id = kind[a];
+    const isOuter = id === DEPOT_ID && a !== main;
+    if (!NEED_ACCESS[id] && !isOuter) continue;
+    const starts = preAccess?.get(a) ?? accessCells(c, a);
+    if (IS_PRODUCT[id]) {
+      routes.set(a, routeOf(c, tr, a, 'main', [], starts));
       // Einfuhr (Paket „Import“): ein Güterbahnhof direkt daneben liefert ohne Straße (Weg der Länge 0), sonst der nächste
       // Einfuhrpunkt über die Straße; ohne Weg null (das Werk bekommt nichts)
       const adj = adjacentOwners(c, a, stations);
       if (adj.length) imports.set(a, { from: adj[0], path: NO_PATH, dist: 0 });
       else {
-        const hit = pathFrom(tr.fields.imp, accessCells(c, a));
+        const hit = pathFrom(tr.fields.imp, starts);
         imports.set(a, hit ? { from: hit.owner === EDGE ? 'edge' : hit.owner, path: hit.path, dist: hit.path.length } : null);
       }
     }
-    if (WORKPLACE_KINDS.includes(k)) commute.set(a, pathFrom(tr.fields.res, accessCells(c, a))?.path ?? null);
-    if (k === 'com' || k === 'market') shop.set(a, pathFrom(tr.fields.main, accessCells(c, a))?.path ?? null);
-    if (isHall(c, a)) store.set(a, pathFrom(tr.fields.main, accessCells(c, a))?.path ?? null); // Außenlager: Zulauf vom Hauptlager (Pakete „Lagerhalle“, „Ein Lagertyp“)
-    if (k === 'ktank' || k === 'mdepot') depot.set(a, pathFrom(tr.fields.main, accessCells(c, a))?.path ?? null); // Fliegerhorst (seit v5.35); nur über Straßen (Paket „Fliegerhorst-Anschluss“)
-    if (TRAINERS.has(c.kind[a])) {
+    if (IS_WORKPLACE[id]) commute.set(a, pathFrom(tr.fields.res, starts)?.path ?? null);
+    if (IS_SHOP[id]) shop.set(a, pathFrom(tr.fields.main, starts)?.path ?? null);
+    if (isOuter) store.set(a, pathFrom(tr.fields.main, starts)?.path ?? null); // Außenlager: Zulauf vom Hauptlager (Pakete „Lagerhalle“, „Ein Lagertyp“)
+    if (IS_AIR_DEPOT[id]) depot.set(a, pathFrom(tr.fields.main, starts)?.path ?? null); // Fliegerhorst (seit v5.35); nur über Straßen (Paket „Fliegerhorst-Anschluss“)
+    if (IS_TRAINER[id]) {
       // Ausbildung (Paket „Straßen“): Weg zum Lager; seit Paket „Ausbildung an der Lagerhalle“ der kürzere zum Lager oder zu einer
       // angeschlossenen Lagerhalle (sie bringt das Material näher an die Front)
-      const toMain = pathFrom(tr.fields.main, accessCells(c, a))?.path ?? null;
-      const toHall = halls.length ? pathFrom(tr.fields.hall, accessCells(c, a))?.path ?? null : null;
+      const toMain = pathFrom(tr.fields.main, starts)?.path ?? null;
+      const toHall = halls.length ? pathFrom(tr.fields.hall, starts)?.path ?? null : null;
       const hall = !!toHall && (!toMain || toHall.length < toMain.length);
       supply.set(a, hall ? toHall : toMain);
       if (hall) supplyHall.add(a);
     }
   }
   // Stellplatz und Heliport ohne Straßenweg: versorgt über einen Kerosintank oder Munitionslager mit Straßenweg im Umkreis (Weg 0, keine Last)
-  for (const a of anchors) if (AIRFIELD_TRAINERS.has(c.kind[a]) && supply.get(a) == null && fedNearby(c, a, depot)) supply.set(a, NO_PATH);
+  for (const a of anchors) if (IS_AIRFIELD_TRAINER[kind[a]] && supply.get(a) == null && fedNearby(c, a, depot)) supply.set(a, NO_PATH);
   tr.routes = routes;
   tr.imports = imports;
   tr.stations = stations;
@@ -389,7 +425,7 @@ export function transportOf(game, c) {
   }
   const fresh = st.built && st.ver === c.ver && st.main === main && st.mapRoads === c.mapRoads;
   if (!fresh) {
-    build(game, c, st.tr);
+    build(game, c, st.tr, main);
     st.built = true;
     st.ver = c.ver;
     st.main = main;

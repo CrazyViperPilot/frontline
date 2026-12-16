@@ -6,7 +6,7 @@ Sichtberechnung (Nebel, `js/game/fog.js`) und `game.update` analysieren: Kosten,
 
 ## Aktueller Stand
 
-- Phase 1 abgeschlossen: Codeanalyse, Profilwerkzeug `tools/sicht-prof.mjs`, Test `test/sicht-gleich.test.js`, Bericht `docs/superpowers/plans/ki-perf/Sicht.md` (Commit `c995a32e`).
+- Phase 1 abgeschlossen: Codeanalyse, Profilwerkzeug `tools/sicht-prof.mjs`, Test `test/sicht-gleich.test.js`, Bericht `docs/superpowers/plans/ki-perf/Sicht.md` (Commit `6222b8a1`).
 - Branch `perf/sicht` von `origin/perf/takt` (`b9b271c1`), Worktree `../frontline-sicht`.
 - Phase 2 wartet auf ausdrückliche Freigabe durch Daniel.
 

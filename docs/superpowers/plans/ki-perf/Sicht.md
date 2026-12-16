@@ -1,6 +1,6 @@
 # Sicht – Sichtberechnung (Nebel) und game.update
 
-Paket SICHT, Branch `perf/sicht` (Basis `perf/takt`, Ausgangsrevision `b9b271c1`). Phase-1-Commit `c995a32e` (Werkzeug, Test, Bericht). Keine Änderung in `js/`, `sw.js` oder bestehenden Werkzeugen.
+Paket SICHT, Branch `perf/sicht` (Basis `perf/takt`, Ausgangsrevision `b9b271c1`). Phase-1-Commit `6222b8a1` (Werkzeug, Test, Bericht). Keine Änderung in `js/`, `sw.js` oder bestehenden Werkzeugen.
 
 ## Umgebung
 

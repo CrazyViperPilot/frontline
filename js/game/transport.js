@@ -7,7 +7,7 @@ import { laneGrid } from './roads.js';
 import { CITY } from '../data/city.js';
 import { WORKS, WORKPLACE_KINDS, KINDS, KIND_ID } from '../data/citykinds.js'; // Arbeitsstätten mit Pendlerweg: alle Arten mit Arbeitsplätzen
 import { GOODS } from '../data/goods.js';
-import { isPart, accessCells, mainAccess, cellsOf, anchorOf, nbrsOf, atEdge, stationLinked, depotCell } from './city/cells.js';
+import { isPart, accessCells, mainAccess, cellsOf, anchorOf, atEdge, stationLinked, depotCell } from './city/cells.js';
 import { gridBfs } from './city/gridbfs.js';
 export { mainAccess }; // liegt seit dem Paket „Straßen“ in cells.js (Anschlusspflicht des Baugebiets)
 
@@ -78,27 +78,40 @@ function nearestField(c, sources, cap, out = null) {
 }
 
 /**
- * Kürzester Weg von einer der Zellen `starts` (Anschluss des Gebäudes) zu seinem Ziel im Feld. Liefert { path, owner } mit path als
- * Int32Array der Straßenzellen (erste = Start, letzte = Ziel-Anschluss), oder null, wenn keine Start-Zelle das Feld erreicht.
+ * Kürzester erreichbarer Anschluss aus `starts` (bei Gleichstand gewinnt der erste Anschluss). Liefert den Zellindex oder -1.
  */
-function pathFrom(field, starts) {
+function bestStart(field, starts) {
+  const dist = field.dist;
   let best = -1;
   let bd = Infinity;
-  for (const s of starts) {
-    const d = field.dist[s];
+  for (let k = 0; k < starts.length; k++) {
+    const s = starts[k];
+    const d = dist[s];
     if (d >= 0 && d < bd) {
       bd = d;
       best = s;
     }
   }
-  if (best < 0) return null;
-  const path = new Int32Array(bd + 1);
-  let i = best;
-  for (let k = 0; k <= bd; k++) {
+  return best;
+}
+
+/** Materialisiert den Weg ab Startzelle `start` als Int32Array (erste = Start, letzte = Ziel-Anschluss). */
+function materializePath(field, start) {
+  const d = field.dist[start];
+  const path = new Int32Array(d + 1);
+  const prev = field.prev;
+  let i = start;
+  for (let k = 0; k <= d; k++) {
     path[k] = i;
-    i = field.prev[i];
+    i = prev[i];
   }
-  return { path, owner: field.owner[best] };
+  return path;
+}
+
+/** Kürzester Weg ab `starts` als Int32Array oder null, ohne Zwischenobjekt. */
+function pathOnly(field, starts) {
+  const best = bestStart(field, starts);
+  return best < 0 ? null : materializePath(field, best);
 }
 
 /** Wirkung eines Weges: kleinster Stau-Faktor auf ihm (leerer Weg: 1, kein Weg (null): 0, es kommt nichts an). */
@@ -206,28 +219,38 @@ function newTransport(c) {
 }
 
 /**
- * Angrenzende Gebäude von a (Paket „Direkte Lieferung“; seit Paket „Import“: Güterbahnhöfe neben einem Werk): Anker aus `owners`, deren
- * Zellen eine 4er-Nachbarzelle einer Zelle von a haben. Sortiert nach Anker (fest, unabhängig von der Reihenfolge der Suche).
+ * Kleinster angrenzender Anker aus `ownerSet` neben Gebäude `a` (Paket „Direkte Lieferung“ / „Import“: Güterbahnhof neben Werk),
+ * oder -1. Kleinster Anker gewinnt (fest, unabhängig von der Reihenfolge der Suche).
  */
-function adjacentOwners(c, a, owners) {
+function adjacentOwner(c, a, ownerSet) {
+  const cols = c.cols;
+  const rows = c.rows;
+  const kind = c.kind;
   const mine = cellsOf(c, a);
-  const out = [];
-  for (const o of owners) {
-    if (o === a) continue;
-    if (mine.some((j) => nbrsOf(c, j).some((n) => c.kind[n] && anchorOf(c, n) === o))) out.push(o);
+  let best = -1;
+  for (let k = 0; k < mine.length; k++) {
+    const j = mine[k];
+    const q = j % cols;
+    const r = (j - q) / cols;
+    let n;
+    if (q > 0 && kind[(n = j - 1)]) {
+      const o = anchorOf(c, n);
+      if (o !== a && ownerSet.has(o) && (best < 0 || o < best)) best = o;
+    }
+    if (q < cols - 1 && kind[(n = j + 1)]) {
+      const o = anchorOf(c, n);
+      if (o !== a && ownerSet.has(o) && (best < 0 || o < best)) best = o;
+    }
+    if (r > 0 && kind[(n = j - cols)]) {
+      const o = anchorOf(c, n);
+      if (o !== a && ownerSet.has(o) && (best < 0 || o < best)) best = o;
+    }
+    if (r < rows - 1 && kind[(n = j + cols)]) {
+      const o = anchorOf(c, n);
+      if (o !== a && ownerSet.has(o) && (best < 0 || o < best)) best = o;
+    }
   }
-  return out.sort((p, q) => p - q);
-}
-
-/**
- * Weg vom Gebäude a zum nächsten Ziel der Gruppe; ohne Weg { to: null, path: null, dist: 0 }. Grenzt ein Zielwerk der Gruppe direkt
- * an (`adj`, Anker sortiert), ist das erste davon das Ziel, mit leerem Weg (dist 0).
- */
-function routeOf(c, tr, a, group, adj = [], starts = accessCells(c, a)) {
-  if (adj.length) return { to: adj[0], path: NO_PATH, dist: 0 };
-  const hit = pathFrom(tr.fields[group], starts);
-  if (!hit) return { to: null, path: null, dist: 0 };
-  return { to: hit.owner === MAIN ? 'main' : hit.owner, path: hit.path, dist: hit.path.length };
+  return best;
 }
 
 /**
@@ -328,25 +351,35 @@ function build(game, c, tr, main) {
     anchors.push(i);
     if (id === RES_ID && c.flee[i] === 0) res.push({ cells: accessCells(c, i), owner: i });
   }
-  nearestField(c, res, cap, tr.fields.res);
-  nearestField(c, imp, cap, tr.fields.imp);
-  nearestField(c, [{ cells: mainAccess(game, c), owner: MAIN }], cap, tr.fields.main);
+  const resField = tr.fields.res;
+  const impField = tr.fields.imp;
+  const mainField = tr.fields.main;
+  const hallField = tr.fields.hall;
+  nearestField(c, res, cap, resField);
+  nearestField(c, imp, cap, impField);
+  nearestField(c, [{ cells: mainAccess(game, c), owner: MAIN }], cap, mainField);
   // Lagerhallen mit Straßenweg zum Lager (Paket „Ausbildung an der Lagerhalle“): Quelle für die Versorgung der Ausbildung
   const halls = [];
   const hallSources = [];
+  let hallStart = null; // Startzelle je Außenlager aus der Erreichbarkeitsprüfung (erspart doppelte Suche)
   for (const a of anchors) {
     if (kind[a] === DEPOT_ID && a !== main) {
       const cells = accessCells(c, a);
       if (!preAccess) preAccess = new Map();
       preAccess.set(a, cells);
-      if (pathFrom(tr.fields.main, cells)) {
+      const best = bestStart(mainField, cells);
+      if (!hallStart) hallStart = new Map();
+      hallStart.set(a, best);
+      if (best >= 0) {
         halls.push(a);
         hallSources.push({ cells, owner: a });
       }
     }
   }
-  nearestField(c, hallSources, cap, tr.fields.hall);
+  nearestField(c, hallSources, cap, hallField);
 
+  const stationSet = stations.length ? new Set(stations) : null;
+  const hasHalls = halls.length > 0;
   const routes = new Map();
   const imports = new Map();
   const commute = new Map();
@@ -361,28 +394,36 @@ function build(game, c, tr, main) {
     if (!NEED_ACCESS[id] && !isOuter) continue;
     const starts = preAccess?.get(a) ?? accessCells(c, a);
     if (IS_PRODUCT[id]) {
-      routes.set(a, routeOf(c, tr, a, 'main', [], starts));
+      const ms = bestStart(mainField, starts);
+      routes.set(a, ms < 0
+        ? { to: null, path: null, dist: 0 }
+        : { to: mainField.owner[ms] === MAIN ? 'main' : mainField.owner[ms], path: materializePath(mainField, ms), dist: mainField.dist[ms] + 1 });
       // Einfuhr (Paket „Import“): ein Güterbahnhof direkt daneben liefert ohne Straße (Weg der Länge 0), sonst der nächste
       // Einfuhrpunkt über die Straße; ohne Weg null (das Werk bekommt nichts)
-      const adj = adjacentOwners(c, a, stations);
-      if (adj.length) imports.set(a, { from: adj[0], path: NO_PATH, dist: 0 });
+      const adj = stationSet ? adjacentOwner(c, a, stationSet) : -1;
+      if (adj >= 0) imports.set(a, { from: adj, path: NO_PATH, dist: 0 });
       else {
-        const hit = pathFrom(tr.fields.imp, starts);
-        imports.set(a, hit ? { from: hit.owner === EDGE ? 'edge' : hit.owner, path: hit.path, dist: hit.path.length } : null);
+        const is = bestStart(impField, starts);
+        imports.set(a, is < 0
+          ? null
+          : { from: impField.owner[is] === EDGE ? 'edge' : impField.owner[is], path: materializePath(impField, is), dist: impField.dist[is] + 1 });
       }
     }
-    if (IS_WORKPLACE[id]) commute.set(a, pathFrom(tr.fields.res, starts)?.path ?? null);
-    if (IS_SHOP[id]) shop.set(a, pathFrom(tr.fields.main, starts)?.path ?? null);
-    if (isOuter) store.set(a, pathFrom(tr.fields.main, starts)?.path ?? null); // Außenlager: Zulauf vom Hauptlager (Pakete „Lagerhalle“, „Ein Lagertyp“)
-    if (IS_AIR_DEPOT[id]) depot.set(a, pathFrom(tr.fields.main, starts)?.path ?? null); // Fliegerhorst (seit v5.35); nur über Straßen (Paket „Fliegerhorst-Anschluss“)
+    if (IS_WORKPLACE[id]) commute.set(a, pathOnly(resField, starts));
+    if (IS_SHOP[id]) shop.set(a, pathOnly(mainField, starts));
+    if (isOuter) {
+      const hs = hallStart.get(a);
+      store.set(a, hs >= 0 ? materializePath(mainField, hs) : null); // Außenlager: Zulauf vom Hauptlager (Pakete „Lagerhalle“, „Ein Lagertyp“)
+    }
+    if (IS_AIR_DEPOT[id]) depot.set(a, pathOnly(mainField, starts)); // Fliegerhorst (seit v5.35); nur über Straßen (Paket „Fliegerhorst-Anschluss“)
     if (IS_TRAINER[id]) {
       // Ausbildung (Paket „Straßen“): Weg zum Lager; seit Paket „Ausbildung an der Lagerhalle“ der kürzere zum Lager oder zu einer
-      // angeschlossenen Lagerhalle (sie bringt das Material näher an die Front)
-      const toMain = pathFrom(tr.fields.main, starts)?.path ?? null;
-      const toHall = halls.length ? pathFrom(tr.fields.hall, starts)?.path ?? null : null;
-      const hall = !!toHall && (!toMain || toHall.length < toMain.length);
-      supply.set(a, hall ? toHall : toMain);
-      if (hall) supplyHall.add(a);
+      // angeschlossenen Lagerhalle (sie bringt das Material näher an die Front). Nur der gewählte Weg wird materialisiert.
+      const ms = bestStart(mainField, starts);
+      const hs = hasHalls ? bestStart(hallField, starts) : -1;
+      const useHall = hs >= 0 && (ms < 0 || hallField.dist[hs] < mainField.dist[ms]);
+      supply.set(a, useHall ? materializePath(hallField, hs) : ms >= 0 ? materializePath(mainField, ms) : null);
+      if (useHall) supplyHall.add(a);
     }
   }
   // Stellplatz und Heliport ohne Straßenweg: versorgt über einen Kerosintank oder Munitionslager mit Straßenweg im Umkreis (Weg 0, keine Last)

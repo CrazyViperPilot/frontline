@@ -3,6 +3,7 @@
 > Neueste Version oben. Gehört zum PRD ([PRD.md](../PRD.md)). Nicht von Hand bearbeiten: Einträge kommen als Datei nach
 > [docs/changes/](changes/README.md), `npm run release` trägt sie mit Version und Cache-Version hier ein (Regel 7 in [CLAUDE.md](../CLAUDE.md)).
 
+- v5.449: **Ton auf Android wieder hörbar** (§14 „Ton“): Ein Fingertipp weckt den Ton zuverlässig, auch nach dem Wechsel in eine andere App; Chrome auf Android gibt die Geste erst beim Loslassen frei. Cache v450.
 - v5.448: **KI-LKW pendeln nicht mehr an der Hauptstadt** (Befund Geräteprüfung QA): Eine Pendler-Route der KI ab dem Rathaus leitet das Spiel ans Lager um; die KI erkannte ihre Route danach nicht wieder, gab sie alle 2 s neu, und der LKW fuhr zwischen Laden und Losfahren hin und her, ohne zu liefern. Die KI vergleicht jetzt mit den Kennungen im Auftrag. Cache v449.
 - v5.447: **Einheiten zeichnen wieder schnell** (Ansicht 3D, Befund QA): Seit dem Bodenschmutz an Fahrzeugen rechnete jedes Bild für jede Einheit Modell und Schmutzhöhe neu; jetzt nur beim ersten Mal. In der Messszene `stress` (160 Einheiten) sinkt die Rechenzeit der Objekte von rund 50 auf 3 ms je Bild, das Bild bleibt gleich. Cache v448.
 - v5.446: **Offline-Start repariert** (PWA, Befund QA): Der Service Worker wird jetzt auch registriert, wenn das Spiel erst nach dem Laden der Seite fertig ist (Warten auf three.js); vorher blieb er aus, und das Spiel startete ohne Netz nicht. Prüfung im Browser: `node tools/smoke-pwa.mjs`. Cache v448.

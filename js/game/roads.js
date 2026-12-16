@@ -66,6 +66,9 @@ export function createRoads(game) {
   game.roads = { cols, rows, cell: S, kind };
 }
 
+/** Wiederverwendeter Spaltenzähler für senkrechte Straßenläufe im Kapazitätsmodus (Größe = cols). */
+let VRUN = new Uint8Array(0);
+
 /**
  * Mehrspurige Straßen (seit v5.38, Daniels Wunsch „2 Straßenlinien nebeneinander“): Straßenzellen nebeneinander bilden ein Band.
  * isRoad(i) sagt, ob Zelle i Straße ist (oder eine Wahrheitsmaske mit isRoad[i] !== 0). Je Zelle: hl/vl = Länge der
@@ -85,49 +88,82 @@ export function laneGrid(cols, rows, isRoad, maxLanes = CITY.transport.maxLanes,
       return { lanes };
     }
     const cap = maxLanes;
-    let minR = rows;
-    let maxR = -1;
-    let minQ = cols;
-    let maxQ = -1;
-    for (let r = 0; r < rows; r++) {
-      const base = r * cols;
-      for (let q = 0; q < cols; ) {
-        const hit = fn ? isRoad(base + q) : isRoad[base + q];
-        if (!hit) {
-          lanes[base + q] = 0;
-          q++;
-          continue;
-        }
-        let e = q + 1;
-        if (fn) while (e < cols && isRoad(base + e)) e++;
-        else while (e < cols && isRoad[base + e]) e++;
-        const h = e - q;
-        const v = h < cap ? h : cap;
-        for (let k = q; k < e; k++) lanes[base + k] = v;
-        if (r < minR) minR = r;
-        if (r > maxR) maxR = r;
-        if (q < minQ) minQ = q;
-        if (e - 1 > maxQ) maxQ = e - 1;
-        q = e;
-      }
+    let vRun;
+    if (!fn) {
+      if (VRUN.length < cols) VRUN = new Uint8Array(cols);
+      vRun = VRUN;
+      vRun.fill(0, 0, cols);
+    } else {
+      vRun = new Uint8Array(cols);
     }
-    if (maxR >= 0) {
-      for (let q = minQ; q <= maxQ; q++) {
-        for (let r = minR; r <= maxR; ) {
-          if (!lanes[r * cols + q]) {
-            r++;
+    if (fn) {
+      for (let r = 0; r < rows; r++) {
+        const base = r * cols;
+        for (let q = 0; q < cols; ) {
+          if (!isRoad(base + q)) {
+            lanes[base + q] = 0;
+            const v = vRun[q];
+            if (v) {
+              if (v < cap) {
+                for (let k = 1; k <= v; k++) {
+                  const i = base - k * cols + q;
+                  if (v < lanes[i]) lanes[i] = v;
+                }
+              }
+              vRun[q] = 0;
+            }
+            q++;
             continue;
           }
-          let e = r + 1;
-          while (e <= maxR && lanes[e * cols + q]) e++;
-          const v = e - r;
-          if (v < cap) {
-            for (let k = r; k < e; k++) {
-              const i = k * cols + q;
-              if (v < lanes[i]) lanes[i] = v;
-            }
+          let e = q + 1;
+          while (e < cols && isRoad(base + e)) e++;
+          const h = e - q;
+          const hv = h < cap ? h : cap;
+          for (let k = q; k < e; k++) {
+            lanes[base + k] = hv;
+            if (vRun[k] < cap) vRun[k]++;
           }
-          r = e;
+          q = e;
+        }
+      }
+    } else {
+      for (let r = 0; r < rows; r++) {
+        const base = r * cols;
+        for (let q = 0; q < cols; ) {
+          if (!isRoad[base + q]) {
+            lanes[base + q] = 0;
+            const v = vRun[q];
+            if (v) {
+              if (v < cap) {
+                for (let k = 1; k <= v; k++) {
+                  const i = base - k * cols + q;
+                  if (v < lanes[i]) lanes[i] = v;
+                }
+              }
+              vRun[q] = 0;
+            }
+            q++;
+            continue;
+          }
+          let e = q + 1;
+          while (e < cols && isRoad[base + e]) e++;
+          const h = e - q;
+          const hv = h < cap ? h : cap;
+          for (let k = q; k < e; k++) {
+            lanes[base + k] = hv;
+            if (vRun[k] < cap) vRun[k]++;
+          }
+          q = e;
+        }
+      }
+    }
+    const endBase = rows * cols;
+    for (let q = 0; q < cols; q++) {
+      const v = vRun[q];
+      if (v && v < cap) {
+        for (let k = 1; k <= v; k++) {
+          const i = endBase - k * cols + q;
+          if (v < lanes[i]) lanes[i] = v;
         }
       }
     }

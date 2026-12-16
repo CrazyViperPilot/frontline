@@ -1,12 +1,12 @@
 # js/ai/ – Armee-KI (Denkschritt, Bauen, Ausbildung, Logistik, Kampf, Eroberung)
 
 Werte aus `js/data/ai.js` und `BALANCE.difficulty`. Die KI ändert das Spiel nur über `game.issue`, liest sonst nur. Kein DOM.
-Die Stadt-KI liegt in `js/ai/city/` (eigene Datei dort).
 
 - `ai.js` – Klasse `AI`: `update(dt)` denkt im Takt `BALANCE.difficulty.<stufe>.think` (`think()`). `AI`, `snapshot`, `once`
 - `memory.js` – Gedächtnis-Register: `AI_MEMORY`, `CITY_MEMORY`, `STRAT_MEMORY`, `freshMemory`, `migrateMemory`
 - `strategy.js` – Strategie (AISTR) und Persönlichkeit (STYLE): Ziel, `this.prio(k)`, Wellenziel FOB. `strategyMethods`, `stratMemory`, `pickStyle`
 - `cityai.js` – Einstieg der Stadt-KI, Re-Exporte aus `city/`. `cityAiMemory`, `aiCity`, `aiAirport`, `aiRaid`, `aiDefend`
+- `think/sense.js` – Lagebild `sense(game, team, pickupWorks) → { s, corridor }`; `snapshot()` setzt `corridor`
 - `cooldown.js` – Sperrzeiten-Helfer (Tabelle Schlüssel → Spielzeit), keine Imports. `block`, `ready`, `take`, `prune`
 - `army/build.js` – FOB-Fahrzeuge, Verteidigung, Mauer, Festung, Heliport, Brücken, Baufahrzeuge, Funkmast. `buildMethods`
 - `army/produce.js` – Ausbildung (Kaserne, Fabrikhalle, Heliport), Gegenmischung, Forschung, Kommandeur. `produceMethods`
@@ -17,7 +17,7 @@ Die Stadt-KI liegt in `js/ai/city/` (eigene Datei dort).
 - `army/util.js` – gemeinsame Konstanten und Hilfen der Armee-Module. `DEF_RANGE`, `ZONE_FOB_R`, `dist`, `unitVec`
 
 ## Kampfmethoden
-Klammern zählen Zeilen ab Signatur bis einschließlich Schlusszeile. Pfeile zeigen direkte Aufrufe zwischen den neun Modulen.
+Klammern: Zeilen ab Signatur bis Schluss; Pfeile: direkte Aufrufe zwischen Modulen.
 - `army/combat.js` – Armee und Einstieg für `combatMethods`, `airReach`, `needA10`. → waves, retreat, mines
   gatherPoint(8) danger(3) defend(15) rally(11) waveNeed(19) army(148)
 - `army/waves.js` – Formation, Flanke und Überfälle.
@@ -39,7 +39,7 @@ Klammern zählen Zeilen ab Signatur bis einschließlich Schlusszeile. Pfeile zei
   sniperMicro(44) focusFire(72) guardCommander(23)
 
 ## Besonderheiten
-- `combatMethods` bündelt die Methoden in bisheriger Reihenfolge für `Object.assign(AI.prototype, …)`; kein Modul importiert `AI`.
+- `combatMethods` bündelt die Methoden für `Object.assign(AI.prototype, …)`; kein Modul importiert `AI`.
 - `think()`: `snapshot()`, `strategize(s)`, Methoden. Zustand/`restoreMemory()` in `AI` (Register `memory.js`); `bindAi` bindet ans Spiel.
 - `game.mode.aiArmy` wählt `army` oder `conquestArmy`.
 - Konstanten je Feature mit Präfix in `js/data/ai.js` (`WAVE_*`, `AIR_*`, `CQ_*` …);

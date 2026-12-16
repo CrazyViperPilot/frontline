@@ -60,19 +60,58 @@ const DEPOT_ID = KIND_ID.depot;
  */
 function nearestField(c, sources, cap, out = null) {
   const n = c.cols * c.rows;
-  const f = out ?? { dist: new Int32Array(n), prev: new Int32Array(n), owner: new Int32Array(n), queue: new Int32Array(n) };
-  const { owner } = f;
+  const f = out ?? {
+    dist: new Int32Array(n).fill(-1),
+    prev: new Int32Array(n).fill(-1),
+    owner: new Int32Array(n).fill(-1),
+    queue: new Int32Array(n),
+    count: 0,
+    end: -1,
+  };
+  const { dist, prev, owner, queue } = f;
+  const prevCount = f.count ?? 0;
   // Startzellen: alle Straßenzellen der Quellen in deren Reihenfolge (doppelte zählt gridBfs einmal, die erste Quelle gewinnt)
-  const starts = [];
-  for (const s of sources) for (const i of s.cells) if (cap[i] > 0) starts.push(i);
+  let starts = null;
+  for (let s = 0; s < sources.length; s++) {
+    const cells = sources[s].cells;
+    for (let k = 0; k < cells.length; k++) {
+      const i = cells[k];
+      if (cap[i] > 0) {
+        if (!starts) starts = [];
+        starts.push(i);
+      }
+    }
+  }
+  if (!starts) {
+    // Keine erreichbaren Quellen: nur zuvor besuchte Zellen zurücksetzen statt das ganze Raster zu füllen
+    for (let k = 0; k < prevCount; k++) {
+      const i = queue[k];
+      dist[i] = -1;
+      prev[i] = -1;
+      owner[i] = -1;
+    }
+    f.count = 0;
+    f.end = -1;
+    return f;
+  }
+  // Vorherige Besitzer nur auf den zuletzt besuchten Zellen löschen (alle übrigen stehen bereits auf -1)
+  for (let k = 0; k < prevCount; k++) owner[queue[k]] = -1;
   const r = gridBfs(c, starts, (j) => cap[j] > 0, CITY.transport.maxDist, { out: f });
   // Besitzer: Startzellen bekommen die Kennung der ersten Quelle, die sie enthält (rückwärts überschreiben, damit die erste gewinnt;
   // kein Sentinel-Wert, denn Kennungen können negativ sein: MAIN = −1, EDGE = −2). Danach erbt jede Zelle den Besitzer ihres Vorgängers.
-  owner.fill(-1);
-  for (let s = sources.length - 1; s >= 0; s--) for (const i of sources[s].cells) if (cap[i] > 0) owner[i] = sources[s].owner;
+  for (let s = sources.length - 1; s >= 0; s--) {
+    const src = sources[s];
+    const cells = src.cells;
+    const o = src.owner;
+    for (let k = 0; k < cells.length; k++) {
+      const i = cells[k];
+      if (cap[i] > 0) owner[i] = o;
+    }
+  }
   for (let k = 0; k < r.count; k++) {
     const i = r.queue[k];
-    if (r.prev[i] >= 0) owner[i] = owner[r.prev[i]];
+    const p = r.prev[i];
+    if (p >= 0) owner[i] = owner[p];
   }
   return f;
 }
@@ -194,7 +233,16 @@ function newTransport(c) {
   // Stau-Faktor je Zelle: liegt in der Stadt (gespeichert, createTeamCity/migrateCity); fehlt er (Teststädte), eigener Puffer
   const factor = c.congestion?.length === n ? c.congestion : new Float32Array(n).fill(1);
   const fields = {};
-  for (const g of GROUPS) fields[g] = { dist: new Int32Array(n), prev: new Int32Array(n), owner: new Int32Array(n), queue: new Int32Array(n) };
+  for (const g of GROUPS) {
+    fields[g] = {
+      dist: new Int32Array(n).fill(-1),
+      prev: new Int32Array(n).fill(-1),
+      owner: new Int32Array(n).fill(-1),
+      queue: new Int32Array(n),
+      count: 0,
+      end: -1,
+    };
+  }
   return {
     routes: new Map(),
     imports: new Map(), // Paket „Import“: Werk ↔ nächster Einfuhrpunkt

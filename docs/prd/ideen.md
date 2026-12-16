@@ -113,3 +113,13 @@ Ideen von Daniel, die festgehalten, aber **noch nicht umgesetzt** werden. Gebaut
   lassen sich aber noch besser machen. Erst angehen, wenn Frontline 6 fertig ist (nach REL); Ansatzpunkte: `docs/superpowers/specs/frontline6-zoom.md`.
 - **Schwierigkeitsstufen überarbeiten** (2026-12-14, Daniel nach Freigabe von AISTR v5.438): Leicht schlägt Normal in beiden Rollen,
   Schwer läuft ohne Strategieebene (mit ihr schwächer). Stufen neu abstimmen; Messwerte: AISTR-Prüfnachweis im Plan frontline6immersion.
+  QA (2026-12-16, 40 Partien je Paarung): Leicht schlägt Normal 39 von 40 und Schwer 38 von 40; Schwer schlägt Normal 28 von 40.
+- **Seitenvorteil Blau** (2026-12-16, Befund QA, Daniel: als Idee festhalten): Zwischen gleich starken KI-Persönlichkeiten gewinnt Blau
+  rund 70 % der Partien (klassisch 30 min mit Menüschaltern, 150 Partien, `tools/f6-duel.mjs`). Ursache offen (Startlage, Karte, Zone);
+  Messwerte: QA-Prüfnachweis im Plan frontline6immersion.
+- **KI schickt festsitzende Einheiten nicht immer wieder los** (2026-12-16, Befund QA, Daniel: als Idee festhalten): Der Ökonom startet
+  auf manchen Seeds alle 2 s eine Welle mit denselben eingeschlossenen Einheiten (Seed 1: 311 Wellen in 25 min, Seed 5: 120, sonst etwa 10).
+  Vorschlag: Einheiten, die in einer Welle waren und nicht vorankamen, eine Zeit lang nicht neu einplanen (`js/ai/army/waves.js`).
+- **KI-Denkschritt verteilen gegen Ruckeln** (2026-12-16, Daniel bei der Geräteprüfung QA, Desktop): Im Belastungstest (`?stress=1`)
+  ruckelt es ab etwa Spielminute 20, wenn ein KI-Denkschritt (11–25 ms) mit einem Spielschritt (5–9 ms) zusammenfällt. Vorschlag wie
+  Baseline §8.2: die Arbeit eines Denkschritts (Stadt-KI, Lagebild, Armee) auf mehrere Simulationsschritte verteilen; Messwerte im QA-Prüfnachweis.

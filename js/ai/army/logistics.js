@@ -183,7 +183,8 @@ export const logisticsMethods = {
     if (cur) {
       const from = g.getEntity(cur.fromId);
       const to = g.getEntity(cur.toId);
-      const active = o.type === 'route' && o.fromId === cur.fromId && o.toId === cur.toId;
+      // Das Spiel leitet einen Auftrag an das Rathaus ans Lager um (cmdRoute): verglichen wird mit den Kennungen, die der Auftrag wirklich trägt
+      const active = o.type === 'route' && o.fromId === (cur.orderFrom ?? cur.fromId) && o.toId === (cur.orderTo ?? cur.toId);
       if (active && from && to && to.built) {
         const need = (this.wantOf(s, to)[cur.k] - to.store[cur.k]) / this.wantOf(s, to)[cur.k];
         // Quelle Werk (type 'city', kein Lager der FOB): gilt, solange es liefert oder der LKW schon über 50 geladen hat; Quelle FOB wie bisher
@@ -212,7 +213,7 @@ export const logisticsMethods = {
       : g.issue(this.team, { type: 'route', ids: [tr.id], fromId: plan.from.id, toId: plan.to.id, preset: plan.k });
     if (r.ok) {
       const src = plan.work ?? plan.from;
-      this.routes.set(tr.id, { fromId: src.id, toId: plan.to.id, k: plan.k, t0: g.time });
+      this.routes.set(tr.id, { fromId: src.id, toId: plan.to.id, k: plan.k, t0: g.time, orderFrom: tr.order.fromId, orderTo: tr.order.toId });
       taken.add(plan.to.id + plan.k);
     }
   },

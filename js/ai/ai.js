@@ -40,7 +40,7 @@ export class AI {
     this.fobGoal = new Map(); // FOB-Fahrzeug-ID -> { x, y, tries } Ziel, an dem es aufbaut
     this.rallyAt = new Map(); // Gebäude-ID -> zuletzt gesetzter Sammelpunkt
     this.roles = new Map(); // LKW-ID -> 'pend' | 'vers'
-    this.routes = new Map(); // LKW-ID -> { fromId, toId, k, t0 } (Pendler; fromId = Quelle, eine FOB oder ein eigenes Werk, seit v5.70)
+    this.routes = new Map(); // LKW-ID -> { fromId, toId, k, t0, orderFrom, orderTo } (Pendler; fromId = Quelle, eine FOB oder ein eigenes Werk, seit v5.70; orderFrom/orderTo: Kennungen im Auftrag, Rathaus → Lager)
     this.engTarget = new Map(); // Baufahrzeug-ID -> Baustelle, zu der es geschickt wurde
     this.supplyAt = new Map(); // Versorger-ID -> letzter Zielpunkt
     this.memo = {}; // Befehlsschlüssel → Spielzeit, bis zu der once() ihn sperrt (cooldown.js)

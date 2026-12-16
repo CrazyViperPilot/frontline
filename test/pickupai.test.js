@@ -287,3 +287,21 @@ test('KI: eine Route ab Werk wird nach ROUTE_HOLD aufgegeben, wenn das Werk aufh
   ai.managePendler(ai.snapshot(), u, new Set());
   assert.notEqual(u.order.type, 'route', 'nach ROUTE_HOLD aufgegeben');
 });
+
+test('KI: Route ab der Hauptstadt bleibt bestehen, obwohl das Spiel sie ans Lager umleitet (LKW pendelte, QA)', () => {
+  const g = new Game({ seed: 3 });
+  const ai = new AI(g, 0, 'normal');
+  const { main, to } = needyFob(g);
+  main.store.mun = 1000;
+  const depot = g.depotOf(0);
+  assert.ok(depot && depot.id !== main.id, 'Lager ist ein eigenes Gebäude');
+  const u = g.units.find((x) => x.alive && x.team === 0 && x.type === 'truck');
+  ai.pendlerPlan = () => ({ from: main, to, k: 'mun' }); // Plan wie im Spiel: Quelle ist das Rathaus
+  ai.managePendler(ai.snapshot(), u, new Set());
+  assert.equal(u.order.type, 'route');
+  assert.equal(u.order.fromId, depot.id, 'das Spiel lädt am Lager');
+  u.order.phase = 'unload'; // geladen, unterwegs zum Ziel
+  u.order.targetId = to.id;
+  ai.managePendler(ai.snapshot(), u, new Set());
+  assert.equal(u.order.phase, 'unload', 'der nächste Denkschritt schickt den LKW nicht zurück zum Laden');
+});

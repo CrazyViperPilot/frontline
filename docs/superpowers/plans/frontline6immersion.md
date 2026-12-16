@@ -733,6 +733,20 @@ Schwierigkeiten (Seeds 1–20, je Seed beide Seiten, 40 Partien):
 2. **Seitenvorteil Blau** (i): Zwischen gleich starken Persönlichkeiten gewinnt Blau rund 70 % (klassisch 30 min, Menüschalter).
 3. **Ökonom schickt festsitzende Einheiten immer wieder** (STYLE-Punkt, Seeds 1 und 5): 311 und 120 Wellen in 25 min statt etwa 10.
 4. **FOB −25 %** (b): metrics Seeds 3/7/11, Summe 28 → 21, genau an der Grenze.
+5. **Ruckeln nach 10 min im Belastungstest** (Daniel, Desktop mit RTX 4070 Ti Super, `?stress=1&perf=1`): ohne Browser nachgestellt
+   (Seed 7, Eroberung, vier KIs Normal, 30 min). Spielschritt im Mittel 2,7 ms (Minute 5) bis 5,5 ms (Minute 29); einzelne Schritte über
+   16,7 ms, 0–7 je Minute, ab Minute 19 häufiger. Sie entstehen, wenn ein KI-Denkschritt (11–25 ms, alle 2 s je KI; davon nur rund 3 ms
+   in den Armee-Methoden, der Rest in Stadt-KI und Lagebild) mit einem Spielschritt von 5–9 ms zusammenfällt; ein einzelner Ausreißer von
+   223 ms kam im zweiten Lauf nicht wieder (Speicherbereinigung oder Übersetzung). Rechenzeit im Hauptthread, die Grafikkarte hilft nicht.
+   Gegen BAS kein Rückschritt (c: Schritte über 16,7 ms weniger). Vorschlag wie Baseline §8.2: KI-Arbeit eines Denkschritts auf mehrere
+   Simulationsschritte verteilen. Zur Bestätigung im Browser: Messanzeige beim Ruckeln (Simulation max gegen Zeichnen max).
+
+**Geräteprüfung Daniel (Desktop, 2026-12-16):** Spiel „sieht richtig gut aus“; Ruckeln siehe Befund 5. Ein KI-LKW pendelte in der Stadt
+rund 30 px vor und zurück: **behoben** (v5.448). Ursache seit „Rathaus und Lager“ (vor v5.427): Die KI plant Pendler ab dem Rathaus, `cmdRoute`
+lädt am Lager; der nächste Denkschritt erkannte die Route nicht wieder (Rathaus ≠ Lager) und gab sie alle 2 s neu, der LKW kehrte jedes
+Mal zum Laden um und lieferte nie. Im Belastungstest (Seed 7, 30 min) pendelten 8 LKW aller vier KIs, nach der Korrektur keiner.
+Test `test/pickupai.test.js` („Route ab der Hauptstadt bleibt bestehen …“). metrics (Seeds 3/7/11) gegen QA: Stahl 5580/5672 → 6006/6462,
+Munition 9693/9813 → 10476/11401, Ausbildung 136/122 → 147/142, FOB 12/9 → 10/11, Stadt 1086/1062 → 1234/1225; keine Ausreißer.
 
 **Prüfliste für Daniel** (nach dem Deploy der Integration; je Gerät etwa 10 min):
 1. **Messanzeige:** <https://phpexpert.de/frontline/?stress=1&perf=1> öffnen, warten bis die Partie läuft, Messanzeige ablesen

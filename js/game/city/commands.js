@@ -13,6 +13,16 @@ import { connectPath } from './roadnet.js';
 import { earn, spend } from '../ledger.js';
 import { fobRadius } from '../entities.js';
 
+/** Transportversionen einer Stadt (nicht im Spielstand: nicht aufzählbare Felder, siehe state.js). */
+function bumpTransport(c, clean) {
+  if (!Object.prototype.hasOwnProperty.call(c, 'trVer')) {
+    Object.defineProperty(c, 'trVer', { value: 0, writable: true, enumerable: false, configurable: true });
+    Object.defineProperty(c, 'trNoop', { value: 0, writable: true, enumerable: false, configurable: true });
+  }
+  if (clean) c.trNoop++;
+  else c.trVer++;
+}
+
 /** Großbau mit Mitte a abreißen oder überbauen: alle Zellen leer, begehbar, Ziel weg, eigene Ausbildung zurück. */
 function clearBig(game, team, c, a) {
   refundQueue(game, team, c.ents.get(a));
@@ -62,7 +72,7 @@ function placeBig(game, team, c, kind, col, row) {
     c.flee[j] = 0;
     c.part[j] = a + 1;
   }
-  rebuildList(c);
+  rebuildList(c, false); // Großbau Stufe 0: transportneutral, erst die Fertigstellung zählt als Anker
   const q = a % c.cols;
   return { ok: true, placed: 1, broke: false, noRoad: !growLinked(c, a), anchor: a };
 }
@@ -152,6 +162,7 @@ export function cmdCityUpgrade(game, team, cmd) {
   for (const j of cellsOf(c, i)) c.level[j] = lv + 1;
   c.timer[i] = 0;
   c.ver++;
+  bumpTransport(c, true); // nur Ausbaustufe: Geometrie, Anker und Wege bleiben gleich
   syncEntity(game, c, i);
   game.message?.(team, stand ? `${CITY.air.standName[lv + 1]} fertig` : `Fabrikhalle Stufe ${lv + 1}: ${CITY.factoryLines[lv + 1]} Fahrzeuge gleichzeitig`, e.x, e.y);
   return { ok: true, level: lv + 1 };
@@ -201,7 +212,7 @@ export function cmdCity(game, team, cmd) {
   }
   const id = erase ? 0 : KIND_ID[cmd.kind];
   // Ergebnis je Rechteck: gesetzte Zellen und Gründe, warum andere nicht gingen
-  const f = { placed: 0, broke: false, outside: false, rule: null, occupied: false, felled: 0, stuck: false, manned: false, razed: 0 };
+  const f = { placed: 0, broke: false, outside: false, rule: null, occupied: false, felled: 0, stuck: false, manned: false, razed: 0, tr: false };
   const S = city.cell;
   const scan = erase ? woodScan(game, c0 * S, r0 * S, (c1 + 1) * S, (r1 + 1) * S) : null;
   for (let row = r0; row <= r1; row++) {
@@ -212,7 +223,7 @@ export function cmdCity(game, team, cmd) {
     }
   }
   if (!f.placed) return { ok: false, reason: failReason(f) };
-  rebuildList(city);
+  rebuildList(city, f.tr);
   // Zonen ohne Straße daneben wachsen nicht: melden
   let noRoad = false;
   if (!erase && !isFlat(KIND_ID[cmd.kind])) {
@@ -232,7 +243,7 @@ export function digCityCell(game, team, col, row) {
   const city = game.city?.[team];
   if (!city || col < 0 || row < 0 || col >= city.cols || row >= city.rows) return false;
   const i = idx(city, col, row);
-  const f = { placed: 0, broke: false, outside: false, rule: null, occupied: false, felled: 0, stuck: false, manned: false, razed: 0 };
+  const f = { placed: 0, broke: false, outside: false, rule: null, occupied: false, felled: 0, stuck: false, manned: false, razed: 0, tr: false };
   if (city.blocked[i]) {
     const S = city.cell;
     clearMapCell(game, city, col, row, woodScan(game, col * S, row * S, (col + 1) * S, (row + 1) * S), f, true);
@@ -240,7 +251,7 @@ export function digCityCell(game, team, col, row) {
     zoneCell(game, team, city, col, row, { type: 'city', kind: 'erase', c0: col, r0: row, c1: col, r1: row, demolish: true }, 0, f);
   }
   if (!f.placed) return false;
-  rebuildList(city);
+  rebuildList(city, f.tr);
   return true;
 }
 
@@ -325,6 +336,10 @@ function zoneCell(game, team, city, col, row, cmd, id, f) {
     spend(t, 'city', price);
     if (bm) main.store.bm -= bm;
   }
+  if (erase) {
+    // Abriss ist nur für den Transport relevant, wenn Straße/Gleis oder ein fertiges Gebäude wegfällt
+    if (city.kind[i] === KIND_ID.road || city.kind[i] === KIND_ID.rail || city.level[i] > 0) f.tr = true;
+  } else if (id === KIND_ID.road || id === KIND_ID.rail) f.tr = true; // Straße ändert Netz/Spuren, Gleis die Bahnhofsanbindung
   if (city.part[i]) clearBig(game, team, city, anchorOf(city, i)); // Räumen: Großbau ganz weg (alle Zellen)
   if (city.plot?.[i]) unmergePlot(game, city, anchorOf(city, i)); // Räumen: zusammengelegtes Grundstück trennen, übrige Zellen bleiben stehen
   if (city.level[i]) releaseCell(game, city, col, row);

@@ -14,6 +14,16 @@ import { mergePlots } from './plots.js';
 import { mergeMegaWorks, splitMegaRuin } from './mega.js';
 import { earn, spend } from '../ledger.js';
 
+/** Transportversionen einer Stadt (nicht im Spielstand: nicht aufzählbare Felder, siehe state.js). */
+function bumpTransport(c, clean) {
+  if (!Object.prototype.hasOwnProperty.call(c, 'trVer')) {
+    Object.defineProperty(c, 'trVer', { value: 0, writable: true, enumerable: false, configurable: true });
+    Object.defineProperty(c, 'trNoop', { value: 0, writable: true, enumerable: false, configurable: true });
+  }
+  if (clean) c.trNoop++;
+  else c.trVer++;
+}
+
 /** Arbeitsspeicher je Stadt (einmal angelegt, kein Allokieren im Schritt): Eingang und Wirkung je Gebäude, Liste der fertigen Gebäude. */
 const SCRATCH = new WeakMap();
 
@@ -117,7 +127,10 @@ function syncDepot(game, c, id) {
       if (m?.store && e?.store && e.store !== m.store) for (const k of Object.keys(e.store)) m.store[k] = (m.store[k] ?? 0) + e.store[k];
     }
     c.depotMain = a >= 0 ? a : null;
-    if (a >= 0) c.ver++; // Ziel der Werke und Außenlager neu (transport.js, roadLinked)
+    if (a >= 0) {
+      c.ver++; // Ziel der Werke und Außenlager neu (transport.js, roadLinked)
+      bumpTransport(c, false);
+    }
   }
   if (a < 0) return;
   const e = c.ents.get(a);
@@ -137,7 +150,10 @@ function refreshClaim(game, c, dt) {
   for (const i of c.list) {
     if (!(c.flee[i] > 0)) continue;
     c.flee[i] = Math.max(0, c.flee[i] - dt);
-    if (c.flee[i] === 0) c.ver++; // Bewohner zurück: wieder Pendlerziel (seit v5.20)
+    if (c.flee[i] === 0) {
+      c.ver++; // Bewohner zurück: wieder Pendlerziel (seit v5.20)
+      bumpTransport(c, false);
+    }
   }
 }
 
@@ -164,6 +180,7 @@ function clearRuins(game, c, id) {
     if (mega) splitMegaRuin(c, i); // ganzes 4 × 4 wird Ruine (vier 2 × 2-Ruinen), wächst später normal ab Stufe 1 neu
     else if (!merged) c.timer[i] = -CITY.ruinTime; // Großbau: die Mitte zählt die Zeit für alle Zellen
     c.ver++;
+    bumpTransport(c, false);
     game.addEffect('explosion', e.x, e.y, id, e.x, e.y, 'building'); // Team des Besitzers (wie game.cleanup): Gegner sehen sie nur mit Sicht
     const blasts = CITY.plots.collapseBlasts;
     if ((merged || mega) && all.length >= blasts) {
@@ -239,13 +256,22 @@ function growCells(game, c, P, dt) {
       for (const j of all) c.level[j] = lv + 1;
       c.timer[i] = 0;
       c.ver++;
+      if (lv === 0) bumpTransport(c, false); // erst fertige Gebäude sind Anker; höhere Stufen sind transportneutral
+      else bumpTransport(c, true);
       syncEntity(game, c, i);
       if (kind === 'res' || kind === 'com') plotChanged = true;
       if (WORKS.includes(kind)) megaChanged = true;
     }
   }
-  if (plotChanged) mergePlots(game, c);
-  if (megaChanged && mergeMegaWorks(game, c) > 0) built = true;
+  if (plotChanged) {
+    const verBefore = c.ver;
+    mergePlots(game, c);
+    if (c.ver !== verBefore) bumpTransport(c, false); // Grundstücksfusion ändert Anker/Teilzellen
+  }
+  if (megaChanged && mergeMegaWorks(game, c) > 0) {
+    built = true;
+    bumpTransport(c, false); // Megawerk: vier Anker werden zu einem
+  }
   if (built) updateClaim(game, c);
 }
 

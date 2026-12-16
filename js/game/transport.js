@@ -527,9 +527,11 @@ function build(game, c, tr, main) {
 }
 
 /**
- * Transportzustand der Stadt eines Teams (lazy, je Stadt eine WeakMap). Neu berechnet nur, wenn sich c.ver (Bau, Abriss, Wachstum,
- * Ruinen, seit v5.20 auch Flucht und Rückkehr der Bewohner), die Hauptstadt oder c.mapRoads ändern. Die Wege hängen nur vom Stand der
- * Stadt ab: ein geladener Spielstand ergibt dieselben Wege, und Aufrufe der Anzeige ändern nichts am Spiel.
+ * Transportzustand der Stadt eines Teams (lazy, je Stadt eine WeakMap). Neu berechnet nur, wenn sich die Transportversion c.trVer
+ * (Straßen, fertige Anker, Grundstücke/Megawerke, Ruinen, Flucht und Rückkehr, Hauptlager), ein nicht als transportneutral
+ * gebuchter c.ver-Sprung (konservativ), die Hauptstadt oder c.mapRoads ändern. c.trVer/c.trNoop liegen nicht im Spielstand; ein
+ * geladener Spielstand beginnt ohne Eintrag und rechnet beim ersten Zugriff neu. Die Wege hängen nur vom Stand der Stadt ab:
+ * ein geladener Spielstand ergibt dieselben Wege, und Aufrufe der Anzeige ändern nichts am Spiel.
  * Liefert { routes, imports, stations, commute, shop, load, factor, cap, list, active, nActive }:
  *   routes:  Map<Anker, { to: 'main' | null, path: Int32Array | null, dist }>  Lieferweg je Werk zum Lager der Hauptstadt
  *   imports: Map<Anker, { from: 'edge' | Anker des Güterbahnhofs, path, dist } | null>  Einfuhrweg je Werk zum nächsten Einfuhrpunkt
@@ -548,14 +550,17 @@ export function transportOf(game, c) {
   const main = depotCell(c); // Ziel der Waren: das Lager (Paket „Rathaus und Lager“)
   let st = STATE.get(c);
   if (!st) {
-    st = { tr: newTransport(c), built: false, ver: -1, main: null, mapRoads: undefined };
+    st = { tr: newTransport(c), built: false, ver: 0, cver: 0, main: null, mapRoads: undefined };
     STATE.set(c, st);
   }
-  const fresh = st.built && st.ver === c.ver && st.main === main && st.mapRoads === c.mapRoads;
+  const tv = c.trVer ?? 0;
+  const cv = c.ver - (c.trNoop ?? 0); // unklassifizierte direkte c.ver-Sprünge bleiben konservativ ungültig
+  const fresh = st.built && st.ver === tv && st.cver === cv && st.main === main && st.mapRoads === c.mapRoads;
   if (!fresh) {
     build(game, c, st.tr, main);
     st.built = true;
-    st.ver = c.ver;
+    st.ver = tv;
+    st.cver = cv;
     st.main = main;
     st.mapRoads = c.mapRoads;
   }

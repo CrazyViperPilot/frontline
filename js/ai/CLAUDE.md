@@ -7,24 +7,25 @@ Werte aus `js/data/ai.js` und `BALANCE.difficulty`. Die KI ändert das Spiel nur
 - `strategy.js` – Strategie (AISTR) und Persönlichkeit (STYLE): Ziel, `this.prio(k)`, Wellenziel FOB. `strategyMethods`, `stratMemory`, `pickStyle`
 - `cityai.js` – Einstieg der Stadt-KI, Re-Exporte aus `city/`. `cityAiMemory`, `aiCity`, `aiAirport`, `aiRaid`, `aiDefend`
 - `think/sense.js` – Lagebild `sense(game, team, pickupWorks) → { s, corridor }`; `snapshot()` setzt `corridor`
+- `think/citytick.js` – Stadt-Takt `clockTick`, `cityWehr`, `cityPhase` (`cityTimer`, `aiRaid`, `aiDefend`, `aiCity`)
 - `cooldown.js` – Sperrzeiten-Helfer (Tabelle Schlüssel → Spielzeit), keine Imports. `block`, `ready`, `take`, `prune`
-- `army/build.js` – FOB-Fahrzeuge, Verteidigung, Mauer, Festung, Heliport, Brücken, Baufahrzeuge, Funkmast. `buildMethods`
-- `army/produce.js` – Ausbildung (Kaserne, Fabrikhalle, Heliport), Gegenmischung, Forschung, Kommandeur. `produceMethods`
-- `army/logistics.js` – LKW-Rollen, Lieferant, Pendler, Versorger, Kisten einsammeln. `logisticsMethods`
-- `army/cover.js` – Deckung: Infanterie gräbt sich in Sandsack-Stellungen ein und besetzt sie. `coverMethods`
-- `army/conquest.js` – Eroberung: `conquestArmy` statt `army()`, Flaggenziele, Erscheinungsort per `spawnAt`. `conquestMethods`
-- `army/transport.js` – Truppentransport: IFV, Hubschrauber-Luftlandung, C-130-Fallschirmjäger, Timeouts. `transportMethods`
-- `army/util.js` – gemeinsame Konstanten und Hilfen der Armee-Module. `DEF_RANGE`, `ZONE_FOB_R`, `dist`, `unitVec`
+- `army/build.js` – FOB-Fahrzeuge, Verteidigung, Mauer, Festung, Heliport, Brücken, Baufahrzeuge. `buildMethods`
+- `army/produce.js` – Ausbildung, Gegenmischung, Forschung, Kommandeur. `produceMethods`
+- `army/logistics.js` – LKW-Rollen, Lieferant, Pendler, Versorger, Kisten. `logisticsMethods`
+- `army/cover.js` – Deckung: Infanterie in Sandsack-Stellungen, besetzen. `coverMethods`
+- `army/conquest.js` – Eroberung: `conquestArmy` statt `army()`, Flaggenziele, `spawnAt`. `conquestMethods`
+- `army/transport.js` – Truppentransport: IFV, Hubschrauber, C-130, Timeouts. `transportMethods`
+- `army/util.js` – Konstanten und Hilfen der Armee-Module. `DEF_RANGE`, `ZONE_FOB_R`, `dist`, `unitVec`
 
 ## Kampfmethoden
-Klammern: Zeilen ab Signatur bis Schluss; Pfeile: direkte Aufrufe zwischen Modulen.
+Klammern: Zeilen ab Signatur bis Schluss; Pfeile: Aufrufe zwischen Modulen.
 - `army/combat.js` – Armee und Einstieg für `combatMethods`, `airReach`, `needA10`. → waves, retreat, mines
   gatherPoint(8) danger(3) defend(15) rally(11) waveNeed(19) army(148)
 - `army/waves.js` – Formation, Flanke und Überfälle.
   rememberFobs(9) updateRaid(22) pickFormation(13) launchWave(28) startRaid(23)
 - `army/retreat.js` – Rückzug, Versorgung und Forschungsfähigkeiten. → mines
   dryKind(5) retreat(107) fallBack(24) popSmoke(22) useAbilities(45)
-- `army/artillery.js` – Artillerie, Straßen und Hindernisse. → retreat, air
+- `army/artillery.js` – Artillerie, Straßen, Hindernisse. → retreat, air
   artilleryAnchor(56) artilleryBackDir(18) artilleryDanger(3) artillery(54) artilleryFire(113) shellEnemyRoads(22) clearEnemyProps(72)
 - `army/scouts.js` – Späher, Patrouillen und Drohnen. → air
   airSafety(15) threatAt(6) safeSpot(10) returnHeliFuel(11) patrolRoute(52) patrolFly(22) scout(40) drone(25) kamikaze(37)
@@ -33,9 +34,9 @@ Klammern: Zeilen ab Signatur bis Schluss; Pfeile: direkte Aufrufe zwischen Modul
   bestGroup(34) recon(26)
 - `army/mines.js` – Pioniere und Minen.
   sappers(9) sapperMines(5) sapperHold(14) minesweep(39) minelay(21) minePoint(26)
-- `army/housefight.js` – Besetzen, Räumen, Stürmen und Befestigen. → retreat, mines
+- `army/housefight.js` – Besetzen, Räumen, Stürmen, Befestigen. → retreat, mines
   ungarrisonSmart(25) garrisonZone(45) stormHouses(20) fortifyHouses(12)
-- `army/micro.js` – Scharfschützen, Fokusfeuer und Kommandeur. → combat, retreat, artillery, mines
+- `army/micro.js` – Scharfschützen, Fokusfeuer, Kommandeur. → combat, retreat, artillery, mines
   sniperMicro(44) focusFire(72) guardCommander(23)
 
 ## Besonderheiten

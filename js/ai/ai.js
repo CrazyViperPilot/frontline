@@ -2,11 +2,10 @@
 // Reihenfolge je Denkschritt: Stadt-KI, Lagebild, Strategieziel (strategy.js, Paket AISTR), Baustellen pflegen, Verteidigung, Rückzug, Expansion (FOB-Baustellen: Zone, Relais, Flanken),
 // Forschung, Produktion (nur Hauptstadt), Verteidigungsgebäude und Mauer, Brücken, Baufahrzeuge, LKW (Lieferant/Pendler/Versorger), Sammelpunkte, Armee.
 
-import { CITY } from '../data/city.js';
-import { aiCity, aiRaid, aiDefend } from './cityai.js';
-import { take, prune } from './cooldown.js';
+import { take } from './cooldown.js';
 import { MAX_PLACE, ZONE_BAN } from '../data/ai.js';
 import { freshMemory, migrateMemory } from './memory.js';
+import { clockTick, cityWehr, cityPhase } from './think/citytick.js';
 import { sense } from './think/sense.js';
 import { buildMethods } from './army/build.js';
 import { produceMethods } from './army/produce.js';
@@ -37,15 +36,9 @@ export class AI {
   }
 
   think() {
-    prune(this.memo, this.game.time);
-    this.cityTimer = (this.cityTimer ?? 0) + this.cfg.think;
-    aiRaid(this.game, this.team, this.difficulty, this.cfg.think, this.cityMem); // Angriffe auf die gegnerische Stadt (Werke zuerst)
-    aiDefend(this.game, this.team, this.cityMem); // eigene Stadt verteidigen
-    if (this.cityTimer >= CITY.ai.interval[this.difficulty] / this.prio('city')) {
-      this.cityTimer = 0;
-      if (this.usesStrategy()) this.cityMem.fleet = this.prio('fleet'); // Stellplätze für die Jets der Persönlichkeit (STYLE)
-      aiCity(this.game, this.team, this.difficulty, this.cityMem); // Stadt ausbauen: Ringe, Viertel, Einfuhr, Markt (cityai.js)
-    }
+    clockTick(this);
+    cityWehr(this);
+    cityPhase(this);
     const s = this.snapshot();
     this.strategize(s); // Strategieziel und Prioritäten (Paket AISTR), bevor die Fachmodule sie lesen
     this.budget = MAX_PLACE;

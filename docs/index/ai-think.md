@@ -2,5 +2,10 @@
 
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/ai/think/`. Pfade relativ zu `js/ai/think/`.
 
+## citytick.js (1.1 KB)
+- clockTick(ai)
+- cityWehr(ai)
+- cityPhase(ai)
+
 ## sense.js (2.9 KB)
 - sense(g, t, pickupWorks)

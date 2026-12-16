@@ -7,7 +7,7 @@ Verhalten zu ändern: gleiche `stateSum`, gleiche Befehle in gleicher Reihenfolg
 - **Branch:** `perf/stadt-c` (Basis `origin/perf/schnitt`, `760b15e5`), Worktree `/home/daniel/projects/frontline-stadt-c`
 - **Werkzeug-Commit:** `c8142ed4` (`tools/ki-profil.mjs`, `tools/f6-takt.mjs`, `tools/f6-simbench.mjs` übernommen)
 - **Umgebung:** Linux (WSL2), Node v24.16.0; Vorher-Messung nach Rückfrage bei Daniel auf ruhigem Rechner
-- **Stand:** Punkte 2–3 umgesetzt; Punkte 4–6 offen (dieser Bericht wird nach jedem Punkt fortgeschrieben)
+- **Stand:** Punkte 2–4 umgesetzt; Punkte 5–6 offen (dieser Bericht wird nach jedem Punkt fortgeschrieben)
 
 ## 1. Befehle
 
@@ -87,7 +87,17 @@ Zusatzwerte min25: S3 `a71a9f92554f`, S7 `0f11243f7c0f`, S11 `daa27e84dcaf`, S7 
   bei jedem FOB-Anker tatsächlich eine Straße baut (Zustand ändert sich) – die Einsparung greift nur im nachweislich
   zustandsgleichen Fall. `stateSum` min20/min30 `d0f9e70d72d4`/`db3c64cf463e` unverändert.
 
-### Punkte 4–6
+### Punkt 4 – `parkSite` (`js/ai/city/park.js` L46–142)
+
+- Die `at([x, y])`-Closure je Lage und die Array-Literale je Prüfung sind entfernt: Basisdistanz `base = oy * cols + ox`,
+  Straßen-/Werkszellen über `base + p[1] * cols + p[0]`, Bahnhofsfeld über `base + y * cols + x`; `sx`/`sy` und `railOff`
+  einmal je Drehung statt je Lage. Prüfreihenfolge, Koordinaten und Abbruchbedingungen sind identisch.
+- **Vorher/Nachher S11 stress (coarse+insp):** `aiCity` direkt 3,04/9,48/27,60 → 3,11/9,63/24,37 ms;
+  `connectPath` 49 → 49, `gridBfs` 2 789 → 2 789, Heap 326,1 → 325,9 MiB. `stateSum` min20/min30
+  `7546e49dcf54`/`a207dd3df7ac` unverändert. Im Messfenster liegt `parkSite` unter den Top 15; die Änderung beseitigt
+  Closures/Arrays je Prüfung, die Spitze tritt in dieser Umgebung nur selten auf.
+
+### Punkte 5–6
 
 Noch offen.
 

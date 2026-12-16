@@ -8,6 +8,9 @@ import { pack, unpack, encode, decode } from '../js/core/snapshot.js';
 import { generateMap } from '../js/game/map.js';
 import { demolish } from '../js/game/city/clearing.js';
 import { CITY } from '../js/data/city.js';
+import { transportOf, transportInfo, supplyOf } from '../js/game/transport.js';
+import { cityTrainers } from '../js/game/city/query.js';
+import { stateSum } from '../js/game/replay.js';
 
 const DT = 0.05;
 const run = (g, ai, n) => {
@@ -155,3 +158,73 @@ test('Passagiere behalten nach dem Laden ihre Munition als Eigenschaft (ammo lie
   p.ammo = 0;
   assert.ok(p.weapons.every((w) => w.rounds === 0), 'Setzen leert die Waffen');
 });
+
+test('Ausbildung unter Stau: HUD-Abfragen zwischen Bauaufträgen und Laden liefern identische Wege, Stau und Prüfsummen', async () => {
+  const setup = () => {
+    const g = new Game({ seed: 7, startMoney: 20000 });
+    g.teams[0].res.money = 1e6;
+    g.city[0].metal = 5000;
+    g.city[0].popF = 500;
+    g.mainFob(0).store.bm = 30000;
+    return g;
+  };
+  const g1 = setup();
+  const g2 = setup();
+  const fab1 = cityTrainers(g1, 0).find((e) => e.produces.includes('tank'));
+  const fab2 = cityTrainers(g2, 0).find((e) => e.produces.includes('tank'));
+  assert.ok(fab1 && fab2);
+  for (let k = 0; k < 2; k++) {
+    assert.ok(g1.issue(0, { type: 'train', buildingId: fab1.id, unit: 'tank' }).ok);
+    assert.ok(g2.issue(0, { type: 'train', buildingId: fab2.id, unit: 'tank' }).ok);
+  }
+  for (let t = 0; t < 40; t++) { g1.update(DT); g2.update(DT); }
+  // Stau auf dem Versorgungsweg der Fabrikhalle setzen (Float32)
+  const p1 = supplyOf(g1, g1.city[0], fab1.cityCell).path;
+  assert.ok(p1 && p1.length > 0);
+  for (const i of p1) {
+    g1.city[0].congestion[i] = 0.6;
+    g2.city[0].congestion[i] = 0.6;
+  }
+  // Zwei freie Straßenzellen für Bauaufträge neben der vorhandenen Straße finden
+  const c1 = g1.city[0];
+  const buildSpots = [];
+  for (let r = 2; r < c1.rows - 2 && buildSpots.length < 2; r++) {
+    for (let q = 2; q < c1.cols - 2 && buildSpots.length < 2; q++) {
+      const i = r * c1.cols + q;
+      if (c1.kind[i] || c1.blocked[i] || c1.mapRoads?.[i]) continue;
+      if (g1.city[1].kind[i]) continue;
+      const testRes = g1.issue(0, { type: 'city', kind: 'road', c0: q, r0: r, c1: q, r1: r });
+      if (testRes.ok) {
+        assert.ok(g2.issue(0, { type: 'city', kind: 'road', c0: q, r0: r, c1: q, r1: r }).ok);
+        // Nur in g1 HUD-Abfragen zwischen Bauaufträgen ausführen (Lesen darf den Spielzustand nicht verändern)
+        transportInfo(g1, g1.city[0], fab1.cityCell);
+        supplyOf(g1, g1.city[0], fab1.cityCell);
+        buildSpots.push({ q, r });
+      }
+    }
+  }
+  assert.equal(buildSpots.length, 2, 'zwei Bauaufträge ausgeführt');
+
+  // g2 speichern und neu laden (kalter Transportcache mit gespeichertem c.congestion)
+  const { game: g2Loaded } = restoreGame(await unpack(await pack(snapshotGame(g2, null))));
+  const fab2L = g2Loaded.getEntity(fab2.id);
+
+  // Schrittweiser Vergleich über 60 Schritte (3 s): Wege, Kapazität, Float32-Stau, Fortschritt, Lager und stateSum
+  for (let step = 0; step < 60; step++) {
+    g1.update(DT);
+    g2Loaded.update(DT);
+    if (step % 15 === 0) {
+      const tr1 = transportOf(g1, g1.city[0]);
+      const tr2 = transportOf(g2Loaded, g2Loaded.city[0]);
+      assert.deepEqual([...tr2.supply.get(fab2L.cityCell)], [...tr1.supply.get(fab1.cityCell)], `Pfad Schritt ${step}`);
+      assert.deepEqual(Array.from(tr2.cap), Array.from(tr1.cap), `Kapazität Schritt ${step}`);
+      assert.deepEqual(Array.from(tr2.factor), Array.from(tr1.factor), `Float32-Stau Schritt ${step}`);
+      assert.deepEqual(fab2L.queue, fab1.queue, `Warteschlange Schritt ${step}`);
+      assert.deepEqual(fab2L.queueTimes, fab1.queueTimes, `Fortschritt Schritt ${step}`);
+      assert.deepEqual(g2Loaded.mainFob(0).store, g1.mainFob(0).store, `Lager Schritt ${step}`);
+      assert.equal(stateSum(g2Loaded), stateSum(g1), `Prüfsumme Schritt ${step}`);
+    }
+  }
+  assert.deepEqual(snapshotGame(g2Loaded, null), snapshotGame(g1, null));
+});
+

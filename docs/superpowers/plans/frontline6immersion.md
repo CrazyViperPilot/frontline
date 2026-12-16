@@ -1,6 +1,6 @@
 # frontline6immersion – Frontline 6.0 / Immersive Warfare
 
-Stand: 2026-12-15 (QA wartet auf Daniels Geräteprüfung) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (21/23 fertig, QA wartet; FRONT entfällt).
+Stand: 2026-12-16 (QA: Desktop geprüft, wartet auf iPad und Handy) · Ausgangspunkt: Review v5.427 · Planstatus: **OFFEN** (21/23 fertig, QA wartet; FRONT entfällt).
 Dieser Plan ist keine Implementierungsfreigabe für einzelne Features. Daniel startet die Pakete ausdrücklich. Bestehende geparkte Ideen bleiben bis dahin geparkt.
 
 ## Ziel und Grenzen
@@ -43,7 +43,7 @@ S/M/L = relativ geschätzter Umfang, keine Zeitgarantie. Korrigiert nach Review 
 | AUTO | 3 | Optionale Routineautomatisierung | GRP | Sonnet | L | FERTIG | Codex, Entwurf und Umsetzung / Branch codex/auto / 2026-12-14 | v5.435 · [Entwurf](../specs/frontline6-auto.md) · [Prüfnachweis](#auto-prüfnachweis) · Daniel gibt AUTO am 2026-12-14 frei |
 | ZOOM | 3 | Strategische Zoomstufen | GRP, UX | Sonnet | M | FERTIG | Codex, Entwurf und Umsetzung / codex/zoom / 2026-12-14 | [Entwurf](../specs/frontline6-zoom.md) · [Prüfnachweis](#zoom-prüfnachweis) · von Daniel auf Geräten freigegeben 2026-12-14 · Überarbeitung nach Frontline 6 vorgemerkt (ideen.md) |
 | STYLE | 3 | KI-Persönlichkeiten | AISTR | Sonnet | M | FERTIG | Claude Code, Entwurf/Abnahme und Umsetzung / claude/style / 2026-12-15 | v5.445 · [Prüfnachweis](#style-prüfnachweis) · 6 Persönlichkeiten messbar verschieden · Schwer bleibt ohne Strategie (Duelle 14–19 von 40) · Daniel gibt frei 2026-12-15 |
-| QA | 5 | Integration und Abnahme | ERR, SND, REPLAY, TRUST, WORK, GLB, GRADE, AUTO, STYLE, CITYPERF | Opus + Haiku | L | WARTET | Claude Code, Entwurf/Abnahme / claude/qa / 2026-12-15 | v5.447 · [Prüfnachweis](#qa-prüfnachweis) · a–i geprüft, 2 Blocker behoben (Offline-Start, Einheiten-Bildzeit) · Befund: Leicht schlägt Normal und Schwer · wartet auf Daniels Geräteprüfung |
+| QA | 5 | Integration und Abnahme | ERR, SND, REPLAY, TRUST, WORK, GLB, GRADE, AUTO, STYLE, CITYPERF | Opus + Haiku | L | WARTET | Claude Code, Entwurf/Abnahme / claude/qa / 2026-12-15 | v5.448 · [Prüfnachweis](#qa-prüfnachweis) · a–i geprüft, 3 Fehler behoben (Offline-Start, Einheiten-Bildzeit, KI-LKW pendelte) · Befund: Leicht schlägt Normal und Schwer, Ruckeln im Belastungstest · Desktop geprüft, wartet auf iPad und Handy |
 | REL | 6 | Frontline 6.0 Release | QA | Opus | S | OFFEN | — | — |
 
 ## Umfang und Abnahmekriterien je Paket
@@ -218,6 +218,7 @@ flowchart TD
 ## Fortschrittsprotokoll
 | Datum | Paket | Änderung | Modell / Agent | Commit / Nachweis |
 |---|---|---|---|---|
+| 2026-12-16 | QA | Daniels Geräteprüfung (Desktop): KI-LKW pendelten an der Hauptstadt (Route Rathaus → Lager, seit „Rathaus und Lager“) → behoben, Test in `pickupai`; Ruckeln im Belastungstest nachgestellt (KI-Denkschritt plus Spielschritt über 16,7 ms, kein Rückschritt gegen BAS) → Befund 5 mit Vorschlag. QA bleibt WARTET (iPad, Handy). | Claude Code | v5.448 · [QA-Prüfnachweis](#qa-prüfnachweis) |
 | 2026-12-15 | QA | Integration und Abnahme gegen BAS: npm test dreimal grün, metrics/econ, bench3d/simbench, sechs 60-min-Läufe, alte Spielstände, Replay mit Abweichungstests, alle Smoke-Varianten, Sichtprüfung, Balancing. Zwei Blocker behoben: Service Worker wurde nie registriert (Offline-Start), Einheiten-Geometrie je Bild neu gebaut (stress 35–60 → 1,6 ms); citynet-Prüfung begründet auf 10 Werke; `tools/f6-duel.mjs`, `tools/smoke-pwa.mjs`. Befunde: Leicht schlägt Normal (39/40) und Schwer (38/40), Blau-Seitenvorteil ≈ 70 %, Ökonom schickt festsitzende Einheiten erneut, FOB −25 %. → WARTET (Daniels Geräteprüfung). | Claude Code | v5.447 · [QA-Prüfnachweis](#qa-prüfnachweis) |
 | 2026-12-15 | STYLE | Sechs KI-Persönlichkeiten (Aggressor, Verteidiger, Ökonom, Technologe, Luftwaffe, Opportunist) als Gewichtssätze der Strategieebene (`STYLE_*` in `js/data/ai.js`), je Seed über `game.rng` gezogen, nicht angezeigt, in Spielstand, Prüfsumme und Replay-Start; messbar verschieden (Zielanteile, erste Welle, Luft, Forschung). Schwer bleibt ohne Strategie: sechs Abstimmungen 14–19 von 40 Duellen, Ziel 20. Leicht und Schwer bitgleich. Golden `play` und metrics-Referenz begründet neu. Daniel gibt frei (2026-12-15) → FERTIG. | Claude Code, Entwurf/Abnahme und Umsetzung | v5.445 · d5c3a17 · npm test 1532 grün · [STYLE-Prüfnachweis](#style-prüfnachweis) |
 | 2026-12-15 | GRADE | Daniel gibt die Grafik-Feinabstimmung frei → FERTIG. | Daniel / eingetragen von Claude Code | v5.444 · df7e494 · [GRADE-Prüfnachweis](#grade-prüfnachweis) |

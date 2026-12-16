@@ -1,1 +1,0 @@
-**KI-LKW pendeln nicht mehr an der Hauptstadt** (Befund Geräteprüfung QA): Eine Pendler-Route der KI ab dem Rathaus leitet das Spiel ans Lager um; die KI erkannte ihre Route danach nicht wieder, gab sie alle 2 s neu, und der LKW fuhr zwischen Laden und Losfahren hin und her, ohne zu liefern. Die KI vergleicht jetzt mit den Kennungen im Auftrag.

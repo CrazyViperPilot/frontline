@@ -272,3 +272,57 @@ export function firstDiff(a, b) {
   for (let i = 0; i < n; i++) if (digest(a[i] ?? null) !== digest(b[i] ?? null)) return { i, a: a[i], b: b[i] };
   return null;
 }
+
+// ---- Gemeinsame Fälle der beiden Testdateien (ki-ablauf, ki-ablauf-spur) ------------------------------------------------
+
+/** Schritte für `s` Sekunden. */
+export const STEPS = (s) => Math.round(s / DT);
+/** Alle Startmenü-Schalter wie im Menü (BALANCE.menuDefaults), außer Eroberung und Gegnerzahl (je Fall). */
+export const ALL = { weather: 'random', research: true, river: true, buildRules: true };
+
+/** Neue Partie mit Aufzeichnung: Klassisch (2 Teams) oder Eroberung (so viele Teams wie Stufen), jede Stufe eine KI. */
+export function start({ seed, cq = false, diffs }) {
+  const game = new Game({ seed, ...ALL, ...(cq ? { conquest: true, players: diffs.length } : {}) });
+  rec.log = newLog();
+  const ais = diffs.map((d, team) => new AI(game, team, d));
+  return { game, ais, log: rec.log };
+}
+
+/**
+ * Macht aus dem Gedächtnis einer laufenden KI das eines älteren Stands, wie restoreMemory (ai.js) ihn kennt: Sperren als Map, ohne
+ * airMemo, Sparuhren, Flanke, Patrouillen, SEAD, Transporte, Strategie und Profil; Rückzugsliste als Array; cityMem in alter Form.
+ */
+export function ageMemory(ai) {
+  ai.memo = new Map(Object.entries(ai.memo));
+  ai.hpRetreat = [...ai.hpRetreat];
+  for (const k of ['airMemo', 'jetSaveSince', 'gunSaveSince', 'lastCqWave', 'flankSign', 'scoutPatrolIdx', 'scoutPatrolSince', 'dronePatrolIdx',
+    'dronePatrolSince', 'seadTargets', 'transports', 'boardSince', 'cargoSince', 'strat', 'profile']) delete ai[k];
+  const m = ai.cityMem;
+  for (const k of ['wait', 'parkWait', 'linkWait', 'laneWait', 'laneHot', 'steelWant', 'digCells']) delete m[k];
+  Object.assign(m, { importNext: 100, defendAt: 7, parkFail: { 3: 5 }, linkFail: {}, laneFail: {}, importAt: undefined });
+}
+
+/** Form des Gedächtnisses: Feldnamen mit Art (Map, Set, Array, Tabelle oder einfacher Wert), auch in cityMem und strat. */
+export function shape(ai) {
+  const kind = (v) => (v instanceof Map ? 'Map' : v instanceof Set ? 'Set' : Array.isArray(v) ? 'Array' : v && typeof v === 'object' ? 'Tabelle' : 'Wert');
+  const of = (o) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, kind(o[k])]));
+  const own = of(ai);
+  for (const k of ['game', 'cfg', 'rng']) delete own[k];
+  return { own: Object.keys(own), cityMem: of(ai.cityMem), strat: Object.keys(ai.strat ?? {}).sort() };
+}
+
+/** Partie bis `warm` s, Gedächtnis gealtert, gespeichert (JSON); `shapes`: Form des Gedächtnisses vor dem Altern. */
+export function oldSave(sc, warm) {
+  const { game, ais } = start(sc);
+  run(game, ais, STEPS(warm));
+  rec.log = null;
+  const shapes = ais.map(shape);
+  for (const ai of ais) ageMemory(ai);
+  return { json: JSON.stringify(snapshotGame(game, ais)), shapes };
+}
+
+/** Spielstand aus JSON-Text laden; liefert { game, ais }. */
+export const roundtripJson = (json) => {
+  const back = restoreGame(JSON.parse(json));
+  return { game: back.game, ais: back.ai };
+};

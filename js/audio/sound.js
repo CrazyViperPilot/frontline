@@ -457,6 +457,7 @@ export class Sound {
   /** Muss aus einer Nutzergeste kommen (Tippen, Taste): erzeugt den AudioContext und weckt ihn auf. */
   unlock() {
     if (!this.supported) return;
+    if (this.ctx?.state === 'closed') this.ctx = null; // vom System geschlossen (Android): neu anlegen
     if (!this.ctx && this.on) {
       try {
         const AC = window.AudioContext || window.webkitAudioContext;
@@ -468,7 +469,7 @@ export class Sound {
         return;
       }
     }
-    if (this.ctx && this.on && this.ctx.state === 'suspended') this.ctx.resume?.().catch?.(() => {});
+    if (this.ctx && this.on && this.ctx.state !== 'running') this.ctx.resume?.().catch?.(() => {});
   }
 
   /** Spiel anbinden (Kamera für Stereo-Position und Entfernung). */

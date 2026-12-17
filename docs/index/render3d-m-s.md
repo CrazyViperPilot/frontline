@@ -59,7 +59,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - sizeTarget(name, needed, w, h) – 8-Bit-Zwischenbild this[name] in Größe w × h anlegen bzw. anpassen; nicht gebra…
   - dispose()
 
-## props3d.js (17 KB)
+## props3d.js (18 KB)
 - carSolidGloss(so, charred) – Glanzklasse eines Auto-Körpers (props.js carModel): Lack seidenmatt, Glas, Meta…
 - crateSolidGloss(so) – Glanzklasse eines Kisten-Körpers (props.js crateSolids3d): Metallbänder/-schnal…
 - VS
@@ -79,10 +79,11 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - stats() – Props im Bild je Art und sichtbare Sätze (= Draw-Calls ohne Schattenkarte), Dre…
   - dispose()
 
-## renderer3d.js (75 KB)
+## renderer3d.js (87 KB)
 - STATIC_CACHE_MARGIN – Puffer-Rand um den sichtbaren Ausschnitt (Welt-px) für statische Instanzen
 - class Renderer3D
   - constructor(canvas, game, camera, team, gl, opts) – gl: fertiger THREE.WebGLRenderer (make3D)
+  - _prewarm3d() – Vorwärmen (Paket „Vorwärmen“): legt alle Material-/Programmvarianten der 3D-Ans…
   - setShadows(level) – Schattenstufe 'off' | 'mid' | 'high' (BALANCE.shadows3d), sofort wirksam; Aus:…
   - shadows() – Aktuelle Schattenstufe
   - setDetail(level) – Detailstufe 'low' | 'mid' | 'high' (BALANCE.detail3d): grobe Bäume ab welchem Z…
@@ -157,4 +158,3 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
 - shadeJs(c, n, L, eye) – shade(c, n, L) wie im Shader
 - envColorJs(d, m) – envColor wie im Shader; m = glossMood(…)
 - shadeSpecJs(c, n, L, eye, gm, m) – shadeSpec wie im Shader; gm = [gloss, metal], m = glossMood(…)
-- shadeKdJs(n, eye, gm) – shadeKd wie im Shader

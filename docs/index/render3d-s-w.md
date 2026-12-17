@@ -3,9 +3,11 @@
 Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `js/render3d/`. Pfade relativ zu `js/render3d/`.
 
 ## shade3d.js (Fortsetzung)
+- shadeKdJs(n, eye, gm) – shadeKd wie im Shader
 - shadePointsJs(c, n, pos, eye, gm, lights) – shadePoints wie im Shader; lights = [{ pos: [x, y, z], r, col: [r, g, b] }] (hö…
 - glossOutJs(d, s, hdr) – glossOut wie im Shader; hdr = uGlossHdr (hdrMax oder 0)
-- glossLift(gl) – Nach post3d.clamp (nur mit HDR und Glanz): Vollbild-Viereck addiert uLift · (1…
+- glossLiftParts() – Vorwärmen: Glanz-Rückgabe-Material und -Szene schon beim Aufbau anlegen (gleich…
+- glossLift(gl)
 
 ## site3d.js (16 KB)
 - siteKey(b) – Schlüssel der Geometrie: nur, wovon das gemalte Bild abhängt (Größe, Bauabschni…
@@ -138,7 +140,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - stats() – Kennzahlen dieses Bildes: gezeigte Einheiten, aktive InstancedMesh-Sätze (= Dra…
   - dispose()
 
-## ways3d.js (36 KB)
+## ways3d.js (37 KB)
 - TILE
 - tileKey
 - tileIndex

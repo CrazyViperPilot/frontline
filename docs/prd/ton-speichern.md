@@ -16,8 +16,15 @@ Ein Schuss, Mündungsblitz oder Einschlag kann zusätzlich `shotSound` (bzw. `im
 - **Lautstärke:** zwei Regler 0–100 % im Startmenü und im Pausenmenü (wirkt dort sofort):
   **Geräusche** (Standard 80 %, gemerkt unter `frontline-ton-laut`) und **Musik** (Standard 50 %, `frontline-musik-laut`).
   Die Werte speichert `js/audio/sound.js` (`loadLevel`, `saveLevel`, `LEVEL_KEYS`).
-- Das Gewehr der Infanterie knallt kurz und scharf. Die Hauptkanone des Kampfpanzers hat einen tiefen Druckschlag und einen langen, dumpfen Nachklang.
-  Beim Schützenpanzer klingt der Granatwerfer kompakter. Die Bord-MGs beider Fahrzeuge haben je einen eigenen metallischen Schlag.
+- Das Gewehr der Infanterie knallt kurz und scharf. Die Bord-MGs von Kampf- und Schützenpanzer haben je einen eigenen metallischen Schlag.
+- **Schwere Rohrwaffen** rechnet `js/audio/gunshots.js` beim Aufbau des Tons einmal vor, je Waffe vier Varianten, abgespielt mit leicht schwankender Tonhöhe.
+  Das ist weiterhin selbst erzeugt, ohne Audiodateien.
+  Die Hauptkanone des Kampfpanzers knallt hart: Überschallknall, Mündungsblast und ein Druckschlag, dessen Obertöne auch auf
+  Laptop- und Handylautsprechern ankommen. Danach klingen Rohr und Wanne kurz metallisch nach, der Verschluss klackt, und der Schuss rollt dumpf über das Gelände.
+  Die Hauptwaffe des Schützenpanzers (im Spiel „Granatwerfer“) klingt wie eine 30-mm-Maschinenkanone: ein Feuerstoß aus zwei oder drei
+  harten, trockenen Schüssen mit Klacken der Zuführung. Nahe der Kamera ziehen beide Schüsse die übrigen Weltgeräusche und Motoren
+  kurz leiser (Kampfpanzer stärker), damit sie durchschlagen.
+  Eine weiche Kennlinie am Ausgang rundet Spitzen über 0,8 ab, statt hart zu übersteuern.
   Die Panzerhaubitze (155 mm) feuert mit wuchtigem Mündungsriss, tiefem Druckschlag, Rohrklang und langem Artillerie-Nachhall.
   Das Raketenwerferfahrzeug (MLRS 227 mm) startet jede Rakete der Salve mit Zündstoß im Werferrohr, reißendem Feststoff-Fauchen und tiefem Schubgrollen.
   MP, Scharfschützengewehr, RPG, Raketen, Flak, SAM, Basis-MG und Mörser haben ebenfalls eigene Klänge.

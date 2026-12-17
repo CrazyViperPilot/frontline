@@ -1,0 +1,1 @@
+**Wuchtigere Kanonen** (§14 Ton, nur Ton): Die Hauptkanone des Kampfpanzers knallt hart, mit Druckschlag, Rohrklang und Nachrollen, und ist auch auf kleinen Lautsprechern zu hören. Der Schützenpanzer feuert hörbar Feuerstöße einer 30-mm-Maschinenkanone. Nahe Schüsse drücken den übrigen Lärm kurz weg.

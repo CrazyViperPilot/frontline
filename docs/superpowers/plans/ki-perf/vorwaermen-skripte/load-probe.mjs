@@ -32,15 +32,36 @@ for (let run = 1; run <= runs; run++) {
       if (!orig) continue;
       P[name] = function (...a) { mark(); return orig.apply(this, a); };
     }
-    window.__loadProbe = { navStart: performance.now(), clickAt: null, firstDrawAt: null };
+    window.__loadProbe = { navStart: performance.now(), clickAt: null, firstDrawAt: null, firstFrameAt: null, firstFrameRenderMs: null };
     document.addEventListener('click', (e) => {
       if (window.__loadProbe.clickAt === null && e.target?.closest?.('button.primary')) window.__loadProbe.clickAt = performance.now();
     }, true);
+    let sval;
+    Object.defineProperty(window, 'frontline', {
+      configurable: true,
+      get() { return sval; },
+      set(s) {
+        sval = s;
+        if (s?.loop && !s.__loadHooked) {
+          s.__loadHooked = true;
+          const orig = s.loop.onFrame;
+          s.loop.onFrame = (f) => {
+            orig?.(f);
+            const p = window.__loadProbe;
+            if (p.clickAt !== null && p.firstFrameAt === null) {
+              p.firstFrameAt = performance.now();
+              p.firstFrameRenderMs = f.renderMs;
+            }
+          };
+        }
+        Object.defineProperty(window, 'frontline', { configurable: true, writable: true, value: s });
+      },
+    });
   });
   await page.goto(`http://127.0.0.1:${port}/?debug=1&seed=${seed}&device=desktop`);
   await page.waitForSelector('button.primary', { timeout: 30000 });
   await page.click('button.primary', { timeout: 15000 });
-  await page.waitForFunction(() => window.__loadProbe?.firstDrawAt !== null, null, { timeout: 30000, polling: 20 });
+  await page.waitForFunction(() => window.__loadProbe?.firstFrameAt !== null, null, { timeout: 30000, polling: 20 });
   const data = await page.evaluate(() => {
     const p = window.__loadProbe;
     const s = window.__frontline?.session?.();
@@ -48,8 +69,12 @@ for (let run = 1; run <= runs; run++) {
     return {
       clickAt: p.clickAt,
       firstDrawAt: p.firstDrawAt,
+      firstFrameAt: p.firstFrameAt,
+      firstFrameRenderMs: p.firstFrameRenderMs,
       clickToDraw: p.firstDrawAt - p.clickAt,
       navToDraw: p.firstDrawAt - p.navStart,
+      clickToFrame: p.firstFrameAt - p.clickAt,
+      navToFrame: p.firstFrameAt - p.navStart,
       prewarm: s?.renderer?.prewarm ?? null,
       programs: gl?.info?.programs?.length ?? null,
       webgl: (() => { const g = gl?.getContext?.(); const x = g?.getExtension?.('WEBGL_debug_renderer_info'); return x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : null; })(),
@@ -58,7 +83,7 @@ for (let run = 1; run <= runs; run++) {
   data.run = run;
   data.errors = errors;
   results.push(data);
-  console.log(`Lauf ${run}: Klick→Bild ${data.clickToDraw.toFixed(0)} ms, Navigation→Bild ${data.navToDraw.toFixed(0)} ms, Programme ${data.programs}, Prewarm ${JSON.stringify(data.prewarm)}${errors.length ? ' FEHLER ' + errors.join(' | ') : ''}`);
+  console.log(`Lauf ${run}: Klick→Bild fertig ${data.clickToFrame.toFixed(0)} ms (erster Zeichenaufruf ${data.clickToDraw.toFixed(0)} ms, Frame ${data.firstFrameRenderMs.toFixed(0)} ms), Navigation→Bild ${data.navToFrame.toFixed(0)} ms, Programme ${data.programs}, Prewarm ${JSON.stringify(data.prewarm)}${errors.length ? ' FEHLER ' + errors.join(' | ') : ''}`);
   await ctx.close();
 }
 const stat = (vals) => {
@@ -68,6 +93,8 @@ const stat = (vals) => {
   return { median: +med.toFixed(1), min: +s[0].toFixed(1), max: +s[n - 1].toFixed(1), all: vals.map((v) => +v.toFixed(1)) };
 };
 const summary = {
+  clickToFrame: stat(results.map((r) => r.clickToFrame)),
+  navToFrame: stat(results.map((r) => r.navToFrame)),
   clickToDraw: stat(results.map((r) => r.clickToDraw)),
   navToDraw: stat(results.map((r) => r.navToDraw)),
 };

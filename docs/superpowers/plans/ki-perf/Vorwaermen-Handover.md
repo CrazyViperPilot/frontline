@@ -3,63 +3,79 @@
 ## Ziel
 
 Einmaligen Stillstand von ~0,5 s in `renderer.render` bei Spielminute ≈ 21 aufklären und beseitigen (nur Darstellung,
-keine Simulation). Ursache in Phase 1 belegen, Phase 2 erst nach Freigabe.
+keine Simulation). Vollständiges Vorwärmen aller Material-/Programmvarianten beim Laden, Messung vorher/nachher.
 
 ## Stand
 
 - Branch `perf/vorwaermen`, Worktree `../frontline-vorwaermen` (Basis `origin/perf/geraete` `90f0191d`, enthält `main`
   `3cc57563` + `tools/ki-frames.mjs` mit Hardware-Start).
-- **Phase 1 erledigt** (Messhaken nur in Hilfsskripten unter `docs/superpowers/plans/ki-perf/vorwaermen-skripte/`,
-  keine Änderung an `js/`): Ursache gefunden und belegt; Bericht `docs/superpowers/plans/ki-perf/Vorwaermen.md`.
-- Phase 2 (Vorwärmen) noch nicht begonnen — wartet auf Freigabe.
+- Phase 1 (Ursache) und Phase 2 (Vorwärmen, Messung, Bericht) erledigt; keine offenen Arbeiten für das Paket.
 
-## Phase 1 – Ergebnis
+## Phase 1 – Ursache (Commit `5eceaa2a`)
 
-- Stall bei Spielminute **21,033** (Seeds 7 und 3) = **Shader-Kompilierung/-Linken** der neuen Programmvariante des
-  Town3D-Materials **ohne `USE_INSTANCING_COLOR`**, ausgelöst durch die erste **Baustelle** (`site`-Familie,
-  `team:false`, kein `instanceColor`) im Fenster. `renderMs` 495–643 ms, `renderer.info` +1 Programm, +1 Geometrie,
-  +0 Texturen; CDP-Trace: `GetProgramiv` 546,9 ms / GPU-Prozess `WebGL`-Task 546,7 ms, kein Textur-Upload.
-- Zusätzlich Seed 3 bei **20,767**: erster **Fliegerhorst-Glas-Satz** (`airbase|stand|2|glass`), lazy neues
-  `makeKitMaterial({opacity})` in `Town3D.glassMat` → neuer Programmzweig ohne `OPAQUE` (502–537 ms).
-- 10×-Lauf Minute 2–27: derselbe Glas-Stall bei Seed 7 23,43 min (594,5 ms) und Seed 3 14,37 min (524,2 ms); kleiner
-  Erstnutzungs-Compile bei 7,12 / 5,85 min (~33–35 ms, `Units3D.fxMaterial`, Rotoren/Nachbrenner). Keine neuen
-  Textur-Uploads nach dem Start.
-- Code-Stellen: `js/render3d/town3d.js:904-910`, `:1008-1011`, `:1020-1036`; `js/render3d/kit3d.js:1495`;
-  `js/render3d/site3d.js:336`; `js/render3d/renderer3d.js:1247` (`:573`); `js/render3d/units3d.js:453`.
+- Stall bei Spielminute **21,033** (Seeds 7/3) = Shader-Kompilierung/-Linken der Town3D-Programmvariante **ohne
+  `USE_INSTANCING_COLOR`**, ausgelöst durch die erste Baustelle (`site`-Familie, `team:false`, kein `instanceColor`).
+  `renderMs` 495–643 ms, +1 Programm, +1 Geometrie, +0 Texturen; CDP-Trace `GetProgramiv` 546,9 ms, kein Textur-Upload.
+- Seed 3 bei 20,767: erster Fliegerhorst-Glas-Satz (`airbase|stand|2|glass`), lazy neues `makeKitMaterial({opacity})`.
+- Weitere: Glas-Stall Seed 7 23,43 min / Seed 3 14,37 min; kleiner Rotor-Compile (`Units3D.fxMaterial`) ~33–35 ms.
 
-## Geänderte Dateien (Phase 1)
+## Phase 2 – Umsetzung (Commits `68cbec03`, `abe72837` + Doku-Commit)
 
-- `docs/superpowers/plans/ki-perf/Vorwaermen.md` (Bericht, Phase 1 befüllt)
-- `docs/superpowers/plans/ki-perf/Vorwaermen-Handover.md` (diese Datei)
-- `docs/superpowers/plans/ki-perf/vorwaermen-skripte/front-probe.mjs` (Messhaken + CDP-Trace)
-- `docs/superpowers/plans/ki-perf/vorwaermen-skripte/firstall-probe.mjs` (10×-Lauf 0–25 min)
-- `docs/superpowers/plans/ki-perf/vorwaermen-skripte/sim-probe.mjs`, `sim-first.mjs` (Simulationssonden)
-- Keine Änderung an `js/`, `sw.js`, `tools/`.
+- Lazy Materialien beim Aufbau: `Town3D` legt beide Glas-Deckkraftwerte an (`airbaseAlphas`), `Props3D` alle
+  `o/t/i/ti`- und Deckkraftvarianten (0,18/0,32/0,35/0,55/0,88), `Ways3D` ein Kachelmuster (`prewarmTileMat`),
+  `shade3d.glossLiftParts()` die Glanz-Rückgabe; `Units3D.fxMaterial` war bereits eager.
+- `Renderer3D._prewarm3d()` (`renderer3d.js:467`) legt unsichtbare Stellvertreter-Szenen je Umgebung (Licht/Schatten/
+  Ziel-Farbraum) mit allen Materialvarianten an und nutzt `renderer.compileAsync` (KHR_parallel_shader_compile) plus
+  eigene Bereitschaftsprüfung aller neuen Programme; Fallback `compile` + `LINK_STATUS`. Danach Stellvertreter-Geometrien
+  frei, `gl.initTexture` für vorhandene Texturen, `dispose` des Renderziels; `stdDepth` bleibt als Programminhaber.
+- `render()` (`:809`) zeigt bis `prewarm.done` leere Leinwand in `BG`, dann das erste echte Bild.
+- Variantenliste im Bericht `Vorwaermen.md` §2.2 (Instancing/instanceColor, Normale/Vertexfarben, transparent/DoubleSide,
+  Schatten an/aus der Kit-Materialien, Tiefenmaterialien Standard + `ruin3d-depth`, Ziel-Farbraum linear/sRGB, Wetter,
+  Post/Bloom/AA/DoF/Shafts, Nebel, Umrisse; kein Skinning/Morph/THREE.Fog vorhanden).
 
-## Tests (Phase 1)
+## Messergebnisse (Hardware, Rechner ruhig)
 
-- Keine Spielcode-Änderung; `npm test`/`test:quick` in Phase 1 nicht nötig (Hinweis: 8 bekannte rote Formtests unter
-  Windows durch CRLF-Checkout, nicht angefasst).
-- Neue Skripte mit LF-Zeilenenden; `node --check` auf den Browser-Skripten geprüft.
+- **Ladezeit** (`load-probe.mjs`, 5 Läufe Seed 7): Klick → erstes Bild fertig Median **1577,9 → 1571,1 ms** (Δ −6,8 ms);
+  erster Frame-Dauer Median 407,8 → 378,1 ms (Kaltlauf 2075,9 → 864,4 ms); Vorwärmen 489–520 ms (Kaltlauf 1191 ms),
+  läuft während des übrigen Aufbaus.
+- **ki-frames** (`--stress 20 --mode 3d --duration 120`, 3 Läufe je Seed, Median):
+  - Seed 7: Bildabstand Max **576,8 → 97,0 ms** (−83 %), >25 ms 4→3, >50 ms **2→1**
+  - Seed 3: Max **541,9 → 97,3 ms** (−82 %), >25 ms 6→4, >50 ms **3→1**
+  - Seed 11: Max 97,3 → 97,3 ms, >25 ms 8→9, >50 ms 1→1 (Streuung; je ein Systemlast-Ausreißer markiert)
+- **Früher Lauf** (`early-probe.mjs`, Seed 7, Minute 0–10 bei 1×): erster Frame 1887,2 → 722,8 ms; nach den Ladebildern
+  vorher 40,9-ms-Erstcompile bei 5,13 min, nachher max. `renderMs` **14,0 ms** (kein Bild >25 ms mehr).
+- **Programmzuwachs** (`program-probe.mjs`, 10 Spielminuten bei 10×): Seed 7 Stress 20 72→72, Seed 3 Stress 20 73→73,
+  Seed 7 Stress 2 früh 72→72, Stress 20 Nacht+Regen 72→72 — jeweils **0 neue Programme**, max. `renderMs` 32–38 ms,
+  0 Bilder >50 ms, keine Fehler.
+- **Fotos** an exakten Zeitpunkten (Baustelle 21,0608 min Seed 7; Fliegerhorst-Glas 20,8008 min Seed 3; Helikopter
+  21,0608 min Seed 7): gleicher Zustand/Fokus/Sets/Einheiten, Pixeldifferenz klein (Ø 0,18/0,33/1,07 Stufen, Unterschiede
+  nur animiert); Dateien `.smoke/vorwaermen/{before,after}-{site,glass,heli}.png`. Menschliche Sichtprüfung durch Daniel
+  offen (Bildanzeige im Agenten nicht verfügbar).
 
-## Nächster Schritt
+## Geänderte Dateien
 
-Phase 2 umgesetzt (Commit folgt), Messung wartet auf Daniels Freigabe „Rechner ruhig“:
+- `js/render3d/airbase3d.js`, `town3d.js`, `props3d.js`, `ways3d.js`, `shade3d.js`, `renderer3d.js`
+- Messskripte unter `docs/superpowers/plans/ki-perf/vorwaermen-skripte/` (`sim-probe`, `sim-first`, `front-probe`,
+  `firstall-probe`, `load-probe`, `program-probe`, `early-probe`, `photos-probe`)
+- `docs/superpowers/plans/ki-perf/Vorwaermen.md`, `Vorwaermen-Handover.md`, `docs/changes/vorwaermen.md`
+- Keine Änderung an `sw.js` (`CACHE_VERSION` unverändert), `js/game`, `js/ai`, `js/data`, `js/core`, `tools/`.
+  Alle neuen/geänderten Dateien mit LF-Zeilenenden.
 
-- Lazy erzeugte Materialien werden beim Aufbau der 3D-Ansicht angelegt: `Town3D` legt die Glas-Materialien für beide
-  Fliegerhorst-Deckkraftwerte an (`airbaseAlphas`), `Props3D` alle Deckkraft-/Team-/Tint-Varianten, `Ways3D` ein
-  Kachel-Muster (`prewarmTileMat`), `shade3d.glossLiftParts()` die Glanz-Rückgabe-Szene; `Units3D.fxMaterial` war schon eager.
-- `Renderer3D._prewarm3d()` legt unsichtbare Stellvertreter-Szenen mit allen Material-/Programmvarianten an (Objekte mit/ohne
-  `instanceColor`, Instancing, Normalen/Vertexfarben, transparent, Schatten der Kit-Materialien an/aus, Tiefenmaterialien
-  inkl. Standard-Schatten- und Umriss-Tiefe, Wetter, Nebel, Post/Bloom/AA/DoF/Lichtschächte) und ruft `compileAsync`
-  (KHR_parallel_shader_compile) bzw. `compile`; danach Stellvertreter-Geometrien frei, `initTexture` für vorhandene Texturen.
-  Bis zum Ende des Vorwärmens zeigt `render()` eine leere Leinwand in Hintergrundfarbe (kein halbfertiges Bild).
-- Neue Messskripte: `load-probe.mjs` (Ladezeit bis erstes Bild), `program-probe.mjs` (Programmzuwachs nach Vorwärmen,
-  10 Spielminuten bei 10×), `photos-probe.mjs` (Fotos an exakten Spielzeitpunkten Baustelle/Glas/Helikopter).
+## Tests
 
-## Offen (Phase 2)
+- Betroffene 3D-Testdateien in Node: `airbase3d`, `props3d`, `ways3d`, `groundtiles3d`, `perf3d`, `staticcache3d`,
+  `glanz3d`, `weather3d`, `lights3d`, `site3d`, `kit3d`, `restbilder3d`, `wrecks3d`, `zerstoerung3d`,
+  `zerstoerung-truemmer`, `schattenwerfer3d`, `qa-units3d`, `grass3d`, `naesse3d`, `screen3d`, `dof3d`, `fog3dpost`,
+  `hdr3d`, `bridge3d`, `mil3d`, `freecam` → alle grün.
+- `npm run test:quick` → 41 grün, 8 rot: die bekannten Windows-CRLF-Formtests (CLAUDE.md, PRD-Zeilen, test/CLAUDE.md,
+  PRD-Tabellen, Ordner-CLAUDE.md, Feature-Landkarte, Symbol-Index, PRD-Größen), nicht durch dieses Paket verursacht und
+  nicht behoben.
+- Kein vollständiger `npm test`-Lauf (lange Testsuite) in diesem Paket.
 
-1. Daniel fragen, ob der Rechner ruhig ist; danach Messläufe: Ladezeit vorher/nachher, `ki-frames` (Seeds 7/3/11, 3 Läufe,
-   `--stress 20 --mode 3d --duration 120`) vorher/nachher, früher Lauf über 10 Spielminuten vorher/nachher, Programmliste
-   nach Vorwärmen gegen 10-min-Lauf, Fotos vorher/nachher.
-2. Bei Abweichungen (neue Programme nach Vorwärmen) Varianten ergänzen; Bericht, `docs/changes/`-Eintrag, Commit/Push.
+## Risiken / Offen
+
+- Laufzeit-Umschalter Detailstufe (Post aus → sRGB-Varianten) und Schattenart Mittel↔Hoch (three markiert Materialien neu)
+  sind nicht vorgewärmt; die Messläufe (Detail hoch, Schatten hoch) sowie Schatten an/aus der Kit-Materialien sind abgedeckt.
+- Fotos nur automatisch pixelweise verglichen; Sichtprüfung durch Daniel steht aus (Dateien in `.smoke/vorwaermen/`).
+- Verbleibende ~62–111-ms-Spitzen sind GPU-/Compositor-Wartezeit (kein JS-Problem, wie in `Geraete.md`).
+- Aussagen nur für Windows 11 / Ryzen 7 7700X / RTX 4070 Ti SUPER / Chromium 160.

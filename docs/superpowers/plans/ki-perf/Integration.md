@@ -150,3 +150,147 @@ Hinweis: Integration-Lauf 2, Seed 7 zeigt einen deutlichen Ausreißer (Gesamt-Mi
 - Kein `npm run docs` und kein `npm run index` nötig: `test:quick` und `npm test` waren ohne Neuerzeugung grün.
 - Kein `npm run release`, keine Versions-/Cache-Änderung, kein Push auf `main`, kein Force-Push.
 - Keine Ursachenanalyse des Ausreißers Integration-Lauf 2/Seed 7.
+
+---
+
+## Integration 2
+
+Aufnahme der fertigen Pakete `perf/stadt-b` und `perf/stadt-c` auf den bestehenden Integrationsstand `perf/integration` (`72060816`), Prüfung der Ergebnisgleichheit gegen `72060816` und Messvergleich alt → neu auf derselben Maschine. Keine neuen Optimierungen.
+
+### Enthaltene Branches
+
+Basis: `perf/integration` (`72060816`). Beide Branches basieren auf `perf/schnitt` (`760b15e5`, bereits in `perf/integration` enthalten); je Branch ein eigener Merge-Commit mit `git merge --no-ff` in der vorgegebenen Reihenfolge, nach jedem Merge nach `origin/perf/integration` gepusht.
+
+| Nr. | Branch | Paket-Commit | Merge-Commit | Enthält |
+|---:|---|---|---|---|
+| 6 | `perf/stadt-b` | `80217e09` | `41b74052` | `enemyNear`/`stampDisc`-Optimierung, Zellprüfungs-Allokationen (`cells.js`, `roadnet.js`), `test/zellpruefung-gleich.test.js`, `tools/ki-profil.mjs` |
+| 7 | `perf/stadt-c` | `d3e36d03` | `048cdd2b` | `putDepot`-Deduplizierung/`netDist`, doppelte Wegsuchen, `parkSite` ohne Closures, `outletsOf`-Takt-Cache, `grow`/`need`-Takt-Cache |
+
+### Gelöste Konflikte
+
+**Keine.** Beide Merges liefen konfliktfrei durch (`ort`). Es gab keine Konflikte in `js/`, Doku, Index, Tests oder Werkzeugen (`tools/ki-profil.mjs`, `tools/f6-takt.mjs`, `tools/f6-simbench.mjs`). `CACHE_VERSION`, `js/version.js` und `docs/changelog.md` blieben unberührt. `npm run docs` war nicht nötig (`npm run test:quick` war jeweils grün).
+
+### Testergebnisse
+
+| Schritt | Prüfungen | Ergebnis |
+|---|---|---|
+| Nach Merge 6 (`perf/stadt-b`) | `node --test --test-reporter=dot test/zellpruefung-gleich.test.js test/ki-ablauf.test.js test/ki-ablauf-spur.test.js`; `npm run test:quick` | 20/20 grün; 49/49 grün |
+| Nach Merge 7 (`perf/stadt-c`) | `test/zellpruefung-gleich.test.js` + `test/ki-ablauf.test.js` + `test/ki-ablauf-spur.test.js` + `test/ki-gedaechtnis.test.js` + `test/golden.test.js` + `test/save.test.js`; `npm run test:quick` | 42/42 grün; 49/49 grün |
+| Abschluss (vollständig) | `npm test` lief auf der 4-Kern-VM nach 10 min ins Befehlszeitlimit (ohne Fehler bis dahin), daher aufgeteilt in `npm run test:fast -- --test-reporter=dot` und `npm run test:langsam -- --test-reporter=dot` | **`test:fast`: 1510 Tests, 0 Fehler, Exit 0**; **`test:langsam`: 91 Tests, 0 Fehler, Exit 0** |
+
+Schwellen- und Referenzwerte wurden nicht angepasst.
+
+### Ergebnisgleichheit gegen `72060816` (`metrics`/`econ`)
+
+Vergleich auf dem neuen Integrationsstand (`048cdd2b`) und einem getrennten Referenz-Worktree (`../frontline-int-ref` auf `72060816`, danach entfernt), nacheinander:
+
+- **`npm run metrics`:** inhaltlich identisch. `diff` zeigt ausschließlich die Laufzeitangabe im Kopf (`36 s` alt → `35 s` neu). Alle Seed-, Strategie-, Summen- und Abdeckungszeilen gleich.
+- **`npm run econ`:** byteweise identisch (`diff` ohne Ausgabe, Exit 0).
+
+### `stateSum`-Prüftabelle
+
+#### `tools/ki-profil.mjs` (`stress` und `natur`, Ticks 24000 / 30000 / 36000)
+
+Alle 18 Prüfsummen stimmen bitgenau mit `Stadt-B.md` (§4) und `Profil-Handover.md` (§2) sowie über alle Läufe alt (`72060816`) und neu (`048cdd2b`) überein:
+
+| Seed | Modus | Tick 24000 (`min20`) | Tick 30000 (`min25`) | Tick 36000 (`min30`) | Abgleich |
+|---:|---|---|---|---|---|
+| 3 | `natur` | `6ca642eff572` | `74e8b429e6b2` | `f25fc3d45176` | identisch (Handover = alt = neu) |
+| 7 | `natur` | `d0f9e70d72d4` | `4639b1df16fb` | `db3c64cf463e` | identisch (Handover = alt = neu) |
+| 11 | `natur` | `971016a07d72` | `58c73f956e0d` | `6ec459856620` | identisch (Handover = alt = neu) |
+| 3 | `stress` | `c7738df271bc` | `a71a9f92554f` | `ec3a32fc2972` | identisch (Handover = neu) |
+| 7 | `stress` | `8a2ebfcbf7b0` | `0f11243f7c0f` | `0153a0d83de9` | identisch (Handover = neu) |
+| 11 | `stress` | `7546e49dcf54` | `daa27e84dcaf` | `a207dd3df7ac` | identisch (Handover = neu) |
+
+#### `tools/f6-simbench.mjs browser` (Ticks 0 / 12000 / 24000 / 36000)
+
+Alle 12 Prüfsummen über alle 3 Läufe beider Stände identisch mit Integration 1:
+
+| Seed | Tick 0 | Tick 12000 | Tick 24000 | Tick 36000 |
+|---:|---|---|---|---|
+| 3 | `90dc7c1e090b` | `95526440ffb4` | `b93bd6141dc1` | `9f086a5efcd2` |
+| 7 | `bd7548dc90aa` | `4a34241f39b9` | `d076ea026956` | `174f7d5c74d8` |
+| 11 | `d73896c41e66` | `028296eef8f7` | `973a6a940fc9` | `6d51c3ed564f` |
+
+### Messvergleich alt (`72060816`) → neu (`048cdd2b`)
+
+Alle Läufe strikt sequenziell auf derselben Maschine (alt und neu im Wechsel, je 3 Läufe, Median). Auf dem Referenz-Worktree `72060816` wurde `tools/ki-profil.mjs` ausschließlich temporär hineinkopiert (nicht committet, Worktree danach entfernt). Hinweis: Cloud-VM-Werte sind **nicht** mit Daniels Rechner aus Integration 1 vergleichbar, sondern nur **alt gegen neu** auf dieser Maschine.
+
+#### `ki-profil` Modus `natur` (`buildRules=true`, `--level raw`, Minute 20–30, Median über 3 Läufe)
+
+Befehl je Seed und Lauf: `node tools/ki-profil.mjs node --seed 3|7|11 --mode natur --level raw`. Werte für `aiCityThinkOuter` (`ai.update` mit `aiCity`) in ms; `> 16,7 ms` gibt `outerSpikesOver16` über alle KI-Denkschritte (`n = 1200`) an (in Klammern: Anteil an `n = 1200` sowie, sofern `≤ 30`, reine `aiCity`-Schritte aus `outerSpikesTop`).
+
+| Seed | `n` (`aiCity`) | Mittel (ms) | p95 (ms) | p99 (ms) | Max (ms) | `> 16,7 ms` (Anteil an 1200 Denkschritten) |
+|---:|---:|---|---|---|---|---|
+| 3 | 359 | 10,98 → **8,12** (−26,1 %) | 17,72 → **14,19** (−19,9 %) | 20,55 → **17,52** (−14,8 %) | 23,16 → **22,96** (−0,9 %) | 30 (2,5 %) → **9 (0,8 %)** *(nur `aiCity`: 27 → 6 von 359 = 7,5 % → 1,7 %)* |
+| 7 | 300 | 14,65 → **10,10** (−31,1 %) | 23,55 → **17,29** (−26,6 %) | 30,19 → **23,07** (−23,6 %) | 40,06 → **33,74** (−15,8 %) | 97 (8,1 %) → **20 (1,7 %)** *(nur `aiCity` neu: 19 von 300 = 6,3 %)* |
+| 11 | 300 | 10,87 → **8,03** (−26,1 %) | 17,16 → **13,75** (−19,9 %) | 21,25 → **17,05** (−19,7 %) | 25,36 → **21,14** (−16,6 %) | 18 (1,5 %) → **6 (0,5 %)** *(nur `aiCity`: 17 → 5 von 300 = 5,7 % → 1,7 %)* |
+
+Rohwerte je Lauf (`Mittel / p95 / p99 / Max / >16,7 ms / >25 ms`):
+
+| Seed | Stand | Lauf 1 | Lauf 2 | Lauf 3 |
+|---:|---|---|---|---|
+| 3 | alt | 10,98 / 17,82 / 19,90 / 20,82 / 29 / 0 | 10,99 / 17,72 / 21,04 / 23,16 / 30 / 0 | 10,86 / 17,31 / 20,55 / 28,64 / 30 / 2 |
+| 3 | neu | 8,05 / 13,96 / 17,64 / 23,62 / 8 / 0 | 8,12 / 14,40 / 17,52 / 20,52 / 11 / 0 | 8,26 / 14,19 / 17,30 / 22,96 / 9 / 0 |
+| 7 | alt | 14,65 / 23,67 / 27,71 / 40,70 / 100 / 14 | 14,70 / 23,10 / 30,19 / 38,46 / 97 / 12 | 14,65 / 23,55 / 31,16 / 40,06 / 94 / 12 |
+| 7 | neu | 10,14 / 17,29 / 23,07 / 32,80 / 20 / 4 | 9,95 / 17,86 / 23,69 / 33,74 / 21 / 2 | 10,10 / 16,83 / 22,39 / 34,48 / 19 / 3 |
+| 11 | alt | 10,89 / 17,16 / 21,25 / 25,36 / 18 / 2 | 10,46 / 16,40 / 20,08 / 25,60 / 16 / 2 | 10,87 / 17,34 / 21,97 / 24,77 / 19 / 1 |
+| 11 | neu | 8,01 / 13,68 / 16,98 / 21,14 / 6 / 1 | 8,03 / 13,75 / 17,05 / 18,69 / 5 / 1 | 8,16 / 14,02 / 18,49 / 27,42 / 6 / 2 |
+
+#### `f6-simbench browser` (`buildRules=false`, Minute 20–30, Median über 3 Läufe)
+
+Befehl je Seed und Lauf (einzeln je Seed aufgerufen wegen 10-min-Befehlslimit): `node tools/f6-simbench.mjs browser --seeds <3|7|11> --from 20 --to 30 --json`. Werte in ms bzw. Anzahl Ticks `> 16,7 ms` (Fenster 12 000 Ticks).
+
+##### Seed 3
+
+| Abschnitt | Mittel | p95 | p99 | Maximum | Ticks > 16,7 ms |
+|---|---|---|---|---|---|
+| Gesamt | 9,195 → 9,229 (+0,4 %) | 13,941 → 14,425 (+3,5 %) | 29,319 → **19,349** (−34,0 %) | 56,520 → **39,763** (−29,6 %) | 313 → **292** (−6,7 %) |
+| Simulation | 8,484 → 8,709 (+2,7 %) | 10,895 → 11,286 (+3,6 %) | 14,947 → 15,676 (+4,9 %) | 35,937 → 32,586 (−9,3 %) | 49 → 80 (+63,3 %) |
+| KI Team 0 | 0,136 → 0,139 (+2,2 %) | 0,002 → 0,003 (+42,7 %) | 4,922 → 5,049 (+2,6 %) | 21,037 → 22,165 (+5,4 %) | 3 → 3 (0,0 %) |
+| KI Team 1 | 0,104 → 0,103 (−1,1 %) | 0,002 → 0,002 (+21,4 %) | 3,489 → 3,606 (+3,4 %) | 13,589 → 17,164 (+26,3 %) | 0 → 1 |
+| KI Team 2 | 0,345 → **0,145** (−58,0 %) | 0,001 → 0,001 (+10,7 %) | 7,926 → **6,150** (−22,4 %) | 42,893 → **21,396** (−50,1 %) | 115 → **2** (−98,3 %) |
+| KI Team 3 | 0,123 → 0,124 (+1,0 %) | 0,001 → 0,002 (+11,9 %) | 4,349 → 4,460 (+2,5 %) | 28,592 → 29,627 (+3,6 %) | 1 → 2 (+100,0 %) |
+
+##### Seed 7
+
+| Abschnitt | Mittel | p95 | p99 | Maximum | Ticks > 16,7 ms |
+|---|---|---|---|---|---|
+| Gesamt | 9,994 → 9,903 (−0,9 %) | 16,305 → 16,265 (−0,2 %) | 23,251 → 22,714 (−2,3 %) | 84,654 → **70,688** (−16,5 %) | 548 → **535** (−2,4 %) |
+| Simulation | 9,463 → 9,374 (−0,9 %) | 12,854 → 12,503 (−2,7 %) | 17,406 → 16,892 (−3,0 %) | 33,376 → 33,300 (−0,2 %) | 149 → 127 (−14,8 %) |
+| KI Team 0 | 0,161 → 0,161 (−0,5 %) | 0,003 → 0,003 (+4,2 %) | 5,737 → 5,729 (−0,1 %) | 59,871 → 56,326 (−5,9 %) | 17 → **12** (−29,4 %) |
+| KI Team 1 | 0,109 → 0,105 (−3,1 %) | 0,002 → 0,002 (−2,1 %) | 3,280 → 3,292 (+0,4 %) | 58,754 → **52,380** (−10,8 %) | 5 → **3** (−40,0 %) |
+| KI Team 2 | 0,144 → 0,144 (−0,1 %) | 0,002 → 0,002 (+1,6 %) | 4,800 → 4,820 (+0,4 %) | 22,934 → 22,123 (−3,5 %) | 14 → **8** (−42,9 %) |
+| KI Team 3 | 0,111 → 0,110 (−1,0 %) | 0,002 → 0,002 (−2,2 %) | 3,703 → 3,624 (−2,1 %) | 17,476 → 17,199 (−1,6 %) | 3 → **2** (−33,3 %) |
+
+##### Seed 11
+
+| Abschnitt | Mittel | p95 | p99 | Maximum | Ticks > 16,7 ms |
+|---|---|---|---|---|---|
+| Gesamt | 9,413 → 9,279 (−1,4 %) | 15,188 → 14,807 (−2,5 %) | 22,191 → 21,307 (−4,0 %) | 78,150 → **67,951** (−13,1 %) | 378 → **339** (−10,3 %) |
+| Simulation | 8,917 → 8,797 (−1,3 %) | 12,013 → 11,750 (−2,2 %) | 14,783 → 14,570 (−1,4 %) | 36,875 → 38,780 (+5,2 %) | 57 → 47 (−17,5 %) |
+| KI Team 0 | 0,161 → 0,155 (−3,6 %) | 0,004 → 0,004 (−0,7 %) | 5,618 → 5,489 (−2,3 %) | 45,414 → 43,545 (−4,1 %) | 13 → **6** (−53,8 %) |
+| KI Team 1 | 0,127 → 0,121 (−4,2 %) | 0,003 → 0,002 (−12,4 %) | 4,042 → 3,985 (−1,4 %) | 23,288 → 23,597 (+1,3 %) | 8 → **6** (−25,0 %) |
+| KI Team 2 | 0,100 → 0,095 (−5,2 %) | 0,002 → 0,002 (−11,7 %) | 3,070 → 2,999 (−2,3 %) | 36,057 → **32,302** (−10,4 %) | 4 → **1** (−75,0 %) |
+| KI Team 3 | 0,102 → 0,098 (−3,8 %) | 0,002 → 0,001 (−22,2 %) | 3,119 → 3,019 (−3,2 %) | 62,765 → **56,325** (−10,3 %) | 12 → **5** (−58,3 %) |
+
+##### Kernaussagen Integration 2
+
+- Im realen Spielmodus **`natur`** (`buildRules=true`) sinkt `aiCity` im Mittel um **26,1 % bis 31,1 %** und bei p95 um **19,9 % bis 26,6 %**; die Anzahl der KI-Denkschritte über 16,7 ms fällt von **30/97/18** auf **9/20/6** (Seed 3/7/11).
+- Im Takt-Benchmark **`f6-simbench browser`** (`buildRules=false`) sinkt das **Gesamttick-Maximum** über alle drei Seeds deutlich (**−29,6 %**, **−16,5 %**, **−13,1 %**) und die Gesamtzahl der Ticks `> 16,7 ms` sinkt um **2,4 % bis 10,3 %**. Besonders ausgeprägt ist der `putDepot`-Gewinn auf Seed 3 Team 2 (KI-Mittel **−58,0 %**, Max **−50,1 %**, Ticks `> 16,7 ms` **115 → 2**).
+
+### Umgebung (Integration 2)
+
+- Linux `6.18.65`, x86_64 (Cloud-VM)
+- CPU: Intel(R) Xeon(R) CPU @ 2.30GHz (4 logische CPUs)
+- Arbeitsspeicher: 15 GiB
+- Node `v22.23.5`, V8 `12.4.254.21-node.57`, npm `12.2.2`
+- Hinweis: Die absoluten ms-Werte dieser 2,30-GHz-Cloud-VM liegen naturgemäß etwa 3× über Daniels Ryzen-7700X-Werten aus Integration 1; aussagekräftig ist ausschließlich der Vergleich **alt (`72060816`) gegen neu (`048cdd2b`)** auf derselben Maschine.
+
+### Nicht ausgeführte Prüfungen (Integration 2)
+
+- Kein `npm run smoke`, kein Browser-Rundgang, keine Browser-/GPU-Messung (reine Node-Messung).
+- `npm test` lief als Einzelaufruf nach 10 min ins Befehlszeitlimit und wurde wie vorgegeben vollständig in `npm run test:fast` (1510 Tests) und `npm run test:langsam` (91 Tests) aufgeteilt.
+- `f6-simbench browser` wurde wegen des 10-min-Befehlslimits einzeln je Seed (`--seeds 3`, `--seeds 7`, `--seeds 11`) statt gebündelt (`--seeds 3,7,11`) gestartet; Simulation und Auswertung je Seed sind identisch.
+- Kein `npm run docs`, kein `npm run index`, kein `npm run release`, keine Versions-/Cache-Änderung, kein Push auf `main`, kein Force-Push.
+

@@ -23,6 +23,8 @@ const PI = Math.PI;
 
 export const airbaseKey = (kind, level) => `${kind}|${clampLv(level)}`;
 /** Deckkraft der halb durchsichtigen Teile: Dach der Überdachung (Stufe 2) bzw. Röhre des Shelters (Stufe 3), wie gemalt. */
+export const airbaseAlphas = [SEE2, SEE3];
+/** Deckkraft der halb durchsichtigen Teile (Stufe 2/3), siehe airbaseAlphas. */
 export const airbaseAlpha = (kind, level) => (clampLv(level) >= 3 ? SEE3 : SEE2);
 
 // ---------- Gemeinsames ----------

@@ -398,30 +398,39 @@ let liftCam = null;
  * glossOut schrieb Alpha = 1 − Überschuss / hdrMax: Matte Flächen (Alpha 1) bleiben unverändert, Glanz über Weiß kommt in der Farbe der
  * Sonne zurück (Bloom, Tonkurve). Feste Mischung, kein Auslesen.
  */
+function ensureLift() {
+  if (liftScene) return;
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: LIFT_VS,
+    fragmentShader: LIFT_FS,
+    uniforms: { uLift: lift },
+    depthTest: false,
+    depthWrite: false,
+    transparent: true,
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation,
+    blendSrc: THREE.OneMinusDstAlphaFactor,
+    blendDst: THREE.OneFactor,
+    blendEquationAlpha: THREE.AddEquation,
+    blendSrcAlpha: THREE.OneFactor,
+    blendDstAlpha: THREE.ZeroFactor,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
+  mesh.frustumCulled = false;
+  liftScene = new THREE.Scene();
+  liftScene.add(mesh);
+  liftCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+}
+
+/** Vorwärmen: Glanz-Rückgabe-Material und -Szene schon beim Aufbau anlegen (gleiches Material, gleiche Parameter). */
+export function glossLiftParts() {
+  ensureLift();
+  return { material: liftScene.children[0].material, geometry: liftScene.children[0].geometry };
+}
+
 export function glossLift(gl) {
   if (!(GLOSS_UNIFORMS.uGlossHdr.value > 0)) return;
-  if (!liftScene) {
-    const mat = new THREE.ShaderMaterial({
-      vertexShader: LIFT_VS,
-      fragmentShader: LIFT_FS,
-      uniforms: { uLift: lift },
-      depthTest: false,
-      depthWrite: false,
-      transparent: true,
-      blending: THREE.CustomBlending,
-      blendEquation: THREE.AddEquation,
-      blendSrc: THREE.OneMinusDstAlphaFactor,
-      blendDst: THREE.OneFactor,
-      blendEquationAlpha: THREE.AddEquation,
-      blendSrcAlpha: THREE.OneFactor,
-      blendDstAlpha: THREE.ZeroFactor,
-    });
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
-    mesh.frustumCulled = false;
-    liftScene = new THREE.Scene();
-    liftScene.add(mesh);
-    liftCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  }
+  ensureLift();
   const ac = gl.autoClear;
   gl.autoClear = false;
   gl.render(liftScene, liftCam);

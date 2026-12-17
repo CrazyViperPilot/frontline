@@ -23,7 +23,7 @@ import { hasMegaWorks3d, megaWorksGeometry, megaWorksKey } from './megaworks3d.j
 import { hasBig3d, bigGeometry, bigKey, uniGeometry, uniKey, isBig3dPart } from './bigbuild3d.js';
 import { hallGeometry, quarterGeometry, quarterKey } from './gov3d.js';
 import { milGeometryOf, milKey, fortGeometry, houseFlagGeometry } from './mil3d.js';
-import { airbaseKey, airbaseGeometry, airbaseGlass, airbaseAlpha } from './airbase3d.js';
+import { airbaseKey, airbaseGeometry, airbaseGlass, airbaseAlpha, airbaseAlphas } from './airbase3d.js';
 import { siteKey, siteGeometry } from './site3d.js';
 import { rubbleKey, rubbleGeometry, ruinSrc } from './rubble3d.js';
 import { hasMapTown3d, mapTownKey, mapTownGeometry, mapTownYaw, mapTownScale, mapTownScaleZ, mapTownColor } from './maptown3d.js';
@@ -970,6 +970,8 @@ export class Town3D {
     this.families = families;
     this.material = makeKitMaterial();
     this.glassMats = new Map(); // Deckkraft → Material der halb durchsichtigen Sätze (fam.glass)
+    // Vorwärmen: die möglichen Glas-Deckkraftwerte (Fliegerhorst Stufe 2/3) schon beim Aufbau anlegen, nicht erst beim ersten Satz
+    for (const a of airbaseAlphas) this.glassMat(a);
     this.group = new THREE.Group();
     this.group.name = 'stadthaeuser';
     this.sets = new Map(); // Familie|Schlüssel → { mesh, caster, n, cap, fam, dyn }

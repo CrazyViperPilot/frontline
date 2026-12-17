@@ -420,6 +420,28 @@ export class Ways3D {
     this.cityRails = this.makeRailMesh('schienen-stadt');
     this.fences = this.makeRailMesh('zaeune'); // Zäune der Weiden, gleiches Material
     this.railKeys = { map: '', city: '', fence: '' };
+    this.prewarmTileMat = this.makeTileMaterial(); // Vorwärmen: ein Muster der Kachel-Materialvariante (Programm einmal kompilieren)
+  }
+
+  /** Material einer Wege-Kachel (eigenes je Kachel wegen der Uniforms; gleiche Shader-Einstellungen wie prewarmTileMat). */
+  makeTileMaterial() {
+    return new THREE.ShaderMaterial({
+      uniforms: { uTex: { value: null }, uMap: { value: new THREE.Vector3() }, uSize: { value: 1 }, uLight: this.ground.uniforms.uLight, uTint: this.tint, uNoise: this.ground.uniforms.uNoise, uFringe: this.fringe, ...this.wetU },
+      vertexShader: VS_TILE,
+      fragmentShader: FS_TILE,
+      side: THREE.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.CustomBlending,
+      blendEquation: THREE.AddEquation,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+      blendSrcAlpha: THREE.ZeroFactor,
+      blendDstAlpha: THREE.OneFactor,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -8,
+    });
   }
 
   makeRailMesh(name) {
@@ -494,23 +516,7 @@ export class Ways3D {
       geo.setIndex(new THREE.BufferAttribute(index, 1));
       tris = index.length / 3;
     }
-    const mat = new THREE.ShaderMaterial({
-      uniforms: { uTex: { value: null }, uMap: { value: new THREE.Vector3() }, uSize: { value: 1 }, uLight: this.ground.uniforms.uLight, uTint: this.tint, uNoise: this.ground.uniforms.uNoise, uFringe: this.fringe, ...this.wetU },
-      vertexShader: VS_TILE,
-      fragmentShader: FS_TILE,
-      side: THREE.DoubleSide,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.CustomBlending,
-      blendEquation: THREE.AddEquation,
-      blendSrc: THREE.OneFactor,
-      blendDst: THREE.OneMinusSrcAlphaFactor,
-      blendSrcAlpha: THREE.ZeroFactor,
-      blendDstAlpha: THREE.OneFactor,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -8,
-    });
+    const mat = this.makeTileMaterial();
     const mesh = new THREE.Mesh(geo, mat);
     mesh.name = `wege-${tx}-${ty}`;
     mesh.frustumCulled = !!shared;
@@ -814,6 +820,7 @@ export class Ways3D {
       if (!t.sharedGeo) t.mesh.geometry.dispose();
     }
     this.railMat.dispose();
+    this.prewarmTileMat.dispose();
     this.mapRails.geometry.dispose();
     this.cityRails.geometry.dispose();
     this.fences.geometry.dispose();

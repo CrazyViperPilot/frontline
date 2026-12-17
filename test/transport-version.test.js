@@ -404,14 +404,14 @@ function exercisePaths(g, c, tag) {
 
 // ---- Kernschreibpfade auf Seeds 3/7/11, früh, buildRules an/aus ----
 
-test('Stadt-A: jeder Schreibpfad liefert denselben vollen Transportstand wie ein Neuaufbau (Seeds 3/7/11, buildRules an/aus)', () => {
-  for (const seed of [3, 7, 11]) {
-    for (const buildRules of [false, true]) {
+for (const seed of [3, 7, 11]) {
+  for (const buildRules of [false, true]) {
+    test(`Stadt-A: jeder Schreibpfad liefert denselben vollen Transportstand wie ein Neuaufbau (früh Seed ${seed}, buildRules=${buildRules})`, () => {
       const { g, c } = cleanCity(seed, buildRules);
       exercisePaths(g, c, `früh Seed ${seed} buildRules=${buildRules}`);
-    }
+    });
   }
-});
+}
 
 test('Stadt-A: dieselben Schreibpfade auf späten KI-Ständen (Seeds 3/7/11, buildRules an/aus) [langsam]', () => {
   for (const seed of [3, 7, 11]) {

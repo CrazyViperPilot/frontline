@@ -6,7 +6,7 @@ Fertige Performance-Pakete auf eigenem Branch `perf/integration` zusammenführen
 
 ## Stand
 
-**Integration 1 und Integration 2 abgeschlossen.** Basis: `origin/main` (`3cc57563`). Branch `perf/integration`, nach jedem Merge gepusht.
+**Integration 1, Integration 2 und Integration 3 abgeschlossen.** Basis: `origin/main` (`3cc57563`). Branch `perf/integration`, nach jedem Merge gepusht.
 
 | Schritt | Paket | Branch | Paket-Commit | Merge-Commit | Status |
 |---|---|---|---|---|---|
@@ -17,63 +17,66 @@ Fertige Performance-Pakete auf eigenem Branch `perf/integration` zusammenführen
 | 5 | Integration 1 | `perf/sicht` | `166590de` | `82e4cd4b` | zusammengeführt, Tests grün |
 | 6 | Integration 2 | `perf/stadt-b` | `80217e09` | `41b74052` | zusammengeführt, Tests grün |
 | 7 | Integration 2 | `perf/stadt-c` | `d3e36d03` | `048cdd2b` | zusammengeführt, Tests grün |
+| 8 | Integration 3 | `perf/stadt-a` | `d37b0479` | `ef99c1a9` | zusammengeführt, Tests grün |
+| 9 | Integration 3 | `perf/vorwaermen` | `84d8f6b1` | `37bbae17` | zusammengeführt, Tests grün (inkl. `perf/geraete` & `perf/bild`) |
+| – | Integration 3 | Index-Nachzug | – | `f3db2bdc` | `npm run index` (`docs/index/render3d-*.md`), `test:quick` 49/49 grün |
 
 Nicht zusammengeführt: `perf/darstellung`, `perf/transport-check` (nur Doku).
 
-## Erledigt (Integration 2)
+## Erledigt (Integration 3)
 
-- Arbeits-Worktree `../frontline-integration2` auf `perf/integration` (`72060816`) angelegt.
-- `CLAUDE.md`, `AGENTS.md`, `docs/testen.md`, `Integration.md`, `Integration-Handover.md`, `Stadt-B.md`, `Stadt-C.md` und `Profil-Handover.md` gelesen.
-- Merges 6 (`origin/perf/stadt-b`) und 7 (`origin/perf/stadt-c`) mit `git merge --no-ff`, beide konfliktfrei; nach jedem Merge nach `origin/perf/integration` gepusht. `CACHE_VERSION`, `js/version.js` und `docs/changelog.md` unberührt.
-- Volltest auf 4-Kern-VM wegen 10-min-Limit aufgeteilt: `npm run test:fast` (1510 Tests, Exit 0) und `npm run test:langsam` (91 Tests, Exit 0) komplett grün.
-- Ergebnisgleichheit gegen `72060816` (`../frontline-int-ref`): `npm run metrics` inhaltlich identisch (Diff nur Laufzeit `36 s → 35 s`); `npm run econ` byteweise identisch.
-- `stateSum`: alle 18 Werte (`stress` & `natur`, Seeds 3/7/11, Ticks 24000/30000/36000) bitgenau identisch zu `Stadt-B.md` §4 / `Profil-Handover.md` §2; alle 12 `f6-simbench`-Checkpoints identisch zu Integration 1.
-- Sequenzieller Messvergleich alt (`72060816`) → neu (`048cdd2b`), je 3 Läufe, Median für `ki-profil natur --level raw` und `f6-simbench browser` (Minute 20–30) auf derselben Cloud-VM.
-- Referenz-Worktree `../frontline-int-ref` entfernt.
-- `docs/superpowers/plans/ki-perf/Integration.md` um Abschnitt „Integration 2“ fortgeschrieben.
+- Arbeits-Worktree `../frontline-integration3` auf `perf/integration` (`b3812b26`) angelegt.
+- `CLAUDE.md`, `AGENTS.md`, `docs/testen.md`, `Integration.md`, `Integration-Handover.md`, `Stadt-A.md` und `Vorwaermen.md` gelesen.
+- Merges 8 (`origin/perf/stadt-a`) und 9 (`origin/perf/vorwaermen`) mit `git merge --no-ff`, beide konfliktfrei; nach Merge 9 veralteten Symbol-Index per `npm run index` als eigenen Commit `f3db2bdc` (`Integration 3: Index`) nachgezogen. Nach jedem Merge nach `origin/perf/integration` gepusht. `CACHE_VERSION`, `js/version.js` und `docs/changelog.md` unberührt.
+- Volltest auf 4-Kern-VM wegen 10-min-Limit vollständig aufgeteilt: `test:fast` Teil 1 (`a–l`, 876 Tests), `test:fast` Teil 2 (`m–z`, 639 Tests; zusammen alle 242 Testdateien / 1515 Tests) und `npm run test:langsam` (92 Tests), alle Exit 0, 0 Fehler.
+- Ergebnisgleichheit gegen `b3812b26` (`../frontline-int3-ref`): `npm run metrics` und `npm run econ` byteweise identisch (`diff -u` leer).
+- `stateSum`: alle 18 Werte (`natur` & `stress`, Seeds 3/7/11, Ticks 24000/30000/36000) über alle 48 Läufe bitgenau identisch zu `Integration.md` (Integration 2) und `Stadt-A.md`.
+- Sequenzieller Messvergleich alt (`b3812b26`) → neu (`f3db2bdc`), je 3 Läufe, Median für `ki-profil` `natur --level raw` und `stress --level raw` sowie deterministische `transport.build`-Zählung (`--level full`) auf derselben Cloud-VM.
+- Referenz-Worktree `../frontline-int3-ref` entfernt.
+- `docs/superpowers/plans/ki-perf/Integration.md` um Abschnitt „Integration 3“ fortgeschrieben.
 
 ## Offen
 
-- Nichts für Integration 2. Weitere Pakete (z. B. Stadt-A / Transport-Invalidierung, Stadt-D, Sicht-Optimierungen) sowie Release/Übergabe an `main` folgen getrennt.
+- Nichts für Integration 3. Browser-/GPU-Messungen übernimmt das Paket Vergleich auf Daniels PC; Release/Übergabe an `main` folgt getrennt.
 
 ## Entscheidungen
 
 - Keine eigenen Änderungen an `js/`; keine Optimierungen, keine Balance, keine Referenzwerte, kein `npm run release`, keine Änderung an `CACHE_VERSION`, `js/version.js` oder `docs/changelog.md`.
-- Keine Konflikte aufgetreten; `npm run docs` / `npm run index` waren nicht nötig.
-- Für den `ki-profil`-Vergleich auf `72060816` wurde `tools/ki-profil.mjs` nur temporär in den Referenz-Worktree kopiert (nicht committet, Worktree entfernt).
+- Keine Konflikte aufgetreten; `npm run index` war nach `perf/vorwaermen` wegen neuer `js/render3d/`-Exporte nötig (`f3db2bdc`), `npm run docs` nicht.
 
-## Tests (Integration 2)
+## Tests (Integration 3)
 
 | Schritt | Prüfungen | Ergebnis |
 |---|---|---|
-| Nach Merge 6 (`perf/stadt-b`) | `zellpruefung-gleich`, `ki-ablauf`, `ki-ablauf-spur`; `test:quick` | 20/20 grün; 49/49 grün |
-| Nach Merge 7 (`perf/stadt-c`) | Schutz-Tests + `ki-gedaechtnis`, `golden`, `save`; `test:quick` | 42/42 grün; 49/49 grün |
-| Abschluss | `npm run test:fast` + `npm run test:langsam` | 1510 + 91 Tests grün, 0 Fehler |
+| Nach Merge 8 (`perf/stadt-a`) | `transport-version`, `ki-ablauf`, `ki-ablauf-spur`, `transport`, `save`; `test:quick` | 45/45 grün; 49/49 grün |
+| Nach Merge 9 (`perf/vorwaermen`) | `ki-frames` + 40 `render`/`3d`/`grafik`/`renderguard`-Dateien; `test:quick` | 259/259 grün; nach `npm run index` 49/49 grün |
+| Abschluss | `test:fast` (`a–l` + `m–z`) + `test:langsam` | 876 + 639 + 92 = 1607 Tests grün, 0 Fehler |
 
-## Kernzahlen Integration 2 (`72060816` → `048cdd2b`, Median, Cloud-VM Xeon 2,30 GHz / Node v22.23.5)
+## Kernzahlen Integration 3 (`b3812b26` → `f3db2bdc`, Median, Cloud-VM Xeon 2,30 GHz / Node v22.23.5)
 
 ### `ki-profil` Modus `natur` (`aiCityThinkOuter`, Minute 20–30)
 
-| Seed | Mittel | p95 | p99 | Max | `> 16,7 ms` (von 1200 Denkschritten) |
-|---:|---|---|---|---|---|
-| 3 | 10,98 → 8,12 ms (−26,1 %) | 17,72 → 14,19 ms (−19,9 %) | 20,55 → 17,52 ms (−14,8 %) | 23,16 → 22,96 ms (−0,9 %) | 30 → 9 (2,5 % → 0,8 %) |
-| 7 | 14,65 → 10,10 ms (−31,1 %) | 23,55 → 17,29 ms (−26,6 %) | 30,19 → 23,07 ms (−23,6 %) | 40,06 → 33,74 ms (−15,8 %) | 97 → 20 (8,1 % → 1,7 %) |
-| 11 | 10,87 → 8,03 ms (−26,1 %) | 17,16 → 13,75 ms (−19,9 %) | 21,25 → 17,05 ms (−19,7 %) | 25,36 → 21,14 ms (−16,6 %) | 18 → 6 (1,5 % → 0,5 %) |
+| Seed | Mittel | p95 | p99 | Max | `> 16,7 ms` (von 1200) | `transport.build` |
+|---:|---|---|---|---|---|---|
+| 3 | 8,45 → 8,07 ms (−4,5 %) | 15,20 → 13,93 ms (−8,4 %) | 17,17 → 16,47 ms (−4,1 %) | 23,16 → 20,10 ms (−13,2 %) | 8 → 7 (0,67 % → 0,58 %) | 328 → 242 (−26,2 %) |
+| 7 | 10,58 → 10,25 ms (−3,1 %) | 17,43 → 17,02 ms (−2,3 %) | 23,41 → 24,96 ms (+6,6 %) | 36,50 → 33,51 ms (−8,2 %) | 23 → 18 (1,92 % → 1,50 %) | 349 → 259 (−25,8 %) |
+| 11 | 8,56 → 8,21 ms (−4,1 %) | 14,30 → 14,02 ms (−1,9 %) | 18,99 → 17,82 ms (−6,1 %) | 27,49 → 21,53 ms (−21,7 %) | 8 → 5 (0,67 % → 0,42 %) | 356 → 229 (−35,7 %) |
 
-### `f6-simbench browser` (Gesamttick, Minute 20–30)
+### `ki-profil` Modus `stress` (`aiCityThinkOuter`, Minute 20–30)
 
-| Seed | p99 | Max | Ticks > 16,7 ms |
-|---:|---|---|---|
-| 3 | 29,319 → 19,349 ms (−34,0 %) | 56,520 → 39,763 ms (−29,6 %) | 313 → 292 (−6,7 %) *(KI T2: 115 → 2)* |
-| 7 | 23,251 → 22,714 ms (−2,3 %) | 84,654 → 70,688 ms (−16,5 %) | 548 → 535 (−2,4 %) |
-| 11 | 22,191 → 21,307 ms (−4,0 %) | 78,150 → 67,951 ms (−13,1 %) | 378 → 339 (−10,3 %) |
+| Seed | Mittel | p95 | p99 | Max | `> 16,7 ms` (von 1200) | `transport.build` |
+|---:|---|---|---|---|---|---|
+| 3 | 7,86 → 7,60 ms (−3,2 %) | 13,10 → 12,37 ms (−5,6 %) | 17,19 → 16,14 ms (−6,1 %) | 40,38 → 37,02 ms (−8,3 %) | 7 → 3 (0,58 % → 0,25 %) | 114 → 29 (−74,6 %) |
+| 7 | 9,07 → 8,45 ms (−6,8 %) | 18,06 → 16,10 ms (−10,9 %) | 23,77 → 22,05 ms (−7,2 %) | 53,73 → 53,85 ms (+0,2 %) | 27 → 13 (2,25 % → 1,08 %) | 190 → 43 (−77,4 %) |
+| 11 | 8,03 → 7,42 ms (−7,5 %) | 17,07 → 15,66 ms (−8,3 %) | 21,21 → 19,92 ms (−6,1 %) | 65,18 → 52,33 ms (−19,7 %) | 18 → 12 (1,50 % → 1,00 %) | 172 → 51 (−70,3 %) |
 
 ## Risiken
 
 - Absolutwerte stammen von einer 4-Kern-Cloud-VM (Xeon 2,30 GHz) und sind nicht direkt mit Daniels Rechner vergleichbar (nur relativ alt → neu).
-- Kein Browser-Rundgang (`npm run smoke`) in diesem Paket (reine Node-Prüfung).
+- Keine Browser-/GPU-Prüfung (`ki-frames`, `npm run smoke`) in diesem Paket (erfolgt im Paket Vergleich auf Daniels PC).
 
 ## Nächster Schritt
 
-Abnahme durch Daniel; danach Einbindung weiterer fertiger Pakete (z. B. Stadt-A / Stadt-D) auf `perf/integration` oder Übergabe an `main` (Release getrennt durch Daniel).
+Paket Vergleich auf Daniels PC (Browser-/GPU-Messung inkl. Vorwärmen) und Abnahme durch Daniel; danach Release/Übergabe an `main` getrennt durch Daniel.
+
 

@@ -294,3 +294,120 @@ Befehl je Seed und Lauf (einzeln je Seed aufgerufen wegen 10-min-Befehlslimit): 
 - `f6-simbench browser` wurde wegen des 10-min-Befehlslimits einzeln je Seed (`--seeds 3`, `--seeds 7`, `--seeds 11`) statt gebündelt (`--seeds 3,7,11`) gestartet; Simulation und Auswertung je Seed sind identisch.
 - Kein `npm run docs`, kein `npm run index`, kein `npm run release`, keine Versions-/Cache-Änderung, kein Push auf `main`, kein Force-Push.
 
+---
+
+## Integration 3
+
+Aufnahme der fertigen Pakete `perf/stadt-a` und `perf/vorwaermen` auf den bestehenden Integrationsstand `perf/integration` (`b3812b26`), Prüfung der Ergebnisgleichheit gegen `b3812b26` und Messvergleich alt → neu auf derselben Maschine. Keine neuen Optimierungen.
+
+### Enthaltene Branches
+
+Basis: `perf/integration` (`b3812b26`). `perf/stadt-a` basiert auf `048cdd2b` (bereits in `perf/integration` enthalten); `perf/vorwaermen` basiert auf `origin/main` (`3cc57563`) über `perf/geraete` und `perf/bild` (Doku + `tools/ki-frames.mjs`, gewollt). Je Branch ein eigener Merge-Commit mit `git merge --no-ff` in der vorgegebenen Reihenfolge; nach `perf/vorwaermen` ein eigener Commit für den aktualisierten Symbol-Index (`npm run index`). Nach jedem Merge nach `origin/perf/integration` gepusht.
+
+| Nr. | Branch | Paket-Commit | Merge-Commit | Enthält |
+|---:|---|---|---|---|
+| 8 | `perf/stadt-a` | `d37b0479` | `ef99c1a9` | Transportversion `c.trVer`/`c.trNoop` (`js/game/city/*`, `js/game/transport.js`), `test/transport-version.test.js` |
+| 9 | `perf/vorwaermen` | `84d8f6b1` | `37bbae17` | Shader-/Material-Vorwärmen in `js/render3d/`, `tools/ki-frames.mjs`, `test/ki-frames.test.js` (inkl. `perf/geraete` und `perf/bild`) |
+| – | Index-Nachzug | – | `f3db2bdc` | `Integration 3: Index` (`npm run index` für 5 Dateien unter `docs/index/render3d-*.md`) |
+
+### Gelöste Konflikte
+
+**Keine.** Beide Merges liefen konfliktfrei durch (`ort`). Es gab keine Konflikte in `js/`, Tests, `sw.js`, Doku oder Werkzeugen. `CACHE_VERSION`, `js/version.js` und `docs/changelog.md` blieben unberührt. Nach Merge 9 meldete `npm run test:quick` lediglich einen veralteten Symbol-Index (`docs/index/render3d-a-f.md`) wegen neuer Exporte aus `perf/vorwaermen`; `npm run index` behob dies als eigener Commit `f3db2bdc` (`Integration 3: Index`), danach war `test:quick` 49/49 grün. `npm run docs` war nicht nötig (`test/doctables.test.js` grün).
+
+### Testergebnisse
+
+| Schritt | Prüfungen | Ergebnis |
+|---|---|---|
+| Nach Merge 8 (`perf/stadt-a`) | `node --test --test-reporter=dot test/transport-version.test.js test/ki-ablauf.test.js test/ki-ablauf-spur.test.js test/transport.test.js test/save.test.js`; `npm run test:quick` | 45/45 grün; 49/49 grün |
+| Nach Merge 9 (`perf/vorwaermen`) | `node --test --test-reporter=dot test/ki-frames.test.js` + alle 40 `render`/`3d`/`grafik`/`renderguard`-Testdateien; `npm run test:quick` | 259/259 grün; `test:quick` 48/49 (Index veraltet) → nach `npm run index` (`f3db2bdc`) 49/49 grün |
+| Abschluss (vollständig) | `npm test` und `npm run test:fast` liefen auf der 4-Kern-VM jeweils nach 10 min ins Befehlszeitlimit (ohne Fehler bis dahin); daher vollständig aufgeteilt in `test:fast` Teil 1 (`test/[a-l]*.test.js`), `test:fast` Teil 2 (`test/[m-z]*.test.js`) – zusammen alle 242 Testdateien – und `npm run test:langsam` | **`test:fast` Teil 1 (`a–l`): 876 Tests, 0 Fehler, Exit 0**; **`test:fast` Teil 2 (`m–z`): 639 Tests, 0 Fehler, Exit 0** (gesamt `test:fast`: 1515 Tests); **`test:langsam`: 92 Tests, 0 Fehler, Exit 0** |
+
+Schwellen- und Referenzwerte wurden nicht angepasst.
+
+### Ergebnisgleichheit gegen `b3812b26` (`metrics`/`econ`)
+
+Vergleich auf dem neuen Integrationsstand (`f3db2bdc`) und einem getrennten Referenz-Worktree (`../frontline-int3-ref` auf `b3812b26`, danach entfernt), nacheinander:
+
+- **`npm run metrics`:** byteweise identisch (`diff -u` ohne Ausgabe, Exit 0; Laufzeitkopf beide `37 s`).
+- **`npm run econ`:** byteweise identisch (`diff -u` ohne Ausgabe, Exit 0; Laufzeitkopf beide `88 s`).
+
+### `stateSum`-Prüftabelle
+
+Alle 18 Prüfsummen (`tools/ki-profil.mjs`, `natur` und `stress`, Seeds 3/7/11, Ticks 24000 / 30000 / 36000) sind über alle 48 Läufe (36 `raw` + 12 `full`, alt `b3812b26` und neu `f3db2bdc`) bitgenau identisch mit `Integration.md` (Integration 2) und `Stadt-A.md` (0 Abweichungen):
+
+| Seed | Modus | Tick 24000 (`min20`) | Tick 30000 (`min25`) | Tick 36000 (`min30`) | Abgleich |
+|---:|---|---|---|---|---|
+| 3 | `natur` | `6ca642eff572` | `74e8b429e6b2` | `f25fc3d45176` | identisch (Int 2 = Stadt-A = alt = neu) |
+| 7 | `natur` | `d0f9e70d72d4` | `4639b1df16fb` | `db3c64cf463e` | identisch (Int 2 = Stadt-A = alt = neu) |
+| 11 | `natur` | `971016a07d72` | `58c73f956e0d` | `6ec459856620` | identisch (Int 2 = Stadt-A = alt = neu) |
+| 3 | `stress` | `c7738df271bc` | `a71a9f92554f` | `ec3a32fc2972` | identisch (Int 2 = Stadt-A = alt = neu) |
+| 7 | `stress` | `8a2ebfcbf7b0` | `0f11243f7c0f` | `0153a0d83de9` | identisch (Int 2 = Stadt-A = alt = neu) |
+| 11 | `stress` | `7546e49dcf54` | `daa27e84dcaf` | `a207dd3df7ac` | identisch (Int 2 = Stadt-A = alt = neu) |
+
+### Messvergleich alt (`b3812b26`) → neu (`f3db2bdc`)
+
+Alle 36 `raw`-Läufe liefen strikt sequenziell auf derselben Maschine (alt und neu im Wechsel, je 3 Läufe, Median). Die rein deterministische Zählung `transport.build` in `aiCity` wurde separat je einmal mit `--level full` erhoben. Hinweis: Cloud-VM-Absolutwerte sind **nicht** mit Daniels PC vergleichbar, sondern nur **alt gegen neu** auf dieser Maschine.
+
+#### `ki-profil` Modus `natur` (`buildRules=true`, `--level raw`, Minute 20–30, Median über 3 Läufe)
+
+Befehl je Seed und Lauf: `node tools/ki-profil.mjs node --seed 3|7|11 --mode natur --level raw`. Werte für `aiCityThinkOuter` (`ai.update` mit `aiCity`) in ms; `> 16,7 ms` gibt `outerSpikesOver16` über alle KI-Denkschritte (`n = 1200`) sowie in Klammern die reinen `aiCity`-Spitzen an; `transport.build` stammt aus `--level full`.
+
+| Seed | `n` (`aiCity`) | Mittel (ms) | p95 (ms) | p99 (ms) | Max (ms) | `> 16,7 ms` (Anteil an 1200) | `transport.build` in `aiCity` |
+|---:|---:|---|---|---|---|---|---|
+| 3 | 359 | 8,45 → **8,07** (−4,5 %) | 15,20 → **13,93** (−8,4 %) | 17,17 → **16,47** (−4,1 %) | 23,16 → **20,10** (−13,2 %) | 8 (0,67 %) → **7 (0,58 %)** *(nur `aiCity`: 5 → 3)* | 328 → **242** (−26,2 %) |
+| 7 | 300 | 10,58 → **10,25** (−3,1 %) | 17,43 → **17,02** (−2,3 %) | 23,41 → 24,96 (+6,6 %) | 36,50 → **33,51** (−8,2 %) | 23 (1,92 %) → **18 (1,50 %)** *(nur `aiCity`: 22 → 17)* | 349 → **259** (−25,8 %) |
+| 11 | 300 | 8,56 → **8,21** (−4,1 %) | 14,30 → **14,02** (−1,9 %) | 18,99 → **17,82** (−6,1 %) | 27,49 → **21,53** (−21,7 %) | 8 (0,67 %) → **5 (0,42 %)** *(nur `aiCity`: 7 → 4)* | 356 → **229** (−35,7 %) |
+
+Rohwerte `natur` je Lauf (`Mittel / p95 / p99 / Max / >16,7 ms / >25 ms`):
+
+| Seed | Stand | Lauf 1 | Lauf 2 | Lauf 3 |
+|---:|---|---|---|---|
+| 3 | alt | 8,45 / 15,20 / 16,70 / 25,93 / 7 / 1 | 8,15 / 14,06 / 17,17 / 23,16 / 8 / 0 | 8,54 / 15,20 / 17,98 / 22,39 / 15 / 0 |
+| 3 | neu | 8,03 / 13,85 / 17,53 / 20,10 / 9 / 0 | 8,25 / 14,41 / 16,47 / 20,10 / 7 / 0 | 8,07 / 13,93 / 16,04 / 20,14 / 6 / 0 |
+| 7 | alt | 10,58 / 17,43 / 23,41 / 37,32 / 23 / 3 | 10,27 / 17,34 / 22,85 / 36,50 / 18 / 2 | 10,60 / 18,29 / 23,60 / 34,25 / 25 / 4 |
+| 7 | neu | 10,45 / 17,89 / 24,96 / 33,51 / 23 / 4 | 9,92 / 16,81 / 20,36 / 31,74 / 18 / 2 | 10,25 / 17,02 / 26,06 / 34,35 / 17 / 5 |
+| 11 | alt | 8,64 / 14,14 / 19,54 / 29,12 / 9 / 2 | 8,45 / 14,30 / 18,18 / 20,41 / 5 / 1 | 8,56 / 14,50 / 18,99 / 27,49 / 8 / 2 |
+| 11 | neu | 8,21 / 14,69 / 18,07 / 21,53 / 10 / 1 | 7,93 / 13,80 / 17,71 / 20,40 / 5 / 1 | 8,23 / 14,02 / 17,82 / 31,80 / 5 / 2 |
+
+#### `ki-profil` Modus `stress` (`buildRules=false`, `--level raw`, Minute 20–30, Median über 3 Läufe)
+
+Befehl je Seed und Lauf: `node tools/ki-profil.mjs node --seed 3|7|11 --mode stress --level raw`.
+
+| Seed | `n` (`aiCity`) | Mittel (ms) | p95 (ms) | p99 (ms) | Max (ms) | `> 16,7 ms` (Anteil an 1200) | `transport.build` in `aiCity` |
+|---:|---:|---|---|---|---|---|---|
+| 3 | 375 | 7,86 → **7,60** (−3,2 %) | 13,10 → **12,37** (−5,6 %) | 17,19 → **16,14** (−6,1 %) | 40,38 → **37,02** (−8,3 %) | 7 (0,58 %) → **3 (0,25 %)** *(alle `aiCity`)* | 114 → **29** (−74,6 %) |
+| 7 | 300 | 9,07 → **8,45** (−6,8 %) | 18,06 → **16,10** (−10,9 %) | 23,77 → **22,05** (−7,2 %) | 53,73 → 53,85 (+0,2 %) | 27 (2,25 %) → **13 (1,08 %)** *(alle `aiCity`)* | 190 → **43** (−77,4 %) |
+| 11 | 300 | 8,03 → **7,42** (−7,5 %) | 17,07 → **15,66** (−8,3 %) | 21,21 → **19,92** (−6,1 %) | 65,18 → **52,33** (−19,7 %) | 18 (1,50 %) → **12 (1,00 %)** *(alle `aiCity`)* | 172 → **51** (−70,3 %) |
+
+Rohwerte `stress` je Lauf (`Mittel / p95 / p99 / Max / >16,7 ms / >25 ms`):
+
+| Seed | Stand | Lauf 1 | Lauf 2 | Lauf 3 |
+|---:|---|---|---|---|
+| 3 | alt | 7,63 / 12,89 / 16,48 / 44,52 / 4 / 1 | 7,86 / 13,10 / 17,19 / 36,69 / 7 / 1 | 7,91 / 13,88 / 19,49 / 40,38 / 10 / 2 |
+| 3 | neu | 8,23 / 13,68 / 19,48 / 37,02 / 13 / 1 | 7,60 / 12,37 / 16,14 / 35,18 / 3 / 1 | 7,54 / 12,23 / 15,46 / 38,54 / 1 / 1 |
+| 7 | alt | 9,07 / 18,43 / 23,77 / 53,73 / 28 / 3 | 8,89 / 17,42 / 25,20 / 58,46 / 21 / 4 | 9,21 / 18,06 / 22,66 / 52,33 / 27 / 3 |
+| 7 | neu | 8,37 / 16,10 / 23,09 / 50,81 / 13 / 2 | 8,45 / 16,00 / 22,05 / 54,08 / 13 / 2 | 8,54 / 16,45 / 20,03 / 53,85 / 13 / 2 |
+| 11 | alt | 8,03 / 17,07 / 21,21 / 65,18 / 18 / 1 | 8,03 / 17,09 / 20,82 / 93,91 / 19 / 1 | 7,85 / 16,54 / 22,53 / 53,77 / 14 / 1 |
+| 11 | neu | 7,67 / 16,01 / 19,92 / 54,03 / 12 / 1 | 7,42 / 14,62 / 20,95 / 52,33 / 12 / 1 | 7,21 / 15,66 / 19,74 / 51,88 / 9 / 1 |
+
+#### Kernaussagen Integration 3
+
+- `transport.build`-Neuaufbauten in `aiCity` sinken wie in `Stadt-A.md` um **25,8 % bis 35,7 %** (`natur`) bzw. **70,3 % bis 77,4 %** (`stress`) bei unveränderter Gesamtaufrufzahl `transportOf`.
+- Im Modus `natur` sinkt `aiCity` im Mittel um **3,1 % bis 4,5 %**, Max um **8,2 % bis 21,7 %**, und Denkschritte `> 16,7 ms` fallen von **8/23/8** auf **7/18/5** (Seed 3/7/11).
+- Im Modus `stress` sinkt `aiCity` im Mittel um **3,2 % bis 7,5 %**, p95 um **5,6 % bis 10,9 %**, und Denkschritte `> 16,7 ms` fallen von **7/27/18** auf **3/13/12** (Seed 3/7/11).
+
+### Umgebung (Integration 3)
+
+- Linux `6.18.65`, x86_64 (Cloud-VM)
+- CPU: Intel(R) Xeon(R) CPU @ 2.30GHz (4 logische CPUs)
+- Arbeitsspeicher: 15 GiB
+- Node `v22.23.5`, npm `12.2.2`
+- Hinweis: Die Absolutwerte der 2,30-GHz-Cloud-VM sind nur **alt (`b3812b26`) gegen neu (`f3db2bdc`)** auf derselben Maschine vergleichbar.
+
+### Nicht ausgeführte Prüfungen (Integration 3)
+
+- Keine Browser-/GPU-Messungen (`ki-frames`, `npm run smoke`, Vorwärmen-Ladezeit/Fotos): übernimmt das Paket Vergleich auf Daniels PC.
+- `npm test` und `npm run test:fast` liefen als Einzelaufrufe nach 10 min ins Befehlszeitlimit und wurden vollständig in `test:fast` Teil 1 (`a–l`, 876 Tests), `test:fast` Teil 2 (`m–z`, 639 Tests) und `test:langsam` (92 Tests) aufgeteilt.
+- Kein `npm run docs` (nicht nötig, `doctables.test.js` grün), kein `npm run release`, keine Änderung an `CACHE_VERSION`, `js/version.js` oder `docs/changelog.md`, kein Push auf `main`, kein Force-Push.
+
+

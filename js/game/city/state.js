@@ -101,12 +101,26 @@ export function updateClaim(game, c) {
   }
 }
 
-/** Liste der belegten Zellen neu aufbauen (nach einem Befehl). */
-export function rebuildList(c) {
+/** Transportversionen einer Stadt (nicht im Spielstand: nicht aufzählbare Felder; geladene Städte starten mit leerem Cache). */
+function bumpTransport(c, clean) {
+  if (!Object.prototype.hasOwnProperty.call(c, 'trVer')) {
+    Object.defineProperty(c, 'trVer', { value: 0, writable: true, enumerable: false, configurable: true });
+    Object.defineProperty(c, 'trNoop', { value: 0, writable: true, enumerable: false, configurable: true });
+  }
+  if (clean) c.trNoop++;
+  else c.trVer++;
+}
+
+/**
+ * Liste der belegten Zellen neu aufbauen (nach einem Befehl). `transportChanged` (Standard true) meldet, ob sich Straßen,
+ * fertige Anker, Grundstücke oder Ruinen geändert haben; rein transportneutrale Änderungen erhöhen nur c.ver und c.trNoop.
+ */
+export function rebuildList(c, transportChanged = true) {
   const out = [];
   for (let i = 0; i < c.kind.length; i++) if (c.kind[i]) out.push(i);
   c.list = out;
   c.ver++;
+  bumpTransport(c, !transportChanged);
 }
 
 /** Schuss oder Einschlag bei (x, y): Bewohner der Wohnzellen in der Konfliktzone ringsum fliehen (CITY.flee). */
@@ -121,7 +135,10 @@ export function cityNoise(game, x, y) {
         const i = r * c.cols + q;
         if (!c.inZone[i] || c.kind[i] !== KIND_ID.res || !c.level[i]) continue;
         const a = anchorOf(c, i);
-        if (c.flee[a] === 0) c.ver++; // Bewohner fliehen: Pendlerziele ändern sich (transport.js rechnet die Wege neu, seit v5.20)
+        if (c.flee[a] === 0) {
+          c.ver++; // Bewohner fliehen: Pendlerziele ändern sich (transport.js rechnet die Wege neu, seit v5.20)
+          bumpTransport(c, false);
+        }
         for (const j of cellsOf(c, a)) c.flee[j] = CITY.flee.calm;
       }
     }

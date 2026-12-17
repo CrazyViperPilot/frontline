@@ -21,7 +21,7 @@ Ein Schuss, Mündungsblitz oder Einschlag kann zusätzlich `shotSound` (bzw. `im
   Das ist weiterhin selbst erzeugt, ohne Audiodateien.
   Die Hauptkanone des Kampfpanzers knallt hart: Überschallknall, Mündungsblast und ein Druckschlag, dessen Obertöne auch auf
   Laptop- und Handylautsprechern ankommen. Danach klingen Rohr und Wanne kurz metallisch nach, der Verschluss klackt, und der Schuss rollt dumpf über das Gelände.
-  Die Hauptwaffe des Schützenpanzers (im Spiel „Granatwerfer“) klingt wie eine 30-mm-Maschinenkanone: ein Feuerstoß aus zwei oder drei
+  Die 30-mm-Maschinenkanone des Schützenpanzers feuert Feuerstöße aus zwei oder drei
   harten, trockenen Schüssen mit Klacken der Zuführung. Nahe der Kamera ziehen beide Schüsse die übrigen Weltgeräusche und Motoren
   kurz leiser (Kampfpanzer stärker), damit sie durchschlagen.
   Eine weiche Kennlinie am Ausgang rundet Spitzen über 0,8 ab, statt hart zu übersteuern.

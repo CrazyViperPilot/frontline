@@ -387,15 +387,15 @@ export const UNITS = {
     short: 'SPz', // Kurzname in der Befehlskarte
     slots: 3,
     armor: 'light',
-    parallel: true, // MG und Granatwerfer feuern gleichzeitig auf eigene Ziele (seit v5.15)
+    parallel: true, // MG und Maschinenkanone feuern gleichzeitig auf eigene Ziele (seit v5.15)
     hp: 450,
     speed: 85,
     radius: 12,
     crush: true, // Kettenfahrzeug: überfährt kleine Props (Zäune, Draht, Kisten …), sie sind danach weg (js/data/props.js)
     sight: 300,
-    // Granatwerfer: 60 Granaten à 10 Munition; MG: 300 Schuss à 5
+    // Maschinenkanone 30 mm (Kennung 'grenade' bleibt für Spielstände): 60 Feuerstöße à 10 Munition; MG: 300 Schuss à 5
     weapons: [
-      { id: 'grenade', shotSound: 'ifvCannon', name: 'Granatwerfer', range: 240, cooldown: 2.0, rounds: 60, munCost: 10, targets: ['light', 'heavy', 'struct'], hits: { inf: 1, tank: SIDES(10, 8, 7), ifv: SIDES(8, 6, 5), light: 3 }, damage: { inf: 30, light: 40, heavy: 10, struct: 25 } },
+      { id: 'grenade', shotSound: 'ifvCannon', name: 'Maschinenkanone 30 mm', range: 240, cooldown: 2.0, rounds: 60, munCost: 10, targets: ['light', 'heavy', 'struct'], hits: { inf: 1, tank: SIDES(10, 8, 7), ifv: SIDES(8, 6, 5), light: 3 }, damage: { inf: 30, light: 40, heavy: 10, struct: 25 } },
       { id: 'mg', shotSound: 'ifvMg', name: 'MG', range: 220, cooldown: 0.25, rounds: 300, munCost: 5, hits: { inf: 2 }, damage: { inf: 9, light: 3, heavy: 1, struct: 3, air: 6, jet: 2 } },
     ],
     cost: { money: 450 }, // seit Paket Balance-Preise (vorher 250)

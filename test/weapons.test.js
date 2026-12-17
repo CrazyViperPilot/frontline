@@ -66,7 +66,7 @@ test('Kampfpanzer: MG auf Soldaten und Hauptkanone auf ein Fahrzeug gleichzeitig
   assert.ok(rifle.hp < 1e6, 'MG trifft den Soldaten');
 });
 
-test('Schützenpanzer: MG und Granatwerfer blockieren sich nicht, auch beim Angriffsbefehl', () => {
+test('Schützenpanzer: MG und Maschinenkanone blockieren sich nicht, auch beim Angriffsbefehl', () => {
   const { g, x, y } = scene();
   const ifv = g.spawnUnit('ifv', 0, x, y);
   const rifle = g.spawnUnit('rifleman', 1, x + 100, y - 40);
@@ -79,8 +79,8 @@ test('Schützenpanzer: MG und Granatwerfer blockieren sich nicht, auch beim Angr
   const g0 = gl.rounds;
   const m0 = mg.rounds;
   run(g, 3);
-  assert.ok(gl.rounds < g0, 'Granatwerfer auf das befohlene Fahrzeug');
+  assert.ok(gl.rounds < g0, 'Maschinenkanone auf das befohlene Fahrzeug');
   assert.ok(m0 - mg.rounds >= 4, 'MG schießt nebenbei');
   assert.ok(rifle.hp < 1e6, 'MG trifft den Soldaten');
-  assert.ok(enemy.hp < 1e6, 'Granatwerfer trifft das Ziel');
+  assert.ok(enemy.hp < 1e6, 'Maschinenkanone trifft das Ziel');
 });

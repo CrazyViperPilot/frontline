@@ -31,10 +31,7 @@ Umgesetzt, gemessen, visuell geprüft und getestet; Branch `perf/hud` ist gepush
 - `docs/superpowers/plans/ki-perf/HUD-Handover.md`
 - `docs/superpowers/plans/ki-perf/hud-skripte/hud-zaehlen.mjs`
 - `docs/superpowers/plans/ki-perf/hud-skripte/hud-vergleich.mjs`
-- `docs/superpowers/plans/ki-perf/hud-skripte/ergebnis-vorher.json`
-- `docs/superpowers/plans/ki-perf/hud-skripte/ergebnis-nachher.json`
-- `docs/superpowers/plans/ki-perf/hud-skripte/vergleich-vorher.json`
-- `docs/superpowers/plans/ki-perf/hud-skripte/vergleich-nachher.json`
+- Rohwerte `hud-skripte/*.json`: beim Release entfernt, mit den Befehlen aus `HUD.md` neu erzeugbar
 
 ## Testergebnisse
 - `node --test --test-reporter=dot test/hud-diff.test.js test/eroberungs-hud.test.js`: grün (4 Tests).

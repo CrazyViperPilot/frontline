@@ -13,7 +13,7 @@ Browserstart brauchte lokal vier nachgeladene Systembibliotheken (`LD_LIBRARY_PA
 - `docs/superpowers/plans/ki-perf/hud-skripte/hud-zaehlen.mjs`: 60-s-Messung bei `/?stress=5&perf=1&seed=7` (MutationObserver auf `#hud` für DOM-Schreibvorgänge, CDP `Performance.getMetrics` für `LayoutCount`/`RecalcStyleCount` und Dauer).
 - `docs/superpowers/plans/ki-perf/hud-skripte/hud-vergleich.mjs`: HUD-Inhalte zu festen Simulationszeitpunkten (t = 0, 1, 2 Spielminuten, `?debug=1&seed=7`, Schleife pausiert und deterministisch weitergerechnet) sowie Fotos.
 - `docs/index/ui-hud.md`: mit `npm run index` aktualisierte Dateigröße von `top.js`.
-- Rohwerte: `docs/superpowers/plans/ki-perf/hud-skripte/ergebnis-vorher.json`, `ergebnis-nachher.json`, `vergleich-vorher.json`, `vergleich-nachher.json`.
+- Rohwerte (`ergebnis-vorher.json`, `ergebnis-nachher.json`, `vergleich-vorher.json`, `vergleich-nachher.json`): beim Release entfernt (keine Messrohdaten im Baum), mit den Befehlen unten neu erzeugbar.
 
 ## Befehle
 

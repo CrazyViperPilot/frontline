@@ -1,1 +1,0 @@
-**Transport-Neuaufbauten ohne Wirkung vermeiden** (Stadt, bitgenau): eigene Transportversion steigt nur bei Straßen-, Anker-, Flucht-, Lager- und Grundstücksänderungen; Stufe-0-Bauten, Stellplatz-/Fabrik-Upgrades und reine Stufenaufstiege 1→2/2→3 lösen keinen vollständigen Transport-Neuaufbau mehr aus, gleiche Befehle, gleicher Zufall, gleiche Prüfsummen.

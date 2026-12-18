@@ -1,1 +1,0 @@
-**Shader-Vorwärmen beim Laden der 3D-Ansicht** (nur Darstellung): Materialien, Programme und Texturen werden beim Aufbau der 3D-Ansicht einmalig über `compileAsync`/`compile` vorbereitet, sodass der ~0,5-s-Renderstall bei Spielminute ≈ 21 (erste Baustelle bzw. Fliegerhorst-Glas) entfällt.

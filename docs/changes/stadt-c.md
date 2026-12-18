@@ -1,1 +1,0 @@
-**Stadt-KI ohne Hotspots** (Struktur, verhaltensgleich): `putDepot` prüft Anker einmal und nutzt eine gemeinsame Netz-BFS, `parkSite` rechnet ohne Closures je Lage, doppelte Wegsuchen entfallen, `outletsOf` und Bedarfswerte werden je Takt nur bei unverändertem Zustand zwischengespeichert; gleiche Befehle, gleicher Zufall, gleiche Prüfsummen.

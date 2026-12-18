@@ -1,1 +1,0 @@
-**Straßentransport schneller neu aufgebaut** (Stadt, Leistung, bitgenau): Der Vollaufbau des Transportnetzes (`js/game/transport.js`, `js/game/roads.js`) legt Straßenmaske, Liste und Kapazitäten in einem Durchlauf an, bestimmt Gebäudeanschlüsse je Anker einmal und materialisiert nur den gewählten Weg; gleiche Befehle, gleicher Zufall, gleiche Prüfsummen.

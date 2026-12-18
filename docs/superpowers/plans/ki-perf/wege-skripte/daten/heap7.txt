@@ -1,0 +1,22 @@
+Allokationen 15679.4 MiB in 90 s (5391 Bilder, 2978.3 KiB je Bild gesamt)
+Wege/Stadtstraßen:
+  6102631 KiB (1132.004 je Bild)  cells js/render/citylayer.js:35
+   500968 KiB (92.927 je Bild)  cityBuildings js/render/citylayer.js:110
+   250608 KiB (46.486 je Bild)  drawAirfield js/render/citylayer.js:230
+   184073 KiB (34.144 je Bild)  drawCityGround js/render/citylayer.js:164
+   138482 KiB (25.688 je Bild)  groundRect js/render/citylayer.js:142
+   100665 KiB (18.673 je Bild)  update js/render3d/ways3d.js:713
+    90449 KiB (16.778 je Bild)  drawBigLot js/render/citylayer.js:420
+    84535 KiB (15.681 je Bild)  drawCityBadges js/render/citylayer.js:1553
+    57841 KiB (10.729 je Bild)  badgeImage js/render/citylayer.js:1493
+    51492 KiB (9.551 je Bild)  (anonym) js/render/citylayer.js:155
+    37290 KiB (6.917 je Bild)  runwayMarks js/render/citylayer.js:338
+    29817 KiB (5.531 je Bild)  put js/render/citylayer.js:347
+    19527 KiB (3.622 je Bild)  (anonym) js/render/citylayer.js:373
+    18490 KiB (3.43 je Bild)  railCell js/render/citylayer.js:538
+     9425 KiB (1.748 je Bild)  (anonym) js/render/citylayer.js:365
+     8867 KiB (1.645 je Bild)  cityStreetStamp js/render/citylayer.js:611
+     6261 KiB (1.161 je Bild)  stationLinks js/render/citylayer.js:506
+     3458 KiB (0.641 je Bild)  syncRails js/render3d/ways3d.js:657
+     2243 KiB (0.416 je Bild)  groundPoly js/render/citylayer.js:148
+     1842 KiB (0.342 je Bild)  buildRoads js/render/citylayer.js:1200

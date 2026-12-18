@@ -1,0 +1,52 @@
+
+== Lauf 1: 9123 Bilder, Spielzeit 20.01–22.55 min (2.54 min) ==
+Je Bild (ms)      Ø      p95     p99     max
+update gesamt             0.10    0.20    0.30   27.50
+  paint                   0.01    0.00    0.00   27.10
+  syncRails               0.01    0.10    0.10    0.20
+  refreshCity             0.01    0.10    0.20    0.50
+  wetLamps                0.00    0.00    0.00    0.10
+  Rest (Sicht, Stempel…)  0.07    0.20    0.20    0.30
+Bilder ohne paint: 9117 von 9123; Ø update dort 0.09 ms, p99 0.30, max 0.50
+Bilder mit paint: 6 (2.36/min); update Ø 13.65, max 27.50; Kacheln je solchem Bild Ø 3.83, max 7; wartend (pending) max 7
+Bilder mit update > 16,7 ms: 3; > 8 ms: 3; > 4 ms: 3
+
+paint-Aufrufe (Zeit, Kachel, d, geänderter Stempelteil, ms: gesamt = Malen + Upload + getImageData, neue Path2D, fill):
+  1262.25 s (21.04 min) 1,19  d=1 cityTile        27.10 =  26.90 +  0.20 +  0.00  Path2D   806 fill    61
+  1262.25 s (21.04 min) 0,20  d=1 cityTile         0.30 =   0.20 +  0.10 +  0.00  Path2D     0 fill    30
+  1262.25 s (21.04 min) 0,19  d=1 cityTile         0.20 =   0.10 +  0.10 +  0.00  Path2D     0 fill    30
+  1262.25 s (21.04 min) 1,18  d=1 cityTile         0.30 =   0.20 +  0.10 +  0.00  Path2D     0 fill    42
+  1262.25 s (21.04 min) 0,18  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    15
+  1262.25 s (21.04 min) 1,17  d=1 cityTile         0.20 =   0.10 +  0.10 +  0.00  Path2D     0 fill    42
+  1262.25 s (21.04 min) 0,17  d=1 cityTile         0.20 =   0.20 +  0.00 +  0.00  Path2D     0 fill    15
+  1278.15 s (21.30 min) 1,19  d=1 cityTile        25.20 =  25.10 +  0.10 +  0.00  Path2D   806 fill    61
+  1278.15 s (21.30 min) 0,19  d=1 cityTile         0.20 =   0.10 +  0.10 +  0.00  Path2D     0 fill    30
+  1278.15 s (21.30 min) 2,19  d=1 cityTile         0.10 =   0.00 +  0.10 +  0.00  Path2D     0 fill    61
+  1278.15 s (21.30 min) 1,18  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    42
+  1278.15 s (21.30 min) 0,18  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    15
+  1278.15 s (21.30 min) 2,18  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    42
+  1278.15 s (21.30 min) 1,17  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    42
+  1278.15 s (21.30 min) 0,17  d=1 cityTile         0.00 =   0.00 +  0.00 +  0.00  Path2D     0 fill    15
+  1302.20 s (21.70 min) 1,19  d=1 cityTile        25.30 =  25.20 +  0.10 +  0.00  Path2D   806 fill    61
+  1302.20 s (21.70 min) 0,19  d=1 cityTile         0.20 =   0.10 +  0.10 +  0.00  Path2D     0 fill    30
+  1302.20 s (21.70 min) 2,19  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    61
+  1302.20 s (21.70 min) 1,18  d=1 cityTile         0.30 =   0.20 +  0.10 +  0.00  Path2D     0 fill    42
+  1302.20 s (21.70 min) 0,18  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    15
+  1302.20 s (21.70 min) 2,18  d=1 cityTile         0.20 =   0.20 +  0.00 +  0.00  Path2D     0 fill    42
+  1302.20 s (21.70 min) 1,17  d=1 cityTile         0.20 =   0.10 +  0.10 +  0.00  Path2D     0 fill    42
+  1302.20 s (21.70 min) 0,17  d=1 cityTile         0.20 =   0.10 +  0.10 +  0.00  Path2D     0 fill    15
+paint mit Straßenpfad-Neuaufbau (> 50 neue Path2D): 3, Ø 25.87 ms (Malen 25.73); ohne: 20, Ø 0.17 (Malen 0.12, Upload 0.05, getImageData 0.00)
+Auslöser (geänderter Stempelteil): {"cityTile":23}
+
+Schienen/Zäune neu gebaut: 0 
+refreshCity neu berechnet: 507 (199.67/min), Ø 0.15 ms, max 0.50
+Stichprobe cityRailPieces Ø 0.00 ms (max 0.10), cityStreetStamp Ø 0.02 ms; Gleisstücke 8, Zellen 854
+Teuerste Bilder (Spielzeit s: gesamt / paint / rails / refresh / rest, paint-Zahl):
+  1262.25: 27.50 / 27.10 / 0.00 / 0.10 / 0.30, 1
+  1302.20: 25.50 / 25.30 / 0.00 / 0.10 / 0.10, 1
+  1278.15: 25.40 / 25.20 / 0.00 / 0.10 / 0.10, 1
+  1302.20: 1.40 / 1.30 / 0.00 / 0.00 / 0.10, 7
+  1262.25: 1.30 / 1.30 / 0.00 / 0.00 / 0.00, 6
+  1278.15: 0.80 / 0.70 / 0.00 / 0.00 / 0.10, 7
+  1200.75: 0.50 / 0.00 / 0.00 / 0.40 / 0.10, 0
+  1283.30: 0.50 / 0.00 / 0.00 / 0.40 / 0.10, 0

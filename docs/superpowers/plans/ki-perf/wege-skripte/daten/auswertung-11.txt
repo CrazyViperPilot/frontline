@@ -1,0 +1,82 @@
+
+== Lauf 1: 9125 Bilder, Spielzeit 20.01–22.55 min (2.54 min) ==
+Je Bild (ms)      Ø      p95     p99     max
+update gesamt             0.11    0.20    0.30   27.00
+  paint                   0.02    0.00    0.00   26.70
+  syncRails               0.01    0.10    0.10    0.30
+  refreshCity             0.01    0.10    0.20    0.50
+  wetLamps                0.00    0.00    0.00    0.10
+  Rest (Sicht, Stempel…)  0.07    0.20    0.20    0.30
+Bilder ohne paint: 9109 von 9125; Ø update dort 0.09 ms, p99 0.30, max 0.80
+Bilder mit paint: 16 (6.30/min); update Ø 12.95, max 27.00; Kacheln je solchem Bild Ø 3.31, max 10; wartend (pending) max 10
+Bilder mit update > 16,7 ms: 8; > 8 ms: 8; > 4 ms: 8
+
+paint-Aufrufe (Zeit, Kachel, d, geänderter Stempelteil, ms: gesamt = Malen + Upload + getImageData, neue Path2D, fill):
+  1206.20 s (20.10 min) 1,19  d=1 cityTile        26.70 =  26.60 +  0.10 +  0.00  Path2D   806 fill    64
+  1206.20 s (20.10 min) 2,20  d=1 cityTile         0.30 =   0.10 +  0.20 +  0.00  Path2D     0 fill    64
+  1206.20 s (20.10 min) 0,19  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    30
+  1206.20 s (20.10 min) 2,19  d=1 cityTile         0.20 =   0.00 +  0.20 +  0.00  Path2D     0 fill    64
+  1206.20 s (20.10 min) 1,18  d=1 cityTile         0.20 =   0.10 +  0.10 +  0.00  Path2D     0 fill    40
+  1206.20 s (20.10 min) 3,20  d=1 cityTile         0.20 =   0.20 +  0.00 +  0.00  Path2D     0 fill    49
+  1206.20 s (20.10 min) 0,18  d=1 cityTile         0.30 =   0.20 +  0.10 +  0.00  Path2D     0 fill    15
+  1206.20 s (20.10 min) 2,18  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    40
+  1206.20 s (20.10 min) 3,19  d=1 cityTile         0.20 =   0.10 +  0.10 +  0.00  Path2D     0 fill    49
+  1206.20 s (20.10 min) 1,17  d=1 cityTile         0.20 =   0.20 +  0.00 +  0.00  Path2D     0 fill    40
+  1206.20 s (20.10 min) 0,17  d=1 cityTile         0.10 =   0.00 +  0.10 +  0.00  Path2D     0 fill    15
+  1214.00 s (20.23 min) 1,19  d=1 cityTile        25.30 =  25.20 +  0.10 +  0.00  Path2D   854 fill    64
+  1214.00 s (20.23 min) 0,19  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    30
+  1214.00 s (20.23 min) 1,18  d=1 cityTile         0.20 =   0.20 +  0.00 +  0.00  Path2D     0 fill    40
+  1214.00 s (20.23 min) 0,18  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    15
+  1214.00 s (20.23 min) 1,17  d=1 cityTile         0.00 =   0.00 +  0.00 +  0.00  Path2D     0 fill    40
+  1214.00 s (20.23 min) 0,17  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    15
+  1230.20 s (20.50 min) 2,20  d=1 cityTile        24.80 =  24.70 +  0.10 +  0.00  Path2D   819 fill    64
+  1230.20 s (20.50 min) 0,19  d=1 cityTile         0.20 =   0.20 +  0.00 +  0.00  Path2D     0 fill    30
+  1230.20 s (20.50 min) 2,19  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    64
+  1230.20 s (20.50 min) 3,20  d=1 cityTile         0.20 =   0.20 +  0.00 +  0.00  Path2D     0 fill    49
+  1230.20 s (20.50 min) 0,18  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    15
+  1230.20 s (20.50 min) 3,19  d=1 cityTile         0.00 =   0.00 +  0.00 +  0.00  Path2D     0 fill    49
+  1230.20 s (20.50 min) 0,17  d=1 cityTile         0.20 =   0.20 +  0.00 +  0.00  Path2D     0 fill    15
+  1278.20 s (21.30 min) 2,20  d=1 cityTile        24.90 =  24.80 +  0.10 +  0.00  Path2D   819 fill    64
+  1278.20 s (21.30 min) 2,19  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    64
+  1278.20 s (21.30 min) 3,20  d=1 cityTile         0.20 =   0.20 +  0.00 +  0.00  Path2D     0 fill    49
+  1278.20 s (21.30 min) 2,18  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    40
+  1278.20 s (21.30 min) 3,19  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    49
+  1286.00 s (21.43 min) 2,20  d=1 cityTile        24.20 =  24.10 +  0.10 +  0.00  Path2D   819 fill    64
+  1286.00 s (21.43 min) 2,19  d=1 cityTile         0.20 =   0.10 +  0.10 +  0.00  Path2D     0 fill    64
+  1286.00 s (21.43 min) 3,20  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    49
+  1286.00 s (21.43 min) 2,18  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    40
+  1286.00 s (21.43 min) 3,19  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    49
+  1302.20 s (21.70 min) 1,19  d=1 cityTile        24.30 =  24.20 +  0.10 +  0.00  Path2D   819 fill    64
+  1302.20 s (21.70 min) 0,19  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    30
+  1302.20 s (21.70 min) 2,19  d=1 cityTile         0.20 =   0.10 +  0.10 +  0.00  Path2D     0 fill    64
+  1302.20 s (21.70 min) 1,18  d=1 cityTile         0.10 =   0.00 +  0.10 +  0.00  Path2D     0 fill    40
+  1302.20 s (21.70 min) 0,18  d=1 cityTile         0.00 =   0.00 +  0.00 +  0.00  Path2D     0 fill    15
+  1302.20 s (21.70 min) 2,18  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    40
+  1302.20 s (21.70 min) 1,17  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    40
+  1302.20 s (21.70 min) 0,17  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    15
+  1310.00 s (21.83 min) 1,19  d=1 cityTile        24.10 =  24.00 +  0.10 +  0.00  Path2D   819 fill    64
+  1310.00 s (21.83 min) 0,19  d=1 cityTile         0.10 =   0.00 +  0.10 +  0.00  Path2D     0 fill    30
+  1310.00 s (21.83 min) 2,19  d=1 cityTile         0.10 =   0.00 +  0.10 +  0.00  Path2D     0 fill    64
+  1310.00 s (21.83 min) 1,18  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    40
+  1310.00 s (21.83 min) 0,18  d=1 cityTile         0.10 =   0.00 +  0.10 +  0.00  Path2D     0 fill    15
+  1310.00 s (21.83 min) 2,18  d=1 cityTile         0.00 =   0.00 +  0.00 +  0.00  Path2D     0 fill    40
+  1310.00 s (21.83 min) 1,17  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    40
+  1310.00 s (21.83 min) 0,17  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    15
+  1350.20 s (22.50 min) 0,19  d=1 cityTile        24.40 =  24.30 +  0.10 +  0.00  Path2D   819 fill    30
+  1350.20 s (22.50 min) 0,18  d=1 cityTile         0.30 =   0.20 +  0.10 +  0.00  Path2D     0 fill    15
+  1350.20 s (22.50 min) 0,17  d=1 cityTile         0.10 =   0.10 +  0.00 +  0.00  Path2D     0 fill    15
+paint mit Straßenpfad-Neuaufbau (> 50 neue Path2D): 8, Ø 24.84 ms (Malen 24.74); ohne: 45, Ø 0.13 (Malen 0.10, Upload 0.03, getImageData 0.00)
+Auslöser (geänderter Stempelteil): {"cityTile":53}
+
+Schienen/Zäune neu gebaut: 1 1206.50 s city 0.30 ms
+refreshCity neu berechnet: 508 (199.93/min), Ø 0.14 ms, max 0.50
+Stichprobe cityRailPieces Ø 0.01 ms (max 0.10), cityStreetStamp Ø 0.02 ms; Gleisstücke 14, Zellen 866
+Teuerste Bilder (Spielzeit s: gesamt / paint / rails / refresh / rest, paint-Zahl):
+  1206.20: 27.00 / 26.70 / 0.00 / 0.20 / 0.10, 1
+  1214.00: 25.60 / 25.30 / 0.10 / 0.10 / 0.10, 1
+  1278.20: 25.10 / 24.90 / 0.00 / 0.10 / 0.10, 1
+  1230.20: 24.90 / 24.80 / 0.00 / 0.00 / 0.10, 1
+  1350.20: 24.60 / 24.40 / 0.00 / 0.10 / 0.10, 1
+  1286.00: 24.40 / 24.20 / 0.00 / 0.20 / 0.00, 1
+  1302.20: 24.40 / 24.30 / 0.00 / 0.00 / 0.10, 1
+  1310.00: 24.40 / 24.10 / 0.00 / 0.20 / 0.10, 1

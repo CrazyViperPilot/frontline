@@ -1,0 +1,329 @@
+{
+  "seed": 7,
+  "stress": 20,
+  "sec": 100,
+  "kind": "cpu",
+  "game": [
+    1200.9999999994554,
+    1301.1499999993644
+  ],
+  "frames": 5995,
+  "selfTop": [
+    {
+      "key": "(idle) (intern):0",
+      "ms": 66787.7
+    },
+    {
+      "key": "cells js/render/citylayer.js:35",
+      "ms": 2378
+    },
+    {
+      "key": "(program) (intern):0",
+      "ms": 1855.9
+    },
+    {
+      "key": "Hn js/vendor/three/three.module.min.js:4222",
+      "ms": 1787.4
+    },
+    {
+      "key": "worldToScreen js/render/camera.js:239",
+      "ms": 1446.4
+    },
+    {
+      "key": "multiplyMatrices js/vendor/three/three.core.min.js:2",
+      "ms": 1366.1
+    },
+    {
+      "key": "updateMatrixWorld js/vendor/three/three.core.min.js:2",
+      "ms": 1068
+    },
+    {
+      "key": "bindVertexArray (intern):0",
+      "ms": 684.3
+    },
+    {
+      "key": "renderBufferDirect js/vendor/three/three.module.min.js:4222",
+      "ms": 665.6
+    },
+    {
+      "key": "radiusOf js/game/entities.js:199",
+      "ms": 559.4
+    },
+    {
+      "key": "drawImage (intern):0",
+      "ms": 540.5
+    },
+    {
+      "key": "updateMines js/game/mines.js:103",
+      "ms": 523.2
+    },
+    {
+      "key": "uo js/vendor/three/three.module.min.js:4222",
+      "ms": 503.5
+    },
+    {
+      "key": "isoItems js/render/layers/isoitems.js:27",
+      "ms": 463.3
+    },
+    {
+      "key": "fill (intern):0",
+      "ms": 432
+    },
+    {
+      "key": "S js/vendor/three/three.module.min.js:4198",
+      "ms": 428.7
+    },
+    {
+      "key": "E js/vendor/three/three.module.min.js:3820",
+      "ms": 424.8
+    },
+    {
+      "key": "cityBuildings js/render/citylayer.js:110",
+      "ms": 397.2
+    },
+    {
+      "key": "scanDamage js/render3d/damage3d.js:246",
+      "ms": 394.9
+    },
+    {
+      "key": "y js/vendor/three/three.module.min.js:3820",
+      "ms": 338.8
+    },
+    {
+      "key": "u js/vendor/three/three.module.min.js:2",
+      "ms": 299.6
+    },
+    {
+      "key": "render js/render/minimap.js:178",
+      "ms": 286.3
+    },
+    {
+      "key": "texSubImage2D (intern):0",
+      "ms": 282.2
+    },
+    {
+      "key": "forEnemyCity js/game/city/query.js:95",
+      "ms": 267.5
+    },
+    {
+      "key": "drawCityGround js/render/citylayer.js:164",
+      "ms": 265.8
+    }
+  ],
+  "inclWays": [
+    {
+      "key": "terrain3d js/render3d/renderer3d.js:894",
+      "ms": 3403.6
+    },
+    {
+      "key": "drawCityGround js/render/citylayer.js:164",
+      "ms": 3360.3
+    },
+    {
+      "key": "cells js/render/citylayer.js:35",
+      "ms": 2400
+    },
+    {
+      "key": "drawCityBadges js/render/citylayer.js:1553",
+      "ms": 1874.3
+    },
+    {
+      "key": "cityBuildings js/render/citylayer.js:110",
+      "ms": 1247.8
+    },
+    {
+      "key": "drawBigLot js/render/citylayer.js:420",
+      "ms": 1048.6
+    },
+    {
+      "key": "groundPoly js/render/citylayer.js:148",
+      "ms": 754.4
+    },
+    {
+      "key": "(anonym) js/render/citylayer.js:155",
+      "ms": 631.3
+    },
+    {
+      "key": "drawAirfield js/render/citylayer.js:230",
+      "ms": 555.6
+    },
+    {
+      "key": "update js/render3d/ways3d.js:713",
+      "ms": 360.1
+    },
+    {
+      "key": "groundRect js/render/citylayer.js:142",
+      "ms": 353.2
+    },
+    {
+      "key": "badgeImage js/render/citylayer.js:1493",
+      "ms": 193.3
+    },
+    {
+      "key": "fill js/render/citylayer.js:441",
+      "ms": 151.7
+    },
+    {
+      "key": "line js/render/citylayer.js:440",
+      "ms": 126.5
+    },
+    {
+      "key": "groundLine js/render/citylayer.js:1288",
+      "ms": 126
+    },
+    {
+      "key": "pave js/render/citylayer.js:242",
+      "ms": 104.3
+    },
+    {
+      "key": "rect js/render/citylayer.js:438",
+      "ms": 104.2
+    },
+    {
+      "key": "stroke js/render/citylayer.js:445",
+      "ms": 92.5
+    },
+    {
+      "key": "runwayMarks js/render/citylayer.js:338",
+      "ms": 61.1
+    },
+    {
+      "key": "paint js/render3d/ways3d.js:572",
+      "ms": 57.1
+    },
+    {
+      "key": "(anonym) js/render/citylayer.js:127",
+      "ms": 56.2
+    },
+    {
+      "key": "drawRoads js/render/citylayer.js:1093",
+      "ms": 54.9
+    },
+    {
+      "key": "drawCityStreets js/render/citylayer.js:601",
+      "ms": 54.9
+    },
+    {
+      "key": "buildRoads js/render/citylayer.js:1200",
+      "ms": 54.6
+    },
+    {
+      "key": "poly js/render/citylayer.js:439",
+      "ms": 51.5
+    },
+    {
+      "key": "refreshCity js/render3d/ways3d.js:625",
+      "ms": 51.3
+    },
+    {
+      "key": "cityStreetStamp js/render/citylayer.js:611",
+      "ms": 49.7
+    },
+    {
+      "key": "rectUV js/render/citylayer.js:710",
+      "ms": 45.1
+    },
+    {
+      "key": "add js/render3d/ways3d.js:645",
+      "ms": 43.7
+    },
+    {
+      "key": "stationLinks js/render/citylayer.js:506",
+      "ms": 39.8
+    },
+    {
+      "key": "syncRails js/render3d/ways3d.js:657",
+      "ms": 33.3
+    },
+    {
+      "key": "put js/render/citylayer.js:347",
+      "ms": 29.5
+    },
+    {
+      "key": "cityRailPieces js/render/citylayer.js:568",
+      "ms": 28.9
+    },
+    {
+      "key": "drawClearings js/render/citylayer.js:1261",
+      "ms": 25
+    },
+    {
+      "key": "openOf js/render/citylayer.js:529",
+      "ms": 19
+    },
+    {
+      "key": "R js/render/citylayer.js:234",
+      "ms": 18.6
+    },
+    {
+      "key": "roadKerb js/render/citylayer.js:910",
+      "ms": 16.9
+    },
+    {
+      "key": "kerbEdge js/render/citylayer.js:881",
+      "ms": 15.3
+    },
+    {
+      "key": "(anonym) js/render/citylayer.js:516",
+      "ms": 12.4
+    },
+    {
+      "key": "siteBar js/render/citylayer.js:1597",
+      "ms": 12.2
+    }
+  ],
+  "buildRoadsSelf": [
+    {
+      "key": "closePath (intern):0",
+      "ms": 37.9
+    },
+    {
+      "key": "lineTo (intern):0",
+      "ms": 6
+    },
+    {
+      "key": "buildRoads js/render/citylayer.js:1200",
+      "ms": 2.7
+    },
+    {
+      "key": "moveTo (intern):0",
+      "ms": 1.7
+    },
+    {
+      "key": "P js/render/citylayer.js:1231",
+      "ms": 1.1
+    },
+    {
+      "key": "degree js/render/citylayer.js:658",
+      "ms": 1.1
+    },
+    {
+      "key": "laneGrid js/game/roads.js:81",
+      "ms": 0.8
+    },
+    {
+      "key": "roadDetail js/render/citylayer.js:965",
+      "ms": 0.6
+    },
+    {
+      "key": "rectUV js/render/citylayer.js:710",
+      "ms": 0.6
+    },
+    {
+      "key": "vtx js/render/citylayer.js:693",
+      "ms": 0.6
+    },
+    {
+      "key": "zebra js/render/citylayer.js:766",
+      "ms": 0.5
+    },
+    {
+      "key": "arcBand js/render/citylayer.js:896",
+      "ms": 0.5
+    },
+    {
+      "key": "roadTracks js/render/citylayer.js:1041",
+      "ms": 0.5
+    }
+  ]
+}

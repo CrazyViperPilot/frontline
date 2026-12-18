@@ -1,0 +1,35 @@
+Seed 3, 30 min, Rechenzeit 48.0 s, Optionen {}
+Min	Straßen+Gleiszellen	Gleisstücke	Ereignisse	Kacheln gesamt	max Kacheln/Ereignis	Gleis-Neubau	roads.ver
+0	15	0	1	6	6	0	0
+1	20	0	3	21	9	0	0
+2	51	0	4	34	12	0	0
+3	61	0	3	21	9	0	0
+4	64	0	1	9	9	0	0
+5	66	0	1	6	6	0	0
+6	76	0	6	54	9	0	0
+7	79	0	1	12	12	0	0
+8	89	0	3	23	9	0	0
+9	89	0	0	0	0	0	0
+10	101	0	2	17	11	0	0
+11	116	0	11	85	9	0	0
+12	134	0	3	24	12	0	0
+13	135	0	1	6	6	0	0
+14	170	0	2	27	18	0	0
+15	267	2	7	76	31	1	0
+16	274	2	2	29	15	0	0
+17	310	2	12	121	17	0	0
+18	352	2	13	146	21	0	0
+19	382	2	12	105	15	0	0
+20	397	2	8	69	12	0	0
+21	402	2	3	26	12	0	0
+22	425	2	6	57	12	0	0
+23	442	2	4	42	12	0	0
+24	450	2	4	40	16	0	0
+25	455	2	4	41	14	0	0
+26	476	2	6	56	12	0	0
+27	508	2	4	37	13	0	0
+28	536	2	4	42	12	0	0
+29	548	2	4	35	9	0	0
+Min 0–10: Ereignisse/min 2.3, Kacheln/min 18.6, Gleis-Neubauten/min 0.00
+Min 10–20: Ereignisse/min 6.5, Kacheln/min 63.6, Gleis-Neubauten/min 0.10
+Min 20–30: Ereignisse/min 4.7, Kacheln/min 44.5, Gleis-Neubauten/min 0.00

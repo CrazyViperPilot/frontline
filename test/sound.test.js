@@ -8,6 +8,8 @@ import { FIXED_MAPS } from '../js/data/maps/index.js';
 import { jetAcoustics, surfaceAt } from '../js/audio/engine-scene.js';
 import { Sound } from '../js/audio/sound.js';
 import { MIX } from '../js/audio/mix.js';
+import { GUNSHOTS, gunshotData } from '../js/audio/gunshots.js';
+import { UNITS } from '../js/data/units.js';
 import { node, fakeCtx } from './audiofake.js';
 
 const DT = 1 / BALANCE.tickRate;
@@ -76,7 +78,7 @@ test('gleiche Geräusche werden gedrosselt, Schalter schaltet alles ab', () => {
 
 test('alle Geräusche laufen durch (Attrappe), Meldungen wählen den passenden Ton', () => {
   const { s } = make();
-  for (const n of ['rifle', 'smg', 'mg', 'tankMg', 'ifvMg', 'sniper', 'cannon', 'tankCannon', 'grenade', 'rpg', 'rocket', 'flak', 'sam', 'base', 'mortar', 'howitzerShot', 'howitzerIncoming', 'howitzerImpact', 'mlrsShot', 'mlrsIncoming', 'mlrsImpact', 'boomS', 'boomM', 'boomL', 'dieInf', 'dieAir', 'intercept', 'click', 'order', 'ready', 'built', 'alarm', 'coin', 'note', 'win', 'lose', 'thunder']) {
+  for (const n of ['rifle', 'smg', 'mg', 'tankMg', 'ifvMg', 'sniper', 'cannon', 'tankCannon', 'ifvCannon', 'grenade', 'rpg', 'rocket', 'flak', 'sam', 'base', 'mortar', 'howitzerShot', 'howitzerIncoming', 'howitzerImpact', 'mlrsShot', 'mlrsIncoming', 'mlrsImpact', 'boomS', 'boomM', 'boomL', 'dieInf', 'dieAir', 'intercept', 'click', 'order', 'ready', 'built', 'alarm', 'coin', 'note', 'win', 'lose', 'thunder']) {
     s.lastAt = {};
     s.active = [];
     assert.doesNotThrow(() => s.play(n, 1, 0), n);
@@ -442,9 +444,75 @@ test('Knotenlimit gilt für alle Module bis ended, auch für vorgeplante Musik u
   assert.equal(total(), s.budget.live);
   assert.ok(total() >= MIX.maxNodes - 1 && total() <= MIX.maxNodes);
   for (const cb of ended.reverse()) cb();
-  assert.equal(s.budget.live, 28 + 7 + 12 + 6, 'nur feste Knoten und drei Motorschleifen bleiben');
+  const fixed = 28 + 7 + 12 + 6 + 2; // + Wegdrücken und Schussfilter (schwere Schüsse); die Attrappe hat keine Kennlinie
+  assert.equal(s.budget.live, fixed, 'nur feste Knoten und drei Motorschleifen bleiben');
   const before = total();
   s.at('rifle', 400, 300, 0);
   assert.ok(total() > before);
-  assert.equal(s.budget.live, 28 + 7 + 12 + 6 + total() - before);
+  assert.equal(s.budget.live, fixed + total() - before);
+});
+
+/** Anteil der Energie zwischen lo und hi Hz (zwei Einpol-Filter je Kante; grob, reicht für Vergleiche). */
+function bandShare(x, sr, lo, hi) {
+  const a = (f) => 1 - Math.exp(-2 * Math.PI * f / sr);
+  let h1 = 0, h2 = 0, l1 = 0, l2 = 0, band = 0, all = 0;
+  for (const v of x) {
+    l1 += a(hi) * (v - l1); l2 += a(hi) * (l1 - l2);
+    h1 += a(lo) * (l2 - h1); h2 += a(lo) * (h1 - h2);
+    band += (l2 - h2) ** 2;
+    all += v * v;
+  }
+  return band / all;
+}
+
+test('Schwere Rohrwaffen: vorberechnete Varianten mit hörbarem Druckschlag statt reinem Tiefbass', () => {
+  const sr = 16000;
+  const data = gunshotData(sr);
+  assert.equal(gunshotData(sr), data, 'je Abtastrate nur einmal gerechnet');
+  for (const [name, def] of Object.entries(GUNSHOTS)) {
+    const list = data[name];
+    assert.equal(list.length, def.variants, name);
+    assert.deepEqual(def.render(sr, def.seed), list[0], `${name}: gleicher Seed, gleiche Wellenform`);
+    assert.notDeepEqual(list[0], list[1], `${name}: Varianten unterscheiden sich`);
+    for (const x of list) {
+      assert.ok(x.every((v) => Number.isFinite(v) && Math.abs(v) <= 1), `${name}: kein Übersteuern`);
+      const head = x.slice(0, Math.round(sr * 0.3));
+      // Laptop- und Handylautsprecher geben unter ~120 Hz kaum etwas wieder: der Schlag muss auch darüber Energie haben.
+      assert.ok(bandShare(head, sr, 120, 800) > 0.25, `${name}: Druckschlag zwischen 120 und 800 Hz`);
+      assert.ok(bandShare(head, sr, 2000, sr / 2) > 0.02, `${name}: Mündungsknall in den Höhen`);
+    }
+  }
+  const len = (n) => Math.min(...data[n].map((x) => x.length));
+  assert.ok(len('tankCannon') > len('ifvCannon'), 'Kanone rollt länger nach als die Maschinenkanone');
+  // Feuerstoß: zwei oder drei deutlich getrennte Knalle im ersten Viertel der Maschinenkanone
+  for (const x of data.ifvCannon) {
+    const win = Math.round(sr * 0.01);
+    const peaks = [];
+    for (let i = 0; i + win < sr * 0.3; i += win) peaks.push(Math.max(...x.slice(i, i + win).map(Math.abs)));
+    const onsets = peaks.filter((p, i) => i > 0 && p > 0.45 && p > peaks[i - 1] * 1.6).length + 1;
+    assert.ok(onsets >= 2 && onsets <= 3, `Feuerstoß mit ${onsets} Schuss`);
+  }
+});
+
+test('Schützenpanzer feuert hörbar die Maschinenkanone, Kampfpanzer die Hauptkanone; nahe Schüsse drücken den Rest kurz weg', () => {
+  assert.equal(UNITS.ifv.weapons.find((w) => w.id === 'grenade').shotSound, 'ifvCannon');
+  assert.equal(UNITS.tank.weapons.find((w) => w.id === 'cannon').shotSound, 'tankCannon');
+  const { g, s } = make();
+  const played = [];
+  const play = s.play.bind(s);
+  s.play = (name, ...rest) => { played.push(name); return play(name, ...rest); };
+  const ducks = [];
+  s.duck = { gain: { cancelScheduledValues() {}, setTargetAtTime: (v) => ducks.push(v) } };
+  g.addEffect('tracer', 400, 300, 0, 600, 300, 'grenade', 'ifvCannon');
+  s.update(DT);
+  s.ctx.currentTime += 1;
+  g.addEffect('shell', 400, 300, 0, 600, 300, 'cannon', 'tankCannon');
+  s.update(DT);
+  assert.deepEqual(played.filter((n) => n.endsWith('Cannon')), ['ifvCannon', 'tankCannon']);
+  assert.equal(ducks.length, 4, 'je Schuss runter und zurück');
+  assert.ok(ducks[2] < ducks[0], 'Kampfpanzer drückt tiefer als die Maschinenkanone');
+  assert.ok(ducks[2] < 1 && ducks[3] === 1);
+  s.ctx.currentTime += 1;
+  s.at('rifle', 400, 300, 0);
+  assert.equal(ducks.length, 4, 'leichte Waffen drücken nichts weg');
 });

@@ -60,7 +60,7 @@ Der Weg ab dem Lager (LKW, vordere FOBs, Nachfüllen) ist in beiden Varianten gl
   | Panzerabwehrsoldat | RPG | 5 Schuss | 10 | 3 s |
   | Kampfpanzer | Hauptkanone | 30 Schuss | 20 | **6 s** |
   | Kampfpanzer | MG | 300 Schuss | 5 | 0,25 s |
-  | Schützenpanzer | Granatwerfer | 60 Granaten | 10 | 2 s |
+  | Schützenpanzer | Maschinenkanone 30 mm | 60 Feuerstöße | 10 | 2 s |
   | Schützenpanzer | MG | 300 Schuss | 5 | 0,25 s |
   | Kampfhubschrauber | Bordkanone | 300 Schuss | 10 | 0,5 s |
   | Kampfhubschrauber | Raketen | 10 | 100 | 3 s |

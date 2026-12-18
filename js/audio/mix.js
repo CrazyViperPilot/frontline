@@ -9,13 +9,20 @@ export const MIX = {
   radioGap: 5, // Sekunden Audiozeit zwischen zwei Funksprüchen, unabhängig vom Spieltempo
   effects: {
     rifle: 0.8, smg: 0.7, mg: 0.8, tankMg: 0.8, ifvMg: 0.8, sniper: 0.85,
-    cannon: 0.9, tankCannon: 0.96, grenade: 0.72, rpg: 0.7, rocket: 0.8,
+    cannon: 0.9, tankCannon: 1, ifvCannon: 0.68, grenade: 0.72, rpg: 0.7, rocket: 0.8,
     flare: 0.5, flak: 0.8, sam: 0.8, base: 0.7, mortar: 0.85,
     howitzerShot: 1, howitzerIncoming: 0.58, mlrsShot: 0.92, mlrsIncoming: 0.48,
     boomS: 0.6, boomM: 0.8, boomL: 1, howitzerImpact: 1, mlrsImpact: 0.96,
     dieInf: 0.6, dieAir: 0.45, intercept: 0.6, click: 0.6, order: 0.5,
     ready: 0.4, built: 0.45, alarm: 0.45, coin: 0.3, note: 0.4, win: 0.6, lose: 0.6,
     thunder: 0.7, radio: 0.32, bird: 0.065, cricket: 0.035,
+  },
+  // Ausgang: Kompressor (Schwelle dB, Verhältnis, Anstieg und Rückkehr s); dahinter fängt eine weiche Kennlinie Spitzen über 0,8 ab
+  comp: { threshold: -16, ratio: 6, attack: 0.004, release: 0.16 },
+  // Wegdrücken der übrigen Weltgeräusche bei schweren Schüssen: Tiefe bei voller Nähe (0–1), Haltezeit s, Rückkehr-Zeitkonstante s
+  punch: {
+    tankCannon: { depth: 0.5, hold: 0.07, release: 0.28 },
+    ifvCannon: { depth: 0.25, hold: 0.04, release: 0.15 },
   },
   ambience: { rain: 0.2, wind: 0.052, snow: 0.095, city: 0.075 },
   engines: {

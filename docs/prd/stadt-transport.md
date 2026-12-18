@@ -113,11 +113,11 @@ Wege und Lasten liegen in einer WeakMap je Stadt und werden nicht gespeichert, d
 - **Straßen zerstören und räumen (Paket „Straßen“, Teil 3; `js/game/roadwar.js`, Werte `CITY.roadWar`):** Nur auf **ausdrücklichen Befehl** „Beschuss“ (Taste E,
   in der Befehlskarte „Straße beschießen“ im Tipp, Befehl `shellRoad`, Rechteck von Zellen) schießen Einheiten auf eine Straßenzelle; von selbst zielt niemand auf Straßen.
   Es können alle Einheiten mit einer Waffe mit Schaden gegen Bauten ab `minStruct` = 20:
-  **Kampfpanzer** (Kanone), **Schützenpanzer** (Granatwerfer), **Panzerabwehrsoldat** (RPG), **Kampfhubschrauber** (Raketen) und **Panzerhaubitze** (nicht näher als ihre Mindestreichweite);
+  **Kampfpanzer** (Kanone), **Schützenpanzer** (Maschinenkanone), **Panzerabwehrsoldat** (RPG), **Kampfhubschrauber** (Raketen) und **Panzerhaubitze** (nicht näher als ihre Mindestreichweite);
   Schützen, Scharfschützen und Fahrzeuge ohne solche Waffe nicht.
   Die **F-16** gehört nicht dazu (ihre Einsätze laufen über die Bahn; offen).
   Die Einheit fährt bis 90 % ihrer Reichweite heran (`rangeMul`), jeder Schuss kostet Munition wie sonst und macht den Bauten-Schaden der Waffe.
-  Jede Straßenzelle hat **300 Trefferpunkte** (`hp`; Panzer 3 Schüsse, RPG 5, Granatwerfer 12).
+  Jede Straßenzelle hat **300 Trefferpunkte** (`hp`; Panzer 3 Schüsse, RPG 5, Maschinenkanone 12).
   Ziele: eigene Straßen beider Teams (auch die eigenen, zum Sprengen) und **Stadtstraßen der Karte** (trifft alle Teams); **Brücken, Bahn und Rollfeld nicht**.
   Bei 0 wird die Zelle zu **Schutt**: Die Straße ist weg (eigene: Zelle leer; Stadtstraße: kein Straßentempo mehr),
   damit fehlen alle Wege über sie (Lieferwege, Einfuhr, Pendler, Gewerbe, Versorgung der Ausbildung, Anschluss ans Lager im Baugebiet), ein Krater entsteht,

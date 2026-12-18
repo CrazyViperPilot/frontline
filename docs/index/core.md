@@ -13,7 +13,14 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - update(units, locate, scene) – Die im Ausschnitt lautesten Einheiten auswählen und bestehende Stimmen möglichs…
   - silence(immediate) – Dauertöne beim Unterbrechen der Partie ausblenden
 
-## audio/mix.js (2.5 KB)
+## audio/gunshots.js (9.8 KB)
+- renderTankCannon(sr, seed) – Hauptkanone des Kampfpanzers (120 mm): harter Überschallknall, Mündungsblast, g…
+- renderIfvCannon(sr, seed) – 30-mm-Maschinenkanone des Schützenpanzers: kurzer Feuerstoß aus zwei oder drei…
+- GUNSHOTS – Klangname → Erzeuger und Zahl der Varianten
+- gunshotData(sr) – Alle Varianten als Rohdaten für eine Abtastrate (zwischengespeichert)
+- gunshotBuffers(ctx) – AudioBuffer je Variante für einen AudioContext
+
+## audio/mix.js (3.0 KB)
 - MIX – Gemeinsame Mischpultwerte für WebAudio (§14)
 - class NodeBudget – Pro AudioContext ein Zähler
   - take(count, reserve)
@@ -42,7 +49,7 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - chime(freq, t) – Glockenspiel/Celesta (Weihnachtsmelodie): Sinus-Grundton mit hellem Oktav-Obert…
   - sleigh(t, accent) – Schellenkranz (Weihnachtsgefecht): kurzes helles Rauschen durch das hohe Bandfi…
 
-## audio/sound.js (36 KB)
+## audio/sound.js (38 KB)
 - SOUND_KEY
 - loadLevel(kind) – Lautstärke-Regler 0–1 aus dem Speicher (Standard: Geräusche 80 %, Musik 50 %)
 - saveLevel(kind, v) – Regler 0–1 speichern (als Prozent)
@@ -61,10 +68,12 @@ Erzeugt von `npm run index` (tools/index.mjs), nicht von Hand ändern. Ordner: `
   - setLevels(rain, wind, snow, city) – Pegel der Wettergeräusche weich überblenden
   - stopAmbience(immediate) – Dauergeräusche ausblenden und beim nächsten laufenden Bild neu berechnen
   - rv()
-  - bus(vol, pan, clarity, world) – Ausgang mit Lautstärke, Stereo-Position und optionaler Entfernungsdämpfung
+  - bus(vol, pan, clarity, world, punch) – Ausgang mit Lautstärke, Stereo-Position und optionaler Entfernungsdämpfung; `pu…
   - trackEnd(src, nodes, dest) – Beendete One-Shot-Knoten (und ihren Ausgangs-Bus nach der letzten Schicht) saub…
   - noise(t, dur, { type = 'lowpass', f0 = 1000, f1 = 0, q = 0.7, gain = 1, atk = 0.004, dest })
   - tone(t, dur, { type = 'sine', f0 = 440, f1 = 0, gain = 1, atk = 0.004, dest })
+  - sample(t, name, dest, lo, hi) – Vorberechneten Schuss abspielen: zufällige Variante, Tonhöhe zwischen `lo` und…
+  - punch(t, depth, { hold, release }) – Übrige Weltgeräusche und Motoren für einen Augenblick leiser ziehen (`depth` 0–…
   - play(name, vol, pan, delay, clarity, world) – Spielt ein Geräusch
   - where(x, y, team, up) – Pegel, Stereo-Position und Klarheit eines Weltpunkts
   - at(name, x, y, team, delay, boost) – Ort-Geräusch am Weltpunkt (x, y)

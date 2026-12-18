@@ -187,12 +187,12 @@ Sein Tarnanzug passt sich der Umgebung und der Jahreszeit an (Wiese im Sommer gr
 Er zählt zu den Soldaten für den Nachschub (Abschnitt 3).
 
 **Hubschrauber** fliegen geradeaus über Gelände und Gebäude, brauchen Treibstoff beim Fliegen (ohne: 25 % Tempo) und sind Panzerklasse „Luft“ (Spalte Luft in der Waffen-Tabelle):
-Flugabwehr (stark), Panzerabwehrsoldat, Raketen des AH-64, SPz-MG, Schütze, Panzer-MG und die FOB-MG treffen sie; Hauptkanone, Granatwerfer und Mörser nicht.
+Flugabwehr (stark), Panzerabwehrsoldat, Raketen des AH-64, SPz-MG, Schütze, Panzer-MG und die FOB-MG treffen sie; Hauptkanone, Maschinenkanone und Mörser nicht.
 **Flugzeuge** (F-16) haben eine eigene Schadensklasse „Flugzeug“ (`jet`; fehlt sie bei einer Waffe, gilt „Luft“):
 **Soldaten treffen keine Flugzeuge** (Schütze, Panzerabwehr, Scharfschütze, Kommandeur), die MGs von Schützen- und Kampfpanzer sehr wenig, der Kampfhubschrauber mittel;
 Flak, SAM und Flugabwehrstellungen wie gegen Hubschrauber.
 **Parallel feuern:** Kampf- und Schützenpanzer (`parallel` in `js/data/units.js`) benutzen MG und Hauptwaffe gleichzeitig, jede Waffe auf ihr eigenes Ziel:
-das MG auf Soldaten, die Hauptkanone bzw. der Granatwerfer auf Fahrzeuge und Gebäude; die Waffen blockieren sich nicht.
+das MG auf Soldaten, die Hauptkanone bzw. die Maschinenkanone auf Fahrzeuge und Gebäude; die Waffen blockieren sich nicht.
 Beim Angriffsbefehl schießt die passende Waffe auf das befohlene Ziel, die andere nebenbei auf ihr eigenes.
 Passagiere steigen per Rechtsklick auf den Hubschrauber ein und werden mit **O** am Zielpunkt abgesetzt;
 stirbt der Hubschrauber, sind die Passagiere verloren.
@@ -284,7 +284,7 @@ Reichweite in px, Kadenz = Sekunden zwischen Schüssen.
 | Kommandeur: Maschinenpistole | 180 | 0,6 | 90 | 0,033 | 10 | 2 | 1 | 2 | 2 | 0 | Soldat: 6 Treffer |
 | Aufklärungsfahrzeug: MG | 220 | 0,25 | 300 | 5 | 9 | 3 | 1 | 3 | 6 | 2 | Soldat: 2 Treffer |
 | Bagger: Schaufel | 34 | 1,2 | 9999 | 0 | – | – | – | 32 | – | – | bevorzugt gegen Geb |
-| Schützenpanzer: Granatwerfer | 240 | 2 | 60 | 10 | 30 | 40 | 10 | 25 | – | – | bevorzugt gegen Leicht, Schwer, Geb; Soldat: 1 Treffer |
+| Schützenpanzer: Maschinenkanone 30 mm | 240 | 2 | 60 | 10 | 30 | 40 | 10 | 25 | – | – | bevorzugt gegen Leicht, Schwer, Geb; Soldat: 1 Treffer |
 | Schützenpanzer: MG | 220 | 0,25 | 300 | 5 | 9 | 3 | 1 | 3 | 6 | 2 | Soldat: 2 Treffer |
 | Kampfpanzer A1: Hauptkanone | 300 | 6 | 30 | 20 | 45 | 120 | 150 | 120 | – | – | bevorzugt gegen Leicht, Schwer, Geb; Soldat: 1 Treffer |
 | Kampfpanzer A1: MG | 220 | 0,25 | 300 | 5 | 10 | 3 | 0 | 2 | 3 | 1 | Soldat: 2 Treffer |
@@ -313,7 +313,7 @@ Reichweite in px, Kadenz = Sekunden zwischen Schüssen.
 Das Spiel wählt je Ziel automatisch die Waffe mit dem besten Schaden bzw. die „bevorzugte“ Waffe für die Panzerklasse des Ziels; Waffen ohne Munition schweigen.
 
 Gegen besetzte **Stadthäuser** (Häuserkampf, §7) gilt die Spalte Geb, mit Faktor:
-Waffen mit mindestens 25 Gebäudeschaden (Hauptkanone, RPG, Granatwerfer, Raketen, Mörser) × 1,5, alle anderen (Gewehre, MGs, Bordkanone) × 0,5.
+Waffen mit mindestens 25 Gebäudeschaden (Hauptkanone, RPG, Maschinenkanone, Raketen, Mörser) × 1,5, alle anderen (Gewehre, MGs, Bordkanone) × 0,5.
 
 ### Schaden: Treffer bis zum Abschuss
 Direktfeuer richtet sich nach Trefferzahlen (volles Ziel); Seite = Winkel zur Fahrtrichtung des Ziels (vorn ±45°, hinten ±45°, sonst seitlich).

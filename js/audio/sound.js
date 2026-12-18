@@ -1,5 +1,5 @@
 // Ton (PRD §14): alle Geräusche werden mit WebAudio selbst erzeugt (Rauschen und Schwingungen), es gibt keine Audiodateien
-// und damit keine Lizenzfragen; offline sofort da. Das Browser-Modul liest Effekte, Meldungen, Wetter und Einheiten.
+// und damit keine Lizenzfragen; offline sofort da. Schwere Rohrwaffen rechnet `gunshots.js` beim Aufbau einmal vor. Das Browser-Modul liest Effekte, Meldungen, Wetter und Einheiten.
 // Ein Schalter (HUD, Taste F2, Startmenü) schaltet alles ein oder aus.
 
 import { makeRng } from '../core/rng.js';
@@ -7,6 +7,7 @@ import { MIX, NodeBudget } from './mix.js';
 import { cityPresence } from './engine-scene.js';
 import { Music, BATTLE_TYPES } from './music.js';
 import { Engines } from './engines.js';
+import { gunshotBuffers } from './gunshots.js';
 import { BALANCE } from '../data/balance.js';
 import { jetAlt } from '../game/aircraft.js';
 
@@ -63,6 +64,17 @@ const MOODS = {
   evening: { bird: 0.32, cricket: 0.5, wind: 0.75, city: 0.7 },
   night: { bird: 0, cricket: 1, wind: 0.55, city: 0.38 },
 };
+
+/** Kennlinie des Ausgangs: bis 0,8 unverändert, darüber weich gegen 1 statt hartem Übersteuern. */
+function softClipCurve(n = 1025) {
+  const curve = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i / (n - 1)) * 2 - 1;
+    const m = Math.abs(x);
+    curve[i] = Math.sign(x) * (m <= 0.8 ? m : 0.8 + 0.2 * Math.tanh((m - 0.8) / 0.2));
+  }
+  return curve;
+}
 
 /** Kurzer MG-Schlag mit einem metallischen Ausklang. */
 function mountedMg(a, t, d, snapHz, bodyHz) {
@@ -126,15 +138,15 @@ const SFX = {
       a.noise(t, 0.05, { type: 'highpass', f0: 2000, q: 0.5, gain: 0.5, dest: d });
     },
   },
+  // Hauptkanone des Kampfpanzers und 30-mm-Maschinenkanone des Schützenpanzers: vorberechnete Varianten (gunshots.js);
+  // `punch` drückt die übrigen Geräusche kurz weg, damit der Schuss nahe der Kamera durchschlägt.
   tankCannon: {
-    gap: 0.1,
-    play(a, t, d) {
-      const r = a.rv();
-      a.noise(t, 0.061, { type: 'highpass', f0: 1140 * r, f1: 640, q: 0.62, gain: 0.68, atk: 0.001, dest: d });
-      a.noise(t, 0.47, { type: 'lowpass', f0: 1760 * r, f1: 145, q: 0.64, gain: 0.86, atk: 0.003, dest: d });
-      a.tone(t, 0.42, { f0: 100 * r, f1: 36, gain: 0.67, atk: 0.006, dest: d });
-      a.noise(t + 0.105, 0.59, { type: 'bandpass', f0: 520 * r, f1: 132, q: 0.58, gain: 0.34, atk: 0.022, dest: d });
-    },
+    gap: 0.1, dur: 0.9, punch: MIX.punch.tankCannon,
+    play(a, t, d) { a.sample(t, 'tankCannon', d, 0.95, 1.05); },
+  },
+  ifvCannon: {
+    gap: 0.1, dur: 0.45, punch: MIX.punch.ifvCannon,
+    play(a, t, d) { a.sample(t, 'ifvCannon', d, 0.96, 1.04); },
   },
   grenade: {
     gap: 0.085,
@@ -419,7 +431,7 @@ const DEATH = { inf: 'dieInf', light: 'boomM', heavy: 'boomL', air: 'dieAir' };
 const CATEGORY = {
   boomS: 'explosion', boomM: 'explosion', boomL: 'explosion', howitzerImpact: 'explosion', mlrsImpact: 'explosion', dieAir: 'explosion',
   rifle: 'rapid', smg: 'rapid', mg: 'rapid', tankMg: 'rapid', ifvMg: 'rapid', flak: 'rapid', base: 'rapid',
-  cannon: 'heavy', tankCannon: 'heavy', grenade: 'heavy', rpg: 'heavy', rocket: 'heavy', sam: 'heavy', mortar: 'heavy', howitzerShot: 'heavy', mlrsShot: 'heavy', sniper: 'heavy',
+  cannon: 'heavy', tankCannon: 'heavy', ifvCannon: 'heavy', grenade: 'heavy', rpg: 'heavy', rocket: 'heavy', sam: 'heavy', mortar: 'heavy', howitzerShot: 'heavy', mlrsShot: 'heavy', sniper: 'heavy',
 };
 const CAT_LIMIT = { explosion: 5, rapid: 6, heavy: 6 };
 const CAT_HOLD = { explosion: 0.9, rapid: 0.14, heavy: 0.55 };
@@ -435,6 +447,9 @@ export class Sound {
     this.worldFilter = null;
     this.music = null;
     this.noiseBuf = null;
+    this.shots = null;
+    this.duck = null;
+    this.punchFilter = null;
     this.amb = null;
     this.engines = null;
     this.game = null;
@@ -535,21 +550,36 @@ export class Sound {
 
   build() {
     const ctx = this.ctx;
-    this.budget.take(4); // Hauptpegel, Kompressor, Weltfilter, Motorpegel
+    this.budget.take(6 + Number(!!ctx.createWaveShaper)); // Hauptpegel, Kompressor, Kennlinie, Weltfilter, Schussfilter, Wegdrücken, Motorpegel
     this.master = ctx.createGain();
     this.master.gain.value = MIX.master * this.levels.sfx;
+    // Kompressor hält den Gesamtpegel, die Kennlinie dahinter rundet Spitzen weich ab statt hart zu übersteuern.
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -16;
-    comp.ratio.value = 6;
-    comp.attack.value = 0.004;
-    comp.release.value = 0.16;
+    comp.threshold.value = MIX.comp.threshold;
+    comp.ratio.value = MIX.comp.ratio;
+    comp.attack.value = MIX.comp.attack;
+    comp.release.value = MIX.comp.release;
     this.master.connect(comp);
-    comp.connect(ctx.destination);
-    this.worldFilter = ctx.createBiquadFilter();
-    this.worldFilter.type = 'lowpass';
-    this.worldFilter.frequency.value = 18000;
-    this.worldFilter.Q.value = 0;
-    this.worldFilter.connect(this.master);
+    if (ctx.createWaveShaper) {
+      const limit = ctx.createWaveShaper();
+      limit.curve = softClipCurve();
+      comp.connect(limit);
+      limit.connect(ctx.destination);
+    } else comp.connect(ctx.destination);
+    // Weltgeräusche laufen über das Wegdrücken; schwere Schüsse haben einen eigenen, gleich gedämpften Weg daran vorbei.
+    this.duck = ctx.createGain();
+    this.duck.connect(this.master);
+    const lowpass = (dest) => {
+      const f = ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = 18000;
+      f.Q.value = 0;
+      f.connect(dest);
+      return f;
+    };
+    this.worldFilter = lowpass(this.duck);
+    this.punchFilter = lowpass(this.master);
+    this.shots = gunshotBuffers(ctx);
     const len = Math.floor(ctx.sampleRate * 3);
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const data = buf.getChannelData(0);
@@ -559,7 +589,7 @@ export class Sound {
     this.buildAmbience();
     const engineMix = ctx.createGain();
     engineMix.gain.value = MIX.engines.master; // Reserve für Meldungen und Effekte, wenn mehrere Motoren gleichzeitig laufen
-    engineMix.connect(this.master);
+    engineMix.connect(this.duck);
     this.engines = new Engines(ctx, engineMix, this.budget);
   }
 
@@ -638,8 +668,8 @@ export class Sound {
     return rnd(0.92, 1.08); // kleine Tonhöhenschwankung, damit Salven nicht nach Maschine klingen
   }
 
-  /** Ausgang mit Lautstärke, Stereo-Position und optionaler Entfernungsdämpfung. */
-  bus(vol, pan, clarity = 1, world = false) {
+  /** Ausgang mit Lautstärke, Stereo-Position und optionaler Entfernungsdämpfung; `punch`: am Wegdrücken vorbei. */
+  bus(vol, pan, clarity = 1, world = false, punch = false) {
     const ctx = this.ctx;
     const reserve = world ? MIX.reserve : 0;
     const filter = world && clarity < 0.96;
@@ -665,7 +695,8 @@ export class Sound {
       tail = p;
       nodes.push(p);
     }
-    tail.connect(world && this.worldFilter ? this.worldFilter : this.master);
+    const out = punch ? this.punchFilter : this.worldFilter;
+    tail.connect(world && out ? out : this.master);
     this.busNodes.set(g, { refs: 0, nodes, reserve });
     return g;
   }
@@ -723,6 +754,27 @@ export class Sound {
     o.stop(t + dur + 0.05);
   }
 
+  /** Vorberechneten Schuss abspielen: zufällige Variante, Tonhöhe zwischen `lo` und `hi`. */
+  sample(t, name, dest, lo = 1, hi = 1) {
+    const list = this.shots?.[name];
+    if (!list?.length || !this.budget.take(1, this.busNodes.get(dest)?.reserve)) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = list[Math.floor(rnd(0, list.length)) % list.length];
+    src.playbackRate.value = rnd(lo, hi);
+    src.connect(dest);
+    this.trackEnd(src, [src], dest);
+    src.start(t);
+  }
+
+  /** Übrige Weltgeräusche und Motoren für einen Augenblick leiser ziehen (`depth` 0–1 nach Nähe des Schusses). */
+  punch(t, depth, { hold, release }) {
+    const g = this.duck?.gain;
+    if (!g || depth < 0.05) return;
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(1 - depth, t, 0.006);
+    g.setTargetAtTime(1, t + hold, release);
+  }
+
   /**
    * Spielt ein Geräusch. `vol` = Entfernungsfaktor 0–1, `pan` −1…1, `delay` s, `clarity` 0–1 (Höhenklarheit nach Abstand).
    * Gleiche Geräusche dichter als `gap`, volle Kategorien (Explosionen, Dauerfeuer, schwere Waffen) und mehr als MIX.maxVoices
@@ -743,8 +795,9 @@ export class Sound {
       const cap = CAT_LIMIT[cat] + (cat === 'explosion' && level >= 0.95 ? 1 : 0);
       if (this.active.filter((v) => v.cat === cat).length >= cap) return;
     }
-    const dest = this.bus(vol * level, pan, clarity, world);
+    const dest = this.bus(vol * level, pan, clarity, world, !!def.punch);
     if (!dest) return;
+    if (def.punch && world) this.punch(t0, def.punch.depth * clamp(vol, 0, 1) ** 1.5, def.punch);
     this.lastAt[name] = t0;
     this.active.push({ cat, until: t0 + (def.dur ?? CAT_HOLD[cat] ?? 0.4) });
     def.play(this, t0, dest);
@@ -859,6 +912,7 @@ export class Sound {
     if (this.worldFilter && this.camera) {
       const z = clamp(((this.camera.zoom || 1) - 0.25) / 0.85, 0, 1);
       this.worldFilter.frequency.setTargetAtTime(2000 * 9 ** z, this.ctx.currentTime, 0.08);
+      this.punchFilter.frequency.setTargetAtTime(2000 * 9 ** z, this.ctx.currentTime, 0.08);
     }
     for (const e of game.effects) {
       if (this.seen.has(e)) continue;

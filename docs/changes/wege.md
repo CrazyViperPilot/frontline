@@ -1,0 +1,1 @@
+**Wege ohne Ruckler beim Straßenbau** (nur Bild): Baut oder verliert die Stadt eine Straße, bauen die Bodenkacheln nur noch die Straßenpfade der betroffenen Kachel neu statt aller Straßen der Karte (zuvor 20–30 ms in einem Bild).

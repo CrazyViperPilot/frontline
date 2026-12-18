@@ -707,12 +707,13 @@ function vtx(ctx, u, v, first) {
   else ctx.lineTo(x, y);
 }
 
+// Die Teilpfade der Straßen bleiben offen: fill() schließt sie selbst (Ergebnis gleich), und closePath kostet in einem Pfad mit vielen
+// Teilpfaden je Aufruf mehr, je mehr Teilpfade er schon hat (Chromium: 1024 Rechtecke 50 ms mit, 1,4 ms ohne; Paket Wege).
 function rectUV(ctx, u0, v0, u1, v1) {
   vtx(ctx, u0, v0, true);
   vtx(ctx, u1, v0);
   vtx(ctx, u1, v1);
   vtx(ctx, u0, v1);
-  ctx.closePath();
 }
 
 /** Kurve nur, wenn die Diagonale zwischen den beiden Anschlüssen keine Straße ist (sonst Ecke eines breiten Bandes, seit v5.38). */
@@ -747,7 +748,6 @@ function roadWalk(ctx, m, S, E = 0) {
     vtx(ctx, cu, cv + sv * S);
     vtx(ctx, cu + su * S, cv + sv * S);
     vtx(ctx, cu + su * S, cv);
-    ctx.closePath();
     const diag = n === (RN | RE) ? DNE : n === (RE | RS) ? DSE : n === (RS | RW) ? DSW : DNW;
     if (!(m & diag)) rectUV(ctx, Math.min(cu, cu + su * k), Math.min(cv, cv + sv * k), Math.max(cu, cu + su * k), Math.max(cv, cv + sv * k));
     return;
@@ -796,7 +796,6 @@ function roadMarks(ctx, m, S) {
         const a = a0 + ((a1 - a0) * j) / 3;
         vtx(ctx, cu + su * (h - w) * Math.cos(a), cv + sv * (h - w) * Math.sin(a));
       }
-      ctx.closePath();
     }
     return;
   }
@@ -903,7 +902,6 @@ function arcBand(ctx, cu, cv, su, sv, r0, r1) {
     const a = (j / steps) * Math.PI * 0.5;
     vtx(ctx, cu + su * r0 * Math.cos(a), cv + sv * r0 * Math.sin(a));
   }
-  ctx.closePath();
 }
 
 /** Bordstein (heller Streifen an der Gehwegkante) und Rinne (dunkel, im Winter Schneewall) einer Straßenzelle. */
@@ -958,7 +956,6 @@ function circleUV(ctx, u, v, r) {
     const a = -(j / 10) * Math.PI * 2;
     vtx(ctx, u + Math.cos(a) * r, v + Math.sin(a) * r, !j);
   }
-  ctx.closePath();
 }
 
 /** Kanaldeckel in der Fahrspur und Gullys an der Rinne, fest je Zelle (nur auf geraden Stücken ohne Zebrastreifen). */
@@ -1015,7 +1012,6 @@ function railCross(panel, rail, railTop, rails, x0, y0, S) {
     const strip = (ctx, s0, s1, lo, hi) => {
       const pts = [[s0, hi], [s1, hi], [s1, lo], [s0, lo]];
       pts.forEach(([s, o], j) => vtx(ctx, r.x1 + ux * s + nx * o - x0, r.y1 + uy * s + ny * o - y0, !j));
-      ctx.closePath();
     };
     const s0 = t0 * L;
     const s1 = t1 * L;
@@ -1072,9 +1068,15 @@ function roadTracks(tracks, lg, m, S, i) {
   }
 }
 
-// Zwischenspeicher der Straßenpfade (eine Partie, eine Ansicht), in Kacheln zu 16 × 16 Zellen
-const cache = { key: '', game: null, relief: null, chunks: null };
+// Zwischenspeicher der Straßenpfade (eine Partie, eine Ansicht), in Kacheln zu 16 × 16 Zellen. Ändern sich Straßen oder Sicht, werden nur die
+// Kacheln neu gebaut, deren Eingaben sich geändert haben (Paket Wege: ein voller Neuaufbau aller Kartenstraßen kostete 20–30 ms).
 const RCHUNK = 16;
+
+/** Leerer Zwischenspeicher der Straßenpfade (drawRoads hat einen; test/wege-gleich.test.js baut eigene). */
+export function makeRoadCache() {
+  return { key: '', fp: '', game: null, relief: null, chunks: new Map(), win: new Map(), rebuilt: 0 };
+}
+const cache = makeRoadCache();
 
 const STREET_COL = {
   summer: { verge: 'rgba(99,86,67,0.48)', tracks: 'rgba(34,37,37,0.18)', kerb: '#cbc8be', gutter: 'rgba(24,24,20,0.36)', rim: '#2c2e2b', lid: '#595b56', drain: '#1f211e', panel: '#878883', rail: '#3e4043', railTop: '#d6d9db', mark: ROAD.mark, gw: 1.8 },
@@ -1112,34 +1114,14 @@ function drawRoads(ren, ctx, team, known, skip = null) {
     u2x = (e2.x - o.x) / (1000 * z);
     u2y = (e2.y - o.y) / (1000 * z);
   }
-  // Fingerabdruck: alle Straßenzellen der Städte mit Sichtbarkeit, die Version der Kartenstraßen (roads.ver, zählt der Bagger hoch)
-  // und die Ansicht
-  let h = 0;
-  let n = g.roads ? 1 : 0;
-  for (const c of g.city ?? []) {
-    for (const i of c.list) {
-      if (c.kind[i] !== KIND_ID.road) continue;
-      const col = i % c.cols;
-      const vis = c.team === team || known(c.x0 + (col + 0.5) * c.cell, c.y0 + ((i - col) / c.cols + 0.5) * c.cell);
-      h = (Math.imul(h, 31) + i * 4 + c.team * 2 + (vis ? 1 : 0)) | 0;
-      if (vis) n++;
-    }
-  }
-  if (!n || typeof Path2D === 'undefined') return;
   const season = ren.season ?? 'summer';
-  const view = drape ? `${u1x.toFixed(5)},${u1y.toFixed(5)},${u2x.toFixed(5)},${u2y.toFixed(5)}` : 'flat';
-  const key = `${h}|${n}|${g.roads?.ver ?? 0}|${view}|${season}`;
-  if (key !== cache.key || cache.game !== g || cache.relief !== (drape ? cam.relief : null)) {
-    cache.key = key;
-    cache.game = g;
-    cache.relief = drape ? cam.relief : null;
-    cache.chunks = buildRoads(g, roadView(g, team, known), drape ? cam.relief : null, u1x, u1y, u2x, u2y, season);
-  }
+  const chunks = roadPaths(cache, g, team, known, drape ? cam.relief : null, u1x, u1y, u2x, u2y, season);
+  if (!chunks) return;
   const S = g.roads?.cell ?? CITY.cell;
   const span = RCHUNK * S;
   const R = cam.visibleRect();
   const shown = [];
-  for (const c of cache.chunks.values()) {
+  for (const c of chunks.values()) {
     const x0 = c.cx * span;
     const y0 = c.cy * span;
     if (x0 > R.x1 + 64 || y0 > R.y1 + 64 || x0 + span < R.x0 - 64 || y0 + span < R.y0 - 64) continue;
@@ -1196,51 +1178,135 @@ function roadView(g, team, known) {
   return { cols, rows, cell: S, kind };
 }
 
-/** Pfade der Straßen je Kachel neu bauen (relief gesetzt: Pfadkoordinaten mit Gelände, siehe drawRoads). Brücken zeichnet bridge.js. */
-function buildRoads(g, v, relief, u1x, u1y, u2x, u2y, season) {
-  const chunks = new Map();
+/**
+ * Pfade der Straßen je Kachel (Map "cx,cy" → { cx, cy, p: { Ebene: Path2D } }) im Zwischenspeicher cache; null ohne sichtbare Straße.
+ * Ändert sich nur der Fingerabdruck (Straßenzellen der Städte mit Sichtbarkeit), werden nur Kacheln mit geänderten Eingaben neu gebaut
+ * (roadWindow); ändern sich Partie, Gelände, Ansicht, Jahreszeit oder roads.ver (Bagger, Beschuss), werden alle gebaut.
+ * relief gesetzt: Pfadkoordinaten mit Gelände, siehe drawRoads. Brücken zeichnet bridge.js.
+ */
+export function roadPaths(cache, g, team, known, relief, u1x, u1y, u2x, u2y, season) {
+  // Fingerabdruck: alle Straßenzellen der Städte mit Sichtbarkeit
+  let h = 0;
+  let n = g.roads ? 1 : 0;
+  for (const c of g.city ?? []) {
+    for (const i of c.list) {
+      if (c.kind[i] !== KIND_ID.road) continue;
+      const col = i % c.cols;
+      const vis = c.team === team || known(c.x0 + (col + 0.5) * c.cell, c.y0 + ((i - col) / c.cols + 0.5) * c.cell);
+      h = (Math.imul(h, 31) + i * 4 + c.team * 2 + (vis ? 1 : 0)) | 0;
+      if (vis) n++;
+    }
+  }
+  if (!n || typeof Path2D === 'undefined') return null;
+  // Ansicht, Version der Kartenstraßen (roads.ver, zählt der Bagger hoch) und Jahreszeit
+  const view = relief ? `${u1x.toFixed(5)},${u1y.toFixed(5)},${u2x.toFixed(5)},${u2y.toFixed(5)}` : 'flat';
+  const key = `${g.roads?.ver ?? 0}|${view}|${season}`;
+  if (key !== cache.key || cache.game !== g || cache.relief !== relief) {
+    cache.key = key;
+    cache.game = g;
+    cache.relief = relief;
+    cache.fp = '';
+    cache.chunks = new Map();
+    cache.win = new Map();
+  }
+  const fp = `${h}|${n}`;
+  if (fp !== cache.fp) {
+    cache.fp = fp;
+    updateRoadChunks(cache, g, roadView(g, team, known), relief, u1x, u1y, u2x, u2y, season);
+  }
+  return cache.chunks;
+}
+
+/**
+ * Eingaben der Kachel (cx, cy) als Bytefolge: Straßenart der Zellen im Umkreis 2 (roadMask liest Nachbarn und deren Nachbarn, degree) und
+ * Band-Werte (dir, width, idx) im Umkreis 1 (roadTracks, laneMarks lesen die Zelle und ihre vier Nachbarn). Gleiche Bytes, gleiche Pfade
+ * (Gleise, Zellgröße, Jahreszeit, Ansicht gelten für den ganzen Zwischenspeicher).
+ */
+function roadWindow(v, lg, cx, cy) {
+  const c0 = cx * RCHUNK;
+  const r0 = cy * RCHUNK;
+  const A = RCHUNK + 4; // Umkreis 2
+  const B = RCHUNK + 2; // Umkreis 1
+  const out = new Uint8Array(A * A + 3 * B * B);
+  let o = 0;
+  for (let r = r0 - 2; r < r0 + RCHUNK + 2; r++) {
+    for (let q = c0 - 2; q < c0 + RCHUNK + 2; q++) out[o++] = q >= 0 && r >= 0 && q < v.cols && r < v.rows ? v.kind[r * v.cols + q] : 0;
+  }
+  for (const arr of [lg.dir, lg.width, lg.idx]) {
+    for (let r = r0 - 1; r < r0 + RCHUNK + 1; r++) {
+      for (let q = c0 - 1; q < c0 + RCHUNK + 1; q++) out[o++] = q >= 0 && r >= 0 && q < v.cols && r < v.rows ? arr[r * v.cols + q] : 0;
+    }
+  }
+  return out;
+}
+
+function sameBytes(a, b) {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+/** Kacheln des Zwischenspeichers neu bauen, deren Eingaben (roadWindow) sich seit dem letzten Bau geändert haben. */
+function updateRoadChunks(cache, g, v, relief, u1x, u1y, u2x, u2y, season) {
+  const lg = laneGrid(v.cols, v.rows, (i) => v.kind[i] !== 0, 255); // Bänder aus parallelen Straßen (seit v5.38)
+  const rails = railList(g.map.town);
+  const nx = Math.ceil(v.cols / RCHUNK);
+  const ny = Math.ceil(v.rows / RCHUNK);
+  for (let cy = 0; cy < ny; cy++) {
+    for (let cx = 0; cx < nx; cx++) {
+      const ck = `${cx},${cy}`;
+      const win = roadWindow(v, lg, cx, cy);
+      const old = cache.win.get(ck);
+      if (old && sameBytes(old, win)) continue;
+      cache.win.set(ck, win);
+      const ch = buildChunk(v, lg, rails, cx, cy, relief, u1x, u1y, u2x, u2y, season);
+      if (ch) cache.chunks.set(ck, ch);
+      else cache.chunks.delete(ck);
+      cache.rebuilt++;
+    }
+  }
+}
+
+/** Pfade der Straßen einer Kachel (16 × 16 Zellen) bauen; null ohne Straße. Brücken (kind 2) zeichnet bridge.js. */
+function buildChunk(v, lg, rails, cx, cy, relief, u1x, u1y, u2x, u2y, season) {
   qDrape = !!relief;
   const S = v.cell;
   const E = 0.6; // Flächen ragen etwas über die Zelle (keine Nähte zwischen den Kacheln)
   const gw = (STREET_COL[season] ?? STREET_COL.summer).gw;
-  const rails = railList(g.map.town);
-  const lg = laneGrid(v.cols, v.rows, (i) => v.kind[i] !== 0, 255); // Bänder aus parallelen Straßen (seit v5.38)
-  for (let i = 0; i < v.kind.length; i++) {
-    if (!v.kind[i] || v.kind[i] === 2) continue;
-    const col = i % v.cols;
-    const row = (i - col) / v.cols;
-    const x0 = col * S;
-    const y0 = row * S;
-    qx = x0;
-    qy = y0;
-    qS = S;
-    if (relief) {
-      const pts = [x0, y0, x0 + S, y0, x0 + S, y0 + S, x0, y0 + S];
-      for (let k = 0; k < 8; k += 2) {
-        const x = pts[k];
-        const y = pts[k + 1];
-        Q[k] = x * u1x + y * u2x;
-        Q[k + 1] = x * u1y + y * u2y - relief.displayAt(x, y);
+  let ch = null;
+  for (let row = cy * RCHUNK; row < Math.min(v.rows, (cy + 1) * RCHUNK); row++) {
+    for (let col = cx * RCHUNK; col < Math.min(v.cols, (cx + 1) * RCHUNK); col++) {
+      const i = row * v.cols + col;
+      if (!v.kind[i] || v.kind[i] === 2) continue;
+      const x0 = col * S;
+      const y0 = row * S;
+      qx = x0;
+      qy = y0;
+      qS = S;
+      if (relief) {
+        const pts = [x0, y0, x0 + S, y0, x0 + S, y0 + S, x0, y0 + S];
+        for (let k = 0; k < 8; k += 2) {
+          const x = pts[k];
+          const y = pts[k + 1];
+          Q[k] = x * u1x + y * u2x;
+          Q[k + 1] = x * u1y + y * u2y - relief.displayAt(x, y);
+        }
       }
+      ch ??= { cx, cy, p: {} };
+      const P = (name) => (ch.p[name] ??= new Path2D());
+      const m = roadMask(v, col, row);
+      roadVerge(P('verge'), m, S, E);
+      rectUV(P('asphalt'), -E, -E, S + E, S + E);
+      roadTracks(P('tracks'), lg, m, S, i);
+      roadWalk(P('walk'), m, S, E);
+      roadKerb(P('kerb'), P('gutter'), m, S, gw);
+      if (lg.dir[i] && lg.width[i] >= 2 && lg.width[i] <= 6) laneMarks(P('mark'), lg, v, col, row, S);
+      else roadMarks(P('mark'), m, S);
+      roadDetail(P('rim'), P('lid'), P('drain'), m, S, col, row);
+      if (rails.length) railCross(P('panel'), P('rail'), P('railTop'), rails, x0, y0, S);
     }
-    const cx = Math.floor(col / RCHUNK);
-    const cy = Math.floor(row / RCHUNK);
-    const ck = `${cx},${cy}`;
-    let ch = chunks.get(ck);
-    if (!ch) chunks.set(ck, (ch = { cx, cy, p: {} }));
-    const P = (name) => (ch.p[name] ??= new Path2D());
-    const m = roadMask(v, col, row);
-    roadVerge(P('verge'), m, S, E);
-    rectUV(P('asphalt'), -E, -E, S + E, S + E);
-    roadTracks(P('tracks'), lg, m, S, i);
-    roadWalk(P('walk'), m, S, E);
-    roadKerb(P('kerb'), P('gutter'), m, S, gw);
-    if (lg.dir[i] && lg.width[i] >= 2 && lg.width[i] <= 6) laneMarks(P('mark'), lg, v, col, row, S);
-    else roadMarks(P('mark'), m, S);
-    roadDetail(P('rim'), P('lid'), P('drain'), m, S, col, row);
-    if (rails.length) railCross(P('panel'), P('rail'), P('railTop'), rails, x0, y0, S);
   }
-  return chunks;
+  return ch;
 }
 
 /** Kreis auf dem Boden (mit Gelände in Bildschirmkoordinaten). */

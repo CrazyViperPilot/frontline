@@ -18,7 +18,7 @@ Bild in 3D: `../render3d/`. Hier: Kamera, Daten der Modelle, Bodenschicht, Oberf
 - `townhouses.js`, `works.js`, `university.js`, `cityhall.js` – Farben und Maße der Stadthäuser, Werke, Universität, Regierungsgebäude für 3D
 - `bigbuild.js`, `citysite.js` – Boden der Großbauten (`drawBigGround`); Maße und Stufen der Baustellen der Stadt
 - `govquarter.js` – Regierungsviertel um die Hauptstadt als Bodenbild und Iso-Gruppen. `quarterRect`, `quarterItems`
-- `citylayer.js` – Stadt auf der Karte: Straßen, Zonen, Gebäudeliste, Schilder. `cityBuildings`, `drawCityGround`
+- `citylayer.js` – Stadt auf der Karte: Straßen, Zonen, Gebäudeliste, Schilder. `cityBuildings`, `drawCityGround`, `roadPaths` (Straßenpfade je Kachel)
 - `landmarks.js`, `mappreview.js` – Fabrikhalle, Strommasten fester Karten; Kartenvorschau. `pylonNet`, `drawMapPreview`
 - `paving.js` – Pflaster der Karte: graue Plätze und Bürgersteige (nur Boden). `drawPaving`, `drawPlaza`, `drawWalk`
 - `maptown.js`, `props.js`, `stronghold.js` – Kartenstadt, Kleinkram (Autos, Bänke, Kisten, Ballen), Besatzungsfahnen, Ausbauten

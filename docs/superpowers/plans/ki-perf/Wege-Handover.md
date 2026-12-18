@@ -1,41 +1,39 @@
 # Übergabe: Paket WEGE
 
-Stand 18.12.2026, Branch `perf/wege` (von `origin/main` d98c4a61), Worktree `../frontline-wege`. Bericht: `Wege.md`.
+Stand 18.12.2026, Branch `perf/wege` (von `origin/main` d98c4a61), Worktree `../frontline-wege`. Bericht: `Wege.md` (Abschnitt 8 = Phase 2).
 
 ## Stand
 
-- **Phase 1 (Ursache) fertig.** Nur Doku und Hilfsskripte, `js/` unverändert, nichts nach `main`.
-- **Phase 2 (Umsetzung) wartet auf Freigabe** des Weges (siehe unten).
+- **Phase 1 (Ursache) fertig.** **Phase 2 (A1 + A2 in `js/render/citylayer.js`) fertig, gemessen, getestet, gepusht.** Nichts gemergt, nicht released, nichts nach `main`.
+- Daniel hat A1 + A2 freigegeben (Ausnahme von „nur `js/render3d/**`“, nur diese Datei).
 
-## Ergebnis in einem Satz
+## Ergebnis
 
-Die Spitze (20–31 ms) ist der erste `paint` einer Kachel nach einer Straßenänderung der Stadt: `drawRoads` (`js/render/citylayer.js:1093`) baut die
-Pfade **aller** Straßen der Karte neu (`buildRoads`, 2306 Kartenstraßenzellen + Stadt), zu zwei Dritteln `Path2D.closePath` (wächst mit der Teilpfadzahl);
-`ways3d.update` selbst kostet sonst 0,1 ms je Bild, Gleise und Allokationen sind unerheblich.
+- Der erste `paint` nach einer Straßenänderung kostet 4–5 ms statt 25–34 ms; kein `ways3d.update` mehr über 16,7 ms (vorher 1,0–3,6 je Minute); größter `update` 5–8 ms statt 25–34 ms.
+- Boden-Kacheln **bit-gleich** (170 Prüfsummen, 0 Abweichungen), Pfade gleich (60 Stände), Gleichheitstest mit Mutationsprüfung grün.
+- Ziel „CPU-teure Bilder ≤ 1 je Minute“ **nicht** erreicht (3,2–7,8 je Minute, vorher 5,0–13,2): Rest ist Neuaufbau der statischen Stadt-Schicht (`rebuildTown`) und Stadt-KI → Nachfolger „Static-Cache“.
 
-## Entscheidung für Daniel
+## Offen für Daniel
 
-Der Eingriff liegt in `js/render/citylayer.js`, also **außerhalb** der Grenze „nur `js/render3d/**`“. Vorschlag: **A1** (`closePath` in den Straßenpfadbauern weglassen,
-Neuaufbau ≈ 25 → ≈ 8 ms) **und A2** (Pfade je 16×16-Zellen-Kachel mit Eingangskennzahl, nur betroffene Kacheln neu: < 2 ms), jeweils mit Gleichheitstest
-`test/wege-gleich.test.js` (Befehlsfolge der Pfade je Kachel gegen vollen Neuaufbau, Aufzeichner-Ersatz für `Path2D` in Node). Ohne Freigabe für `citylayer.js` bleibt in
-`ways3d.js` kein Hebel gegen die Spitze.
+- Fotos ansehen (`../wege-fotos`, 55 Stück, vor/nach je Szene; Beispielpaar im Repo `wege-skripte/foto-beispiel/`).
+- Entscheiden: mergen (`git pull origin main`, `npm run release`, `npm test` unter Linux/CI; Windows hat 9 bekannte CRLF-Rote), Nachfolger „Static-Cache/rebuildTown“, Nebenbefund „Stadtgrund“ (`drawCityGround` jedes Bild).
+- `docs/index/render-b-g.md` ist von Hand ergänzt (Generator unter Windows kaputt); CI soll `npm run index` prüfen.
 
 ## Wiederholen
 
 ```sh
 export NODE_PATH=C:/Users/daniel/pw/node_modules
 S=docs/superpowers/plans/ki-perf/wege-skripte
-node $S/frames-wege.mjs --seeds 7 --runs 1 --stress 20 --mode 3d --duration 180 --no-gc --json ../wege-daten/k7.json --wege-json ../wege-daten/w7.json
-node $S/auswerten-wege.mjs ../wege-daten/w7.json 19 99
-node $S/prof-wege.mjs --seed 7 --stress 20 --sec 100 --kind cpu --out ../wege-daten/cpu7b.json
-node $S/zaehlen-wege.mjs 7 30
+git worktree add --detach ../frontline-wege-vor a9f98d95      # alter Stand
+bash $S/messreihe-wege.sh <Wurzel-vorher> <Wurzel-nachher> <Ausgabeordner>   # ≈ 55 min, Fenster sichtbar, Rechner ruhig
+node $S/auswerten-reihe.mjs <Ausgabeordner>
+node $S/kacheln-hash.mjs <aus.json>      # je Stand im Wurzelordner; dann: node $S/kacheln-hash.mjs --vergleich vor.json nach.json
+node $S/fotos-wege.mjs <Ordner> vor|nach; node $S/diff-fotos.mjs <Ordner>
 ```
-
-Fenster sichtbar lassen, Rechner ruhig, vor jeder Messung Daniel fragen. Große JSON bleiben in `../wege-daten` (außerhalb des Repos).
 
 ## Hinweise
 
-- `--kind heap` mit Intervall 1 KiB hängt (Heap-Profiler zu schwer); 16 KiB und 90 s laufen.
-- Nach der Änderung zu erwarten: nicht alle CPU-teuren Bilder sind Wege (Seed 7: 5 von 10); der Rest ist Static-Cache/rebuildTown (Folgepaket).
-- Nebenbefund: `drawCityGround` läuft jedes Bild (0,57 ms, hohe Allokation in `cells`), Kandidat „Stadtgrund“.
-- Browser-Stall bei ~120 s nach dem Laden liegt in diesen Fenstern, `frames-stall.mjs` erkennt ihn; in `update` taucht er nicht auf.
+- `npm test` startet unter Windows nicht (ESM-Pfad in `tools/runtests.mjs`); `node --test test/*.test.js`: 1826 grün, 9 rot (alle auch auf dem alten Stand rot, CRLF).
+- Commits mit `-c user.email=…@users.noreply.github.com` (GitHub lehnt die private Adresse ab).
+- Browser-Stall ~120 s nach dem Laden (einmal 1,2 s Bild) liegt im Browser, nicht im Spielcode.
+- Heap-Profil: Intervall 16 KiB (1 KiB hängt).

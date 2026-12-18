@@ -1,0 +1,145 @@
+[
+ {
+  "seed": 7,
+  "shot": "home",
+  "at": [
+   688,
+   10384
+  ],
+  "note": "",
+  "time": 1260.0499999994017,
+  "errors": 0
+ },
+ {
+  "seed": 7,
+  "shot": "rand",
+  "at": [
+   32,
+   9440
+  ],
+  "note": "",
+  "time": 1260.0499999994017,
+  "errors": 0
+ },
+ {
+  "seed": 7,
+  "shot": "home-neu",
+  "at": [
+   688,
+   10384
+  ],
+  "note": "",
+  "time": 1263.6499999993985,
+  "errors": 0
+ },
+ {
+  "seed": 7,
+  "shot": "abriss",
+  "at": [
+   688,
+   10384
+  ],
+  "note": "8 Stadt- und 10 Kartenstraßenzellen entfernt",
+  "time": 1263.6499999993985,
+  "errors": 0
+ },
+ {
+  "seed": 11,
+  "shot": "gleise",
+  "at": [
+   1504,
+   11040
+  ],
+  "note": "1 Gleiszellen",
+  "time": 1200.0499999994563,
+  "errors": 0
+ },
+ {
+  "seed": 11,
+  "shot": "bruecke",
+  "at": [
+   6944,
+   1056
+  ],
+  "note": "Brücke bei Zelle 2876",
+  "time": 1200.0499999994563,
+  "errors": 0
+ },
+ {
+  "seed": 11,
+  "shot": "rand",
+  "at": [
+   32,
+   9760
+  ],
+  "note": "",
+  "time": 1200.0499999994563,
+  "errors": 0
+ },
+ {
+  "seed": 11,
+  "shot": "home",
+  "at": [
+   688,
+   10384
+  ],
+  "note": "",
+  "time": 1200.0499999994563,
+  "errors": 0
+ },
+ {
+  "seed": 11,
+  "shot": "gleise-neu",
+  "at": [
+   1504,
+   11040
+  ],
+  "note": "1 Gleiszellen",
+  "time": 1224.0499999994345,
+  "errors": 0
+ },
+ {
+  "seed": 3,
+  "shot": "gleise",
+  "at": [
+   1504,
+   11040
+  ],
+  "note": "1 Gleiszellen",
+  "time": 1200.0499999994563,
+  "errors": 0
+ },
+ {
+  "seed": 3,
+  "shot": "bruecke",
+  "at": [
+   7264,
+   992
+  ],
+  "note": "Brücke bei Zelle 2708",
+  "time": 1200.0499999994563,
+  "errors": 0
+ },
+ {
+  "seed": 3,
+  "shot": "rand",
+  "at": [
+   32,
+   9888
+  ],
+  "note": "",
+  "time": 1200.0499999994563,
+  "errors": 0
+ },
+ {
+  "seed": 3,
+  "shot": "home",
+  "at": [
+   688,
+   10384
+  ],
+  "note": "",
+  "time": 1200.0499999994563,
+  "errors": 0
+ }
+]

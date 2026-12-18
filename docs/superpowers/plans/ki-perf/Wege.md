@@ -4,7 +4,9 @@ Stand 18.12.2026, Branch `perf/wege` (Worktree `../frontline-wege`), Basis `orig
 Umgebung: Windows 11, Node 24, Playwright-Chromium mit D3D11-ANGLE, NVIDIA RTX 4070 Ti SUPER, 1280×800, DPR 1, Detail/Schatten „high“,
 Fenster sichtbar, Rechner ruhig (von Daniel bestätigt). Läufe nacheinander. Zeitauflösung von `performance.now` im Browser: 0,1 ms.
 
-**Stand: Phase 1 (Ursache) fertig, Phase 2 (Umsetzung) wartet auf Freigabe.** In `js/` ist nichts geändert.
+**Stand: Phase 1 (Ursache) und Phase 2 (Umsetzung A1 + A2) fertig, gemessen, nicht gemergt.** Geändert ist nur `js/render/citylayer.js` (von Daniel
+freigegeben), dazu Test, Doku und Skripte. Ergebnis in Abschnitt 8: Die Spitze von `ways3d.update` (30 ms) ist weg (größter `update` 5–8 ms, kein Bild > 16,7 ms),
+das Bild ist Kachel für Kachel gleich; die CPU-Spitzen je Minute sinken, bleiben aber über 1, weil sie nun aus der statischen Stadt-Schicht stammen.
 
 ## 1. Kurzfassung
 
@@ -136,7 +138,7 @@ nicht eingehalten werden kann.
 - Allokationswerte der Stichprobe sind relativ zu lesen (Stichprobenintervall 16 KiB, GC-Objekte eingerechnet); ein erster Lauf mit 1 KiB hing
   (Heap-Profiler zu schwer) und wurde abgebrochen.
 - Kamera „home“ (Standard von `ki-frames`); andere Kameras malen andere Kachelmengen, der Neuaufbau (ein Aufruf) bleibt gleich.
-- Nicht ausgeführt: `npm run test:quick`/`npm test` (keine Änderung in `js/`); Phase 2: Gleichheitstest, Vorher/Nachher-Messung, Fotovergleich.
+- Phase 2 ist in Abschnitt 8 ausgeführt (Gleichheitstest, Messung, Fotovergleich, Tests).
 
 ## 7. Nebenbefund außerhalb dieses Pakets
 
@@ -144,10 +146,89 @@ nicht eingehalten werden kann.
 (5,1 s von 150 s im CPU-Profil), 1,1 MB Stichprobenallokation je Bild vor allem im Generator `cells` (`citylayer.js:35`). Kein Spitzenproblem, aber
 eine sichere Einsparung für ein späteres Paket („Stadtgrund“).
 
+## 8. Phase 2: Umsetzung und Messung (Branch `perf/wege`, Commits `91fe994d` und folgende)
+
+### Gewählter Weg: A1 + A2 in `js/render/citylayer.js`
+
+- **A1:** `closePath` in allen Straßenpfadbauern entfernt (`rectUV`, `roadWalk`, `roadMarks`, `arcBand`, `circleUV`, `railCross.strip`); `fill` schließt Teilpfade selbst.
+  Es wird nur gefüllt, nie gestrichen oder fortgesetzt, die Füllung bleibt dieselbe.
+- **A2:** Zwischenspeicher je Kachel von 16×16 Zellen statt eines globalen. `makeRoadCache()` und `roadPaths(...)` (neu, exportiert) halten je Kachel die
+  Pfade und die genauen Eingabefenster (rohe Straßenart im Umkreis 2, `laneGrid` im Umkreis 1); `updateRoadChunks` baut nur Kacheln neu, deren Fenster sich
+  ändert. Ansicht, Jahreszeit, `roads.ver`, Spiel oder Relief wechseln → alles neu (wie vorher). `drawRoads` ruft `roadPaths` und füllt die Kacheln.
+- `js/render3d/` blieb unverändert; `game`, `ai`, `data`, `core` unberührt. `CACHE_VERSION` nicht angefasst, keine neue Browserdatei.
+
+### Gleichheit (kein Browser, keine Zeitgrenzen)
+
+| Prüfung | Ergebnis |
+|---|---|
+| `test/wege-gleich.test.js`: Pfad-Aufzeichner statt `Path2D`; Zwischenspeicher nach vielen Änderungen gegen frischen Zwischenspeicher, Kachel für Kachel und Schicht für Schicht | grün (flach und mit Relief, gedrehte Achsen, Jahreszeit, `roads.ver`, Betrachter-Team) |
+| gezielte Fälle: Abzweige an Kachelgrenzen, Lücken von 2 Zellen (Zebra), Blöcke 2–6 über Kachelgrenzen, breite Bänder | grün |
+| KI-gegen-KI-Partien: Seed 7 (5 min), `[langsam]` Seeds 3 und 11 (12 min, Hügel) | grün |
+| **Mutationsprüfung** (Testzähne): `laneGrid`-Teil des Fensters entfernt; Zeilenradius 2 → 1 | beide lassen den Test **fehlschlagen**; Original grün; Dateien danach unverändert (`cmp`) |
+| `wege-skripte/vergleich-alt.mjs`: alter `buildRoads` (aus `origin/main`, ohne Z-Befehle) gegen neues `roadPaths` | **gleich**: 60 Stände (Seeds 7/3/11, flach und Hügel), 142 256 Straßenzellen |
+| Browser, `kacheln-hash.mjs`: Prüfsumme jeder gemalten Boden-Kachel (Seeds 7/11/3, Minute 20–21, Gleise, Brücken, Stadtrand, nach Abriss von 8 Stadt- und 10 Kartenstraßen) | **170 Kacheln, 0 Abweichungen** (die Prüfsummen sind empfindlich: zwischen Zuständen ändern sich 3–6 Kacheln) |
+
+### Vorher/Nachher (Chromium, D3D11, Fenster sichtbar, Rechner ruhig; vorher = `a9f98d95` = `js/` von `origin/main`, nachher = Stand dieses Zweigs; abwechselnd gemessen)
+
+`ki-frames --stress 20 --mode 3d --duration 120 --no-gc`, je Seed 3 Läufe (6 Minuten je Stand); früh: `--stress 2`, 300 s, Seed 7 (vorher 1 Lauf,
+nachher 2 Läufe, siehe unten). Wiederholen: `wege-skripte/messreihe-wege.sh`, Auswertung `auswerten-reihe.mjs`; Rohwerte `wege-skripte/daten/reihe/auswertung.md`.
+
+| Gruppe | Stand | `update` > 16,7 ms je min | größter `update` (Median/Max) | größter `paint` | neue `Path2D` je `paint` (max) | CPU-Arbeit > 16,7 ms je min | CPU-Arbeit > 25 ms je min |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Seed 7 | vorher | 1,00 | 30,9 / 31,1 ms | 30,7 ms | 806 | 6,32 | 1,66 |
+| Seed 7 | nachher | **0** | 7,3 / 7,4 ms | 4,9 ms | 78 | 6,16 | 0,67 |
+| Seed 3 | vorher | 1,50 | 33,6 / 34,6 ms | 34,0 ms | 806 | 6,82 | 2,33 |
+| Seed 3 | nachher | **0** | 5,9 / 6,7 ms | 4,9 ms | 78 | 5,49 | 0,83 |
+| Seed 11 | vorher | 3,49 | 32,4 / 33,5 ms | 33,0 ms | 854 | 13,15 | 4,33 |
+| Seed 11 | nachher | **0** | 6,4 / 7,0 ms | 4,2 ms | 87 | 7,82 | 0,50 |
+| früh (Seed 7) | vorher | 3,59 | 25,4 ms | 25,2 ms | 780 | 4,99 | 3,99 |
+| früh (Seed 7) | nachher | **0** | 5,4 / 8,6 ms | 4,6 ms | 143 | 3,20 | 1,80 |
+
+- `update` > 5 ms je Minute: 1,0 / 1,5 / 3,5 / 3,6 → 0,5 / 0,3 / 0,5 / 0,5. Mittlere `update`-Zeit 0,104–0,139 → 0,092–0,111 ms (weniger `paint`-Arbeit).
+- Der verbleibende größte `update` (5–8 ms) ist der erste `paint` nach einer Straßenänderung, jetzt ein bis vier Kacheln statt aller.
+- **Allokation** (`prof-wege.mjs --kind heap`, 90 s, Seed 7, Stichprobe): 2978 → 2975 KiB je Bild gesamt (Grundlast ohnehin vom Generator `cells`, siehe Abschnitt 7);
+  `buildRoads` (0,34 KiB je Bild) taucht nicht mehr auf. Das Paket ändert die Dauerallokation also nicht, nur die Spitze.
+- **Ziel „CPU-teure Bilder ≤ 1 je Minute“ nicht erreicht**: 3,2–7,8 je Minute bleiben. Die Mitläufer-Auswertung zeigt, warum: Von 149 Bildern mit CPU-Arbeit > 16,7 ms
+  (alle Nachher-Läufe) hatten 129 einen Neuaufbau der statischen Stadt-Schicht (`rebuildTown`, `staticMs`) und 68 Stadt-KI; `ways3d` ist nicht mehr dabei
+  (vorher 183 Bilder, 109 mit statischem Neuaufbau). Das ist der Nachfolger „Static-Cache/rebuildTown“; Wege allein kann das Ziel nicht liefern.
+- Ausreißer: Im ersten Nachher-Lauf der frühen Partie stand ein Bild mit 1223 ms (`renderMs` 1220, `rebuildTownMs` 145, `waysMs` 8,6) bei Spielzeit 285 s. Es kam im
+  Wiederholungslauf (Seed 7, früh, nachher: größte Arbeit 29,6 ms, 5 Bilder > 16,7 ms) nicht wieder; Ursache ein Browser-Stall (wie in Abschnitt 6), nicht `ways3d`. In der
+  Tabelle stehen beide Läufe (Median 5,4 ms, Max 8,6 ms im `update`).
+
+### Bildvergleich
+
+- `fotos-wege.mjs` stellt denselben Zustand her (deterministisch vorgespult, Simulation angehalten; Seeds 7/11/3, Minute 20–21, Straßenbau Minute 21,0 → 21,06, Gleise,
+  Brücke, Stadtrand, Stadtmitte, Abriss von Stadt- und Kartenstraßen) und fotografiert zweimal je Szene (`vor-<seed>-<szene>-a/b.png`, `nach-…`; 55 Fotos außerhalb des Repos in
+  `../wege-fotos`, ein Beispielpaar in `wege-skripte/foto-beispiel/`). `diff-fotos.mjs` zählt Pixel mit Unterschied > 8: vorher gegen vorher (Rauschen der Animation: Wasser, Rauch,
+  Fahrzeuge) liegt bei 0,03–0,29 %, **vorher gegen nachher bei 0,09–0,29 %**, also im selben Bereich; Brückenszenen (Wasser) ≈ 7,1–7,8 % in allen drei Vergleichen.
+  Tabelle: `daten/fotos/diff-pixel.md`.
+- Die Pixelzahlen belegen nur „nicht schlechter als das Rauschen“; **den Beleg liefern die Kachel-Prüfsummen** (170 von 170 gleich) und der Pfadvergleich (60 Stände).
+  Die Fotos des Abrisses (Seed 7, `7-abriss`) sehen vorher und nachher gleich aus. Daniel soll die Szenen in `../wege-fotos` ansehen (Straßenbau, Gleise, Abriss, Brücke, Stadtrand).
+
+### Gesamttests
+
+- `node --test test/*.test.js`: 1826 grün, **9 rot**. Davon 8 die bekannten „[Form]“-Tests (CRLF unter Windows: CLAUDE.md-Größen, Feature-Landkarte, Kurze Zeilen, PRD-Tabellen,
+  Symbol-Index, PRD-Größen, test/CLAUDE.md, js/**/CLAUDE.md) und `imports.test.js` „Zellgeometrie ist ein Blattmodul“ (gridbfs.js, ebenfalls CRLF; **auf dem unveränderten Stand
+  `a9f98d95` genauso rot**). `js/render/CLAUDE.md` bleibt unter 4 KB (3979 Byte). Alle 3D-/Render-Tests und `wege-gleich` sind grün. `npm test` selbst startet unter Windows nicht
+  (`tools/runtests.mjs`: ESM-Pfad `c:`), deshalb die Dateien direkt mit `node --test`.
+
+### Nicht ausgeführt / Grenzen
+
+- Nur Chromium mit D3D11 gemessen; Firefox/Safari nicht (A2 hilft unabhängig vom `closePath`-Verhalten, A1 ist dort unerheblich, aber gleichwertig).
+- `npm run index` und `npm run docs` laufen unter Windows (CRLF) nicht verlässlich; `docs/index/render-b-g.md` ist von Hand um die zwei neuen Symbole ergänzt, CI unter Linux soll das prüfen.
+- Kein Merge, kein Release, kein Push nach `main`; Version und `CACHE_VERSION` vergibt `npm run release`.
+- Messfenster nur die Kamera „home“ und das Fenster Minute 20–22 (früh: 2–7); eine Partie mit mehr Straßenbau je Minute (Eroberung mit Stadtwachstum) würde den Vorteil vergrößern.
+
 ## Dateien
 
 | Datei | Inhalt |
 |---|---|
+| `wege-skripte/messreihe-wege.sh` | Vorher/Nachher abwechselnd (3 Seeds × 3 Läufe, früh) |
+| `wege-skripte/auswerten-reihe.mjs` | Tabellen und Mitläufer aus `messreihe-wege.sh` |
+| `wege-skripte/fotos-wege.mjs`, `diff-fotos.mjs` | Fotos desselben Zustands und Pixelvergleich |
+| `wege-skripte/kacheln-hash.mjs` | Prüfsumme jeder gemalten Boden-Kachel vorher/nachher (`--vergleich`) |
+| `wege-skripte/vergleich-alt.mjs` | alter `buildRoads` gegen neues `roadPaths`, 60 Stände (Node) |
+| `test/wege-gleich.test.js` | Gleichheitstest Zwischenspeicher gegen vollen Neuaufbau |
 | `wege-skripte/frames-wege.mjs` | Hülle um `tools/ki-frames.mjs` mit Messhaken an `Ways3D` (paint-Teile, syncRails, refreshCity, Path2D-Zähler) |
 | `wege-skripte/auswerten-wege.mjs` | Tabellen aus der JSON-Datei des Hakens |
 | `wege-skripte/prof-wege.mjs` | CDP-CPU-Profil und Heap-Stichprobe der 3D-Ansicht |

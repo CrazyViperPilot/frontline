@@ -864,6 +864,17 @@ export function worksGeometry(kind, level, coarse = false) {
   return g;
 }
 
+/**
+ * Vorbau (Paket „Static“): Thunks für alle Stufen (fein und grob) des Werks kind, sofern es ein 3D-Werk gibt; nicht gebaute Stufen
+ * entstehen so in freien Bildern statt im Bild des Ausbaus (5 bis 13 ms mit neuem Satz).
+ */
+export function worksWarm(kind) {
+  if (!BUILD[kind]) return [];
+  const out = [];
+  for (let lv = 1; lv <= 3; lv++) out.push(() => worksGeometry(kind, lv), () => worksGeometry(kind, lv, true));
+  return out;
+}
+
 // Für maptown3d.js (Kartenstadt 3D): Rolltor und Lkw der Werke wiederverwendet
 export { gate as gate3d, lorry as lorry3d };
 // Für airbase3d.js (Fliegerhorst 3D): Tank, Auffangwanne, Palette, Gabelstapler, Wände und Fensterband der Werke wiederverwendet

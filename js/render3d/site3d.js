@@ -344,3 +344,13 @@ export function siteGeometry(b) {
   }
   return g;
 }
+
+/**
+ * Vorbau (Paket „Static“): Thunks, die die Geometrie der späteren Bauabschnitte der Baustelle b in den Zwischenspeicher stellen,
+ * damit sie beim Wechsel des Abschnitts nicht im Bild der Anzeige gebaut werden (2 bis 9 ms je Schlüssel).
+ */
+export function siteWarm(b) {
+  const out = [];
+  for (let s = Math.max(0, b.step | 0) + 1; s < STEPS; s++) out.push(() => siteGeometry({ ...b, step: s }));
+  return out;
+}

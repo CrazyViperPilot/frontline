@@ -1,0 +1,1 @@
+**Städtebau ohne Ruckler beim Erscheinen** (nur Bild): Die 3D-Modelle der nächsten Bauabschnitte, Werksstufen und Hausstufen werden in freien Bildern vorbereitet, statt im Bild des Erscheinens zu entstehen (zuvor 2–13 ms Spitzen).

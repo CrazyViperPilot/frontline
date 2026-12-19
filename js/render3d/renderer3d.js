@@ -817,6 +817,7 @@ export class Renderer3D extends Renderer {
       }
       return;
     }
+    this._frameT0 = performance.now(); // Bildanfang (Vorbau der Stadt-Geometrien: nur in Bildern, die bis dahin billig waren)
     if (!this.budgetOn) {
       this.budgetOn = true; // erstes Bild: Pixelbudget (dprLimit) anwenden
       this.resize();
@@ -1485,6 +1486,7 @@ export class Renderer3D extends Renderer {
     this.wrecks3d.end();
     this.trees3d.end();
     this.towns3d.end();
+    if (!townDirty && performance.now() - this._frameT0 < BALANCE.townWarm3d.startBelowMs) this.towns3d.warmStep(BALANCE.townWarm3d.budgetMs);
     this.nature3d.end();
     this.props3d.end();
     this.bridges3d.end();

@@ -18,13 +18,13 @@ import {
 } from '../render/townhouses.js';
 import { CAR_COLORS, HEDGE, PATH, PAVE, PLAZA, ASPH, DECK, shade, tint, clampLv, k3, rnd } from '../render/isokit.js';
 import { mix, rgbOf } from '../render/color.js';
-import { hasWorks3d, worksGeometry, worksKey } from './works3d.js';
+import { hasWorks3d, worksGeometry, worksKey, worksWarm } from './works3d.js';
 import { hasMegaWorks3d, megaWorksGeometry, megaWorksKey } from './megaworks3d.js';
 import { hasBig3d, bigGeometry, bigKey, uniGeometry, uniKey, isBig3dPart } from './bigbuild3d.js';
 import { hallGeometry, quarterGeometry, quarterKey } from './gov3d.js';
 import { milGeometryOf, milKey, fortGeometry, houseFlagGeometry } from './mil3d.js';
 import { airbaseKey, airbaseGeometry, airbaseGlass, airbaseAlpha, airbaseAlphas } from './airbase3d.js';
-import { siteKey, siteGeometry } from './site3d.js';
+import { siteKey, siteGeometry, siteWarm } from './site3d.js';
 import { rubbleKey, rubbleGeometry, ruinSrc } from './rubble3d.js';
 import { hasMapTown3d, mapTownKey, mapTownGeometry, mapTownYaw, mapTownScale, mapTownScaleZ, mapTownColor } from './maptown3d.js';
 import { pylonYaw } from '../render/maptown.js';
@@ -811,6 +811,8 @@ export const FAMILIES = [
     has: (b) => b.kind === 'town',
     key: (b) => ((b.pw ?? 1) > 1 || (b.ph ?? 1) > 1 ? townPlotKey(b.ck, b.level, b.pw, b.ph, b.style ?? 0, b.variant) : townKey(b.ck, b.level, b.variant, b.style ?? 0)),
     geometry: (b, coarse) => ((b.pw ?? 1) > 1 || (b.ph ?? 1) > 1 ? townPlotGeometry(b.ck, b.level, b.pw, b.ph, b.style ?? 0, b.variant, coarse) : townGeometry(b.ck, b.level, b.variant, undefined, coarse, b.style ?? 0)),
+    // Vorbau: die nächste Stufe desselben 1 × 1-Hauses (Variante, Stil), fein und grob
+    warm: (b) => ((b.pw ?? 1) > 1 || (b.ph ?? 1) > 1 || clampLv(b.level) >= 3 ? [] : [() => townGeometry(b.ck, b.level + 1, b.variant, undefined, false, b.style ?? 0), () => townGeometry(b.ck, b.level + 1, b.variant, undefined, true, b.style ?? 0)]),
     team: true,
     lod: true,
   },
@@ -827,6 +829,7 @@ export const FAMILIES = [
     has: (b) => !b.mega && hasWorks3d(b.kind),
     key: (b) => worksKey(b.kind, b.level),
     geometry: (b, coarse) => worksGeometry(b.kind, b.level, coarse),
+    warm: (b) => worksWarm(b.kind),
     team: true,
     lod: true,
   },
@@ -906,6 +909,8 @@ export const FAMILIES = [
     has: (b) => b.kind === 'site',
     key: (b) => siteKey(b),
     geometry: (b) => siteGeometry(b),
+    // Vorbau: spätere Bauabschnitte und, bei einer Werksbaustelle, das fertige Werk in allen Stufen
+    warm: (b) => [...siteWarm(b), ...worksWarm(b.ck)],
     team: false,
   },
   // Schutt (rubble3d.js): zerstörte Stadtzellen { kind: 'cityruin', as, … } und { kind: 'ruin3d', x, y, w, h, as, burnt, hgt, sink } für eingestürzte
@@ -984,6 +989,24 @@ export class Town3D {
     this._keep = false; // Statische Instanzen-Cache: Gebäude stehen lassen, nur dynamische Sätze (Fahnen, sinkende Wracks) je Bild neu
     this.depthMat = makeDamageDepthMaterial(); // Schattenkarte mit Löchern (Zerstörung)
     this.open = 0; // Gebäude ab Stufe 2 (Löcher) im Bild: dann ist das Material beidseitig (Innenseiten sichtbar)
+    this.warmQ = []; // Vorbau (Paket „Static“): Thunks, die Geometrien in den Zwischenspeicher stellen (warmStep)
+    this.warmSeen = new Set(); // Satz-Schlüssel, für die der Vorbau schon geplant ist
+  }
+
+  /**
+   * Vorbau (Paket „Static“): Geometrien, die ein Gebäude in Kürze braucht (nächster Bauabschnitt, Werksstufen, nächste Hausstufe), in
+   * freien Bildern bauen statt im Bild des Erscheinens. Baut Stücke, bis budgetMs verbraucht sind (ein Stück gehört immer dazu, das
+   * kann länger dauern); gibt die Zahl der erledigten Stücke zurück.
+   */
+  warmStep(budgetMs) {
+    if (!(budgetMs > 0) || !this.warmQ.length) return 0;
+    const t0 = performance.now();
+    let n = 0;
+    do {
+      this.warmQ.shift()();
+      n++;
+    } while (this.warmQ.length && performance.now() - t0 < budgetMs);
+    return n;
   }
 
   /** Bildanfang: Licht, Schnee, Nacht und Schattenstärke für alle Gebäude (setKitFrame), Zähler leeren; keepStatic behält statische Gebäude bei. */
@@ -1106,6 +1129,10 @@ export class Town3D {
     if (typeof h === 'function') h = h(at);
     const dyn = typeof fam.dynamic === 'function' ? !!fam.dynamic(b) : !!fam.dynamic;
     const id = coarse ? `${fam.name}|${fam.key(b)}|c` : `${fam.name}|${fam.key(b)}`;
+    if (fam.warm && !this.warmSeen.has(id)) {
+      this.warmSeen.add(id);
+      for (const t of fam.warm(b)) this.warmQ.push(t);
+    }
     const st = dmg > 0 ? damageStage(dmg) : 0;
     if (st > 1) this.open++;
     const dv = stageValue(st);

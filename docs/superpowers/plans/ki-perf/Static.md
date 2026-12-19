@@ -50,3 +50,39 @@ Die ungeklärten Spitzen ohne Neuaufbau gehören in ein eigenes Paket (Messung m
 ## 6. Skripte
 
 `static-skripte/`: `frames-static.mjs`, `auswerten-static.mjs`, `frames-teile.mjs`, `auswerten-teile.mjs`, `stadtliste-static.mjs`, `frames-keys.mjs`, `auswerten-keys.mjs`. Rohdaten außerhalb des Repos (`static-daten/`).
+
+## 7. Phase 2: Umsetzung und Messung
+
+### Umsetzung (Commit `7731e382`)
+- `Town3D.warmStep(budgetMs)` (`js/render3d/town3d.js`) arbeitet eine Warteschlange `warmQ` ab. Gefüllt wird sie in `add`, einmal je Satz-Schlüssel, über den neuen Familien-Haken `warm(b)`:
+  Baustelle → spätere Bauabschnitte (`siteWarm`, `site3d.js`) und, bei einer Werksbaustelle, alle Werksstufen fein und grob (`worksWarm`, `works3d.js`); Werk → alle Stufen; 1 × 1-Haus → nächste Stufe fein und grob.
+- Aufruf im Renderer (`objects3d`, nach `towns3d.end()`), nur in Bildern ohne Neuaufbau der Stadt-Schicht und nur, wenn das Bild bis dahin weniger als `startBelowMs` gebraucht hat. Werte: `BALANCE.townWarm3d` (`budgetMs` 2, `startBelowMs` 5).
+- Aussehen unverändert: gleiche Funktionen, gleiche Schlüssel, nur früher gebaut. Test `test/static-geometrie.test.js`: Puffer byteweise gleich einer frisch gebauten Geometrie, nach dem Vorbau baut kein Zugriff mehr (Zähler am Kit), Plan nur einmal je Satz, Budget 0 baut nichts; Mutation (Abschnitt zu wenig) wird erkannt.
+- Tests: `node --test test/*.test.js` nur die bekannten 9 Windows-Fehler (8 CRLF-„[Form]“, `imports` gridbfs).
+
+### Wirkung auf die Fehlgriffe (Seed 3, Minute 20, 150 s, `frames-keys.mjs`)
+| Stand | Fehlgriffe | Summe | Max | `add` ≥ 6 ms |
+|---|---:|---:|---:|---:|
+| vorher | 62 | 107 ms | 6,6 ms | 2 |
+| nachher | 25 | 33 ms | 3,9 ms | 0 |
+
+Der Rest sind Häuser mit Teamstil, die ohne Vorgänger erscheinen (`town com|1|0|s2`), und Teile (`airbase`, `bigpart`), die nicht vorgebaut werden.
+
+### Wirkung auf die Bilder mit CPU-Arbeit > 16,7 ms (`messreihe-static.sh`, vorher = WEGE-Stand `7f7d5abc`, abwechselnd, Rechner ruhig, Daten `static-messung/`)
+| Gruppe | vorher je min | nachher je min | größtes Bild vorher / nachher (Max der Läufe) |
+|---|---:|---:|---|
+| Seed 7, Minute 20 (2 × 150 s) | 4,59 | 3,39 | 30,2 / 30,1 ms |
+| Seed 3, Minute 20 | 3,59 | 3,39 | 27,9 / 26,5 ms |
+| Seed 11, Minute 20 | 3,79 | 3,00 | 26,2 / 27,1 ms |
+| spät zusammen | **3,99** | **3,26** | |
+| früh, Seed 7, 300 s | 2,00 | 1,00 | 33,1 / 26,9 ms |
+
+Bilder/s unverändert (≈ 60), Arbeit Ø gleich (3,9 / 4,0 ms früh, 5,7–6,4 ms spät), p99 gleich.
+
+### Bewertung
+- Der Vorbau wirkt wie geplant (Fehlgriffe −60 %, keine Spitze über 4 ms mehr durch Geometrie), die Zahl der Bilder über 16,7 ms sinkt aber nur um etwa ein Fünftel (spät 3,99 → 3,26 je min; Läufe von 2,5 min mit 8 bis 12 Bildern: die Streuung ist ähnlich groß wie der Unterschied). **Das Ziel ≤ 1 je Minute ist spät nicht erreicht.** Früh ist es getroffen (1,0), allerdings mit nur einem Lauf je Stand.
+- Das passt zu Abschnitt 3: Die Geometrie-Fehlgriffe erklärten nur etwa ein Viertel bis ein Drittel der späten Spitzen. Der Rest (~3 je min) liegt woanders.
+- Verdächtige für den Rest (nicht belegt): Bilder in `objects3d` ohne Neuaufbau (17–21 ms), `drawCityGround` (jedes Bild, viel Zuteilung durch den Generator `cells`), Zeichnen der Wege (4–7 ms), Müllabfuhr.
+
+### Empfehlung
+Vorbau behalten (risikoarm, gleiche Optik). Für den Rest ein eigenes Paket „Rest-Spitzen“: je Bild über 16,7 ms die Teilzeiten im Renderer festhalten (`frames-teile.mjs` liegt bereit) und die größten Posten einzeln angehen, zuerst `drawCityGround` (Zuteilung je Bild vermeiden).

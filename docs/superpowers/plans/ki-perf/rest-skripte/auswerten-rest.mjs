@@ -118,6 +118,26 @@ if (!withProf.length) process.exit(0);
 
 console.log('## Teil B: Aufrufbaum der Spitzenbilder (CPU-Profil)\n');
 const keyOf = (cf) => `${cf.functionName || '(anonym)'} ${(cf.url || '').split('/').slice(-2).join('/')}:${(cf.lineNumber ?? 0) + 1}`;
+const RULES = [
+  [/units\/emblem|units3d|solids3d|render\/units\//, 'Einheiten-Geometrie/Dachzeichen (units3d, emblem)'],
+  [/town3d|site3d|works3d|townplots3d|airbase3d|bigpart|index3d|townhouses/, 'Stadt-Geometrie (town3d, site3d, …)'],
+  [/citylayer|city\/roads/, 'Straßen/Stadtboden zeichnen (citylayer)'],
+  [/city\/(build|grow|park|station|plan|econ|think)|citytick/, 'Stadt-KI (city/…)'],
+  [/ai\/|think\//, 'KI Armee (ai/, think/)'],
+  [/audio\//, 'Audio (engines.js)'],
+  [/game\/game\.js/, 'Spiel (game.update)'],
+  [/three\.module/, 'three.js (Abgabe, Programme)'],
+  [/grass3d|trees3d|nature3d|props3d|ground3d|terrain/, 'Gelände/Bäume/Gras'],
+  [/minimap/, 'Minimap'],
+  [/hud|ui\//, 'HUD'],
+];
+const catOf = (chainKeys, fnName) => {
+  if (fnName === '(garbage collector)') return 'Müllsammler';
+  if (fnName === '(program)') return '(program)';
+  for (let i = chainKeys.length - 1; i >= 0; i--) for (const [re, c] of RULES) if (re.test(chainKeys[i])) return c;
+  return 'Sonstiges';
+};
+const catRank = {};
 const rank = {}; // Stelle → { n, ms, bsp }
 const rankTop = {}; // Funktion allein (ohne Pfad)
 let nSlow = 0;
@@ -174,6 +194,7 @@ for (const r of withProf) {
     const t0 = f.endNow - work(f) - 0.5;
     const tree = new Map();
     let tot = 0, gc = 0, prog = 0;
+    const cat = new Map();
     for (let i = lower(t0); i < N && pf[i] < t1; i++) {
       const w = (i + 1 < N ? pf[i + 1] : pf[i]) - pf[i];
       if (w <= 0 || w > 5) continue;
@@ -188,6 +209,7 @@ for (const r of withProf) {
       for (let c = id; c !== undefined; c = parent.get(c)) chain.push(c);
       chain.reverse();
       let path = '';
+      { const c0 = catOf(chain.map(nk), cf); cat.set(c0, (cat.get(c0) ?? 0) + w); }
       for (const c of chain) {
         const fn = nodes.get(c).callFrame.functionName;
         if (fn === '(root)') continue;
@@ -195,16 +217,18 @@ for (const r of withProf) {
         tree.set(path, (tree.get(path) ?? 0) + w);
       }
     }
-    return { tree, tot, gc, prog };
+    return { tree, tot, gc, prog, cat };
   };
 
   // Grundlinie: Bilder unter der Schwelle (Stichprobe jedes 3. Bild, höchstens 1500)
   const baseTree = new Map();
+  const baseCat = new Map();
   let nb = 0, bGc = 0, bProg = 0, bTot = 0;
   const normals = r.frames.filter((f) => work(f) <= LIMIT);
   const stride = Math.max(1, Math.floor(normals.length / 1500));
   for (let i = 0; i < normals.length; i += stride) {
-    const { tree, gc, prog, tot } = treeOf(normals[i]);
+    const { tree, gc, prog, tot, cat } = treeOf(normals[i]);
+    for (const [k, v] of cat) baseCat.set(k, (baseCat.get(k) ?? 0) + v);
     for (const [k, v] of tree) baseTree.set(k, (baseTree.get(k) ?? 0) + v);
     nb++; bGc += gc; bProg += prog; bTot += tot;
   }
@@ -213,8 +237,12 @@ for (const r of withProf) {
   console.log(`(Grundlinie ${r.pre.split(/[\\/]/).pop()}: ${nb} normale Bilder, Ø ${f1(bTot / nb, 2)} ms im Profil, davon Müllsammler ${f1(bGc / nb, 3)} ms, (program) ${f1(bProg / nb, 3)} ms)`);
 
   for (const f of r.slow) {
-    const { tree, tot, gc, prog } = treeOf(f);
+    const { tree, tot, gc, prog, cat } = treeOf(f);
     nSlow++;
+    { let best = null; for (const [k, v] of cat) { const e = v - (baseCat.get(k) ?? 0) / nb; if (!best || e > best[1]) best = [k, e]; }
+      const early = f.gameTime - r.frames[0].gameTime < 20;
+      const lab = best ? (early ? 'Fensterbeginn (erste 20 s) / ' : '') + best[0] : '?';
+      const ce = (catRank[lab] ??= { n: 0, ms: 0, w: [], gts: [] }); ce.n++; ce.ms += best?.[1] ?? 0; ce.w.push(work(f)); ce.gts.push(Math.round(f.gameTime - r.frames[0].gameTime)); }
     covRatio.push(tot / work(f));
     if (tot < work(f) * 0.5) { unmatched++; continue; }
     // Abstieg im Baum nach Mehrverbrauch
@@ -256,6 +284,11 @@ for (const r of withProf) {
 const nDone = nSlow - unmatched;
 console.log(`\n${nSlow} Spitzenbilder mit Profil, davon ${unmatched} ohne ausreichende Abdeckung (Profil < 50 % der Arbeit). Mittlere Abdeckung ${f1(sum(covRatio) / Math.max(1, covRatio.length), 2)}.`);
 console.log(`Müllsammler in Spitzenbildern: Ø ${f1(gcStat.ms / Math.max(1, nDone), 2)} ms je Bild, ${gcStat.frames} Bilder mit > 0,5 ms (normale Bilder: Ø ${f1(baseTot.gc / Math.max(1, baseTot.n), 3)} ms).\n`);
+console.log('### Nach Ursachen-Gruppe (Aufrufbaum, größter Mehrverbrauch je Bild)\n');
+console.log('| Gruppe | Bilder | Anteil | je min | Ø Mehrverbrauch ms | Ø Arbeit ms | Zeit nach Fensterbeginn s |');
+console.log('|---|---:|---:|---:|---:|---:|---|');
+for (const [k, v] of Object.entries(catRank).sort((a, b) => b[1].n - a[1].n)) console.log(`| ${k} | ${v.n} | ${f1((v.n * 100) / Math.max(1, nDone), 0)} % | ${f1(v.n / totalMin, 2)} | ${f1(v.ms / v.n)} | ${f1(sum(v.w) / v.n)} | ${v.gts.sort((a, b) => a - b).join(' ')} |`);
+console.log('\n### Nach Stelle\n');
 console.log('| Stelle des größten Mehrverbrauchs | Bilder | Anteil | je min | Ø Mehrverbrauch ms | Ø Arbeit ms |');
 console.log('|---|---:|---:|---:|---:|---:|');
 for (const [k, v] of Object.entries(rank).sort((a, b) => b[1].n - a[1].n).slice(0, TIEF)) {

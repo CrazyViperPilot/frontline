@@ -62,3 +62,46 @@ A + B + D nur in `js/render3d` bringen spät etwa **3,7 → 2,0 bis 2,4** je min
 ## 5. Empfehlung
 
 Phase 2 mit **A + B** (reiner Render-Teil, gleiche Technik wie STATIC, belegte Wirkung bis −1,3 je min), danach Messung vorher/nachher (abwechselnd, `messreihe-rest.sh`/Vorlage `messreihe-static.sh`). **C** nur, wenn Daniel die Ausnahme für `citylayer.js` freigibt. **E** als eigenes Paket „Sim-Spitzen“ vorschlagen: ohne E bleibt das Ziel spät unerreicht, der Auftrag sollte entsprechend angepasst werden (z. B. Ziel ≤ 2 je min für den Renderer).
+
+## 6. Phase 2: Umsetzung A + B und Messung
+
+### Umsetzung (Commit `26eee6a9`, nur `js/render3d`)
+- **A:** `Units3D.warmStep` (`units3d.js`) baut die Geometrie jeder Einheitenart in freien Bildern vor (Modell je Team samt Dachzeichen, Wanne, Turm als einzelne Stücke; Soldaten auch die 4 Gehbilder, Jets Boden und Flug, Scharfschützen liegend; Ausbaustufen mit eigenem Schlüssel eingeschlossen). 486 Stücke, im Probelauf zusammen 335 ms, längstes 9 ms.
+- **B:** Familien-Haken `warmGroup` (`town3d.js`): Ein Haus plant alle Varianten × Stile × Stufen seiner Zellenart (72 Stücke fein und grob, einmal je Zellenart); Fliegerhorst und Großbau planen ihre anderen Stufen.
+- Aufruf (`renderer3d.js`): Stadt und Einheiten teilen `BALANCE.townWarm3d` (2 ms je Bild, nur wenn das Bild bis dahin < 5 ms brauchte), abwechselnd zuerst. Aussehen unverändert (gleiche Funktionen, nur früher).
+- Tests: `test/rest-vorbau.test.js` (neu), `test/static-geometrie.test.js` (angepasst), grün. Gesamtlauf `node --test test/*.test.js`: 9 rote Tests, alle schon vorher rot (CRLF-„[Form]“, `docs/feature-landkarte.md` und `CLAUDE.md` über der Größengrenze, Symbol-Index, Blattmodul-Test).
+
+### Messung 1: vorher/nachher abwechselnd (`messreihe-static.sh`, Daten `rest-daten/reihe2`)
+Der Rechner war in dieser Reihe lauter als in Phase 1 (Arbeit Ø 7,5 statt 6 ms; vorher-Stand 9,8 statt 3,7 Spitzen je min). Nur der Vergleich innerhalb der Reihe taugt, und der ist verrauscht:
+
+| Gruppe | vorher je min | nachher je min | größtes Bild vorher / nachher (Max der Läufe) |
+|---|---:|---:|---|
+| Seed 7 | 14,6 | 7,8 | 40,4 / 25,3 ms |
+| Seed 3 | 5,2 | 5,8 | 34,6 / 23,3 ms |
+| Seed 11 | 9,6 | 8,8 | 31,4 / 29,9 ms |
+| spät zusammen | 9,78 | 7,45 | |
+| früh (1 Lauf) | 0,8 | 1,4 | 25,6 / 26,7 ms |
+
+### Messung 2: nachher mit Profil, gleiche Bedingungen wie die Profil-Läufe in Abschnitt 2 (Daten `rest-daten/reihe3`, Rechner ruhig, Arbeit Ø 6,4 ms wie dort)
+| Größe (6 Läufe à 150 s, 15 min) | vorher (Abschnitt 2) | nachher |
+|---|---:|---:|
+| Bilder > 16,7 ms je min | 5,52 | **3,39** (−39 %) |
+| ohne die ersten 20 s des Fensters | 4,46 | **2,2** (−51 %) |
+| größtes Bild | 28–32 ms | 21–22 ms (Seed 11: 29) |
+| Einheiten-Geometrie (Bilder) | 9 | **0** |
+| Stadt-Geometrie (Bilder) | 24 | 25 (`townGeometry` 6 → 0; übrig: Baustellen-Schlüssel `siteGeometry`, Zaun `fence`/`rod`, Anlegen neuer Sätze in `add`) |
+| Spiel `game.update` | 21 | 12 |
+| Stadt-KI / KI Armee | 8 / 4 | 5 / 1 |
+| Straßen (`updateRoadChunks`) | 10 | 3 |
+
+### Bewertung
+- **Einheiten-Vorbau wirkt** (9 → 0 Bilder, die größten Einzelspitzen weg). Der Haus-Vorbau beseitigt `townGeometry`-Fehlgriffe (6 → 0), die Stadt-Gruppe bleibt aber gleich groß, weil jetzt andere Schlüssel auftreten: Baustellen mit neuen Kombinationen (Größe, Variante, Farbe, erster Abschnitt; der Vorbau kennt nur die späteren Abschnitte derselben Kombination), Zaun und das Anlegen neuer Sätze.
+- Die übrigen Gruppen (Sim, KI, Straßen) wurden nicht verändert; ihr Rückgang (21 → 12, 10 → 3) ist Stichprobenrauschen oder Folge des geringeren Gesamtaufwands, nicht belegt.
+- **Ziel ≤ 1 je min spät nicht erreicht.** Geschätzt (Profil-Aufschlag ≈ 1,5×) liegen die schlanken Läufe nach A+B im Dauerzustand bei ≈ 1,5 je min (Fensterbeginn mitgezählt ≈ 2,3); gemessen ist das nicht, nur die Profil-Läufe. Die Reihe 1 (lauter Rechner) bestätigt nur die Richtung (9,78 → 7,45), nicht die Größe.
+- Früh: 0,8 → 1,4 aus je einem Lauf mit 4 bzw. 7 Bildern, nicht von Rauschen zu trennen (Phase 1 früh: 0,4 und 0,6).
+
+### Offene Punkte / nächste Schritte
+1. **Baustellen vorbauen** (`site3d.js`): alle Varianten und Größen einer Zellenart beim ersten Anblick (≈ 36 Stücke je Zellenart); Zaun und `add` einzeln ansehen. Erwartet −0,2 bis −0,4 je min.
+2. **Straßen** (`updateRoadChunks`, `citylayer.js`): nur mit Freigabe für `js/render/`.
+3. **Sim/KI-Spitzen** (`game.update`, `placeCell`, `parkSite`, `think`): eigenes Paket außerhalb von `js/render3d`; ohne sie bleibt ≤ 1 spät fraglich.
+4. Abschlussmessung mit ruhigem Rechner (schlank, abwechselnd) nach Punkt 1.

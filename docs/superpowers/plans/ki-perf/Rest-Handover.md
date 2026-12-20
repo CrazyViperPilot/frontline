@@ -2,10 +2,12 @@
 
 Zweig `perf/rest-spitzen` (aus `perf/static`), Worktree `.claude\worktrees\rest-spitzen-bbdeaa`. Nicht gemergt, kein Release, `main` unberührt.
 
-**Stand:** Phase 1 (Ursache) fertig, gemessen. Bericht: `Rest.md`. **Phase 2 wartet auf Freigabe von Daniel.** Am Spiel ist nichts geändert.
+**Stand:** Phase 1 (Ursache) und Phase 2 (Option A+B, nur `js/render3d`) fertig, gemessen. Bericht: `Rest.md` (Abschnitt 6).
 
-**Ergebnis:** Spät 3,73 Bilder/min über 16,7 ms (früh 0,4). Müllsammler ist keine Ursache. Rangliste: Stadt-Geometrie erster Zugriff 1,08/min, Simulation `game.update` 0,94, Straßen (`updateRoadChunks`) 0,45, Einheiten-Geometrie (`geoOf`, `addEmblem`; größte Einzelspitzen) 0,40, Stadt-KI 0,36, three.js 0,18, KI Armee 0,18.
+**Geändert:** `js/render3d/units3d.js` (`warmLooks`, `warmStep`), `town3d.js` (`townWarmAll`, `warmGroup`, Familien `town`, `airbase`, `big`), `renderer3d.js` (Aufruf, `_warmFlip`), Tests `test/rest-vorbau.test.js` (neu) und `test/static-geometrie.test.js`, Doku (`docs/feature-landkarte.md`, `docs/index/render3d-s-w.md` von Hand, `docs/changes/rest-spitzen.md`).
 
-**Empfehlung:** Phase 2 = Vorbau der Einheiten-Geometrien (A) und Erweiterung des Stadt-Vorbaus (B), nur `js/render3d`; erwartet spät ≈ 2,0–2,4 je min. `citylayer.js` (C) braucht Freigabe. Ziel ≤ 1 spät ist ohne Eingriff in die Simulation (`js/game`, `js/city`, `js/ai`, ≈ 1,5 je min) nicht erreichbar.
+**Ergebnis:** Spät mit Profil 5,52 → 3,39 Bilder/min über 16,7 ms (ohne Fensterbeginn 4,46 → 2,2); Einheiten-Geometrie-Spitzen 9 → 0. Die verrauschte vorher/nachher-Reihe zeigt nur die Richtung (9,78 → 7,45). Ziel ≤ 1 spät nicht erreicht (geschätzt ≈ 1,5 im Dauerzustand, nicht gemessen).
 
-**Skripte:** `rest-skripte/` (`frames-rest.mjs`, `auswerten-rest.mjs`, `messreihe-rest.sh`; Aufruf im Kopf der Dateien). Rohdaten und Auswertungen außerhalb des Repos: `C:\Users\daniel\Documents\Projekte\rest-daten\reihe1\`.
+**Offen:** Baustellen-Vorbau (alle Varianten/Größen je Zellenart), `updateRoadChunks` (`citylayer.js`, Freigabe nötig), Sim/KI-Spitzen (eigenes Paket), Abschlussmessung bei ruhigem Rechner. Vor dem Merge: `git pull origin main`, `npm run release`, `npm test` (Windows: `node --test test/*.test.js`, die 9 bekannten roten Tests).
+
+**Skripte:** `rest-skripte/` (`frames-rest.mjs`, `auswerten-rest.mjs`, `messreihe-rest.sh`); Vorher/Nachher mit `static-skripte/messreihe-static.sh`. Rohdaten außerhalb des Repos: `C:\Users\daniel\Documents\Projekte\rest-daten\` (`reihe1` Ursachen, `reihe2` vorher/nachher, `reihe3` nachher mit Profil).

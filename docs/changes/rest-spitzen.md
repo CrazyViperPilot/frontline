@@ -1,0 +1,1 @@
+**Weniger Ruckler beim ersten Auftreten von Einheiten und Gebäuden** (nur Bild): Die 3D-Modelle aller Einheitenarten sowie aller Haus-Varianten, Stile und Stufen, Fliegerhorst- und Großbaustufen werden in freien Bildern vorbereitet, statt im Bild des Erscheinens zu entstehen (zuvor 2–17 ms Spitzen).

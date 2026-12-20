@@ -7,7 +7,7 @@
 // Himmelsspiegelung, Reifen und Planen matt), am Boden etwas dunkler. Fahrzeuge, Luftfahrzeuge und seit Paket „Rest nach 3D“ auch
 // Soldaten werfen Schatten (Ebene CAST); gemalt wird kein Fußschatten mehr.
 import * as THREE from '../vendor/three/three.module.min.js';
-import { unitModel, unitLook, paintOf, SHOWROOM, FLAME, unitBurn, ISO_SCALE } from '../render/unitpaint.js';
+import { unitModel, unitLook, unitModelTypes, paintOf, SHOWROOM, FLAME, unitBurn, ISO_SCALE } from '../render/unitpaint.js';
 import { rgbOf } from '../render/color.js';
 import { MATS } from '../render/materials.js';
 import { modelTeamGeometry, cachedTeamGeometry, UNIT_MATS, UNIT_ROLES, trisOf } from './solids3d.js';
@@ -584,6 +584,60 @@ export class Units3D {
     const hullTop = zs[Math.floor(zs.length * 0.9)] ?? 0; // Wannenhöhe ohne Antennen und Rohre (90. Perzentil der Eckhöhen)
     const dirtTop = UNITS[type]?.air ? 0 : Math.max(0, hullTop) * BALANCE.unitDirt.height;
     return modelTeamGeometry(partKey, solidsByTeam, PAL_RGB, { teamGloss: TEAM_GLOSS, dirtTop });
+  }
+
+  /**
+   * Ansichten (look), in denen eine Einheit der Art type zuerst erscheint: Ruhe (Soldaten zusätzlich die vier Gehbilder, Scharfschützen auch liegend,
+   * Jets am Boden und im Flug). Aus unitLook einer Musteroption gewonnen, damit die Schlüssel genau die der Bilder sind.
+   */
+  warmLooks(type) {
+    const def = UNITS[type];
+    const proto = { type, def, id: 1, team: 0, speedNow: 0, weapons: [], parked: true, jet: null };
+    let idle;
+    try {
+      idle = unitLook(proto, 0);
+    } catch {
+      idle = {};
+    }
+    const looks = [idle];
+    if (idle.frame !== undefined) for (let f = 1; f <= 4; f++) looks.push({ ...idle, frame: f });
+    if (def?.prone) looks.push({ ...idle, prone: true });
+    if (idle.gear !== undefined) looks.push({ ...idle, gear: !idle.gear });
+    return looks;
+  }
+
+  /**
+   * Vorbau (Paket „Rest-Spitzen“): die Geometrie jeder Einheitenart in ihren üblichen Ansichten in freien Bildern bauen statt im Bild, in dem die
+   * Art zum ersten Mal erscheint (Modell für alle 4 Teams samt Dachzeichen, Wanne, Turm: 6 bis 17 ms). Stücke einzeln (ein Team, eine Wanne,
+   * ein Turm), damit ein Stück kurz bleibt. Baut Stücke, bis budgetMs verbraucht sind (ein Stück gehört immer dazu); gibt die Zahl zurück.
+   */
+  warmStep(budgetMs) {
+    if (!(budgetMs > 0)) return 0;
+    if (!this.warmQ) {
+      this.warmQ = [];
+      const base = unitModelTypes();
+      const types = [...base, ...Object.keys(UNITS).filter((t) => !base.includes(t) && base.includes(UNITS[t].model))]; // Ausbaustufen teilen das Modell, haben aber eigene Schlüssel
+      for (const type of types) {
+        for (const look of this.warmLooks(type)) {
+          const bk = baseKeyOf(type, look);
+          for (let tm = 0; tm < 4; tm++) this.warmQ.push(() => unitModel(type, tm, look));
+          this.warmQ.push(() => {
+            if (unitModel(type, 0, look)) this.geoOf(`h|${bk}`, type, look, false);
+          });
+          this.warmQ.push(() => {
+            if (unitModel(type, 0, look)?.turret) this.geoOf(`t|${bk}`, type, look, true);
+          });
+        }
+      }
+    }
+    if (!this.warmQ.length) return 0;
+    const t0 = performance.now();
+    let n = 0;
+    do {
+      this.warmQ.shift()();
+      n++;
+    } while (this.warmQ.length && performance.now() - t0 < budgetMs);
+    return n;
   }
 
   /**

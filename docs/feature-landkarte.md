@@ -111,6 +111,7 @@ Je neuem Feature eine Zeile mit höchstens 200 Zeichen ergänzen.
 | Fliegerhorst 3D (Stellplatz, Tower, Kerosintank, Munitionslager; Dach und Shelter halb durchsichtig) | `stadt-luft` | `render3d/airbase3d.js` | `town3d.js`, `render/bigplan.js` | `airbase3d` |
 | Baustellen und Ruinen 3D (Baustellen in 5 Abschnitten, Schutt, Ruinen, Wracks) | – | `render3d/site3d.js`, `rubble3d.js` | `town3d.js`, `render/citysite.js`, `render/isobuild.js` `rubblePlan` | `site3d` |
 | Vorbau der Stadt-Geometrien 3D (nächste Bauabschnitte, Werks- und Hausstufen in freien Bildern) | – | `render3d/town3d.js` `warmStep` | `data/balance.js` `townWarm3d` | `static-geometrie` |
+| Vorbau der Einheiten-Geometrien 3D (jede Art in üblichen Ansichten, freie Bilder) | – | `render3d/units3d.js` `warmStep` | `data/balance.js` `townWarm3d` | `rest-vorbau` |
 | Schadensstufen 3D (Einschüsse, Ruß, Löcher, verkohlt) | `stadt-aussehen` | `render3d/damage3d.js` | `kit3d.js`, `town3d.js`, `renderer3d.js` | `zerstoerung3d` |
 | Zerstörung – Trümmer und Brand (Staub, Trümmer, Staubwalze, Wackeln, Stufe-3-Brand) | `stadt-aussehen` | `render3d/fx3d.js` `ruinBursts3d`, `stage3Fire3d` | `lights3d.js`, `camera3d.js`, `renderer3d.js` | `zerstoerung-truemmer` |
 | Props in 3D (Zäune, Mauern, Militär, Industrie, Autos, Bänke, Ballen, Kisten) | – | `render3d/props3d.js` | `renderer3d.js` `prop3d` | `props3d` |

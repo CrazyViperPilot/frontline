@@ -1486,7 +1486,15 @@ export class Renderer3D extends Renderer {
     this.wrecks3d.end();
     this.trees3d.end();
     this.towns3d.end();
-    if (!townDirty && performance.now() - this._frameT0 < BALANCE.townWarm3d.startBelowMs) this.towns3d.warmStep(BALANCE.townWarm3d.budgetMs);
+    if (!townDirty) {
+      // Vorbau (Pakete „Static“, „Rest-Spitzen“): Stadt-Geometrien und Einheiten-Geometrien abwechselnd zuerst, jeweils nur solange das Bild billig ist
+      const w = BALANCE.townWarm3d;
+      this._warmFlip = !this._warmFlip;
+      for (const sys of this._warmFlip ? [this.towns3d, this.units3d] : [this.units3d, this.towns3d]) {
+        if (performance.now() - this._frameT0 >= w.startBelowMs) break;
+        sys.warmStep(w.budgetMs);
+      }
+    }
     this.nature3d.end();
     this.props3d.end();
     this.bridges3d.end();

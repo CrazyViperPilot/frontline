@@ -79,16 +79,40 @@ test('Vorbau: nach dem Abarbeiten sind die Geometrien gleich denen ohne Vorbau (
   t.dispose();
 });
 
-test('Vorbau: Haus der Stufe 1 plant die Stufe 2 (fein und grob), Stufe 3 und Großbauten nichts; Geometrie gleich', async () => {
+test('Vorbau: Haus plant alle Varianten, Stile und Stufen seiner Zellenart (fein und grob), Großbauten nichts; Geometrie gleich', async () => {
   const fam = FAMILIES.find((f) => f.name === 'town');
   const haus = (level, extra = {}) => ({ kind: 'town', ck: 'res', level, variant: 1, style: 2, pw: 1, ph: 1, x: 50, y: 50, color: '#3a7bd5', ...extra });
-  assert.equal(fam.warm(haus(1)).length, 2);
-  assert.equal(fam.warm(haus(3)).length, 0);
+  assert.equal(fam.warm(haus(1)).length, 72, 'Wohnen: 3 Stufen × 3 Varianten × 4 Stile × fein/grob');
+  assert.equal(fam.warm(haus(3)).length, 72, 'auch Stufe 3 plant die übrigen Stile');
+  assert.equal(fam.warm(haus(1, { ck: 'com' })).length, 72);
+  assert.equal(fam.warm(haus(1, { ck: 'mun', style: 0 })).length, 18, 'Zellenart ohne Stile: 3 × 3 × fein/grob');
   assert.equal(fam.warm(haus(1, { pw: 2, ph: 2 })).length, 0);
+  assert.equal(fam.warmGroup(haus(1)), 'town|res');
+  assert.equal(fam.warmGroup(haus(1, { pw: 2, ph: 2 })), null);
   const frisch = await import('../js/render3d/town3d.js?frisch-static');
   for (const w of fam.warm(haus(1))) w();
-  gleich(townGeometry('res', 2, 1, undefined, false, 2), frisch.townGeometry('res', 2, 1, undefined, false, 2), 'Haus Stufe 2');
-  gleich(townGeometry('res', 2, 1, undefined, true, 2), frisch.townGeometry('res', 2, 1, undefined, true, 2), 'Haus Stufe 2 grob');
+  for (const [lv, v, st, grob] of [[2, 1, 2, false], [2, 1, 2, true], [3, 2, 3, false], [1, 0, 1, true]]) {
+    gleich(townGeometry('res', lv, v, undefined, grob, st), frisch.townGeometry('res', lv, v, undefined, grob, st), `Haus Stufe ${lv} Variante ${v} Stil ${st}${grob ? ' grob' : ''}`);
+  }
+});
+
+test('Vorbau: Häuser einer Zellenart planen nur einmal (Gruppe), Fliegerhorst und Großbau planen die anderen Stufen', () => {
+  const t = new Town3D();
+  t.begin(LIGHT);
+  const haus = (variant, style, x) => ({ kind: 'town', ck: 'com', level: 1, variant, style, pw: 1, ph: 1, x, y: 50, color: '#d53a3a' });
+  t.add(haus(0, 0, 50), 0);
+  t.add(haus(1, 3, 110), 0);
+  t.add(haus(2, 1, 170), 0);
+  t.end();
+  assert.equal(t.warmQ.length, 72, 'drei verschiedene Häuser, ein Plan');
+  const ab = FAMILIES.find((f) => f.name === 'airbase');
+  const bg = FAMILIES.find((f) => f.name === 'big' && f.at);
+  const plan = (k, lv) => ({ kind: 'bigpart', part: { t: 'ab' }, plan: { k, lv } });
+  assert.equal(ab.warm(plan('stand', 1)).length, 2);
+  assert.equal(ab.warmGroup(plan('stand', 1)), 'airbase|stand');
+  assert.equal(bg.warm({ kind: 'bigpart', plan: { k: 'barracks', lv: 3 } }).length, 2);
+  for (const w of ab.warm(plan('stand', 2))) w();
+  t.dispose();
 });
 
 test('Vorbau: gleicher Satz plant nur einmal, Zeitbudget 0 baut nichts, Budget aus BALANCE vorhanden', () => {

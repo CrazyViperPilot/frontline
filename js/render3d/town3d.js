@@ -796,6 +796,25 @@ export function townGeometry(ck, level, variant, _color = '#888888', coarse = fa
   return g;
 }
 
+/** Stile je Zellenart (1 × 1-Häuser): Wohnen und Gewerbe haben 4 (styleOf in citylayer.js), alle anderen nur den Standard. */
+const warmStyles = (ck) => (ck === 'res' || ck === 'com' ? [0, 1, 2, 3] : [0]);
+
+/** Vorbau-Stücke aller 1 × 1-Häuser der Zellenart von b (Stufen 1 bis 3, Varianten 0 bis 2, Stile, fein und grob); die nächste Stufe von b zuerst. */
+function townWarmAll(b) {
+  const out = [];
+  const seen = new Set();
+  const add = (lv, v, st, coarse) => {
+    const k = `${lv}|${v}|${st}|${coarse}`;
+    if (seen.has(k)) return;
+    seen.add(k);
+    out.push(() => townGeometry(b.ck, lv, v, undefined, coarse, st));
+  };
+  const own = clampLv(b.level);
+  if (own < 3) for (const c of [false, true]) add(own + 1, b.variant, b.style ?? 0, c);
+  for (let lv = 1; lv <= 3; lv++) for (const v of [0, 1, 2]) for (const st of warmStyles(b.ck)) for (const c of [false, true]) add(lv, v, st, c);
+  return out;
+}
+
 const CAP0 = 16; // erste Größe eines Satzes (wächst bei Bedarf auf das Doppelte)
 
 /**
@@ -811,8 +830,10 @@ export const FAMILIES = [
     has: (b) => b.kind === 'town',
     key: (b) => ((b.pw ?? 1) > 1 || (b.ph ?? 1) > 1 ? townPlotKey(b.ck, b.level, b.pw, b.ph, b.style ?? 0, b.variant) : townKey(b.ck, b.level, b.variant, b.style ?? 0)),
     geometry: (b, coarse) => ((b.pw ?? 1) > 1 || (b.ph ?? 1) > 1 ? townPlotGeometry(b.ck, b.level, b.pw, b.ph, b.style ?? 0, b.variant, coarse) : townGeometry(b.ck, b.level, b.variant, undefined, coarse, b.style ?? 0)),
-    // Vorbau: die nächste Stufe desselben 1 × 1-Hauses (Variante, Stil), fein und grob
-    warm: (b) => ((b.pw ?? 1) > 1 || (b.ph ?? 1) > 1 || clampLv(b.level) >= 3 ? [] : [() => townGeometry(b.ck, b.level + 1, b.variant, undefined, false, b.style ?? 0), () => townGeometry(b.ck, b.level + 1, b.variant, undefined, true, b.style ?? 0)]),
+// Vorbau: zuerst die nächste Stufe desselben 1 × 1-Hauses (Variante, Stil), dann alle übrigen Varianten, Stile und Stufen der Zellenart
+    // (Paket „Rest-Spitzen“: Teamstil-Häuser ohne Vorgänger erschienen sonst im Bild, 2 bis 9 ms), fein und grob
+    warm: (b) => ((b.pw ?? 1) > 1 || (b.ph ?? 1) > 1 ? [] : townWarmAll(b)),
+    warmGroup: (b) => ((b.pw ?? 1) > 1 || (b.ph ?? 1) > 1 ? null : `town|${b.ck}`),
     team: true,
     lod: true,
   },
@@ -841,6 +862,9 @@ export const FAMILIES = [
     at: (b) => b.plan,
     key: (b) => bigKey(b.plan.k, b.plan.lv),
     geometry: (b) => bigGeometry(b.plan.k, b.plan.lv),
+    // Vorbau: die anderen Ausbaustufen desselben Großbaus
+    warm: (b) => [1, 2, 3].filter((lv) => lv !== clampLv(b.plan.lv)).map((lv) => () => bigGeometry(b.plan.k, lv)),
+    warmGroup: (b) => `big|${b.plan.k}`,
     team: true,
   },
   {
@@ -875,6 +899,9 @@ export const FAMILIES = [
     geometry: (b) => airbaseGeometry(b.plan.k, b.plan.lv),
     glass: (b) => airbaseGlass(b.plan.k, b.plan.lv),
     alpha: (b) => airbaseAlpha(b.plan.k, b.plan.lv),
+    // Vorbau: die anderen Ausbaustufen derselben Anlage (Körper und Glas entstehen zusammen)
+    warm: (b) => [1, 2, 3].filter((lv) => lv !== clampLv(b.plan.lv)).map((lv) => () => airbaseGeometry(b.plan.k, lv)),
+    warmGroup: (b) => `airbase|${b.plan.k}`,
     team: true,
   },
   // Militärgebäude (Paket „Militärgebäude 3D“, mil3d.js): { kind: 'mil', x, y, b, color } mit b aus game.buildings
@@ -1131,7 +1158,11 @@ export class Town3D {
     const id = coarse ? `${fam.name}|${fam.key(b)}|c` : `${fam.name}|${fam.key(b)}`;
     if (fam.warm && !this.warmSeen.has(id)) {
       this.warmSeen.add(id);
-      for (const t of fam.warm(b)) this.warmQ.push(t);
+      const grp = fam.warmGroup?.(b); // wahlfrei: ein Plan für die ganze Gruppe (z. B. alle Häuser einer Zellenart)
+      if (!grp || !this.warmSeen.has(grp)) {
+        if (grp) this.warmSeen.add(grp);
+        for (const t of fam.warm(b)) this.warmQ.push(t);
+      }
     }
     const st = dmg > 0 ? damageStage(dmg) : 0;
     if (st > 1) this.open++;

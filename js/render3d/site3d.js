@@ -354,3 +354,22 @@ export function siteWarm(b) {
   for (let s = Math.max(0, b.step | 0) + 1; s < STEPS; s++) out.push(() => siteGeometry({ ...b, step: s }));
   return out;
 }
+
+/**
+ * Vorbau (Paket „Rest-Spitzen“): alle Varianten (0 … 2) und Bauabschnitte der Baustelle b in ihrer Größe und Zonenfarbe, die späteren
+ * Abschnitte derselben Variante zuerst. Die Wandfarbe folgt aus Zellenart und Variante (siteWall), wie citylayer.js siteObj sie setzt;
+ * so steht auch der erste Abschnitt einer neuen Variante bereit, bevor eine Baustelle dieser Art mit anderer Variante erscheint.
+ */
+export function siteWarmAll(b) {
+  const out = siteWarm(b);
+  const own = ((b.variant % 3) + 3) % 3;
+  const step0 = Math.max(0, b.step | 0);
+  for (let d = 0; d < 3; d++) {
+    const v = (own + d) % 3;
+    for (let s = 0; s < STEPS; s++) {
+      if (v === own && s >= step0) continue; // eigene Variante: aktueller und spätere Abschnitte (siteWarm) sind schon geplant
+      out.push(() => siteGeometry({ ...b, step: s, variant: v, wall: siteWall(b.ck, v) }));
+    }
+  }
+  return out;
+}

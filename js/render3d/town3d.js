@@ -24,7 +24,7 @@ import { hasBig3d, bigGeometry, bigKey, uniGeometry, uniKey, isBig3dPart } from 
 import { hallGeometry, quarterGeometry, quarterKey } from './gov3d.js';
 import { milGeometryOf, milKey, fortGeometry, houseFlagGeometry } from './mil3d.js';
 import { airbaseKey, airbaseGeometry, airbaseGlass, airbaseAlpha, airbaseAlphas } from './airbase3d.js';
-import { siteKey, siteGeometry, siteWarm } from './site3d.js';
+import { siteKey, siteGeometry, siteWarmAll } from './site3d.js';
 import { rubbleKey, rubbleGeometry, ruinSrc } from './rubble3d.js';
 import { hasMapTown3d, mapTownKey, mapTownGeometry, mapTownYaw, mapTownScale, mapTownScaleZ, mapTownColor } from './maptown3d.js';
 import { pylonYaw } from '../render/maptown.js';
@@ -936,8 +936,9 @@ export const FAMILIES = [
     has: (b) => b.kind === 'site',
     key: (b) => siteKey(b),
     geometry: (b) => siteGeometry(b),
-    // Vorbau: spätere Bauabschnitte und, bei einer Werksbaustelle, das fertige Werk in allen Stufen
-    warm: (b) => [...siteWarm(b), ...worksWarm(b.ck)],
+    // Vorbau: alle Varianten und Bauabschnitte der Zellenart und Größe und, bei einer Werksbaustelle, das fertige Werk in allen Stufen
+    warm: (b) => [...siteWarmAll(b), ...worksWarm(b.ck)],
+    warmGroup: (b) => `site|${b.ck}|${b.n}`, // ein Plan je Zellenart und Größe: alle Varianten und Abschnitte
     team: false,
   },
   // Schutt (rubble3d.js): zerstörte Stadtzellen { kind: 'cityruin', as, … } und { kind: 'ruin3d', x, y, w, h, as, burnt, hgt, sink } für eingestürzte

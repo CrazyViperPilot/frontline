@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Kit3D } from '../js/render3d/kit3d.js';
 import { FAMILIES, Town3D, townGeometry } from '../js/render3d/town3d.js';
-import { siteGeometry, siteWarm } from '../js/render3d/site3d.js';
+import { siteGeometry, siteWarm, siteWarmAll } from '../js/render3d/site3d.js';
 import { worksGeometry, worksWarm } from '../js/render3d/works3d.js';
 import { SITE_DIM, siteWall } from '../js/render/citysite.js';
 import { KIND_COLOR as CITY_COLORS } from '../js/data/citykinds.js';
@@ -34,8 +34,10 @@ test('Vorbau: Baustelle plant genau die späteren Bauabschnitte, Werksbaustelle 
   const steps = SITE_DIM.STEPS;
   for (let s = 0; s < steps; s++) assert.equal(siteWarm(site(2, s, 1)).length, steps - 1 - s, `Abschnitt ${s}`);
   const fam = FAMILIES.find((f) => f.name === 'site');
-  assert.equal(fam.warm(site(1, 0, 0, 'res')).length, steps - 1, 'Wohnbaustelle: keine Werksstufen');
-  assert.equal(fam.warm(site(2, steps - 1, 0, 'mun')).length, 6, 'Werksbaustelle im letzten Abschnitt: 3 Stufen × fein/grob');
+  assert.equal(fam.warm(site(1, 0, 0, 'res')).length, 3 * steps - 1, 'Wohnbaustelle: 3 Varianten × alle Abschnitte außer dem gezeigten, keine Werksstufen');
+  assert.equal(siteWarmAll(site(2, 3, 1)).length, 3 * steps - 1, 'unabhängig vom eigenen Abschnitt: alle außer dem gezeigten');
+  assert.equal(fam.warm(site(2, steps - 1, 0, 'mun')).length, 3 * steps - 1 + 6, 'Werksbaustelle: dazu 3 Stufen × fein/grob');
+  assert.equal(fam.warmGroup(site(2, 0, 0, 'mun')), 'site|mun|2');
   assert.deepEqual(worksWarm('gibtesnicht'), []);
 });
 
@@ -59,7 +61,7 @@ test('Vorbau: nach dem Abarbeiten sind die Geometrien gleich denen ohne Vorbau (
     return orig.apply(this, a);
   };
   try {
-    for (let s = 1; s < SITE_DIM.STEPS; s++) siteGeometry({ ...b, step: s });
+    for (let v = 0; v < 3; v++) for (let s = 0; s < SITE_DIM.STEPS; s++) siteGeometry({ ...b, step: s, variant: v, wall: siteWall('mun', v) });
     for (let lv = 1; lv <= 3; lv++) {
       worksGeometry('mun', lv);
       worksGeometry('mun', lv, true);
@@ -68,9 +70,11 @@ test('Vorbau: nach dem Abarbeiten sind die Geometrien gleich denen ohne Vorbau (
     Kit3D.prototype.geometry = orig;
   }
   assert.equal(gebaut, 0, 'alles schon im Zwischenspeicher');
-  for (let s = 1; s < SITE_DIM.STEPS; s++) {
-    const b2 = { ...b, step: s };
-    gleich(siteGeometry(b2), frischSite.siteGeometry(b2), `Baustelle Abschnitt ${s}`);
+  for (let v = 0; v < 3; v++) {
+    for (let s = 0; s < SITE_DIM.STEPS; s++) {
+      const b2 = { ...b, step: s, variant: v, wall: siteWall('mun', v) };
+      gleich(siteGeometry(b2), frischSite.siteGeometry(b2), `Baustelle Variante ${v} Abschnitt ${s}`);
+    }
   }
   for (let lv = 1; lv <= 3; lv++) {
     gleich(worksGeometry('mun', lv), frischWorks.worksGeometry('mun', lv), `Werk Stufe ${lv}`);
@@ -120,7 +124,7 @@ test('Vorbau: gleicher Satz plant nur einmal, Zeitbudget 0 baut nichts, Budget a
   t.begin(LIGHT);
   for (let i = 0; i < 5; i++) t.add({ ...site(2, 1, 0, 'steel'), x: 100 + i * 60 }, 0);
   t.end();
-  assert.equal(t.warmQ.length, siteWarm(site(2, 1, 0, 'steel')).length + worksWarm('steel').length, 'fünf gleiche Baustellen, ein Plan');
+  assert.equal(t.warmQ.length, siteWarmAll(site(2, 1, 0, 'steel')).length + worksWarm('steel').length, 'fünf gleiche Baustellen, ein Plan');
   const n = t.warmQ.length;
   assert.equal(t.warmStep(0), 0, 'Budget 0: nichts');
   assert.equal(t.warmQ.length, n);

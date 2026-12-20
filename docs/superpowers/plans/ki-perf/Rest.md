@@ -105,3 +105,29 @@ Der Rechner war in dieser Reihe lauter als in Phase 1 (Arbeit Ø 7,5 statt 6 ms;
 2. **Straßen** (`updateRoadChunks`, `citylayer.js`): nur mit Freigabe für `js/render/`.
 3. **Sim/KI-Spitzen** (`game.update`, `placeCell`, `parkSite`, `think`): eigenes Paket außerhalb von `js/render3d`; ohne sie bleibt ≤ 1 spät fraglich.
 4. Abschlussmessung mit ruhigem Rechner (schlank, abwechselnd) nach Punkt 1.
+
+## 7. Baustellen-Vorbau und Messung (Commit `1c09a89f`)
+
+### Umsetzung (nur `js/render3d`)
+`siteWarmAll` (`site3d.js`): Eine Baustelle plant alle 3 Varianten × 5 Bauabschnitte ihrer Zellenart und Größe (14 Stücke, ohne den gezeigten Abschnitt; Wandfarbe aus `siteWall(ck, Variante)` wie in `citylayer.js`). Familien-Haken `warmGroup` `site|Zellenart|Größe`: ein Plan je Gruppe. Test `static-geometrie.test.js`: nach dem Vorbau baut kein Zugriff mehr, alle Varianten und Abschnitte gleich frisch gebauten (grün).
+
+### Messung (nachher mit Profil, 6 Läufe à 150 s, Rechner ruhig, Arbeit Ø 6,4 ms wie Abschnitt 6; Daten `rest-daten/reihe4`)
+| Größe | vorher (Abschnitt 2) | A+B (Abschnitt 6) | A+B + Baustellen |
+|---|---:|---:|---:|
+| Bilder > 16,7 ms je min | 5,52 | 3,39 | **3,19** |
+| ohne die ersten 20 s des Fensters | 4,46 | 2,2 | **1,9** |
+| Stadt-Geometrie (Bilder, davon Fensterbeginn) | 24 (3) | 25 (6) | **13 (4)** |
+| Spiel `game.update` | 21 | 12 | 16 |
+| Straßen (`updateRoadChunks`) | 10 | 3 | 9 |
+| größtes Bild | 28–32 ms | 21–22 (Seed 11: 29) | 20–23 (Seed 3: 27, Seed 11: 30–32) |
+
+### Bewertung
+- Die Stadt-Geometrie-Spitzen halbieren sich (25 → 13). Übrig: einzelne `siteGeometry`-Schlüssel mit anderen Größen, Bäume im Baukasten (`kit3d dome/tree`) und das Anlegen neuer Instanzsätze.
+- Die Gesamtzahl bewegt sich kaum (3,39 → 3,19), weil die nicht angefassten Gruppen (Sim, Straßen) in dieser Stichprobe zufällig mehr Bilder tragen (Straßen 3 → 9, Sim 12 → 16). Mit 48 bis 51 Bildern je Reihe liegt das Rauschen bei etwa ± 30 %; gegenüber dem Ausgangswert (5,52) bleibt die Verbesserung klar, zwischen Abschnitt 6 und 7 ist sie nicht von Rauschen zu trennen.
+- 20 der 48 Bilder liegen in den ersten 20 s des Fensters (Nachwirkung des Vorspulens); sie spielen im Dauerzustand nach dem Laden keine Rolle.
+- Geschätzt ohne Profil-Aufschlag: ≈ 1,3 je min im Dauerzustand. Nicht gemessen. **Ziel ≤ 1 spät bleibt ohne Eingriff in Simulation (`game.update` 0,5 je min, KI) und Straßen (`citylayer.js`, ≈ 0,5 je min) unerreicht.**
+
+### Nächste Schritte
+1. Straßen (`updateRoadChunks`): Freigabe für `js/render/citylayer.js` nötig.
+2. Sim/KI-Spitzen (`game.update`, `placeCell`, `parkSite`, `think`): eigenes Paket.
+3. Abschlussmessung ohne Profil, abwechselnd, bei ruhigem Rechner.

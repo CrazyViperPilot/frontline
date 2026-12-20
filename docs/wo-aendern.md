@@ -60,6 +60,7 @@ Darunter listet ein Inhaltsverzeichnis alle weiteren Abschnitte.
 | Wetter, Häuserkampf, Kisten, Kommandeur, Formationen, Fluss, Tiere, Wracks, Tarnung, Flugabwehr | js/data/balance.js | `weather`, `garrison`, `crates`, `commander`, `formation`, `river`, `animals`, `scars`, `stealth`, `airFire` |
 | Bewegung, Wegsuche, Sicht, Effektdauern, Meldedauern, Startplätze | js/data/balance.js | `BALANCE.move`, `path`, `fog`, `effects`, `notify`, `startLayout` |
 | Vorbau der Stadt-Geometrien 3D (Zeitbudget je Bild) | js/data/balance.js | `BALANCE.townWarm3d` |
+| Straßenpfade der Stadt: Zeitbudget je Bild nach einer Änderung | js/data/balance.js | `BALANCE.roadBuild.budgetMs` |
 | Schatten der Ansicht 3D (Stufen, Kartengröße, Deckkraft je Lichtstimmung) | js/data/balance.js | `BALANCE.shadows3d` |
 | Schadensstufen der Gebäude in 3D (Grenzen, Löcher, Ruß, Einschüsse) | js/data/balance.js | `BALANCE.ruin3d` |
 | Zerstörung 3D: Trümmer, Staubwalze, Einsturz-Wackeln, Stufe-3-Brand | js/data/balance.js | `BALANCE.fx3d.ruin` |

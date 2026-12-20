@@ -10,7 +10,7 @@
 //   KI-Schwierigkeit difficulty (weitere KI-Werte: ai.js)
 //   Kampf, Gelände   height, slope, airFire, sightHeight, fogInterval, stealth, garrison, fortress, commander, formation, jets
 //   Wetter, Technik  weather, river (Forschung: js/data/research.js)
-//   Nur Optik        scars, animals, effects, graphics, detail3d, townWarm3d, shadows3d, lights3d, wrecks3d, gloss3d, water3d, ruin3d
+//   Nur Optik        scars, animals, effects, graphics, detail3d, townWarm3d, roadBuild, shadows3d, lights3d, wrecks3d, gloss3d, water3d, ruin3d
 //   Bewegung, Sicht  move, path (Wegsuche), fog, formation, scanStagger, spawnRing, shellSpeed, combat, notify (Meldedauern)
 //   Startmenü        menuDefaults
 //   Replays          replay (Prüfsummen, Dateiendung)
@@ -821,6 +821,9 @@ export const BALANCE = {
   townWarm3d: {
     budgetMs: 2, // je Bild höchstens so lange neue Stücke anfangen (ein Stück läuft zu Ende)
     startBelowMs: 5, // nur, wenn das Bild bis zum Ende der Objekte weniger als so viele ms gebraucht hat
+  },
+  roadBuild: {
+    budgetMs: 2, // Straßenpfade (render/citylayer.js): nach einer Änderung der Straßen je Bild höchstens so lange neu bauen (ein Schritt läuft zu Ende); der Rest folgt in den nächsten Bildern
   },
   shadows3d: {
     levels: { off: null, mid: { size: 1024, radius: 1.5 }, high: { size: 2048, radius: 2 } },

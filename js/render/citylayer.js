@@ -7,6 +7,7 @@ import { BIG_KINDS, bigPlan, partFoot, bigTop, stationBit } from './bigplan.js';
 import { worksLift, WORKS_GROUND, WORKS_KINDS } from './works.js';
 import { MEGA_TALL } from './cityspec.js';
 import { CITY } from '../data/city.js';
+import { BALANCE } from '../data/balance.js';
 import { KIND_COLOR as CITY_COLORS, KIND_ICON as CITY_ICON, FLAT_KINDS as FLAT_LIST, SUPPLIER_KINDS as SUPPLIERS, KINDS, KIND_ID } from '../data/citykinds.js'; // Register (seit v5.59), nicht mehr aus der UI
 import { UNI_LAWNS } from './university.js';
 import { townLift } from './townhouses.js';
@@ -1074,7 +1075,7 @@ const RCHUNK = 16;
 
 /** Leerer Zwischenspeicher der Straßenpfade (drawRoads hat einen; test/wege-gleich.test.js baut eigene). */
 export function makeRoadCache() {
-  return { key: '', fp: '', game: null, relief: null, chunks: new Map(), win: new Map(), rebuilt: 0 };
+  return { key: '', fp: '', game: null, relief: null, chunks: new Map(), win: new Map(), rebuilt: 0, job: null };
 }
 const cache = makeRoadCache();
 
@@ -1115,7 +1116,7 @@ function drawRoads(ren, ctx, team, known, skip = null) {
     u2y = (e2.y - o.y) / (1000 * z);
   }
   const season = ren.season ?? 'summer';
-  const chunks = roadPaths(cache, g, team, known, drape ? cam.relief : null, u1x, u1y, u2x, u2y, season);
+  const chunks = roadPaths(cache, g, team, known, drape ? cam.relief : null, u1x, u1y, u2x, u2y, season, BALANCE.roadBuild.budgetMs);
   if (!chunks) return;
   const S = g.roads?.cell ?? CITY.cell;
   const span = RCHUNK * S;
@@ -1183,8 +1184,11 @@ function roadView(g, team, known) {
  * Ändert sich nur der Fingerabdruck (Straßenzellen der Städte mit Sichtbarkeit), werden nur Kacheln mit geänderten Eingaben neu gebaut
  * (roadWindow); ändern sich Partie, Gelände, Ansicht, Jahreszeit oder roads.ver (Bagger, Beschuss), werden alle gebaut.
  * relief gesetzt: Pfadkoordinaten mit Gelände, siehe drawRoads. Brücken zeichnet bridge.js.
+ * budgetMs (Paket „Rest-Spitzen“): nach einer reinen Änderung der Straßenzellen höchstens so lange je Aufruf bauen (Vorbereitung und jede Kachel
+ * sind unteilbar); bis der Rest folgt, bleiben die alten Pfade stehen. Ändern sich Ansicht, Jahreszeit oder Gelände, wird ohne Grenze gebaut
+ * (sonst fehlten die Straßen für einige Bilder). Standard: keine Grenze (wie vorher).
  */
-export function roadPaths(cache, g, team, known, relief, u1x, u1y, u2x, u2y, season) {
+export function roadPaths(cache, g, team, known, relief, u1x, u1y, u2x, u2y, season, budgetMs = Infinity) {
   // Fingerabdruck: alle Straßenzellen der Städte mit Sichtbarkeit
   let h = 0;
   let n = g.roads ? 1 : 0;
@@ -1201,7 +1205,10 @@ export function roadPaths(cache, g, team, known, relief, u1x, u1y, u2x, u2y, sea
   // Ansicht, Version der Kartenstraßen (roads.ver, zählt der Bagger hoch) und Jahreszeit
   const view = relief ? `${u1x.toFixed(5)},${u1y.toFixed(5)},${u2x.toFixed(5)},${u2y.toFixed(5)}` : 'flat';
   const key = `${g.roads?.ver ?? 0}|${view}|${season}`;
+  let budget = budgetMs;
   if (key !== cache.key || cache.game !== g || cache.relief !== relief) {
+    budget = Infinity;
+    cache.job = null;
     cache.key = key;
     cache.game = g;
     cache.relief = relief;
@@ -1212,8 +1219,10 @@ export function roadPaths(cache, g, team, known, relief, u1x, u1y, u2x, u2y, sea
   const fp = `${h}|${n}`;
   if (fp !== cache.fp) {
     cache.fp = fp;
-    updateRoadChunks(cache, g, roadView(g, team, known), relief, u1x, u1y, u2x, u2y, season);
+    cache.job = null; // neue Änderung: angefangene Arbeit verwerfen, von vorn mit dem neuen Stand
+    cache.job = startRoadJob(g, roadView(g, team, known));
   }
+  if (cache.job) stepRoadJob(cache, relief, u1x, u1y, u2x, u2y, season, budget);
   return cache.chunks;
 }
 
@@ -1246,25 +1255,42 @@ function sameBytes(a, b) {
   return true;
 }
 
-/** Kacheln des Zwischenspeichers neu bauen, deren Eingaben (roadWindow) sich seit dem letzten Bau geändert haben. */
-function updateRoadChunks(cache, g, v, relief, u1x, u1y, u2x, u2y, season) {
-  const lg = laneGrid(v.cols, v.rows, (i) => v.kind[i] !== 0, 255); // Bänder aus parallelen Straßen (seit v5.38)
-  const rails = railList(g.map.town);
-  const nx = Math.ceil(v.cols / RCHUNK);
-  const ny = Math.ceil(v.rows / RCHUNK);
-  for (let cy = 0; cy < ny; cy++) {
-    for (let cx = 0; cx < nx; cx++) {
-      const ck = `${cx},${cy}`;
-      const win = roadWindow(v, lg, cx, cy);
-      const old = cache.win.get(ck);
-      if (old && sameBytes(old, win)) continue;
+/** Arbeit „Kacheln neu bauen“ anlegen: Bänder und Gleise einmal für die ganze Karte (v = roadView), dann Kachel für Kachel (stepRoadJob). */
+function startRoadJob(g, v) {
+  return { v, lg: null, rails: null, g, nx: Math.ceil(v.cols / RCHUNK), ny: Math.ceil(v.rows / RCHUNK), next: 0 };
+}
+
+/**
+ * Kacheln des Zwischenspeichers neu bauen, deren Eingaben (roadWindow) sich seit dem letzten Bau geändert haben; weiter, wo die Arbeit
+ * stehen blieb. Nach budgetMs (performance.now) aufhören (die Vorbereitung und jede Kachel gehören immer dazu), job bleibt dann gesetzt.
+ */
+function stepRoadJob(cache, relief, u1x, u1y, u2x, u2y, season, budgetMs) {
+  const job = cache.job;
+  const t0 = budgetMs === Infinity ? 0 : performance.now();
+  const { v } = job;
+  if (!job.lg) {
+    job.lg = laneGrid(v.cols, v.rows, (i) => v.kind[i] !== 0, 255); // Bänder aus parallelen Straßen (seit v5.38)
+    job.rails = railList(job.g.map.town);
+    if (budgetMs !== Infinity && performance.now() - t0 >= budgetMs) return;
+  }
+  const total = job.nx * job.ny;
+  while (job.next < total) {
+    const cx = job.next % job.nx;
+    const cy = Math.floor(job.next / job.nx);
+    job.next++;
+    const ck = `${cx},${cy}`;
+    const win = roadWindow(v, job.lg, cx, cy);
+    const old = cache.win.get(ck);
+    if (!(old && sameBytes(old, win))) {
       cache.win.set(ck, win);
-      const ch = buildChunk(v, lg, rails, cx, cy, relief, u1x, u1y, u2x, u2y, season);
+      const ch = buildChunk(v, job.lg, job.rails, cx, cy, relief, u1x, u1y, u2x, u2y, season);
       if (ch) cache.chunks.set(ck, ch);
       else cache.chunks.delete(ck);
       cache.rebuilt++;
+      if (budgetMs !== Infinity && performance.now() - t0 >= budgetMs) break;
     }
   }
+  if (job.next >= total) cache.job = null;
 }
 
 /** Pfade der Straßen einer Kachel (16 × 16 Zellen) bauen; null ohne Straße. Brücken (kind 2) zeichnet bridge.js. */
